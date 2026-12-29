@@ -731,32 +731,64 @@ pub(crate) fn closure_write(word: &str) -> bool {
 pub(crate) fn closure_parameters(
     p: &mut crate::formal::parser::Parser,
 ) -> Result<Vec<Node>, GrammarError> {
-    let mut parameters = Vec::new();
     if p.accept("||") {
-        return Ok(parameters);
+        return Ok(Vec::new());
     }
     p.expect("|")?;
     let (tokens, width) = type_tokens(p, "|")?;
+    let parameters = closure_inputs(&tokens)?;
+    p.position += width + 1;
+    Ok(parameters)
+}
+
+pub(super) fn closure_inputs(tokens: &[Token<'_>]) -> Result<Vec<Node>, GrammarError> {
+    let mut parameters = Vec::new();
     let mut pos = 0;
     while pos < tokens.len() {
-        let mutable = token(&tokens, pos) == "mut";
+        let mutable = token(tokens, pos) == "mut";
         pos += usize::from(mutable);
-        let name = identifier(token(&tokens, pos))?;
+        let name = identifier(token(tokens, pos))?;
         pos += 1;
         let mut parameter = Node::new("RattleClosureParameter")
             .with("name", name)
             .with("mutable", mutable);
-        if token(&tokens, pos) == ":" {
+        if token(tokens, pos) == ":" {
             pos += 1;
-            parameter.set("annotation", read_type(&tokens, &mut pos, 0)?);
+            parameter.set("annotation", read_type(tokens, &mut pos, 0)?);
         }
         parameters.push(parameter);
         if pos < tokens.len() {
-            super::expect(&tokens, &mut pos, ",")?;
+            super::expect(tokens, &mut pos, ",")?;
         }
     }
-    p.position += width + 1;
     Ok(parameters)
+}
+
+pub(crate) fn closure_signature(expression: &Node) -> Result<String, GrammarError> {
+    let mut params = Vec::new();
+    for param in expression.nodes("parameters") {
+        let mut text = String::new();
+        if param.flag("mutable") == Some(true) {
+            text.push_str("mut ");
+        }
+        text.push_str(param.str("name").unwrap_or_default());
+        if let Some(annotation) = param.node("annotation") {
+            text.push_str(": ");
+            text.push_str(&type_text(annotation)?);
+        }
+        params.push(text);
+    }
+    let prefix = if expression.flag("move") == Some(true) {
+        "move "
+    } else {
+        ""
+    };
+    let mut text = format!("{prefix}|{}|", params.join(", "));
+    if let Some(result) = expression.node("result") {
+        text.push_str(" -> ");
+        text.push_str(&type_text(result)?);
+    }
+    Ok(text)
 }
 
 pub(crate) fn type_annotation(

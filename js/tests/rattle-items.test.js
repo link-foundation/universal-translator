@@ -719,3 +719,25 @@ impl<T> Pair<T> {
   }
   assert.equal(translator.translate(out, 'rattle', 'rattle'), out);
 });
+
+it('preserves scoped Rattle closures in constants and associated methods', () => {
+  const code = `#![dialect(Rust)]
+const STEPS: &[(&str, fn(u8) -> u8)] = &[("up", |n| n + 1), ("down", |n| n - 1)];
+struct List;
+impl List {
+ fn above(&self, limit: u8) -> impl Iterator<Item = u8> {
+   self.items().filter(move |n: &u8| *n > limit)
+ }
+ fn count(&self) -> u8 { (|| self.first())() }
+}`;
+  const out = translator.translate(code, 'rattle', 'rattle');
+  for (const part of [
+    '|n| n + 1',
+    '|n| n - 1',
+    'move |n: &u8| *n > limit',
+    '(|| self.first())()',
+  ]) {
+    assert.ok(out.includes(part), out);
+  }
+  assert.equal(translator.translate(out, 'rattle', 'rattle'), out);
+});

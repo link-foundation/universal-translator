@@ -1445,6 +1445,8 @@ catalog-mappings:
       means Block
     branch_result
       means RattleYield
+    method_closure
+      means RattleClosure
     closure_value
       means RattleClosure
     closure_parameter

@@ -155,6 +155,27 @@ fn method_value(
     scope: &HashSet<&str>,
     depth: usize,
 ) -> Result<Node, GrammarError> {
+    if matches!(token(tokens, *pos), "|" | "move") {
+        if depth > 64 {
+            return Err(invalid("method nesting limit"));
+        }
+        let capture = token(tokens, *pos) == "move";
+        *pos += usize::from(capture);
+        expect(tokens, pos, "|")?;
+        let start = *pos;
+        while *pos < tokens.len() && token(tokens, *pos) != "|" {
+            *pos += 1;
+        }
+        let parameters = super::types::closure_inputs(&tokens[start..*pos])?;
+        expect(tokens, pos, "|")?;
+        let mut nested = scope.clone();
+        nested.extend(parameters.iter().filter_map(|param| param.str("name")));
+        let body = method_value(tokens, pos, &nested, depth + 1)?;
+        return Ok(Node::new("RattleClosure")
+            .with("move", capture)
+            .with("parameters", parameters)
+            .with("body", body));
+    }
     let mut range = Node::new("RattleRange");
     if !range_start(tokens, *pos) {
         let start = binary(tokens, pos, scope, depth, 0)?;
@@ -694,7 +715,7 @@ fn operation(body: &Node) -> Result<Operation, GrammarError> {
 fn write_child(body: &Node, output: &mut String, min: usize) -> Result<(), GrammarError> {
     let rank = match body.kind.as_str() {
         "Binary" => operation(body)?.0,
-        "RattleRange" => 0,
+        "RattleRange" | "RattleClosure" => 0,
         "RattleDeref" | "RattleBorrow" | "Unary" => 11,
         _ => 12,
     };
@@ -822,6 +843,11 @@ fn write_body(body: &Node, output: &mut String) -> Result<(), GrammarError> {
                 output.push_str("self");
             }
             write!(output, ".{name}").unwrap();
+        }
+        "RattleClosure" => {
+            output.push_str(&super::closure_signature(body)?);
+            output.push(' ');
+            write_body(child(body, "body")?, output)?;
         }
         "RattleInvocation" | "RattleGenericCall" | "Invoke" => {
             if body.is("RattleGenericCall") {

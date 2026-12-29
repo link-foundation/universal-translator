@@ -1227,3 +1227,32 @@ impl<T> Pair<T> {
     }
     assert_eq!(translate(&out), out);
 }
+
+#[test]
+fn rattle_method_closures() {
+    let t = Translator::new();
+    let translate = |s: &str| {
+        t.translate_with(s, "rattle", "rattle", Options::default())
+            .unwrap()
+    };
+    let out = translate(
+        r#"#![dialect(Rust)]
+const STEPS: &[(&str, fn(u8) -> u8)] = &[("up", |n| n + 1), ("down", |n| n - 1)];
+struct List;
+impl List {
+ fn above(&self, limit: u8) -> impl Iterator<Item = u8> {
+   self.items().filter(move |n: &u8| *n > limit)
+ }
+ fn count(&self) -> u8 { (|| self.first())() }
+}"#,
+    );
+    for part in [
+        "|n| n + 1",
+        "|n| n - 1",
+        "move |n: &u8| *n > limit",
+        "(|| self.first())()",
+    ] {
+        assert!(out.contains(part), "{part} in {out}");
+    }
+    assert_eq!(translate(&out), out);
+}

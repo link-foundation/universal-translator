@@ -632,6 +632,10 @@ export function closureParameters(parser) {
   parser.expect('|');
   const tokens = typeTokens(parser, '|');
   parser.expect('|');
+  return closureInputs(tokens);
+}
+
+export function closureInputs(tokens) {
   const cursor = { pos: 0 };
   const parameters = [];
   while (cursor.pos < tokens.length) {
@@ -651,6 +655,17 @@ export function closureParameters(parser) {
     }
   }
   return parameters;
+}
+
+export function closureSignature(expression) {
+  const parameters = expression.parameters.map(
+    ({ mutable, name, annotation }) =>
+      (mutable ? 'mut ' : '') +
+      name +
+      (annotation ? `: ${typeText(annotation)}` : '')
+  );
+  const result = expression.result ? ` -> ${typeText(expression.result)}` : '';
+  return `${expression.move ? 'move ' : ''}|${parameters.join(', ')}|${result}`;
 }
 
 export function typeAnnotation(parser, end) {

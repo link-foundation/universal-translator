@@ -15,6 +15,7 @@ import {
   typeText,
   invalid,
   closureWrites,
+  closureSignature,
   projectedValue,
   patternText,
   identifier as rattleIdentifier,
@@ -919,13 +920,6 @@ function closureValue(emitter, body) {
 }
 
 function writeClosure(emitter, expression, parent) {
-  const parameters = expression.parameters.map(
-    ({ mutable, name, annotation }) =>
-      (mutable ? 'mut ' : '') +
-      name +
-      (annotation ? `: ${typeText(annotation)}` : '')
-  );
-  const result = expression.result ? ` -> ${typeText(expression.result)}` : '';
-  const text = `${expression.move ? 'move ' : ''}|${parameters.join(', ')}|${result} ${closureValue(emitter, expression.body)}`;
+  const text = `${closureSignature(expression)} ${closureValue(emitter, expression.body)}`;
   return parent ? `(${text})` : text;
 }

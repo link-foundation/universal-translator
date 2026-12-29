@@ -13,6 +13,8 @@ import {
   borrowPrefix,
   qualifiedName,
   methodTypes,
+  closureInputs,
+  closureSignature,
 } from './rattle-types.js';
 
 const symbols = new Map();
@@ -64,7 +66,33 @@ function choice(tokens, cursor, scope, depth) {
   return { kind: 'RattleChoice', test, then, otherwise };
 }
 
+function methodClosure(tokens, cursor, scope, depth) {
+  if (depth > 64) {
+    invalid('method nesting limit');
+  }
+  const move = tokens[cursor.pos].word === 'move';
+  if (move) {
+    cursor.pos++;
+  }
+  expectToken(tokens, cursor, '|');
+  const start = cursor.pos;
+  while (cursor.pos < tokens.length && tokens[cursor.pos].word !== '|') {
+    cursor.pos++;
+  }
+  const parameters = closureInputs(tokens.slice(start, cursor.pos));
+  expectToken(tokens, cursor, '|');
+  const nested = new Set(scope);
+  for (const param of parameters) {
+    nested.add(param.name);
+  }
+  const body = methodValue(tokens, cursor, nested, depth + 1);
+  return { kind: 'RattleClosure', move, parameters, body };
+}
+
 export function methodValue(tokens, cursor, scope, depth = 0) {
+  if (['|', 'move'].includes(tokens[cursor.pos]?.word)) {
+    return methodClosure(tokens, cursor, scope, depth);
+  }
   const read = () => methodBinary(tokens, cursor, scope, depth, 0);
   const start = rangeStart(tokens, cursor) ? undefined : read();
   if (!rangeStart(tokens, cursor)) {
@@ -106,7 +134,7 @@ function methodBinary(tokens, cursor, scope, depth, min) {
 
 function childText(node, min) {
   const text = writeBody(node);
-  if (node.kind === 'RattleRange') {
+  if (node.kind === 'RattleRange' || node.kind === 'RattleClosure') {
     return `(${text})`;
   }
   const rank =
@@ -403,6 +431,8 @@ export function writeBody(body) {
     return `if ${writeBody(body.test)} { ${writeBody(body.then)} } else { ${writeBody(body.otherwise)} }`;
   }
   switch (body.kind) {
+    case 'RattleClosure':
+      return `${closureSignature(body)} ${writeBody(body.body)}`;
     case 'RattleGenericCall':
       return writeGeneric(body);
     case 'Invoke':

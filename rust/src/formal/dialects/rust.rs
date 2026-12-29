@@ -735,30 +735,7 @@ fn closure_value(e: &mut Emitter, body: &Node) -> Result<String> {
 }
 
 fn write_closure(e: &mut Emitter, expression: &Node, parent: f64) -> Result<String> {
-    use crate::formal::rattle_contracts::type_text;
-    let mut params = Vec::new();
-    for param in expression.nodes("parameters") {
-        let mut text = String::new();
-        if param.flag("mutable") == Some(true) {
-            text.push_str("mut ");
-        }
-        text.push_str(param.str("name").unwrap_or_default());
-        if let Some(annotation) = param.node("annotation") {
-            text.push_str(": ");
-            text.push_str(&type_text(annotation)?);
-        }
-        params.push(text);
-    }
-    let prefix = if expression.flag("move") == Some(true) {
-        "move "
-    } else {
-        ""
-    };
-    let mut text = format!("{prefix}|{}|", params.join(", "));
-    if let Some(result) = expression.node("result") {
-        text.push_str(" -> ");
-        text.push_str(&type_text(result)?);
-    }
+    let mut text = crate::formal::rattle_contracts::closure_signature(expression)?;
     text.push(' ');
     text.push_str(&closure_value(e, field(expression, "body")?)?);
     Ok(if parent > 0.0 {
