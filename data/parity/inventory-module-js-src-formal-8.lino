@@ -406,7 +406,7 @@ modules:
     files
       javascript
         js/src/formal/type-metadata.js
-          sha256 70c0698591b4a055c7977d2825798ae9d92238067abdcf894976e552d59dffe7
+          sha256 fe7ea4324ed42d8a1630c800611d49638887158c7c3789b248df87b9a564d975
           reexports
       rust
         rust/src/formal/parser/types.rs
@@ -423,29 +423,37 @@ modules:
       namedtype
         implementations
           javascript
-            js/src/formal/type-metadata.js function namedType 194
+            js/src/formal/type-metadata.js function namedType 205
           rust
             rust/src/formal/type_metadata.rs function named_type 5
       nativehandletype
         implementations
           javascript
-            js/src/formal/type-metadata.js function nativeHandleType 15
+            js/src/formal/type-metadata.js function nativeHandleType 26
       prefixtype
         implementations
           javascript
-            js/src/formal/type-metadata.js function prefixType 73
+            js/src/formal/type-metadata.js function prefixType 84
           rust
             rust/src/formal/parser/types.rs function prefix_type 37
+      rattlecasttype
+        implementations
+          javascript
+            js/src/formal/type-metadata.js function rattleCastType 10
+      rustintegertype
+        implementations
+          javascript
+            js/src/formal/type-metadata.js VariableDeclarator rustIntegerType 8
       sourcetype
         implementations
           javascript
-            js/src/formal/type-metadata.js function sourceType 109
+            js/src/formal/type-metadata.js function sourceType 120
           rust
             rust/src/formal/parser/types.rs function source_type 80
       withtypemetadata
         implementations
           javascript
-            js/src/formal/type-metadata.js function withTypeMetadata 217
+            js/src/formal/type-metadata.js function withTypeMetadata 228
       writeannotations
         implementations
           rust

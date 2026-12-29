@@ -762,3 +762,25 @@ it('keeps the u8 exit status of Rattle main, including an explicit zero', () => 
     );
   }
 });
+
+it('binds Rattle numeric casts between unary and product and retains each target', () => {
+  const source = '#![dialect(Rust)]\nfn main() -> u8 { 2 * -1 as u32 as u8 }';
+  const tree = translator.toMeta(source, 'rattle');
+  const product = tree.main.statements[0].value;
+  assert.equal(product.operator, 'multiply');
+  assert.equal(product.right.castType, 'u8');
+  assert.equal(product.right.operand.castType, 'u32');
+  assert.equal(product.right.operand.operand.value, -1);
+  assert.equal(
+    translator.fromMeta(tree, 'rattle'),
+    '#![dialect(Rust)]\nfn main() -> u8 {\n    return 2 * (((-1) as u32) as u8);\n}\n'
+  );
+  for (const target of ['u8', 'f64', 'f32']) {
+    const code = `#![dialect(Rust)]\nfn narrow(x: i16) -> ${target} {\n    return ((x + 1) as ${target});\n}\n`;
+    assert.equal(translator.translate(code, 'rattle', 'rattle'), code);
+  }
+  assert.throws(
+    () => translator.toMeta(source.replace('as u8', 'as Unknown'), 'rattle'),
+    /Unsupported Rattle conversion/u
+  );
+});

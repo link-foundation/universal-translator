@@ -950,7 +950,7 @@ fn scalar_text(value: &Node, kind: Option<&str>) -> Option<Node> {
 // Promotions are implicit only in mixed numeric expressions and true
 // division. Preserve standalone calls and user-defined conversions.
 fn promoted_integer(cast: &Node, language: &str, shadowed: &impl Fn(&str) -> bool) -> Option<Node> {
-    if cast.is("ToReal") {
+    if cast.is("ToReal") || (cast.is("RattleNumericCast") && cast.str("castType") == Some("f64")) {
         return cast.node("operand").cloned();
     }
     if cast.is("Name") {

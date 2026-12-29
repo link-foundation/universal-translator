@@ -866,3 +866,36 @@ fn preserves_u8_main_result_and_explicit_zero() {
         );
     }
 }
+
+#[test]
+fn numeric_casts_bind_between_unary_and_product_and_retain_each_target() {
+    let t = Translator::new();
+    let src = "#![dialect(Rust)]\nfn main() -> u8 { 2 * -1 as u32 as u8 }";
+    let meta = t.to_meta(src, "rattle").unwrap();
+    let product = meta.node("main").unwrap().nodes("statements")[0]
+        .node("value")
+        .unwrap();
+    assert_eq!(product.str("operator"), Some("multiply"));
+    let cast = product.node("right").unwrap();
+    assert_eq!(cast.str("castType"), Some("u8"));
+    assert_eq!(cast.node("operand").unwrap().str("castType"), Some("u32"));
+    assert_eq!(
+        t.translate_with(src, "rattle", "rattle", Options::default())
+            .unwrap(),
+        "#![dialect(Rust)]\nfn main() -> u8 {\n    return 2 * (((-1) as u32) as u8);\n}\n"
+    );
+    for target in ["u8", "f64", "f32"] {
+        let code = format!(
+            "#![dialect(Rust)]\nfn narrow(x: i16) -> {target} {{\n    return ((x + 1) as {target});\n}}\n"
+        );
+        assert_eq!(
+            t.translate_with(&code, "rattle", "rattle", Options::default())
+                .unwrap(),
+            code
+        );
+    }
+    assert!(
+        t.to_meta(&src.replace("as u8", "as Unknown"), "rattle")
+            .is_err()
+    );
+}

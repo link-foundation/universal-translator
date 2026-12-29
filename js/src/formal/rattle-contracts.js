@@ -1,6 +1,10 @@
 // Proof clauses contain AnTT terms, not executable Rattle expressions. Keep
 // their binders and propositions apart from the code sent to the scalar reader.
 import { runtimeOperationSource } from './runtime-operations.js';
+import {
+  rattleCastType,
+  rustIntegerType as integerType,
+} from './type-metadata.js';
 
 const clauses = new Set([
   'requires',
@@ -117,26 +121,30 @@ function clauseText({ keyword, starred, binder, term }) {
   return `${keyword}${starred ? '*' : ''}${label}${colon} { ${term} }`;
 }
 
-// The scalar emitter maps each integer to i64. Retain the declared widths
+// The scalar emitter uses i64 and f64. Retain the declared widths
 // of parameters and results since an AnTT contract depends on their range.
-const integerType = /^(?:u|i)(?:8|16|32|64|128|size)$/u;
-
-function integerSlots(header) {
+function numericSlots(header) {
   return header.filter(
     ({ word }, i) =>
-      integerType.test(word) &&
+      rattleCastType(word) &&
       (header[i - 1]?.word === ':' ||
         (header[i - 1]?.word === '>' && header[i - 2]?.word === '-'))
   );
 }
 
 function checkedHeader(text, tokens, node) {
-  const types = node.integerTypes ?? [];
+  const integers = (node.integerTypes ?? []).values();
+  const reals = (node.realTypes ?? []).values();
   let header = '';
   let cursor = tokens[0].start;
-  for (const [i, slot] of integerSlots(tokens).entries()) {
-    if (slot.word === 'i64' && integerType.test(types[i])) {
-      header += text.slice(cursor, slot.start) + types[i];
+  for (const slot of numericSlots(tokens)) {
+    const type = rattleCastType(slot.word);
+    const expected = (type === 'integer' ? integers : reals).next().value;
+    if (
+      ['i64', 'f64'].includes(slot.word) &&
+      rattleCastType(expected) === type
+    ) {
+      header += text.slice(cursor, slot.start) + expected;
       cursor = slot.end;
     }
   }
@@ -164,9 +172,9 @@ function routine(source, tokens, pos, start) {
     index++;
   }
   const headerEnd = tokens[index]?.start;
-  const integerTypes = integerSlots(tokens.slice(pos, index)).map(
-    ({ word }) => word
-  );
+  const types = numericSlots(tokens.slice(pos, index)).map(({ word }) => word);
+  const integerTypes = types.filter((word) => integerType.test(word));
+  const realTypes = types.filter((word) => rattleCastType(word) === 'real');
   while (isClause(tokens, index)) {
     const result = readClause(source, tokens, index);
     conditions.push(result.clause);
@@ -182,6 +190,7 @@ function routine(source, tokens, pos, start) {
       attributes,
       conditions,
       integerTypes,
+      ...(realTypes.length && { realTypes }),
       signature: source
         .slice(tokens[pos].start, headerEnd)
         .replaceAll(/\s/gu, ''),

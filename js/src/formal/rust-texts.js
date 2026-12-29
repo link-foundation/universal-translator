@@ -10,6 +10,7 @@ import { inheritOrigin } from '../translation/source-origins.js';
 import { usedNames } from '../meta/for-each.js';
 import { rustPrintParts } from './rust-print.js';
 import { splitVersion } from './versions.js';
+import { rattleCastType } from './type-metadata.js';
 
 // The scope of the statements outside every function.
 export const mainScope = '';
@@ -186,6 +187,12 @@ export const withOwnedTexts = (Base) =>
     }
 
     expression(expression, parent = 0) {
+      if (expression.kind === 'RattleNumericCast') {
+        if (!rattleCastType(expression.castType)) {
+          throw new Error('Invalid Rattle numeric cast');
+        }
+        return `(${this.expression(expression.operand, 9)} as ${expression.castType})`;
+      }
       if (expression.rustCharacter) {
         return `'\\u{${expression.value.codePointAt(0).toString(16)}}'`;
       }

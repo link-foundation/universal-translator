@@ -259,3 +259,23 @@ the markers for file and item documentation. Paired contract tests cover
 a library with no entry point. For the upstream library, the pinned
 compiler produced identical interfaces and MIR before and after JavaScript
 translation when given the same crate name and source path.
+
+### Exit status and numeric conversions
+
+The [division program](https://github.com/ever-guild/rattle/blob/b49407d26f132d3c2dc5433d9f2c59a73d01c19c/rattle/tests/dialect/panics/divide.rt)
+returns a signed quotient as an unsigned exit status. Its conversion
+disappeared when the Rust adapter treated every cast as a width hint.
+The main routine also lost its result type. Reproduce by passing the
+upstream file to `translate rattle rattle FILE --all-or-nothing`.
+
+Both readers now retain the exit type, including an explicit zero return,
+and bind numeric casts between unary operators and products. The paired
+contract tests cover chained conversions, signed operands, floating-point
+result widths and unknown targets. The promotion and power tests also
+check readback of the conversions generated for portable arithmetic.
+
+The compiler checked the interface and MIR of the translated
+[status example](../../../../../../examples/rattle/status/src/main.rt).
+Both versions of the upstream division example produced the same 271-byte
+interface. Compiling either body in isolation requires the core library
+for operations such as signed division.

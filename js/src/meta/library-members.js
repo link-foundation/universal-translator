@@ -1174,7 +1174,10 @@ const conversions = new Map(
 );
 
 function promotedInteger(cast, language, shadowed) {
-  if (cast.kind === 'ToReal') {
+  if (
+    cast.kind === 'ToReal' ||
+    (cast.kind === 'RattleNumericCast' && cast.castType === 'f64')
+  ) {
     return cast.operand;
   }
   if (cast.kind === 'Name' && ['ruby', 'scala'].includes(language)) {

@@ -1615,7 +1615,12 @@ impl Parser {
 
     fn concrete_binary(&mut self, level: usize) -> Parsed {
         if level == self.levels.len() {
-            return self.unary();
+            let value = self.unary()?;
+            return if self.syntax.id == "rattle" {
+                self.rattle_casts(value)
+            } else {
+                Ok(value)
+            };
         }
         let start = self.position;
         let mut left = self.binary(level + 1)?;

@@ -232,6 +232,7 @@ pub fn identity(x: i64) -> i64
     ensures { result ≡ x }
 { x }`;
   const read = (text) => workspace.parse(text, { sourceId: id });
+  assert.ok(read('fn main() -> u8 { convert(i64::MIN, -1) as u8 }').ok);
   assert.ok(read(contract).ok, 'native Rattle contracts');
   const annotated = `// License
 #![dialect(Rust)]

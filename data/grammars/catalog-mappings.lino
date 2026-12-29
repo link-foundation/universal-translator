@@ -1405,6 +1405,14 @@ catalog-mappings:
     program
       means Program
   rattle
+    cast_product
+      means expression
+    cast_value
+      means expression
+    qualified_value
+      means Name
+    numeric_cast
+      means RattleNumericCast
     comment
       means Comment
     module_declaration

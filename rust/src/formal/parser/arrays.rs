@@ -782,7 +782,10 @@ impl Parser {
         if self.syntax.id == "rocq" {
             return Ok(rocq_not_equal(value));
         }
-        if self.syntax.family.unwrap_or(self.syntax.id) == "rust" && self.accept("as") {
+        if self.syntax.family.unwrap_or(self.syntax.id) == "rust"
+            && (self.syntax.id != "rattle" || value.flag("rustCharacter") == Some(true))
+            && self.accept("as")
+        {
             let target = self.expect_name()?;
             if value.flag("rustCharacter") == Some(true) {
                 let point = u32::from(
@@ -818,6 +821,30 @@ impl Parser {
                     self.current().line,
                 ));
             }
+        }
+        Ok(value)
+    }
+
+    // Casts bind after unary minus but before multiplication. Keep the
+    // conversions used by the array adapter transparent.
+    pub(super) fn rattle_casts(&mut self, mut value: Node) -> Parsed {
+        while self.accept("as") {
+            let target = self.expect_name()?;
+            if (target == "usize" && self.is("]"))
+                || (target == "i64" && value.str("callee").is_some_and(|s| s.ends_with(".len")))
+            {
+                continue;
+            }
+            let Some(ty) = crate::formal::rattle_contracts::cast_type(&target) else {
+                return Err(GrammarError::syntax(
+                    "Unsupported Rattle conversion",
+                    self.current().line,
+                ));
+            };
+            value = Node::new("RattleNumericCast")
+                .with("castType", target)
+                .with("operand", value)
+                .with("type", ty);
         }
         Ok(value)
     }

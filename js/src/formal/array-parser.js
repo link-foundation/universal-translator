@@ -868,10 +868,7 @@ const withArrayExpressions = (Base) =>
         return node('Length', { array: this.unary() });
       }
       const value = super.unary();
-      if (
-        (this.syntax.family ?? this.syntax.id) === 'rust' &&
-        this.accept('as')
-      ) {
+      if (rustUnaryCast(this.syntax, value) && this.accept('as')) {
         const type = this.expectName();
         if (value.rustCharacter) {
           return rustCharacterCast(value.value, type, this.peek().line);
@@ -893,6 +890,13 @@ const withArrayExpressions = (Base) =>
       return value;
     }
   };
+
+function rustUnaryCast(syntax, value) {
+  return (
+    (syntax.family ?? syntax.id) === 'rust' &&
+    (syntax.id !== 'rattle' || value.rustCharacter)
+  );
+}
 
 function cArrayStart(parser) {
   if (!['c', 'objc'].includes(parser.syntax.family ?? parser.syntax.id)) {

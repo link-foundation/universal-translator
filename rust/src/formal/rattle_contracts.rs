@@ -159,28 +159,44 @@ fn conditions(
     Ok(conditions)
 }
 
-// The scalar writer uses i64 for an integer. Restore only the integer
+pub(super) fn cast_type(name: &str) -> Option<&'static str> {
+    match name {
+        "f32" | "f64" => Some("real"),
+        _ if integer_type(name) => Some("integer"),
+        _ => None,
+    }
+}
+
+// The scalar writer uses i64 and f64. Restore only the numeric
 // parameter and result positions, then compare the entire signature.
 fn integer_type(name: &str) -> bool {
     name.strip_prefix(['u', 'i'])
         .is_some_and(|size| matches!(size, "8" | "16" | "32" | "64" | "128" | "size"))
 }
 
-fn integer_slots<'a, 'b>(header: &'b [Token<'a>]) -> impl Iterator<Item = &'b Token<'a>> {
+fn numeric_slots<'a, 'b>(header: &'b [Token<'a>]) -> impl Iterator<Item = &'b Token<'a>> {
     header.iter().enumerate().filter_map(|(index, slot)| {
         let typed = matches!(
             &header[..index],
             [.., Token { word: ":", .. }] | [.., Token { word: "-", .. }, Token { word: ">", .. }]
         );
-        (typed && integer_type(slot.word)).then_some(slot)
+        (typed && cast_type(slot.word).is_some()).then_some(slot)
     })
 }
 
 fn checked_header(text: &str, tokens: &[Token<'_>], node: &Node) -> Result<String, GrammarError> {
     let mut header = String::new();
     let mut cursor = tokens[0].start;
-    for (slot, ty) in integer_slots(tokens).zip(node.texts("integerTypes")) {
-        if slot.word == "i64" && integer_type(&ty) {
+    let mut integers = node.texts("integerTypes").into_iter();
+    let mut reals = node.texts("realTypes").into_iter();
+    for slot in numeric_slots(tokens) {
+        let ty = if integer_type(slot.word) {
+            integers.next()
+        } else {
+            reals.next()
+        };
+        let Some(ty) = ty else { continue };
+        if matches!(slot.word, "i64" | "f64") && cast_type(&ty) == cast_type(slot.word) {
             header.push_str(&text[cursor..slot.start]);
             header.push_str(&ty);
             cursor = slot.end;
@@ -214,9 +230,9 @@ fn routine(
         .get(index)
         .ok_or_else(|| invalid("missing function body"))?
         .start;
-    let widths = integer_slots(&tokens[pos..index])
+    let (widths, reals): (Vec<_>, Vec<_>) = numeric_slots(&tokens[pos..index])
         .map(|t| t.word.to_owned())
-        .collect::<Vec<_>>();
+        .partition(|word| integer_type(word));
     let conditions = conditions(source, tokens, &mut index)?;
     if word(index) != "{" {
         return Err(invalid(&format!("expected body for {name}")));
@@ -224,12 +240,15 @@ fn routine(
     let signature = source[tokens[pos].start..header_end]
         .split_whitespace()
         .collect::<String>();
-    let declaration = Node::new("RattleRoutine")
+    let mut declaration = Node::new("RattleRoutine")
         .with("name", name)
         .with("attributes", source[start..tokens[pos].start].trim())
         .with("integerTypes", widths)
         .with("signature", signature)
         .with("conditions", conditions);
+    if !reals.is_empty() {
+        declaration.set("realTypes", reals);
+    }
     Ok((declaration, header_end, index))
 }
 

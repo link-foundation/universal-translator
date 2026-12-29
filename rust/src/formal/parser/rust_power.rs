@@ -25,6 +25,13 @@ fn grouped(tokens: &[Token]) -> bool {
     false
 }
 
+fn power_operand<'a>(value: &'a Node, target: &str) -> &'a Node {
+    if value.is("RattleNumericCast") && value.str("castType") == Some(target) {
+        return value.node("operand").unwrap_or(value);
+    }
+    value
+}
+
 fn cast(tokens: &[Token], value: &Node, ty: &str) -> bool {
     let [open, inner @ .., keyword, target, close] = tokens else {
         return false;
@@ -78,19 +85,21 @@ impl Parser {
         let args = self.call_arguments()?;
         let invalid = || GrammarError::syntax("Invalid Rust power operands or casts", line);
         let [right]: [Node; 1] = args.try_into().map_err(|_| invalid())?;
+        let left = power_operand(left, if real { "f64" } else { "i64" });
+        let right = power_operand(&right, if real { "f64" } else { "u32" });
         if !cast(
             &self.tokens[start..end],
             left,
             if real { "f64" } else { "i64" },
         ) || !cast(
             &self.tokens[arg_start..self.position],
-            &right,
+            right,
             if real { "f64" } else { "u32" },
-        ) || (!real && (left.str("type") == Some("real") || !unsigned_exponent(&right)))
+        ) || (!real && (left.str("type") == Some("real") || !unsigned_exponent(right)))
         {
             return Err(invalid());
         }
-        Ok(Some(binary("power", left.clone(), right)))
+        Ok(Some(binary("power", left.clone(), right.clone())))
     }
 }
 

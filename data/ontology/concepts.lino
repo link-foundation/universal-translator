@@ -3327,6 +3327,13 @@ ontology:
     name word
     parameters word
     replacement word
+  RattleNumericCast:
+    is expression
+    carries castType operand type
+    castType word
+    operand expression
+    type type
+    surface rattle
   RattleContracts:
     is node
     carries crateAttributes ghosts routines structures
@@ -3475,11 +3482,12 @@ ontology:
     term word
   RattleRoutine:
     is node
-    carries name attributes signature integerTypes conditions proofs locals
+    carries name attributes signature integerTypes realTypes conditions proofs locals
     name word
     attributes word
     signature word
     integerTypes words
+    realTypes words
     conditions nodes
     proofs nodes
     locals nodes

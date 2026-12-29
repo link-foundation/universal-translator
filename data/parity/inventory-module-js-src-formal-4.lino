@@ -9,7 +9,7 @@ modules:
             arrowLanguages
             modifiers
         js/src/formal/parser.js
-          sha256 f02959379a3d9ee0773e68339624eab221bfc7f05be1cfe3c94f5e66ae33559b
+          sha256 468948ab0a5ce1f72c0e9c251a7300bb381b8394b44735d08308626181c005da
           reexports
         js/src/formal/source-parser.js
           sha256 ef63af33dd6d7758c5c6a41764e53d707dc7d8084f6e62e10b8e9895b14dea4d
@@ -19,7 +19,7 @@ modules:
           sha256 de0a487f857621b96954f82af0e1fd84af6d64fdedc503e9ef6c2eeb134acd06
           reexports
         rust/src/formal/parser/mod.rs
-          sha256 25f09c6527d584795b5a0a8f1544ab47afb5c570f717d17bfa1ca8aab52b3625
+          sha256 7e29eaf6eec5160bee15942dbae4532b0839b8947c4c208223338cd56c328e0c
           reexports
     api
       accept
@@ -67,7 +67,7 @@ modules:
       basepostfix
         implementations
           rust
-            rust/src/formal/parser/mod.rs function base_postfix 1792
+            rust/src/formal/parser/mod.rs function base_postfix 1797
       baseprogram
         implementations
           rust
@@ -267,7 +267,7 @@ modules:
       numberliteral
         implementations
           rust
-            rust/src/formal/parser/mod.rs function number_literal 1980
+            rust/src/formal/parser/mod.rs function number_literal 1985
       parameterlist
         implementations
           rust
@@ -290,7 +290,7 @@ modules:
       postfix
         implementations
           rust
-            rust/src/formal/parser/mod.rs function postfix 1738
+            rust/src/formal/parser/mod.rs function postfix 1743
       postfixcall
         implementations
           javascript
@@ -308,7 +308,7 @@ modules:
       primary
         implementations
           rust
-            rust/src/formal/parser/mod.rs function primary 1897
+            rust/src/formal/parser/mod.rs function primary 1902
       program
         implementations
           rust
@@ -1056,12 +1056,12 @@ modules:
           sha256 cd3bb32600e3f6554ee2ebc885251805aefb38ecab7c0e64a3965f6f2ad91606
           reexports
         js/src/meta/library-members.js
-          sha256 aeb9d9d76839862b97adc5c795d8e00b85b0402a18c4f8931666637e1efaf721
+          sha256 f9d5dc05b8a5c010a0d1dbd1e05614cde15f37d2eacead19172672da9139c564
           reexports
             librarySource
       rust
         rust/src/meta/library_members.rs
-          sha256 7ee4f28c83d6cea9ff00c6ad1acdc6658fd1da1555098fb01a5e5015a4bad52c
+          sha256 8e37bd22b9615123aa2c35601e48d19dc2e3a78a586ff140982bacd4069f83e4
           reexports
     api
       absolutevalue
@@ -1101,7 +1101,7 @@ modules:
       resolvelibraryexpression
         implementations
           javascript
-            js/src/meta/library-members.js function resolveLibraryExpression 1269
+            js/src/meta/library-members.js function resolveLibraryExpression 1272
       writeabsolutevalue
         implementations
           javascript

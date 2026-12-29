@@ -34,7 +34,7 @@ import {
   negateLiteral,
   numberLiteral,
 } from './numbers.js';
-import { rustPower } from './rust-power-parser.js';
+import { castExpression, rustPower } from './rust-power-parser.js';
 import { leftPower, powerSymbol } from './power.js';
 import { withEvaluationParser } from './evaluation-parser.js';
 import {
@@ -1046,7 +1046,7 @@ class BaseParser extends FunctionParser {
 
   binary(level) {
     if (level === this.levels.length) {
-      return this.unary();
+      return castExpression(this);
     }
     const start = this.position;
     let left = this.binary(level + 1);

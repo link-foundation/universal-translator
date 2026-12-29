@@ -5,6 +5,17 @@ import systemTargets from '../../../data/system-targets.json' with { type: 'json
 import { systemMetaTypes, systemRustTypes } from '../meta/io.js';
 import { functionType } from '../meta/callables.js';
 
+export const rustIntegerType = /^[ui](?:8|16|32|64|128|size)$/u;
+
+export function rattleCastType(target) {
+  if (rustIntegerType.test(target)) {
+    return 'integer';
+  }
+  if (target === 'f32' || target === 'f64') {
+    return 'real';
+  }
+}
+
 // Keep target spelling separate from the self-translated Rust operation map.
 const nativeMetaTypes = new Map(
   Object.values(systemTargets).flatMap((types) =>
