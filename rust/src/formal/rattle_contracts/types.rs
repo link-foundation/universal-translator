@@ -210,18 +210,23 @@ pub(super) fn read_type(
             *pos += 1;
             return Ok(Node::new("RattleSliceType").with("element", element));
         }
-        let size = token(tokens, *pos + 1);
-        if token(tokens, *pos) != ";"
-            || size.is_empty()
-            || !size.bytes().all(|b| b.is_ascii_digit())
-            || token(tokens, *pos + 2) != "]"
-        {
-            return Err(invalid("expected fixed array length"));
+        super::expect(tokens, pos, ";")?;
+        let size = token(tokens, *pos);
+        let mut array = Node::new("RattleArrayType").with("element", element);
+        if !size.is_empty() && size.bytes().all(|b| b.is_ascii_digit()) {
+            *pos += 1;
+            array.set("size", size);
+        } else {
+            array.set("size", qualified_name(tokens, pos)?);
+            if token(tokens, *pos) == "." {
+                array.set("sizeMethod", identifier(token(tokens, *pos + 1))?);
+                *pos += 2;
+                super::expect(tokens, pos, "(")?;
+                super::expect(tokens, pos, ")")?;
+            }
         }
-        *pos += 3;
-        return Ok(Node::new("RattleArrayType")
-            .with("element", element)
-            .with("size", size));
+        super::expect(tokens, pos, "]")?;
+        return Ok(array);
     }
     let mode = token(tokens, *pos);
     if matches!(mode, "dyn" | "impl") {
@@ -359,7 +364,14 @@ pub(crate) fn type_text(node: &Node) -> Result<String, GrammarError> {
                     }
                 }
                 "RattleSliceType" => format!("[{element}]"),
-                _ => format!("[{element}; {}]", node.str("size").unwrap_or_default()),
+                _ => {
+                    let size = node.str("size").unwrap_or_default();
+                    if let Some(method) = node.str("sizeMethod") {
+                        format!("[{element}; {size}.{}()]", identifier(method)?)
+                    } else {
+                        format!("[{element}; {size}]")
+                    }
+                }
             })
         }
         "RattleTypeConstraint" => {

@@ -977,3 +977,13 @@ it('preserves discarded function arguments and identifiers starting with undersc
   }
   assert.equal(translator.translate(out, 'rattle', 'rattle'), out);
 });
+
+it('uses named constants and const length calls as Rattle array sizes', () => {
+  const code = `struct Counts([u8; COUNTERS.len()]);
+struct Room([u8; settings::WIDTH]);`;
+  const out = translator.translate(code, 'rattle', 'rattle');
+  for (const part of ['[u8; COUNTERS.len()]', '[u8; settings::WIDTH]']) {
+    assert.ok(out.includes(part), out);
+  }
+  assert.equal(translator.translate(out, 'rattle', 'rattle'), out);
+});

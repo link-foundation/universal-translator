@@ -81,16 +81,20 @@ function readArrayType(tokens, cursor, nested) {
     cursor.pos++;
     return { kind: 'RattleSliceType', element };
   }
-  const separator = tokens[cursor.pos++]?.word;
-  const size = tokens[cursor.pos++]?.word;
-  if (
-    separator !== ';' ||
-    !/^[0-9]+$/u.test(size) ||
-    tokens[cursor.pos++]?.word !== ']'
-  ) {
-    invalid('expected fixed array length');
+  expectToken(tokens, cursor, ';');
+  const literal = /^[0-9]+$/u.test(tokens[cursor.pos]?.word);
+  const size = literal
+    ? tokens[cursor.pos++].word
+    : qualifiedName(tokens, cursor);
+  const type = { kind: 'RattleArrayType', element, size };
+  if (!literal && tokens[cursor.pos]?.word === '.') {
+    cursor.pos++;
+    type.sizeMethod = identifier(tokens[cursor.pos++]);
+    expectToken(tokens, cursor, '(');
+    expectToken(tokens, cursor, ')');
   }
-  return { kind: 'RattleArrayType', element, size };
+  expectToken(tokens, cursor, ']');
+  return type;
 }
 
 function lifetime(tokens, cursor) {
@@ -367,6 +371,13 @@ function associatedTypeText(type) {
   return `${name} = ${typeText(type.value)}`;
 }
 
+function arrayTypeText(type) {
+  const call = type.sizeMethod
+    ? `.${identifier({ word: type.sizeMethod })}()`
+    : '';
+  return `[${typeText(type.element)}; ${type.size}${call}]`;
+}
+
 export function typeText(type) {
   if (type.kind === 'RattleCallableType') {
     return callableText(type);
@@ -407,7 +418,7 @@ export function typeText(type) {
     return `[${typeText(type.element)}]`;
   }
   if (type.kind === 'RattleArrayType') {
-    return `[${typeText(type.element)}; ${type.size}]`;
+    return arrayTypeText(type);
   }
   if (type.kind !== 'RattleNamedType') {
     invalid('unexpected field type');

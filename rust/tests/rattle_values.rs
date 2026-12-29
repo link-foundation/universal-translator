@@ -131,3 +131,20 @@ fn wildcard_args() {
     }
     assert_eq!(translate(&out), out);
 }
+
+#[test]
+fn const_lengths() {
+    let t = Translator::new();
+    let translate = |s: &str| {
+        t.translate_with(s, "rattle", "rattle", Options::default())
+            .unwrap()
+    };
+    let out = translate(
+        r#"struct Counts([u8; COUNTERS.len()]);
+struct Room([u8; settings::WIDTH]);"#,
+    );
+    for part in ["[u8; COUNTERS.len()]", "[u8; settings::WIDTH]"] {
+        assert!(out.contains(part), "{part} in {out}");
+    }
+    assert_eq!(translate(&out), out);
+}

@@ -3863,7 +3863,8 @@ ontology:
     arguments nodes
   RattleArrayType:
     is node
-    carries element size
+    carries element size sizeMethod
+    sizeMethod word
     element node
     size word
   RattleField:
