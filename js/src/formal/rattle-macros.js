@@ -92,6 +92,76 @@ function group(tokens, cursor) {
   return tokens.slice(start, cursor.pos);
 }
 
+// Built-ins have expression readers. A user-defined matcher can consume
+// arbitrary punctuation and distinguish joint tokens from separated ones.
+const expressionMacros = new Set(
+  'assert! assert_eq! assert_ne! debug_assert! debug_assert_eq! debug_assert_ne! cfg! format! format_args! panic! todo! unreachable! unimplemented! vec! matches! print! println! eprint! eprintln! write! writeln!'.split(
+    ' '
+  )
+);
+
+function treeEnd(tokens, start) {
+  const ends = [];
+  for (let i = start; i < tokens.length; i++) {
+    const { type, value } = tokens[i];
+    if (type !== 'symbol') {
+      continue;
+    }
+    if (close.has(value)) {
+      ends.push(close.get(value));
+    } else if ([')', ']', '}'].includes(value) && ends.pop() !== value) {
+      invalid();
+    }
+    if (!ends.length) {
+      return i;
+    }
+  }
+  return invalid();
+}
+
+export function macroValues(tokens, source) {
+  const result = [];
+  for (let i = 0; i < tokens.length; i++) {
+    const t = tokens[i];
+    if (
+      t.type === 'name' &&
+      t.value.endsWith('!') &&
+      !expressionMacros.has(t.value) &&
+      tokens[i - 1]?.value !== '::' &&
+      tokens[i + 1]?.type === 'symbol' &&
+      close.has(tokens[i + 1].value)
+    ) {
+      const end = treeEnd(tokens, i + 1);
+      const rawSpan = [t.rawSpan[0], tokens[end].rawSpan[1]];
+      result.push({
+        type: 'macroTree',
+        value: source.slice(...rawSpan),
+        line: t.line,
+        rawSpan,
+      });
+      i = end;
+    } else {
+      result.push(t);
+    }
+  }
+  return result;
+}
+
+export function macroInvocation(text) {
+  const bang = text.indexOf('!');
+  const tokens = lex(text.slice(bang + 1).trimStart());
+  return {
+    kind: 'RattleInvocation',
+    macro: true,
+    name: text.slice(0, bang),
+    tokens,
+  };
+}
+
+export function macroText(expr) {
+  return `${expr.name}!${treeText(expr.tokens)}`;
+}
+
 function layout(token) {
   return /^\s|^\/[/*]/u.test(token);
 }

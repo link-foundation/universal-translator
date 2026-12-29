@@ -73,13 +73,13 @@ parity:
     data/parity/inventory-module-js-src-formal-3.lino
       sha256 7ba0abfb03e6572af005e81aa2651dc1699e84877dd8ef50550a7bc5cc49ac42
     data/parity/inventory-module-js-src-formal-4.lino
-      sha256 f4b3ba04f08367ffd76c571cbe1193fe3591871e3e501f758751386122a708ce
+      sha256 57cdd65637d8283924bdc48c2931b9f92cc23fcc9257f9ca310c665e4702e051
     data/parity/inventory-module-js-src-formal-5.lino
       sha256 6eab7e5617e7d3eab4a634c92774944e7ccbd3508b73b1ed5be11c22dc64ce42
     data/parity/inventory-module-js-src-formal-6.lino
       sha256 5edfd5befec4cfbbda36f01d473a785c006f87bdafee0d27811278b4963c0d1c
     data/parity/inventory-module-js-src-formal-7.lino
-      sha256 966d54b7654d932fc51b1619ec9a968c667e1373dc2fca8296103f7b0562c685
+      sha256 07b79d3edef2c6913fc98b92f1ed0c49277a59fb2f7243538755ae2e74d48712
     data/parity/inventory-module-js-src-formal-8.lino
       sha256 09cb409c27bc1dc26d6307ef0bc1f21c118decf62a11e2f37634496dd612a4f5
     data/parity/inventory-module-js-src-formal-9.lino
@@ -89,7 +89,7 @@ parity:
     data/parity/inventory-module-js-src-1.lino
       sha256 c02942c54d6b589e6b0d8648bb87530060dbf37efa37a79d27a294640cf158e8
     data/parity/inventory-module-js-src-meta-1.lino
-      sha256 4539c07ed2c0f9153e22fcb12fd5d08c90f6ffe99a7cab77def8cfa2738e9919
+      sha256 ece87c1e8bab4d781423f3e6f27d9d4bcbbf713fabd6807b8d403a0828aae2c1
     data/parity/inventory-module-js-src-meta-2.lino
       sha256 75a22082be0dae763684c85caf4d6c34b7c66f39838c2ef38ff98370d8924e5f
     data/parity/inventory-module-js-src-meta-3.lino
@@ -105,7 +105,7 @@ parity:
     data/parity/inventory-module-js-src-translator-1.lino
       sha256 d75947babeb20984ed77569d36f5b6841819e38064adcd4121e67329e696b408
     data/parity/inventory-rule-set-1.lino
-      sha256 bfc803e4d7df77753757e6d782c803524c380b9dcf3dd27d525b74cd3998a1d3
+      sha256 f195947dc196de77b640bd910e45a189978507029f94a4e0a6bab64dff4051a0
     data/parity/inventory-rule-set-2.lino
       sha256 955de4642198b76121a6be223528a057e00037d66bb64f42c665eeeefde0a734
     data/parity/inventory-support-1.lino

@@ -434,3 +434,12 @@ it('retains raw identifiers in Rattle methods and local bindings', () => {
   assert.ok(out.includes('.r#gen()'), out);
   assert.equal(translator.translate(out, 'rattle', 'rattle'), out);
 });
+
+it('keeps punctuation and adjacent tokens in expression macro calls', () => {
+  const code =
+    'macro_rules! pick { ($($v:tt)*) => { 7 }; } fn main() { let a = pick![~ < -]; let b = pick!(#[cfg(all())] r#gen word); assert_eq!(a,b); }';
+  const out = translator.translate(code, 'rattle', 'rattle');
+  assert.ok(out.includes('pick![~ < -]'), out);
+  assert.ok(out.includes('pick!(#[cfg(all())] r#gen word)'), out);
+  assert.equal(translator.translate(out, 'rattle', 'rattle'), out);
+});

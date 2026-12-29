@@ -5,6 +5,7 @@
 // ownership (`String::new()`, `String::from`, `.clone()`, `push_str`,
 // `format!`) back to the same meta program.
 
+import { macroInvocation, macroText } from './rattle-macros.js';
 import { block, name, node, rewrite, text, walk } from '../meta/tree.js';
 import { inheritOrigin } from '../translation/source-origins.js';
 import { usedNames } from '../meta/for-each.js';
@@ -470,10 +471,22 @@ function rattleFlow(emitter, expression, parent) {
   }
 }
 
+function nativeToken(parser) {
+  if (parser.peek().type === 'macroTree') {
+    return macroInvocation(parser.next().value);
+  }
+  if (['bytes', 'cString'].includes(parser.peek().type)) {
+    return byteValue(parser.next());
+  }
+}
+
 function rattleExpression(emitter, expression, parent) {
   const flow = rattleFlow(emitter, expression, parent);
   if (flow !== undefined) {
     return flow;
+  }
+  if (expression.kind === 'RattleInvocation' && expression.tokens) {
+    return macroText(expression);
   }
   if (expression.kind === 'RattleBytes') {
     return byteLiteral(expression);
@@ -765,8 +778,9 @@ export const withBorrows = (Base) =>
     }
 
     primary() {
-      if (['bytes', 'cString'].includes(this.peek().type)) {
-        return byteValue(this.next());
+      const literal = nativeToken(this);
+      if (literal) {
+        return literal;
       }
       if (this.syntax.preserveBorrows && this.accept('(')) {
         this.skipLineEnds();

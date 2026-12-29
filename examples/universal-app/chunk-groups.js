@@ -46,7 +46,7 @@ const chunkGroups = [
   // the formal grammar grows. Neither header depends on the parsers.
   [
     'translator-lexer',
-    /[\\/]js[\\/]src[\\/]formal[\\/](lexer(?:[\\/][^\\/]+)?|power|rocq-runtime|dialects[\\/]objc)\.js$/,
+    /[\\/]js[\\/]src[\\/]formal[\\/](lexer(?:[\\/][^\\/]+)?|power|rattle-macros|rocq-runtime|dialects[\\/]objc)\.js$/,
   ],
   // SQLite readers and writers can share the dialect registry chunk.
   [

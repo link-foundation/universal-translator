@@ -59,6 +59,7 @@ it('separates the dialect readers and writers from the shared lexer', () => {
     'lexer.js',
     'lexer/regex.js',
     'power.js',
+    'rattle-macros.js',
     'dialects/objc.js',
     'rocq-runtime.js',
   ]) {
@@ -69,7 +70,6 @@ it('separates the dialect readers and writers from the shared lexer', () => {
   for (const entry of [
     // Type metadata and Rust text output share these with the dialect reader.
     'rattle-types.js',
-    'rattle-macros.js',
     'loop-parser.js',
     'query-parser.js',
   ]) {

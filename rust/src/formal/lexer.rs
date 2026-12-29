@@ -34,6 +34,7 @@ pub enum TokenType {
     InlineText,
     Bytes,
     CString,
+    MacroTree,
     Regex,
     Number,
     Name,
@@ -53,6 +54,7 @@ impl TokenType {
             TokenType::InlineText => "inlineText",
             TokenType::Bytes => "bytes",
             TokenType::CString => "cString",
+            TokenType::MacroTree => "macroTree",
             TokenType::Regex => "regex",
             TokenType::Number => "number",
             TokenType::Name => "name",
@@ -488,6 +490,9 @@ pub(crate) fn with_symbols(syntax: &Syntax, symbols: &'static [&'static str]) ->
 
 pub fn tokenize(source: &str, syntax: &Syntax) -> Result<Vec<Token>, GrammarError> {
     let tokens = Lexer::new(source, syntax).run()?;
+    if syntax.id == "rattle" && syntax.preserve_borrows {
+        return super::rattle_contracts::macro_values(tokens, source);
+    }
     let Some(header) = syntax
         .header
         .filter(|header| syntax.id == "rocq" && !source.starts_with(header))
@@ -1655,7 +1660,7 @@ impl<'a> Lexer<'a> {
         let power = super::power::power_symbol(self.syntax.id);
         let xor = matches!(self.syntax.id, "rust" | "rattle").then_some("^");
         let native: &[&str] = if self.syntax.preserve_borrows {
-            &["<<=", ">>=", "&=", "|=", "^="]
+            &["<<=", ">>=", "&=", "|=", "^=", "~", "@", "$"]
         } else {
             &[]
         };

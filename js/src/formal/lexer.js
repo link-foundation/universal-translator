@@ -2,6 +2,7 @@
 // language description only decides which comment markers, quotes and
 // layout rules (indentation, line ends) apply.
 
+import { macroValues } from './rattle-macros.js';
 import { powerSymbol } from './power.js';
 import { asciiLowercase } from '../meta/names.js';
 import { rocqReals } from './rocq-runtime.js';
@@ -319,6 +320,9 @@ export function blockCommentText(raw, column) {
 
 export function tokenize(source, syntax) {
   const tokens = new Lexer(source, syntax).run();
+  if (syntax.id === 'rattle' && syntax.preserveBorrows) {
+    return macroValues(tokens, source);
+  }
   if (
     syntax.id !== 'rocq' ||
     !syntax.header ||
@@ -382,7 +386,9 @@ class Lexer {
     this.depth = 0; // open brackets; newlines inside them are not significant
     const power = powerSymbol(syntax.id);
     this.symbols = [
-      ...(syntax.preserveBorrows ? ['<<=', '>>=', '&=', '|=', '^='] : []),
+      ...(syntax.preserveBorrows
+        ? ['<<=', '>>=', '&=', '|=', '^=', '~', '@', '$']
+        : []),
       ...(syntax.symbols ?? []),
       ...(power ? [power] : []),
       ...(['rust', 'rattle'].includes(syntax.id) ? ['^'] : []),

@@ -1,6 +1,96 @@
 //! Macro arms retain token spacing. Their dialect is chosen by the caller.
 use super::{GrammarError, Node, TOKEN, Token, identifier, invalid, qualified_name, token};
+use crate::formal::lexer::{Token as Lexeme, TokenType};
 use std::fmt::Write;
+
+// The parser handles the built-in calls as expressions. User macros match
+// token trees instead. Keep joint punctuation and the spelling of literals.
+fn expression_macro(name: &str) -> bool {
+    matches!(
+        name,
+        "assert!"
+            | "assert_eq!"
+            | "assert_ne!"
+            | "debug_assert!"
+            | "debug_assert_eq!"
+            | "debug_assert_ne!"
+            | "cfg!"
+            | "format!"
+            | "format_args!"
+            | "panic!"
+            | "todo!"
+            | "unreachable!"
+            | "unimplemented!"
+            | "vec!"
+            | "matches!"
+            | "print!"
+            | "println!"
+            | "eprint!"
+            | "eprintln!"
+            | "write!"
+            | "writeln!"
+    )
+}
+
+pub(crate) fn macro_values(tokens: Vec<Lexeme>, source: &str) -> Result<Vec<Lexeme>, GrammarError> {
+    let mut result: Vec<Lexeme> = Vec::new();
+    let mut it = tokens.into_iter().peekable();
+    let chars = std::cell::OnceCell::new();
+    while let Some(mut call) = it.next() {
+        if call.kind == TokenType::Name
+            && call.value.ends_with('!')
+            && !expression_macro(&call.value)
+            && result.last().is_none_or(|prev| prev.value != "::")
+            && it.peek().is_some_and(|t| {
+                t.kind == TokenType::Symbol && matches!(t.value.as_str(), "(" | "[" | "{")
+            })
+        {
+            let start = call.raw_span.ok_or_else(malformed)?.0;
+            let mut ends = Vec::new();
+            let end = loop {
+                let item = it.next().ok_or_else(malformed)?;
+                if item.kind != TokenType::Symbol {
+                    continue;
+                }
+                match item.value.as_str() {
+                    "(" => ends.push(")"),
+                    "[" => ends.push("]"),
+                    "{" => ends.push("}"),
+                    close @ (")" | "]" | "}") if ends.pop() != Some(close) => {
+                        return Err(malformed());
+                    }
+                    _ => {}
+                }
+                if ends.is_empty() {
+                    break item.raw_span.ok_or_else(malformed)?.1;
+                }
+            };
+            let source = chars.get_or_init(|| source.chars().collect::<Vec<_>>());
+            call.value = source[start..end].iter().collect();
+            call.kind = TokenType::MacroTree;
+            call.raw_span = Some((start, end));
+            call.span = None;
+        }
+        result.push(call);
+    }
+    Ok(result)
+}
+
+pub(crate) fn macro_invocation(text: &str) -> Result<Node, GrammarError> {
+    let (name, args) = text.split_once('!').ok_or_else(malformed)?;
+    Ok(Node::new("RattleInvocation")
+        .with("macro", true)
+        .with("name", name)
+        .with("tokens", lex(args.trim_start())))
+}
+
+pub(crate) fn macro_text(expr: &Node) -> Result<String, GrammarError> {
+    Ok(format!(
+        "{}!{}",
+        expr.str("name").ok_or_else(malformed)?,
+        tree_text(expr, "tokens")?
+    ))
+}
 
 fn malformed() -> GrammarError {
     invalid("invalid macro rule or token tree")

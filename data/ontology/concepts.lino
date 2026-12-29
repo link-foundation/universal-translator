@@ -3732,7 +3732,8 @@ ontology:
     predicate word
   RattleInvocation:
     is node
-    carries object name arguments macro
+    carries object name arguments macro tokens
+    tokens words
     object node
     name word
     arguments nodes

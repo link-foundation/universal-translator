@@ -225,6 +225,9 @@ impl ParserDialect for Rust {
     /// `&text` and `&mut text` denote the value they borrow.
     fn primary(&self, p: &mut Parser) -> Parsed {
         use crate::formal::lexer::TokenType;
+        if p.kind(0) == TokenType::MacroTree {
+            return crate::formal::rattle_contracts::macro_invocation(&p.next()?.value);
+        }
         if matches!(p.kind(0), TokenType::Bytes | TokenType::CString) {
             let token = p.next()?;
             let mut hex = String::new();
@@ -559,6 +562,9 @@ impl EmitterDialect for Rust {
             } else {
                 update
             });
+        }
+        if expression.is("RattleInvocation") && expression.get("tokens").is_some() {
+            return crate::formal::rattle_contracts::macro_text(expression);
         }
         if expression.is("RattleBytes") {
             return byte_literal(expression);

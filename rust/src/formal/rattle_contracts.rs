@@ -1,6 +1,7 @@
 //! Retain AnTT propositions as proof obligations, separate from runtime code.
 mod associated;
 mod macros;
+pub(super) use macros::{macro_invocation, macro_text, macro_values};
 mod types;
 use types::{
     borrow_mode, borrow_prefix, qualified_name, read_type, read_where, type_parameters,

@@ -124,3 +124,18 @@ fn rattle_enum_discriminants() {
     assert!(out.contains("Other { x: i32 } = 10"), "{out}");
     assert_eq!(translate(&out), out);
 }
+
+#[test]
+fn rattle_expr_macro_tree() {
+    let t = Translator::new();
+    let translate = |s: &str| {
+        t.translate_with(s, "rattle", "rattle", Options::default())
+            .unwrap()
+    };
+    let out = translate(
+        r##"macro_rules! pick { ($($v:tt)*) => { 7 }; } fn main() { let a = pick![~ < -]; let b = pick!(#[cfg(all())] r#gen word); assert_eq!(a,b); }"##,
+    );
+    assert!(out.contains("pick![~ < -]"), "{out}");
+    assert!(out.contains("pick!(#[cfg(all())] r#gen word)"), "{out}");
+    assert_eq!(translate(&out), out);
+}
