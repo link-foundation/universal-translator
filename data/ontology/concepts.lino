@@ -3787,6 +3787,10 @@ ontology:
     receiver node
     traitType node
     name word
+  RattleCaptureBound:
+    is node
+    carries captures
+    captures nodes
   RattleTraitBound:
     is node
     carries mode lifetimes traitType

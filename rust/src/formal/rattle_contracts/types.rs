@@ -376,6 +376,24 @@ fn is_trait(ty: &Node) -> bool {
     ty.is("RattleNamedType") || ty.is("RattleCallableType") && ty.str("name") != Some("fn")
 }
 
+fn capture_bound(tokens: &[Token<'_>], i: &mut usize) -> Result<Node, GrammarError> {
+    *i += 1;
+    let captures = if token(tokens, *i + 1) == ">" {
+        *i += 2;
+        Vec::new()
+    } else {
+        type_list(tokens, i, |pos| {
+            if token(tokens, *pos) == "'" {
+                return lifetime(tokens, pos);
+            }
+            let name = identifier(token(tokens, *pos))?;
+            *pos += 1;
+            Ok(Node::new("RattleTypeParameter").with("name", name))
+        })?
+    };
+    Ok(Node::new("RattleCaptureBound").with("captures", captures))
+}
+
 fn bound_list(
     tokens: &[Token<'_>],
     i: &mut usize,
@@ -385,6 +403,8 @@ fn bound_list(
     loop {
         if token(tokens, *i) == "'" {
             bounds.push(lifetime(tokens, i)?);
+        } else if token(tokens, *i) == "use" && token(tokens, *i + 1) == "<" {
+            bounds.push(capture_bound(tokens, i)?);
         } else {
             let mode = if token(tokens, *i) == "?" {
                 *i += 1;
@@ -448,6 +468,20 @@ pub(super) fn type_parameters(
 }
 
 fn write_bound(bound: &Node) -> Result<String, GrammarError> {
+    if bound.is("RattleCaptureBound") {
+        let names = bound
+            .nodes("captures")
+            .into_iter()
+            .map(|item| {
+                if item.is("RattleLifetime") {
+                    lifetime_text(item)
+                } else {
+                    Ok(identifier(item.str("name").unwrap_or_default())?.to_owned())
+                }
+            })
+            .collect::<Result<Vec<_>, GrammarError>>()?;
+        return Ok(format!("use<{}>", names.join(", ")));
+    }
     if bound.is("RattleLifetime") {
         return lifetime_text(bound);
     }

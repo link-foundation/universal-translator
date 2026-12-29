@@ -329,7 +329,34 @@ function isTrait(type) {
   );
 }
 
+function captureBound(tokens, cursor) {
+  cursor.pos++;
+  const captures = [];
+  if (tokens[cursor.pos + 1]?.word === '>') {
+    cursor.pos += 2;
+  } else {
+    captures.push(
+      ...typeList(tokens, cursor, () => {
+        if (tokens[cursor.pos]?.word === "'") {
+          return lifetime(tokens, cursor);
+        }
+        return {
+          kind: 'RattleTypeParameter',
+          name: identifier(tokens[cursor.pos++]),
+        };
+      })
+    );
+  }
+  return { kind: 'RattleCaptureBound', captures };
+}
+
 function traitBound(tokens, cursor, depth) {
+  if (
+    tokens[cursor.pos]?.word === 'use' &&
+    tokens[cursor.pos + 1]?.word === '<'
+  ) {
+    return captureBound(tokens, cursor);
+  }
   if (tokens[cursor.pos]?.word === "'") {
     return lifetime(tokens, cursor);
   }
@@ -358,6 +385,14 @@ function traitBound(tokens, cursor, depth) {
 }
 
 function writeBound(bound) {
+  if (bound.kind === 'RattleCaptureBound') {
+    const names = bound.captures.map((item) =>
+      item.kind === 'RattleLifetime'
+        ? lifetimeText(item)
+        : identifier({ word: item.name })
+    );
+    return `use<${names.join(', ')}>`;
+  }
   if (bound.kind === 'RattleLifetime') {
     return lifetimeText(bound);
   }

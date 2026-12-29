@@ -686,3 +686,16 @@ fn check(x: Option<(u8, u8)>) -> bool {
   }
   assert.equal(translator.translate(out, 'rattle', 'rattle'), out);
 });
+
+it('retains empty and named capture bounds on opaque Rattle return types', () => {
+  const code = `#![dialect(Rust)]
+trait Factory {
+  fn twice(n: &u8) -> impl Iterator<Item = u8> + use<>;
+  fn one<'a, T>(n: &'a T) -> impl Fn() -> &'a T + use<'a, T>;
+}`;
+  const out = translator.translate(code, 'rattle', 'rattle');
+  for (const part of ['Iterator<Item = u8> + use<>', "use<'a, T>"]) {
+    assert.ok(out.includes(part), out);
+  }
+  assert.equal(translator.translate(out, 'rattle', 'rattle'), out);
+});

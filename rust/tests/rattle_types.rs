@@ -1180,3 +1180,23 @@ fn check(x: Option<(u8, u8)>) -> bool {
     }
     assert_eq!(translate(&out), out);
 }
+
+#[test]
+fn rattle_capture_bounds() {
+    let t = Translator::new();
+    let translate = |s: &str| {
+        t.translate_with(s, "rattle", "rattle", Options::default())
+            .unwrap()
+    };
+    let out = translate(
+        r#"#![dialect(Rust)]
+trait Factory {
+  fn twice(n: &u8) -> impl Iterator<Item = u8> + use<>;
+  fn one<'a, T>(n: &'a T) -> impl Fn() -> &'a T + use<'a, T>;
+}"#,
+    );
+    for part in ["Iterator<Item = u8> + use<>", "use<'a, T>"] {
+        assert!(out.contains(part), "{part} in {out}");
+    }
+    assert_eq!(translate(&out), out);
+}

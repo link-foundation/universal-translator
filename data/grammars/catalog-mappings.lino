@@ -1553,6 +1553,8 @@ catalog-mappings:
       means RattleTupleType
     type_parameter
       means RattleTypeParameter
+    capture_bound
+      means RattleCaptureBound
     trait_bound
       means RattleTraitBound
     field_type
