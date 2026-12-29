@@ -213,6 +213,37 @@ fn choice(
         .with("otherwise", no))
 }
 
+fn range_start(tokens: &[Token<'_>], pos: usize) -> bool {
+    token(tokens, pos) == "." && token(tokens, pos + 1) == "."
+}
+
+fn method_index(
+    tokens: &[Token<'_>],
+    pos: &mut usize,
+    scope: &HashSet<&str>,
+    depth: usize,
+    array: Node,
+) -> Result<Node, GrammarError> {
+    let mut slice = Node::new("RattleSlice");
+    if !range_start(tokens, *pos) {
+        let index = method_value(tokens, pos, scope, depth)?;
+        if !range_start(tokens, *pos) {
+            return Ok(Node::new("Index").with("array", array).with("index", index));
+        }
+        slice.set("start", index);
+    }
+    *pos += 2;
+    let inclusive = token(tokens, *pos) == "=";
+    if inclusive {
+        *pos += 1;
+        slice.set("inclusive", true);
+    }
+    if inclusive || token(tokens, *pos) != "]" {
+        slice.set("end", method_value(tokens, pos, scope, depth)?);
+    }
+    Ok(slice.with("array", array))
+}
+
 fn operand(
     tokens: &[Token<'_>],
     pos: &mut usize,
@@ -298,7 +329,7 @@ fn operand(
             return Err(invalid("unknown method value"));
         }
     };
-    while matches!(token(tokens, *pos), "." | "[" | "(") {
+    while !range_start(tokens, *pos) && matches!(token(tokens, *pos), "." | "[" | "(") {
         depth += 1;
         if depth > 64 {
             return Err(invalid("method nesting limit"));
@@ -311,9 +342,7 @@ fn operand(
         }
         *pos += 1;
         if token(tokens, *pos - 1) == "[" {
-            node = Node::new("Index")
-                .with("array", node)
-                .with("index", method_value(tokens, pos, scope, depth)?);
+            node = method_index(tokens, pos, scope, depth, node)?;
             expect(tokens, pos, "]")?;
             continue;
         }
@@ -720,10 +749,24 @@ fn write_body(body: &Node, output: &mut String) -> Result<(), GrammarError> {
             output.push('"');
         }
         "RattleInteger" => output.push_str(body.str("value").unwrap_or_default()),
-        "Index" => {
+        "Index" | "RattleSlice" => {
             write_child(child(body, "array")?, output, 12)?;
             output.push('[');
-            write_body(child(body, "index")?, output)?;
+            if body.is("Index") {
+                write_body(child(body, "index")?, output)?;
+            } else {
+                if let Some(start) = body.node("start") {
+                    write_body(start, output)?;
+                }
+                output.push_str(if body.flag("inclusive") == Some(true) {
+                    "..="
+                } else {
+                    ".."
+                });
+                if let Some(end) = body.node("end") {
+                    write_body(end, output)?;
+                }
+            }
             output.push(']');
         }
         "RattleProjection" => {

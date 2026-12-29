@@ -1083,3 +1083,31 @@ impl Ring {
     }
     assert_eq!(translate(&out), out);
 }
+
+#[test]
+fn rattle_method_slices() {
+    let t = Translator::new();
+    let translate = |s: &str| {
+        t.translate_with(s, "rattle", "rattle", Options::default())
+            .unwrap()
+    };
+    let out = translate(
+        r#"#![dialect(Rust)]
+impl Chunks for [u8] {
+    fn prefix(&self, n: usize) -> &[u8] { &self[..=n] }
+    fn suffix(&self, start: usize) -> &[u8] {
+        let len = self.len();
+        &self[start % len..]
+    }
+    fn center(&self) -> &[u8] { &self[1..self.len() - 1] }
+}"#,
+    );
+    for part in [
+        "&self[..=n]",
+        "&self[start % len..]",
+        "&self[1..self.len() - 1]",
+    ] {
+        assert!(out.contains(part), "{part} in {out}");
+    }
+    assert_eq!(translate(&out), out);
+}

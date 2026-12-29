@@ -614,3 +614,24 @@ impl Ring {
   }
   assert.equal(translator.translate(out, 'rattle', 'rattle'), out);
 });
+
+it('preserves Rattle method slices with optional endpoints', () => {
+  const code = `#![dialect(Rust)]
+impl Chunks for [u8] {
+    fn prefix(&self, n: usize) -> &[u8] { &self[..=n] }
+    fn suffix(&self, start: usize) -> &[u8] {
+        let len = self.len();
+        &self[start % len..]
+    }
+    fn center(&self) -> &[u8] { &self[1..self.len() - 1] }
+}`;
+  const out = translator.translate(code, 'rattle', 'rattle');
+  for (const part of [
+    '&self[..=n]',
+    '&self[start % len..]',
+    '&self[1..self.len() - 1]',
+  ]) {
+    assert.ok(out.includes(part), out);
+  }
+  assert.equal(translator.translate(out, 'rattle', 'rattle'), out);
+});

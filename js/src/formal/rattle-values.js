@@ -262,10 +262,36 @@ function operand(tokens, cursor, scope, depth) {
   return methodPostfix(tokens, cursor, scope, depth);
 }
 
+function rangeStart(tokens, cursor) {
+  return (
+    tokens[cursor.pos]?.word === '.' && tokens[cursor.pos + 1]?.word === '.'
+  );
+}
+
+function methodIndex(tokens, cursor, array, read) {
+  const start = rangeStart(tokens, cursor) ? undefined : read();
+  if (!rangeStart(tokens, cursor)) {
+    return { kind: 'Index', array, index: start };
+  }
+  cursor.pos += 2;
+  const slice = { kind: 'RattleSlice', array, ...(start && { start }) };
+  if (tokens[cursor.pos]?.word === '=') {
+    slice.inclusive = true;
+    cursor.pos++;
+  }
+  if (slice.inclusive || tokens[cursor.pos]?.word !== ']') {
+    slice.end = read();
+  }
+  return slice;
+}
+
 function methodPostfix(tokens, cursor, scope, depth) {
   let node = methodAtom(tokens, cursor, scope, depth);
   let level = depth;
-  while (['.', '[', '('].includes(tokens[cursor.pos]?.word)) {
+  while (
+    !rangeStart(tokens, cursor) &&
+    ['.', '[', '('].includes(tokens[cursor.pos]?.word)
+  ) {
     if (++level > 64) {
       invalid('method nesting limit');
     }
@@ -280,7 +306,7 @@ function methodPostfix(tokens, cursor, scope, depth) {
       continue;
     }
     if (op === '[') {
-      node = { kind: 'Index', array: node, index: nested() };
+      node = methodIndex(tokens, cursor, node, nested);
       expectToken(tokens, cursor, ']');
       continue;
     }
@@ -346,6 +372,12 @@ function writeText(body) {
   return `"${escapeQuoted(body.value, 'rust')}"`;
 }
 
+function writeSlice(body) {
+  const left = body.start ? writeBody(body.start) : '';
+  const right = body.end ? writeBody(body.end) : '';
+  return `${childText(body.array, 12)}[${left}${body.inclusive ? '..=' : '..'}${right}]`;
+}
+
 function writeAtom(body) {
   switch (body.kind) {
     case 'Name':
@@ -362,6 +394,8 @@ function writeAtom(body) {
       return writeText(body);
     case 'RattleInteger':
       return body.value;
+    case 'RattleSlice':
+      return writeSlice(body);
     case 'Index':
       return `${childText(body.array, 12)}[${writeBody(body.index)}]`;
     case 'RattleProjection':

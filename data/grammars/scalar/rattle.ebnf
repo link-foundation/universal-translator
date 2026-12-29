@@ -51,7 +51,7 @@ field_update = method_value [ ( "=" | "+=" | "-=" | "*=" | "/=" | "%=" ) method_
 method_value = method_operand { method_operator method_operand } ;
 method_choice = "if" method_value "{" method_value "}" "else" ( "{" method_value "}" | method_choice ) ;
 method_operator = "||" | "&&" | "==" | "!=" | "<" | ">" | "<=" | ">=" | "|" | "^" | "&" | "<<" | ">>" | "+" | "-" | "*" | "/" | "%" ;
-method_operand = ( "*" | "-" | "!" ) method_operand | "&" [ "mut" | "pin" ( "mut" | "const" ) ] method_operand | ( call_arguments | method_choice | "[" [ method_value { "," method_value } [ "," ] ] "]" | "true" | "false" | "self" | ( "Self" | name ) { "::" name } [ [ "!" ] call_arguments ] | capacity | character | string ) { call_arguments | "[" method_value "]" | "." ( capacity | name [ call_arguments ] ) } ;
+method_operand = ( "*" | "-" | "!" ) method_operand | "&" [ "mut" | "pin" ( "mut" | "const" ) ] method_operand | ( call_arguments | method_choice | "[" [ method_value { "," method_value } [ "," ] ] "]" | "true" | "false" | "self" | ( "Self" | name ) { "::" name } [ [ "!" ] call_arguments ] | capacity | character | string ) { call_arguments | "[" ( method_value | [ method_value ] ( ".." [ method_value ] | "..=" method_value ) ) "]" | "." ( capacity | name [ call_arguments ] ) } ;
 call_arguments = "(" [ method_value { "," method_value } [ "," ] ] ")" ;
 initializer = name [ ":" ( capacity | name ) ] ;
 ghost_import = "ghost" proposition ";" ;
