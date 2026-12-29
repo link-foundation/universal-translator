@@ -46,7 +46,7 @@ const chunkGroups = [
   // Keep the shared lexer with the Objective-C runtime header it imports.
   [
     'translator-dialects',
-    /[\\/]js[\\/]src[\\/]formal[\\/](parser|emitter|c-macros|rattle-(?:contracts|macros|types)|function-forms|c-array-(?:lengths|storage)|(?:array|evaluation|exception|function|question|record|source)-parser|(?:objpak|query|record)-writer|regex-(?:operations|sql|lowering)|sqlite-[^\\/]+|dialects[\\/](?!objc\.)[^\\/]+)\.js$/,
+    /[\\/]js[\\/]src[\\/]formal[\\/](parser|emitter|c-macros|rattle-contracts|function-forms|c-array-(?:lengths|storage)|(?:array|evaluation|exception|function|question|record|source)-parser|(?:objpak|query|record)-writer|regex-(?:operations|sql|lowering)|sqlite-[^\\/]+|dialects[\\/](?!objc\.)[^\\/]+)\.js$/,
   ],
   ['translator-formal', /[\\/]js[\\/]src[\\/]formal[\\/]/],
   [

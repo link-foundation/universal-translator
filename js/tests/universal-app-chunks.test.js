@@ -34,8 +34,6 @@ it('separates the dialect readers and writers from the shared lexer', () => {
     'parser.js',
     'c-macros.js',
     'rattle-contracts.js',
-    'rattle-types.js',
-    'rattle-macros.js',
     'emitter.js',
     'dialects/lean.js',
     'function-forms.js',
@@ -58,6 +56,9 @@ it('separates the dialect readers and writers from the shared lexer', () => {
   }
   for (const entry of [
     'lexer.js',
+    // Type metadata and Rust text output share these with the dialect reader.
+    'rattle-types.js',
+    'rattle-macros.js',
     'dialects/objc.js',
     'loop-parser.js',
     'query-parser.js',
