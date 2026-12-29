@@ -3,5 +3,5 @@ mod proofs ⦃this_target : ThisTarget⦄ where
 
 use Rattle.limit.crate.needs as needs
 
-pub below {𝓁} : needs.below-needs {𝓁}
-below = record { returns = λ known. known.requires.input }
+pub below {𝓁} : (ghosts : _) → needs.below-needs {𝓁} ghosts
+below _ = record { returns = λ known. known.requires.input }
