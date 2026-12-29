@@ -2001,7 +2001,7 @@ impl Parser {
                     || (self.syntax.preserve_borrows
                         && separator == "."
                         && self.is("::")
-                        && self.is_at("<", 1))
+                        && matches!(self.value(1), "<" | "<<"))
                 {
                     expression = Node::new("Method")
                         .with("receiver", expression)
@@ -2017,7 +2017,8 @@ impl Parser {
             {
                 self.accept("->");
             }
-            if self.syntax.preserve_borrows && self.is("::") && self.is_at("<", 1) {
+            if self.syntax.preserve_borrows && self.is("::") && matches!(self.value(1), "<" | "<<")
+            {
                 let types = super::rattle_contracts::call_types(self)?;
                 let mut members = Vec::new();
                 while self.is("::") && self.kind(1) == TokenType::Name {

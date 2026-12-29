@@ -487,3 +487,31 @@ fn first() -> usize
     ]
   );
 });
+
+it('read associated generic calls after explicit type arguments', () => {
+  stable(
+    `fn call<'a>(x: &'a u8) {
+    Holder::<'a>::take::<'_>(Holder(x), x);
+    Held::<3>::more::<4, _>(0u8);
+}`,
+    ["Holder::<'a>::take::<'_>(Holder(x), x)", 'Held::<3>::more::<4, _>(0u8)']
+  );
+});
+
+it('read projected types at the start of call arguments', () => {
+  stable(`fn check<T: Deep>() { lasts::<<Far<T> as Deep>::Kept>() }`, [
+    'lasts::<<Far<T> as Deep>::Kept>()',
+  ]);
+});
+
+it('preserve generic path segments inside methods', () => {
+  stable(
+    `impl Holder {
+    fn check(&self) {
+        Held::<3>::more::<4, _>(self, 0u8);
+        Held::<3>::take(self);
+    }
+}`,
+    ['Held::<3>::more::<4, _>(self, 0u8);', 'Held::<3>::take(self);']
+  );
+});

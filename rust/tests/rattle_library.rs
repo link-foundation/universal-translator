@@ -802,3 +802,41 @@ fn first() -> usize
         ],
     );
 }
+
+#[test]
+fn read_associated_generic_calls_after_explicit_type_arguments() {
+    stable(
+        r##"fn call<'a>(x: &'a u8) {
+    Holder::<'a>::take::<'_>(Holder(x), x);
+    Held::<3>::more::<4, _>(0u8);
+}"##,
+        &[
+            "Holder::<'a>::take::<'_>(Holder(x), x)",
+            "Held::<3>::more::<4, _>(0u8)",
+        ],
+    );
+}
+
+#[test]
+fn read_projected_types_at_the_start_of_call_arguments() {
+    stable(
+        r##"fn check<T: Deep>() { lasts::<<Far<T> as Deep>::Kept>() }"##,
+        &["lasts::<<Far<T> as Deep>::Kept>()"],
+    );
+}
+
+#[test]
+fn preserve_generic_path_segments_inside_methods() {
+    stable(
+        r##"impl Holder {
+    fn check(&self) {
+        Held::<3>::more::<4, _>(self, 0u8);
+        Held::<3>::take(self);
+    }
+}"##,
+        &[
+            "Held::<3>::more::<4, _>(self, 0u8);",
+            "Held::<3>::take(self);",
+        ],
+    );
+}

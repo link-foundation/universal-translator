@@ -706,27 +706,35 @@ impl EmitterDialect for Rust {
         }
         if expression.is("RattleGenericCall") {
             let target = field(expression, "target")?;
-            let receiver = if target.is("Method") {
-                format!("{}.", e.expression_in(field(target, "receiver")?, 10.0)?)
+            let name = target.str("name").unwrap_or_default();
+            let base = if target.is("Method") && !name.is_empty() {
+                format!(
+                    "{}.{name}",
+                    e.expression_in(field(target, "receiver")?, 10.0)?
+                )
             } else if target.is("Name") || target.is("FunctionReference") {
-                String::new()
+                name.to_owned()
+            } else if target.is("RattleGenericCall")
+                && !target.texts("members").is_empty()
+                && target.get("arguments").is_none()
+            {
+                e.expression(target)?
             } else {
                 return Err(crate::meta::GrammarError::new(
                     "Invalid Rattle generic call",
                 ));
             };
-            let name = target.str("name").unwrap_or_default();
             let types = expression
                 .nodes("typeArguments")
                 .into_iter()
                 .map(crate::formal::rattle_contracts::type_text)
                 .collect::<Result<Vec<_>>>()?;
-            if expression.get("typeArguments").is_none() || name.is_empty() {
+            if expression.get("typeArguments").is_none() || base.is_empty() {
                 return Err(crate::meta::GrammarError::new(
                     "Invalid Rattle generic call",
                 ));
             }
-            let mut path = format!("{receiver}{name}::<{}>", types.join(", "));
+            let mut path = format!("{base}::<{}>", types.join(", "));
             for member in expression.texts("members") {
                 path.push_str("::");
                 path.push_str(crate::formal::rattle_contracts::identifier(&member)?);

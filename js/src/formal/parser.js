@@ -1273,7 +1273,8 @@ class BaseParser extends FunctionParser {
   }
 
   genericCallFollows() {
-    return this.syntax.preserveBorrows && this.is('::') && this.is('<', 1);
+    const open = this.is('<', 1) || this.is('<<', 1);
+    return this.syntax.preserveBorrows && this.is('::') && open;
   }
 
   memberFollows() {

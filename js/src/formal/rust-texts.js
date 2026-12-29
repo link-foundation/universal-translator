@@ -199,16 +199,22 @@ function genericCall(
   emitter,
   { target, typeArguments, members = [], arguments: values }
 ) {
-  const method = target.kind === 'Method';
-  if (
-    (!method && !['Name', 'FunctionReference'].includes(target.kind)) ||
-    !Array.isArray(typeArguments)
+  let path;
+  if (target.kind === 'Method') {
+    path = `${emitter.expression(target.receiver, 10)}.${target.name}`;
+  } else if (['Name', 'FunctionReference'].includes(target.kind)) {
+    path = target.name;
+  } else if (
+    target.kind === 'RattleGenericCall' &&
+    target.members?.length &&
+    !target.arguments
   ) {
+    path = genericCall(emitter, target);
+  }
+  if (!path || !Array.isArray(typeArguments)) {
     throw new Error('Invalid Rattle generic call');
   }
-  const receiver = method ? `${emitter.expression(target.receiver, 10)}.` : '';
-  const types = typeArguments.map(typeText).join(', ');
-  let path = `${receiver}${target.name}::<${types}>`;
+  path += `::<${typeArguments.map(typeText).join(', ')}>`;
   for (const word of members) {
     path += `::${rattleIdentifier({ word })}`;
   }
