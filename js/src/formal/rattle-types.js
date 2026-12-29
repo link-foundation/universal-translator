@@ -469,7 +469,8 @@ export function expectToken(tokens, cursor, word) {
 // only inside explicit type lists and closure signatures.
 function typeTokens(parser, end) {
   const tokens = [];
-  while (!parser.is(end)) {
+  let depth = 0;
+  while (!parser.is(end) || (['::', '('].includes(end) && depth > 0)) {
     const { type, value } = parser.next();
     if (type === 'newline') {
       continue;
@@ -480,10 +481,35 @@ function typeTokens(parser, end) {
     for (const word of ['::', '>>', '&&'].includes(value)
       ? [...value]
       : [value]) {
+      if (word === '<') {
+        depth++;
+      } else if (word === '>') {
+        depth--;
+      }
       tokens.push({ word });
     }
   }
   return tokens;
+}
+
+export function projectedValue(parser) {
+  const tokens = typeTokens(parser, '::');
+  parser.expect('::');
+  tokens.push({ word: ':' }, { word: ':' }, { word: parser.expectName() });
+  const cursor = { pos: 0 };
+  const projection = readType(tokens, cursor);
+  if (
+    projection.kind !== 'RattleProjectedType' ||
+    cursor.pos !== tokens.length
+  ) {
+    invalid('expected qualified value');
+  }
+  const members = [];
+  while (parser.accept('::')) {
+    members.push(parser.expectName());
+  }
+  const args = parser.accept('(') ? { arguments: parser.elementList(')') } : {};
+  return { kind: 'RattleQualifiedValue', projection, members, ...args };
 }
 
 export function callTypes(parser) {

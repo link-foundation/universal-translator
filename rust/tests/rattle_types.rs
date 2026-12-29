@@ -313,3 +313,27 @@ pub enum State<T> {
     }
     assert_eq!(translate(&out), out);
 }
+
+#[test]
+fn rattle_projected_members() {
+    let t = Translator::new();
+    let translate = |s: &str| {
+        t.translate_with(s, "rattle", "rattle", Options::default())
+            .unwrap()
+    };
+    let out = translate(
+        r#"fn pick() -> bool {
+    <() as Holder>::Held::Left != Side::Right
+}
+fn run() -> u8 {
+    <Option<()> as Holder>::Held::count() + by_bound::<()>()
+}"#,
+    );
+    for part in [
+        "<() as Holder>::Held::Left != Side::Right",
+        "<Option<()> as Holder>::Held::count() + by_bound::<()>()",
+    ] {
+        assert!(out.contains(part), "{out}");
+    }
+    assert_eq!(translate(&out), out);
+}

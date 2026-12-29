@@ -6,7 +6,9 @@ use types::{
     borrow_mode, borrow_prefix, qualified_name, read_type, read_where, type_parameters,
     write_parameters, write_where,
 };
-pub(super) use types::{call_types, closure_parameters, closure_result, closure_write, type_text};
+pub(super) use types::{
+    call_types, closure_parameters, closure_result, closure_write, projected_value, type_text,
+};
 
 use crate::meta::{GrammarError, Node};
 use regex::Regex;
@@ -32,7 +34,7 @@ static TYPED_NUMBER: LazyLock<Regex> = LazyLock::new(|| {
 
 pub(crate) fn present(source: &str, language: &str) -> bool {
     static CONTRACT: LazyLock<Regex> = LazyLock::new(|| {
-        Regex::new(r#"(?:^|\n)\s*/[/*][!/*]|::\s*<|<\s*\[\s*[A-Za-z_]\w*\s*\]\s*>\s*::|\bfn\s+[A-Za-z_]\w*\s*<|!\s*[(\[{]|\bfor\s+["']|#\s*!?\s*\[|\b(?:pub\s+(?:fn|use)|macro_rules|mod|struct|enum|type|trait|impl|where|prove|ghost|requires|ensures|total_if|always|panics_only_if|canceled|spec)\b"#).unwrap()
+        Regex::new(r#"(?:^|\n)\s*/[/*][!/*]|::\s*<|>\s*::|\bfn\s+[A-Za-z_]\w*\s*<|!\s*[(\[{]|\bfor\s+["']|#\s*!?\s*\[|\b(?:pub\s+(?:fn|use)|macro_rules|mod|struct|enum|type|trait|impl|where|prove|ghost|requires|ensures|total_if|always|panics_only_if|canceled|spec)\b"#).unwrap()
     });
     language == "rattle"
         && (source.contains('|') || CONTRACT.is_match(source)
@@ -921,14 +923,9 @@ fn has_native_calls(source: &str, definitions: &[(usize, usize)]) -> Result<bool
         || tokens
             .windows(3)
             .any(|part| part[0].word == ":" && part[1].word == ":" && part[2].word == "<")
-        || tokens.windows(7).any(|part| {
-            part[0].word == "<"
-                && part[1].word == "["
-                && part[3].word == "]"
-                && part[4].word == ">"
-                && part[5].word == ":"
-                && part[6].word == ":"
-        }))
+        || tokens
+            .windows(3)
+            .any(|part| part[0].word == ">" && part[1].word == ":" && part[2].word == ":"))
 }
 
 fn read_item(

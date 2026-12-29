@@ -37,3 +37,20 @@ it('keeps variant payloads editable and rejects duplicate names', () => {
     /duplicate variant/u
   );
 });
+
+it('keeps qualified associated values distinct from calls', () => {
+  const code = `fn pick() -> bool {
+    <() as Holder>::Held::Left != Side::Right
+}
+fn run() -> u8 {
+    <Option<()> as Holder>::Held::count() + by_bound::<()>()
+}`;
+  const out = translator.translate(code, 'rattle', 'rattle');
+  for (const part of [
+    '<() as Holder>::Held::Left != Side::Right',
+    '<Option<()> as Holder>::Held::count() + by_bound::<()>()',
+  ]) {
+    assert.ok(out.includes(part), out);
+  }
+  assert.equal(translator.translate(out, 'rattle', 'rattle'), out);
+});

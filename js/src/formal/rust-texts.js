@@ -11,7 +11,13 @@ import { usedNames } from '../meta/for-each.js';
 import { rustPrintParts } from './rust-print.js';
 import { splitVersion } from './versions.js';
 import { realText } from './numbers.js';
-import { typeText, invalid, closureWrites } from './rattle-types.js';
+import {
+  typeText,
+  invalid,
+  closureWrites,
+  projectedValue,
+  identifier as rattleIdentifier,
+} from './rattle-types.js';
 import { rattleCastType, rustIntegerType } from './type-metadata.js';
 
 // The scope of the statements outside every function.
@@ -193,6 +199,16 @@ function tupleText(items) {
   return `(${items.join(', ')}${items.length === 1 ? ',' : ''})`;
 }
 
+function projectedText(emitter, value) {
+  const parts = value.members.map((word) => rattleIdentifier({ word }));
+  const path = [typeText(value.projection), ...parts].join('::');
+  if (!value.arguments) {
+    return path;
+  }
+  const args = value.arguments.map((arg) => emitter.expression(arg));
+  return `${path}(${args.join(', ')})`;
+}
+
 function nativeFor(emitter, loop) {
   const names = bindingNames(loop.bindings);
   const pattern =
@@ -305,6 +321,9 @@ function rattleCallOrValue(emitter, expression) {
   }
   if (expression.kind === 'RattleDeref') {
     return `*${emitter.expression(expression.operand, 9)}`;
+  }
+  if (expression.kind === 'RattleQualifiedValue') {
+    return projectedText(emitter, expression);
   }
   if (expression.kind === 'RattleSliceCall') {
     const { elementType, method } = expression;
@@ -518,7 +537,11 @@ export const withBorrows = (Base) =>
       if (this.syntax.preserveBorrows && this.accept('*')) {
         return node('RattleDeref', { operand: this.postfix() });
       }
-      if (this.syntax.preserveBorrows && this.accept('<')) {
+      if (this.syntax.preserveBorrows && this.is('<')) {
+        if (!this.is('[', 1)) {
+          return projectedValue(this);
+        }
+        this.next();
         this.expect('[');
         const elementType = this.expectName();
         this.expect(']');

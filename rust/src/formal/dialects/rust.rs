@@ -100,6 +100,26 @@ fn appended<'a>(value: &'a Node, identifier: &str) -> Option<&'a Node> {
 }
 
 // A singleton needs the trailing comma to distinguish it from grouping.
+fn projected_text(e: &mut Emitter, value: &Node) -> Result<String> {
+    use crate::formal::rattle_contracts::{identifier, type_text};
+    let mut path = type_text(field(value, "projection")?)?;
+    for member in value.texts("members") {
+        path.push_str("::");
+        path.push_str(identifier(&member)?);
+    }
+    if value.get("arguments").is_some() {
+        let args = value
+            .nodes("arguments")
+            .into_iter()
+            .map(|item| e.expression(item))
+            .collect::<Result<Vec<_>>>()?;
+        path.push('(');
+        path.push_str(&args.join(", "));
+        path.push(')');
+    }
+    Ok(path)
+}
+
 fn binding_names(statement: &Node) -> Vec<String> {
     statement
         .nodes("bindings")
@@ -168,7 +188,11 @@ impl ParserDialect for Rust {
         if p.syntax.preserve_borrows && p.accept("*") {
             return Ok(Node::new("RattleDeref").with("operand", p.postfix()?));
         }
-        if p.syntax.preserve_borrows && p.accept("<") {
+        if p.syntax.preserve_borrows && p.is("<") {
+            if !p.is_at("[", 1) {
+                return crate::formal::rattle_contracts::projected_value(p);
+            }
+            p.position += 1;
             p.expect("[")?;
             let ty = p.expect_name()?;
             p.expect("]")?;
@@ -381,6 +405,9 @@ impl EmitterDialect for Rust {
                 types.join(", "),
                 args.join(", ")
             ));
+        }
+        if expression.is("RattleQualifiedValue") {
+            return projected_text(e, expression);
         }
         if expression.is("RattleSliceCall") || expression.is("RattleMethodCall") {
             use crate::formal::rattle_contracts::identifier;

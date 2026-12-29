@@ -79,7 +79,7 @@ bit_xor = bit_and { "^" bit_and } ;
 bit_and = shifted { "&" shifted } ;
 shifted = sum { ( "<<" | ">>" ) sum } ;
 cast_product = cast_value { ( "*" | "/" | "%" ) cast_value } ;
-cast_value = { "-" | "!" } ( closure_value | macro_value | generic_call | qualified_value | slice_literal | slice_range | dereference | slice_call | unit_literal | tuple_value | borrow_name | typed_integer | atom ) { method_call | "." capacity | "[" expression "]" } { numeric_cast } ;
+cast_value = { "-" | "!" } ( closure_value | macro_value | generic_call | projected_value | qualified_value | slice_literal | slice_range | dereference | slice_call | unit_literal | tuple_value | borrow_name | typed_integer | atom ) { method_call | "." capacity | "[" expression "]" } { numeric_cast } ;
 closure_value = [ "move" ] "|" [ closure_parameter { "," closure_parameter } [ "," ] ] "|" ( [ "->" field_type ] block | expression [ ( "=" | "+=" | "-=" | "*=" | "/=" | "%=" | "&=" | "|=" | "^=" | "<<=" | ">>=" ) expression ] ) ;
 closure_parameter = [ "mut" ] name [ ":" field_type ] ;
 evaluated_call = name "(" [ expression { "," expression } ] ")" ";" ;
@@ -99,5 +99,6 @@ slice_call = "<" "[" name "]" ">" "::" name "(" [ expression { "," expression } 
 slice_range = [ "&" [ "mut" ] ] name "[" [ expression ] ( ".." [ expression ] | "..=" expression ) "]" ;
 slice_literal = "&" [ "mut" ] "[" [ expression ( ";" expression | { "," expression } [ "," ] ) ] "]" ;
 macro_value = name { "::" name } "!" token_tree ;
+projected_value = projected_type { "::" name } [ "(" [ expression { "," expression } [ "," ] ] ")" ] ;
 qualified_value = name ( "::" name )+ [ "(" [ expression { "," expression } ] ")" ] ;
 numeric_cast = "as" name ;

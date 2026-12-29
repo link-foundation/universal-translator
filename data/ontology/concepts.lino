@@ -3442,6 +3442,13 @@ ontology:
     typeArguments nodes
     arguments expressions
     surface rattle
+  RattleQualifiedValue:
+    is expression
+    carries projection members arguments
+    projection node
+    members words
+    arguments expressions
+    surface rattle
   RattleSliceCall:
     is expression
     carries elementType method arguments

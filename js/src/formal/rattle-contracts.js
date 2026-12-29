@@ -47,7 +47,7 @@ export const hasContracts = (source, language) =>
   (source.includes('|') ||
     tupleField.test(source) ||
     typedNumber.test(source) ||
-    /(?:^|\n)\s*\/[/*][!/*]|::\s*<|<\s*\[\s*[A-Za-z_]\w*\s*\]\s*>\s*::|\bfn\s+[A-Za-z_]\w*\s*<|!\s*[([{]|\bfor\s+["']|#\s*!?\s*\[|\b(?:pub\s+(?:fn|use)|macro_rules|mod|struct|enum|type|trait|impl|where|prove|ghost|requires|ensures|total_if|always|panics_only_if|canceled|spec)\b/u.test(
+    /(?:^|\n)\s*\/[/*][!/*]|::\s*<|>\s*::|\bfn\s+[A-Za-z_]\w*\s*<|!\s*[([{]|\bfor\s+["']|#\s*!?\s*\[|\b(?:pub\s+(?:fn|use)|macro_rules|mod|struct|enum|type|trait|impl|where|prove|ghost|requires|ensures|total_if|always|panics_only_if|canceled|spec)\b/u.test(
       source
     )) &&
   // The query reader owns collect::<Vec<_>>() in standalone projections.
@@ -1156,17 +1156,6 @@ function readCratePrefix(tokens, erase) {
   return { crateAttributes, firstItem: prefix.pos };
 }
 
-function qualifiedSlice(tokens, i) {
-  return (
-    tokens[i].word === '<' &&
-    tokens[i + 1]?.word === '[' &&
-    tokens[i + 3]?.word === ']' &&
-    tokens[i + 4]?.word === '>' &&
-    tokens[i + 5]?.word === ':' &&
-    tokens[i + 6]?.word === ':'
-  );
-}
-
 function tupleProjection(tokens, i) {
   return (
     tokens[i].word === '.' &&
@@ -1206,7 +1195,9 @@ function hasNativeCalls(source) {
       (word === ':' &&
         tokens[i + 1]?.word === ':' &&
         tokens[i + 2]?.word === '<') ||
-      qualifiedSlice(tokens, i)
+      (word === '>' &&
+        tokens[i + 1]?.word === ':' &&
+        tokens[i + 2]?.word === ':')
   );
 }
 

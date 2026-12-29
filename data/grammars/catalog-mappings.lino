@@ -1449,6 +1449,8 @@ catalog-mappings:
       means Number
     generic_call
       means RattleGenericCall
+    projected_value
+      means RattleQualifiedValue
     slice_call
       means RattleSliceCall
     slice_range

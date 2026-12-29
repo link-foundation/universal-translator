@@ -558,7 +558,8 @@ fn type_tokens<'a>(
     use crate::formal::lexer::TokenType;
     let mut tokens = Vec::new();
     let mut width = 0;
-    while !p.is_at(end, width) {
+    let mut depth = 0i32;
+    while !p.is_at(end, width) || (matches!(end, "::" | "(") && depth > 0) {
         let token = p.peek(width);
         width += 1;
         match token.kind {
@@ -567,6 +568,12 @@ fn type_tokens<'a>(
             _ => return Err(invalid("expected type argument")),
         }
         let word = token.value.as_str();
+        depth += match word {
+            "<" => 1,
+            ">" => -1,
+            ">>" => -2,
+            _ => 0,
+        };
         let push = |word| Token {
             word,
             start: 0,
@@ -581,6 +588,37 @@ fn type_tokens<'a>(
         }
     }
     Ok((tokens, width))
+}
+
+pub(crate) fn projected_value(p: &mut crate::formal::parser::Parser) -> Result<Node, GrammarError> {
+    let (mut tokens, width) = type_tokens(p, "::")?;
+    for word in [":", ":", p.peek(width + 1).value.as_str()] {
+        tokens.push(Token {
+            word,
+            start: 0,
+            end: 0,
+            leading: Vec::new(),
+        });
+    }
+    let mut pos = 0;
+    let projection = read_type(&tokens, &mut pos, 0)?;
+    if !projection.is("RattleProjectedType") || pos != tokens.len() {
+        return Err(invalid("expected qualified value"));
+    }
+    p.position += width;
+    p.expect("::")?;
+    p.expect_name()?;
+    let mut members = Vec::new();
+    while p.accept("::") {
+        members.push(p.expect_name()?);
+    }
+    let mut value = Node::new("RattleQualifiedValue")
+        .with("projection", projection)
+        .with("members", members);
+    if p.accept("(") {
+        value.set("arguments", p.element_list(")")?);
+    }
+    Ok(value)
 }
 
 pub(crate) fn call_types(p: &mut crate::formal::parser::Parser) -> Result<Vec<Node>, GrammarError> {
