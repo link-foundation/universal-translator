@@ -24,6 +24,7 @@ import {
   tupleFields,
   runtimeField,
   writeTupleField,
+  fieldList,
   typeText,
   typeParameters,
   writeTypeParameters,
@@ -495,6 +496,7 @@ function readFields(code, members) {
   const fields = [];
   let i = 0;
   while (i < members.length) {
+    const first = members[i];
     const start = { pos: i };
     const attrs = memberAttributes(code, members, start);
     const visibility = readVisibility(members, start);
@@ -520,6 +522,7 @@ function readFields(code, members) {
       fields.push(runtimeField(members, cursor, field, visibility));
       i = cursor.pos;
     }
+    attachLeading(fields.at(-1), first);
     Object.assign(fields.at(-1), attrs);
     if (i < members.length && members[i++].word !== ',') {
       invalid('expected comma between fields');
@@ -552,7 +555,7 @@ function writeStructure(node) {
   }
   const head = `${prefix}struct ${label}`;
   if (shape === 'tuple') {
-    return `${head}(${fields.map(writeTupleField).join(', ')})${writeWhere(node, '', true)};\n`;
+    return `${head}${fieldList(fields, fields.map(writeTupleField), '')}${writeWhere(node, '', true)};\n`;
   }
   if (shape === 'unit' && !fields.length) {
     return `${head}${writeWhere(node, '', true)};\n`;
@@ -562,6 +565,7 @@ function writeStructure(node) {
   }
   const parts = [`${head}${writeWhere(node)}${beforeBody(node)}{\n`];
   for (const field of fields) {
+    parts.push(writeLeading(field, '    '));
     if (field.kind === 'RattleGhostField') {
       parts.push(
         `    ${memberPrefix(field)}ghost ${field.name}: { ${field.term} },\n`
@@ -638,7 +642,7 @@ function writeVariant(variant) {
     if (fields.some((field) => field.visibility)) {
       invalid('unexpected variant field');
     }
-    return `${start}(${fields.map(writeTupleField).join(', ')})${value},\n`;
+    return `${start}${fieldList(fields, fields.map(writeTupleField), '    ')}${value},\n`;
   }
   if (shape === 'record') {
     const entries = fields.map((field) => {
@@ -649,7 +653,7 @@ function writeVariant(variant) {
         field.fieldType ? typeText(field.fieldType) : field.spelling
       }`;
     });
-    return `${start} { ${entries.join(', ')} }${value},\n`;
+    return `${start}${fieldList(fields, entries, '    ', true)}${value},\n`;
   }
   if (shape !== 'unit' || fields.length) {
     invalid('unexpected enum variant shape');

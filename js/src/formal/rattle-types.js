@@ -1,5 +1,6 @@
 // Shared types for fields, generic routines, traits and implementations.
 import { valueBlock, methodValue, writeBody } from './rattle-values.js';
+import { attachLeading, writeLeading } from './rattle-macros.js';
 import { rustCharacter } from './lexer.js';
 import { patternText } from './rattle-patterns.js';
 export { readPattern, patternText } from './rattle-patterns.js';
@@ -1272,6 +1273,7 @@ export function tupleFields(code, tokens, cursor) {
   cursor.pos++;
   const fields = [];
   while (tokens[cursor.pos]?.word !== ')') {
+    const first = tokens[cursor.pos];
     const attrs = memberAttributes(code, tokens, cursor);
     const visibility = readVisibility(tokens, cursor);
     const field = runtimeField(
@@ -1280,6 +1282,7 @@ export function tupleFields(code, tokens, cursor) {
       String(fields.length),
       visibility
     );
+    attachLeading(field, first);
     fields.push(Object.assign(field, attrs));
     if (tokens[cursor.pos]?.word !== ')') {
       expectToken(tokens, cursor, ',');
@@ -1302,6 +1305,19 @@ export function runtimeField(members, cursor, name, visibility) {
     field.fieldType = type;
   }
   return field;
+}
+
+// Doc comments must stay on a line of their own, including in tuples.
+export function fieldList(fields, entries, indent, record = false) {
+  if (!fields.some((field) => field.leadingComments?.length)) {
+    const content = entries.join(', ');
+    return record ? ` { ${content} }` : `(${content})`;
+  }
+  const pad = `${indent}    `;
+  const lines = fields.map(
+    (field, i) => `${writeLeading(field, pad)}${pad}${entries[i]},\n`
+  );
+  return `${record ? ' {' : '('}\n${lines.join('')}${indent}${record ? '}' : ')'}`;
 }
 
 export function writeTupleField(field, index) {

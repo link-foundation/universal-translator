@@ -1288,3 +1288,15 @@ it('keeps comments on method statements, branches and tail expressions', () => {
   assert.ok(out.includes('// Already in bounds.\n        n'), out);
   assert.equal(translator.translate(out, 'rattle', 'rattle'), out);
 });
+
+it('keeps field documentation in named and tuple structs and variants', () => {
+  const code =
+    'pub struct Slot {\n    /// Cursor\n    cursor: usize,\n    /* Spec */\n    ghost model: { Nat },\n}\nstruct Size(/// Width\n    pub usize);\nenum Shapes {\n    Pair(/// Left\n        u8, u8),\n    Named { /// Key\n        key: usize },\n}';
+  const out = translator.translate(code, 'rattle', 'rattle');
+  assert.ok(out.includes('/// Cursor\n    cursor:'), out);
+  assert.ok(out.includes('/* Spec */\n    ghost model:'), out);
+  assert.ok(out.includes('/// Width\n    pub usize'), out);
+  assert.ok(out.includes('/// Left\n        u8'), out);
+  assert.ok(out.includes('/// Key\n        key:'), out);
+  assert.equal(translator.translate(out, 'rattle', 'rattle'), out);
+});

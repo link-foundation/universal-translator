@@ -634,10 +634,15 @@ fn tuple_fields(
     *pos += 1;
     let mut fields = Vec::new();
     while token(tokens, *pos) != ")" {
+        let first = tokens
+            .get(*pos)
+            .ok_or_else(|| invalid("missing tuple field"))?;
         let attrs = member_attributes(code, tokens, pos)?;
         let access = visibility(tokens, pos)?;
         let field = runtime_field(tokens, pos, &fields.len().to_string(), &access)?;
-        fields.push(with_attributes(field, attrs));
+        let mut field = with_attributes(field, attrs);
+        attach_leading(&mut field, first);
+        fields.push(field);
         if token(tokens, *pos) != ")" {
             expect(tokens, pos, ",")?;
         }
@@ -751,6 +756,7 @@ fn named_fields(code: &str) -> Result<Vec<Node>, GrammarError> {
     let mut fields = Vec::new();
     let mut i = 0;
     while i < members.len() {
+        let first = &members[i];
         let attrs = member_attributes(code, &members, &mut i)?;
         let access = visibility(&members, &mut i)?;
         let ghost = word(i) == "ghost" && word(i + 1) != ":";
@@ -775,7 +781,9 @@ fn named_fields(code: &str) -> Result<Vec<Node>, GrammarError> {
         } else {
             runtime_field(&members, &mut i, field, &access)?
         };
-        fields.push(with_attributes(node, attrs));
+        let mut field = with_attributes(node, attrs);
+        attach_leading(&mut field, first);
+        fields.push(field);
         if i < members.len() && word(i) != "," {
             return Err(invalid("expected comma between fields"));
         }
@@ -804,6 +812,54 @@ fn write_field(field: &Node, name: Option<&str>, output: &mut String) -> Result<
     Ok(())
 }
 
+// Keep tuple and variant layouts compact unless a field has documentation.
+fn write_field_list(
+    fields: &[&Node],
+    record: bool,
+    variant: bool,
+    output: &mut String,
+) -> Result<(), GrammarError> {
+    let multiline = fields
+        .iter()
+        .any(|field| !field.nodes("leadingComments").is_empty());
+    let indent = if variant { "        " } else { "    " };
+    output.push_str(if record { " {" } else { "(" });
+    if multiline {
+        output.push('\n');
+    } else if record {
+        output.push(' ');
+    }
+    for (i, &field) in fields.iter().enumerate() {
+        if !field.is("RattleField")
+            || (variant && field.str("visibility").is_some_and(|s| !s.is_empty()))
+            || (!record && field.str("name") != Some(i.to_string().as_str()))
+        {
+            return Err(invalid(if variant {
+                "unexpected variant field"
+            } else {
+                "unexpected positional field"
+            }));
+        }
+        if multiline {
+            write_indented_comments(field, output, indent);
+            output.push_str(indent);
+        } else if i > 0 {
+            output.push_str(", ");
+        }
+        write_field(field, if record { field.str("name") } else { None }, output)?;
+        if multiline {
+            output.push_str(",\n");
+        }
+    }
+    if multiline && variant {
+        output.push_str("    ");
+    } else if !multiline && record {
+        output.push(' ');
+    }
+    output.push(if record { '}' } else { ')' });
+    Ok(())
+}
+
 fn write_variant(node: &Node, output: &mut String) -> Result<(), GrammarError> {
     if !node.is("RattleVariant") {
         return Err(invalid("expected enum variant"));
@@ -813,27 +869,12 @@ fn write_variant(node: &Node, output: &mut String) -> Result<(), GrammarError> {
     write_attributes(node, output);
     output.push_str(node.str("name").unwrap_or_default());
     let fields = node.nodes("fields");
-    let (start, end) = match node.str("shape") {
-        Some("unit") if fields.is_empty() => ("", ""),
-        Some("record") => (" { ", " }"),
-        Some("tuple") => ("(", ")"),
+    match node.str("shape") {
+        Some("unit") if fields.is_empty() => {}
+        Some("record") => write_field_list(&fields, true, true, output)?,
+        Some("tuple") => write_field_list(&fields, false, true, output)?,
         _ => return Err(invalid("unexpected enum variant shape")),
-    };
-    output.push_str(start);
-    for (i, field) in fields.into_iter().enumerate() {
-        if i > 0 {
-            output.push_str(", ");
-        }
-        let record = node.str("shape") == Some("record");
-        if !field.is("RattleField")
-            || field.str("visibility").is_some_and(|s| !s.is_empty())
-            || (!record && field.str("name") != Some(i.to_string().as_str()))
-        {
-            return Err(invalid("unexpected variant field"));
-        }
-        write_field(field, if record { field.str("name") } else { None }, output)?;
     }
-    output.push_str(end);
     if let Some(value) = node.node("discriminant") {
         output.push_str(" = ");
         associated::write_constant(value, 1, output)?;
@@ -882,17 +923,7 @@ fn write_structure(node: &Node, output: &mut String) -> Result<(), GrammarError>
             return Ok(());
         }
         Some("tuple") => {
-            output.push('(');
-            for (i, field) in fields.into_iter().enumerate() {
-                if !field.is("RattleField") || field.str("name") != Some(i.to_string().as_str()) {
-                    return Err(invalid("unexpected positional field"));
-                }
-                if i > 0 {
-                    output.push_str(", ");
-                }
-                write_field(field, None, output)?;
-            }
-            output.push(')');
+            write_field_list(&fields, false, false, output)?;
             write_where(node, "", true, output)?;
             output.push_str(";\n");
             return Ok(());
@@ -907,6 +938,7 @@ fn write_structure(node: &Node, output: &mut String) -> Result<(), GrammarError>
         "\n{\n"
     });
     for field in fields {
+        write_indented_comments(field, output, "    ");
         let name = field.str("name").unwrap_or_default();
         match field.kind.as_str() {
             "RattleGhostField" => {
