@@ -744,3 +744,29 @@ const EMPTY: Label = Label { text: None, width: 3 };"#,
     }
     assert_eq!(translate(&out), out);
 }
+
+#[test]
+fn typed_local_vectors() {
+    let t = Translator::new();
+    let translate = |s: &str| {
+        t.translate_with(s, "rattle", "rattle", Options::default())
+            .unwrap()
+    };
+    let out = translate(
+        r#"#![dialect(Rust)]
+fn collect() {
+    let mut numbers = vec![1u8, 1, 2];
+    let typed: Vec<u16> = vec![2, 3];
+    let ratio: f32 = 0.5;
+    numbers.push(3);
+}"#,
+    );
+    for part in [
+        "let mut numbers = vec![1u8, 1, 2];",
+        "let typed: Vec<u16> = vec![2, 3];",
+        "let ratio: f32 = 0.5;",
+    ] {
+        assert!(out.contains(part), "{part} in {out}");
+    }
+    assert_eq!(translate(&out), out);
+}

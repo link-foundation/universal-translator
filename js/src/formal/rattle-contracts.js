@@ -283,7 +283,6 @@ function localSlots(tokens) {
     const width = localWidth(tokens, index);
     slots.push({
       name,
-      type,
       typeIndex: index + 2,
       width,
       mutable: index === i + 2,
@@ -313,15 +312,33 @@ function traceLocals(locals, slots) {
   }
 }
 
+// Scalar emission can widen even an inferred Vec<u8> to Vec<i64>.
+// Restore the source binding's annotation (including its absence).
+function localType(local) {
+  if (local.fieldType) {
+    return `: ${typeText(local.fieldType)}`;
+  }
+  if (local.width === 'infer') {
+    return '';
+  }
+  if (local.width !== 'other') {
+    if (!integerType.test(local.width)) {
+      invalid('invalid local integer width');
+    }
+    return `: ${local.width}`;
+  }
+}
+
 function writeLocals(code, locals) {
-  const slots = localSlots(topLevel(code, true));
+  const tokens = topLevel(code, true);
+  const slots = localSlots(tokens);
   traceLocals(locals, slots);
   if (slots.length !== locals.length) {
     invalid('local binding count changed during emission');
   }
   let result = '';
   let cursor = 0;
-  for (const [index, { name, type, width }] of slots.entries()) {
+  for (const [index, { name, typeIndex, width }] of slots.entries()) {
     const local = locals[index];
     if (name.word !== local.name) {
       invalid('local binding renamed during emission');
@@ -330,20 +347,21 @@ function writeLocals(code, locals) {
       result += `${code.slice(cursor, name.start)}mut `;
       cursor = name.start;
     }
-    if (width === 'infer' && local.fieldType) {
-      result += `${code.slice(cursor, name.end)}: ${typeText(local.fieldType)}`;
+    const before = cursor;
+    const annotation = localType(local);
+    if (annotation === undefined) {
+      continue;
+    }
+    if (width === 'infer') {
       cursor = name.end;
+    } else if (tokens[typeIndex - 1]?.word === ':') {
+      const end = { pos: typeIndex };
+      readType(tokens, end);
+      cursor = tokens[end.pos - 1].end;
+    } else {
+      continue;
     }
-    if (width === 'i64' && local.width !== 'other') {
-      if (local.width !== 'infer' && !integerType.test(local.width)) {
-        invalid('invalid local integer width');
-      }
-      result += code.slice(cursor, name.end);
-      if (local.width !== 'infer') {
-        result += `: ${local.width}`;
-      }
-      cursor = type.end;
-    }
+    result += code.slice(before, name.end) + annotation;
   }
   return result + code.slice(cursor);
 }

@@ -373,24 +373,32 @@ fn write_locals(code: &str, node: &Node) -> Result<String, GrammarError> {
             result.push_str("mut ");
             cursor = name.start;
         }
-        if width == "infer"
-            && let Some(ty) = local.node("fieldType")
-        {
-            result.push_str(&code[cursor..name.end]);
-            write!(result, ": {}", type_text(ty)?).unwrap();
-            cursor = name.end;
-        }
-        let original = local.str("width").unwrap_or_default();
-        if width == "i64" && original != "other" {
-            result.push_str(&code[cursor..name.end]);
-            if original != "infer" {
-                if !integer_type(original) {
-                    return Err(invalid("invalid local integer width"));
-                }
-                write!(result, ": {original}").unwrap();
+        // Scalar emission can widen even an inferred Vec<u8> to Vec<i64>.
+        // Restore the source binding's annotation (including its absence).
+        let annotation = if let Some(ty) = local.node("fieldType") {
+            Some(type_text(ty)?)
+        } else {
+            match local.str("width").unwrap_or_default() {
+                "other" => continue,
+                "infer" => None,
+                original if integer_type(original) => Some(original.to_owned()),
+                _ => return Err(invalid("invalid local integer width")),
             }
-            cursor = tokens[type_index].end;
+        };
+        let end = if width == "infer" {
+            name.end
+        } else if token(&tokens, type_index - 1) == ":" {
+            let mut pos = type_index;
+            read_type(&tokens, &mut pos, 0)?;
+            tokens[pos - 1].end
+        } else {
+            continue;
+        };
+        result.push_str(&code[cursor..name.end]);
+        if let Some(ty) = annotation {
+            write!(result, ": {ty}").unwrap();
         }
+        cursor = end;
     }
     if slots.next().is_some() {
         return Err(invalid("local binding count changed during emission"));

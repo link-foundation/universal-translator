@@ -1388,3 +1388,22 @@ const EMPTY: Label = Label { text: None, width: 3 };`;
   }
   assert.equal(translator.translate(out, 'rattle', 'rattle'), out);
 });
+
+it('keeps vector element inference and explicit local types in native Rattle', () => {
+  const code = `#![dialect(Rust)]
+fn collect() {
+    let mut numbers = vec![1u8, 1, 2];
+    let typed: Vec<u16> = vec![2, 3];
+    let ratio: f32 = 0.5;
+    numbers.push(3);
+}`;
+  const out = translator.translate(code, 'rattle', 'rattle');
+  for (const part of [
+    'let mut numbers = vec![1u8, 1, 2];',
+    'let typed: Vec<u16> = vec![2, 3];',
+    'let ratio: f32 = 0.5;',
+  ]) {
+    assert.ok(out.includes(part), out);
+  }
+  assert.equal(translator.translate(out, 'rattle', 'rattle'), out);
+});
