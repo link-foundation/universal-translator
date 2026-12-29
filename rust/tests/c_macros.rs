@@ -161,6 +161,56 @@ fn recognizes_nested_and_quoted_fields_without_losing_unmatched_tokens() {
 }
 
 #[test]
+fn conditional_table_headers_are_available_to_all_branches() {
+    let text = "#ifndef ROWS_H\n#define ROWS_H\n#if defined(FAST)\n#ifdef WIDE\n#define ROWS(X) X(1) X(2)\n#else // narrow\n#define ROWS(X) X(3)\n#endif\n#elif SLOW\n#define ROWS(X) X(4)\n#else\n#ifndef CUSTOM\n#define ROWS(X) X(5)\n#endif /* CUSTOM */\n#endif\n#endif // ROWS_H\n";
+    let t = Translator::new();
+    let mut meta = t.to_meta(text, "c").unwrap();
+    let mut definitions = meta.node_list("definitions");
+    assert!(definitions[1].is("CHeaderConditional"));
+    assert_eq!(definitions[1].str("directive"), Some("if"));
+    let mut tokens = definitions[1].texts("tokens");
+    assert_eq!(tokens.concat(), "defined(FAST)");
+    tokens[2] = "QUICK".to_owned();
+    definitions[1].set("tokens", tokens);
+    meta.set("definitions", definitions);
+    assert_eq!(
+        t.from_meta_with(&meta, "cpp", Some("c"), Options::default())
+            .unwrap(),
+        text.replace("FAST", "QUICK")
+    );
+    assert_eq!(translate(text, CppMacros::Preserve), text);
+    let output = translate(text, CppMacros::Values);
+    assert!(
+        output.contains("#define ROWS_H\n#include <array>\n#include <tuple>\n#if defined(FAST)")
+    );
+    assert_eq!(output.matches("inline constexpr auto ROWS").count(), 4);
+    assert_eq!(output.matches("#include <array>").count(), 1);
+    assert!(output.contains("#else // narrow"));
+    for bad in [
+        "#if",
+        "#ifdef ONE TWO",
+        "#if X\n#else\n#else",
+        "#if X\n#else\n#elif Y",
+        "#else",
+        "#elif TEST",
+        "#if X\n#endif unexpected",
+    ] {
+        assert!(
+            t.translate_with(
+                &format!("{bad}\n#define ITEMS(X) X(1)\n#endif"),
+                "c",
+                "cpp",
+                Options {
+                    cpp_macros: CppMacros::Values,
+                    ..Options::default()
+                }
+            )
+            .is_err()
+        );
+    }
+}
+
+#[test]
 fn header_guards_are_not_macros_to_convert() {
     let header = "// Table of small primes\n#ifndef PRIMES_H\n#define PRIMES_H\n#include <stdint.h>\n#define PRIMES(X) X(2) X(3)\n#endif /* PRIMES_H */\n";
     assert_eq!(translate(header, CppMacros::Preserve), header);

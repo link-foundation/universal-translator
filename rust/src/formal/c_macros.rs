@@ -96,6 +96,43 @@ fn directive_lines(source: &str) -> Option<Vec<&str>> {
     Some(lines)
 }
 
+// Validate the nesting while leaving flag evaluation to the preprocessor.
+// Each stack entry tracks whether the group has already reached #else.
+fn read_conditional(directive: &str, argument: &str, branches: &mut Vec<bool>) -> Option<Node> {
+    let tokens = tokens_of(argument.trim())?;
+    let test: String = tokens.iter().map(|t| without_comment(t)).collect();
+    let test = test.trim();
+    match directive {
+        "else" | "elif" => {
+            let seen = branches.last_mut()?;
+            if *seen || (directive == "elif") == test.is_empty() {
+                return None;
+            }
+            *seen = directive == "else";
+        }
+        "endif" => {
+            if !test.is_empty() {
+                return None;
+            }
+            branches.pop()?;
+        }
+        _ => {
+            static WORD: LazyLock<Regex> =
+                LazyLock::new(|| Regex::new(r"^[A-Za-z_][A-Za-z_0-9]*$").unwrap());
+            if test.is_empty() || (directive != "if" && !WORD.is_match(test)) {
+                return None;
+            }
+            branches.push(false);
+        }
+    }
+    let parts: Vec<String> = tokens.into_iter().map(str::to_owned).collect();
+    Some(
+        Node::new("CHeaderConditional")
+            .with("directive", directive)
+            .with("tokens", parts),
+    )
+}
+
 pub(crate) fn read(source: &str, language: &str) -> Option<Node> {
     if !matches!(language, "c" | "cpp") || !source.contains("define") {
         return None;
@@ -106,6 +143,9 @@ pub(crate) fn read(source: &str, language: &str) -> Option<Node> {
         LazyLock::new(|| Regex::new(r"^#\s*define\s+([a-zA-Z_]\w*)$").unwrap());
     static END: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"(?s)^#\s*endif\b(.*)$").unwrap());
     let mut definitions = Vec::new();
+    static CONDITIONAL: LazyLock<Regex> =
+        LazyLock::new(|| Regex::new(r"(?s)^#\s*(if|ifndef|ifdef|elif|else|endif)\b(.*)$").unwrap());
+    let mut branches = Vec::new();
     let lines = source.replace("\r\n", "\n").replace("\\\n", "");
     let lines = if source.ends_with('\\') {
         lines.strip_suffix('\\')?
@@ -114,22 +154,27 @@ pub(crate) fn read(source: &str, language: &str) -> Option<Node> {
     };
     let mut lines = directive_lines(lines)?
         .into_iter()
-        .filter(|s| !s.is_empty());
+        .filter(|s| !s.is_empty())
+        .peekable();
     let mut guarded = false;
     let mut closed = false;
     let mut macros = false;
     while let Some(line) = lines.next() {
-        if let Some(start) = START.captures(line) {
-            let name = GUARD.captures(lines.next()?)?;
-            if guarded || macros || name[1] != start[1] {
-                return None;
-            }
+        if !guarded
+            && !macros
+            && branches.is_empty()
+            && let Some(start) = START.captures(line)
+            && let Some(name) = lines.peek().and_then(|line| GUARD.captures(line))
+            && name[1] == start[1]
+        {
+            lines.next();
             guarded = true;
             definitions.push(Node::new("CGuardStart").with("name", &name[1]));
             continue;
         }
         if guarded
             && !closed
+            && branches.is_empty()
             && let Some(end) = END.captures(line)
         {
             let comment = end[1].trim();
@@ -140,14 +185,18 @@ pub(crate) fn read(source: &str, language: &str) -> Option<Node> {
             closed = true;
             continue;
         }
-        let node = read_directive(line)?;
+        let node = if let Some(parts) = CONDITIONAL.captures(line) {
+            read_conditional(&parts[1], &parts[2], &mut branches)?
+        } else {
+            read_directive(line)?
+        };
         if closed && !node.is("CHeaderComment") {
             return None;
         }
         macros |= node.is("CDefine");
         definitions.push(node);
     }
-    (macros && (!guarded || closed))
+    (macros && branches.is_empty() && (!guarded || closed))
         .then(|| Node::new("CDefinitions").with("definitions", definitions))
 }
 
@@ -403,8 +452,18 @@ pub(crate) fn write(
                 .str(key)
                 .ok_or_else(|| GrammarError::new("Incomplete C macro definition"))
         };
+        if definition.is("CHeaderConditional") {
+            first.get_or_insert(definitions.len());
+        }
         if !definition.is("CDefine") {
             definitions.push(match definition.kind.as_str() {
+                "CHeaderConditional" => format!(
+                    "#{} {}",
+                    field("directive")?,
+                    definition.texts("tokens").concat()
+                )
+                .trim_end()
+                .to_owned(),
                 "CGuardStart" => format!("#ifndef {0}\n#define {0}", field("name")?),
                 "CGuardEnd" => format!("#endif {}", field("comment")?)
                     .trim_end()

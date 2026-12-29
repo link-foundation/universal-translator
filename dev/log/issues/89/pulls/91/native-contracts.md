@@ -28,7 +28,13 @@ bun test js/tests/c-macros.test.js
 (cd rust && cargo test -j 1 --test c_macros)
 ```
 
-The JavaScript tests include compile-only C++ assertions for each option. Playwright checked the default and [constexpr output](c-macros.png). A guarded definition list previously failed at the first `#`. The readers now retain an outer guard, includes, single-line comments and `#pragma once`. The compile test includes the generated header twice and asserts the resulting table values. Expanding dependencies or rewriting arbitrary callers would require a preprocessing context and use-site analysis.
+The JavaScript tests include compile-only C++ assertions for each option. Playwright checked the default and [constexpr output](c-macros.png). A guarded definition list previously failed at the first `#`. The readers now retain an outer guard, includes, single-line and multi-line comments and `#pragma once`. The compile test includes the generated header twice and asserts the resulting table values. Expanding dependencies or rewriting arbitrary callers would require a preprocessing context and use-site analysis.
+
+A nested conditional in a guarded table also used to fail at the first
+`#`. Both suites now edit a build flag through CHeaderConditional tokens
+and check malformed branches. C++17 static assertions select all four
+alternatives, including configurations where the first definition is
+inactive and the generated table still needs the standard headers.
 
 The previous C reader stored an X-macro as a single replacement string,
 so a rule could not select the second argument of a row. Each CDefine

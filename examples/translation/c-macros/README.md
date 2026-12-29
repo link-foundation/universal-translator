@@ -14,8 +14,11 @@ before interpretation. Both readers preserve the guard, `#pragma once`,
 literal includes and standalone comments in order. A block comment can
 span multiple lines. When a replacement becomes a C++ declaration, its
 comments appear in order immediately above the declaration. Only the macro
-definitions inside the guard are candidates for conversion. Nested conditionals
-and mixed declarations require a full preprocessing context.
+definitions inside the guard are candidates for conversion. Both readers
+retain nested `#if`, `#ifdef`, `#ifndef`, `#elif` and `#else` branches. The
+target preprocessor selects the active definitions. Any C++ support headers
+appear before the first conditional group so every branch can use them.
+Mixed declarations still require a full preprocessing context.
 
 | Setting              | Output and assumptions                                                                                                                                                |
 | -------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |

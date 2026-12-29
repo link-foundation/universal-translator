@@ -20,7 +20,57 @@ const guarded = `// Table of small primes
 #endif /* PRIMES_H */
 `;
 
+const conditional = `#ifndef ROWS_H
+#define ROWS_H
+#if defined(FAST)
+#ifdef WIDE
+#define ROWS(X) X(1) X(2)
+#else // narrow
+#define ROWS(X) X(3)
+#endif
+#elif SLOW
+#define ROWS(X) X(4)
+#else
+#ifndef CUSTOM
+#define ROWS(X) X(5)
+#endif /* CUSTOM */
+#endif
+#endif // ROWS_H
+`;
+
 describe('C preprocessor structure', () => {
+  it('keeps nested conditional tables editable and shares headers across all branches', () => {
+    const meta = t.toMeta(conditional, 'c');
+    const condition = meta.definitions[1];
+    assert.equal(condition.kind, 'CHeaderConditional');
+    assert.equal(condition.directive, 'if');
+    assert.equal(condition.tokens.join(''), 'defined(FAST)');
+    assert.equal(t.fromMeta(meta, 'c'), conditional);
+    condition.tokens[2] = 'QUICK';
+    assert.equal(t.fromMeta(meta, 'cpp'), conditional.replace('FAST', 'QUICK'));
+    const output = cpp(conditional, 'values');
+    assert.ok(
+      output.includes(
+        '#define ROWS_H\n#include <array>\n#include <tuple>\n#if defined(FAST)'
+      )
+    );
+    assert.equal(output.split('inline constexpr auto ROWS').length, 5);
+    assert.equal(output.split('#include <array>').length, 2);
+    assert.ok(output.includes('#else // narrow'));
+    for (const invalid of [
+      '#if',
+      ' #ifdef ONE TWO',
+      '#if X\n#else\n#else',
+      '#if X\n#else\n#elif Y',
+      '#else',
+      '#elif TEST',
+      '#if X\n#endif unexpected',
+    ]) {
+      assert.throws(() =>
+        cpp(`${invalid}\n#define ITEMS(X) X(1)\n#endif`, 'values')
+      );
+    }
+  });
   it('keeps multiline comments distinct from directives and quoted fields', () => {
     const license = '/* License\n   #define OLD 0\n */';
     const note = '/* unit\n  note */';
@@ -166,6 +216,15 @@ describe('C definitions to C++17', () => {
   itNative('checks each representation with C++17 static assertions', () => {
     const rows = '#define VALUES(X) X(1,2) X(3,4)';
     const outputs = [
+      ...[
+        '#define FAST\n#define WIDE',
+        '#define FAST',
+        '#define SLOW 1',
+        '',
+      ].map(
+        (flags, i) =>
+          `${flags}\n${cpp(conditional.replaceAll('ROWS', `ROWS${i}`), 'values')}static_assert(std::get<0>(ROWS${i}[0]) == ${[1, 3, 4, 5][i]});\n#undef FAST\n#undef WIDE\n#undef SLOW`
+      ),
       cpp(guarded, 'values').repeat(2),
       'static_assert(std::get<0>(PRIMES[1]) == 3);',
       `${cpp(

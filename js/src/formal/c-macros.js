@@ -1,5 +1,5 @@
 // Translation phase 2 splices physical lines before recognizing a directive.
-// Leave ordinary translation units and conditional compilation to the C reader.
+// Keep conditional branches for the target preprocessor to select.
 export const cppMacroStrategies = [
   'preserve',
   'auto',
@@ -33,6 +33,15 @@ function readDirective(line) {
   return { kind: 'CDefine', name, parameters, ...(table ?? { replacement }) };
 }
 
+function readGuardStart(line, next, guard, macros, depth) {
+  if (!guard && !macros && !depth) {
+    const name = /^#\s*ifndef\s+([A-Za-z_]\w*)$/u.exec(line)?.[1];
+    if (name && /^#\s*define\s+([A-Za-z_]\w*)$/u.exec(next)?.[1] === name) {
+      return { kind: 'CGuardStart', name };
+    }
+  }
+}
+
 function readGuardEnd(line, guard, closed) {
   const end = /^#\s*endif\b(.*)$/su.exec(line);
   if (guard && !closed && end) {
@@ -43,6 +52,41 @@ function readGuardEnd(line, guard, closed) {
   }
 }
 
+// Check directive nesting without evaluating build flags. A true entry
+// means the current group has already reached its final alternative.
+function readConditional(match, branches) {
+  const [, directive, argument] = match;
+  const tokens = tokensOf(argument.trim());
+  if (!tokens) {
+    return undefined;
+  }
+  const test = tokens.map(withoutComment).join('').trim();
+  switch (directive) {
+    case 'else':
+    case 'elif':
+      if (
+        branches.at(-1) !== false ||
+        (directive === 'elif') !== Boolean(test)
+      ) {
+        return undefined;
+      }
+      branches[branches.length - 1] = directive === 'else';
+      break;
+    case 'endif':
+      if (test || !branches.length) {
+        return undefined;
+      }
+      branches.pop();
+      break;
+    default:
+      if (!test || (directive !== 'if' && !/^[_a-zA-Z]\w*$/u.test(test))) {
+        return undefined;
+      }
+      branches.push(false);
+  }
+  return { kind: 'CHeaderConditional', directive, tokens };
+}
+
 // Recognize only an outer include guard. Its empty definition is part of
 // the control structure and must survive even an explicit table conversion.
 function readHeader(lines) {
@@ -50,31 +94,40 @@ function readHeader(lines) {
   let guard = '';
   let closed = false;
   let macros = 0;
+  const branches = [];
   for (let i = 0; i < lines.length; i++) {
-    const start = /^#\s*ifndef\s+([A-Za-z_]\w*)$/u.exec(lines[i]);
+    const start = readGuardStart(
+      lines[i],
+      lines[i + 1],
+      guard,
+      macros,
+      branches.length
+    );
     if (start) {
-      const name = /^#\s*define\s+([A-Za-z_]\w*)$/u.exec(lines[++i])?.[1];
-      if (guard || macros || name !== start[1]) {
-        return undefined;
-      }
-      guard = name;
-      definitions.push({ kind: 'CGuardStart', name });
+      i++;
+      guard = start.name;
+      definitions.push(start);
       continue;
     }
-    const end = readGuardEnd(lines[i], guard, closed);
+    const end = !branches.length && readGuardEnd(lines[i], guard, closed);
     if (end) {
       definitions.push(end);
       closed = true;
       continue;
     }
-    const node = readDirective(lines[i]);
+    const conditional = /^#\s*(if|ifndef|ifdef|elif|else|endif)\b(.*)$/su.exec(
+      lines[i]
+    );
+    const node = conditional
+      ? readConditional(conditional, branches)
+      : readDirective(lines[i]);
     if (!node || (closed && node.kind !== 'CHeaderComment')) {
       return undefined;
     }
     macros += Number(node.kind === 'CDefine');
     definitions.push(node);
   }
-  if (macros && (!guard || closed)) {
+  if (macros && !branches.length && (!guard || closed)) {
     return { kind: 'CDefinitions', definitions };
   }
 }
@@ -280,6 +333,10 @@ function inlineDefinition({ name, parameters, rows }, replacement) {
 
 function writeDirective(node) {
   switch (node.kind) {
+    case 'CHeaderConditional': {
+      const argument = node.tokens.join('');
+      return `#${node.directive}${argument ? ` ${argument}` : ''}`;
+    }
     case 'CGuardStart':
       return `#ifndef ${node.name}\n#define ${node.name}`;
     case 'CGuardEnd':
@@ -336,7 +393,11 @@ export function writeMacros(meta, target, strategy = 'preserve') {
     }
     throw new Error(`Cannot convert macro ${name} using ${strategy}`);
   });
-  const first = meta.definitions.findIndex((node) => node.kind === 'CDefine');
+  // Every branch needs the same support headers, including when the
+  // first definition is hidden by a preprocessor flag.
+  const first = meta.definitions.findIndex(
+    (node) => node.kind === 'CDefine' || node.kind === 'CHeaderConditional'
+  );
   definitions.splice(
     first,
     0,

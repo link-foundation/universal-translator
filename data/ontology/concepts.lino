@@ -3343,6 +3343,11 @@ ontology:
     is node
     carries definitions
     definitions nodes
+  CHeaderConditional:
+    is node
+    carries directive tokens
+    directive word
+    tokens words
   CGuardStart:
     is node
     carries name

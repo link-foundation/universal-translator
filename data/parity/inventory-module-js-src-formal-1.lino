@@ -707,11 +707,11 @@ modules:
     files
       javascript
         js/src/formal/c-macros.js
-          sha256 05ca5f4c64f4845b22ba9f5ec7940a341a0d54ea88957ebcd1382cca3172cf63
+          sha256 523fad5911d00271e4ebf63463c65ff7898868a656e7c08713ef8dd0c86ec7b0
           reexports
       rust
         rust/src/formal/c_macros.rs
-          sha256 fd920e8a7e19b0bbdb352aa4dfed48330dd91a3427857c20f438e542fe66f44d
+          sha256 e1fbdbde9e064fd7998b05b02d7db7d7a834a44cbc04c6f5bafdccea5d7cadf8
           reexports
     api
       cppmacrostrategies
@@ -725,19 +725,19 @@ modules:
       read
         implementations
           rust
-            rust/src/formal/c_macros.rs function read 99
+            rust/src/formal/c_macros.rs function read 136
       readmacros
         implementations
           javascript
-            js/src/formal/c-macros.js function readMacros 102
+            js/src/formal/c-macros.js function readMacros 155
       write
         implementations
           rust
-            rust/src/formal/c_macros.rs function write 387
+            rust/src/formal/c_macros.rs function write 436
       writemacros
         implementations
           javascript
-            js/src/formal/c-macros.js function writeMacros 298
+            js/src/formal/c-macros.js function writeMacros 355
   'module:js/src/formal/c-pointers.js'
     kind module
     files
