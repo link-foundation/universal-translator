@@ -442,10 +442,11 @@ pub(super) fn read_type(
             .with("mode", mode)
             .with("bounds", bound_list(tokens, pos, depth + 1)?));
     }
+    let lifetimes = read_binder(tokens, pos)?;
     let unsafe_fn = token(tokens, *pos) == "unsafe";
     *pos += usize::from(unsafe_fn);
     let name = qualified_name(tokens, pos)?;
-    if unsafe_fn && name != "fn" {
+    if (unsafe_fn || lifetimes.is_some()) && name != "fn" {
         return Err(invalid("expected function type"));
     }
     let arguments = type_list(tokens, pos, |i| {
@@ -469,7 +470,8 @@ pub(super) fn read_type(
         Ok(argument)
     })?;
     if callable_name(&name) && token(tokens, *pos) == "(" {
-        let mut callable = callable_type(tokens, pos, name, depth + 1)?;
+        let mut callable =
+            callable_type(tokens, pos, name, depth + 1)?.with_opt("lifetimes", lifetimes);
         if unsafe_fn {
             callable.set("unsafe", true);
         }
@@ -567,7 +569,7 @@ pub(crate) fn type_text(node: &Node) -> Result<String, GrammarError> {
                 _ => "",
             };
             let name = applied_name(node, name)?;
-            let mut output = format!("{qualifier}{name}({arguments})");
+            let mut output = format!("{}{qualifier}{name}({arguments})", write_binder(node)?);
             if let Some(result) = node.node("result") {
                 output.push_str(" -> ");
                 output.push_str(&type_text(result)?);

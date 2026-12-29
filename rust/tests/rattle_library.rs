@@ -1033,3 +1033,20 @@ fn require_a_member_between_generic_argument_lists_in_a_pattern() {
             .is_err()
     );
 }
+
+#[test]
+fn retain_higher_ranked_lifetimes_on_function_pointers() {
+    stable(
+        r##"type Callback<'x> = for<'a, 'b> fn(&'a &'x u8, &'b u8) -> &'a u8;
+struct Holder(for<'k> unsafe fn(&'k mut u8));
+fn keep<'x>(f: Callback<'x>) -> for<'a, 'b> fn(&'a &'x u8, &'b u8) -> &'a u8 {
+    let copy: for<'m> fn(&'m u8) -> &'m u8 = identity;
+    f
+}"##,
+        &[
+            "for<'a, 'b> fn(&'a &'x u8, &'b u8) -> &'a u8",
+            "for<'k> unsafe fn(&'k mut u8)",
+            "for<'m> fn(&'m u8) -> &'m u8",
+        ],
+    );
+}

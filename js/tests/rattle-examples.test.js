@@ -689,3 +689,19 @@ it('requires a member between generic argument lists in a pattern', () => {
     /expected pattern member/u
   );
 });
+
+it('retain higher ranked lifetimes on function pointers', () => {
+  stable(
+    `type Callback<'x> = for<'a, 'b> fn(&'a &'x u8, &'b u8) -> &'a u8;
+struct Holder(for<'k> unsafe fn(&'k mut u8));
+fn keep<'x>(f: Callback<'x>) -> for<'a, 'b> fn(&'a &'x u8, &'b u8) -> &'a u8 {
+    let copy: for<'m> fn(&'m u8) -> &'m u8 = identity;
+    f
+}`,
+    [
+      "for<'a, 'b> fn(&'a &'x u8, &'b u8) -> &'a u8",
+      "for<'k> unsafe fn(&'k mut u8)",
+      "for<'m> fn(&'m u8) -> &'m u8",
+    ]
+  );
+});

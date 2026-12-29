@@ -654,12 +654,12 @@ export function readType(tokens, cursor, depth = 0) {
   if (depth >= 64) {
     invalid('type nesting limit');
   }
-  if (tokens[cursor.pos]?.word === '!') {
+  const word = tokens[cursor.pos]?.word;
+  if (word === '!') {
     cursor.pos++;
     return { kind: 'RattleNeverType' };
   }
   const nested = () => readType(tokens, cursor, depth + 1);
-  const word = tokens[cursor.pos]?.word;
   if (word === '<') {
     return projectedType(tokens, cursor, nested, depth + 1);
   }
@@ -689,12 +689,13 @@ export function readType(tokens, cursor, depth = 0) {
 }
 
 function readNamedType(tokens, cursor, nested, depth) {
+  const lifetimes = readBinder(tokens, cursor);
   const unsafe = tokens[cursor.pos]?.word === 'unsafe';
   if (unsafe) {
     cursor.pos++;
   }
   const name = qualifiedName(tokens, cursor);
-  if (unsafe && name !== 'fn') {
+  if ((unsafe || lifetimes.length) && name !== 'fn') {
     invalid('expected function type');
   }
   const args = typeList(tokens, cursor, () =>
@@ -703,6 +704,7 @@ function readNamedType(tokens, cursor, nested, depth) {
   if (callableName(name) && tokens[cursor.pos]?.word === '(') {
     return {
       ...callableType(name, tokens, cursor, nested),
+      ...(lifetimes.length && { lifetimes }),
       ...(unsafe && { unsafe }),
       ...(args.length && { levels: args }),
     };
@@ -739,7 +741,7 @@ function callableText(type) {
   }
   const args = type.arguments.map(typeText).join(', ');
   const result = type.result ? ` -> ${typeText(type.result)}` : '';
-  return `${type.unsafe ? 'unsafe ' : ''}${type.name}${angles(type.levels?.map(typeText))}(${args})${result}`;
+  return `${writeBinder(type)}${type.unsafe ? 'unsafe ' : ''}${type.name}${angles(type.levels?.map(typeText))}(${args})${result}`;
 }
 
 function associatedTypeText(type) {
@@ -875,15 +877,15 @@ function captureBound(tokens, cursor) {
 }
 
 function readBinder(tokens, cursor) {
-  const lifetimes = [];
-  if (tokens[cursor.pos]?.word === 'for') {
-    cursor.pos++;
-    lifetimes.push(...typeList(tokens, cursor, () => lifetime(tokens, cursor)));
-    if (!lifetimes.length) {
-      invalid('expected lifetime parameters');
-    }
+  if (tokens[cursor.pos]?.word !== 'for') {
+    return [];
   }
-  return lifetimes;
+  cursor.pos++;
+  const list = typeList(tokens, cursor, () => lifetime(tokens, cursor));
+  if (!list.length) {
+    invalid('expected lifetime parameters');
+  }
+  return list;
 }
 
 function writeBinder(bound) {
@@ -1210,10 +1212,9 @@ function readProjection(parser) {
 }
 
 export function projectedValue(parser) {
-  const root = parser.accept('::')
-    ? { absolute: true }
-    : { projection: readProjection(parser) };
-  const members = root.absolute ? [parser.expectName()] : [];
+  const absolute = parser.accept('::');
+  const root = absolute ? { absolute } : { projection: readProjection(parser) };
+  const members = absolute ? [parser.expectName()] : [];
   while (parser.is('::') && parser.peek(1).type === 'name') {
     parser.next();
     members.push(parser.expectName());
