@@ -974,7 +974,9 @@ class BaseEmitter {
       item.parameters
         .map((parameter) =>
           render(
-            parameter.name,
+            this.id === 'rust' && parameter.mutable
+              ? `mut ${parameter.name}`
+              : parameter.name,
             parameterType(parameter),
             parameter.type,
             parameter.passing

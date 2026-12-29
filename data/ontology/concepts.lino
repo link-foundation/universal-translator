@@ -1783,7 +1783,8 @@ ontology:
     comments statements
   Parameter:
     is node
-    carries name type
+    carries name type mutable
+    mutable truth
     name word
     type type
   Parameters:

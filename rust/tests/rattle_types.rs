@@ -623,3 +623,21 @@ fn use_both() {
     }
     assert_eq!(translate(&out), out);
 }
+
+#[test]
+fn rattle_mut_params() {
+    let t = Translator::new();
+    let translate = |s: &str| {
+        t.translate_with(s, "rattle", "rattle", Options::default())
+            .unwrap()
+    };
+    let out = translate(
+        r#"#![dialect(Rust)]
+fn twice<F: FnMut(u8) -> u8>(mut function: F) -> u8 { let n = function(1); function(n) }
+fn write(mut n: u8, value: &mut u8) -> u8 { n = 3; n }"#,
+    );
+    for part in ["(mut function: F)", "(mut n: u8, value: &mut u8)"] {
+        assert!(out.contains(part), "{out}");
+    }
+    assert_eq!(translate(&out), out);
+}

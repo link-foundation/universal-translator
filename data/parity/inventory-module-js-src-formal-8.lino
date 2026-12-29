@@ -500,7 +500,7 @@ modules:
     files
       javascript
         js/src/formal/type-metadata.js
-          sha256 18b68cd0034fe12eacd05334e1415139ff583746f1de0bf6d4afe69626fcda6f
+          sha256 48b1e58ccbfd09ee1ec80f1ebe009f98482d7b41d5bc33950fa2afe60b1876bc
           reexports
       rust
         rust/src/formal/parser/types.rs

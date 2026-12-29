@@ -352,7 +352,10 @@ impl Emitter {
         }
         if let Some(name) = meta.strip_prefix("source:") {
             if self.syntax.id == "rattle"
-                && (name.contains('(') || name.contains('\'') || name.matches('&').nth(1).is_some())
+                && (name.contains('(')
+                    || name.contains('\'')
+                    || name.split_whitespace().any(|word| word == "mut")
+                    || name.matches('&').nth(1).is_some())
                 && let Some(written) = super::rattle_contracts::annotation(name)
             {
                 return written;
@@ -1600,7 +1603,11 @@ impl Emitter {
                             _ => {}
                         }
                     }
-                    render(id, &written)
+                    if emitter.id() == "rust" && parameter.flag("mutable") == Some(true) {
+                        render(&format!("mut {id}"), &written)
+                    } else {
+                        render(id, &written)
+                    }
                 })
                 .collect::<Vec<_>>()
                 .join(", ")

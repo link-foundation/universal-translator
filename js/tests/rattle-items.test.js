@@ -252,3 +252,14 @@ fn use_both() {
   }
   assert.equal(translator.translate(out, 'rattle', 'rattle'), out);
 });
+
+it('preserves Rattle mutable parameter bindings independently of mutable borrows', () => {
+  const code = `#![dialect(Rust)]
+fn twice<F: FnMut(u8) -> u8>(mut function: F) -> u8 { let n = function(1); function(n) }
+fn write(mut n: u8, value: &mut u8) -> u8 { n = 3; n }`;
+  const out = translator.translate(code, 'rattle', 'rattle');
+  for (const part of ['(mut function: F)', '(mut n: u8, value: &mut u8)']) {
+    assert.ok(out.includes(part), out);
+  }
+  assert.equal(translator.translate(out, 'rattle', 'rattle'), out);
+});

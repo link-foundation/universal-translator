@@ -553,13 +553,21 @@ class BaseParser extends FunctionParser {
     return false;
   }
 
-  annotatedParameter() {
-    const legacyInout = this.syntax.id === 'swift' && this.is('inout');
+  parameterPrefix() {
+    if (this.syntax.preserveBorrows) {
+      return this.accept('mut');
+    }
     if (this.syntax.id === 'swift' && this.peek(1).type === 'name') {
       this.next(); // argument label such as "_"
     } else if (this.syntax.id === 'rust') {
       this.accept('mut');
     }
+    return false;
+  }
+
+  annotatedParameter() {
+    const legacyInout = this.syntax.id === 'swift' && this.is('inout');
+    const mutable = this.parameterPrefix();
     const phpReference = this.syntax.id === 'php' && this.accept('&');
     const parameterName = this.expectName();
     const annotated = this.accept(':');
@@ -576,6 +584,7 @@ class BaseParser extends FunctionParser {
     return this.finishParameter({
       name: parameterName,
       type,
+      ...(mutable && { mutable }),
       ...(byReference ? { passing: 'mutable-reference' } : {}),
     });
   }
@@ -644,7 +653,9 @@ class BaseParser extends FunctionParser {
     }
     if (
       this.syntax.preserveBorrows &&
-      (words.includes('(') || (words[0] === '&' && words.includes('[')))
+      (words.includes('(') ||
+        words.includes('mut') ||
+        (words[0] === '&' && words.includes('[')))
     ) {
       return `source:${words.join(' ')}`;
     }

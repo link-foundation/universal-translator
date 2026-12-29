@@ -871,9 +871,10 @@ impl Parser {
                     let legacy_inout = self.syntax.id == "swift" && self.is("inout");
                     if self.syntax.id == "swift" && self.kind(1) == TokenType::Name {
                         self.position += 1; // argument label such as "_"
-                    } else if self.syntax.id == "rust" {
+                    } else if self.syntax.id == "rust" && !self.syntax.preserve_borrows {
                         self.accept("mut");
                     }
+                    let mutable = self.syntax.preserve_borrows && self.accept("mut");
                     let php_reference = self.syntax.id == "php" && self.accept("&");
                     let parameter_name = self.expect_name()?;
                     let annotated = self.accept(":");
@@ -904,6 +905,9 @@ impl Parser {
                         };
                         parameter(parameter_name, kind)
                     };
+                    if mutable {
+                        argument.set("mutable", true);
+                    }
                     if by_reference {
                         argument.set("passing", "mutable-reference");
                     }
@@ -959,7 +963,9 @@ impl Parser {
             words.push(self.next_value()?);
         }
         if self.syntax.preserve_borrows
-            && (words.iter().any(|word| word == "(")
+            && (words
+                .iter()
+                .any(|word| matches!(word.as_str(), "(" | "mut"))
                 || (words.first().is_some_and(|word| word == "&")
                     && words.iter().any(|word| word == "[")))
         {
