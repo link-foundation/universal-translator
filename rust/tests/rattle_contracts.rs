@@ -1404,3 +1404,29 @@ fn main() { let mut bytes = [1, 2]; let mut slice: &mut [u8] = &mut bytes; let l
         output
     );
 }
+
+#[test]
+fn method_paths_and_format_text() {
+    let code = r#"impl Example {
+    fn next(&self) -> Option<u8> {
+        None
+    }
+    fn limit(&self) -> u8 {
+        u8::MAX
+    }
+    fn show(&self) {
+        print!("{} \"ok\"\n", self.0);
+    }
+}
+"#;
+    let t = Translator::new();
+    assert_eq!(
+        t.translate_with(code, "rattle", "rattle", Options::default())
+            .unwrap(),
+        code
+    );
+    assert!(
+        t.to_meta(&code.replace("u8::MAX", "u8::"), "rattle")
+            .is_err()
+    );
+}

@@ -137,7 +137,7 @@ pub(crate) fn bash_delimiter_end(
 
 /// Decode escapes in order so an escaped backslash before a newline remains
 /// literal. A continuation skips ASCII indentation and blank lines.
-fn rust_string(raw: &str) -> Option<String> {
+pub(super) fn rust_string(raw: &str) -> Option<String> {
     let mut chars = raw.chars().peekable();
     let mut value = String::new();
     while let Some(c) = chars.next() {

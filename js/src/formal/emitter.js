@@ -11,7 +11,7 @@ import { prepareStorage } from './c-array-lengths.js';
 import { runtimeOperations } from '../meta/runtime-operations.js';
 import { prepareLibraryWriter, writeAbsoluteValue } from './library-members.js';
 import {
-  escapeTextControls,
+  escapeQuoted,
   needsRealRemainder,
   prepareRuntimeOperations,
   runtimeOperationDefinitions,
@@ -204,15 +204,7 @@ class BaseEmitter {
   }
 
   escape(value, { format } = {}) {
-    // In Lean interpolations a literal opening brace, quote and backslash
-    // each need one prefix. Escape them together before inserting controls.
-    const quoted = format === 'escaped-braces' ? /[\\{"]/g : /[\\"]/g;
-    let result = value
-      .replace(quoted, '\\$&')
-      .replace(/\n/g, '\\n')
-      .replace(/\t/g, '\\t')
-      .replace(/\r/g, '\\r');
-    result = escapeTextControls(result, this.id);
+    let result = escapeQuoted(value, this.id, format);
     // Characters that would start an embedded variable, such as $ in PHP.
     for (const sigil of this.syntax.escapeSigils ?? []) {
       result = result.replaceAll(sigil, `\\${sigil}`);

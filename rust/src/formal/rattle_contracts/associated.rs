@@ -129,19 +129,28 @@ fn method_value(
             return Err(invalid("method nesting limit"));
         }
         let name = qualified_name(tokens, pos)?;
-        let macro_call = token(tokens, *pos) == "!";
-        *pos += usize::from(macro_call);
-        Node::new("RattleInvocation")
-            .with_opt("macro", macro_call.then_some(true))
-            .with("name", name)
-            .with("arguments", call_arguments(tokens, pos, scope, depth + 1)?)
+        if !matches!(token(tokens, *pos), "!" | "(") {
+            Node::new("Name").with("name", name)
+        } else {
+            let macro_call = token(tokens, *pos) == "!";
+            *pos += usize::from(macro_call);
+            Node::new("RattleInvocation")
+                .with_opt("macro", macro_call.then_some(true))
+                .with("name", name)
+                .with("arguments", call_arguments(tokens, pos, scope, depth + 1)?)
+        }
     } else {
         *pos += 1;
         if integer(word) {
             Node::new("RattleInteger").with("value", word)
         } else if matches!(word, "true" | "false") {
             Node::new("Boolean").with("value", word == "true")
-        } else if word == "Self" || scope.contains(word) {
+        } else if let Some(raw) = word.strip_prefix('"').and_then(|w| w.strip_suffix('"')) {
+            crate::meta::text(
+                crate::formal::lexer::rust_string(raw)
+                    .ok_or_else(|| invalid("invalid text escape"))?,
+            )
+        } else if word.starts_with(|ch: char| ch.is_ascii_uppercase()) || scope.contains(word) {
             Node::new("Name").with("name", word)
         } else {
             return Err(invalid("unknown method value"));
@@ -409,6 +418,14 @@ fn write_body(body: &Node, output: &mut String) -> Result<(), GrammarError> {
         } else {
             "false"
         }),
+        "Text" => {
+            output.push('"');
+            output.push_str(&crate::formal::quotes::escape_quoted(
+                body.str("value").unwrap_or_default(),
+                "rust",
+            ));
+            output.push('"');
+        }
         "RattleInteger" => output.push_str(body.str("value").unwrap_or_default()),
         "Index" => {
             write_body(child(body, "array")?, output)?;

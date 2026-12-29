@@ -121,6 +121,18 @@ const nulEscapes = {
   nim: '\\x00',
   rust: '\\u{0}',
 };
+export function escapeQuoted(value, target, format) {
+  // In Lean interpolations a literal opening brace, quote and backslash
+  // each need one prefix. Escape them together before inserting controls.
+  const quoted = format === 'escaped-braces' ? /[\\{"]/g : /[\\"]/g;
+  const result = value
+    .replace(quoted, '\\$&')
+    .replace(/\n/g, '\\n')
+    .replace(/\t/g, '\\t')
+    .replace(/\r/g, '\\r');
+  return escapeTextControls(result, target);
+}
+
 export function escapeTextControls(value, target) {
   if (target === 'zig') {
     return value.replace(/\p{Cc}/gu, (c) => {

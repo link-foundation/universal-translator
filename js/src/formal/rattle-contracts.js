@@ -20,7 +20,8 @@ import {
   readBounds,
   writeBounds,
 } from './rattle-types.js';
-import { runtimeOperationSource } from './runtime-operations.js';
+import { rustString } from './lexer.js';
+import { escapeQuoted, runtimeOperationSource } from './runtime-operations.js';
 import {
   rattleCastType,
   rustIntegerType as integerType,
@@ -620,6 +621,9 @@ function methodAtom(tokens, cursor, scope, depth) {
       invalid('method nesting limit');
     }
     const name = qualifiedName(tokens, cursor);
+    if (!['!', '('].includes(tokens[cursor.pos]?.word)) {
+      return { kind: 'Name', name };
+    }
     const macro = tokens[cursor.pos]?.word === '!';
     if (macro) {
       cursor.pos++;
@@ -636,13 +640,20 @@ function methodAtom(tokens, cursor, scope, depth) {
     };
   }
   cursor.pos++;
+  return methodLiteral(word, scope);
+}
+
+function methodLiteral(word, scope) {
   if (/^[0-9]+$/u.test(word)) {
     return { kind: 'RattleInteger', value: word };
   }
   if (['true', 'false'].includes(word)) {
     return { kind: 'Boolean', value: word === 'true' };
   }
-  if (word === 'Self' || scope.has(word)) {
+  if (word?.startsWith('"') && word.length > 1) {
+    return { kind: 'Text', value: rustString(word.slice(1, -1), 1) };
+  }
+  if (/^[A-Z]/u.test(word) || scope.has(word)) {
     return { kind: 'Name', name: word };
   }
   return invalid('unknown method value');
@@ -885,6 +896,8 @@ function writeBody(body) {
       return borrowPrefix(body.mode) + writeBody(body.target);
     case 'Boolean':
       return body.value ? 'true' : 'false';
+    case 'Text':
+      return `"${escapeQuoted(body.value, 'rust')}"`;
     case 'RattleInteger':
       return body.value;
     case 'Index':

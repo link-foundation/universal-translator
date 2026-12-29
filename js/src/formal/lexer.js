@@ -159,7 +159,7 @@ function rustCharacter(raw) {
 
 // A Rust line continuation drops the following ASCII indentation, including
 // blank lines. Consume escapes in order so an escaped backslash stays literal.
-function rustString(raw, line) {
+export function rustString(raw, line) {
   return raw.replace(
     /\\(?:\n[ \t\n]*|x[\da-fA-F]{2}|u\{[\da-fA-F_]*\}|.)/gsu,
     (escape) => {

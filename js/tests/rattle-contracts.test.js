@@ -1167,3 +1167,23 @@ fn main() { let mut bytes = [1, 2]; let mut slice: &mut [u8] = &mut bytes; let l
   }
   assert.equal(translator.translate(output, 'rattle', 'rattle'), output);
 });
+
+it('keeps unit variants, associated constants and text in methods', () => {
+  const code = String.raw`impl Example {
+    fn next(&self) -> Option<u8> {
+        None
+    }
+    fn limit(&self) -> u8 {
+        u8::MAX
+    }
+    fn show(&self) {
+        print!("{} \"ok\"\n", self.0);
+    }
+}
+`;
+  assert.equal(translator.translate(code, 'rattle', 'rattle'), code);
+  assert.throws(
+    () => translator.toMeta(code.replace('u8::MAX', 'u8::'), 'rattle'),
+    /expected identifier/u
+  );
+});

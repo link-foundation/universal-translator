@@ -832,12 +832,12 @@ modules:
     files
       javascript
         js/src/formal/lexer.js
-          sha256 ecf91427111ec1dd192acd114e636c7352b8aa9ad25b83b950b7978f2eb215e9
+          sha256 a74693b4a95c0e610493a26d1a28dc96ccac3ecc19bdb6e714ef615914471ce5
           reexports
             SyntaxError
       rust
         rust/src/formal/lexer.rs
-          sha256 5883f70aa9d329dbaae176732e6a771c7c7bfa410fa1d176bd3abaa5fbab8141
+          sha256 e328d2f08c1a71e88fd80723d99926b43954821b74dd122aecdf2be5efdf5aa9
           reexports
     api
       bashdelimiterend
@@ -876,6 +876,12 @@ modules:
         implementations
           javascript
             js/src/formal/lexer.js function rubyDelimiterEnd 24
+      ruststring
+        implementations
+          javascript
+            js/src/formal/lexer.js function rustString 162
+          rust
+            rust/src/formal/lexer.rs function rust_string 140
       shown
         implementations
           rust

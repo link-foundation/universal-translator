@@ -573,7 +573,7 @@ modules:
             importsBeforeLibrary
             importsAfterLibrary
         js/src/formal/emitter.js
-          sha256 ec0bc37145f5e9f36e33a5670a4fc9ad5bec615ecdaecfdc749c24fa2e306990
+          sha256 b10dcf2ba941ca542f35f72016f262b546df0dff034471b8c323dd72f10d03eb
           reexports
             commentLines
         js/src/formal/statement-spellings.js
@@ -587,7 +587,7 @@ modules:
           sha256 6828b93e658d4e046d1f189d8a04772e77a2cddcb1c176862d88a1b56827ba5a
           reexports
         rust/src/formal/quotes.rs
-          sha256 9a4e58a69ede5e26901b0689fd23514dfda8f8993e731da1652cc40173804bb1
+          sha256 ed6ff6ca8ce4d5c256b8fb66a6d0246e9f2ee70ebf44c10d3bb32d198db3ef5c
           reexports
         rust/src/formal/text_writing.rs
           sha256 3431536eb00befe0621cdaef85c4c29f2f32e33ff96a428324808cd0a15cb378
@@ -660,7 +660,7 @@ modules:
       basequote
         implementations
           rust
-            rust/src/formal/quotes.rs function base_quote 53
+            rust/src/formal/quotes.rs function base_quote 58
       basereturnstatement
         implementations
           rust
@@ -778,17 +778,21 @@ modules:
       emitprogram
         implementations
           javascript
-            js/src/formal/emitter.js function emitProgram 1299
+            js/src/formal/emitter.js function emitProgram 1291
           rust
             rust/src/formal/emitter.rs function emit_program 1960
       emitrusttextarrayconstant
         implementations
           javascript
-            js/src/formal/emitter.js function emitRustTextArrayConstant 1324
+            js/src/formal/emitter.js function emitRustTextArrayConstant 1316
       escape
         implementations
           rust
-            rust/src/formal/quotes.rs function escape 4
+            rust/src/formal/quotes.rs function escape 39
+      escapequoted
+        implementations
+          rust
+            rust/src/formal/quotes.rs function escape_quoted 3
       expression
         implementations
           rust
@@ -906,7 +910,7 @@ modules:
       quote
         implementations
           rust
-            rust/src/formal/quotes.rs function quote 48
+            rust/src/formal/quotes.rs function quote 53
       render
         implementations
           rust
@@ -946,7 +950,7 @@ modules:
       textexpression
         implementations
           rust
-            rust/src/formal/quotes.rs function text_expression 57
+            rust/src/formal/quotes.rs function text_expression 62
       typename
         implementations
           rust
