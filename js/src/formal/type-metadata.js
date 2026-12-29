@@ -205,7 +205,10 @@ function valueType(spelling) {
 }
 
 export function namedType(type, target, rattle = false) {
-  if (rattle && (type.includes("'") || /&.*&/u.test(type))) {
+  if (
+    rattle &&
+    (type.includes('(') || type.includes("'") || /&.*&/u.test(type))
+  ) {
     const tokens = Array.from(
       sourceTokens(type.slice('source:'.length)),
       ([word]) => ({ word })

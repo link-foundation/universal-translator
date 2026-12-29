@@ -500,7 +500,7 @@ modules:
     files
       javascript
         js/src/formal/type-metadata.js
-          sha256 49337ad54da14112e5c15dd5247a65056d8c24fb01465c4a9f6eb48ce5f5fa23
+          sha256 18b68cd0034fe12eacd05334e1415139ff583746f1de0bf6d4afe69626fcda6f
           reexports
       rust
         rust/src/formal/parser/types.rs
@@ -547,7 +547,7 @@ modules:
       withtypemetadata
         implementations
           javascript
-            js/src/formal/type-metadata.js function withTypeMetadata 244
+            js/src/formal/type-metadata.js function withTypeMetadata 247
       writeannotations
         implementations
           rust

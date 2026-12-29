@@ -460,3 +460,24 @@ fn pick(stop: bool) -> u8 {
     }
     assert_eq!(translate(&out), out);
 }
+
+#[test]
+fn rattle_routine_types() {
+    let t = Translator::new();
+    let translate = |s: &str| {
+        t.translate_with(s, "rattle", "rattle", Options::default())
+            .unwrap()
+    };
+    let out = translate(
+        r#"#![dialect(Rust)]
+fn call(step: fn(u8, u8) -> u8, pair: (u8, u8)) -> u8 {step(pair.0,pair.1)}
+fn both() -> (usize, usize) { (1, 2) }"#,
+    );
+    for part in [
+        "fn call(step: fn(u8, u8) -> u8, pair: (u8, u8)) -> u8",
+        "fn both() -> (usize, usize)",
+    ] {
+        assert!(out.contains(part), "{out}");
+    }
+    assert_eq!(translate(&out), out);
+}

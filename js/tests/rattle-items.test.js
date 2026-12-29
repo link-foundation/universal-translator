@@ -135,3 +135,17 @@ fn pick(stop: bool) -> u8 {
   }
   assert.equal(translator.translate(out, 'rattle', 'rattle'), out);
 });
+
+it('preserves callable and tuple types in Rattle signatures', () => {
+  const code = `#![dialect(Rust)]
+fn call(step: fn(u8, u8) -> u8, pair: (u8, u8)) -> u8 {step(pair.0,pair.1)}
+fn both() -> (usize, usize) { (1, 2) }`;
+  const out = translator.translate(code, 'rattle', 'rattle');
+  for (const part of [
+    'fn call(step: fn(u8, u8) -> u8, pair: (u8, u8)) -> u8',
+    'fn both() -> (usize, usize)',
+  ]) {
+    assert.ok(out.includes(part), out);
+  }
+  assert.equal(translator.translate(out, 'rattle', 'rattle'), out);
+});

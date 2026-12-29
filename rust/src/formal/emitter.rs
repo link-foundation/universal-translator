@@ -352,7 +352,7 @@ impl Emitter {
         }
         if let Some(name) = meta.strip_prefix("source:") {
             if self.syntax.id == "rattle"
-                && (name.contains('\'') || name.matches('&').nth(1).is_some())
+                && (name.contains('(') || name.contains('\'') || name.matches('&').nth(1).is_some())
                 && let Some(written) = super::rattle_contracts::annotation(name)
             {
                 return written;

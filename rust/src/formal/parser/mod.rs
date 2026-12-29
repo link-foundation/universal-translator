@@ -940,19 +940,28 @@ impl Parser {
         }
         let mut words = Vec::new();
         let mut depth = 0i64;
+        let mut parens = 0i64;
         loop {
             let token = self.current();
             depth += annotations::type_depth(&token.value);
             let stops = token.kind == TokenType::Newline
                 || ["{", "=", "=>", ",", ")", ";"].contains(&token.value.as_str());
-            if (depth == 0 && stops) || token.kind == TokenType::End {
+            if (depth == 0 && parens == 0 && stops) || token.kind == TokenType::End {
                 break;
+            }
+            if self.syntax.preserve_borrows {
+                match token.value.as_str() {
+                    "(" => parens += 1,
+                    ")" => parens -= 1,
+                    _ => {}
+                }
             }
             words.push(self.next_value()?);
         }
         if self.syntax.preserve_borrows
-            && words.first().is_some_and(|word| word == "&")
-            && words.iter().any(|word| word == "[")
+            && (words.iter().any(|word| word == "(")
+                || (words.first().is_some_and(|word| word == "&")
+                    && words.iter().any(|word| word == "[")))
         {
             return Ok(Some(format!("source:{}", words.join(" "))));
         }

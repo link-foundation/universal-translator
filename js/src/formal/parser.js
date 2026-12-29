@@ -616,12 +616,14 @@ class BaseParser extends FunctionParser {
 
   typeExpression() {
     const words = [];
+    let parens = 0;
     let depth = 0;
     while (true) {
       const token = this.peek();
       depth += typeDepth(token.value);
       if (
         depth === 0 &&
+        parens === 0 &&
         (token.type === 'newline' ||
           ['{', '=', '=>', ',', ')', ';'].includes(token.value))
       ) {
@@ -630,12 +632,19 @@ class BaseParser extends FunctionParser {
       if (token.type === 'end') {
         break;
       }
+      if (this.syntax.preserveBorrows) {
+        if (token.value === '(') {
+          parens++;
+        }
+        if (token.value === ')') {
+          parens--;
+        }
+      }
       words.push(this.next().value);
     }
     if (
       this.syntax.preserveBorrows &&
-      words[0] === '&' &&
-      words.includes('[')
+      (words.includes('(') || (words[0] === '&' && words.includes('[')))
     ) {
       return `source:${words.join(' ')}`;
     }

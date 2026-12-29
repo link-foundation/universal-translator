@@ -581,7 +581,7 @@ modules:
           reexports
       rust
         rust/src/formal/emitter.rs
-          sha256 b411db43ee1a892ed7287d65c0565723561489ab735f2497350468b15b650b0b
+          sha256 ea9505765166981e98cfa22fc34f25dd24d5949316e2bbd1115780f53523dcb1
           reexports
         rust/src/formal/prelude.rs
           sha256 6828b93e658d4e046d1f189d8a04772e77a2cddcb1c176862d88a1b56827ba5a
