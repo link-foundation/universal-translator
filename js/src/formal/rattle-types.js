@@ -140,13 +140,31 @@ export function readFloat(tokens, cursor) {
 
 // The item scanner groups balanced braces. In a call the expression
 // lexer has already split the same constant into individual tokens.
-function constBlock(tokens, cursor, depth) {
-  const block = tokens[cursor.pos];
-  if (!block.contents) {
-    return valueBlock(tokens, cursor, new Set(), depth + 1);
+function constBlock(tokens, cursor, depth, scope = new Set()) {
+  const grouped = tokens[cursor.pos].contents?.();
+  const parts = grouped ?? tokens;
+  const start = grouped ? { pos: 0 } : cursor;
+  if (grouped) {
+    cursor.pos++;
   }
-  cursor.pos++;
-  return valueBlock(block.contents(), { pos: 0 }, new Set(), depth + 1);
+  return valueBlock(
+    parts,
+    start,
+    scope ?? argumentNames(parts, start.pos),
+    depth + 1
+  );
+}
+
+// Detached type annotations can refer to an enclosing level parameter.
+// Keep those names symbolic only inside generic arguments.
+function argumentNames(tokens, pos) {
+  const names = new Set();
+  for (let i = pos; i < tokens.length && tokens[i].word !== '}'; i++) {
+    if (/^[A-Za-z_]\w*$/u.test(tokens[i].word)) {
+      names.add(tokens[i].word);
+    }
+  }
+  return names;
 }
 
 function readArrayType(tokens, cursor, nested, depth) {
@@ -565,7 +583,7 @@ export function constLiteral(word) {
 
 function genericArgument(tokens, cursor, depth = 0) {
   if (tokens[cursor.pos]?.word === '{') {
-    return constBlock(tokens, cursor, depth);
+    return constBlock(tokens, cursor, depth, null);
   }
   if (tokens[cursor.pos]?.word === "'") {
     return lifetime(tokens, cursor);
@@ -587,27 +605,28 @@ function genericArgument(tokens, cursor, depth = 0) {
 }
 
 function typeArgument(tokens, cursor, depth) {
-  if (tokens[cursor.pos]?.word === "'") {
-    return lifetime(tokens, cursor);
+  const argument = genericArgument(tokens, cursor, depth);
+  const separator = tokens[cursor.pos]?.word;
+  if (argument.kind !== 'RattleNamedType' || ![':', '='].includes(separator)) {
+    return argument;
   }
-  const separator = tokens[cursor.pos + 1]?.word;
-  if (separator === ':' && tokens[cursor.pos + 2]?.word !== ':') {
-    const name = identifier(tokens[cursor.pos]);
-    cursor.pos += 2;
+  const name = identifier({ word: argument.name });
+  const params = argument.arguments.length
+    ? { arguments: argument.arguments }
+    : {};
+  cursor.pos++;
+  if (separator === ':') {
     return {
       kind: 'RattleTypeConstraint',
       name,
+      ...params,
       bounds: boundList(tokens, cursor, depth),
     };
   }
-  if (separator !== '=') {
-    return genericArgument(tokens, cursor, depth);
-  }
-  const name = identifier(tokens[cursor.pos]);
-  cursor.pos += 2;
   return {
     kind: 'RattleTypeBinding',
     name,
+    ...params,
     value: readType(tokens, cursor, depth),
   };
 }
@@ -658,25 +677,28 @@ export function readType(tokens, cursor, depth = 0) {
 }
 
 function readNamedType(tokens, cursor, nested, depth) {
-  if (tokens[cursor.pos]?.word === 'unsafe') {
+  const unsafe = tokens[cursor.pos]?.word === 'unsafe';
+  if (unsafe) {
     cursor.pos++;
-    expectToken(tokens, cursor, 'fn');
-    return { ...callableType('fn', tokens, cursor, nested), unsafe: true };
   }
   const name = qualifiedName(tokens, cursor);
+  if (unsafe && name !== 'fn') {
+    invalid('expected function type');
+  }
+  const args = typeList(tokens, cursor, () =>
+    typeArgument(tokens, cursor, depth + 1)
+  );
   if (callableName(name) && tokens[cursor.pos]?.word === '(') {
-    return callableType(name, tokens, cursor, nested);
+    return {
+      ...callableType(name, tokens, cursor, nested),
+      ...(unsafe && { unsafe }),
+      ...(args.length && { levels: args }),
+    };
   }
   if (name === 'fn') {
     invalid('expected function parameter list');
   }
-  return {
-    kind: 'RattleNamedType',
-    name,
-    arguments: typeList(tokens, cursor, () =>
-      typeArgument(tokens, cursor, depth + 1)
-    ),
-  };
+  return { kind: 'RattleNamedType', name, arguments: args };
 }
 
 export function qualifiedName(tokens, cursor) {
@@ -705,19 +727,19 @@ function callableText(type) {
   }
   const args = type.arguments.map(typeText).join(', ');
   const result = type.result ? ` -> ${typeText(type.result)}` : '';
-  return `${type.unsafe ? 'unsafe ' : ''}${type.name}(${args})${result}`;
+  return `${type.unsafe ? 'unsafe ' : ''}${type.name}${angles(type.levels?.map(typeText))}(${args})${result}`;
 }
 
 function associatedTypeText(type) {
   const name = identifier({ word: type.name });
   if (type.kind === 'RattleTypeConstraint') {
-    return name + writeBounds(type);
+    return name + angles(type.arguments?.map(typeText)) + writeBounds(type);
   }
   if (type.kind === 'RattleProjectedType') {
     const qualifier = type.traitType ? ` as ${typeText(type.traitType)}` : '';
     return `<${typeText(type.receiver)}${qualifier}>::${name}${angles(type.arguments?.map(typeText))}`;
   }
-  return `${name} = ${typeText(type.value)}`;
+  return `${name}${angles(type.arguments?.map(typeText))} = ${typeText(type.value)}`;
 }
 
 // Without grouping, a trailing + applies outside the reference or raw pointer.
@@ -929,7 +951,7 @@ export function writeBounds({ bounds }) {
   return bounds?.length ? `: ${bounds.map(writeBound).join(' + ')}` : '';
 }
 
-function readPredicate(tokens, cursor) {
+function readPredicate(tokens, cursor, levels) {
   if (wordPair(tokens, cursor.pos, 'logic')) {
     cursor.pos++;
     return { kind: 'RattleLogic', name: identifier(tokens[cursor.pos++]) };
@@ -943,7 +965,10 @@ function readPredicate(tokens, cursor) {
     return {
       kind: 'RattleLevelBound',
       name,
-      least: methodValue(tokens, cursor, new Set(), 0),
+      least:
+        tokens[cursor.pos]?.word === '{'
+          ? constBlock(tokens, cursor, 0, levels)
+          : methodValue(tokens, cursor, levels, 0),
     };
   }
   const lifetimes = readBinder(tokens, cursor);
@@ -959,15 +984,20 @@ function readPredicate(tokens, cursor) {
     bounds: boundList(tokens, cursor, 0),
   };
 }
-export function readWhere(tokens, cursor, isClause) {
+export function readWhere(tokens, cursor, isClause, parameters) {
   if (tokens[cursor.pos]?.word === 'where') {
     cursor.pos++;
   } else if (!wordPair(tokens, cursor.pos, 'logic')) {
     return {};
   }
+  const levels = new Set(
+    parameters
+      .filter((p) => p.kind === 'RattleLevelParameter')
+      .map((p) => p.name)
+  );
   const predicates = [];
   for (;;) {
-    predicates.push(readPredicate(tokens, cursor));
+    predicates.push(readPredicate(tokens, cursor, levels));
     if (wordPair(tokens, cursor.pos, 'logic')) {
       continue;
     }

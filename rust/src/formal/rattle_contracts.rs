@@ -347,6 +347,9 @@ fn routine(
         .map(|t| t.word.to_owned())
         .partition(|word| integer_type(word));
     let mut declaration = Node::new("RattleRoutine");
+    if !generics.is_empty() {
+        declaration.set("typeParameters", generics);
+    }
     read_where(tokens, &mut index, &mut declaration)?;
     let conditions = conditions(source, tokens, &mut index)?;
     if word(index) == ";" {
@@ -368,9 +371,6 @@ fn routine(
         .with("attributes", source[start..tokens[pos].start].trim())
         .with("integerTypes", widths)
         .with("conditions", conditions);
-    if !generics.is_empty() {
-        declaration.set("typeParameters", generics);
-    }
     let mut signature = format!("fn{name}");
     write_parameters(&declaration, &mut signature)?;
     signature.push_str(inputs);

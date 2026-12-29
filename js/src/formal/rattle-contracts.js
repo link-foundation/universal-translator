@@ -267,7 +267,7 @@ function routine(source, tokens, pos, start) {
   const integerTypes = types.filter((word) => integerType.test(word));
   const realTypes = types.filter((word) => rattleCastType(word) === 'real');
   cursor.pos = index;
-  const constraints = readWhere(tokens, cursor, isClause);
+  const constraints = readWhere(tokens, cursor, isClause, generics);
   index = cursor.pos;
   while (isClause(tokens, index)) {
     const result = readClause(source, tokens, index);
@@ -675,7 +675,7 @@ function readStruct(source, tokens, pos, start) {
   }
   const cursor = { pos: pos + 2 };
   const parameters = typeParameters(source, tokens, cursor);
-  const constraints = readWhere(tokens, cursor, isClause);
+  const constraints = readWhere(tokens, cursor, isClause, parameters);
   const body = tokens[cursor.pos];
   const name = identifier(tokens[pos + 1]);
   const attributes = source.slice(start, tokens[pos].start).trim();
@@ -710,7 +710,7 @@ function readStruct(source, tokens, pos, start) {
       invalid('expected tuple fields before where');
     }
     node.fields = tupleFields(source, tokens, cursor);
-    Object.assign(node, readWhere(tokens, cursor, isClause));
+    Object.assign(node, readWhere(tokens, cursor, isClause, parameters));
     if (tokens[cursor.pos]?.word !== ';') {
       invalid('expected semicolon after tuple struct');
     }
@@ -743,7 +743,7 @@ function readMethod(code, tokens, cursor, trait, moduleTokens = tokens) {
     expectToken(tokens, cursor, '>');
     result = readType(tokens, cursor);
   }
-  const constraints = readWhere(tokens, cursor, isClause);
+  const constraints = readWhere(tokens, cursor, isClause, generics);
   const conditions = [];
   while (isClause(tokens, cursor.pos)) {
     const item = readClause(code, tokens, cursor.pos);
@@ -831,7 +831,7 @@ function readMembers(code, trait, moduleTokens) {
         expectToken(tokens, cursor, '=');
         item.value = readType(tokens, cursor);
       }
-      Object.assign(item, readWhere(tokens, cursor, isClause));
+      Object.assign(item, readWhere(tokens, cursor, isClause, parameters));
       expectToken(tokens, cursor, ';');
     } else if (isGhostImport(tokens, cursor.pos)) {
       const term = proposition(code, tokens[cursor.pos + 1]);
@@ -876,7 +876,7 @@ function readAssociated(source, tokens, pos, start) {
   } else {
     readImplOwner(tokens, cursor, node);
   }
-  Object.assign(node, readWhere(tokens, cursor, isClause));
+  Object.assign(node, readWhere(tokens, cursor, isClause, node.parameters));
   const body = tokens[cursor.pos];
   if (body?.word !== '{') {
     invalid('expected associated members');

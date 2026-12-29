@@ -446,3 +446,53 @@ fn standalone_pinned_borrow() {
         &["poll(&pin mut task)"],
     );
 }
+
+#[test]
+fn level_parameter_bounds() {
+    stable(
+        r##"pub struct Handler<level l, level m> where l >= m + 1, logic l { pub pointer: fn<m>(u8), }"##,
+        &["l >= m + 1", "fn<m>(u8)"],
+    );
+}
+
+#[test]
+fn braced_level_bounds() {
+    stable(
+        r##"pub fn check<level l, level m>(value: u8) -> u8 where l >= { m + 1 }, logic l { value }"##,
+        &["l >= {", "m + 1"],
+    );
+}
+
+#[test]
+fn leveled_callables() {
+    stable(
+        r##"pub fn apply<level m, F: FnOnce<m>(u8) -> u8>(step: F, x: u8) -> u8 { step(x) }"##,
+        &["FnOnce<m>(u8) -> u8"],
+    );
+}
+
+#[test]
+fn generic_associated_bindings() {
+    stable(
+        r##"struct Reader(Box<dyn for<'a> Lend<Item<'a> = Held<'a>> + Drop>);"##,
+        &["Lend<Item<'a> = Held<'a>>"],
+    );
+}
+
+#[test]
+fn computed_level_arguments() {
+    stable(
+        r##"pub fn at_either<level a, level b>(handler: &Handler<{ max(a, b) }>) { let pointer = handler.pointer; pointer(1); }"##,
+        &["max(a, b)"],
+    );
+}
+
+#[test]
+fn level_names_are_local_to_the_declaration() {
+    let code = "struct A<level l, level m> where l >= m, logic l {} struct B<level l> where l >= m, logic l {}";
+    assert!(
+        Translator::new()
+            .translate_with(code, "rattle", "rattle", Options::default())
+            .is_err()
+    );
+}

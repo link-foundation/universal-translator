@@ -269,13 +269,35 @@ pub(super) fn character_text(value: &str) -> Result<String, GrammarError> {
 
 // The item scanner groups braces, whereas the expression reader supplies
 // individual tokens. Consume just the block, leaving the closing angle.
-fn const_block(tokens: &[Token<'_>], pos: &mut usize, depth: usize) -> Result<Node, GrammarError> {
-    if let Some(code) = tokens[*pos].group {
+fn const_block(
+    tokens: &[Token<'_>],
+    pos: &mut usize,
+    depth: usize,
+    scope: Option<&HashSet<&str>>,
+) -> Result<Node, GrammarError> {
+    let inner;
+    let mut start = 0;
+    let (parts, index) = if let Some(code) = tokens[*pos].group {
         *pos += 1;
-        let inner = super::top_level(code, true)?;
-        return super::associated::value_block(&inner, &mut 0, &HashSet::new(), depth + 1);
-    }
-    super::associated::value_block(tokens, pos, &HashSet::new(), depth + 1)
+        inner = super::top_level(code, true)?;
+        (inner.as_slice(), &mut start)
+    } else {
+        (tokens, pos)
+    };
+    // Detached generic arguments can mention enclosing level parameters.
+    let names;
+    let scope = if let Some(scope) = scope {
+        scope
+    } else {
+        names = parts[*index..]
+            .iter()
+            .take_while(|t| t.word != "}")
+            .filter(|t| identifier(t.word).is_ok())
+            .map(|t| t.word)
+            .collect();
+        &names
+    };
+    super::associated::value_block(parts, index, scope, depth + 1)
 }
 
 fn generic_argument(
@@ -285,7 +307,7 @@ fn generic_argument(
 ) -> Result<Node, GrammarError> {
     let word = token(tokens, *i);
     if word == "{" {
-        return const_block(tokens, i, depth);
+        return const_block(tokens, i, depth, None);
     }
     if word == "'" {
         return lifetime(tokens, i);
@@ -375,7 +397,10 @@ pub(super) fn read_type(
             array.set("size", value);
             array.set("sizeCast", true);
         } else if size == "{" {
-            array.set("sizeExpression", const_block(tokens, pos, depth)?);
+            array.set(
+                "sizeExpression",
+                const_block(tokens, pos, depth, Some(&HashSet::new()))?,
+            );
         } else {
             let start = *pos;
             let literal = !size.is_empty() && size.bytes().all(|b| b.is_ascii_digit());
@@ -417,38 +442,45 @@ pub(super) fn read_type(
             .with("mode", mode)
             .with("bounds", bound_list(tokens, pos, depth + 1)?));
     }
-    if token(tokens, *pos) == "unsafe" {
-        *pos += 1;
-        super::expect(tokens, pos, "fn")?;
-        return Ok(callable_type(tokens, pos, "fn".into(), depth + 1)?.with("unsafe", true));
-    }
+    let unsafe_fn = token(tokens, *pos) == "unsafe";
+    *pos += usize::from(unsafe_fn);
     let name = qualified_name(tokens, pos)?;
+    if unsafe_fn && name != "fn" {
+        return Err(invalid("expected function type"));
+    }
+    let arguments = type_list(tokens, pos, |i| {
+        let mut argument = generic_argument(tokens, i, depth + 1)?;
+        let separator = token(tokens, *i);
+        if !argument.is("RattleNamedType") || !matches!(separator, ":" | "=") {
+            return Ok(argument);
+        }
+        identifier(argument.str("name").unwrap_or_default())?;
+        if argument.nodes("arguments").is_empty() {
+            argument.fields.remove("arguments");
+        }
+        *i += 1;
+        if separator == ":" {
+            argument.kind = "RattleTypeConstraint".into();
+            argument.set("bounds", bound_list(tokens, i, depth + 1)?);
+        } else {
+            argument.kind = "RattleTypeBinding".into();
+            argument.set("value", read_type(tokens, i, depth + 1)?);
+        }
+        Ok(argument)
+    })?;
     if callable_name(&name) && token(tokens, *pos) == "(" {
-        return callable_type(tokens, pos, name, depth + 1);
+        let mut callable = callable_type(tokens, pos, name, depth + 1)?;
+        if unsafe_fn {
+            callable.set("unsafe", true);
+        }
+        if !arguments.is_empty() {
+            callable.set("levels", arguments);
+        }
+        return Ok(callable);
     }
     if name == "fn" {
         return Err(invalid("expected function parameter list"));
     }
-    let arguments = type_list(tokens, pos, |i| {
-        if token(tokens, *i) == "'" {
-            return lifetime(tokens, i);
-        }
-        if token(tokens, *i + 1) == ":" && token(tokens, *i + 2) != ":" {
-            let name = identifier(token(tokens, *i))?;
-            *i += 2;
-            return Ok(Node::new("RattleTypeConstraint")
-                .with("name", name)
-                .with("bounds", bound_list(tokens, i, depth + 1)?));
-        }
-        if token(tokens, *i + 1) != "=" {
-            return generic_argument(tokens, i, depth + 1);
-        }
-        let name = identifier(token(tokens, *i))?;
-        *i += 2;
-        Ok(Node::new("RattleTypeBinding")
-            .with("name", name)
-            .with("value", read_type(tokens, i, depth + 1)?))
-    })?;
     Ok(Node::new("RattleNamedType")
         .with("name", name)
         .with("arguments", arguments))
@@ -483,7 +515,11 @@ fn lifetime_text(node: &Node) -> Result<String, GrammarError> {
 
 fn applied_name(node: &Node, name: &str) -> Result<String, GrammarError> {
     let args = node
-        .nodes("arguments")
+        .nodes(if node.is("RattleCallableType") {
+            "levels"
+        } else {
+            "arguments"
+        })
         .into_iter()
         .map(type_text)
         .collect::<Result<Vec<_>, _>>()?;
@@ -530,6 +566,7 @@ pub(crate) fn type_text(node: &Node) -> Result<String, GrammarError> {
                 (Some(true), _) => return Err(invalid("expected callable type")),
                 _ => "",
             };
+            let name = applied_name(node, name)?;
             let mut output = format!("{qualifier}{name}({arguments})");
             if let Some(result) = node.node("result") {
                 output.push_str(" -> ");
@@ -601,6 +638,7 @@ pub(crate) fn type_text(node: &Node) -> Result<String, GrammarError> {
         }
         "RattleTypeConstraint" => {
             let name = identifier(node.str("name").unwrap_or_default())?;
+            let name = applied_name(node, name)?;
             Ok(format!("{name}{}", write_bounds(node)?))
         }
         "RattleProjectedType" => {
@@ -624,6 +662,7 @@ pub(crate) fn type_text(node: &Node) -> Result<String, GrammarError> {
                 node.node("value")
                     .ok_or_else(|| invalid("missing associated type value"))?,
             )?;
+            let name = applied_name(node, identifier(name)?)?;
             Ok(format!("{name} = {value}"))
         }
         "RattleNamedType" => applied_name(node, node.str("name").unwrap_or_default()),
@@ -871,7 +910,18 @@ pub(super) fn read_where(
         } else if token(tokens, *pos + 1) == ">" && token(tokens, *pos + 2) == "=" {
             let name = identifier(token(tokens, *pos))?;
             *pos += 3;
-            let least = super::associated::method_value(tokens, pos, &HashSet::new(), 0)?;
+            let levels = node
+                .nodes("parameters")
+                .into_iter()
+                .chain(node.nodes("typeParameters"))
+                .filter(|p| p.is("RattleLevelParameter"))
+                .filter_map(|p| p.str("name"))
+                .collect();
+            let least = if token(tokens, *pos) == "{" {
+                const_block(tokens, pos, 0, Some(&levels))?
+            } else {
+                super::associated::method_value(tokens, pos, &levels, 0)?
+            };
             predicates.push(
                 Node::new("RattleLevelBound")
                     .with("name", name)

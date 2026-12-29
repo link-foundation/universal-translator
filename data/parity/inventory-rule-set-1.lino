@@ -118,7 +118,7 @@ modules:
     files
       shared
         data/grammars/catalog.json
-          sha256 b3074c785f2803ebe171b110869bf352ec8d43352f74d73869f1f8ae6af823b4
+          sha256 4956d69f46fce9a648f2a70b80ff1404e7be039a5084a0ab0816697e49dc3633
   'rule-set:data/grammars/catalog/mapping.lino'
     kind rule-set
     files

@@ -171,3 +171,48 @@ it('preserves standalone pinned borrow', () => {
     'poll(&pin mut task)',
   ]);
 });
+
+it('preserves level parameter bounds', () => {
+  stable(
+    `pub struct Handler<level l, level m> where l >= m + 1, logic l { pub pointer: fn<m>(u8), }`,
+    ['l >= m + 1', 'fn<m>(u8)']
+  );
+});
+
+it('preserves braced level bounds', () => {
+  stable(
+    `pub fn check<level l, level m>(value: u8) -> u8 where l >= { m + 1 }, logic l { value }`,
+    ['l >= {', 'm + 1']
+  );
+});
+
+it('preserves leveled callables', () => {
+  stable(
+    `pub fn apply<level m, F: FnOnce<m>(u8) -> u8>(step: F, x: u8) -> u8 { step(x) }`,
+    ['FnOnce<m>(u8) -> u8']
+  );
+});
+
+it('preserves generic associated bindings', () => {
+  stable(`struct Reader(Box<dyn for<'a> Lend<Item<'a> = Held<'a>> + Drop>);`, [
+    "Lend<Item<'a> = Held<'a>>",
+  ]);
+});
+
+it('preserves computed level arguments', () => {
+  stable(
+    `pub fn at_either<level a, level b>(handler: &Handler<{ max(a, b) }>) { let pointer = handler.pointer; pointer(1); }`,
+    ['max(a, b)']
+  );
+});
+
+it('keeps level names local to the declaration', () => {
+  assert.throws(
+    () =>
+      translator.toMeta(
+        'struct A<level l, level m> where l >= m, logic l {} struct B<level l> where l >= m, logic l {}',
+        'rattle'
+      ),
+    /unknown method value/u
+  );
+});
