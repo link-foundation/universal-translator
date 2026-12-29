@@ -1,5 +1,5 @@
 //! Trait declarations and implementations with associated ghost definitions.
-use super::types::{read_bounds, write_bounds};
+use super::types::{read_bounds, read_where, write_bounds, write_where};
 use super::{
     GrammarError, Node, Token, after_attributes, attach_leading, borrow_mode, borrow_prefix,
     conditions, expect, identifier, invalid, proposition, qualified_name, read_type, token,
@@ -447,6 +447,7 @@ pub(super) fn method(
         expect(tokens, pos, ">")?;
         node.set("result", read_type(tokens, pos, 0)?);
     }
+    read_where(tokens, pos, &mut node)?;
     node.set("conditions", conditions(code, tokens, pos)?);
     if !is_trait || token(tokens, *pos) != ";" {
         method_body(code, tokens.get(*pos), &mut node)?;
@@ -466,12 +467,17 @@ fn members(code: &str, is_trait: bool) -> Result<Vec<Node>, GrammarError> {
             let name = identifier(token(&tokens, pos + 1))?;
             pos += 2;
             let mut item = Node::new("RattleAssociatedType").with("name", name);
+            let parameters = type_parameters(&tokens, &mut pos)?;
+            if !parameters.is_empty() {
+                item.set("parameters", parameters);
+            }
             if is_trait {
                 read_bounds(&tokens, &mut pos, &mut item)?;
             } else {
                 expect(&tokens, &mut pos, "=")?;
                 item.set("value", read_type(&tokens, &mut pos, 0)?);
             }
+            read_where(&tokens, &mut pos, &mut item)?;
             expect(&tokens, &mut pos, ";")?;
             item
         } else if first.word == "ghost" {
@@ -524,6 +530,7 @@ pub(super) fn read(
         }
         node.set("owner", owner);
     }
+    read_where(tokens, &mut index, &mut node)?;
     let body = tokens
         .get(index)
         .filter(|t| t.word == "{")
@@ -685,7 +692,11 @@ pub(super) fn write_member(
             }
             _ => return Err(invalid("unexpected associated type definition")),
         };
-        writeln!(output, "    type {name}{suffix};").unwrap();
+        write!(output, "    type {name}").unwrap();
+        write_parameters(node, output)?;
+        output.push_str(&suffix);
+        write_where(node, "    ", true, output)?;
+        output.push_str(";\n");
         return Ok(());
     }
     if node.is("RattleAssociatedGhost") {
@@ -723,9 +734,21 @@ pub(super) fn write_member(
         write!(output, " -> {}", type_text(result)?).unwrap();
     }
     let clauses = node.nodes("conditions");
+    write_where(
+        node,
+        "    ",
+        node.node("body").is_none() && clauses.is_empty(),
+        output,
+    )?;
     write_conditions(&clauses, "        ", output);
     if let Some(body) = node.node("body") {
-        output.push_str(if clauses.is_empty() { " " } else { "\n    " });
+        output.push_str(
+            if clauses.is_empty() && node.nodes("predicates").is_empty() {
+                " "
+            } else {
+                "\n    "
+            },
+        );
         output.push('{');
         for update in node.nodes("updates") {
             output.push_str("\n        ");
@@ -771,7 +794,12 @@ pub(super) fn write(node: &Node, output: &mut String) -> Result<(), GrammarError
     } else {
         return Err(invalid("unexpected declaration"));
     }
-    output.push_str(" {\n");
+    write_where(node, "", false, output)?;
+    output.push_str(if node.nodes("predicates").is_empty() {
+        " {\n"
+    } else {
+        "\n{\n"
+    });
     for member in node.nodes("members") {
         write_indented_comments(member, output, "    ");
         write_member(member, is_trait, output)?;

@@ -1336,3 +1336,47 @@ trait Nested: Source<Item: Source<Item: Clone + Weigh>> {
     );
   }
 });
+
+it('preserves editable where predicates before proof clauses and on associated members', () => {
+  const code = `fn repeated<S: Scale>(x: u8) -> u8
+where
+    S::Item: Weigh,
+    <S as Scale>::Item: Clone + Copy,
+    ensures { result ≡ x }
+{
+    x
+}`;
+  const tree = translator.toMeta(code, 'rattle');
+  const { predicates, conditions } = tree.rattle.routines[0];
+  assert.equal(predicates[0].subject.name, 'S::Item');
+  assert.equal(predicates[1].subject.kind, 'RattleProjectedType');
+  assert.equal(conditions[0].keyword, 'ensures');
+  predicates[1].bounds[1].traitType.name = 'Debug';
+  const out = translator.fromMeta(tree, 'rattle');
+  assert.match(out, /Clone \+ Debug,/u);
+  assert.equal(translator.translate(out, 'rattle', 'rattle'), out);
+  const items = `trait Rows {
+    type Row<'a>: Clone
+    where
+        Self: 'a;
+    fn head<'a>(&self, other: &'a u8) -> &'a u8
+    where
+        Self: 'a;
+}
+impl<I> Shipped for Parcel<I>
+where
+    Self: Weighed,
+    I: Iterator,
+{
+}
+struct Bound<T>(T)
+where
+    T: Copy;
+`;
+  assert.equal(translator.translate(items, 'rattle', 'rattle'), items);
+  for (const bad of ['where', 'where T', 'where T:', 'where T: A,,']) {
+    assert.throws(() =>
+      translator.toMeta(`fn f<T>(x: u8) -> u8 ${bad} { x }`, 'rattle')
+    );
+  }
+});

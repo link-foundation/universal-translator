@@ -3488,7 +3488,8 @@ ontology:
     arguments words
   RattleTrait:
     is node
-    carries attributes name parameters bounds members leadingComments
+    carries attributes name parameters bounds members predicates leadingComments
+    predicates nodes
     bounds nodes
     leadingComments nodes
     attributes word
@@ -3497,7 +3498,8 @@ ontology:
     members nodes
   RattleImpl:
     is node
-    carries attributes parameters owner traitType members leadingComments
+    carries attributes parameters owner traitType members predicates leadingComments
+    predicates nodes
     leadingComments nodes
     attributes word
     parameters nodes
@@ -3506,7 +3508,9 @@ ontology:
     members nodes
   RattleAssociatedType:
     is node
-    carries name bounds value leadingComments
+    carries name parameters bounds value predicates leadingComments
+    predicates nodes
+    parameters nodes
     name word
     bounds nodes
     value node
@@ -3519,7 +3523,8 @@ ontology:
     term word
   RattleMethod:
     is node
-    carries attributes name typeParameters receiver parameters result conditions updates body leadingComments
+    carries attributes name typeParameters receiver parameters result conditions updates body predicates leadingComments
+    predicates nodes
     leadingComments nodes
     attributes word
     name word
@@ -3579,7 +3584,8 @@ ontology:
     shorthand boolean
   RattleStruct:
     is node
-    carries name attributes parameters fields shape leadingComments
+    carries name attributes parameters fields shape predicates leadingComments
+    predicates nodes
     leadingComments nodes
     shape word
     name word
@@ -3596,6 +3602,11 @@ ontology:
     is node
     carries name bounds
     name word
+    bounds nodes
+  RattlePredicate:
+    is node
+    carries subject bounds
+    subject node
     bounds nodes
   RattleProjectedType:
     is node
@@ -3677,7 +3688,8 @@ ontology:
     term word
   RattleRoutine:
     is node
-    carries name attributes signature typeParameters integerTypes realTypes conditions proofs locals leadingComments
+    carries name attributes signature typeParameters integerTypes realTypes conditions proofs locals predicates leadingComments
+    predicates nodes
     leadingComments nodes
     typeParameters nodes
     name word

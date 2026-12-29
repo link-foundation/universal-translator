@@ -3,7 +3,8 @@ mod associated;
 mod macros;
 mod types;
 use types::{
-    borrow_mode, borrow_prefix, qualified_name, read_type, type_parameters, write_parameters,
+    borrow_mode, borrow_prefix, qualified_name, read_type, read_where, type_parameters,
+    write_parameters, write_where,
 };
 pub(super) use types::{call_types, type_text};
 
@@ -30,7 +31,7 @@ static TYPED_INTEGER: LazyLock<Regex> =
 
 pub(crate) fn present(source: &str, language: &str) -> bool {
     static CONTRACT: LazyLock<Regex> = LazyLock::new(|| {
-        Regex::new(r#"(?:^|\n)\s*/[/*][!/*]|::\s*<|<\s*\[\s*[A-Za-z_]\w*\s*\]\s*>\s*::|\bfn\s+[A-Za-z_]\w*\s*<|!\s*[(\[{]|\bfor\s+["']|#\s*!?\s*\[|\b(?:pub\s+(?:fn|use)|macro_rules|mod|struct|trait|impl|prove|ghost|requires|ensures|total_if|always|panics_only_if|canceled|spec)\b"#).unwrap()
+        Regex::new(r#"(?:^|\n)\s*/[/*][!/*]|::\s*<|<\s*\[\s*[A-Za-z_]\w*\s*\]\s*>\s*::|\bfn\s+[A-Za-z_]\w*\s*<|!\s*[(\[{]|\bfor\s+["']|#\s*!?\s*\[|\b(?:pub\s+(?:fn|use)|macro_rules|mod|struct|trait|impl|where|prove|ghost|requires|ensures|total_if|always|panics_only_if|canceled|spec)\b"#).unwrap()
     });
     language == "rattle"
         && (CONTRACT.is_match(source)
@@ -259,7 +260,8 @@ fn routine(
         index += 1;
     }
     index += 1;
-    while index < tokens.len() && word(index) != "{" && !is_clause(tokens, index) {
+    while index < tokens.len() && !matches!(word(index), "{" | "where") && !is_clause(tokens, index)
+    {
         index += 1;
     }
     let header_end = tokens
@@ -269,11 +271,13 @@ fn routine(
     let (widths, reals): (Vec<_>, Vec<_>) = numeric_slots(&tokens[params_start..index])
         .map(|t| t.word.to_owned())
         .partition(|word| integer_type(word));
+    let mut declaration = Node::new("RattleRoutine");
+    read_where(tokens, &mut index, &mut declaration)?;
     let conditions = conditions(source, tokens, &mut index)?;
     if word(index) != "{" {
         return Err(invalid(&format!("expected body for {name}")));
     }
-    let mut declaration = Node::new("RattleRoutine")
+    declaration = declaration
         .with("name", name)
         .with("attributes", source[start..tokens[pos].start].trim())
         .with("integerTypes", widths)
@@ -533,16 +537,17 @@ fn structure(
 ) -> Result<Option<(Node, usize)>, GrammarError> {
     let mut index = pos + 2;
     let parameters = type_parameters(tokens, &mut index)?;
+    let mut node = Node::new("RattleStruct")
+        .with("parameters", parameters)
+        .with("name", identifier(tokens[pos + 1].word)?)
+        .with("attributes", source[start..tokens[pos].start].trim());
+    read_where(tokens, &mut index, &mut node)?;
     let Some(body) = tokens
         .get(index)
         .filter(|t| matches!(t.word, "{" | "(" | ";"))
     else {
         return Ok(None);
     };
-    let mut node = Node::new("RattleStruct")
-        .with("parameters", parameters)
-        .with("name", identifier(tokens[pos + 1].word)?)
-        .with("attributes", source[start..tokens[pos].start].trim());
     let fields = match body.word {
         ";" => {
             node.set("shape", "unit");
@@ -550,7 +555,11 @@ fn structure(
         }
         "(" => {
             node.set("shape", "tuple");
+            if !node.nodes("predicates").is_empty() {
+                return Err(invalid("expected tuple fields before where"));
+            }
             let fields = tuple_fields(tokens, &mut index)?;
+            read_where(tokens, &mut index, &mut node)?;
             if token(tokens, index) != ";" {
                 return Err(invalid("expected semicolon after tuple struct"));
             }
@@ -619,6 +628,7 @@ fn write_structure(node: &Node, output: &mut String) -> Result<(), GrammarError>
     let fields = node.nodes("fields");
     match node.str("shape") {
         Some("unit") if fields.is_empty() => {
+            write_where(node, "", true, output)?;
             output.push_str(";\n");
             return Ok(());
         }
@@ -633,13 +643,20 @@ fn write_structure(node: &Node, output: &mut String) -> Result<(), GrammarError>
                 }
                 write_field(field, None, output)?;
             }
-            output.push_str(");\n");
+            output.push(')');
+            write_where(node, "", true, output)?;
+            output.push_str(";\n");
             return Ok(());
         }
         Some(_) => return Err(invalid("unexpected struct shape")),
         None => {}
     }
-    output.push_str(" {\n");
+    write_where(node, "", false, output)?;
+    output.push_str(if node.nodes("predicates").is_empty() {
+        " {\n"
+    } else {
+        "\n{\n"
+    });
     for field in fields {
         let name = field.str("name").unwrap_or_default();
         match field.kind.as_str() {
@@ -958,7 +975,9 @@ pub(crate) fn read(
         if !declaration.nodes("typeParameters").is_empty() {
             erase(tokens[pos + 2].start, params_end);
         }
-        if !declaration.nodes("conditions").is_empty() {
+        if !declaration.nodes("conditions").is_empty()
+            || !declaration.nodes("predicates").is_empty()
+        {
             erase(header_end, tokens[index].start);
         }
         read_proofs(source, &tokens[index], &mut declaration, &mut erase)?;
@@ -1124,9 +1143,16 @@ pub(crate) fn write(text: String, meta: &Node, native: bool) -> Result<String, G
         }
         cursor = tokens[index].start;
         output.push_str(&header);
+        write_where(node, "", false, &mut output)?;
         let conditions = node.nodes("conditions");
         write_conditions(&conditions, "    ", &mut output);
-        output.push(if conditions.is_empty() { ' ' } else { '\n' });
+        output.push(
+            if conditions.is_empty() && node.nodes("predicates").is_empty() {
+                ' '
+            } else {
+                '\n'
+            },
+        );
         if !node.nodes("locals").is_empty() {
             let code = write_locals(&text[cursor..tokens[index].end], node)?;
             write_proofs(&code, node, &mut output)?;

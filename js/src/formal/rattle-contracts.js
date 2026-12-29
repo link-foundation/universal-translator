@@ -16,6 +16,8 @@ import {
   borrowPrefix,
   typeParameters,
   writeTypeParameters,
+  readWhere,
+  writeWhere,
   readBounds,
   writeBounds,
 } from './rattle-types.js';
@@ -43,7 +45,7 @@ export const hasContracts = (source, language) =>
   language === 'rattle' &&
   (tupleField.test(source) ||
     typedInteger.test(source) ||
-    /(?:^|\n)\s*\/[/*][!/*]|::\s*<|<\s*\[\s*[A-Za-z_]\w*\s*\]\s*>\s*::|\bfn\s+[A-Za-z_]\w*\s*<|!\s*[([{]|\bfor\s+["']|#\s*!?\s*\[|\b(?:pub\s+(?:fn|use)|macro_rules|mod|struct|trait|impl|prove|ghost|requires|ensures|total_if|always|panics_only_if|canceled|spec)\b/u.test(
+    /(?:^|\n)\s*\/[/*][!/*]|::\s*<|<\s*\[\s*[A-Za-z_]\w*\s*\]\s*>\s*::|\bfn\s+[A-Za-z_]\w*\s*<|!\s*[([{]|\bfor\s+["']|#\s*!?\s*\[|\b(?:pub\s+(?:fn|use)|macro_rules|mod|struct|trait|impl|where|prove|ghost|requires|ensures|total_if|always|panics_only_if|canceled|spec)\b/u.test(
       source
     )) &&
   // The query reader owns collect::<Vec<_>>() in standalone projections.
@@ -192,7 +194,7 @@ function routine(source, tokens, pos, start) {
   index++;
   while (
     tokens[index] &&
-    tokens[index].word !== '{' &&
+    !['{', 'where'].includes(tokens[index].word) &&
     !isClause(tokens, index)
   ) {
     index++;
@@ -203,6 +205,9 @@ function routine(source, tokens, pos, start) {
   );
   const integerTypes = types.filter((word) => integerType.test(word));
   const realTypes = types.filter((word) => rattleCastType(word) === 'real');
+  cursor.pos = index;
+  const constraints = readWhere(tokens, cursor, isClause);
+  index = cursor.pos;
   while (isClause(tokens, index)) {
     const result = readClause(source, tokens, index);
     conditions.push(result.clause);
@@ -216,6 +221,7 @@ function routine(source, tokens, pos, start) {
       kind: 'RattleRoutine',
       name,
       attributes,
+      ...constraints,
       conditions,
       integerTypes,
       ...(realTypes.length && { realTypes }),
@@ -467,20 +473,27 @@ function writeTupleField(field, index) {
   );
 }
 
-function writeStructure({ name, attributes, fields, parameters, shape }) {
+function beforeBody(node, indent = '') {
+  return node.conditions?.length || node.predicates?.length
+    ? `\n${indent}`
+    : ' ';
+}
+
+function writeStructure(node) {
+  const { name, attributes, fields, parameters, shape } = node;
   const suffix = writeTypeParameters(parameters);
   const prefix = attributes ? `${attributes} ` : '';
   const head = `${prefix}struct ${name}${suffix}`;
   if (shape === 'tuple') {
-    return `${head}(${fields.map(writeTupleField).join(', ')});\n`;
+    return `${head}(${fields.map(writeTupleField).join(', ')})${writeWhere(node, '', true)};\n`;
   }
   if (shape === 'unit' && !fields.length) {
-    return `${head};\n`;
+    return `${head}${writeWhere(node, '', true)};\n`;
   }
   if (shape !== undefined) {
     invalid('unexpected struct shape');
   }
-  const parts = [`${head} {\n`];
+  const parts = [`${head}${writeWhere(node)}${beforeBody(node)}{\n`];
   for (const field of fields) {
     if (field.kind === 'RattleGhostField') {
       parts.push(`    ghost ${field.name}: { ${field.term} },\n`);
@@ -523,6 +536,7 @@ function readStruct(source, tokens, pos, start) {
   }
   const cursor = { pos: pos + 2 };
   const parameters = typeParameters(tokens, cursor);
+  const constraints = readWhere(tokens, cursor, isClause);
   const body = tokens[cursor.pos];
   if (!['{', '(', ';'].includes(body?.word)) {
     return undefined;
@@ -534,6 +548,7 @@ function readStruct(source, tokens, pos, start) {
     name,
     attributes,
     parameters,
+    ...constraints,
     fields: [],
   };
   if (body.word === '{') {
@@ -541,7 +556,11 @@ function readStruct(source, tokens, pos, start) {
     node.fields = readFields(code, topLevel(code));
   } else if (body.word === '(') {
     node.shape = 'tuple';
+    if (node.predicates) {
+      invalid('expected tuple fields before where');
+    }
     node.fields = tupleFields(tokens, cursor);
+    Object.assign(node, readWhere(tokens, cursor, isClause));
     if (tokens[cursor.pos]?.word !== ';') {
       invalid('expected semicolon after tuple struct');
     }
@@ -718,6 +737,7 @@ function readMethod(code, tokens, cursor, trait) {
     expectToken(tokens, cursor, '>');
     result = readType(tokens, cursor);
   }
+  const constraints = readWhere(tokens, cursor, isClause);
   const conditions = [];
   while (isClause(tokens, cursor.pos)) {
     const item = readClause(code, tokens, cursor.pos);
@@ -730,6 +750,7 @@ function readMethod(code, tokens, cursor, trait) {
     name,
     ...(generics.length && { typeParameters: generics }),
     ...inputs,
+    ...constraints,
     ...(result && { result }),
     conditions,
   };
@@ -755,12 +776,17 @@ function readMembers(code, trait) {
         kind: 'RattleAssociatedType',
         name: identifier(tokens[cursor.pos++]),
       };
+      const parameters = typeParameters(tokens, cursor);
+      if (parameters.length) {
+        item.parameters = parameters;
+      }
       if (trait) {
         readBounds(tokens, cursor, item);
       } else {
         expectToken(tokens, cursor, '=');
         item.value = readType(tokens, cursor);
       }
+      Object.assign(item, readWhere(tokens, cursor, isClause));
       expectToken(tokens, cursor, ';');
     } else if (first.word === 'ghost') {
       cursor.pos++;
@@ -805,6 +831,7 @@ function readAssociated(source, tokens, pos, start) {
       node.owner = readType(tokens, cursor);
     }
   }
+  Object.assign(node, readWhere(tokens, cursor, isClause));
   const body = tokens[cursor.pos];
   if (body?.word !== '{') {
     invalid('expected associated members');
@@ -819,7 +846,7 @@ function writeMember(item, trait) {
       invalid('unexpected associated type definition');
     }
     const suffix = trait ? writeBounds(item) : ` = ${typeText(item.value)}`;
-    return `    type ${item.name}${suffix};\n`;
+    return `    type ${item.name}${writeTypeParameters(item.parameters)}${suffix}${writeWhere(item, '    ', true)};\n`;
   }
   if (item.kind === 'RattleAssociatedGhost') {
     return `    ghost ${item.name}${trait ? ':' : ' ='} { ${item.term} };\n`;
@@ -841,6 +868,7 @@ function writeMethod(item, trait) {
   if (item.result) {
     text += ` -> ${typeText(item.result)}`;
   }
+  text += writeWhere(item, '    ', !item.body && !item.conditions.length);
   for (const clause of item.conditions) {
     text += `\n        ${clauseText(clause)}`;
   }
@@ -856,7 +884,7 @@ function writeMethod(item, trait) {
     statements.push(writeBody(item.body));
   }
   const lines = statements.map((line) => `\n        ${line}`).join('');
-  return `${text}${item.conditions.length ? '\n    ' : ' '}{${lines}\n    }\n`;
+  return `${text}${beforeBody(item, '    ')}{${lines}\n    }\n`;
 }
 
 function writeAssociated(node) {
@@ -870,7 +898,7 @@ function writeAssociated(node) {
   const body = node.members
     .map((member) => writeLeading(member, '    ') + writeMember(member, trait))
     .join('');
-  return `${prefix}${header} {\n${body}}\n`;
+  return `${prefix}${header}${writeWhere(node)}${beforeBody(node)}{\n${body}}\n`;
 }
 
 function readModule(source, tokens, pos, start, depth) {
@@ -1123,7 +1151,7 @@ function readRoutine(source, tokens, pos, first, erase, prelude) {
   if (declaration.typeParameters) {
     erase(tokens[pos + 2].start, paramsEnd);
   }
-  if (declaration.conditions.length) {
+  if (declaration.conditions.length || declaration.predicates) {
     erase(headerEnd, tokens[index].start);
   }
   readProofs(source, tokens[index], declaration, erase);
@@ -1288,12 +1316,13 @@ export function writeContracts(
       text.slice(cursor, start),
       writeLeading(node),
       node.attributes ? `${node.attributes} ` : '',
-      header
+      header,
+      writeWhere(node)
     );
     for (const clause of node.conditions) {
       parts.push(`\n    ${clauseText(clause)}`);
     }
-    parts.push(node.conditions.length ? '\n' : ' ');
+    parts.push(beforeBody(node));
     const body = tokens[index];
     parts.push(writeRoutineBody(text.slice(body.start, body.end), node));
     cursor = body.end;

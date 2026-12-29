@@ -102,3 +102,54 @@ trait Nested: Source<Item: Source<Item: Clone + Weigh>> {
         );
     }
 }
+
+#[test]
+fn where_predicates_precede_contracts_and_survive_associated_members() {
+    let t = Translator::new();
+    let source = "fn repeated<S: Scale>(x: u8) -> u8
+where
+    S::Item: Weigh,
+    <S as Scale>::Item: Clone + Copy,
+    ensures { result ≡ x }
+{
+    x
+}";
+    let items = "trait Rows {
+    type Row<'a>: Clone
+    where
+        Self: 'a;
+    fn head<'a>(&self, other: &'a u8) -> &'a u8
+    where
+        Self: 'a;
+}
+impl<I> Shipped for Parcel<I>
+where
+    Self: Weighed,
+    I: Iterator,
+{
+}
+struct Bound<T>(T)
+where
+    T: Copy;
+";
+    let translate = |text: &str| t.translate_with(text, "rattle", "rattle", Options::default());
+    let meta = t.to_meta(source, "rattle").unwrap();
+    let predicates = meta.node("rattle").unwrap().nodes("routines")[0].nodes("predicates");
+    assert_eq!(
+        predicates[0].node("subject").unwrap().str("name"),
+        Some("S::Item")
+    );
+    assert!(
+        predicates[1]
+            .node("subject")
+            .unwrap()
+            .is("RattleProjectedType")
+    );
+    let out = translate(source).unwrap();
+    assert!(out.contains("Clone + Copy,\n    ensures"));
+    assert_eq!(translate(&out).unwrap(), out);
+    assert_eq!(translate(items).unwrap(), items);
+    for bad in ["where", "where T", "where T:", "where T: A,,"] {
+        assert!(translate(&format!("fn f<T>(x: u8) -> u8 {bad} {{ x }}")).is_err());
+    }
+}

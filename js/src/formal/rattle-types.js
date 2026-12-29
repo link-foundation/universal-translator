@@ -227,11 +227,11 @@ export function readType(tokens, cursor, depth = 0) {
 
 export function qualifiedName(tokens, cursor) {
   let name = identifier(tokens[cursor.pos++]);
-  while (tokens[cursor.pos]?.word === ':') {
-    if (tokens[++cursor.pos]?.word !== ':') {
-      invalid('expected qualified type');
-    }
-    cursor.pos++;
+  while (
+    tokens[cursor.pos]?.word === ':' &&
+    tokens[cursor.pos + 1]?.word === ':'
+  ) {
+    cursor.pos += 2;
     name += `::${identifier(tokens[cursor.pos++])}`;
   }
   return name;
@@ -372,6 +372,50 @@ export function readBounds(tokens, cursor, parameter) {
 
 export function writeBounds({ bounds }) {
   return bounds?.length ? `: ${bounds.map(writeBound).join(' + ')}` : '';
+}
+
+export function readWhere(tokens, cursor, isClause) {
+  if (tokens[cursor.pos]?.word !== 'where') {
+    return {};
+  }
+  cursor.pos++;
+  const predicates = [];
+  for (;;) {
+    const subject =
+      tokens[cursor.pos]?.word === "'"
+        ? lifetime(tokens, cursor)
+        : readType(tokens, cursor);
+    expectToken(tokens, cursor, ':');
+    predicates.push({
+      kind: 'RattlePredicate',
+      subject,
+      bounds: boundList(tokens, cursor, 0),
+    });
+    if (tokens[cursor.pos]?.word !== ',') {
+      break;
+    }
+    cursor.pos++;
+    if (
+      ['{', ';'].includes(tokens[cursor.pos]?.word) ||
+      isClause(tokens, cursor.pos)
+    ) {
+      break;
+    }
+  }
+  return { predicates };
+}
+
+export function writeWhere({ predicates }, indent = '', terminated = false) {
+  if (!predicates?.length) {
+    return '';
+  }
+  const lines = predicates.map((predicate) => {
+    if (predicate.kind !== 'RattlePredicate' || !predicate.bounds?.length) {
+      invalid('expected where predicate');
+    }
+    return `\n${indent}    ${typeText(predicate.subject)}${writeBounds(predicate)}`;
+  });
+  return `\n${indent}where${lines.join(',')}${terminated ? '' : ','}`;
 }
 
 export function writeTypeParameters(params) {

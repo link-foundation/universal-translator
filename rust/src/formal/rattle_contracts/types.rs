@@ -237,10 +237,7 @@ pub(super) fn qualified_name(
 ) -> Result<String, GrammarError> {
     let mut name = identifier(token(tokens, *pos))?.to_owned();
     *pos += 1;
-    while token(tokens, *pos) == ":" {
-        if token(tokens, *pos + 1) != ":" {
-            return Err(invalid("expected qualified type"));
-        }
+    while token(tokens, *pos) == ":" && token(tokens, *pos + 1) == ":" {
         name.push_str("::");
         name.push_str(identifier(token(tokens, *pos + 2))?);
         *pos += 3;
@@ -460,6 +457,71 @@ pub(super) fn write_bounds(node: &Node) -> Result<String, GrammarError> {
     } else {
         format!(": {}", bounds.join(" + "))
     })
+}
+
+pub(super) fn read_where(
+    tokens: &[Token<'_>],
+    pos: &mut usize,
+    node: &mut Node,
+) -> Result<(), GrammarError> {
+    if token(tokens, *pos) != "where" {
+        return Ok(());
+    }
+    *pos += 1;
+    let mut predicates = Vec::new();
+    loop {
+        let subject = if token(tokens, *pos) == "'" {
+            lifetime(tokens, pos)?
+        } else {
+            read_type(tokens, pos, 0)?
+        };
+        super::expect(tokens, pos, ":")?;
+        predicates.push(
+            Node::new("RattlePredicate")
+                .with("subject", subject)
+                .with("bounds", bound_list(tokens, pos, 0)?),
+        );
+        if token(tokens, *pos) != "," {
+            break;
+        }
+        *pos += 1;
+        if matches!(token(tokens, *pos), "{" | ";") || super::is_clause(tokens, *pos) {
+            break;
+        }
+    }
+    node.set("predicates", predicates);
+    Ok(())
+}
+
+pub(super) fn write_where(
+    node: &Node,
+    indent: &str,
+    terminated: bool,
+    output: &mut String,
+) -> Result<(), GrammarError> {
+    let predicates = node.nodes("predicates");
+    if !predicates.is_empty() {
+        write!(output, "\n{indent}where").unwrap();
+        for (index, predicate) in predicates.iter().enumerate() {
+            if !predicate.is("RattlePredicate") || predicate.nodes("bounds").is_empty() {
+                return Err(invalid("expected where predicate"));
+            }
+            let subject = predicate
+                .node("subject")
+                .ok_or_else(|| invalid("missing where subject"))?;
+            write!(
+                output,
+                "\n{indent}    {}{}",
+                type_text(subject)?,
+                write_bounds(predicate)?
+            )
+            .unwrap();
+            if !terminated || index + 1 < predicates.len() {
+                output.push(',');
+            }
+        }
+    }
+    Ok(())
 }
 
 pub(super) fn write_parameters(node: &Node, output: &mut String) -> Result<(), GrammarError> {

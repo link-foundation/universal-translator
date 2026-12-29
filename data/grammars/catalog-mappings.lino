@@ -1507,6 +1507,10 @@ catalog-mappings:
       syntax declaration
     type_constraint
       means RattleTypeConstraint
+    where_clause
+      syntax declaration
+    where_predicate
+      means RattlePredicate
     projected_type
       means RattleProjectedType
     type_binding
