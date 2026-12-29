@@ -1823,12 +1823,10 @@ impl Parser {
             if self.syntax.blocks == Blocks::Braces && self.is_at(".", offset) {
                 self.position += offset;
             }
-            let indexable = match expression.kind.as_str() {
-                "Call" | "Index" => self.syntax.id == "cpp" || self.syntax.preserve_borrows,
-                "RattleGenericCall" | "RattleMethodCall" | "RattleProjection" => {
-                    self.syntax.preserve_borrows
-                }
-                _ => false,
+            let indexable = if self.syntax.preserve_borrows {
+                crate::formal::arrays::computed_array(&expression.kind)
+            } else {
+                self.syntax.id == "cpp" && matches!(expression.kind.as_str(), "Call" | "Index")
             };
             if indexable && self.accept("[") {
                 expression = Node::new("Index")

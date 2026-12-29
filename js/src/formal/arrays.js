@@ -1022,3 +1022,15 @@ export function expandArrayFills(program, { to, target = to }) {
     main: expand(program.main, []),
   };
 }
+
+// A subscript on a computed value must emit the entire receiver, even
+// when it has a name of its own (e.g. a tuple field).
+export function computedArray(kind) {
+  return [
+    'Call',
+    'Index',
+    'RattleGenericCall',
+    'RattleMethodCall',
+    'RattleProjection',
+  ].includes(kind);
+}

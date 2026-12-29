@@ -1227,3 +1227,14 @@ it('keeps dereferenced receiver writes and fixed arrays in associated methods', 
     );
   }
 });
+
+it('retains computed receivers of Rattle subscripts', () => {
+  for (const receiver of ['make(x).0', 'make::<u8>(x)', 'x.read(&y)']) {
+    const code = `#![dialect(Rust)]
+fn item(x: u8, y: u8) -> u8 {
+    return ${receiver}[0];
+}
+`;
+    assert.equal(translator.translate(code, 'rattle', 'rattle'), code);
+  }
+});

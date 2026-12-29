@@ -278,11 +278,11 @@ modules:
     files
       javascript
         js/src/formal/array-spellings.js
-          sha256 b9339721775c925c7b24abb7c8e4af9bf1a00a46af56de48da565c7858181142
+          sha256 d7245909365bca3546c72f9e749a138fa59829d5d4bcc1d115664e00c7600529
           reexports
       rust
         rust/src/formal/array_spellings.rs
-          sha256 09545573378452e7eef571ab701abb4df75770607357509cd5366d56a2976867
+          sha256 804bb52ade41584c27550536e3d88e7a8f50b3b29a5167de6beb877419847525
           reexports
     api
       arraycallargument
@@ -312,7 +312,7 @@ modules:
       arrayvalue
         implementations
           javascript
-            js/src/formal/array-spellings.js function arrayValue 29
+            js/src/formal/array-spellings.js function arrayValue 30
           rust
             rust/src/formal/array_spellings.rs function array_value 299
       element
@@ -322,7 +322,7 @@ modules:
       grouplengthcast
         implementations
           javascript
-            js/src/formal/array-spellings.js function groupLengthCast 776
+            js/src/formal/array-spellings.js function groupLengthCast 777
       indexassignment
         implementations
           rust
@@ -334,18 +334,18 @@ modules:
       witharrays
         implementations
           javascript
-            js/src/formal/array-spellings.js function withArrays 608
+            js/src/formal/array-spellings.js function withArrays 609
   'module:js/src/formal/arrays.js'
     kind module
     files
       javascript
         js/src/formal/arrays.js
-          sha256 ceeb0c1c11bbf4d72a50beef8b313d950011b21ba2ff01fef8a3f309412cd75a
+          sha256 bfd004065bfa51db3ace3978baa486e6874fe357bf4cf611c46dcebb8af7389a
           reexports
             offset
       rust
         rust/src/formal/arrays.rs
-          sha256 76ea0eb1df609f0542e2a5c8b64d4492ce40da3a33ce55d811282738168bdcc8
+          sha256 bbc2ac642c01acf454d6164b7a2597eafcc87dda0f7486b182cf7eb4ccacc174
           reexports
     api
       arraybase
@@ -366,6 +366,12 @@ modules:
             js/src/formal/arrays.js function checkFilledArrayLengths 92
           rust
             rust/src/formal/arrays.rs function check_filled_array_lengths 84
+      computedarray
+        implementations
+          javascript
+            js/src/formal/arrays.js function computedArray 1028
+          rust
+            rust/src/formal/arrays.rs function computed_array 1097
       crealelements
         implementations
           javascript

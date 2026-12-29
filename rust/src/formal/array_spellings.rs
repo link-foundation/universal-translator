@@ -557,7 +557,7 @@ impl Emitter {
 
     fn indexed(&mut self, expression: &Node) -> Result<String> {
         let receiver = field(expression, "array")?;
-        if matches!(receiver.kind.as_str(), "Call" | "Index") {
+        if crate::formal::arrays::computed_array(&receiver.kind) {
             let target = self.expression(receiver)?;
             let index = self.written_index(field(expression, "index")?)?;
             let (open, close) = brackets(self.id());

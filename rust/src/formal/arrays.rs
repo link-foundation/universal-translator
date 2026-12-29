@@ -1092,3 +1092,11 @@ pub fn expand_array_fills(mut program: Node, settings: &Settings) -> Node {
     program.set("functions", functions);
     program
 }
+
+/// A tuple field's name cannot stand in for the whole subscript receiver.
+pub(super) fn computed_array(kind: &str) -> bool {
+    matches!(
+        kind,
+        "Call" | "Index" | "RattleGenericCall" | "RattleMethodCall" | "RattleProjection"
+    )
+}

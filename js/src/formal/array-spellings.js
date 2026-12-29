@@ -11,6 +11,7 @@
 import { sourceOrigin } from '../translation/source-origins.js';
 import { realText, realValue } from './numbers.js';
 import {
+  computedArray,
   cRealElements,
   goFillFunction,
   kotlinTextFill,
@@ -703,7 +704,7 @@ export const withArrays = (Base) =>
     }
 
     indexed({ array, index, type }) {
-      if (['Call', 'Index'].includes(array.kind)) {
+      if (computedArray(array.kind)) {
         return computedElement(this, array, index);
       }
       // An input scalar can contain a raw NUL. Extract the element of

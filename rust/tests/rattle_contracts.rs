@@ -1478,3 +1478,18 @@ fn dereferenced_receiver_writes_and_fixed_arrays_in_associated_methods() {
         assert!(t.to_meta(&invalid, "rattle").is_err());
     }
 }
+
+#[test]
+fn computed_subscript_receivers() {
+    let t = Translator::new();
+    for receiver in ["make(x).0", "make::<u8>(x)", "x.read(&y)"] {
+        let code = format!(
+            "#![dialect(Rust)]\nfn item(x: u8, y: u8) -> u8 {{\n    return {receiver}[0];\n}}\n"
+        );
+        assert_eq!(
+            t.translate_with(&code, "rattle", "rattle", Options::default())
+                .unwrap(),
+            code
+        );
+    }
+}

@@ -70,6 +70,7 @@ import {
   recordCppBinding,
   withCppValueScope,
 } from './cpp-library.js';
+import { computedArray } from './arrays.js';
 import { callTypes } from './rattle-types.js';
 import {
   isNamespaceOrClass,
@@ -1188,13 +1189,7 @@ class BaseParser extends FunctionParser {
 
   indexFollows(kind) {
     if (this.syntax.preserveBorrows) {
-      return [
-        'Call',
-        'Index',
-        'RattleGenericCall',
-        'RattleMethodCall',
-        'RattleProjection',
-      ].includes(kind);
+      return computedArray(kind);
     }
     return this.syntax.id === 'cpp' && ['Call', 'Index'].includes(kind);
   }

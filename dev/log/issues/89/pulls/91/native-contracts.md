@@ -399,6 +399,14 @@ two translations. The manual compiler check includes this example,
 The mixed crate uses a Rust dialect module. Its tuple fields bind before
 dereference and casts. The two readers also recognize these fields in
 standalone routines without a dialect attribute. The dialect survey
-found 33 stable JavaScript translations among 75 regular upstream source
+found 34 stable JavaScript translations among 75 regular upstream source
 files. This measures readback stability only. The remaining failures include
 method bodies, patterns, function pointers and closures.
+
+The `shared_witness` crate combines associated type bindings, fixed array
+arguments, bitwise unions and indexing a field of a call result. The first
+read of `make(x).0[0]` preserved the tree, but the array writer treated the
+field name as the entire receiver and emitted `0[0]`. The paired contract
+tests compare the emitted receiver to its input for projections, generic
+calls and borrowed method arguments. The manual compiler job checks the
+translated crate against the pinned interfaces.
