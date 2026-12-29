@@ -11,6 +11,7 @@ import {
   identifier,
   expectToken,
   readType,
+  readVisibility,
   typeText,
   typeParameters,
   writeTypeParameters,
@@ -449,10 +450,9 @@ function afterAttributes(tokens, pos) {
       invalid('unclosed attribute');
     }
   }
-  if (tokens[pos]?.word === 'pub') {
-    pos++;
-  }
-  return afterQualifiers(tokens, pos);
+  const cursor = { pos };
+  readVisibility(tokens, cursor);
+  return afterQualifiers(tokens, cursor.pos);
 }
 
 function afterQualifiers(tokens, pos) {
@@ -466,11 +466,11 @@ function afterQualifiers(tokens, pos) {
   return pos + Number(tokens[pos]?.word === 'unsafe');
 }
 
-function runtimeField(members, cursor, name, keyword) {
+function runtimeField(members, cursor, name, visibility) {
   const field = {
     kind: 'RattleField',
     name,
-    visibility: keyword === 'pub' ? keyword : '',
+    visibility,
   };
   const type = readType(members, cursor);
   if (type.kind === 'RattleNamedType' && !type.arguments.length) {
@@ -487,21 +487,21 @@ function readFields(code, members) {
   const fields = [];
   let i = 0;
   while (i < members.length) {
-    const keyword = members[i].word;
-    if (keyword === 'pub' || keyword === 'ghost') {
-      i++;
-    }
+    const ghost = members[i].word === 'ghost';
+    const start = { pos: i };
+    const visibility = ghost ? '' : readVisibility(members, start);
+    i = ghost ? i + 1 : start.pos;
     const field = identifier(members[i++]);
     if (names.has(field) || members[i++]?.word !== ':') {
       invalid('duplicate or malformed struct field');
     }
     names.add(field);
-    if (keyword === 'ghost') {
+    if (ghost) {
       const term = proposition(code, members[i++]);
       fields.push({ kind: 'RattleGhostField', name: field, term });
     } else {
       const cursor = { pos: i };
-      fields.push(runtimeField(members, cursor, field, keyword));
+      fields.push(runtimeField(members, cursor, field, visibility));
       i = cursor.pos;
     }
     if (i < members.length && members[i++].word !== ',') {
@@ -577,11 +577,10 @@ function tupleFields(tokens, cursor) {
   cursor.pos++;
   const fields = [];
   while (tokens[cursor.pos]?.word !== ')') {
-    const keyword = tokens[cursor.pos]?.word;
-    if (keyword === 'pub') {
-      cursor.pos++;
-    }
-    fields.push(runtimeField(tokens, cursor, String(fields.length), keyword));
+    const visibility = readVisibility(tokens, cursor);
+    fields.push(
+      runtimeField(tokens, cursor, String(fields.length), visibility)
+    );
     if (tokens[cursor.pos]?.word !== ')') {
       expectToken(tokens, cursor, ',');
     }

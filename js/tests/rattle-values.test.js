@@ -72,3 +72,26 @@ fn count(mut n: u8) -> u8 {
   }
   assert.equal(translator.translate(out, 'rattle', 'rattle'), out);
 });
+
+it('preserves Rattle visibility paths in fields and signatures', () => {
+  const code = `mod outer {
+    pub struct Data {
+        pub(in crate::outer) index: u8,
+    }
+    pub(super) struct Pair(pub(crate) u8, pub (u8, u8));
+    impl Data {
+        pub(in super::outer) fn read(&self) -> u8 { self.index }
+    }
+    pub(self) fn own() -> u8 { 7 }
+}`;
+  const out = translator.translate(code, 'rattle', 'rattle');
+  for (const part of [
+    'pub(in crate::outer) index: u8',
+    'pub(super) struct Pair(pub(crate) u8, pub (u8, u8));',
+    'pub(in super::outer) fn read',
+    'pub(self) fn own()',
+  ]) {
+    assert.ok(out.includes(part), out);
+  }
+  assert.equal(translator.translate(out, 'rattle', 'rattle'), out);
+});

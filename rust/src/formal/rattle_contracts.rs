@@ -520,15 +520,46 @@ fn token<'a>(tokens: &[Token<'a>], i: usize) -> &'a str {
     tokens.get(i).map_or("", |t| t.word)
 }
 
+fn visibility(tokens: &[Token<'_>], pos: &mut usize) -> Result<String, GrammarError> {
+    if token(tokens, *pos) != "pub" {
+        return Ok(String::new());
+    }
+    *pos += 1;
+    let scope = token(tokens, *pos + 1);
+    // A public tuple field may itself have a tuple type.
+    if token(tokens, *pos) != "("
+        || !(scope == "in"
+            || matches!(scope, "crate" | "self" | "super") && token(tokens, *pos + 2) == ")")
+    {
+        return Ok("pub".into());
+    }
+    *pos += 2;
+    let mut path = scope.to_owned();
+    if scope == "in" {
+        path.push(' ');
+        path.push_str(identifier(token(tokens, *pos))?);
+        *pos += 1;
+        while token(tokens, *pos) == ":" {
+            *pos += 1;
+            expect(tokens, pos, ":")?;
+            path.push_str("::");
+            path.push_str(identifier(token(tokens, *pos))?);
+            *pos += 1;
+        }
+    }
+    expect(tokens, pos, ")")?;
+    Ok(format!("pub({path})"))
+}
+
 fn runtime_field(
     tokens: &[Token<'_>],
     pos: &mut usize,
     name: &str,
-    keyword: &str,
+    visibility: &str,
 ) -> Result<Node, GrammarError> {
     let node = Node::new("RattleField")
         .with("name", name)
-        .with("visibility", if keyword == "pub" { "pub" } else { "" });
+        .with("visibility", visibility);
     let ty = read_type(tokens, pos, 0)?;
     Ok(
         if ty.is("RattleNamedType") && ty.nodes("arguments").is_empty() {
@@ -543,15 +574,12 @@ fn tuple_fields(tokens: &[Token<'_>], pos: &mut usize) -> Result<Vec<Node>, Gram
     *pos += 1;
     let mut fields = Vec::new();
     while token(tokens, *pos) != ")" {
-        let keyword = token(tokens, *pos);
-        if keyword == "pub" {
-            *pos += 1;
-        }
+        let access = visibility(tokens, pos)?;
         fields.push(runtime_field(
             tokens,
             pos,
             &fields.len().to_string(),
-            keyword,
+            &access,
         )?);
         if token(tokens, *pos) != ")" {
             expect(tokens, pos, ",")?;
@@ -658,7 +686,8 @@ fn named_fields(code: &str) -> Result<Vec<Node>, GrammarError> {
     let mut i = 0;
     while i < members.len() {
         let keyword = word(i);
-        if matches!(keyword, "pub" | "ghost") {
+        let access = visibility(&members, &mut i)?;
+        if keyword == "ghost" {
             i += 1;
         }
         let field = identifier(word(i))?;
@@ -673,7 +702,7 @@ fn named_fields(code: &str) -> Result<Vec<Node>, GrammarError> {
                 .with("name", field)
                 .with("term", term)
         } else {
-            runtime_field(&members, &mut i, field, keyword)?
+            runtime_field(&members, &mut i, field, &access)?
         };
         fields.push(node);
         if i < members.len() && word(i) != "," {
@@ -685,8 +714,8 @@ fn named_fields(code: &str) -> Result<Vec<Node>, GrammarError> {
 }
 
 fn write_field(field: &Node, name: Option<&str>, output: &mut String) -> Result<(), GrammarError> {
-    if field.str("visibility") == Some("pub") {
-        output.push_str("pub ");
+    if let Some(access) = field.str("visibility").filter(|s| !s.is_empty()) {
+        write!(output, "{access} ").unwrap();
     }
     if let Some(key) = name {
         write!(output, "{key}: ").unwrap();
@@ -719,7 +748,7 @@ fn write_variant(node: &Node, output: &mut String) -> Result<(), GrammarError> {
         }
         let record = node.str("shape") == Some("record");
         if !field.is("RattleField")
-            || field.str("visibility") == Some("pub")
+            || field.str("visibility").is_some_and(|s| !s.is_empty())
             || (!record && field.str("name") != Some(i.to_string().as_str()))
         {
             return Err(invalid("unexpected variant field"));
@@ -827,9 +856,7 @@ fn after_attributes(tokens: &[Token<'_>], mut pos: usize) -> Result<usize, Gramm
         }
         pos += 1;
     }
-    if word(pos) == "pub" {
-        pos += 1;
-    }
+    visibility(tokens, &mut pos)?;
     if word(pos) == "async" || word(pos) == "const" && matches!(word(pos + 1), "unsafe" | "fn") {
         pos += 1;
     }

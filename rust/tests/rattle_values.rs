@@ -912,3 +912,33 @@ fn count(mut n: u8) -> u8 {
     }
     assert_eq!(translate(&out), out);
 }
+
+#[test]
+fn restricted_item_visibility() {
+    let t = Translator::new();
+    let translate = |s: &str| {
+        t.translate_with(s, "rattle", "rattle", Options::default())
+            .unwrap()
+    };
+    let out = translate(
+        r#"mod outer {
+    pub struct Data {
+        pub(in crate::outer) index: u8,
+    }
+    pub(super) struct Pair(pub(crate) u8, pub (u8, u8));
+    impl Data {
+        pub(in super::outer) fn read(&self) -> u8 { self.index }
+    }
+    pub(self) fn own() -> u8 { 7 }
+}"#,
+    );
+    for part in [
+        "pub(in crate::outer) index: u8",
+        "pub(super) struct Pair(pub(crate) u8, pub (u8, u8));",
+        "pub(in super::outer) fn read",
+        "pub(self) fn own()",
+    ] {
+        assert!(out.contains(part), "{part} in {out}");
+    }
+    assert_eq!(translate(&out), out);
+}

@@ -191,6 +191,37 @@ function callableType(name, tokens, cursor, nested) {
   return type;
 }
 
+export function readVisibility(tokens, cursor) {
+  if (tokens[cursor.pos]?.word !== 'pub') {
+    return '';
+  }
+  cursor.pos++;
+  const scope = tokens[cursor.pos + 1]?.word;
+  // A public tuple field may itself have a tuple type.
+  if (
+    tokens[cursor.pos]?.word !== '(' ||
+    !(
+      scope === 'in' ||
+      (['self', 'super', 'crate'].includes(scope) &&
+        tokens[cursor.pos + 2]?.word === ')')
+    )
+  ) {
+    return 'pub';
+  }
+  cursor.pos += 2;
+  let path = scope;
+  if (scope === 'in') {
+    path += ` ${identifier(tokens[cursor.pos++])}`;
+    while (tokens[cursor.pos]?.word === ':') {
+      cursor.pos++;
+      expectToken(tokens, cursor, ':');
+      path += `::${identifier(tokens[cursor.pos++])}`;
+    }
+  }
+  expectToken(tokens, cursor, ')');
+  return `pub(${path})`;
+}
+
 function methodReceiver(tokens, cursor) {
   const mode = tokens[cursor.pos]?.word;
   if (

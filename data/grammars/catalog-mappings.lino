@@ -1569,6 +1569,8 @@ catalog-mappings:
       means RattleTypeAlias
     structure
       means RattleStruct
+    visibility
+      syntax declaration
     tuple_field
       means RattleField
     type_parameters
