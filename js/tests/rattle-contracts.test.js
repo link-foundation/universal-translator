@@ -1102,3 +1102,11 @@ it('indexes array values returned by Rattle calls', () => {
   assert.ok(output.includes('fn table() -> [u8; 2]'), output);
   assert.equal(translator.translate(output, 'rattle', 'rattle'), output);
 });
+
+it('keeps Rattle fixed arrays distinct from adjacent vector declarations', () => {
+  const source =
+    '#![dialect(Rust)]\nfn main() { let a = [1, 2]; let b = vec![3, 4]; println!("{} {}", a[0], b[0]); }';
+  const output = translator.translate(source, 'rattle', 'rattle');
+  assert.ok(output.includes('let a = [1, 2];'), output);
+  assert.ok(output.includes('= vec![3, 4];'), output);
+});

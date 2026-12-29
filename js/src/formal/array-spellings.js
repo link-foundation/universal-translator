@@ -532,7 +532,7 @@ function arrayDeclaration(emitter, statement) {
     case 'c':
       return cArrayDeclaration(emitter, statement, type);
     case 'rust':
-      if (value.rattleFixed && emitter.syntax.preserveBorrows) {
+      if (value.rattleFixed && emitter.syntax.id === 'rattle') {
         return `let ${mutable ? 'mut ' : ''}${name} = ${emitter.expression(value)};`;
       }
       return `let ${mutable ? 'mut ' : ''}${name}: ${emitter.type(type)} = ${emitter.expression(value)};`;
@@ -652,7 +652,7 @@ export const withArrays = (Base) =>
     }
 
     expression(expression, parent = 0) {
-      if (expression.rattleFixed && this.syntax.preserveBorrows) {
+      if (expression.rattleFixed && this.syntax.id === 'rattle') {
         return super.expression(expression, parent);
       }
       switch (expression.kind) {

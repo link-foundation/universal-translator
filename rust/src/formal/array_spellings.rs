@@ -707,7 +707,7 @@ impl Emitter {
                 ));
             }
             "rust" => {
-                if self.syntax.preserve_borrows && value.flag("rattleFixed") == Some(true) {
+                if self.syntax.id == "rattle" && value.flag("rattleFixed") == Some(true) {
                     return Ok(format!(
                         "let {}{name} = {};",
                         if changes { "mut " } else { "" },

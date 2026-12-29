@@ -1307,3 +1307,13 @@ fn indexes_array_returned_by_call() {
         output
     );
 }
+
+#[test]
+fn fixed_array_and_vector() {
+    let source = "#![dialect(Rust)]\nfn main() { let a = [1, 2]; let b = vec![3, 4]; println!(\"{} {}\", a[0], b[0]); }";
+    let output = Translator::new()
+        .translate_with(source, "rattle", "rattle", Options::default())
+        .unwrap();
+    assert!(output.contains("let a = [1, 2];"), "{output}");
+    assert!(output.contains("= vec![3, 4];"), "{output}");
+}

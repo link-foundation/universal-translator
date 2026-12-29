@@ -1019,7 +1019,7 @@ modules:
           reexports
       rust
         rust/src/formal/dialects/rust.rs
-          sha256 17e538483caba91dc9b93f0b010e64b649ee2cbe211ec0c945da89a26b913293
+          sha256 ae129b4698f2f5a7e79bfc02cfaaca90607a639c3ef1a8e6b6bfa70770e17167
           reexports
         rust/src/formal/rust_texts.rs
           sha256 aca821c3026e033fd0ee33e7371eb948f32694a3bc0097f3e19362eecc5015c6

@@ -203,7 +203,7 @@ impl EmitterDialect for Rust {
     }
 
     fn expression_in(&self, e: &mut Emitter, expression: &Node, parent: f64) -> Result<String> {
-        if e.syntax.preserve_borrows
+        if e.syntax.id == "rattle"
             && expression.flag("rattleFixed") == Some(true)
             && (expression.is("ArrayLiteral") || expression.is("NewArray"))
         {

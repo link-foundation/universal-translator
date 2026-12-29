@@ -278,11 +278,11 @@ modules:
     files
       javascript
         js/src/formal/array-spellings.js
-          sha256 ef2066ac44b7ddf94d190cac8b9b9735ee81ac081dacc9f3454d36cd36ddc5eb
+          sha256 b9339721775c925c7b24abb7c8e4af9bf1a00a46af56de48da565c7858181142
           reexports
       rust
         rust/src/formal/array_spellings.rs
-          sha256 cea7f0fe206c585f24dbf1e21313c0e0c2adb35650d30dc04b2b24d302dc3902
+          sha256 09545573378452e7eef571ab701abb4df75770607357509cd5366d56a2976867
           reexports
     api
       arraycallargument
