@@ -9,6 +9,21 @@ import { functionType } from '../meta/callables.js';
 
 export const rustIntegerType = /^[ui](?:8|16|32|64|128|size)$/u;
 
+// References and generic smart pointers retain their target type, including
+// the trait bounds of an unsizing conversion such as Box<dyn Any>.
+export function rattleCastKind(target, next) {
+  if (target === 'fn' || target === 'unsafe') {
+    return 'RattleFunctionCast';
+  }
+  if (
+    target === '*' ||
+    target === '&' ||
+    (next === '<' && !rattleCastType(target))
+  ) {
+    return 'RattlePointerCast';
+  }
+}
+
 export function rattleCastType(target) {
   if (rustIntegerType.test(target)) {
     return 'integer';

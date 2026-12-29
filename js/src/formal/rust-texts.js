@@ -284,7 +284,12 @@ function tupleBinding(
 function pointerCast(emitter, expression) {
   const { annotation, operand } = expression;
   if (expression.kind === 'RattlePointerCast') {
-    if (annotation?.kind !== 'RattlePointerType') {
+    if (
+      !['RattlePointerType', 'RattleReferenceType'].includes(
+        annotation?.kind
+      ) &&
+      !(annotation?.kind === 'RattleNamedType' && annotation.arguments?.length)
+    ) {
       throw new Error('Invalid Rattle pointer cast');
     }
   } else if (

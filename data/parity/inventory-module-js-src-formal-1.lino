@@ -186,13 +186,13 @@ modules:
           reexports
       rust
         rust/src/formal/parser/arrays.rs
-          sha256 00f9b6908df09f1bb332ffd7ba9980529ccc4f8387ef6f50b07e3d194e93255d
+          sha256 7f1c3e33cdb5b143e1afe64a9ef80618a2e00c16c624fade54eced81526b44ec
           reexports
     api
       announcementlength
         implementations
           rust
-            rust/src/formal/parser/arrays.rs function announcement_length 978
+            rust/src/formal/parser/arrays.rs function announcement_length 975
       arrayliteral
         implementations
           rust
@@ -204,11 +204,11 @@ modules:
       declaration
         implementations
           rust
-            rust/src/formal/parser/arrays.rs function declaration 913
+            rust/src/formal/parser/arrays.rs function declaration 910
       elementassignment
         implementations
           rust
-            rust/src/formal/parser/arrays.rs function element_assignment 1130
+            rust/src/formal/parser/arrays.rs function element_assignment 1127
       elementlist
         implementations
           rust
@@ -220,11 +220,11 @@ modules:
       iselementassignment
         implementations
           rust
-            rust/src/formal/parser/arrays.rs function is_element_assignment 1072
+            rust/src/formal/parser/arrays.rs function is_element_assignment 1069
       istypeddeclaration
         implementations
           rust
-            rust/src/formal/parser/arrays.rs function is_typed_declaration 985
+            rust/src/formal/parser/arrays.rs function is_typed_declaration 982
       perlarrayreference
         implementations
           rust
@@ -242,11 +242,11 @@ modules:
       simplestatement
         implementations
           rust
-            rust/src/formal/parser/arrays.rs function simple_statement 1060
+            rust/src/formal/parser/arrays.rs function simple_statement 1057
       typeddeclaration
         implementations
           rust
-            rust/src/formal/parser/arrays.rs function typed_declaration 989
+            rust/src/formal/parser/arrays.rs function typed_declaration 986
       unary
         implementations
           rust

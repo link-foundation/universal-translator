@@ -148,3 +148,26 @@ struct Room([u8; settings::WIDTH]);"#,
     }
     assert_eq!(translate(&out), out);
 }
+
+#[test]
+fn reference_and_unsafe_function_casts() {
+    let t = Translator::new();
+    let translate = |s: &str| {
+        t.translate_with(s, "rattle", "rattle", Options::default())
+            .unwrap()
+    };
+    let out = translate(
+        r#"fn is_byte<T: Any>(value: &T) -> bool { (value as &dyn Any).is::<u8>() }
+fn cast() { let f = run as unsafe fn(u8) -> u8; let erased = Box::new(1) as Box<dyn Any>; }
+impl Scan { fn any(value: &u8) -> &dyn Any { value as &dyn Any } }"#,
+    );
+    for part in [
+        "value as &dyn Any",
+        "as Box<dyn Any>",
+        ".is::<u8>()",
+        "run as unsafe fn(u8) -> u8",
+    ] {
+        assert!(out.contains(part), "{part} in {out}");
+    }
+    assert_eq!(translate(&out), out);
+}

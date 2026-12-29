@@ -196,6 +196,15 @@ fn conditions(
     Ok(conditions)
 }
 
+pub(super) fn cast_kind(target: &str, next: &str) -> Option<&'static str> {
+    match target {
+        "fn" | "unsafe" => Some("RattleFunctionCast"),
+        "*" | "&" => Some("RattlePointerCast"),
+        _ if next == "<" && cast_type(target).is_none() => Some("RattlePointerCast"),
+        _ => None,
+    }
+}
+
 pub(super) fn cast_type(name: &str) -> Option<&'static str> {
     match name {
         "f32" | "f64" => Some("real"),

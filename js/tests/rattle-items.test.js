@@ -987,3 +987,19 @@ struct Room([u8; settings::WIDTH]);`;
   }
   assert.equal(translator.translate(out, 'rattle', 'rattle'), out);
 });
+
+it('keeps Rattle reference casts to trait objects and unsafe function casts', () => {
+  const code = `fn is_byte<T: Any>(value: &T) -> bool { (value as &dyn Any).is::<u8>() }
+fn cast() { let f = run as unsafe fn(u8) -> u8; let erased = Box::new(1) as Box<dyn Any>; }
+impl Scan { fn any(value: &u8) -> &dyn Any { value as &dyn Any } }`;
+  const out = translator.translate(code, 'rattle', 'rattle');
+  for (const part of [
+    'value as &dyn Any',
+    'as Box<dyn Any>',
+    '.is::<u8>()',
+    'run as unsafe fn(u8) -> u8',
+  ]) {
+    assert.ok(out.includes(part), out);
+  }
+  assert.equal(translator.translate(out, 'rattle', 'rattle'), out);
+});

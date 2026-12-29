@@ -1,6 +1,6 @@
 // Values in associated methods share the executable operator vocabulary.
 // Native calls, references and typed receiver projections keep their own nodes.
-import { rattleCastType } from './type-metadata.js';
+import { rattleCastType, rattleCastKind } from './type-metadata.js';
 import { binaryLevels } from './numbers.js';
 import { rustCharacter, rustString } from './lexer.js';
 import { escapeQuoted } from './runtime-operations.js';
@@ -123,9 +123,13 @@ function methodBinary(tokens, cursor, scope, depth, min) {
       invalid('method nesting limit');
     }
     cursor.pos++;
-    if (tokens[cursor.pos]?.word === '*') {
+    const kind = rattleCastKind(
+      tokens[cursor.pos]?.word,
+      tokens[cursor.pos + 1]?.word
+    );
+    if (kind) {
       left = {
-        kind: 'RattlePointerCast',
+        kind,
         operand: left,
         annotation: readType(tokens, cursor),
       };
@@ -158,7 +162,11 @@ function childText(node, min) {
   if (node.kind === 'RattleRange' || node.kind === 'RattleClosure') {
     return `(${text})`;
   }
-  if (['RattlePointerCast', 'RattleNumericCast'].includes(node.kind)) {
+  if (
+    ['RattlePointerCast', 'RattleNumericCast', 'RattleFunctionCast'].includes(
+      node.kind
+    )
+  ) {
     return min > 10 ? `(${text})` : text;
   }
   const rank =
@@ -216,7 +224,9 @@ function binaryText(node) {
   }
   const groupCast =
     op.symbol.startsWith('<') &&
-    ['RattlePointerCast', 'RattleNumericCast'].includes(last.kind);
+    ['RattlePointerCast', 'RattleNumericCast', 'RattleFunctionCast'].includes(
+      last.kind
+    );
   const left = childText(
     node.left,
     groupCast ? 11 : op.rank === 2 ? 3 : op.rank
@@ -477,6 +487,13 @@ function writeInvocation(body) {
   return `${receiver}${body.name}${body.macro ? '!' : ''}(${body.arguments.map(writeBody).join(', ')})`;
 }
 
+function unaryText(body) {
+  if (!['negate', 'not'].includes(body.operator)) {
+    invalid('unknown unary operator');
+  }
+  return (body.operator === 'negate' ? '-' : '!') + childText(body.operand, 11);
+}
+
 export function writeBody(body) {
   if (body.kind === 'Binary') {
     return binaryText(body);
@@ -485,6 +502,7 @@ export function writeBody(body) {
     return `if ${writeBody(body.test)} { ${writeBody(body.then)} } else { ${writeBody(body.otherwise)} }`;
   }
   switch (body.kind) {
+    case 'RattleFunctionCast':
     case 'RattlePointerCast':
       return `${childText(body.operand, 10)} as ${typeText(body.annotation)}`;
     case 'RattleNumericCast':
@@ -496,12 +514,7 @@ export function writeBody(body) {
     case 'Invoke':
       return `(${writeBody(body.target)})(${body.arguments.map(writeBody).join(', ')})`;
     case 'Unary':
-      if (!['negate', 'not'].includes(body.operator)) {
-        invalid('unknown unary operator');
-      }
-      return (
-        (body.operator === 'negate' ? '-' : '!') + childText(body.operand, 11)
-      );
+      return unaryText(body);
     case 'RattleTry':
       return `${childText(body.operand, 12)}?`;
     case 'RattleUnitLiteral':
