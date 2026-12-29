@@ -1177,7 +1177,7 @@ function tupleProjection(tokens, i) {
 }
 
 function blockValueStart(tokens, i) {
-  if (tokens[i].word === 'if') {
+  if (['if', 'loop'].includes(tokens[i].word)) {
     return ['=', '(', '[', ',', 'return'].includes(tokens[i - 1]?.word);
   }
   if (tokens[i].word === "'" && tokens[i + 2]?.word === ':') {
@@ -1185,7 +1185,7 @@ function blockValueStart(tokens, i) {
   }
   return (
     tokens[i].word === '{' &&
-    ['unsafe', 'async', 'move', 'const', 'loop', '=', '(', '[', ','].includes(
+    ['unsafe', 'async', 'move', 'const', '=', '(', '[', ','].includes(
       tokens[i - 1]?.word
     )
   );

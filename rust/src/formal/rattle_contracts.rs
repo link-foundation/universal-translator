@@ -1182,7 +1182,8 @@ fn native_sequence(source: &str, tokens: &[Token<'_>]) -> bool {
         "br" | "cr" => source[t.end..].starts_with(['"', '#']),
         _ => false,
     }) || tokens.windows(2).any(|p| {
-        (matches!(p[0].word, "]" | "#") && p[1].word == "[")
+        (p[0].word == "break" && !matches!(p[1].word, ";" | "}" | ","))
+            || (matches!(p[0].word, "]" | "#") && p[1].word == "[")
             || (matches!(p[0].word, "{" | ";" | "}") && p[1].word == "{")
             || (matches!(p[0].word, "[" | ",") && !p[1].leading.is_empty())
     }) || tokens.windows(4).any(|p| {
@@ -1237,14 +1238,15 @@ fn has_native_calls(source: &str, definitions: &[(usize, usize)]) -> Result<bool
                 && matches!(p[1].word, "pin" | "raw")
                 && matches!(p[2].word, "mut" | "const")
         })
-        || tokens
-            .windows(2)
-            .any(|p| p[1].word == "if" && matches!(p[0].word, "=" | "(" | "[" | "," | "return"))
+        || tokens.windows(2).any(|p| {
+            matches!(p[1].word, "if" | "loop")
+                && matches!(p[0].word, "=" | "(" | "[" | "," | "return")
+        })
         || tokens.windows(2).any(|p| {
             p[1].word == "{"
                 && matches!(
                     p[0].word,
-                    "unsafe" | "const" | "async" | "move" | "loop" | "=" | "(" | "[" | ","
+                    "unsafe" | "const" | "async" | "move" | "=" | "(" | "[" | ","
                 )
         })
         || tokens

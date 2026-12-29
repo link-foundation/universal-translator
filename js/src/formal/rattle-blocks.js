@@ -71,6 +71,7 @@ export function nativeSequence(source, tokens, i) {
   const next = tokens[i + 1]?.word;
   return (
     (['[', ','].includes(word) && tokens[i + 1]?.leading?.length) ||
+    (word === 'break' && ![';', '}', ','].includes(next)) ||
     recordSequence(tokens, i) ||
     (word === 'fn' && parameterPattern(tokens, i)) ||
     startsAttributeOrBlock(word, next) ||

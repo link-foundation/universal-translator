@@ -39,3 +39,10 @@ for (let i = 0; i < names.length; i++) {
   expect(translation).toContain('for i in 0..names.len() as i64');
   expect(equivalent).toBe(true);
 });
+
+it('keeps an ordinary loop with a bare break portable', () => {
+  const source =
+    'fn main() { loop { let first: i64 = 10; if first == 10 { break; } } }';
+  const output = translator.translate(source, 'rattle', 'javascript');
+  expect(output).toContain('break;');
+});

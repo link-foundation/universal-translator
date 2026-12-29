@@ -1193,3 +1193,16 @@ fn parse_tuple_variants_without_local_item_declarations() {
         &["fn payload(Pair(x, _): Pair)"],
     );
 }
+
+#[test]
+fn bare_break_stays_portable() {
+    let out = Translator::new()
+        .translate_with(
+            "fn main() { loop { let first: i64 = 10; if first == 10 { break; } } }",
+            "rattle",
+            "javascript",
+            Options::default(),
+        )
+        .unwrap();
+    assert!(out.contains("break;"), "{out}");
+}
