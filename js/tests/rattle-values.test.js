@@ -739,3 +739,13 @@ it('attaches scoped import comments exactly once', () => {
   assert.ok(out.includes('// License\nuse shelf::prelude::*;'), out);
   assert.equal(translator.translate(out, 'rattle', 'rattle'), out);
 });
+
+it('keeps multiline proof boundaries stable before a return', () => {
+  const code =
+    'fn identity(x: i64) -> i64 {\n    let y = x;\n    prove! {\n        y ≡ x\n        × x ≡ x\n    };\n    prove! { x ≡ y };\n    y\n}';
+  const out = translator.translate(code, 'rattle', 'rattle');
+  assert.ok(out.includes('prove! { y ≡ x'), out);
+  assert.ok(out.includes('prove! { x ≡ y };'), out);
+  assert.ok(out.includes('return y;'), out);
+  assert.equal(translator.translate(out, 'rattle', 'rattle'), out);
+});

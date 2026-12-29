@@ -498,6 +498,13 @@ fn read_proofs(
     Ok(())
 }
 
+// Erasure preserves line numbers. Do not emit those blank lines again
+// after restoring a multiline proof.
+fn proof_tail(code: &str) -> &str {
+    let skipped = code.len() - code.trim_start_matches('\n').len();
+    &code[skipped.saturating_sub(1)..]
+}
+
 fn write_proofs(code: &str, node: &Node, output: &mut String) -> Result<(), GrammarError> {
     let mut marks = top_level(code, true)?
         .into_iter()
@@ -521,7 +528,7 @@ fn write_proofs(code: &str, node: &Node, output: &mut String) -> Result<(), Gram
         if depth == 0 {
             return Err(invalid("proof outside function body"));
         }
-        output.push_str(&code[cursor..end]);
+        output.push_str(proof_tail(&code[cursor..end]));
         write!(
             output,
             "\n{}prove! {{ {} }};",
@@ -531,7 +538,7 @@ fn write_proofs(code: &str, node: &Node, output: &mut String) -> Result<(), Gram
         .unwrap();
         cursor = end;
     }
-    output.push_str(&code[cursor..]);
+    output.push_str(proof_tail(&code[cursor..]));
     Ok(())
 }
 

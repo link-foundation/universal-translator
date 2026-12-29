@@ -453,6 +453,10 @@ function readProofs(source, body, declaration, erase) {
   }
 }
 
+// Erasing proofs retains source line positions for diagnostics. Discard
+// the resulting empty lines when the proof is inserted again.
+const proofTail = (code) => code.replace(/^\n+(?=\n)/u, '');
+
 function writeProofs(code, proofs) {
   const marks = topLevel(code, true).filter(({ word }) => boundary(word));
   const parts = [];
@@ -471,14 +475,14 @@ function writeProofs(code, proofs) {
     }
     const end = marks[pos - 1].end;
     parts.push(
-      code.slice(cursor, end),
+      proofTail(code.slice(cursor, end)),
       '\n',
       '    '.repeat(depth),
       `prove! { ${term} };`
     );
     cursor = end;
   }
-  return parts.join('') + code.slice(cursor);
+  return parts.join('') + proofTail(code.slice(cursor));
 }
 
 // Invariants belong to the type. They never occupy a runtime field slot.

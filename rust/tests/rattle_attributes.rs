@@ -666,3 +666,27 @@ macro_rules! opened { () => {} }"##,
     assert!(out.contains("// License\nuse shelf::prelude::*;"), "{out}");
     assert_eq!(translate(&out), out);
 }
+
+#[test]
+fn rattle_multiline_proof_boundaries() {
+    let t = Translator::new();
+    let translate = |s: &str| {
+        t.translate_with(s, "rattle", "rattle", Options::default())
+            .unwrap()
+    };
+    let out = translate(
+        r##"fn identity(x: i64) -> i64 {
+    let y = x;
+    prove! {
+        y ≡ x
+        × x ≡ x
+    };
+    prove! { x ≡ y };
+    y
+}"##,
+    );
+    assert!(out.contains("prove! { y ≡ x"), "{out}");
+    assert!(out.contains("prove! { x ≡ y };"), "{out}");
+    assert!(out.contains("return y;"), "{out}");
+    assert_eq!(translate(&out), out);
+}
