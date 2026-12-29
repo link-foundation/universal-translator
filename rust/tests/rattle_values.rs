@@ -1053,3 +1053,23 @@ fn portable_subscripts_translate_back_to_javascript() {
         .unwrap();
     assert!(back.contains("console.log(data[i])"), "{back}");
 }
+
+#[test]
+fn indexed_fields_after_a_subscript() {
+    let t = Translator::new();
+    let translate = |s: &str| {
+        t.translate_with(s, "rattle", "rattle", Options::default())
+            .unwrap()
+    };
+    let out = translate(
+        r##"struct Page { slice: Box<[u8]> }
+fn fill(pages: &mut [Page], p: usize) {
+    pages[p].slice[next()] = pages[0].slice[p];
+}"##,
+    );
+    assert!(
+        out.contains("pages[p].slice[next()] = pages[0].slice[p]"),
+        "{out}"
+    );
+    assert_eq!(translate(&out), out);
+}

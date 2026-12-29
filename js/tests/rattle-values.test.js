@@ -175,3 +175,11 @@ it('reads portable Rattle subscripts back into JavaScript', () => {
   const back = translator.translate(out, 'rattle', 'javascript');
   assert.ok(back.includes('console.log(data[i])'), back);
 });
+
+it('indexes fields after a Rattle subscript in both reads and stores', () => {
+  const code =
+    'struct Page { slice: Box<[u8]> }\nfn fill(pages: &mut [Page], p: usize) {\n    pages[p].slice[next()] = pages[0].slice[p];\n}';
+  const out = translator.translate(code, 'rattle', 'rattle');
+  assert.ok(out.includes('pages[p].slice[next()] = pages[0].slice[p]'), out);
+  assert.equal(translator.translate(out, 'rattle', 'rattle'), out);
+});

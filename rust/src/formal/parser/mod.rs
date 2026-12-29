@@ -1892,7 +1892,8 @@ impl Parser {
                 self.position += offset;
             }
             let indexable = if self.syntax.preserve_borrows {
-                expression.kind == "Name" || crate::formal::arrays::computed_array(&expression.kind)
+                matches!(expression.kind.as_str(), "Name" | "Method")
+                    || crate::formal::arrays::computed_array(&expression.kind)
             } else {
                 self.syntax.id == "cpp" && matches!(expression.kind.as_str(), "Call" | "Index")
             };

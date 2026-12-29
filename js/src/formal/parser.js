@@ -1281,7 +1281,7 @@ class BaseParser extends FunctionParser {
 
   indexFollows(kind) {
     if (this.syntax.preserveBorrows) {
-      return kind === 'Name' || computedArray(kind);
+      return kind === 'Name' || kind === 'Method' || computedArray(kind);
     }
     return this.syntax.id === 'cpp' && ['Call', 'Index'].includes(kind);
   }

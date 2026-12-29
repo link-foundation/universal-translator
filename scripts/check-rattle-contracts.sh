@@ -74,7 +74,7 @@ dialect_crates=(
   shared_witness own_index default_methods two_step_projection inner_bounds
   repeated_parts generic_threads threads local_structs projected_members
   function_names once closure_bounds sizes shared_statics bounded_defaults
-  pointers resetting_patterns moves function_addresses boxes kept_temporaries
+  pointers resetting_patterns moves function_addresses boxes boxes/indexed kept_temporaries
   locals patterns clones returned bounds trait_results rules function_pointers
   raw_reads raw_writes corners real_types/makers real_types/users field_order/held
   field_order numbers varint iterators dyn_bindings early_return rs_files
