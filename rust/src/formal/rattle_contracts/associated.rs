@@ -60,6 +60,10 @@ fn method_inputs(
     method: &mut Node,
 ) -> Result<(), GrammarError> {
     let receiver = match token(tokens, *pos) {
+        "mut" if token(tokens, *pos + 1) == "self" => {
+            *pos += 2;
+            "mut self".to_owned()
+        }
         "self" => {
             *pos += 1;
             "self".to_owned()
@@ -77,7 +81,7 @@ fn method_inputs(
         }
         _ => String::new(),
     };
-    if receiver == "self" && token(tokens, *pos) == ":" {
+    if matches!(receiver.as_str(), "self" | "mut self") && token(tokens, *pos) == ":" {
         *pos += 1;
         method.set("receiverType", read_type(tokens, pos, 0)?);
     }

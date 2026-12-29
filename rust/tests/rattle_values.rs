@@ -89,3 +89,30 @@ impl Run for Job { unsafe fn run(self: Box<Self>, next: u8) {} }"#,
     }
     assert_eq!(translate(&out), out);
 }
+
+#[test]
+fn function_qualifiers_and_owned_receivers() {
+    let t = Translator::new();
+    let translate = |s: &str| {
+        t.translate_with(s, "rattle", "rattle", Options::default())
+            .unwrap()
+    };
+    let out = translate(
+        r#"pub const STEP: u8 = 1;
+pub const fn step() -> u8 { STEP }
+pub async fn wait() -> u8 { step() }
+struct Job(u8);
+impl Job {
+   async fn run(mut self) -> u8 { self.0 += 1; self.0 }
+}"#,
+    );
+    for part in [
+        "pub const STEP: u8 = 1;",
+        "pub const fn step()",
+        "pub async fn wait()",
+        "async fn run(mut self) -> u8",
+    ] {
+        assert!(out.contains(part), "{part} in {out}");
+    }
+    assert_eq!(translate(&out), out);
+}

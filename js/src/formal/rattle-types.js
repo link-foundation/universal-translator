@@ -154,6 +154,13 @@ function callableType(name, tokens, cursor, nested) {
 }
 
 function methodReceiver(tokens, cursor) {
+  if (
+    tokens[cursor.pos]?.word === 'mut' &&
+    tokens[cursor.pos + 1]?.word === 'self'
+  ) {
+    cursor.pos += 2;
+    return 'mut self';
+  }
   if (tokens[cursor.pos]?.word === 'self') {
     cursor.pos++;
     return 'self';
@@ -176,7 +183,10 @@ function methodReceiver(tokens, cursor) {
 export function methodInputs(tokens, cursor) {
   const receiver = methodReceiver(tokens, cursor);
   const inputs = { receiver, parameters: [] };
-  if (receiver === 'self' && tokens[cursor.pos]?.word === ':') {
+  if (
+    ['self', 'mut self'].includes(receiver) &&
+    tokens[cursor.pos]?.word === ':'
+  ) {
     cursor.pos++;
     inputs.receiverType = readType(tokens, cursor);
   }

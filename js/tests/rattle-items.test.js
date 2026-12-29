@@ -948,3 +948,23 @@ impl Run for Job { unsafe fn run(self: Box<Self>, next: u8) {} }`;
   }
   assert.equal(translator.translate(out, 'rattle', 'rattle'), out);
 });
+
+it('preserves const and async functions and mutable owned receivers', () => {
+  const code = `pub const STEP: u8 = 1;
+pub const fn step() -> u8 { STEP }
+pub async fn wait() -> u8 { step() }
+struct Job(u8);
+impl Job {
+   async fn run(mut self) -> u8 { self.0 += 1; self.0 }
+}`;
+  const out = translator.translate(code, 'rattle', 'rattle');
+  for (const part of [
+    'pub const STEP: u8 = 1;',
+    'pub const fn step()',
+    'pub async fn wait()',
+    'async fn run(mut self) -> u8',
+  ]) {
+    assert.ok(out.includes(part), out);
+  }
+  assert.equal(translator.translate(out, 'rattle', 'rattle'), out);
+});
