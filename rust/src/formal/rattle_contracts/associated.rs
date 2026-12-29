@@ -789,6 +789,7 @@ fn method_body(
     if tokens
         .iter()
         .any(|token| matches!(token.word, "for" | "match"))
+        || super::native_sequence(code, &tokens)
     {
         method.set("body", native_method_block(&source[body.start..body.end])?);
         return Ok(());

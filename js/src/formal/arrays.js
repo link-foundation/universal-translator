@@ -1029,6 +1029,10 @@ export function computedArray(kind) {
   return [
     'Call',
     'Index',
+    'ArrayLiteral',
+    'RattleSlice',
+    'RattleRepeat',
+    'RattleBytes',
     'RattleGenericCall',
     'RattleMethodCall',
     'RattleProjection',

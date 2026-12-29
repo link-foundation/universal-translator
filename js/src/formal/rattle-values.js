@@ -229,11 +229,26 @@ export function methodTokens(code, topLevel) {
   return tokens;
 }
 
+export function nativeSequence(source, tokens, i) {
+  const { word, end } = tokens[i];
+  return (
+    (word === ']' && tokens[i + 1]?.word === '[') ||
+    (word === 'b' && ['"', "'"].includes(source[end])) ||
+    (word === 'br' && ['"', '#'].includes(source[end]))
+  );
+}
+
 // The statement reader already understands pattern bindings, loops and match
 // arms. Use it for complete method blocks with these forms, keeping the
 // specialized contract checks on ordinary receiver updates and constructors.
 export function nativeMethodBlock(tokens, source, body) {
-  if (!tokens.some(({ word }) => word === 'for' || word === 'match')) {
+  const code = source.slice(body.start + 1, body.end - 1);
+  if (
+    !tokens.some(
+      ({ word }, i) =>
+        word === 'for' || word === 'match' || nativeSequence(code, tokens, i)
+    )
+  ) {
     return undefined;
   }
   const syntax = { ...languageSyntax('rattle'), preserveBorrows: true };

@@ -1099,6 +1099,10 @@ pub(super) fn computed_array(kind: &str) -> bool {
         kind,
         "Call"
             | "Index"
+            | "ArrayLiteral"
+            | "RattleSlice"
+            | "RattleRepeat"
+            | "RattleBytes"
             | "RattleGenericCall"
             | "RattleMethodCall"
             | "RattleProjection"

@@ -235,3 +235,20 @@ it('round trips character and text patterns in Rattle matches', () => {
   assert.ok(out.includes("matches!(ch, '\\u{61}' | '\\u{a}')"), out);
   assert.equal(translator.translate(out, 'rattle', 'rattle'), out);
 });
+
+it('keeps subscripts on Rattle slices, array literals and repeat expressions', () => {
+  const code =
+    'fn first(values: &[u8]) -> u8 {\n    let x = values[1..3][0];\n    let y = [x, values[0]][1];\n    [y; 2][0]\n}';
+  const out = translator.translate(code, 'rattle', 'rattle');
+  assert.ok(out.includes('values[1..3][0]'), out);
+  assert.ok(out.includes('[x, values[0]][1]'), out);
+  assert.ok(out.includes('[y; 2][0]'), out);
+  assert.equal(translator.translate(out, 'rattle', 'rattle'), out);
+});
+
+it('detects Rattle byte literals without a macro or a declaration attribute', () => {
+  const code = "fn byte() -> u8 {\n    b'A'\n}";
+  const out = translator.translate(code, 'rattle', 'rattle');
+  assert.ok(out.includes("b'A'"), out);
+  assert.equal(translator.translate(out, 'rattle', 'rattle'), out);
+});

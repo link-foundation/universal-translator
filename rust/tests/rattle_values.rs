@@ -1185,3 +1185,39 @@ fn text_and_character_match_patterns() {
     assert!(out.contains("matches!(ch, '\\u{61}' | '\\u{a}')"), "{out}");
     assert_eq!(translate(&out), out);
 }
+
+#[test]
+fn subscripts_on_slices_and_arrays() {
+    let t = Translator::new();
+    let translate = |s: &str| {
+        t.translate_with(s, "rattle", "rattle", Options::default())
+            .unwrap()
+    };
+    let out = translate(
+        r##"fn first(values: &[u8]) -> u8 {
+    let x = values[1..3][0];
+    let y = [x, values[0]][1];
+    [y; 2][0]
+}"##,
+    );
+    assert!(out.contains("values[1..3][0]"), "{out}");
+    assert!(out.contains("[x, values[0]][1]"), "{out}");
+    assert!(out.contains("[y; 2][0]"), "{out}");
+    assert_eq!(translate(&out), out);
+}
+
+#[test]
+fn standalone_byte_literals() {
+    let t = Translator::new();
+    let translate = |s: &str| {
+        t.translate_with(s, "rattle", "rattle", Options::default())
+            .unwrap()
+    };
+    let out = translate(
+        r##"fn byte() -> u8 {
+    b'A'
+}"##,
+    );
+    assert!(out.contains("b'A'"), "{out}");
+    assert_eq!(translate(&out), out);
+}
