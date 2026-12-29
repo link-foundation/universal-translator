@@ -104,6 +104,25 @@ describe('Rattle project translation', () => {
 });
 
 describe('native Rattle project checks', () => {
+  it('reads dependencies in both compiler stages and requires contracts for verification', () => {
+    fixture(({ root, file, run, steps }) => {
+      const src = file('src/main.rt');
+      const deps = [file('core.interface'), file('helpers.interface')];
+      const check = (verify) =>
+        checkRattleProject(root, 'app', verify, run, undefined, deps);
+      check(false);
+      for (const stage of ['interface', 'mir']) {
+        expect(steps[stage].slice(-5)).toEqual([
+          '--interface',
+          deps[0],
+          '--interface',
+          deps[1],
+          src,
+        ]);
+      }
+      expect(() => check(true)).toThrow('dependency contracts');
+    });
+  });
   it('checks exactly one root and requires compiler output', () => {
     fixture(({ check, file, steps }) => {
       expect(() => check(false)).toThrow('exactly one');

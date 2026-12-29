@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Opt-in compiler checks for native, freestanding Rattle crates. See the
+// Opt-in compiler checks for native Rattle crates. See the
 // dependency's bazel/{logic,proofs}.bzl for file order and step boundaries.
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
@@ -95,7 +95,7 @@ function runCompiler(step, args) {
   });
 }
 
-function checkCrate(project, name, dir, verify, run, root) {
+function checkCrate(project, name, dir, { verify, run, root, interfaces }) {
   const binary = existsSync(join(project, 'src/main.rt'));
   const source = join(project, binary ? 'src/main.rt' : 'src/lib.rt');
   if (
@@ -120,8 +120,9 @@ function checkCrate(project, name, dir, verify, run, root) {
     }
     return output;
   };
-  compile('interface', [source]);
-  compile('mir', [source]);
+  const sources = [...flags('--interface', interfaces), source];
+  compile('interface', sources);
+  compile('mir', sources);
   if (!verify) {
     return;
   }
@@ -182,14 +183,20 @@ export function checkRattleProject(
   name,
   verify = false,
   run = runCompiler,
-  root = process.env.RATTLE_LIBRARY
+  root = process.env.RATTLE_LIBRARY,
+  interfaces = []
 ) {
   if (!/^[A-Za-z_][A-Za-z0-9_]*$/u.test(name)) {
     throw new Error('Expected a Rattle crate name');
   }
+  if (verify && interfaces.length) {
+    throw new Error(
+      'Verification requires dependency contracts in addition to interfaces'
+    );
+  }
   const dir = mkdtempSync(join(tmpdir(), 'ut-rattle-'));
   try {
-    checkCrate(resolve(path), name, dir, verify, run, root);
+    checkCrate(resolve(path), name, dir, { verify, run, root, interfaces });
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
@@ -199,7 +206,13 @@ if (
   process.argv[1] &&
   import.meta.url === pathToFileURL(process.argv[1]).href
 ) {
-  const [, , mode, path, name, ...extra] = process.argv;
+  const [, , mode, path, ...extra] = process.argv;
+  const name = extra[0]?.startsWith('--') ? undefined : extra.shift();
+  const interfaces = [];
+  while (mode === 'check' && extra[0] === '--interface' && extra[1]) {
+    interfaces.push(extra[1]);
+    extra.splice(0, 2);
+  }
   if (mode === 'translate' && path && name && !extra.length) {
     const { translateRattleProject } =
       await import('./translate-rattle-project.mjs');
@@ -207,7 +220,14 @@ if (
     console.log(`Translated ${path} into ${name}. Proofs unchecked.`);
   } else if (['check', 'verify'].includes(mode) && path && !extra.length) {
     const crate = name ?? basename(resolve(path));
-    checkRattleProject(path, crate, mode === 'verify');
+    checkRattleProject(
+      path,
+      crate,
+      mode === 'verify',
+      runCompiler,
+      process.env.RATTLE_LIBRARY,
+      interfaces
+    );
     console.log(
       mode === 'verify'
         ? `Verified ${crate}`
@@ -215,7 +235,7 @@ if (
     );
   } else {
     throw new Error(
-      'Usage: rattle-project.mjs check|verify CRATE_DIRECTORY [NAME] or translate CRATE_DIRECTORY OUTPUT_DIRECTORY'
+      'Usage: rattle-project.mjs check CRATE_DIRECTORY [NAME] [--interface FILE]... or verify CRATE_DIRECTORY [NAME] or translate CRATE_DIRECTORY OUTPUT_DIRECTORY'
     );
   }
 }

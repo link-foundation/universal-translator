@@ -17,3 +17,18 @@ for crate in block claims counter even limit metrics model pair relay score stat
   fi
   node scripts/rattle-project.mjs "$mode" "$work/$crate"
 done
+
+# The Rust dialect relies on core for checked arithmetic. Build the same
+# interface as //library/core once. These panic fixtures must never be run.
+compiler=("${RATTLE:-rattle}")
+if [[ -n ${RATTLE_QEMU:-} ]]; then
+  compiler=("$RATTLE_QEMU" -s 67108864 -cpu max "${compiler[@]}")
+fi
+"${compiler[@]}" interface --crate-name core --library-crates core --threads 1 \
+  --output "$work/core.interface" "$RATTLE_LIBRARY/core/src/lib.rt"
+for name in add divide divide_by_literal remainder signed_add signed_subtract subtract; do
+  mkdir -p "$work/$name/src"
+  node bin/universal-translator.js translate rattle rattle \
+    "$RATTLE_LIBRARY/../tests/dialect/panics/$name.rt" --all-or-nothing >"$work/$name/src/main.rt"
+  node scripts/rattle-project.mjs check "$work/$name" --interface "$work/core.interface"
+done

@@ -24,9 +24,11 @@ bash scripts/with-rattle.sh node scripts/rattle-project.mjs verify examples/ratt
 
 To check the translator's output, run
 `bash scripts/with-rattle.sh bash scripts/check-rattle-contracts.sh`.
-This translates nine freestanding libraries into a temporary directory,
-checks their interfaces and MIR, and verifies the translated identity
-function against its original proof. Select the manual `rattle` mode in
+This translates the freestanding libraries and exit-status program into
+a temporary directory, checks their interfaces and MIR, and verifies the
+translated identity function against its original proof. It builds the
+pinned core interface once for the upstream checked-arithmetic examples.
+Select the manual `rattle` mode in
 the release workflow to request the same check on a hosted runner.
 This mode neither publishes packages nor executes example programs.
 
@@ -57,8 +59,19 @@ the program. To use an existing installation, put `rattle` on PATH and set
 
 The offline grammar checks syntax only. The [hosted check](https://github.com/link-foundation/universal-translator/actions/runs/52421558201/job/162158582825)
 verified the translated identity library against its original proof.
-The other seven libraries passed interface and MIR checks. Their contracts
+The other libraries in that run passed interface and MIR checks. Their contracts
 still need independent proofs.
+
+For a program with dependencies, supply the compiler interface for each
+direct dependency to `check`. For example, with a compiled core interface
+in `core.interface`, run
+
+```sh
+node scripts/rattle-project.mjs check "$work/quotient" --interface core.interface
+```
+
+This checks the interface and MIR only. Verifying such a crate also
+requires its dependencies’ contracts.
 
 ## Translate a contract-bearing library
 
