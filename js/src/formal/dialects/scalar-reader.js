@@ -1422,8 +1422,13 @@ function localPattern(pattern) {
 }
 
 function patternName(parser) {
+  const byRef = Boolean(parser.accept('&'));
   const mutable = Boolean(parser.accept('mut'));
-  return node('RattlePatternName', { name: parser.expectName(), mutable });
+  return node('RattlePatternName', {
+    name: parser.expectName(),
+    mutable,
+    ...(byRef && { byRef }),
+  });
 }
 
 function tupleBindings(parser) {

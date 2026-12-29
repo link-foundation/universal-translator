@@ -1020,6 +1020,9 @@ export function methodTypes(tokens, cursor) {
 export function callTypes(parser) {
   parser.expect('::');
   const tokens = typeTokens(parser, '>');
+  if (tokens.length === 2 && tokens[0].word === '<' && tokens[1].word === '>') {
+    return [];
+  }
   const cursor = { pos: 0 };
   const types = typeList(tokens, cursor, () => genericArgument(tokens, cursor));
   if (!types.length || cursor.pos !== tokens.length) {

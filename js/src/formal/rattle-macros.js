@@ -187,6 +187,7 @@ export function macroValues(tokens, source) {
 }
 
 const itemKeywords = new Set([
+  'macro_rules!',
   'fn',
   'impl',
   'mod',

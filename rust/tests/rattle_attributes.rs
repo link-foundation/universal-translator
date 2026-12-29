@@ -386,3 +386,45 @@ fn rattle_local_items() {
     assert!(out.contains("mod local"), "{out}");
     assert_eq!(translate(&out), out);
 }
+
+#[test]
+fn rattle_empty_generic_argument_list() {
+    let t = Translator::new();
+    let translate = |s: &str| {
+        t.translate_with(s, "rattle", "rattle", Options::default())
+            .unwrap()
+    };
+    let out = translate(r##"fn check() { let value = Some(1).map::<>(|it| it + 1); }"##);
+    assert!(out.contains(".map::<>("), "{out}");
+    assert_eq!(translate(&out), out);
+}
+
+#[test]
+fn rattle_tuple_iteration_references() {
+    let t = Translator::new();
+    let translate = |s: &str| {
+        t.translate_with(s, "rattle", "rattle", Options::default())
+            .unwrap()
+    };
+    let out = translate(
+        r##"fn visit(entries: [(&u8, &u8); 2]) { for (&key, &value) in entries { assert!(key != value); } }"##,
+    );
+    assert!(out.contains("for (&key, &value) in entries"), "{out}");
+    assert_eq!(translate(&out), out);
+}
+
+#[test]
+fn rattle_local_macro_rules() {
+    let t = Translator::new();
+    let translate = |s: &str| {
+        t.translate_with(s, "rattle", "rattle", Options::default())
+            .unwrap()
+    };
+    let out = translate(
+        r##"fn check() { macro_rules! next { ($value:expr) => { $value + 1 }; } let result = next!(4); }"##,
+    );
+    assert!(out.contains("macro_rules! next"), "{out}");
+    assert!(out.contains("($value:expr)"), "{out}");
+    assert!(out.contains("next!(4)"), "{out}");
+    assert_eq!(translate(&out), out);
+}

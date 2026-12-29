@@ -85,7 +85,7 @@ item = name "[" expression "]" ;
 store = item "=" expression ";" ;
 append = name ".push" "(" expression ")" ";" ;
 antt = "formula" ;
-local_item = inline_module | structure | enumeration | type_alias | storage | trait_definition | implementation | routine ;
+local_item = macro_definition | inline_module | structure | enumeration | type_alias | storage | trait_definition | implementation | routine ;
 statement = local_item | attributed_statement | use_declaration | proof | returning | conditional | counting | each | append | store | deref_store | loop | native_for | labelled_jump | tuple_binding | pattern_binding | pattern_store | discarded_value | binding | output | evaluated_call ;
 proof = "prove" "!" proposition ";" ;
 returning = "return" expression ";" ;
@@ -121,7 +121,7 @@ native_for = [ lifetime ":" ] "for" [ "&" ] ( pattern_name | "(" pattern_name ",
 pattern_store = match_pattern "=" expression ";" ;
 pattern_binding = "let" match_pattern [ ":" field_type ] [ "=" expression [ "else" block ] ] ";" ;
 tuple_binding = "let" "(" pattern_name "," [ pattern_name { "," pattern_name } [ "," ] ] ")" [ ":" field_type ] [ "=" expression [ "else" block ] ] ";" ;
-pattern_name = [ "mut" ] name ;
+pattern_name = [ "&" ] [ "mut" ] name ;
 tuple_value = "(" expression "," [ expression { "," expression } [ "," ] ] ")" ;
 discarded_value = "let" "_" "=" expression ";" ;
 byte_literal = "b" character | ( "b" | "c" ) ( string | "r" { "#" } string { "#" } ) ;
@@ -130,7 +130,7 @@ float_literal = capacity ( "." capacity [ ( "e" | "E" ) [ "-" | "+" ] capacity ]
 radix_integer = ( "0x" | "0b" | "0o" ) ( capacity | name ) ;
 typed_integer = capacity ( "i8" | "u8" | "i16" | "u16" | "i32" | "u32" | "i64" | "u64" | "i128" | "u128" | "isize" | "usize" ) ;
 borrow_name = "&" [ "mut" | "raw" ( "const" | "mut" ) ] ( borrow_name | closure_value | name [ "(" [ expression { "," expression } ] ")" ] ) ;
-generic_suffix = "::" "<" generic_argument { "," generic_argument } [ "," ] ">" { "::" name } ;
+generic_suffix = "::" "<" [ generic_argument { "," generic_argument } [ "," ] ] ">" { "::" name } ;
 generic_call = name { "::" name } generic_suffix [ "(" [ expression { "," expression } [ "," ] ] ")" ] ;
 method_call = "." ( generic_call | name "(" [ expression { "," expression } [ "," ] ] ")" ) ;
 tuple_projection = name "." capacity { "." capacity } ;

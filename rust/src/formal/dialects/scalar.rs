@@ -1224,8 +1224,10 @@ fn pattern_assignment(p: &Parser) -> bool {
 }
 
 fn pattern_name(p: &mut Parser) -> Parsed {
+    let by_ref = p.accept("&");
     let mutable = p.accept("mut");
     Ok(Node::new("RattlePatternName")
+        .with_opt("byRef", by_ref.then_some(true))
         .with("name", p.expect_name()?)
         .with("mutable", mutable))
 }

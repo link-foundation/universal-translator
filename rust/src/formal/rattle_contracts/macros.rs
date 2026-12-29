@@ -130,7 +130,16 @@ fn local_start(prev: Option<&Lexeme>, item: &Lexeme, next: Option<&Lexeme>) -> b
     item.kind == TokenType::Name
         && matches!(
             item.value.as_str(),
-            "fn" | "impl" | "mod" | "struct" | "enum" | "trait" | "type" | "const" | "static"
+            "macro_rules!"
+                | "fn"
+                | "impl"
+                | "mod"
+                | "struct"
+                | "enum"
+                | "trait"
+                | "type"
+                | "const"
+                | "static"
         )
         && next
             .is_some_and(|t| t.kind == TokenType::Name || (item.value == "impl" && t.value == "<"))

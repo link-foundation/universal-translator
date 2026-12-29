@@ -55,7 +55,7 @@ modules:
     files
       javascript
         js/src/formal/dialects/scalar-reader.js
-          sha256 f3b0696f747d8c9c288d90db9104432a18b5949dfb88dcf8b3253a90d1b41dad
+          sha256 3a2f5a22bdb174f7fd4e3aa00d50971f009f1041df224b6ca647d7c5ac8e0330
           reexports
       rust
         rust/src/formal/scalar/reader.rs
@@ -107,7 +107,7 @@ modules:
           reexports
       rust
         rust/src/formal/dialects/scalar.rs
-          sha256 8a418c687b6caed48fe4b411092b88c6d6e604b4a256e4aebf5d4c6348e5ff15
+          sha256 ca8dd0a860f63738fa49923529540069af29f9db4ac088c03c5120bb68fb530e
           reexports
     api
       binary
@@ -159,7 +159,7 @@ modules:
       recordfields
         implementations
           rust
-            rust/src/formal/dialects/scalar.rs function record_fields 1344
+            rust/src/formal/dialects/scalar.rs function record_fields 1346
       scalarrange
         implementations
           javascript

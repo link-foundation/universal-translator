@@ -3500,7 +3500,8 @@ ontology:
     surface rattle
   RattlePatternName:
     is node
-    carries name mutable
+    carries name mutable byRef
+    byRef truth
     name word
     mutable truth
   RattleDiscard:

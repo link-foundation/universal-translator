@@ -582,3 +582,28 @@ it('keeps generic functions, constants, types and implementations in local scope
   assert.ok(out.includes('mod local'), out);
   assert.equal(translator.translate(out, 'rattle', 'rattle'), out);
 });
+
+it('retains an explicit empty type argument list on a generic method', () => {
+  const code = 'fn check() { let value = Some(1).map::<>(|it| it + 1); }';
+  const out = translator.translate(code, 'rattle', 'rattle');
+  assert.ok(out.includes('.map::<>('), out);
+  assert.equal(translator.translate(out, 'rattle', 'rattle'), out);
+});
+
+it('keeps references on individual Rattle iteration bindings', () => {
+  const code =
+    'fn visit(entries: [(&u8, &u8); 2]) { for (&key, &value) in entries { assert!(key != value); } }';
+  const out = translator.translate(code, 'rattle', 'rattle');
+  assert.ok(out.includes('for (&key, &value) in entries'), out);
+  assert.equal(translator.translate(out, 'rattle', 'rattle'), out);
+});
+
+it('keeps macro rules local to a Rattle function', () => {
+  const code =
+    'fn check() { macro_rules! next { ($value:expr) => { $value + 1 }; } let result = next!(4); }';
+  const out = translator.translate(code, 'rattle', 'rattle');
+  assert.ok(out.includes('macro_rules! next'), out);
+  assert.ok(out.includes('($value:expr)'), out);
+  assert.ok(out.includes('next!(4)'), out);
+  assert.equal(translator.translate(out, 'rattle', 'rattle'), out);
+});

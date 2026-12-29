@@ -1240,6 +1240,7 @@ fn explicit_call_type_arguments() {
         )
     };
     for value in [
+        "convert::<>(items)",
         "Ok::<u8, u8>(1).unwrap()",
         "a::make::<a::Pair<u8, Vec<u8>>>(items)",
         "items.get::<&[u8], [u8; 3]>(2)",
@@ -1252,7 +1253,7 @@ fn explicit_call_type_arguments() {
             text
         );
     }
-    for args in ["<>", "<u8>>", "<\"u8\">", "<u8, ,u16>", "<u8"] {
+    for args in ["<u8>>", "<\"u8\">", "<u8, ,u16>", "<u8"] {
         assert!(
             t.to_meta(&code(&format!("convert::{args}(items)")), "rattle")
                 .is_err(),

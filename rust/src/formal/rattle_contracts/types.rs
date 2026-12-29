@@ -1023,6 +1023,10 @@ pub(super) fn method_types(
 pub(crate) fn call_types(p: &mut crate::formal::parser::Parser) -> Result<Vec<Node>, GrammarError> {
     p.expect("::")?;
     let (tokens, width) = type_tokens(p, ">")?;
+    if tokens.len() == 2 && tokens[0].word == "<" && tokens[1].word == ">" {
+        p.position += width;
+        return Ok(Vec::new());
+    }
     let mut pos = 0;
     let types = type_list(&tokens, &mut pos, |i| generic_argument(&tokens, i, 0))?;
     if types.is_empty() || pos != tokens.len() {

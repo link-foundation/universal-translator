@@ -131,7 +131,15 @@ fn binding_names(statement: &Node) -> Vec<String> {
             } else {
                 ""
             };
-            format!("{prefix}{}", item.str("name").unwrap_or_default())
+            let reference = if item.flag("byRef") == Some(true) {
+                "&"
+            } else {
+                ""
+            };
+            format!(
+                "{reference}{prefix}{}",
+                item.str("name").unwrap_or_default()
+            )
         })
         .collect::<Vec<_>>()
 }
@@ -639,7 +647,7 @@ impl EmitterDialect for Rust {
                 .into_iter()
                 .map(crate::formal::rattle_contracts::type_text)
                 .collect::<Result<Vec<_>>>()?;
-            if types.is_empty() || name.is_empty() {
+            if expression.get("typeArguments").is_none() || name.is_empty() {
                 return Err(crate::meta::GrammarError::new(
                     "Invalid Rattle generic call",
                 ));

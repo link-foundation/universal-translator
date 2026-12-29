@@ -188,7 +188,7 @@ function genericCall(
   const method = target.kind === 'Method';
   if (
     (!method && !['Name', 'FunctionReference'].includes(target.kind)) ||
-    !typeArguments?.length
+    !Array.isArray(typeArguments)
   ) {
     throw new Error('Invalid Rattle generic call');
   }
@@ -298,7 +298,9 @@ function nativeBinding(emitter, statement) {
 }
 
 function bindingNames(bindings) {
-  return bindings.map((item) => (item.mutable ? 'mut ' : '') + item.name);
+  return bindings.map(
+    (item) => (item.byRef ? '&' : '') + (item.mutable ? 'mut ' : '') + item.name
+  );
 }
 
 function tupleBinding(

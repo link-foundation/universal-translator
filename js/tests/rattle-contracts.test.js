@@ -1057,6 +1057,7 @@ it('preserves nested explicit type arguments on Rattle functions and methods', (
 }
 `;
   for (const value of [
+    'convert::<>(items)',
     'Ok::<u8, u8>(1).unwrap()',
     'a::make::<a::Pair<u8, Vec<u8>>>(items)',
     'items.get::<&[u8], [u8; 3]>(2)',
@@ -1074,7 +1075,7 @@ it('preserves nested explicit type arguments on Rattle functions and methods', (
     translator.fromMeta(tree, 'rattle'),
     code('convert::<u16>(items)')
   );
-  for (const args of ['<>', '<u8>>', '<"u8">', '<u8, ,u16>', '<u8']) {
+  for (const args of ['<u8>>', '<"u8">', '<u8, ,u16>', '<u8']) {
     assert.throws(() =>
       translator.toMeta(code(`convert::${args}(items)`), 'rattle')
     );
