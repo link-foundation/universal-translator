@@ -1211,3 +1211,18 @@ fn method_statement_branches() {
     assert!(t.translate_with("impl T { fn step(&mut self, a: bool, b: bool) -> u8 { let n = 0; if a { self.start(); } else if b { n += 1; } else { let v = 2; n = v; } n } }", "rattle", "rattle", Options::default()).is_err());
     assert_eq!(translate(&out), out);
 }
+
+#[test]
+fn method_record_base() {
+    let t = Translator::new();
+    let translate = |s: &str| {
+        t.translate_with(s, "rattle", "rattle", Options::default())
+            .unwrap()
+    };
+    let out = translate(
+        r##"impl FileTimes { fn set(self, time: T) -> Self { Self { accessed: Some(time), ..self } } fn end(range: &Self) -> Ends { Ends { end: RangeBounds::<T>::end_bound(range) } } }"##,
+    );
+    assert!(out.contains("..self"), "{out}");
+    assert!(out.contains("RangeBounds::<T>::end_bound(range)"), "{out}");
+    assert_eq!(translate(&out), out);
+}

@@ -1063,3 +1063,12 @@ it('preserves scoped statements in method branches before a tail expression', ()
   );
   assert.equal(translator.translate(out, 'rattle', 'rattle'), out);
 });
+
+it('reads record update bases and qualified generic calls inside Rattle methods', () => {
+  const code =
+    'impl FileTimes { fn set(self, time: T) -> Self { Self { accessed: Some(time), ..self } } fn end(range: &Self) -> Ends { Ends { end: RangeBounds::<T>::end_bound(range) } } }';
+  const out = translator.translate(code, 'rattle', 'rattle');
+  assert.ok(out.includes('..self'), out);
+  assert.ok(out.includes('RangeBounds::<T>::end_bound(range)'), out);
+  assert.equal(translator.translate(out, 'rattle', 'rattle'), out);
+});

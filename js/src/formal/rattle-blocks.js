@@ -38,9 +38,12 @@ function nestedRecord(code, tokens, i) {
   if (body?.word !== '{' || !/^[A-Z]/u.test(tokens[i].word)) {
     return false;
   }
+  const fields = code.slice(body.start + 1, body.end);
   return (
     body.end === body.start + 1 ||
-    code.slice(body.start + 1, body.end).includes('{')
+    fields.includes('{') ||
+    fields.includes('..') ||
+    fields.includes('::<')
   );
 }
 

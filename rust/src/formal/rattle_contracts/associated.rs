@@ -948,9 +948,13 @@ pub(super) fn write_constant(
 // and constructors whose braces were expanded for control flow.
 fn nested_record(code: &str, pair: &[Token<'_>]) -> bool {
     let body = &pair[1];
-    body.word == "{"
-        && pair[0].word.starts_with(|c: char| c.is_ascii_uppercase())
-        && (body.end == body.start + 1 || code[body.start + 1..body.end].contains('{'))
+    body.word == "{" && pair[0].word.starts_with(|c: char| c.is_ascii_uppercase()) && {
+        let fields = &code[body.start + 1..body.end];
+        body.end == body.start + 1
+            || fields.contains('{')
+            || fields.contains("..")
+            || fields.contains("::<")
+    }
 }
 
 // Keep the compact contract representation of a single unsafe value.
