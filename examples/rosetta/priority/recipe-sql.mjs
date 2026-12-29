@@ -21,7 +21,6 @@ import { textRecursion } from './recipe-sql-recursion.mjs';
 import {
   assigns,
   compactRead,
-  modifiesTable,
   onlyWordReads,
   planQuery,
   sharedTable,
@@ -40,6 +39,7 @@ import {
 } from './recipe-sql-characters.mjs';
 import {
   branchTest,
+  modifiesTable,
   emptyTest,
   predicateCalls,
   splitLoop,
@@ -1346,7 +1346,7 @@ class Flow {
       test = `(${counter} < ${end})`;
     } else {
       const before = this.steps.length;
-      test = branchTest(this, item, term);
+      test = branchTest(this, item, term, local);
       if (loop && this.steps.length !== before) {
         unsupported('while call');
       }

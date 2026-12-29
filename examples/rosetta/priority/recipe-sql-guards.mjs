@@ -1,3 +1,9 @@
+export function modifiesTable(items = [], key) {
+  return items.some(
+    (row) => row.name?.[1] === key || modifiesTable(row.body, key)
+  );
+}
+
 // SQLite can evaluate both operands of a boolean expression. Preserve the
 // source's short-circuit order before an indexed read by using separate rows.
 function indexed(value) {
@@ -44,7 +50,34 @@ function test(flow, condition, term) {
   return `(${key} = 1)`;
 }
 
-export function branchTest(flow, item, term) {
+// A proof belongs only to the true arm. Record the binding as well as
+// its name so it cannot authorize a shadowed name or a sibling block.
+const positiveDivisors = new WeakMap();
+
+export function guardedDivisor(scope, name) {
+  const proof = positiveDivisors.get(scope);
+  return proof?.name === name && proof.key === scope.get(name);
+}
+
+export function branchTest(flow, item, term, local) {
+  if (local && item.kind === 'if') {
+    let [kind, args] = item.condition;
+    while (kind === 'and') {
+      [kind, args] = args.left;
+    }
+    if (
+      kind === 'greater' &&
+      args.left[0] === 'name' &&
+      args.right[0] === 'number' &&
+      args.right[1] === '0'
+    ) {
+      const name = args.left[1];
+      const key = local.get(name);
+      if (flow.integers.has(key) && !modifiesTable(item.body, name)) {
+        positiveDivisors.set(local, { name, key });
+      }
+    }
+  }
   return test(flow, item.condition, term);
 }
 

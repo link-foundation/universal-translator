@@ -59,3 +59,39 @@ it('invalidates the numeric proof when a name is reassigned', () => {
   rows.splice(2, 0, [0, 'assign', { name: count, value: empty }]);
   assert.throws(() => sqlSource(rows), /string assignment/u);
 });
+
+function guardedScore(mutate = false) {
+  const size = ['name', 'size'];
+  const value = ['number', '3'];
+  const condition = ['greater', { left: size, right: zero }];
+  return [
+    [0, 'declare', { name, value: empty }],
+    [0, 'declare', { name: size, value }],
+    [0, 'if', { condition }],
+    ...(mutate ? [[1, 'assign', { name: size, value: zero }]] : []),
+    [
+      1,
+      'declare',
+      { name: count, value: ['integer-divide', { left: zero, right: size }] },
+    ],
+    [1, 'assign', { name, value: join(count) }],
+    whenPresent,
+    print,
+  ];
+}
+
+it('proves numeric output inside a positive divisor guard', () => {
+  const sql = sqlSource(guardedScore());
+  const js = checkedTranslation(javascriptEngine(), sql, 'sql', 'javascript');
+  const runs = [{ stdout: '0\n' }];
+  assertBehavior(fixtureObserver(), sql, 'sql', runs);
+  assertBehavior(fixtureObserver(), js, 'javascript', runs);
+});
+
+it('rejects a mutated divisor or a use outside its guard', () => {
+  assert.throws(() => sqlSource(guardedScore(true)), /string assignment/u);
+  const rows = guardedScore();
+  rows.splice(3, 0, [1, 'print-line', { value: zero }]);
+  rows[4][0] = rows[5][0] = 0;
+  assert.throws(() => sqlSource(rows), /string assignment/u);
+});

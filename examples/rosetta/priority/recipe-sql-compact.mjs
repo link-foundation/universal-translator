@@ -1,3 +1,4 @@
+import { modifiesTable } from './recipe-sql-guards.mjs';
 import { scalarTables } from './recipe-sql-operations.mjs';
 import { render } from './recipe-sql-render.mjs';
 import { batchFunction } from './recipe-sql-terms.mjs';
@@ -78,12 +79,6 @@ export function assigns(items = [], key) {
   return items.some(
     (row) =>
       (row.kind === 'assign' && row.name[1] === key) || assigns(row.body, key)
-  );
-}
-
-export function modifiesTable(items = [], key) {
-  return items.some(
-    (row) => row.name?.[1] === key || modifiesTable(row.body, key)
   );
 }
 

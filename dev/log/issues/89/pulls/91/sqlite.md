@@ -388,3 +388,23 @@ All 50 changed independent programs passed SQLite execution and
 JavaScript readback. The JavaScript translator also read back generated
 and independent inputs for all 131 profiles of each new task. The SQL
 recipe check passed for all 237 reviewed inputs.
+
+### Edit distance suggestions (12990)
+
+The example keeps the number of candidates in a local variable and
+formats a score only when the longer word has positive length. The
+translators reuse the immutable word count, track whether any text has
+been appended and preserve scalar lengths. The independent SQL writer
+recognizes a numeric quotient inside the positive branch. It rejects
+a changed divisor or a use of that proof outside the branch.
+
+```sh
+bun experiments/issue-89/sqlite-scalar-inputs.mjs 12990
+bun experiments/issue-89/sql-survey.mjs 12990
+UT_TRANSLATION_ONLY=1 bun experiments/issue-89/priority-page.mjs --readback 12990
+```
+
+SQLite matched the expected output from both source languages through
+the JavaScript engine and from the independent script. The JavaScript
+engine read back all 131 profiles. The translation-only SQL recipe
+check passed all 238 reviewed inputs.

@@ -1,3 +1,4 @@
+import { guardedDivisor } from './recipe-sql-guards.mjs';
 import { sliceEquality } from './recipe-sql-scalars.mjs';
 
 function scalarLiterals(body, functions, helpers) {
@@ -157,10 +158,22 @@ export function textElements(flow, scope, array) {
   }
 }
 
+function nonzeroDivisor([type, divisor], scope) {
+  return type === 'name'
+    ? guardedDivisor(scope, divisor)
+    : type === 'number' &&
+        Number.isSafeInteger(Number(divisor)) &&
+        Number(divisor) !== 0;
+}
+
 // Arithmetic is numeric only when both operands are numeric. A zero
 // divisor produces NULL in SQLite, which printf would render as ''.
 function numericTerm([kind, args], scope, flow) {
-  if (kind === 'number' || kind === 'length') {
+  if (
+    kind === 'number' ||
+    kind === 'length' ||
+    (kind === 'call' && args.callee?.[1] === 'scalar-length')
+  ) {
     return true;
   }
   if (kind === 'name') {
@@ -170,12 +183,8 @@ function numericTerm([kind, args], scope, flow) {
     return !textElements(flow, scope, args.array);
   }
   if (['integer-divide', 'remainder'].includes(kind)) {
-    const [type, divisor] = args.right;
     return (
-      type === 'number' &&
-      Number.isSafeInteger(Number(divisor)) &&
-      Number(divisor) !== 0 &&
-      numericTerm(args.left, scope, flow)
+      nonzeroDivisor(args.right, scope) && numericTerm(args.left, scope, flow)
     );
   }
   return (
