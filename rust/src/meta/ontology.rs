@@ -662,7 +662,7 @@ fn numeric_slice(ty: &str) -> bool {
         })
 }
 
-fn beyond_scalar(node: &Node, arrays: bool, contracted: bool) -> bool {
+fn beyond_scalar(node: &Node, arrays: bool, contracts: Option<&Node>) -> bool {
     if arrays && node.is("ArrayAppend") {
         return false;
     }
@@ -674,17 +674,29 @@ fn beyond_scalar(node: &Node, arrays: bool, contracted: bool) -> bool {
         return node.node("value").is_none();
     }
     if node.is("Function") {
+        let params = contracts
+            .and_then(|c| {
+                c.nodes("routines")
+                    .into_iter()
+                    .find(|r| r.str("name") == node.str("name"))
+            })
+            .map(|r| r.nodes("typeParameters"))
+            .unwrap_or_default();
+        let generic = |ty: &str| {
+            ty.strip_prefix("source:")
+                .is_some_and(|name| params.iter().any(|p| p.str("name") == Some(name)))
+        };
         let result = node.str("returnType");
         let supported = terms.member("scalar-result-types", result.unwrap_or_default())
             || (arrays && is_numeric_array(result))
-            || (arrays && contracted && result.is_some_and(numeric_slice));
+            || (contracts.is_some() && result.is_some_and(|ty| numeric_slice(ty) || generic(ty)));
         return !supported
             || node.nodes("parameters").iter().any(|p| {
                 let ty = p.str("type").unwrap_or_default();
-                if arrays && is_numeric_array_parameter(p) {
+                if generic(ty) || (arrays && is_numeric_array_parameter(p)) {
                     return false;
                 }
-                if arrays && (ty == "array<text>" || (contracted && numeric_slice(ty))) {
+                if arrays && (ty == "array<text>" || (contracts.is_some() && numeric_slice(ty))) {
                     return mutates_array_parameter(node, p);
                 }
                 if ty == "array" {
@@ -771,10 +783,10 @@ fn has_node_shape(shape: &str, node: &Node) -> bool {
         "has-mutated-array-parameter" => has_mutated_array_parameter(node),
         "has-numeric-array-parameter-length" => has_numeric_array_parameter_length(node),
         "beyond-array-functions" => {
-            let contracted = node.node("rattle").is_some();
-            contains_node(node, |item| beyond_scalar(item, true, contracted))
+            let contracts = node.node("rattle");
+            contains_node(node, |item| beyond_scalar(item, true, contracts))
         }
-        "beyond-scalar-functions" => contains_node(node, |item| beyond_scalar(item, false, false)),
+        "beyond-scalar-functions" => contains_node(node, |item| beyond_scalar(item, false, None)),
         "nonlocal-branch-effect" => node
             .node("main")
             .is_some_and(|main| contains_node(main, |item| item.is("Return"))),

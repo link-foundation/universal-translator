@@ -3357,7 +3357,8 @@ ontology:
     surface rattle
   RattleContracts:
     is node
-    carries crateAttributes ghosts routines structures
+    carries crateAttributes ghosts routines structures leadingComments
+    leadingComments nodes
     crateAttributes nodes
     ghosts nodes
     routines nodes
@@ -3474,6 +3475,11 @@ ontology:
     carries mode target
     mode word
     target node
+  RattleTypeBinding:
+    is node
+    carries name value
+    name word
+    value node
   RattleNamedType:
     is node
     carries name arguments
@@ -3503,7 +3509,8 @@ ontology:
     term word
   RattleRoutine:
     is node
-    carries name attributes signature integerTypes realTypes conditions proofs locals
+    carries name attributes signature typeParameters integerTypes realTypes conditions proofs locals
+    typeParameters nodes
     name word
     attributes word
     signature word

@@ -1445,6 +1445,10 @@ catalog-mappings:
       syntax declaration
     named_type
       means RattleNamedType
+    type_argument
+      syntax declaration
+    type_binding
+      means RattleTypeBinding
     capacity
       means Number
     data_field

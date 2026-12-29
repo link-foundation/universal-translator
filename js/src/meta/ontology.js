@@ -540,7 +540,29 @@ function scalarInput(parameter, body, arrays, contracted) {
     ].includes(parameter.type)
   );
 }
-function beyondScalar(node, arrays = false, contracted = false) {
+function beyondRoutine(node, arrays, contracts) {
+  const params = contracts?.routines.find(
+    (item) => item.name === node.name
+  )?.typeParameters;
+  const generic = (type) =>
+    params?.some(({ name }) => type === `source:${name}`);
+  const result = node.returnType;
+  const supported =
+    member('scalar-result-types', result) ||
+    (arrays && isNumericArray(result)) ||
+    (contracts && (numericSlice(result) || generic(result)));
+  return (
+    !supported ||
+    node.parameters.some(
+      (p) =>
+        !(arrays && isNumericArray(p.type)) &&
+        !generic(p.type) &&
+        !scalarInput(p, node.body, arrays, Boolean(contracts))
+    )
+  );
+}
+
+function beyondScalar(node, arrays = false, contracts) {
   if (arrays && node.kind === 'ArrayAppend') {
     return false;
   }
@@ -550,21 +572,7 @@ function beyondScalar(node, arrays = false, contracted = false) {
   if (member('value-statements', node.kind)) {
     return !node.value;
   }
-  if (node.kind === 'Function') {
-    return (
-      !(
-        member('scalar-result-types', node.returnType) ||
-        (arrays && isNumericArray(node.returnType)) ||
-        (arrays && contracted && numericSlice(node.returnType))
-      ) ||
-      node.parameters.some(
-        (p) =>
-          !(arrays && isNumericArray(p.type)) &&
-          !scalarInput(p, node.body, arrays, contracted)
-      )
-    );
-  }
-  return false;
+  return node.kind === 'Function' && beyondRoutine(node, arrays, contracts);
 }
 function singleAction(block) {
   if (block?.kind === 'If') {
@@ -624,9 +632,7 @@ function containsNode(program, test) {
 const shapes = {
   nonempty: (value) => Array.isArray(value) && value.length > 0,
   'beyond-array-functions': (program) =>
-    containsNode(program, (node) =>
-      beyondScalar(node, true, Boolean(program.rattle))
-    ),
+    containsNode(program, (node) => beyondScalar(node, true, program.rattle)),
   'beyond-scalar-functions': (program) => containsNode(program, beyondScalar),
   'nonlocal-branch-effect': ({ main }) =>
     main && containsNode(main, (item) => item.kind === 'Return'),

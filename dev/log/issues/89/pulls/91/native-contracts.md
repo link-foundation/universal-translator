@@ -305,3 +305,15 @@ slicing and keeps both optional bounds and the inclusive endpoint flag.
 Both contract suites cover six range shapes, reject an inclusive range
 without an endpoint, and check that a second translation preserves the
 slice return type and the caller's length conversion.
+
+### Free functions with type parameters
+
+The upstream [generic arithmetic example](https://github.com/ever-guild/rattle/blob/b49407d26f132d3c2dc5433d9f2c59a73d01c19c/rattle/tests/dialect/panics/generic.rt)
+stopped at the opening angle after `square`. Both readers now keep
+function type parameters distinct from value parameters. The method
+bound reader also handles associated type bindings such as
+`Mul<Output = T>`. Contract emission rechecks the entire signature,
+including the binding. The two contract suites check that the function's
+type parameter does not authorize a free `T` on another function.
+The file's inner documentation must precede its first import and retain
+the `//!` marker on retranslation.

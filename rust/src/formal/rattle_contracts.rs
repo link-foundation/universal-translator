@@ -20,7 +20,7 @@ const CLAUSES: &[&str] = &[
 
 pub(crate) fn present(source: &str, language: &str) -> bool {
     static CONTRACT: LazyLock<Regex> = LazyLock::new(|| {
-        Regex::new(r#"\bfor\s+["']|#\s*!?\s*\[|\b(?:pub\s+(?:fn|use)|mod|struct|trait|impl|prove|ghost|requires|ensures|total_if|always|panics_only_if|canceled|spec)\b"#).unwrap()
+        Regex::new(r#"\bfn\s+[A-Za-z_]\w*\s*<|\bfor\s+["']|#\s*!?\s*\[|\b(?:pub\s+(?:fn|use)|mod|struct|trait|impl|prove|ghost|requires|ensures|total_if|always|panics_only_if|canceled|spec)\b"#).unwrap()
     });
     language == "rattle" && CONTRACT.is_match(source)
 }
@@ -185,8 +185,9 @@ fn numeric_slots<'a, 'b>(header: &'b [Token<'a>]) -> impl Iterator<Item = &'b To
 }
 
 fn checked_header(text: &str, tokens: &[Token<'_>], node: &Node) -> Result<String, GrammarError> {
-    let mut header = String::new();
-    let mut cursor = tokens[0].start;
+    let mut cursor = tokens[1].end;
+    let mut header = text[tokens[0].start..cursor].to_owned();
+    write_parameters(node, &mut header)?;
     let mut integers = node.texts("integerTypes").into_iter();
     let mut reals = node.texts("realTypes").into_iter();
     for slot in numeric_slots(tokens) {
@@ -215,10 +216,13 @@ fn routine(
     tokens: &[Token<'_>],
     pos: usize,
     start: usize,
-) -> Result<(Node, usize, usize), GrammarError> {
+) -> Result<(Node, usize, usize, usize), GrammarError> {
     let word = |index| tokens.get(index).map_or("", |t: &Token<'_>| t.word);
-    let name = word(pos + 1);
+    let name = identifier(word(pos + 1))?;
     let mut index = pos + 2;
+    let generics = type_parameters(tokens, &mut index)?;
+    let params_end = tokens[index - 1].end;
+    let params_start = index;
     while index < tokens.len() && word(index) != ")" {
         index += 1;
     }
@@ -230,26 +234,32 @@ fn routine(
         .get(index)
         .ok_or_else(|| invalid("missing function body"))?
         .start;
-    let (widths, reals): (Vec<_>, Vec<_>) = numeric_slots(&tokens[pos..index])
+    let (widths, reals): (Vec<_>, Vec<_>) = numeric_slots(&tokens[params_start..index])
         .map(|t| t.word.to_owned())
         .partition(|word| integer_type(word));
     let conditions = conditions(source, tokens, &mut index)?;
     if word(index) != "{" {
         return Err(invalid(&format!("expected body for {name}")));
     }
-    let signature = source[tokens[pos].start..header_end]
-        .split_whitespace()
-        .collect::<String>();
     let mut declaration = Node::new("RattleRoutine")
         .with("name", name)
         .with("attributes", source[start..tokens[pos].start].trim())
         .with("integerTypes", widths)
-        .with("signature", signature)
         .with("conditions", conditions);
+    if !generics.is_empty() {
+        declaration.set("typeParameters", generics);
+    }
+    let mut signature = format!("fn{name}");
+    write_parameters(&declaration, &mut signature)?;
+    signature.push_str(&source[params_end..header_end]);
+    declaration.set(
+        "signature",
+        signature.split_whitespace().collect::<String>(),
+    );
     if !reals.is_empty() {
         declaration.set("realTypes", reals);
     }
-    Ok((declaration, header_end, index))
+    Ok((declaration, params_end, header_end, index))
 }
 
 // A contracted return type can determine the width of an unannotated
@@ -497,7 +507,16 @@ fn read_type(tokens: &[Token<'_>], pos: &mut usize, depth: usize) -> Result<Node
             .with("size", size));
     }
     let name = qualified_name(tokens, pos)?;
-    let arguments = type_list(tokens, pos, |i| read_type(tokens, i, depth + 1))?;
+    let arguments = type_list(tokens, pos, |i| {
+        if token(tokens, *i + 1) != "=" {
+            return read_type(tokens, i, depth + 1);
+        }
+        let name = identifier(token(tokens, *i))?;
+        *i += 2;
+        Ok(Node::new("RattleTypeBinding")
+            .with("name", name)
+            .with("value", read_type(tokens, i, depth + 1)?))
+    })?;
     Ok(Node::new("RattleNamedType")
         .with("name", name)
         .with("arguments", arguments))
@@ -532,6 +551,16 @@ fn type_text(node: &Node) -> Result<String, GrammarError> {
                 "RattleSliceType" => format!("[{element}]"),
                 _ => format!("[{element}; {}]", node.str("size").unwrap_or_default()),
             })
+        }
+        "RattleTypeBinding" => {
+            let name = node
+                .str("name")
+                .ok_or_else(|| invalid("missing associated type"))?;
+            let value = type_text(
+                node.node("value")
+                    .ok_or_else(|| invalid("missing associated type value"))?,
+            )?;
+            Ok(format!("{name} = {value}"))
         }
         "RattleNamedType" => {
             let args = node
@@ -714,7 +743,7 @@ fn write_bound(bound: &Node) -> Result<String, GrammarError> {
 }
 
 fn write_parameters(node: &Node, output: &mut String) -> Result<(), GrammarError> {
-    let key = if node.is("RattleMethod") {
+    let key = if node.is("RattleMethod") || node.is("RattleRoutine") {
         "typeParameters"
     } else {
         "parameters"
@@ -926,6 +955,13 @@ pub(crate) fn read(
         cursor = end;
     };
     let mut pos = 0;
+    let mut contracts = Node::new("RattleContracts");
+    if let Some(first) = tokens.first()
+        && !first.leading.is_empty()
+        && word(usize::from(first.word == "pub")) == "use"
+    {
+        erase(attach_leading(&mut contracts, first), first.start);
+    }
     let mut crate_attributes = Vec::new();
     while word(pos) == "#" && word(pos + 1) == "!" {
         let first = &tokens[pos];
@@ -972,9 +1008,15 @@ pub(crate) fn read(
             pos += 1;
             continue;
         }
-        let (mut declaration, header_end, index) = routine(source, &tokens, pos, start)?;
-        if first != pos || !declaration.nodes("conditions").is_empty() {
+        let (mut declaration, params_end, header_end, index) =
+            routine(source, &tokens, pos, start)?;
+        if first != pos {
             erase(start, tokens[pos].start);
+        }
+        if !declaration.nodes("typeParameters").is_empty() {
+            erase(tokens[pos + 2].start, params_end);
+        }
+        if !declaration.nodes("conditions").is_empty() {
             erase(header_end, tokens[index].start);
         }
         read_proofs(source, &tokens[index], &mut declaration, &mut erase)?;
@@ -991,7 +1033,7 @@ pub(crate) fn read(
         code.push_str(&source[cursor..]);
         return Ok(Some((
             code,
-            Node::new("RattleContracts")
+            contracts
                 .with("crateAttributes", crate_attributes)
                 .with("ghosts", ghosts)
                 .with("structures", structures)
@@ -1045,6 +1087,7 @@ fn remove_empty_main(output: &mut String) {
 pub(crate) fn write(text: String, meta: &Node, native: bool) -> Result<String, GrammarError> {
     let mut output = String::new();
     if let Some(contracts) = meta.node("rattle") {
+        write_leading(contracts, &mut output);
         for attr in contracts.nodes("crateAttributes") {
             write_leading(attr, &mut output);
             write!(output, "#![{}", attr.str("name").unwrap_or_default()).unwrap();
@@ -1105,7 +1148,7 @@ pub(crate) fn write(text: String, meta: &Node, native: bool) -> Result<String, G
         else {
             continue;
         };
-        let (_, _, index) = routine(&text, &tokens, pos, token.start)?;
+        let (_, _, _, index) = routine(&text, &tokens, pos, token.start)?;
         let header = checked_header(&text, &tokens[pos..index], node)?;
         output.push_str(&text[cursor..token.start]);
         if let Some(attrs) = node.str("attributes").filter(|s| !s.is_empty()) {

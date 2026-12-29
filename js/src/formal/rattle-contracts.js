@@ -18,7 +18,7 @@ const clauses = new Set([
 ]);
 export const hasContracts = (source, language) =>
   language === 'rattle' &&
-  /\bfor\s+["']|#\s*!?\s*\[|\b(?:pub\s+(?:fn|use)|mod|struct|trait|impl|prove|ghost|requires|ensures|total_if|always|panics_only_if|canceled|spec)\b/u.test(
+  /\bfn\s+[A-Za-z_]\w*\s*<|\bfor\s+["']|#\s*!?\s*\[|\b(?:pub\s+(?:fn|use)|mod|struct|trait|impl|prove|ghost|requires|ensures|total_if|always|panics_only_if|canceled|spec)\b/u.test(
     source
   );
 
@@ -135,8 +135,10 @@ function numericSlots(header) {
 function checkedHeader(text, tokens, node) {
   const integers = (node.integerTypes ?? []).values();
   const reals = (node.realTypes ?? []).values();
-  let header = '';
-  let cursor = tokens[0].start;
+  let cursor = tokens[1].end;
+  let header =
+    text.slice(tokens[0].start, cursor) +
+    writeTypeParameters(node.typeParameters);
   for (const slot of numericSlots(tokens)) {
     const type = rattleCastType(slot.word);
     const expected = (type === 'integer' ? integers : reals).next().value;
@@ -156,10 +158,13 @@ function checkedHeader(text, tokens, node) {
 }
 
 function routine(source, tokens, pos, start) {
-  const name = tokens[pos + 1]?.word;
+  const name = identifier(tokens[pos + 1]);
   const conditions = [];
   const attributes = source.slice(start, tokens[pos].start).trim();
-  let index = pos + 2;
+  const cursor = { pos: pos + 2 };
+  const generics = typeParameters(tokens, cursor);
+  const paramsEnd = tokens[cursor.pos - 1].end;
+  let index = cursor.pos;
   while (tokens[index] && tokens[index].word !== ')') {
     index++;
   }
@@ -172,7 +177,9 @@ function routine(source, tokens, pos, start) {
     index++;
   }
   const headerEnd = tokens[index]?.start;
-  const types = numericSlots(tokens.slice(pos, index)).map(({ word }) => word);
+  const types = numericSlots(tokens.slice(cursor.pos, index)).map(
+    ({ word }) => word
+  );
   const integerTypes = types.filter((word) => integerType.test(word));
   const realTypes = types.filter((word) => rattleCastType(word) === 'real');
   while (isClause(tokens, index)) {
@@ -191,10 +198,14 @@ function routine(source, tokens, pos, start) {
       conditions,
       integerTypes,
       ...(realTypes.length && { realTypes }),
-      signature: source
-        .slice(tokens[pos].start, headerEnd)
-        .replaceAll(/\s/gu, ''),
+      ...(generics.length && { typeParameters: generics }),
+      signature:
+        `fn${name}${writeTypeParameters(generics)}${source.slice(paramsEnd, headerEnd)}`.replaceAll(
+          /\s/gu,
+          ''
+        ),
     },
+    paramsEnd,
     headerEnd,
     index,
   };
@@ -429,7 +440,14 @@ function readType(tokens, cursor, depth = 0) {
   return {
     kind: 'RattleNamedType',
     name: qualifiedName(tokens, cursor),
-    arguments: typeList(tokens, cursor, nested),
+    arguments: typeList(tokens, cursor, () => {
+      if (tokens[cursor.pos + 1]?.word !== '=') {
+        return nested();
+      }
+      const name = identifier(tokens[cursor.pos]);
+      cursor.pos += 2;
+      return { kind: 'RattleTypeBinding', name, value: nested() };
+    }),
   };
 }
 
@@ -446,6 +464,9 @@ function qualifiedName(tokens, cursor) {
 }
 
 function typeText(type) {
+  if (type.kind === 'RattleTypeBinding') {
+    return `${type.name} = ${typeText(type.value)}`;
+  }
   if (type.kind === 'RattleReferenceType') {
     return borrowPrefix(type.mode) + typeText(type.element);
   }
@@ -1157,6 +1178,37 @@ function needsNativeWriter(tokens, routines, parts) {
   );
 }
 
+function importComments(tokens, erase) {
+  const prelude = {};
+  if (
+    tokens[0]?.leading.length &&
+    tokens[tokens[0].word === 'pub' ? 1 : 0]?.word === 'use'
+  ) {
+    erase(attachLeading(prelude, tokens[0]), tokens[0].start);
+  }
+  return prelude;
+}
+
+function readRoutine(source, tokens, pos, start, erase) {
+  const { declaration, paramsEnd, headerEnd, index } = routine(
+    source,
+    tokens,
+    pos,
+    start
+  );
+  if (declaration.attributes) {
+    erase(start, tokens[pos].start);
+  }
+  if (declaration.typeParameters) {
+    erase(tokens[pos + 2].start, paramsEnd);
+  }
+  if (declaration.conditions.length) {
+    erase(headerEnd, tokens[index].start);
+  }
+  readProofs(source, tokens[index], declaration, erase);
+  return { declaration, index };
+}
+
 export function readContracts(source, syntax) {
   if (!hasContracts(source, syntax.id)) {
     return undefined;
@@ -1181,6 +1233,7 @@ export function readContracts(source, syntax) {
     cursor = end;
   };
   const { crateAttributes, firstItem } = readCratePrefix(tokens, erase);
+  const prelude = importComments(tokens, erase);
   for (let pos = firstItem; pos < tokens.length; pos++) {
     const first = tokens[pos];
     const { start } = first;
@@ -1215,17 +1268,13 @@ export function readContracts(source, syntax) {
       }
       continue;
     }
-    const { declaration, headerEnd, index } = routine(
+    const { declaration, index } = readRoutine(
       source,
       tokens,
       pos,
-      start
+      start,
+      erase
     );
-    if (declaration.attributes || declaration.conditions.length) {
-      erase(start, tokens[pos].start);
-      erase(headerEnd, tokens[index].start);
-    }
-    readProofs(source, tokens[index], declaration, erase);
     routines.push(declaration);
     pos = index;
   }
@@ -1236,6 +1285,7 @@ export function readContracts(source, syntax) {
     code: parts.join('') + source.slice(cursor),
     contracts: {
       kind: 'RattleContracts',
+      ...prelude,
       crateAttributes,
       ghosts,
       routines,
@@ -1289,6 +1339,7 @@ export function writeContracts(
   for (const node of contracts.structures ?? []) {
     parts.push(writeLeading(node), writeItem(node));
   }
+  parts.unshift(writeLeading(contracts));
   let cursor = 0;
   for (let pos = 0; pos < tokens.length; pos++) {
     const { word, start } = tokens[pos];

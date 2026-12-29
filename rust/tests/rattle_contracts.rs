@@ -1009,3 +1009,32 @@ fn borrowed_slice_ranges_round_trip_with_optional_and_inclusive_bounds() {
             .is_err()
     );
 }
+
+#[test]
+fn free_function_type_parameters_keep_associated_bindings_and_scope() {
+    let t = Translator::new();
+    let prefix = "//! Arithmetic\nuse core::ops::Mul;\n";
+    let header = "fn square<T: Copy + Mul<Output = T>>(value: T) -> T";
+    let src = format!("{prefix}{header} {{ value * value }} fn main() -> u8 {{ square(16) }}");
+    let meta = t.to_meta(&src, "rattle").unwrap();
+    let ty = meta.node("rattle").unwrap().nodes("routines")[0].nodes("typeParameters")[0];
+    let arg = ty.nodes("bounds")[1]
+        .node("traitType")
+        .unwrap()
+        .nodes("arguments")[0];
+    assert!(arg.is("RattleTypeBinding"));
+    assert_eq!(arg.str("name"), Some("Output"));
+    assert_eq!(arg.node("value").unwrap().str("name"), Some("T"));
+    let translate = |src: &str| t.translate_with(src, "rattle", "rattle", Options::default());
+    let output = translate(&src).unwrap();
+    assert!(output.starts_with(&format!("{prefix}{header}")), "{output}");
+    assert!(output.contains("return value * value;"), "{output}");
+    assert_eq!(translate(&output).unwrap(), output);
+    let other = t
+        .to_meta(&format!("{src} fn other(x: T) -> T {{ x }}"), "rattle")
+        .unwrap();
+    assert!(
+        t.from_meta_with(&other, "rattle", Some("rattle"), Options::default())
+            .is_err()
+    );
+}

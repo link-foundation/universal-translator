@@ -170,11 +170,11 @@ modules:
     files
       javascript
         js/src/formal/rattle-contracts.js
-          sha256 4fe25dec0300ec6c145770968465a33b089646bd0e23d728360c304e3cb3097d
+          sha256 18eef6b409c00bbbea27d7753dca3e10085b8c254aebd9b84847b1bd175b189d
           reexports
       rust
         rust/src/formal/rattle_contracts.rs
-          sha256 3a1108d52cfe8e2cb2b72c7f82d4b9b5e96024f93311689d6ea99dce0d7f0dd6
+          sha256 c27a56c79e011b501aae7a384977c6c0cb0c60673ed377933c8446a9f604377e
           reexports
         rust/src/formal/rattle_contracts/associated.rs
           sha256 b8a8a007fac7e7e2e50c725d8fc151b92e318ae91721728dcc311192bbbac6e1
@@ -195,29 +195,29 @@ modules:
       read
         implementations
           rust
-            rust/src/formal/rattle_contracts.rs function read 896
+            rust/src/formal/rattle_contracts.rs function read 925
             rust/src/formal/rattle_contracts/associated.rs function read 334
       readcontracts
         implementations
           javascript
-            js/src/formal/rattle-contracts.js function readContracts 1160
+            js/src/formal/rattle-contracts.js function readContracts 1212
       require
         implementations
           rust
-            rust/src/formal/rattle_contracts.rs function require 1004
+            rust/src/formal/rattle_contracts.rs function require 1046
       requirecontracts
         implementations
           javascript
-            js/src/formal/rattle-contracts.js function requireContracts 1247
+            js/src/formal/rattle-contracts.js function requireContracts 1297
       write
         implementations
           rust
-            rust/src/formal/rattle_contracts.rs function write 1045
+            rust/src/formal/rattle_contracts.rs function write 1087
             rust/src/formal/rattle_contracts/associated.rs function write 499
       writecontracts
         implementations
           javascript
-            js/src/formal/rattle-contracts.js function writeContracts 1266
+            js/src/formal/rattle-contracts.js function writeContracts 1316
   'module:js/src/formal/real-printing.js'
     kind module
     files

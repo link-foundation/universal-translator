@@ -238,6 +238,11 @@ pub fn identity(x: i64) -> i64
       'fn rest(b: &[u8], i: usize) -> &[u8] { &b[i..] } fn main() -> u8 { rest(&[1, 2], 3).len() as u8 }'
     ).ok
   );
+  assert.ok(
+    read(
+      'fn square<T: Copy + Mul<Output = T>>(value: T) -> T { value * value }'
+    ).ok
+  );
   assert.ok(read('fn shift(a: u8, b: i128) -> u8 { a >> (b << 1) }').ok);
   assert.ok(read('fn main() -> u8 { get(&[1, 2], 2) }').ok);
   assert.ok(read('fn main() -> u8 { get(&mut [0; 2], 1) }').ok);

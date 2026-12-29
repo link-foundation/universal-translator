@@ -843,3 +843,32 @@ fn main() -> u8 { rest(&[1, 2], 3).len() as u8 }`;
     translator.toMeta('fn rest(x: &[u8]) -> &[u8] { &x[..=] }', 'rattle')
   );
 });
+
+it('keeps associated types and crate documentation on generic free functions', () => {
+  const prefix = '//! Arithmetic\nuse core::ops::Mul;\n';
+  const header = 'fn square<T: Copy + Mul<Output = T>>(value: T) -> T';
+  const input = `${prefix}${header} { value * value } fn main() -> u8 { square(16) }`;
+  const tree = translator.toMeta(input, 'rattle');
+  const [type] = tree.rattle.routines[0].typeParameters;
+  const [binding] = type.bounds[1].traitType.arguments;
+  assert.equal(binding.kind, 'RattleTypeBinding');
+  assert.equal(binding.name, 'Output');
+  assert.equal(binding.value.name, 'T');
+  const output = translator.fromMeta(tree, 'rattle');
+  assert.ok(output.startsWith(prefix + header), output);
+  assert.ok(output.includes('return value * value;'), output);
+  assert.equal(translator.translate(output, 'rattle', 'rattle'), output);
+  binding.value.name = 'U';
+  assert.throws(
+    () => translator.fromMeta(tree, 'rattle'),
+    /signature changed/u
+  );
+  assert.throws(
+    () =>
+      translator.fromMeta(
+        translator.toMeta(`${input} fn other(x: T) -> T { x }`, 'rattle'),
+        'rattle'
+      ),
+    /non-scalar-or-array-program/u
+  );
+});
