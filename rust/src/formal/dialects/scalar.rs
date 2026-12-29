@@ -252,6 +252,12 @@ impl ParserDialect for Scalar {
             if p.syntax.preserve_borrows && p.accept("match") {
                 return match_value(p);
             }
+            if p.syntax.preserve_borrows
+                && p.kind(0) == TokenType::Name
+                && matches!(p.value(0), "return" | "break" | "continue")
+            {
+                return match_operand(p);
+            }
             if p.syntax.preserve_borrows && p.accept("if") {
                 return if_value(p);
             }
@@ -1460,7 +1466,7 @@ fn match_operand(p: &mut Parser) -> Parsed {
         jump.set("label", &p.next_value()?[1..]);
     }
     p.skip_newlines();
-    if action != "continue" && !matches!(p.value(0), "," | "}" | ";") {
+    if action != "continue" && ![",", "}", ";", ")", "]", "=>"].iter().any(|s| p.is(s)) {
         jump.set("value", p.expression()?);
     }
     Ok(jump.with("action", action))
@@ -1516,17 +1522,19 @@ fn if_value(p: &mut Parser) -> Parsed {
     let test = p.block_operand(false)?;
     let then = value_branch(p)?;
     p.skip_newlines();
-    p.expect("else")?;
+    let value = Node::new("RattleIfValue")
+        .with("test", test)
+        .with("then", then);
+    if !p.accept("else") {
+        return Ok(value);
+    }
     p.skip_newlines();
     let otherwise = if p.accept("if") {
         if_value(p)?
     } else {
         value_branch(p)?
     };
-    Ok(Node::new("RattleIfValue")
-        .with("test", test)
-        .with("then", then)
-        .with("otherwise", otherwise))
+    Ok(value.with("otherwise", otherwise))
 }
 
 fn read_closure(p: &mut Parser) -> Parsed {

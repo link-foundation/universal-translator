@@ -1041,17 +1041,7 @@ export const scalarReader = (Base) =>
         if (recordStart(this)) {
           return recordValue(this);
         }
-        if (this.is('match') || this.is('matches!')) {
-          return this.next().value === 'match'
-            ? matchValue(this)
-            : matchesValue(this);
-        }
-        if (this.accept('if')) {
-          return ifValue(this);
-        }
-        if (['move', '||', '|'].some((word) => this.is(word))) {
-          return readClosure(this);
-        }
+        return controlValue(this) ?? super.primary();
       }
       if (this.syntax.id === 'elixir') {
         return elixirCallback(this) ?? super.primary();
@@ -1230,6 +1220,24 @@ function letCondition(parser) {
   );
 }
 
+function controlValue(parser) {
+  if (parser.accept('match')) {
+    return matchValue(parser);
+  }
+  if (parser.accept('matches!')) {
+    return matchesValue(parser);
+  }
+  if (['return', 'break', 'continue'].some((word) => parser.is(word))) {
+    return matchOperand(parser);
+  }
+  if (parser.accept('if')) {
+    return ifValue(parser);
+  }
+  if (['move', '||', '|'].some((word) => parser.is(word))) {
+    return readClosure(parser);
+  }
+}
+
 function matchValue(parser) {
   const value = blockOperand(parser);
   parser.skipNewlines();
@@ -1271,7 +1279,9 @@ function ifValue(parser) {
   const test = blockOperand(parser);
   const then = valueBranch(parser);
   parser.skipLineEnds();
-  parser.expect('else');
+  if (!parser.accept('else')) {
+    return node('RattleIfValue', { test, then });
+  }
   parser.skipLineEnds();
   const otherwise = parser.accept('if') ? ifValue(parser) : valueBranch(parser);
   return node('RattleIfValue', { test, then, otherwise });

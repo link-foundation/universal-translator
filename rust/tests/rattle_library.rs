@@ -1126,3 +1126,35 @@ fn keep_scoped_function_declarations_in_storage_closures() {
         &["|| {", "fn valid<T: Send>()", "valid::<Data>();"],
     );
 }
+
+#[test]
+fn keep_conditional_returns_inside_match_guards() {
+    stable(
+        r##"fn check(c: bool) -> u8 { match c { true if c || return 0 => 1, _ => 2 } }"##,
+        &["c || (return 0) => 1"],
+    );
+}
+
+#[test]
+fn preserve_unit_conditionals_as_closure_bodies() {
+    stable(
+        r##"fn capture(p: (u8, u8)) { let _check = || if let (x, _) = p { use_it(x); }; }"##,
+        &["|| if let (x, _) = p {", "use_it(x);"],
+    );
+}
+
+#[test]
+fn read_conditional_tests_with_nested_branch_expressions() {
+    stable(
+        r##"impl Control { fn check(&self, a: bool, b: bool) { if a && if b { a } else { !a } { self.visit(); } } }"##,
+        &["if a && (if b {", "self.visit();"],
+    );
+}
+
+#[test]
+fn keep_quoted_control_tokens_in_match_arms() {
+    stable(
+        r##"fn choose(i: u8) -> &'static str { match i { 1 => return ")", 2 => "return", _ => "continue" } }"##,
+        &["return \")\"", "2 => \"return\"", "_ => \"continue\""],
+    );
+}

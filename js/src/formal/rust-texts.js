@@ -559,8 +559,11 @@ function rattleFlow(emitter, expression, parent) {
   if (expression.kind === 'RattleAttributed') {
     return `${expression.attributes} ${emitter.expression(expression.value, parent)}`;
   }
-  if (expression.kind === 'RattleUpdate') {
-    const update = closureValue(emitter, expression);
+  if (expression.kind === 'RattleJump' || expression.kind === 'RattleUpdate') {
+    const update =
+      expression.kind === 'RattleJump'
+        ? jumpText(emitter, expression)
+        : closureValue(emitter, expression);
     return parent > 0 ? `(${update})` : update;
   }
   if (expression.kind === 'RattleBlock') {
@@ -581,8 +584,10 @@ function rattleFlow(emitter, expression, parent) {
   if (expression.kind === 'RattleIfValue') {
     const test = emitter.expression(expression.test);
     const then = closureBlock(emitter, expression.then);
-    const otherwise = closureValue(emitter, expression.otherwise);
-    const value = `if ${test} ${then} else ${otherwise}`;
+    const other = expression.otherwise
+      ? ` else ${closureValue(emitter, expression.otherwise)}`
+      : '';
+    const value = `if ${test} ${then}${other}`;
     return parent > 0 ? `(${value})` : value;
   }
 }

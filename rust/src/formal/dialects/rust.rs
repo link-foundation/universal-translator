@@ -598,11 +598,22 @@ impl EmitterDialect for Rust {
             let body = closure_value(e, field(expression, "body")?)?;
             return Ok(format!("{qualifier}{body}"));
         }
+        if expression.is("RattleJump") {
+            let value = jump_text(e, expression)?;
+            return Ok(if parent > 0.0 {
+                format!("({value})")
+            } else {
+                value
+            });
+        }
         if expression.is("RattleIfValue") {
             let test = e.expression(field(expression, "test")?)?;
             let then = closure_value(e, field(expression, "then")?)?;
-            let otherwise = closure_value(e, field(expression, "otherwise")?)?;
-            let value = format!("if {test} {then} else {otherwise}");
+            let mut value = format!("if {test} {then}");
+            if let Some(other) = expression.node("otherwise") {
+                value.push_str(" else ");
+                value.push_str(&closure_value(e, other)?);
+            }
             return Ok(if parent > 0.0 {
                 format!("({value})")
             } else {

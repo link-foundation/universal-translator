@@ -287,9 +287,7 @@ export function matchOperand(parser) {
   parser.skipLineEnds();
   if (
     action !== 'continue' &&
-    !parser.is(',') &&
-    !parser.is('}') &&
-    !parser.is(';')
+    ![',', '}', ';', ')', ']', '=>'].some((word) => parser.is(word))
   ) {
     jump.value = parser.expression();
   }

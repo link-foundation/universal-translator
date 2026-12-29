@@ -776,3 +776,31 @@ it('keep scoped function declarations in storage closures', () => {
     'valid::<Data>();',
   ]);
 });
+
+it('keep conditional returns inside match guards', () => {
+  stable(
+    `fn check(c: bool) -> u8 { match c { true if c || return 0 => 1, _ => 2 } }`,
+    ['c || (return 0) => 1']
+  );
+});
+
+it('preserve unit conditionals as closure bodies', () => {
+  stable(
+    `fn capture(p: (u8, u8)) { let _check = || if let (x, _) = p { use_it(x); }; }`,
+    ['|| if let (x, _) = p {', 'use_it(x);']
+  );
+});
+
+it('read conditional tests with nested branch expressions', () => {
+  stable(
+    `impl Control { fn check(&self, a: bool, b: bool) { if a && if b { a } else { !a } { self.visit(); } } }`,
+    ['if a && (if b {', 'self.visit();']
+  );
+});
+
+it('keep quoted control tokens in match arms', () => {
+  stable(
+    `fn choose(i: u8) -> &'static str { match i { 1 => return ")", 2 => "return", _ => "continue" } }`,
+    ['return ")"', '2 => "return"', '_ => "continue"']
+  );
+});

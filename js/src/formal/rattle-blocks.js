@@ -112,9 +112,17 @@ function nativeClosure(word, next) {
   );
 }
 
-function nativeArgument(word, next, after) {
+function nativeBranch(word, next, after) {
   return (
     (word === '}' && next === '}' && after === 'else') ||
+    (word === '(' && next === 'if') ||
+    (['&', '|'].includes(word) && next === word && after === 'if')
+  );
+}
+
+function nativeArgument(word, next, after) {
+  return (
+    nativeBranch(word, next, after) ||
     (word === '>' && next === ':' && after === ':') ||
     (word === '&' && ['raw', '|'].includes(next)) ||
     nativeClosure(word, next) ||
