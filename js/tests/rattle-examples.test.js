@@ -745,3 +745,34 @@ it('preserve trait bounds on opaque foreign types', () => {
     'type Empty;',
   ]);
 });
+
+it('keep qualified variants in constant initializers', () => {
+  stable(
+    `enum Head { Function { binds: u8, is_unsafe: bool } }
+const ANY: Head = Head::Function { binds: 0, is_unsafe: false };`,
+    ['Head::Function { binds: 0, is_unsafe: false }']
+  );
+});
+
+it('keep unsafe storage initialization blocks', () => {
+  stable(`const VALUE: u8 = unsafe { dep::read() };`, [
+    'unsafe {',
+    'dep::read()',
+  ]);
+});
+
+it('retain const blocks inside repeated static arrays', () => {
+  stable(`static FLAGS: [Cell; N] = [const { Cell::new(0) }; N];`, [
+    '[const {',
+    'Cell::new(0)',
+    '}; N]',
+  ]);
+});
+
+it('keep scoped function declarations in storage closures', () => {
+  stable(`const _: fn() = || { fn valid<T: Send>() {} valid::<Data>(); };`, [
+    '|| {',
+    'fn valid<T: Send>()',
+    'valid::<Data>();',
+  ]);
+});

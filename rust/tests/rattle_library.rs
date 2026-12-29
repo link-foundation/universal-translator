@@ -1093,3 +1093,36 @@ fn preserve_trait_bounds_on_opaque_foreign_types() {
         &["pub type Parts: Send + Sync;", "type Empty;"],
     );
 }
+
+#[test]
+fn keep_qualified_variants_in_constant_initializers() {
+    stable(
+        r##"enum Head { Function { binds: u8, is_unsafe: bool } }
+const ANY: Head = Head::Function { binds: 0, is_unsafe: false };"##,
+        &["Head::Function { binds: 0, is_unsafe: false }"],
+    );
+}
+
+#[test]
+fn keep_unsafe_storage_initialization_blocks() {
+    stable(
+        r##"const VALUE: u8 = unsafe { dep::read() };"##,
+        &["unsafe {", "dep::read()"],
+    );
+}
+
+#[test]
+fn retain_const_blocks_inside_repeated_static_arrays() {
+    stable(
+        r##"static FLAGS: [Cell; N] = [const { Cell::new(0) }; N];"##,
+        &["[const {", "Cell::new(0)", "}; N]"],
+    );
+}
+
+#[test]
+fn keep_scoped_function_declarations_in_storage_closures() {
+    stable(
+        r##"const _: fn() = || { fn valid<T: Send>() {} valid::<Data>(); };"##,
+        &["|| {", "fn valid<T: Send>()", "valid::<Data>();"],
+    );
+}

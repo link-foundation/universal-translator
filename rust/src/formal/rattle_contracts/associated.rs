@@ -845,7 +845,7 @@ fn native_initializer(
         return Ok(None);
     }
     let mut depth = 0;
-    let mut native = false;
+    let mut native = matches!(first, "|" | "move");
     for (i, t) in tokens.iter().enumerate().skip(start) {
         match t.word {
             "[" | "(" => depth += 1,
@@ -857,7 +857,8 @@ fn native_initializer(
             }
             ";" if depth == 0 => return Ok(native.then_some(i)),
             "{" if depth > 0
-                || (first == "&" && i == start + 1)
+                || (matches!(first, "&" | "unsafe" | "const") && i == start + 1)
+                || (i >= start + 3 && tokens[i - 2].word == ":" && tokens[i - 3].word == ":")
                 || (i > start && nested_record(source, &tokens[i - 1..=i])) =>
             {
                 native = true
@@ -876,6 +877,9 @@ const NATIVE_KINDS: &[&str] = &[
     "Invoke",
     "RattleGenericCall",
     "RattleRecord",
+    "RattleBlock",
+    "RattleClosure",
+    "RattleRepeat",
 ];
 
 pub(super) fn constant_value(

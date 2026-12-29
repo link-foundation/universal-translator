@@ -308,7 +308,11 @@ function storageBlock(source, tokens, start, i, depth) {
   return (
     tokens[i].word === '{' &&
     (depth > 0 ||
-      (tokens[start].word === '&' && i === start + 1) ||
+      (['&', 'unsafe', 'const'].includes(tokens[start].word) &&
+        i === start + 1) ||
+      (i >= start + 3 &&
+        tokens[i - 2].word === ':' &&
+        tokens[i - 3].word === ':') ||
       (i > start && nestedRecord(source, tokens, i - 1)))
   );
 }
@@ -321,7 +325,7 @@ function nativeInitializer(source, tokens, start, storage) {
     return undefined;
   }
   let depth = 0;
-  let native = false;
+  let native = first === '|' || first === 'move';
   for (let i = start; i < tokens.length; i++) {
     const { word } = tokens[i];
     if (['(', '['].includes(word)) {
@@ -347,6 +351,9 @@ const nativeKinds = [
   'Invoke',
   'RattleGenericCall',
   'RattleRecord',
+  'RattleBlock',
+  'RattleClosure',
+  'RattleRepeat',
 ];
 
 export function constantValue(source, tokens, cursor, constructorFields) {
