@@ -569,3 +569,16 @@ it('preserves textual macro scope across functions and external modules', () => 
   assert.ok(out.includes('}\nfn check()'), out);
   assert.equal(translator.translate(out, 'rattle', 'rattle'), out);
 });
+
+it('keeps generic functions, constants, types and implementations in local scope', () => {
+  const code =
+    'fn main() { const N: usize = 3; #[derive(Debug)] struct Tag(u8); impl Tag { fn get(&self) -> u8 { self.0 } } fn id<T>(x: T) -> T { x } mod local { pub fn get() -> u8 { 3 } } let value = id(Tag(3)); assert_eq!(value.get(), local::get()); }';
+  const out = translator.translate(code, 'rattle', 'rattle');
+  assert.ok(out.includes('const N: usize = 3;'), out);
+  assert.ok(out.includes('#[derive(Debug)]'), out);
+  assert.ok(out.includes('struct Tag(u8);'), out);
+  assert.ok(out.includes('impl Tag'), out);
+  assert.ok(out.includes('fn id<T>(x: T) -> T'), out);
+  assert.ok(out.includes('mod local'), out);
+  assert.equal(translator.translate(out, 'rattle', 'rattle'), out);
+});

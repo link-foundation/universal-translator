@@ -3409,6 +3409,10 @@ ontology:
     value expression
     arms nodes
     surface rattle
+  RattleLocalItem:
+    is node
+    carries item
+    item node
   RattleAttributed:
     is node
     carries attributes value
@@ -3696,7 +3700,8 @@ ontology:
     body node
   RattleParameter:
     is node
-    carries name fieldType
+    carries name fieldType attributes
+    attributes word
     name word
     fieldType node
   RattleLoop:

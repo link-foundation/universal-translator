@@ -51,6 +51,7 @@ fn integer(word: &str) -> bool {
 }
 
 fn method_inputs(
+    code: &str,
     tokens: &[Token<'_>],
     pos: &mut usize,
     method: &mut Node,
@@ -90,6 +91,7 @@ fn method_inputs(
                 break;
             }
         }
+        let attrs = super::member_attributes(code, tokens, pos)?;
         let mutable = token(tokens, *pos) == "mut";
         if mutable {
             *pos += 1;
@@ -106,7 +108,7 @@ fn method_inputs(
         if mutable {
             parameter.set("mutable", true);
         }
-        parameters.push(parameter);
+        parameters.push(super::with_attributes(parameter, attrs));
     }
     method.set("receiver", receiver);
     method.set("parameters", parameters);
@@ -900,7 +902,7 @@ pub(super) fn method(
     let mut node = Node::new("RattleMethod")
         .with("attributes", attrs)
         .with("name", name);
-    method_inputs(tokens, pos, &mut node)?;
+    method_inputs(code, tokens, pos, &mut node)?;
     expect(tokens, pos, ")")?;
     if !generics.is_empty() {
         node.set("typeParameters", generics);
@@ -1388,8 +1390,10 @@ pub(super) fn write_member(
         });
     }
     for p in node.nodes("parameters") {
+        let mut attrs = String::new();
+        super::write_attributes(p, &mut attrs);
         inputs.push(format!(
-            "{}{}: {}",
+            "{attrs}{}{}: {}",
             if p.flag("mutable") == Some(true) {
                 "mut "
             } else {

@@ -1,3 +1,4 @@
+import { readLocalItem } from '../rattle-contracts.js';
 import { matchesValue } from '../rust-power-parser.js';
 import { outerAttributes, rattleMacroCalls } from '../rattle-macros.js';
 import {
@@ -972,6 +973,9 @@ export const scalarReader = (Base) =>
           const value = this.statement();
           retainYield(this, value, this.position - 1);
           return node('RattleAttributed', { attributes, value });
+        }
+        if (this.peek().type === 'localItem') {
+          return readLocalItem(this.next().value);
         }
         const loop = nativeLoop(this);
         if (loop) {

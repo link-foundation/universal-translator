@@ -363,6 +363,12 @@ impl EmitterDialect for Rust {
             e.line(&format!("{item};"));
             return Ok(());
         }
+        if statement.is("RattleLocalItem") {
+            e.line(&crate::formal::rattle_contracts::write_local(field(
+                statement, "item",
+            )?)?);
+            return Ok(());
+        }
         if statement.is("RattleAttributed") {
             e.line(statement.str("attributes").unwrap_or_default());
             return e.statement(field(statement, "value")?);

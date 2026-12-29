@@ -134,3 +134,31 @@ function interleave(contracts, rendered, emit) {
     .concat(contracts.routines.slice(index).map((r) => rendered.get(r)))
     .join('');
 }
+
+export function scopedItem(node, scoped, routines) {
+  if (scoped && routines.length) {
+    node.afterRoutines = routines.length;
+  }
+  return node;
+}
+
+export function documentedItem(first, tokens, scoped) {
+  return scoped || (first !== tokens[0] && first.leading.length > 0);
+}
+
+let localDepth = 0;
+export function localItem(code, parse) {
+  if (localDepth >= 16) {
+    invalid('local item nesting limit');
+  }
+  localDepth++;
+  try {
+    const { members } = parse(code, 0);
+    if (members.length !== 1) {
+      invalid('expected one local item');
+    }
+    return { kind: 'RattleLocalItem', item: members[0] };
+  } finally {
+    localDepth--;
+  }
+}

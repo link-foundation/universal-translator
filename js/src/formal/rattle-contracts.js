@@ -35,6 +35,9 @@ import { languageSyntax } from './languages.js';
 import { readScalarSelection } from '../meta/scalar-selections.js';
 import {
   nativeMethodBlock,
+  scopedItem,
+  documentedItem,
+  localItem,
   externCrate,
   routineGroups,
   orderedItems,
@@ -758,7 +761,7 @@ function readMethod(code, tokens, cursor, trait) {
   const name = identifier(tokens[cursor.pos++]);
   const generics = typeParameters(code, tokens, cursor);
   expectToken(tokens, cursor, '(');
-  const inputs = methodInputs(tokens, cursor);
+  const inputs = methodInputs(code, tokens, cursor);
   expectToken(tokens, cursor, ')');
   let result;
   if (tokens[cursor.pos]?.word === '-') {
@@ -912,7 +915,7 @@ function writeMethod(item, trait) {
   }
   for (const p of item.parameters ?? []) {
     inputs.push(
-      `${p.mutable ? 'mut ' : ''}${p.name}: ${typeText(p.fieldType)}`
+      `${memberPrefix(p)}${p.mutable ? 'mut ' : ''}${p.name}: ${typeText(p.fieldType)}`
     );
   }
   const params = writeTypeParameters(item.typeParameters);
@@ -1010,6 +1013,14 @@ function readModule(source, tokens, pos, start, depth, documented) {
   };
 }
 
+export function readLocalItem(code) {
+  return localItem(code, moduleBody);
+}
+
+export function writeLocalItem(node) {
+  return writeItem(node.item).trimEnd();
+}
+
 function moduleBody(code, depth) {
   const items = topLevel(code);
   const { crateAttributes, firstItem } = readCratePrefix(items, () => {});
@@ -1034,17 +1045,6 @@ function moduleBody(code, depth) {
     members.push(member);
   }
   return { crateAttributes, members };
-}
-
-function scopedItem(node, scoped, routines) {
-  if (scoped && routines.length) {
-    node.afterRoutines = routines.length;
-  }
-  return node;
-}
-
-function documentedItem(first, tokens, scoped) {
-  return scoped || (first !== tokens[0] && first.leading.length > 0);
 }
 
 function readStructure(

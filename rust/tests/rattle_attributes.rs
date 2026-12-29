@@ -367,3 +367,22 @@ fn rattle_macro_visibility_order() {
     assert!(out.contains("}\nfn check()"), "{out}");
     assert_eq!(translate(&out), out);
 }
+
+#[test]
+fn rattle_local_items() {
+    let t = Translator::new();
+    let translate = |s: &str| {
+        t.translate_with(s, "rattle", "rattle", Options::default())
+            .unwrap()
+    };
+    let out = translate(
+        r##"fn main() { const N: usize = 3; #[derive(Debug)] struct Tag(u8); impl Tag { fn get(&self) -> u8 { self.0 } } fn id<T>(x: T) -> T { x } mod local { pub fn get() -> u8 { 3 } } let value = id(Tag(3)); assert_eq!(value.get(), local::get()); }"##,
+    );
+    assert!(out.contains("const N: usize = 3;"), "{out}");
+    assert!(out.contains("#[derive(Debug)]"), "{out}");
+    assert!(out.contains("struct Tag(u8);"), "{out}");
+    assert!(out.contains("impl Tag"), "{out}");
+    assert!(out.contains("fn id<T>(x: T) -> T"), "{out}");
+    assert!(out.contains("mod local"), "{out}");
+    assert_eq!(translate(&out), out);
+}

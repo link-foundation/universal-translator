@@ -183,6 +183,83 @@ export function macroValues(tokens, source) {
       result.push(t);
     }
   }
+  return localItems(result, source);
+}
+
+const itemKeywords = new Set([
+  'fn',
+  'impl',
+  'mod',
+  'struct',
+  'enum',
+  'trait',
+  'type',
+  'const',
+  'static',
+]);
+function localStart(tokens, i) {
+  const t = tokens[i],
+    next = tokens[i + 1];
+  if (
+    t.type !== 'name' ||
+    !itemKeywords.has(t.value) ||
+    !(next?.type === 'name' || (t.value === 'impl' && next?.value === '<'))
+  ) {
+    return false;
+  }
+  const prev = tokens[i - 1];
+  return (
+    ['attribute', 'newline'].includes(prev?.type) ||
+    (prev?.type === 'symbol' && [';', '{', '}'].includes(prev.value))
+  );
+}
+
+// The module parser owns item syntax, including balanced bodies and
+// semicolons inside array types. Keep each declaration in its lexical block.
+function localEnd(tokens, i) {
+  const storage = ['const', 'static', 'type'].includes(tokens[i].value);
+  for (let j = i + 1; j < tokens.length; j++) {
+    const token = tokens[j];
+    if (token.type !== 'symbol') {
+      continue;
+    }
+    if (token.value === ';') {
+      return j;
+    }
+    if (close.has(token.value)) {
+      j = treeEnd(tokens, j);
+      if (token.value === '{' && !storage) {
+        return j;
+      }
+    } else if (token.value === '}') {
+      break;
+    }
+  }
+  return invalid();
+}
+
+function localItems(tokens, source) {
+  const result = [];
+  let depth = 0;
+  for (let i = 0; i < tokens.length; i++) {
+    const t = tokens[i];
+    if (depth > 0 && localStart(tokens, i)) {
+      const end = localEnd(tokens, i);
+      const rawSpan = [t.rawSpan[0], tokens[end].rawSpan[1]];
+      result.push({
+        type: 'localItem',
+        value: source.slice(...rawSpan),
+        line: t.line,
+        rawSpan,
+      });
+      i = end;
+    } else {
+      if (t.type === 'symbol') {
+        depth += Number(t.value === '{') - Number(t.value === '}');
+      }
+      result.push(t);
+    }
+  }
   return result;
 }
 

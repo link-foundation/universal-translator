@@ -362,7 +362,7 @@ export function routineParameters(source, tokens, start) {
   return invalid('unclosed parameters');
 }
 
-export function methodInputs(tokens, cursor) {
+export function methodInputs(source, tokens, cursor) {
   const receiver = methodReceiver(tokens, cursor);
   const inputs = { receiver, parameters: [] };
   if (
@@ -381,6 +381,7 @@ export function methodInputs(tokens, cursor) {
         break;
       }
     }
+    const attributes = memberAttributes(source, tokens, cursor);
     const mutable = tokens[cursor.pos]?.word === 'mut';
     if (mutable) {
       cursor.pos++;
@@ -393,6 +394,7 @@ export function methodInputs(tokens, cursor) {
     expectToken(tokens, cursor, ':');
     parameters.push({
       kind: 'RattleParameter',
+      ...attributes,
       ...(mutable && { mutable }),
       name,
       fieldType: readType(tokens, cursor),

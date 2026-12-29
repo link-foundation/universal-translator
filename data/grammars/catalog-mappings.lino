@@ -1511,6 +1511,8 @@ catalog-mappings:
       means RattleSliceCall
     try_suffix
       means RattleTry
+    local_item
+      means RattleLocalItem
     attributed_statement
       means RattleAttributed
     attributed_expression

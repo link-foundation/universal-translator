@@ -1,3 +1,4 @@
+import { writeLocalItem } from './rattle-contracts.js';
 import { regexQuery } from './regex-sql.js';
 import { emitRegex } from './regex-operations.js';
 import { writeDartAsync } from './dart-async.js';
@@ -705,6 +706,9 @@ class BaseEmitter {
   }
 
   compoundStatement(statement, end) {
+    if (this.syntax.id === 'rattle' && statement.kind === 'RattleLocalItem') {
+      return this.line(writeLocalItem(statement));
+    }
     switch (statement.kind) {
       case 'PrintError':
         return this.line(this.printError(statement));

@@ -129,6 +129,9 @@ impl ParserDialect for Scalar {
                 .with("attributes", attributes)
                 .with("value", value));
         }
+        if p.kind(0) == TokenType::LocalItem {
+            return crate::formal::rattle_contracts::read_local(&p.next_value()?);
+        }
         if p.syntax.preserve_borrows && pattern_assignment(p) {
             let pattern = crate::formal::rattle_contracts::read_pattern(p, 0)?;
             p.expect("=")?;

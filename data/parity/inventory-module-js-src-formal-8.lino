@@ -1,4 +1,52 @@
 modules:
+  'module:js/src/formal/sql-values.js'
+    kind module
+    files
+      javascript
+        js/src/formal/sql-values.js
+          sha256 d42e06e752d645289d735f19e40305dbfa6c6c0a7aa16a2bc9bc7de0c20dacf6
+          reexports
+      rust
+        rust/src/formal/sql_values.rs
+          sha256 d6da9d03b9e5758ad90277ed0771c49da0ba1ba7df3624ab7a859dc129904722
+          reexports
+    api
+      expression
+        implementations
+          rust
+            rust/src/formal/sql_values.rs function expression 330
+      prelude
+        implementations
+          rust
+            rust/src/formal/sql_values.rs function prelude 380
+      prepareemitter
+        implementations
+          rust
+            rust/src/formal/sql_values.rs function prepare_emitter 265
+      preparesource
+        implementations
+          rust
+            rust/src/formal/sql_values.rs function prepare_source 31
+      recognize
+        implementations
+          rust
+            rust/src/formal/sql_values.rs function recognize 223
+      recognizesqlvalues
+        implementations
+          javascript
+            js/src/formal/sql-values.js function recognizeSqlValues 141
+      sqlvaluesource
+        implementations
+          javascript
+            js/src/formal/sql-values.js function sqlValueSource 23
+      validatebindings
+        implementations
+          rust
+            rust/src/formal/sql_values.rs function validate_bindings 152
+      withsqlvaluewriter
+        implementations
+          javascript
+            js/src/formal/sql-values.js function withSqlValueWriter 198
   'module:js/src/formal/sqlite-actions.js'
     kind module
     files

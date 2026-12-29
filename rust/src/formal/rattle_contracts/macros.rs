@@ -123,7 +123,101 @@ pub(crate) fn macro_values(tokens: Vec<Lexeme>, source: &str) -> Result<Vec<Lexe
         }
         result.push(call);
     }
+    local_items(result, source, chars)
+}
+
+fn local_start(prev: Option<&Lexeme>, item: &Lexeme, next: Option<&Lexeme>) -> bool {
+    item.kind == TokenType::Name
+        && matches!(
+            item.value.as_str(),
+            "fn" | "impl" | "mod" | "struct" | "enum" | "trait" | "type" | "const" | "static"
+        )
+        && next
+            .is_some_and(|t| t.kind == TokenType::Name || (item.value == "impl" && t.value == "<"))
+        && prev.is_some_and(|t| {
+            matches!(
+                t.kind,
+                TokenType::Attribute | TokenType::Newline | TokenType::LocalItem
+            ) || t.kind == TokenType::Symbol && matches!(t.value.as_str(), ";" | "{" | "}")
+        })
+}
+
+fn local_end(
+    tokens: &mut impl Iterator<Item = Lexeme>,
+    storage: bool,
+) -> Result<usize, GrammarError> {
+    let mut ends = Vec::new();
+    for item in tokens {
+        if item.kind != TokenType::Symbol {
+            continue;
+        }
+        match item.value.as_str() {
+            "(" => ends.push(")"),
+            "[" => ends.push("]"),
+            "{" => ends.push("}"),
+            c @ (")" | "]" | "}") if ends.pop() != Some(c) => return Err(malformed()),
+            _ => {}
+        }
+        if ends.is_empty() && (item.value == ";" || (!storage && item.value == "}")) {
+            return Ok(item.raw_span.ok_or_else(malformed)?.1);
+        }
+    }
+    Err(invalid("unterminated local item"))
+}
+
+fn local_items(
+    tokens: Vec<Lexeme>,
+    source: &str,
+    chars: std::cell::OnceCell<Vec<char>>,
+) -> Result<Vec<Lexeme>, GrammarError> {
+    let mut result = Vec::new();
+    let mut it = tokens.into_iter().peekable();
+    let mut depth = 0usize;
+    while let Some(mut item) = it.next() {
+        if depth > 0 && local_start(result.last(), &item, it.peek()) {
+            let start = item.raw_span.ok_or_else(malformed)?.0;
+            let end = local_end(
+                &mut it,
+                matches!(item.value.as_str(), "const" | "static" | "type"),
+            )?;
+            let source = chars.get_or_init(|| source.chars().collect());
+            item.value = source[start..end].iter().collect();
+            item.kind = TokenType::LocalItem;
+            item.raw_span = Some((start, end));
+            item.span = None;
+        } else if item.kind == TokenType::Symbol {
+            match item.value.as_str() {
+                "{" => depth += 1,
+                "}" => depth = depth.saturating_sub(1),
+                _ => {}
+            }
+        }
+        result.push(item);
+    }
     Ok(result)
+}
+
+pub(crate) fn read_local(code: &str) -> Result<Node, GrammarError> {
+    thread_local! {static DEPTH:std::cell::Cell<usize> = const {std::cell::Cell::new(0)};}
+    let depth = DEPTH.get();
+    if depth >= 16 {
+        return Err(invalid("local item nesting limit"));
+    }
+    DEPTH.set(depth + 1);
+    let module = super::read_module(code, 0);
+    DEPTH.set(depth);
+    let module = module?;
+    let items = module.nodes("members");
+    if items.len() != 1 {
+        return Err(invalid("expected one local item"));
+    }
+    Ok(Node::new("RattleLocalItem").with("item", items[0].clone()))
+}
+
+pub(crate) fn write_local(item: &Node) -> Result<String, GrammarError> {
+    let mut text = String::new();
+    super::write_item(item, &mut text)?;
+    Ok(text.trim_end().to_owned())
 }
 
 pub(crate) fn macro_invocation(text: &str) -> Result<Node, GrammarError> {

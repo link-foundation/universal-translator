@@ -55,7 +55,7 @@ modules:
     files
       javascript
         js/src/formal/dialects/scalar-reader.js
-          sha256 eec815c591b81b53c733fd6ee943eaaf753e3ba1c1b0e5b48927658d03ea90ee
+          sha256 f3b0696f747d8c9c288d90db9104432a18b5949dfb88dcf8b3253a90d1b41dad
           reexports
       rust
         rust/src/formal/scalar/reader.rs
@@ -89,7 +89,7 @@ modules:
       scalarreader
         implementations
           javascript
-            js/src/formal/dialects/scalar-reader.js function scalarReader 932
+            js/src/formal/dialects/scalar-reader.js function scalarReader 933
       symbol
         implementations
           rust
@@ -107,30 +107,30 @@ modules:
           reexports
       rust
         rust/src/formal/dialects/scalar.rs
-          sha256 75fba81748867c938b26056e018624c19258a8482735af2eeedebb726e067c17
+          sha256 8a418c687b6caed48fe4b411092b88c6d6e604b4a256e4aebf5d4c6348e5ff15
           reexports
     api
       binary
         implementations
           rust
-            rust/src/formal/dialects/scalar.rs trait-method binary 625
+            rust/src/formal/dialects/scalar.rs trait-method binary 628
       countingloop
         implementations
           rust
-            rust/src/formal/dialects/scalar.rs trait-method counting_loop 713
+            rust/src/formal/dialects/scalar.rs trait-method counting_loop 716
       expressionin
         implementations
           rust
-            rust/src/formal/dialects/scalar.rs trait-method expression_in 619
+            rust/src/formal/dialects/scalar.rs trait-method expression_in 622
       functiondefinition
         implementations
           rust
-            rust/src/formal/dialects/scalar.rs trait-method function_definition 266
-            rust/src/formal/dialects/scalar.rs trait-method function_definition 855
+            rust/src/formal/dialects/scalar.rs trait-method function_definition 269
+            rust/src/formal/dialects/scalar.rs trait-method function_definition 858
       ifstatement
         implementations
           rust
-            rust/src/formal/dialects/scalar.rs trait-method if_statement 672
+            rust/src/formal/dialects/scalar.rs trait-method if_statement 675
       item
         implementations
           rust
@@ -142,24 +142,24 @@ modules:
       postfix
         implementations
           rust
-            rust/src/formal/dialects/scalar.rs trait-method postfix 257
+            rust/src/formal/dialects/scalar.rs trait-method postfix 260
       primary
         implementations
           rust
-            rust/src/formal/dialects/scalar.rs trait-method primary 211
+            rust/src/formal/dialects/scalar.rs trait-method primary 214
       print
         implementations
           rust
-            rust/src/formal/dialects/scalar.rs trait-method print 637
+            rust/src/formal/dialects/scalar.rs trait-method print 640
       program
         implementations
           rust
             rust/src/formal/dialects/scalar.rs trait-method program 95
-            rust/src/formal/dialects/scalar.rs trait-method program 920
+            rust/src/formal/dialects/scalar.rs trait-method program 923
       recordfields
         implementations
           rust
-            rust/src/formal/dialects/scalar.rs function record_fields 1341
+            rust/src/formal/dialects/scalar.rs function record_fields 1344
       scalarrange
         implementations
           javascript
@@ -172,11 +172,11 @@ modules:
         implementations
           rust
             rust/src/formal/dialects/scalar.rs trait-method statement 120
-            rust/src/formal/dialects/scalar.rs trait-method statement 738
+            rust/src/formal/dialects/scalar.rs trait-method statement 741
       terminator
         implementations
           rust
-            rust/src/formal/dialects/scalar.rs trait-method terminator 668
+            rust/src/formal/dialects/scalar.rs trait-method terminator 671
   'module:js/src/formal/dialects/shared.js'
     kind module
     files
@@ -577,7 +577,7 @@ modules:
             importsBeforeLibrary
             importsAfterLibrary
         js/src/formal/emitter.js
-          sha256 8c37d08509effce7279475eee897a9b6b0b123cb659bd6f1300707e9ec6ed8ef
+          sha256 d2af0de6076526121b7a83c77d914e00fd6756268dd753bf24538ff9cfdd5e46
           reexports
             commentLines
         js/src/formal/statement-spellings.js
@@ -782,17 +782,17 @@ modules:
       emitprogram
         implementations
           javascript
-            js/src/formal/emitter.js function emitProgram 1314
+            js/src/formal/emitter.js function emitProgram 1318
           rust
             rust/src/formal/emitter.rs function emit_program 1997
       emitrusttextarrayconstant
         implementations
           javascript
-            js/src/formal/emitter.js function emitRustTextArrayConstant 1339
+            js/src/formal/emitter.js function emitRustTextArrayConstant 1343
       emitterfor
         implementations
           javascript
-            js/src/formal/emitter.js function emitterFor 1349
+            js/src/formal/emitter.js function emitterFor 1353
       escape
         implementations
           rust
