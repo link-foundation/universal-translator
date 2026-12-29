@@ -261,6 +261,37 @@ export function stringPresence(value, scope, flow, key) {
   }
 }
 
+// Integer guards cannot compare raw text cells. Assign the same ID to
+// equal immutable words in both arrays and compare IDs at dynamic indices.
+function wordEquality(flow, scope, { left, right }, operator, sub) {
+  if (!['=', '<>'].includes(operator)) {
+    return;
+  }
+  const operands = [left, right];
+  const lists = operands.map(
+    ([kind, arg]) =>
+      kind === 'element' && arg.array[0] === 'name' && scope.get(arg.array[1])
+  );
+  if (!lists.every((list) => list?.words)) {
+    return;
+  }
+  const ids = new Map();
+  const [a, b] = lists.map((list, i) => {
+    const codes = list.words.map(([, word]) => {
+      if (!ids.has(word)) {
+        ids.set(word, ids.size);
+      }
+      return ids.get(word);
+    });
+    const index = sub(operands[i][1].index);
+    return flow.element(
+      { array: flow.column(codes), offset: list.offset },
+      index
+    );
+  });
+  return `(${a} ${operator} ${b})`;
+}
+
 export function textComparison(flow, scope, kind, args, operator, sub) {
   if (literalTest(kind, args)) {
     const flag = flow.flags.get(sub(args.left));
@@ -282,9 +313,9 @@ export function textComparison(flow, scope, kind, args, operator, sub) {
       return `(${sub(args.left)} ${operator} ${flow.element(right, '0')})`;
     }
   }
-  if (flow.scalars) {
-    return scalarComparison(flow, scope, args, operator, sub);
-  }
+  return flow.scalars
+    ? scalarComparison(flow, scope, args, operator, sub)
+    : wordEquality(flow, scope, args, operator, sub);
 }
 
 export function literalScalarPair({ left, right }) {

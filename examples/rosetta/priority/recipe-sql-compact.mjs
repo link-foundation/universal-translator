@@ -82,6 +82,64 @@ export function sharedWords(items, name, terms) {
   if (!terms.every((term) => JSON.stringify(term) === literal)) {
     return false;
   }
+  return onlyWordReads(items, name);
+}
+
+// Each call sees a slice of the word table. Deduplicate identical lists
+// without changing their order or dropping duplicate elements in a list.
+export function wordInput(flow, items, name, terms) {
+  const lists = terms.map(([kind, value]) => {
+    if (
+      kind === 'new-array' &&
+      value.length[0] === 'number' &&
+      value.length[1] === '0'
+    ) {
+      return [];
+    }
+    if (
+      kind === 'array' &&
+      value.elements[1].every(([type]) => type === 'text')
+    ) {
+      return value.elements[1];
+    }
+  });
+  if (
+    !lists.every(Boolean) ||
+    !lists.some((list) => list.length) ||
+    modifiesTable(items, name) ||
+    !onlyWordReads(items, name)
+  ) {
+    return;
+  }
+  const entries = [];
+  const starts = new Map();
+  const offsets = lists.map((list) => {
+    const key = JSON.stringify(list);
+    if (!starts.has(key)) {
+      starts.set(key, entries.length);
+      entries.push(...list);
+    }
+    return starts.get(key);
+  });
+  const table = flow.expression(
+    ['array', { elements: ['items', entries] }],
+    new Map()
+  );
+  const lengths = lists.map((list) => list.length);
+  const positions = flow.column(offsets);
+  const sizes = flow.column(lengths);
+  return {
+    lengths,
+    read: (select) => ({
+      ...table,
+      offset: select(positions),
+      length: select(sizes),
+      words: entries,
+    }),
+  };
+}
+
+function onlyWordReads(items, name) {
   function readsOnly(term) {
     if (!term || typeof term !== 'object') {
       return true;

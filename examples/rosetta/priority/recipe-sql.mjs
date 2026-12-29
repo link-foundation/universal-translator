@@ -23,6 +23,7 @@ import {
   modifiesTable,
   planQuery,
   sharedWords,
+  wordInput,
 } from './recipe-sql-compact.mjs';
 import { sequenceCalls } from './recipe-sql-sequences.mjs';
 import { prefixCalls } from './recipe-sql-prefixes.mjs';
@@ -297,7 +298,8 @@ class Flow {
         }
         return [
           name,
-          this.packedInput(terms, Boolean(scalars) && terms[0][0] === 'text'),
+          (!scalars ? wordInput(this, fn.body, name, terms) : undefined) ??
+            this.packedInput(terms, Boolean(scalars) && terms[0][0] === 'text'),
         ];
       })
     );
@@ -780,7 +782,8 @@ class Flow {
     if (!this.packedWords.has(key)) {
       this.packedWords.set(key, this.packedInput(entries, true));
     }
-    const index = sub(input[1].index);
+    const position = sub(input[1].index);
+    const index = table.offset ? `(${table.offset} + ${position})` : position;
     const word = this.packedWords
       .get(key)
       .read((column) => this.bind(this.element(column, index)), index);

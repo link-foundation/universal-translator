@@ -184,15 +184,43 @@ it('keeps numeric vectors separate from the Unicode formatter table in SQLite', 
   checkInput('sql', 13979);
 });
 
+it('keeps the word list and Unicode length indices local to each SQLite call', () => {
+  for (const page of [2311, 10147, 10551, 18956]) {
+    assert.ok(sqlitePages.includes(page));
+    checkInput('sql', page);
+  }
+  const rows = recipe(18956);
+  const name = rows[0][2].parameters[1][0];
+  rows.splice(1, 0, [
+    1,
+    'set-element',
+    { name, index: ['number', '0'], value: ['text', 'changed'] },
+  ]);
+  assert.throws(() => sqlSource(rows), /Unsupported SQL/u);
+});
+
 it('shares only immutable word tables and joins literal Unicode scalars', () => {
   const rows = recipe(11571);
   const sql = sqlSource(rows);
   assert.equal(sql.match(/'Rat'/gu)?.length, 1);
   assert.match(sql, /json_array\('甲', '乙'/u);
   assert.match(sql, /printf\('%s%s', json_extract\(/u);
-  const first = rows.find(([, kind]) => kind === 'print-line');
-  first[2].value[1].arguments[1][1][1].elements[1][0][1] = 'Mouse';
-  assert.throws(() => sqlSource(rows), /Unsupported SQL/u);
+  const calls = rows.filter(([, kind]) => kind === 'print-line');
+  calls[1][2].value[1].arguments[1][1][1].elements[1][0][1] = 'Mouse';
+  const separate = sqlSource(rows);
+  assert.equal(separate.match(/'Rat'/gu)?.length, 1);
+  assert.equal(separate.match(/'Mouse'/gu)?.length, 1);
+  const js = javascriptEngine().translate(separate, 'sql', 'javascript');
+  const { runs } = JSON.parse(
+    readFileSync(
+      new URL('../../examples/rosetta/11571.json', import.meta.url),
+      'utf8'
+    )
+  );
+  runs[0].stdout = runs[0].stdout.replace('Rat', 'Mouse');
+  const observe = fixtureObserver();
+  assertBehavior(observe, separate, 'sql', runs);
+  assertBehavior(observe, js, 'javascript', runs);
 
   const changed = recipe(11571);
   const array = changed[0][2].parameters[1][1];
