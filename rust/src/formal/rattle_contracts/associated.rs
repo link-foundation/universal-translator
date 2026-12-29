@@ -1,4 +1,5 @@
 //! Trait declarations and implementations with associated ghost definitions.
+use super::places::{Permissions, integer, permissions, writable_place};
 use super::types::{method_types, read_bounds, read_where, write_bounds, write_where};
 use super::{
     GrammarError, Node, Token, after_attributes, attach_leading, borrow_mode, borrow_prefix,
@@ -44,10 +45,6 @@ fn initializers(code: &str, scope: &HashSet<&str>) -> Result<Vec<Node>, GrammarE
         }
     }
     Ok(fields)
-}
-
-fn integer(word: &str) -> bool {
-    !word.is_empty() && word.bytes().all(|b| b.is_ascii_digit())
 }
 
 fn method_inputs(
@@ -587,89 +584,6 @@ fn postfix(
     Ok(node)
 }
 
-#[derive(Clone)]
-struct Permissions {
-    binding: bool,
-    through: bool,
-}
-
-fn permissions(binding: bool, ty: Option<&Node>) -> Permissions {
-    let through = match ty {
-        Some(t) if t.is("RattleReferenceType") || t.is("RattleBorrow") => {
-            matches!(t.str("mode"), Some("&mut" | "&pin mut"))
-        }
-        _ => binding,
-    };
-    Permissions { binding, through }
-}
-
-fn writable_place(
-    mut node: &Node,
-    writable: &HashMap<&str, Permissions>,
-    receiver: &str,
-    assignment: bool,
-) -> bool {
-    if node.is("RattleTuple") {
-        return assignment
-            && node
-                .nodes("elements")
-                .iter()
-                .all(|element| writable_place(element, writable, receiver, true));
-    }
-    let mut projected = false;
-    let mut reference_projection = false;
-    let mut call_root = false;
-    loop {
-        let child = match node.kind.as_str() {
-            "Name" => {
-                let name = node.str("name").unwrap_or_default();
-                if name == "self" {
-                    return if projected {
-                        receiver.ends_with("mut self")
-                    } else {
-                        receiver == "mut self"
-                    };
-                }
-                return writable
-                    .get(name)
-                    .is_some_and(|p| if projected { p.through } else { p.binding });
-            }
-            // Only plain stores may follow a projected call back to
-            // its receiver or first argument. Compound stores also read.
-            "RattleInvocation" if assignment && reference_projection => node
-                .node("object")
-                .or_else(|| node.nodes("arguments").first().copied()),
-            "RattleBorrow" if call_root && permissions(false, Some(node)).through => {
-                node.node("target")
-            }
-            "RattleDeref" => node.node("operand"),
-            "Index"
-                if receiver == "self"
-                    && node.node("array").is_some_and(|base| {
-                        base.is("Name") && base.str("name") == Some("self")
-                    }) =>
-            {
-                return true;
-            }
-            "Index" => node.node("array"),
-            "RattleProjection" => match node.node("object") {
-                None => return receiver.ends_with("mut self"),
-                object => object,
-            },
-            _ => return false,
-        };
-        let Some(inner) = child else {
-            return false;
-        };
-        call_root = node.is("RattleInvocation");
-        reference_projection = node.is("Index")
-            || node.is("RattleDeref")
-            || (node.is("RattleProjection") && node.str("name").is_some_and(integer));
-        node = inner;
-        projected = true;
-    }
-}
-
 fn method_statement(
     tokens: &[Token<'_>],
     pos: &mut usize,
@@ -1077,8 +991,9 @@ fn method_body(
                     | ("?", ";")
                     | ("<", "dyn")
                     | ("&", "raw" | "|")
+                    | ("async", "move" | "{")
                     | ("move", "|")
-            )
+            ) || (matches!(p[0].word, "|" | "async") && super::CLAUSES.contains(&p[1].word))
         })
         || tokens.windows(3).enumerate().any(|(i, p)| {
             (matches!(p[0].word, "(" | "=" | "," | "&")

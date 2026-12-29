@@ -238,8 +238,14 @@ impl ParserDialect for Scalar {
                     .with("value", p.binary(2)?));
             }
             if p.syntax.preserve_borrows
-                && let Some(value) = crate::formal::rattle_contracts::qualified_block(p)
+                && let Some(mut value) = crate::formal::rattle_contracts::qualified_block(p)
             {
+                if value.flag("async") == Some(true) {
+                    let conditions = crate::formal::rattle_contracts::closure_conditions(p)?;
+                    if !conditions.is_empty() {
+                        value.set("conditions", conditions);
+                    }
+                }
                 return Ok(value.with("body", value_branch(p)?));
             }
             if p.syntax.preserve_borrows && record_start(p) {

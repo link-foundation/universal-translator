@@ -1154,13 +1154,22 @@ export function recognizeTextReceivers(program, { from } = {}) {
 // Lean and Rocq use native string equality. Machine runtimes intern text, so
 // their handle equality also compares the exact contents.
 export function lowerTextEquality(program, { to }) {
-  if (to !== 'lean' && to !== 'rocq' && !machineTargetIds.includes(to)) {
+  // Native Rattle orders UTF-8 strings by Unicode scalar value.
+  const native = to === 'rattle' && program.rattle;
+  if (
+    !native &&
+    to !== 'lean' &&
+    to !== 'rocq' &&
+    !machineTargetIds.includes(to)
+  ) {
     return program;
   }
   return rewrite(program, (current) => {
     if (
       current.kind === 'Binary' &&
-      ['equal', 'notEqual'].includes(current.operator) &&
+      (native
+        ? comparisons.has(current.operator)
+        : ['equal', 'notEqual'].includes(current.operator)) &&
       current.left.kind === 'TextCompare' &&
       current.left.arguments?.length === 2 &&
       current.right.kind === 'Number' &&

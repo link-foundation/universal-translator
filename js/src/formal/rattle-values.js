@@ -296,6 +296,19 @@ function referenceProjection(parent) {
   );
 }
 
+// Mutex::lock(&self) returns a writable guard, even for a shared receiver.
+function guardStore(place, assignment) {
+  const node = place.object;
+  return (
+    assignment &&
+    place.kind === 'RattleProjection' &&
+    node?.kind === 'RattleInvocation' &&
+    node.object &&
+    node.name === 'lock' &&
+    node.arguments.length === 0
+  );
+}
+
 function writablePlace(node, writable, receiver, assignment, projection) {
   if (node.kind === 'Name') {
     return writableBinding(node.name, writable, receiver, projection);
@@ -324,13 +337,18 @@ function writablePlace(node, writable, receiver, assignment, projection) {
       writablePlace(node.target, writable, receiver, assignment, node)
     );
   }
+  return writableChild(node, writable, receiver, assignment);
+}
+
+function writableChild(node, writable, receiver, assignment) {
   const child = {
     RattleDeref: 'operand',
     Index: 'array',
     RattleProjection: 'object',
   }[node.kind];
   return (
-    child && writablePlace(node[child], writable, receiver, assignment, node)
+    guardStore(node, assignment) ||
+    (child && writablePlace(node[child], writable, receiver, assignment, node))
   );
 }
 

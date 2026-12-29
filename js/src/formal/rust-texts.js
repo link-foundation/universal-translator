@@ -512,7 +512,14 @@ function rattleFlow(emitter, expression, parent) {
       .filter((word) => expression[word])
       .map((word) => `${word} `)
       .join('');
-    return label + qualifier + closureBlock(emitter, expression.body);
+    return (
+      label +
+      qualifier +
+      [
+        ...(expression.conditions ?? []).map(clauseText),
+        closureBlock(emitter, expression.body),
+      ].join(' ')
+    );
   }
   if (expression.kind === 'RattleIfValue') {
     const test = emitter.expression(expression.test);

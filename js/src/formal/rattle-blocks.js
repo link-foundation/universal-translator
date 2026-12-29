@@ -1,5 +1,10 @@
 // Bridge native method blocks to the statement parser and emitter.
-import { nativeMacro, attachLeading, writeLeading } from './rattle-macros.js';
+import {
+  clauses,
+  nativeMacro,
+  attachLeading,
+  writeLeading,
+} from './rattle-macros.js';
 import { tokenize } from './lexer.js';
 import { parserFor } from './parser.js';
 import { languageSyntax } from './languages.js';
@@ -67,12 +72,20 @@ function nestedRecord(code, tokens, i) {
   );
 }
 
+function nativeClosure(word, next) {
+  return (
+    (word === 'async' && (['move', '{'].includes(next) || clauses.has(next))) ||
+    (word === '|' && clauses.has(next)) ||
+    (word === 'move' && next === '|')
+  );
+}
+
 function nativeArgument(word, next, after) {
   return (
     (word === '}' && next === '}' && after === 'else') ||
     (word === '>' && next === ':' && after === ':') ||
     (word === '&' && ['raw', '|'].includes(next)) ||
-    (word === 'move' && next === '|') ||
+    nativeClosure(word, next) ||
     (word === '&' && next === 'mut' && after === '|')
   );
 }

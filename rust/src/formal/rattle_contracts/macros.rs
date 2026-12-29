@@ -532,12 +532,21 @@ pub(crate) fn closure_clause(word: &str, tokens: &[Lexeme], rest: &[char]) -> Op
     if !super::CLAUSES.contains(&word) && word != "for" {
         return None;
     }
-    let boundary = tokens.iter().rev().find(|t| {
-        t.kind == TokenType::RattleClause
-            || matches!(t.value.as_str(), "|" | "||" | "{" | "}" | ";" | "=")
-    })?;
-    if boundary.kind != TokenType::RattleClause && !matches!(boundary.value.as_str(), "|" | "||") {
-        return None;
+    let mut header = tokens.iter().rev().filter(|t| t.kind != TokenType::Newline);
+    let mut last = header.next()?;
+    if last.value == "move" {
+        last = header.next()?;
+    }
+    if last.value != "async" {
+        let boundary = tokens.iter().rev().find(|t| {
+            t.kind == TokenType::RattleClause
+                || matches!(t.value.as_str(), "|" | "||" | "{" | "}" | ";" | "=")
+        })?;
+        if boundary.kind != TokenType::RattleClause
+            && !matches!(boundary.value.as_str(), "|" | "||")
+        {
+            return None;
+        }
     }
     let code: String = rest.iter().collect();
     if word == "for" && !code[3..].trim_start().starts_with('"') {

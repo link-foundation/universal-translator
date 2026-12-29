@@ -55,7 +55,7 @@ modules:
     files
       javascript
         js/src/formal/dialects/scalar-reader.js
-          sha256 c6f9cb340e5f3dd0a6a6b3b6b3a1e01c582fd9d695b49d5d29cf26b51aa90da9
+          sha256 dcf760b79e5b6b657c18979c9b4cf0a7ed0ce329910eb51b44b4f8e26cbdc65e
           reexports
       rust
         rust/src/formal/scalar/reader.rs
@@ -89,7 +89,7 @@ modules:
       scalarreader
         implementations
           javascript
-            js/src/formal/dialects/scalar-reader.js function scalarReader 953
+            js/src/formal/dialects/scalar-reader.js function scalarReader 955
       symbol
         implementations
           rust
@@ -107,30 +107,30 @@ modules:
           reexports
       rust
         rust/src/formal/dialects/scalar.rs
-          sha256 156c2cd63e8b9147e903557c78f7e24f555d9291b8a09869f93c01ed2a1eba97
+          sha256 c87476b74c10d8b7f219f9478b9fb38915972a192088f67ced3cf17cf6cec9dd
           reexports
     api
       binary
         implementations
           rust
-            rust/src/formal/dialects/scalar.rs trait-method binary 642
+            rust/src/formal/dialects/scalar.rs trait-method binary 648
       countingloop
         implementations
           rust
-            rust/src/formal/dialects/scalar.rs trait-method counting_loop 730
+            rust/src/formal/dialects/scalar.rs trait-method counting_loop 736
       expressionin
         implementations
           rust
-            rust/src/formal/dialects/scalar.rs trait-method expression_in 636
+            rust/src/formal/dialects/scalar.rs trait-method expression_in 642
       functiondefinition
         implementations
           rust
-            rust/src/formal/dialects/scalar.rs trait-method function_definition 277
-            rust/src/formal/dialects/scalar.rs trait-method function_definition 872
+            rust/src/formal/dialects/scalar.rs trait-method function_definition 283
+            rust/src/formal/dialects/scalar.rs trait-method function_definition 878
       ifstatement
         implementations
           rust
-            rust/src/formal/dialects/scalar.rs trait-method if_statement 689
+            rust/src/formal/dialects/scalar.rs trait-method if_statement 695
       item
         implementations
           rust
@@ -142,7 +142,7 @@ modules:
       postfix
         implementations
           rust
-            rust/src/formal/dialects/scalar.rs trait-method postfix 268
+            rust/src/formal/dialects/scalar.rs trait-method postfix 274
       primary
         implementations
           rust
@@ -150,20 +150,20 @@ modules:
       print
         implementations
           rust
-            rust/src/formal/dialects/scalar.rs trait-method print 654
+            rust/src/formal/dialects/scalar.rs trait-method print 660
       program
         implementations
           rust
             rust/src/formal/dialects/scalar.rs trait-method program 95
-            rust/src/formal/dialects/scalar.rs trait-method program 937
+            rust/src/formal/dialects/scalar.rs trait-method program 943
       rattlevaluebranch
         implementations
           rust
-            rust/src/formal/dialects/scalar.rs function rattle_value_branch 1361
+            rust/src/formal/dialects/scalar.rs function rattle_value_branch 1367
       recordfields
         implementations
           rust
-            rust/src/formal/dialects/scalar.rs function record_fields 1365
+            rust/src/formal/dialects/scalar.rs function record_fields 1371
       scalarrange
         implementations
           javascript
@@ -176,11 +176,11 @@ modules:
         implementations
           rust
             rust/src/formal/dialects/scalar.rs trait-method statement 120
-            rust/src/formal/dialects/scalar.rs trait-method statement 755
+            rust/src/formal/dialects/scalar.rs trait-method statement 761
       terminator
         implementations
           rust
-            rust/src/formal/dialects/scalar.rs trait-method terminator 685
+            rust/src/formal/dialects/scalar.rs trait-method terminator 691
   'module:js/src/formal/dialects/shared.js'
     kind module
     files

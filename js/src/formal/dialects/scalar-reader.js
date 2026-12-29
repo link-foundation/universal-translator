@@ -7,6 +7,8 @@ import {
 } from '../rust-power-parser.js';
 import { outerAttributes, rattleMacroCalls } from '../rattle-macros.js';
 import {
+  blockQualifier,
+  labelled,
   closureParameters,
   readPattern,
   typeAnnotation,
@@ -1028,7 +1030,12 @@ export const scalarReader = (Base) =>
       if (this.syntax.preserveBorrows) {
         const qualifier = blockQualifier(this);
         if (qualifier) {
-          return node('RattleBlock', { ...qualifier, body: valueBranch(this) });
+          const conditions = qualifier.async ? closureConditions(this) : [];
+          return node('RattleBlock', {
+            ...qualifier,
+            ...(conditions.length && { conditions }),
+            body: valueBranch(this),
+          });
         }
         if (recordStart(this)) {
           return recordValue(this);
@@ -1135,38 +1142,6 @@ function implicitResult(body) {
       tail
     );
   }
-}
-
-// Look ahead through the optional capture mode so async closures and
-// declarations keep their own readers.
-function labelled(parser) {
-  return (
-    parser.peek().type === 'name' &&
-    parser.peek().value.startsWith("'") &&
-    parser.is(':', 1)
-  );
-}
-
-function blockQualifier(parser) {
-  if (labelled(parser)) {
-    const label = parser.next().value.slice(1);
-    parser.next();
-    return { label, loop: Boolean(parser.accept('loop')) };
-  }
-  if (parser.is('{')) {
-    return {};
-  }
-  if (parser.is('async') && parser.is('move', 1) && parser.is('{', 2)) {
-    parser.position += 2;
-    return { async: true, move: true };
-  }
-  if (
-    parser.is('{', 1) &&
-    ['unsafe', 'async', 'const', 'loop'].some((word) => parser.is(word))
-  ) {
-    return { [parser.next().value]: true };
-  }
-  return undefined;
 }
 
 // A cfg attribute can leave any one of several expressions in tail position.

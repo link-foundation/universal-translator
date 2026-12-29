@@ -577,6 +577,12 @@ impl EmitterDialect for Rust {
                     qualifier.push(' ');
                 }
             }
+            let conditions = expression.nodes("conditions");
+            if !conditions.is_empty() {
+                qualifier.pop();
+                crate::formal::rattle_contracts::write_conditions(&conditions, " ", &mut qualifier);
+                qualifier.push(' ');
+            }
             let body = closure_value(e, field(expression, "body")?)?;
             return Ok(format!("{qualifier}{body}"));
         }

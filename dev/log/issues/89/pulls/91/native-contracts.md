@@ -529,3 +529,25 @@ sources and 212 dialect paths. These counts measure stable translation
 and the order of comments and declaration names. Compilation and proofs
 have their own opt-in checks. Focused regressions are in
 `js/tests/rattle-examples.test.js` and `rust/tests/rattle_library.rs`.
+
+### Rattle programs
+
+The same command now checks the pinned `rattle/tests/programs` tree with
+`--programs --include-rs`. Its 197 paths include two links into Verus and
+Nomicon. The first JavaScript pass translated 180 twice with stable
+landmarks. Pin projections, ghost parameters, associated imports, level
+predicates and applied types brought that to 192. Five cases remained.
+
+| Program | Reproduction and change |
+| --- | --- |
+| `assembly/avx512_copies` | Comparing two `&str` parameters introduced a helper and a new declaration. Native Rattle can order the UTF-8 strings directly. |
+| `impl_trait/pipes` | An `async move` method body treated `async` as an unknown local. Use the block reader for async expressions. |
+| `keyed/oneshot` | The checker traced a store through `self.0.lock()` to an immutable receiver. The standard mutex returns a writable guard. Limit this rule to plain field stores through a zero-argument lock method. The regression suite also rejects stores through `get()` and `lock(message)`. This syntactic check cannot establish the return type of a custom method named `lock`. |
+| `queue/tasks` | Method closures with preconditions needed the closure reader to keep their proof terms intact. |
+| `blocks` | The expression lexer rejected `≡` in an async postcondition. Read the balanced clauses before the body with the same grammar as closure contracts, with or without `move`. |
+
+The JavaScript rerun passed all 197 programs and all 326 focused tests,
+including six regressions that failed before the final fixes. The 1,049
+library, 212 dialect and 169 example checks still pass. The script runs
+both engines when supplied the Rust executable. These checks do not run
+the programs or establish that their proofs hold.

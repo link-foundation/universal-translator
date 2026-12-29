@@ -1188,11 +1188,20 @@ pub(crate) fn qualified_block(p: &mut Parser) -> Option<Node> {
         value.set("label", &p.value(0)[1..]);
         p.position += 2;
         value.set("loop", p.accept("loop"));
-    } else if p.is("async") && p.is_at("move", 1) && p.is_at("{", 2) {
-        p.position += 2;
+    } else if p.is("async") {
+        let start = p.position;
+        p.position += 1;
+        p.skip_newlines();
+        if p.accept("move") {
+            value.set("move", true);
+            p.skip_newlines();
+        }
+        if !p.is("{") && p.kind(0) != crate::formal::lexer::TokenType::RattleClause {
+            p.position = start;
+            return None;
+        }
         value.set("async", true);
-        value.set("move", true);
-    } else if p.is_at("{", 1) && matches!(p.value(0), "unsafe" | "async" | "const" | "loop") {
+    } else if p.is_at("{", 1) && matches!(p.value(0), "unsafe" | "const" | "loop") {
         value.set(p.value(0), true);
         p.position += 1;
     } else if !p.is("{") {

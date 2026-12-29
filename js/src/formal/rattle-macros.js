@@ -565,9 +565,26 @@ export function clauseText({ keyword, starred, binder, term }) {
   return `${keyword}${starred ? '*' : ''}${label}${colon} ${bracedTerm(term)}`;
 }
 
-// A clause can follow the parameter bars, an explicit return type or
+// A clause can follow async [move], the parameter bars, a return type or
 // another clause. Ordinary calls such as |x| ensures(x) stay executable.
+function asyncHeader(tokens) {
+  let end = tokens.length - 1;
+  while (tokens[end]?.type === 'newline') {
+    end--;
+  }
+  if (tokens[end]?.value === 'move') {
+    end--;
+    while (tokens[end]?.type === 'newline') {
+      end--;
+    }
+  }
+  return tokens[end]?.value === 'async';
+}
+
 function closureHeader(tokens) {
+  if (asyncHeader(tokens)) {
+    return true;
+  }
   for (let i = tokens.length - 1; i >= 0; i--) {
     const { value, type: kind } = tokens[i];
     if (kind === 'newline') {

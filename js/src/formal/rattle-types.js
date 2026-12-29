@@ -1431,3 +1431,42 @@ export function writeCrateAttribute({ name, arguments: args }) {
   const parameters = args.length ? `(${args.join(', ')})` : '';
   return `#![${name}${parameters}]\n`;
 }
+
+export function labelled(parser) {
+  return (
+    parser.peek().type === 'name' &&
+    parser.peek().value.startsWith("'") &&
+    parser.is(':', 1)
+  );
+}
+
+export function blockQualifier(parser) {
+  if (labelled(parser)) {
+    const label = parser.next().value.slice(1);
+    parser.next();
+    return { label, loop: Boolean(parser.accept('loop')) };
+  }
+  if (parser.is('{')) {
+    return {};
+  }
+  // Leave async closures and declarations to their own readers.
+  if (parser.is('async')) {
+    const start = parser.position;
+    parser.next();
+    parser.skipLineEnds();
+    const move = Boolean(parser.accept('move'));
+    parser.skipLineEnds();
+    if (parser.is('{') || parser.peek().type === 'rattleClause') {
+      return { async: true, ...(move && { move }) };
+    }
+    parser.position = start;
+    return undefined;
+  }
+  if (
+    parser.is('{', 1) &&
+    ['unsafe', 'const', 'loop'].some((word) => parser.is(word))
+  ) {
+    return { [parser.next().value]: true };
+  }
+  return undefined;
+}

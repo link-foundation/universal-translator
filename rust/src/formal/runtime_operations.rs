@@ -1111,12 +1111,16 @@ pub(crate) fn check_python_slices(program: Node, from: &str) -> Result<Node, Gra
     Ok(checked)
 }
 
+fn comparison(node: &Node) -> bool {
+    matches!(
+        node.str("operator"),
+        Some("equal" | "notEqual" | "less" | "lessOrEqual" | "greater" | "greaterOrEqual")
+    )
+}
+
 fn recognize_text_comparison(node: Node) -> Node {
     if node.is("Binary")
-        && matches!(
-            node.str("operator"),
-            Some("equal" | "notEqual" | "less" | "lessOrEqual" | "greater" | "greaterOrEqual")
-        )
+        && comparison(&node)
         && let (Some(left), Some(right)) = (node.node("left"), node.node("right"))
         && left.str("type") == Some("text")
         && right.str("type") == Some("text")
@@ -1164,12 +1168,15 @@ pub(super) fn recognize_receivers(program: Node, from: &str) -> Node {
 // Lean and Rocq use native string equality. Machine runtimes intern text, so
 // their handle equality also compares the exact contents.
 pub(super) fn lower_equality(program: Node, to: &str) -> Node {
-    if !matches!(to, "lean" | "rocq") && !super::machine_io::supports(to) {
+    // Native Rattle orders UTF-8 strings by Unicode scalar value.
+    let native = to == "rattle" && program.node("rattle").is_some();
+    if !native && !matches!(to, "lean" | "rocq") && !super::machine_io::supports(to) {
         return program;
     }
     rewrite(program, |mut node| {
         if node.is("Binary")
-            && matches!(node.str("operator"), Some("equal" | "notEqual"))
+            && (matches!(node.str("operator"), Some("equal" | "notEqual"))
+                || native && comparison(&node))
             && let Some(compare) = node.node("left").filter(|left| left.is("TextCompare"))
             && node
                 .node("right")

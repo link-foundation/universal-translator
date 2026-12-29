@@ -216,3 +216,62 @@ it('keeps level names local to the declaration', () => {
     /unknown method value/u
   );
 });
+
+it('preserves async method blocks', () => {
+  stable(
+    `impl Byte { fn get(&self) -> impl Future<Output = u8> { async move { *self } } }`,
+    ['async move {', '*self']
+  );
+});
+
+it('preserves guarded updates', () => {
+  stable(
+    `impl Sender { fn send(self, message: Message) { self.0.lock().message = Some(message); } }`,
+    ['self.0.lock().message = Some(message);']
+  );
+});
+
+it('preserves native string order', () => {
+  stable(
+    `#[inline(never)] fn is_less(left: &str, right: &str) -> bool { left < right }`,
+    ['left < right']
+  );
+});
+
+it('preserves closure contracts in methods', () => {
+  stable(
+    `impl Worker { fn work(&self) { thread::join(|| requires { self.ready } ensures { self.done } panics_only_if { ⊥ } { self.run() }, || requires { self.ready } { self.run() }, ); } }`,
+    ['requires { self.ready }', 'panics_only_if { ⊥ }']
+  );
+});
+
+it('preserves async block contracts', () => {
+  stable(
+    `#[partial] fn run_task(half: u8) -> u8 { run(async move
+ requires { half + half < 2 ^ 8 }
+ ensures { result ≡ half + half }
+ { nothing().await; half + half }) }`,
+    [
+      'async move',
+      'requires { half + half < 2 ^ 8 }',
+      'ensures { result ≡ half + half }',
+    ]
+  );
+});
+
+it('preserves borrowing async contracts', () => {
+  stable(
+    `#[partial] fn run_task(half: u8) -> u8 { run(async ensures { result ≡ half } { half }) }`,
+    ['async', 'ensures { result ≡ half }']
+  );
+});
+
+it('rejects writes through arbitrary methods on an immutable receiver', () => {
+  for (const call of ['get()', 'lock(message)']) {
+    const code = `impl Sender { fn send(self, message: Message) { self.0.${call}.message = Some(message); } }`;
+    assert.throws(
+      () => translator.translate(code, 'rattle', 'rattle'),
+      /mutable receiver place/u
+    );
+  }
+});

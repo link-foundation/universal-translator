@@ -496,3 +496,72 @@ fn level_names_are_local_to_the_declaration() {
             .is_err()
     );
 }
+
+#[test]
+fn async_method_blocks() {
+    stable(
+        r##"impl Byte { fn get(&self) -> impl Future<Output = u8> { async move { *self } } }"##,
+        &["async move {", "*self"],
+    );
+}
+
+#[test]
+fn guarded_updates() {
+    stable(
+        r##"impl Sender { fn send(self, message: Message) { self.0.lock().message = Some(message); } }"##,
+        &["self.0.lock().message = Some(message);"],
+    );
+}
+
+#[test]
+fn native_string_order() {
+    stable(
+        r##"#[inline(never)] fn is_less(left: &str, right: &str) -> bool { left < right }"##,
+        &["left < right"],
+    );
+}
+
+#[test]
+fn closure_contracts_in_methods() {
+    stable(
+        r##"impl Worker { fn work(&self) { thread::join(|| requires { self.ready } ensures { self.done } panics_only_if { ⊥ } { self.run() }, || requires { self.ready } { self.run() }, ); } }"##,
+        &["requires { self.ready }", "panics_only_if { ⊥ }"],
+    );
+}
+
+#[test]
+fn async_block_contracts() {
+    stable(
+        r##"#[partial] fn run_task(half: u8) -> u8 { run(async move
+ requires { half + half < 2 ^ 8 }
+ ensures { result ≡ half + half }
+ { nothing().await; half + half }) }"##,
+        &[
+            "async move",
+            "requires { half + half < 2 ^ 8 }",
+            "ensures { result ≡ half + half }",
+        ],
+    );
+}
+
+#[test]
+fn borrowing_async_contracts() {
+    stable(
+        r##"#[partial] fn run_task(half: u8) -> u8 { run(async ensures { result ≡ half } { half }) }"##,
+        &["async", "ensures { result ≡ half }"],
+    );
+}
+
+#[test]
+fn rejects_writes_through_arbitrary_methods_on_an_immutable_receiver() {
+    for call in ["get()", "lock(message)"] {
+        let code = format!(
+            "impl Sender {{ fn send(self, message: Message) {{ self.0.{call}.message = Some(message); }} }}"
+        );
+        assert!(
+            Translator::new()
+                .translate_with(&code, "rattle", "rattle", Options::default())
+                .is_err()
+        );
+    }
+}
