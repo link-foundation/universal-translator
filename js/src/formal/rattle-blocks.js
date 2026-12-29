@@ -71,22 +71,31 @@ function methodMacro(tokens, i) {
 function nativeMethodSyntax(tokens, i) {
   const next = tokens[i + 1]?.word;
   const after = tokens[i + 2]?.word;
+  if (
+    methodMacro(tokens, i) ||
+    nativeArgument(tokens[i].word, next, after) ||
+    (tokens[i].word === '<' && next === 'dyn') ||
+    (tokens[i].word === "'" &&
+      after === ':' &&
+      ['while', 'loop'].includes(tokens[i + 3]?.word))
+  ) {
+    return true;
+  }
+  return bindingOrRecord(tokens, i, next, after);
+}
+
+function bindingOrRecord(tokens, i, next, after) {
   if (tokens[i].word === 'let') {
     return (
       ['(', '[', '&', 'ref'].includes(next) ||
+      (/^[A-Z]/u.test(next) && after === '=') ||
       ['(', '{', '@'].includes(after) ||
       (after === ':' && tokens[i + 3]?.word === ':')
     );
   }
-  if (
-    methodMacro(tokens, i) ||
-    nativeArgument(tokens[i].word, next, after) ||
-    (tokens[i].word === '<' && next === 'dyn')
-  ) {
-    return true;
-  }
   return (
-    ['(', '=', ',', '&'].includes(tokens[i].word) &&
+    (['(', '=', ',', '&'].includes(tokens[i].word) ||
+      (tokens[i].word === ':' && tokens[i - 1]?.word === ':')) &&
     /^[A-Z]/u.test(next) &&
     after === '{'
   );

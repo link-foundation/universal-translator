@@ -237,3 +237,89 @@ impl Choice {
     }
     assert_eq!(translate(&out), out);
 }
+
+fn stable(code: &str, fragments: &[&str]) {
+    let t = Translator::new();
+    let translate = |s: &str| {
+        t.translate_with(s, "rattle", "rattle", Options::default())
+            .unwrap()
+    };
+    let out = translate(code);
+    for fragment in fragments {
+        assert!(out.contains(fragment), "{out}");
+    }
+    assert_eq!(translate(&out), out);
+}
+
+#[test]
+fn mutable_call_storage() {
+    stable(
+        r#"impl Lanes {
+        fn store(&mut self, lane: usize, x: u8) {
+            self.0.as_mut_array()[lane] = x;
+            *chunk_at_mut(&mut self.tokens, lane) = x;
+        }
+        fn dealloc(&self, _: *mut u8, _: Layout) {}
+    }"#,
+        &[
+            "self.0.as_mut_array()[lane] = x;",
+            "*chunk_at_mut(&mut self.tokens, lane) = x;",
+            "dealloc(&self, _: *mut u8, _: Layout)",
+        ],
+    );
+    let t = Translator::new();
+    for body in [
+        "fn store(&self) { self.0.as_mut_array()[0] = 0; }",
+        "fn store(&self) { *chunk_at_mut(&mut self.tokens, 0) = 0; }",
+        "fn store(&mut self) { *chunk_at_mut(&self.tokens, 0) = 0; }",
+        "fn store(&self, a: u8, a: u8) {}",
+    ] {
+        let code = format!("impl Lanes {{ {body} }}");
+        assert!(
+            t.translate_with(&code, "rattle", "rattle", Options::default())
+                .is_err(),
+            "{code}"
+        );
+    }
+}
+
+#[test]
+fn qualified_records_labelled_iterations_and_unit_guards() {
+    stable(
+        r#"impl Scene {
+        fn add(&mut self, x: u8) {
+            let None = self.hit(x) else { return };
+            self.draw(x);
+        }
+        fn walk(&mut self) {
+            'places: while self.more() { self.draw(0); }
+        }
+        fn draw(&mut self, x: u8) {
+            self.push(Shape::Ball { x });
+        }
+    }"#,
+        &[
+            "let None = self.hit(x) else",
+            "'places: while",
+            "Shape::Ball { x }",
+        ],
+    );
+}
+
+#[test]
+fn break_in_a_labelled_loop_expression() {
+    stable(
+        "fn run() { 'steps: loop { if done() { break; } } }",
+        &["'steps: loop", "break;"],
+    );
+    assert!(
+        Translator::new()
+            .translate_with(
+                "fn run() { 'steps: { break; } }",
+                "rattle",
+                "rattle",
+                Options::default()
+            )
+            .is_err()
+    );
+}

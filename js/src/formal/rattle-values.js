@@ -249,7 +249,8 @@ export function methodTokens(code, topLevel) {
 
 export function methodState(method, tokens) {
   traceMethod(method, tokens);
-  const { parameters, receiver } = method;
+  const { receiver } = method;
+  const parameters = method.parameters.filter((p) => p.name !== '_');
   const scope = new Set(parameters.map((p) => p.name));
   if (receiver) {
     scope.add('self');
@@ -286,9 +287,10 @@ function writableBinding(name, writable, receiver, projected) {
 }
 
 // A call is a value, not a binding. Cross that boundary only for an
-// explicit dereference or a reference selected from a returned tuple.
+// explicit dereference, indexed view or reference from a returned tuple.
 function referenceProjection(parent) {
   return (
+    parent?.kind === 'Index' ||
     parent?.kind === 'RattleDeref' ||
     (parent?.kind === 'RattleProjection' && /^[0-9]+$/u.test(parent.name))
   );
@@ -311,6 +313,16 @@ function writablePlace(node, writable, receiver, assignment, projection) {
   ) {
     const root = node.object ?? node.arguments[0];
     return root && writablePlace(root, writable, receiver, assignment, node);
+  }
+  if (
+    assignment &&
+    projection?.kind === 'RattleInvocation' &&
+    node.kind === 'RattleBorrow'
+  ) {
+    return (
+      permissions(false, node).through &&
+      writablePlace(node.target, writable, receiver, assignment, node)
+    );
   }
   const child = {
     RattleDeref: 'operand',
@@ -345,6 +357,13 @@ export function methodStatement(
       tokens[cursor.pos]?.word === '='
     )
   ) {
+    if (globalThis.process?.env?.UT_RATTLE_TRACE === '1') {
+      console.error(
+        'Rattle assignment',
+        writeBody(target),
+        tokens[cursor.pos]?.word
+      );
+    }
     invalid('field update requires a mutable receiver place');
   }
   let operator = tokens[cursor.pos++]?.word;
@@ -791,6 +810,9 @@ function methodLiteral(word, scope) {
   }
   if (/^[A-Z]/u.test(word) || scope.has(word)) {
     return { kind: 'Name', name: word };
+  }
+  if (globalThis.process?.env?.UT_RATTLE_TRACE === '1') {
+    console.error('Rattle unbound value', word);
   }
   return invalid('unknown method value');
 }

@@ -97,7 +97,7 @@ fn method_inputs(
             *pos += 1;
         }
         let name = identifier(token(tokens, *pos))?;
-        if name == "self" || !names.insert(name) {
+        if name == "self" || (name != "_" && !names.insert(name)) {
             return Err(invalid("invalid method parameter"));
         }
         *pos += 1;
@@ -618,6 +618,7 @@ fn writable_place(
     }
     let mut projected = false;
     let mut reference_projection = false;
+    let mut call_root = false;
     loop {
         let child = match node.kind.as_str() {
             "Name" => {
@@ -638,6 +639,9 @@ fn writable_place(
             "RattleInvocation" if assignment && reference_projection => node
                 .node("object")
                 .or_else(|| node.nodes("arguments").first().copied()),
+            "RattleBorrow" if call_root && permissions(false, Some(node)).through => {
+                node.node("target")
+            }
             "RattleDeref" => node.node("operand"),
             "Index"
                 if receiver == "self"
@@ -657,7 +661,9 @@ fn writable_place(
         let Some(inner) = child else {
             return false;
         };
-        reference_projection = node.is("RattleDeref")
+        call_root = node.is("RattleInvocation");
+        reference_projection = node.is("Index")
+            || node.is("RattleDeref")
             || (node.is("RattleProjection") && node.str("name").is_some_and(integer));
         node = inner;
         projected = true;
@@ -1054,8 +1060,13 @@ fn method_body(
                 && t.word != "cfg"
                 && (t.word == "matches"
                     || (token(&tokens, i + 3) != ")" && token(&tokens, i + 4) != ")")))
+                || t.word == "'"
+                    && token(&tokens, i + 2) == ":"
+                    && matches!(token(&tokens, i + 3), "while" | "loop")
                 || t.word == "let"
-                    && (matches!(token(&tokens, i + 1), "(" | "[" | "&" | "ref")
+                    && (token(&tokens, i + 1).starts_with(|c: char| c.is_ascii_uppercase())
+                        && token(&tokens, i + 2) == "="
+                        || matches!(token(&tokens, i + 1), "(" | "[" | "&" | "ref")
                         || matches!(token(&tokens, i + 2), "(" | "{" | "@")
                         || (token(&tokens, i + 2) == ":" && token(&tokens, i + 3) == ":"))
         })
@@ -1069,8 +1080,9 @@ fn method_body(
                     | ("move", "|")
             )
         })
-        || tokens.windows(3).any(|p| {
-            matches!(p[0].word, "(" | "=" | "," | "&")
+        || tokens.windows(3).enumerate().any(|(i, p)| {
+            (matches!(p[0].word, "(" | "=" | "," | "&")
+                || (p[0].word == ":" && i > 0 && tokens[i - 1].word == ":"))
                 && p[1].word.starts_with(|c: char| c.is_ascii_uppercase())
                 && p[2].word == "{"
         })
@@ -1091,6 +1103,7 @@ fn method_body(
         .nodes("parameters")
         .into_iter()
         .filter_map(|p| p.str("name"))
+        .filter(|name| *name != "_")
         .collect();
     let receiver = method.str("receiver").unwrap_or_default();
     if !receiver.is_empty() {
@@ -1106,7 +1119,7 @@ fn method_body(
     let mut updates: Vec<Node> = Vec::new();
     let mut writable = HashMap::new();
     for p in method.nodes("parameters") {
-        if let Some(name) = p.str("name") {
+        if let Some(name) = p.str("name").filter(|name| *name != "_") {
             writable.insert(
                 name,
                 permissions(p.flag("mutable") == Some(true), p.node("fieldType")),

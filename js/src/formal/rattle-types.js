@@ -445,6 +445,15 @@ export function routineParameters(source, tokens, start) {
   return invalid('unclosed parameters');
 }
 
+function registerParameter(names, name) {
+  if (name === 'self' || names.has(name)) {
+    invalid('invalid method parameter');
+  }
+  if (name !== '_') {
+    names.add(name);
+  }
+}
+
 export function methodInputs(source, tokens, cursor) {
   const receiver = methodReceiver(tokens, cursor);
   const inputs = { receiver, parameters: [] };
@@ -470,10 +479,7 @@ export function methodInputs(source, tokens, cursor) {
       cursor.pos++;
     }
     const name = identifier(tokens[cursor.pos++]);
-    if (name === 'self' || names.has(name)) {
-      invalid('invalid method parameter');
-    }
-    names.add(name);
+    registerParameter(names, name);
     expectToken(tokens, cursor, ':');
     parameters.push({
       kind: 'RattleParameter',
@@ -1049,6 +1055,15 @@ export function typeParameters(source, tokens, cursor) {
 
 export function expectToken(tokens, cursor, word) {
   if (tokens[cursor.pos++]?.word !== word) {
+    if (globalThis.process?.env?.UT_RATTLE_TRACE === '1') {
+      console.error(
+        'Rattle tokens at mismatch',
+        tokens
+          .slice(Math.max(0, cursor.pos - 5), cursor.pos + 4)
+          .map((t) => t.word)
+          .join(' ')
+      );
+    }
     invalid(`expected ${word}`);
   }
 }

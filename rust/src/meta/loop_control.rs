@@ -74,7 +74,7 @@ fn cycle(node: &Node) -> bool {
     matches!(
         node.kind.as_str(),
         "While" | "CountingLoop" | "ForEach" | "RattleFor" | "RattleLoop"
-    )
+    ) || (node.is("RattleBlock") && node.flag("loop") == Some(true))
 }
 
 pub(crate) fn loop_control_error(node: &Node, message: impl Into<String>) -> GrammarError {
