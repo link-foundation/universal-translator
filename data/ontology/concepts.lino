@@ -3446,9 +3446,16 @@ ontology:
     name word
     mutable truth
     annotation node
+  RattleJump:
+    is statement
+    carries action label
+    label word
+    action word
+    surface rattle
   RattleFor:
     is statement
-    carries bindings byRef tuple source inclusive limit body
+    carries bindings byRef tuple source inclusive limit body label
+    label word
     bindings nodes
     byRef truth
     tuple truth

@@ -156,7 +156,11 @@ fn native_for(e: &mut Emitter, statement: &Node) -> Result<()> {
         });
         source.push_str(&e.expression(limit)?);
     }
-    e.open_block(&format!("for {prefix}{pattern} in {source}"));
+    let label = statement
+        .str("label")
+        .map(|name| format!("'{name}: "))
+        .unwrap_or_default();
+    e.open_block(&format!("{label}for {prefix}{pattern} in {source}"));
     e.body(field(statement, "body")?)?;
     e.close_block();
     Ok(())
@@ -299,6 +303,12 @@ impl EmitterDialect for Rust {
             && let Some(item) = statement.str("text").filter(|s| s.starts_with("use "))
         {
             e.line(&format!("{item};"));
+            return Ok(());
+        }
+        if statement.is("RattleJump") {
+            let action = statement.str("action").unwrap_or_default();
+            let label = statement.str("label").unwrap_or_default();
+            e.line(&format!("{action} '{label};"));
             return Ok(());
         }
         if statement.is("RattleFor") {

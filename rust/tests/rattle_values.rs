@@ -424,3 +424,23 @@ fn scoped_method_updates_reject_immutable_or_out_of_scope_locals() {
         );
     }
 }
+
+#[test]
+fn labelled_for_loop() {
+    let t = Translator::new();
+    let translate = |s: &str| {
+        t.translate_with(s, "rattle", "rattle", Options::default())
+            .unwrap()
+    };
+    let out = translate(
+        r#"fn rows() { 'rows: for row in 0..4u8 { for col in row..8 { if col == 2 { continue 'rows; } break 'rows; } } }"#,
+    );
+    for part in [
+        "'rows: for row in 0..4u8",
+        "continue 'rows;",
+        "break 'rows;",
+    ] {
+        assert!(out.contains(part), "{part} in {out}");
+    }
+    assert_eq!(translate(&out), out);
+}

@@ -127,8 +127,27 @@ impl ParserDialect for Scalar {
                 .with("pattern", pattern)
                 .with("value", value));
         }
-        if p.syntax.preserve_borrows && p.accept("for") {
-            return native_for(p);
+        if p.syntax.preserve_borrows {
+            if matches!(p.value(0), "continue" | "break")
+                && p.kind(1) == TokenType::Name
+                && p.value(1).starts_with("'")
+            {
+                let action = p.next_value()?;
+                let label = p.next_value()?;
+                p.expect(";")?;
+                return Ok(Node::new("RattleJump")
+                    .with("action", action)
+                    .with("label", &label[1..]));
+            }
+            if p.kind(0) == TokenType::Name && p.value(0).starts_with("'") && p.is_at(":", 1) {
+                let label = p.next_value()?;
+                p.expect(":")?;
+                p.expect("for")?;
+                return Ok(native_for(p)?.with("label", &label[1..]));
+            }
+            if p.accept("for") {
+                return native_for(p);
+            }
         }
         if p.syntax.preserve_borrows
             && p.is("let")

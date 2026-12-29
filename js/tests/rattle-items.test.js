@@ -1173,3 +1173,16 @@ it('respects method block scope when a local shadows a mutable binding', () => {
     );
   }
 });
+
+it('keeps a Rattle jump bound to the labelled outer loop', () => {
+  const code = `fn rows() { 'rows: for row in 0..4u8 { for col in row..8 { if col == 2 { continue 'rows; } break 'rows; } } }`;
+  const out = translator.translate(code, 'rattle', 'rattle');
+  for (const part of [
+    "'rows: for row in 0..4u8",
+    "continue 'rows;",
+    "break 'rows;",
+  ]) {
+    assert.ok(out.includes(part), out);
+  }
+  assert.equal(translator.translate(out, 'rattle', 'rattle'), out);
+});

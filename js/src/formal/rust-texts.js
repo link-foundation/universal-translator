@@ -235,7 +235,7 @@ function nativeFor(emitter, loop) {
     ? (loop.inclusive ? '..=' : '..') + emitter.expression(loop.limit)
     : '';
   emitter.openBlock(
-    `for ${pattern} in ${emitter.expression(loop.source)}${end}`
+    `${loop.label ? `'${loop.label}: ` : ''}for ${pattern} in ${emitter.expression(loop.source)}${end}`
   );
   emitter.body(loop.body);
   emitter.closeBlock();
@@ -248,6 +248,8 @@ function nativeBinding(emitter, statement) {
         statement.text?.startsWith('use ')
         ? `${statement.text};`
         : undefined;
+    case 'RattleJump':
+      return `${statement.action} '${statement.label};`;
     case 'RattlePatternBinding':
     case 'RattleTupleBinding':
       return tupleBinding(emitter, statement);

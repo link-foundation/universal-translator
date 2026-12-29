@@ -959,8 +959,11 @@ export const scalarReader = (Base) =>
       return node('Import', { text });
     }
     statement() {
-      if (this.syntax.preserveBorrows && this.accept('for')) {
-        return nativeFor(this);
+      if (this.syntax.preserveBorrows) {
+        const loop = nativeLoop(this);
+        if (loop) {
+          return loop;
+        }
       }
       if (this.syntax.preserveBorrows && patternAssignment(this)) {
         const pattern = readPattern(this);
@@ -1376,7 +1379,33 @@ function tupleBindings(parser) {
 
 // The iterator supplies the binding type. Adding a borrow or rewriting an
 // inclusive endpoint as end + 1 can change the type or overflow the range.
-function nativeFor(parser) {
+function nativeLoop(parser) {
+  if (
+    (parser.is('continue') || parser.is('break')) &&
+    parser.peek(1).type === 'name' &&
+    parser.peek(1).value.startsWith("'")
+  ) {
+    const action = parser.next().value;
+    const label = parser.next().value.slice(1);
+    parser.expect(';');
+    return node('RattleJump', { action, label });
+  }
+  let label;
+  if (
+    parser.peek().type === 'name' &&
+    parser.peek().value.startsWith("'") &&
+    parser.is(':', 1)
+  ) {
+    label = parser.next().value.slice(1);
+    parser.next();
+    parser.expect('for');
+  } else if (!parser.accept('for')) {
+    return undefined;
+  }
+  return nativeFor(parser, label);
+}
+
+function nativeFor(parser, label) {
   const byRef = Boolean(parser.accept('&'));
   const tuple = Boolean(parser.accept('('));
   const bindings = tuple ? tupleBindings(parser) : [patternName(parser)];
@@ -1386,6 +1415,7 @@ function nativeFor(parser) {
   const range = inclusive || parser.accept('..');
   const limit = range ? parser.expression() : undefined;
   return node('RattleFor', {
+    ...(label && { label }),
     bindings,
     byRef,
     tuple,
