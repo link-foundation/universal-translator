@@ -67,6 +67,7 @@ mod sqlite_range_helper;
 pub(crate) mod sqlite_recurrence;
 pub(crate) mod sqlite_recursions;
 pub(crate) mod sqlite_regex;
+mod sqlite_scalar_lookup;
 mod sqlite_specialize;
 pub(crate) mod sqlite_stream;
 mod sqlite_text_inputs;

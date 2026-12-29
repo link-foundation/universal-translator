@@ -137,6 +137,7 @@ struct Info {
     plain: BTreeSet<String>,
     compared: BTreeSet<String>,
     comparisons: BTreeSet<char>,
+    lookup: Option<(String, f64)>,
 }
 
 impl Info {
@@ -147,17 +148,6 @@ impl Info {
         }
         let mut info = Self::default();
         let mut accumulators = BTreeSet::new();
-        for item in body.nodes("statements") {
-            if item.is("Declaration") && item.node("value")?.is("Text") {
-                let key = item.str("name")?;
-                if item.flag("mutable") == Some(true) {
-                    accumulators.insert(key.to_owned());
-                } else {
-                    info.aliases
-                        .insert(key.to_owned(), item.node("value")?.clone());
-                }
-            }
-        }
         let mut valid = Some(());
         let mut count = 0;
         walk(body, |v| {
@@ -172,11 +162,13 @@ impl Info {
                 match v.kind.as_str() {
                     "Declaration" | "CountingLoop" => {
                         let key = v.str("name").or_else(|| v.str("variable"))?;
-                        if v.is("Declaration")
-                            && v.flag("mutable") == Some(true)
-                            && v.node("value")?.is("Text")
-                        {
-                            accumulators.insert(key.to_owned());
+                        if v.is("Declaration") && v.node("value")?.is("Text") {
+                            if v.flag("mutable") == Some(true) {
+                                accumulators.insert(key.to_owned());
+                            } else {
+                                info.aliases
+                                    .insert(key.to_owned(), v.node("value")?.clone());
+                            }
                         }
                         if !names.insert(key.to_owned()) {
                             return None;
@@ -194,6 +186,15 @@ impl Info {
                         if params.contains(&key) || info.aliases.contains_key(key) {
                             return None;
                         }
+                        if info.letters.contains(key)
+                            && let Some(s) = literal(v.node("value")?, 2)
+                            && s.chars().count() == 1
+                        {
+                            info.comparisons.extend(s.chars());
+                        }
+                    }
+                    "ScalarLookup" => {
+                        info.lookup = Some((v.str("symbols")?.to_owned(), v.number("missing")?));
                     }
                     "TextCompare" => {
                         for arg in v.nodes("arguments") {
@@ -314,6 +315,22 @@ impl Tables {
         tables
             .chars
             .extend(characters.into_iter().map(|ch| ch.to_string()));
+        if let Some((symbols, missing)) = &info.lookup {
+            let positions = tables
+                .chars
+                .iter()
+                .map(|s| {
+                    let index = s
+                        .chars()
+                        .next()
+                        .and_then(|c| symbols.chars().position(|ch| ch == c));
+                    number(index.map_or(*missing, |i| i as f64))
+                })
+                .collect();
+            tables
+                .outer
+                .push(vector("utinputlookup", "array", positions));
+        }
         for (i, &param) in params.iter().enumerate() {
             let key = format!("utinput{i}");
             if info.inputs.contains(param) {
@@ -563,6 +580,17 @@ impl Tables {
 
     fn term(&mut self, v: Node, info: &Info) -> Option<Node> {
         match v.kind.as_str() {
+            "ScalarLookup" => Some(at("utinputlookup", self.letter(v.node("key")?)?)),
+            "ScalarPair" => {
+                let [a, b] = *v.nodes("parts").as_slice() else {
+                    return None;
+                };
+                Some(binary(
+                    "add",
+                    binary("multiply", number(100.0), self.letter(a)?),
+                    self.letter(b)?,
+                ))
+            }
             "Name" if v.str("type") == Some("boolean") => {
                 Some(binary("equal", name(v.str("name")?), number(1.0)))
             }
@@ -634,7 +662,11 @@ impl Tables {
             }
             "Assignment" if info.letters.contains(v.str("name")?) => {
                 // Keep a rank only when each write also represents one scalar.
-                if v.str("operator")? != "=" || !v.node("value")?.is("ScalarRank") {
+                let rhs = v.node("value")?;
+                if v.str("operator")? != "="
+                    || !(rhs.is("ScalarRank")
+                        || literal(rhs, 2).is_some_and(|s| s.chars().count() == 1))
+                {
                     return None;
                 }
                 let value = self.letter(v.node("value")?)?;
@@ -1177,6 +1209,9 @@ fn compose(root: &Node, leaf: &Node) -> Option<Node> {
     if leaf.str("returnType")? == "text" {
         return compose_text(root, leaf);
     }
+    if let Some(search) = super::sqlite_scalar_lookup::search(root, leaf) {
+        return Some(search);
+    }
     let items = body.nodes("statements");
     let (first, rest) = items.split_first()?;
     let expr = first.node("value")?;
@@ -1374,6 +1409,8 @@ pub(super) fn specialize(program: &Node) -> Option<Vec<Node>> {
         None
     };
     let body = words.as_ref().map_or(body, |w| &w.body);
+    let pairs = super::sqlite_scalar_lookup::pairs(body);
+    let body = pairs.as_ref().unwrap_or(body);
     let info = Info::inspect(body, &names, function.str("returnType")? == "integer")?;
     if words
         .as_ref()

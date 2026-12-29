@@ -4,6 +4,7 @@
 import { block, name, node, number, rewrite, text, walk } from './tree.js';
 import { appendHelper, substitute } from './sqlite-array-inputs.js';
 import { wordTraversal } from './sqlite-word-inputs.js';
+import { scalarPairs, scalarSearch } from './sqlite-scalar-lookup.js';
 import { floorTerm } from './sqlite-helper.js';
 import { sqliteWritesUnescaped } from './sql-values.js';
 
@@ -105,18 +106,13 @@ function inspect(fn) {
   const accumulators = new Set();
   const lengths = new Map();
   const indexed = new Set();
-  for (const item of fn.body.statements) {
-    if (
-      item.kind === 'Declaration' &&
-      !item.mutable &&
-      item.value.kind === 'Text'
-    ) {
-      aliases.set(item.name, item.value);
-    }
-  }
-  walk(fn.body, (v) => {
-    if (v.kind === 'Declaration' && v.mutable && v.value.kind === 'Text') {
-      accumulators.add(v.name);
+  walk(fn.body, (item) => {
+    if (item.kind === 'Declaration' && item.value.kind === 'Text') {
+      if (item.mutable) {
+        accumulators.add(item.name);
+      } else {
+        aliases.set(item.name, item.value);
+      }
     }
   });
   const letters = new Set();
@@ -126,7 +122,20 @@ function inspect(fn) {
   const compared = new Set();
   const comparisons = new Set();
   const parameters = new Set(names);
+  let lookup;
   function inspectComparison(v) {
+    if (v.kind === 'ScalarLookup') {
+      lookup = v;
+    }
+    if (
+      v.kind === 'Assignment' &&
+      letters.has(v.name) &&
+      v.value.kind === 'Text' &&
+      [...v.value.value].length === 1 &&
+      sqliteWritesUnescaped(v.value.value)
+    ) {
+      comparisons.add(v.value.value);
+    }
     if (v.kind === 'TextCompare') {
       for (const arg of v.arguments) {
         if (
@@ -203,6 +212,7 @@ function inspect(fn) {
   }
   return {
     aliases,
+    lookup,
     sizes: 0,
     indexed,
     lengths,
@@ -364,6 +374,18 @@ function tables(fn, rows, info, words) {
     ...[...characters].sort((a, b) => a.codePointAt(0) - b.codePointAt(0)),
   ];
   check(chars.length <= 100);
+  if (info.lookup) {
+    const symbols = [...info.lookup.symbols];
+    outer.push(
+      vector(
+        'utinputlookup',
+        chars.map((ch) => {
+          const index = symbols.indexOf(ch);
+          return number(index === -1 ? info.lookup.missing : index);
+        })
+      )
+    );
+  }
   const codes = (s) => [...s].map((ch) => number(chars.indexOf(ch)));
   for (const [i, p] of fn.parameters.entries()) {
     const key = `utinput${i}`;
@@ -679,6 +701,27 @@ function localState(item, info, letter, setups, output, source) {
   }
 }
 
+function readLetter(v, info, source) {
+  const [input, index] = v.arguments;
+  const slot = info.indexed.has(input.name)
+    ? `${info.lengths.get(input.name)}slot`
+    : source(input).slot;
+  return node('ScalarRank', { value: at(slot, index) });
+}
+
+function writeLetter(v, letter) {
+  // Keep a rank only when each write also represents one scalar.
+  check(
+    v.value.kind === 'ScalarRank' ||
+      (v.value.kind === 'Text' && [...v.value.value].length === 1)
+  );
+  if (v.kind === 'Assignment') {
+    check(v.operator === '=');
+    return { ...v, value: letter(v.value) };
+  }
+  return { ...v, type: 'integer', value: letter(v.value) };
+}
+
 function rewriteTerms(fn, info, refs, source, letter, project) {
   return rewrite(fn.body.statements, (v) => {
     if (v.kind === 'Name') {
@@ -689,14 +732,17 @@ function rewriteTerms(fn, info, refs, source, letter, project) {
       return key ? name(key) : source(v.arguments[0]).size;
     }
     if (v.kind === 'TextItem') {
-      return node('ScalarRank', {
-        value: at(
-          info.indexed.has(v.arguments[0].name)
-            ? `${info.lengths.get(v.arguments[0].name)}slot`
-            : source(v.arguments[0]).slot,
-          v.arguments[1]
-        ),
-      });
+      return readLetter(v, info, source);
+    }
+    if (v.kind === 'ScalarLookup') {
+      return at('utinputlookup', letter(v.key));
+    }
+    if (v.kind === 'ScalarPair') {
+      return bin(
+        'add',
+        bin('multiply', number(100), letter(v.parts[0])),
+        letter(v.parts[1])
+      );
     }
     if (v.kind === 'Binary' && v.left.kind === 'TextCompare') {
       return compare(v, letter, info);
@@ -705,13 +751,7 @@ function rewriteTerms(fn, info, refs, source, letter, project) {
       ['Declaration', 'Assignment'].includes(v.kind) &&
       info.letters.has(v.name)
     ) {
-      // Keep a rank only when each write also represents one scalar.
-      check(v.value.kind === 'ScalarRank');
-      if (v.kind === 'Assignment') {
-        check(v.operator === '=');
-        return { ...v, value: letter(v.value) };
-      }
-      return { ...v, type: 'integer', value: letter(v.value) };
+      return writeLetter(v, letter);
     }
     if (
       v.kind === 'Declaration' &&
@@ -776,6 +816,7 @@ function specialize(fn, rows) {
   if (words) {
     fn = { ...fn, body: words.body, parameters: words.parameters };
   }
+  fn = { ...fn, body: scalarPairs(fn.body) };
   const info = inspect(fn);
   if (words) {
     for (const i of words.variables.keys()) {
@@ -996,6 +1037,10 @@ function compose(root, leaf) {
   check(root.parameters.every((p) => !p.name.startsWith('utleaf')));
   if (leaf.returnType === 'text') {
     return composeText(root, leaf);
+  }
+  const search = scalarSearch(root, leaf, check);
+  if (search) {
+    return search;
   }
   const [first, ...rest] = root.body.statements;
   const expr = first?.value;

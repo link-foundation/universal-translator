@@ -304,3 +304,28 @@ UT_TRANSLATION_ONLY=1 bun experiments/issue-89/sql-recipes.mjs
 
 The independent query passed local SQLite execution and JavaScript
 readback. The translation-only survey verified 232 SQL translations.
+
+The generated query originally stopped at a call to a search helper in a
+guarded branch. Both planners now recognize a complete first-match scan
+over an immutable alphabet and build a position table indexed by Unicode
+scalar rank. Repeated symbols map to their first index. Missing scalars
+use the helper's fallback. The query still reads the input on each call.
+
+A two-character search key is captured at its declaration. The planner
+packs its two ranks in base 100 only for a single comparison against
+complete, non-overlapping pairs in a literal. Zero denotes a missing
+character. The literal pairs have two nonzero ranks, so a short key
+cannot match. The existing 99-character alphabet limit still applies.
+
+```sh
+bun test js/tests/sqlite-text-inputs.test.js
+bun experiments/issue-89/sqlite-scalar-inputs.mjs 14298
+bun experiments/issue-89/sqlite-lookup.mjs
+UT_TRANSLATION_ONLY=1 bun experiments/issue-89/priority-page.mjs --readback 14298
+```
+
+The JavaScript engine passed SQLite execution and JavaScript readback
+from JavaScript and Rust inputs, including an altered alphabet with a
+duplicate and an emoji, a different fallback and an incomplete key. The
+translation-only check passed across 131 profiles. The paired Rust tests
+are in `rust/tests/sqlite_text_inputs.rs`.

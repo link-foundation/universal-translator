@@ -18,6 +18,7 @@ fn sqlite_preserves_closed_unicode_inputs() {
         include_str!("../../examples/rosetta/9861.json"),
         include_str!("../../examples/rosetta/10608.json"),
         include_str!("../../examples/rosetta/14162.json"),
+        include_str!("../../examples/rosetta/14298.json"),
         include_str!("../../examples/rosetta/20283.json"),
         include_str!("../../examples/rosetta/6120.json"),
         include_str!("../../examples/rosetta/6124.json"),
@@ -53,6 +54,29 @@ fn sqlite_preserves_closed_unicode_inputs() {
             assert!(checked.translation.contains("json_extract(v_utinput0,"));
             assert!(checked.translation.contains("ORDER BY ut_tick"));
         }
+    }
+}
+
+#[test]
+fn sqlite_requires_a_pure_first_match_helper_and_full_pairs() {
+    let translator = Translator::new();
+    let task: serde_json::Value =
+        serde_json::from_str(include_str!("../../examples/rosetta/14298.json")).unwrap();
+    let source = task["source"].as_str().unwrap();
+    for input in [
+        source.replace("i < 52", "i < 51"),
+        source.replace("return i;", "return i + 1;"),
+        source.replace("2 * j + 2", "2 * j + 1"),
+        source.replace("j < 9", "j < 10"),
+        source
+            .replace("const key =", "let key =")
+            .replace("j++) {", r#"j++) { key = "th";"#),
+    ] {
+        assert!(
+            translator
+                .translate(&input, "javascript", "sql", Mode::default())
+                .is_err()
+        );
     }
 }
 

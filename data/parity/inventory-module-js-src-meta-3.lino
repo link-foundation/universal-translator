@@ -1,4 +1,52 @@
 modules:
+  'module:js/src/meta/sqlite-word-inputs.js'
+    kind module
+    files
+      javascript
+        js/src/meta/sqlite-word-inputs.js
+          sha256 fc403577fe7754282f6867cacba7c8731783f68584a43d9c67e196aae3938a8e
+          reexports
+      rust
+        rust/src/meta/sqlite_word_inputs.rs
+          sha256 777a0e22c36a608b222cc80d825510e1d65b4a38599a2254d5eca5f64b93888b
+          reexports
+    api
+      encodebatch
+        implementations
+          rust
+            rust/src/meta/sqlite_word_inputs.rs function encode_batch 161
+      lookup
+        implementations
+          rust
+            rust/src/meta/sqlite_word_inputs.rs function lookup 347
+      marknonempty
+        implementations
+          rust
+            rust/src/meta/sqlite_word_inputs.rs function mark_nonempty 216
+      parse
+        implementations
+          rust
+            rust/src/meta/sqlite_word_inputs.rs function parse 515
+      project
+        implementations
+          rust
+            rust/src/meta/sqlite_word_inputs.rs function project 222
+      shareddelimiters
+        implementations
+          rust
+            rust/src/meta/sqlite_word_inputs.rs function shared_delimiters 268
+      wordinputs
+        implementations
+          javascript
+            js/src/meta/sqlite-word-inputs.js function wordInputs 152
+      wordlookup
+        implementations
+          javascript
+            js/src/meta/sqlite-word-inputs.js function wordLookup 200
+      wordtraversal
+        implementations
+          javascript
+            js/src/meta/sqlite-word-inputs.js function wordTraversal 362
   'module:js/src/meta/text-repetition.js'
     kind module
     files

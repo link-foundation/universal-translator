@@ -1243,6 +1243,34 @@ modules:
         implementations
           javascript
             js/src/meta/sqlite-regex.js function planRegexQuery 60
+  'module:js/src/meta/sqlite-scalar-lookup.js'
+    kind module
+    files
+      javascript
+        js/src/meta/sqlite-scalar-lookup.js
+          sha256 f62b1aefb88cc3d060b7c43ac994d203cb716e66440c08bc2419de239e438d28
+          reexports
+      rust
+        rust/src/meta/sqlite_scalar_lookup.rs
+          sha256 c65f50accf3dac312ed1eb39ef94f7b20b0e3ffeaf2c5a20dff884737309468b
+          reexports
+    api
+      pairs
+        implementations
+          rust
+            rust/src/meta/sqlite_scalar_lookup.rs function pairs 155
+      scalarpairs
+        implementations
+          javascript
+            js/src/meta/sqlite-scalar-lookup.js function scalarPairs 138
+      scalarsearch
+        implementations
+          javascript
+            js/src/meta/sqlite-scalar-lookup.js function scalarSearch 73
+      search
+        implementations
+          rust
+            rust/src/meta/sqlite_scalar_lookup.rs function search 87
   'module:js/src/meta/sqlite-specialize.js'
     kind module
     files
@@ -1312,21 +1340,21 @@ modules:
     files
       javascript
         js/src/meta/sqlite-text-inputs.js
-          sha256 a44632318aea8456ff4188db6d3eaf5e0773e300e1583fd5a17c160065f4d482
+          sha256 3f38e8fba38eb7f1d4d6113e454ee41fc63c3b66384c7f99af731412e855c63f
           reexports
       rust
         rust/src/meta/sqlite_text_inputs.rs
-          sha256 b325176778b1bde5a03ce21ced26f4e1241d539cdeddf0eec43e44e6018ac4c4
+          sha256 361eb11024355003ac15c1fc4f0f614b256028185697fca9f7e76f098b7b7565
           reexports
     api
       specialize
         implementations
           rust
-            rust/src/meta/sqlite_text_inputs.rs function specialize 1307
+            rust/src/meta/sqlite_text_inputs.rs function specialize 1342
       specializetextinputs
         implementations
           javascript
-            js/src/meta/sqlite-text-inputs.js function specializeTextInputs 1112
+            js/src/meta/sqlite-text-inputs.js function specializeTextInputs 1157
   'module:js/src/meta/sqlite-text-tables.js'
     kind module
     files
@@ -1443,51 +1471,3 @@ modules:
         implementations
           rust
             rust/src/meta/sqlite_vector.rs function write 407
-  'module:js/src/meta/sqlite-word-inputs.js'
-    kind module
-    files
-      javascript
-        js/src/meta/sqlite-word-inputs.js
-          sha256 fc403577fe7754282f6867cacba7c8731783f68584a43d9c67e196aae3938a8e
-          reexports
-      rust
-        rust/src/meta/sqlite_word_inputs.rs
-          sha256 777a0e22c36a608b222cc80d825510e1d65b4a38599a2254d5eca5f64b93888b
-          reexports
-    api
-      encodebatch
-        implementations
-          rust
-            rust/src/meta/sqlite_word_inputs.rs function encode_batch 161
-      lookup
-        implementations
-          rust
-            rust/src/meta/sqlite_word_inputs.rs function lookup 347
-      marknonempty
-        implementations
-          rust
-            rust/src/meta/sqlite_word_inputs.rs function mark_nonempty 216
-      parse
-        implementations
-          rust
-            rust/src/meta/sqlite_word_inputs.rs function parse 515
-      project
-        implementations
-          rust
-            rust/src/meta/sqlite_word_inputs.rs function project 222
-      shareddelimiters
-        implementations
-          rust
-            rust/src/meta/sqlite_word_inputs.rs function shared_delimiters 268
-      wordinputs
-        implementations
-          javascript
-            js/src/meta/sqlite-word-inputs.js function wordInputs 152
-      wordlookup
-        implementations
-          javascript
-            js/src/meta/sqlite-word-inputs.js function wordLookup 200
-      wordtraversal
-        implementations
-          javascript
-            js/src/meta/sqlite-word-inputs.js function wordTraversal 362

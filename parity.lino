@@ -83,7 +83,7 @@ parity:
     data/parity/inventory-module-js-src-formal-8.lino
       sha256 334b602d231b3f1ce7986b32a214ad455382c333ed4a583fe6da56313a0183b7
     data/parity/inventory-module-js-src-formal-9.lino
-      sha256 daf20de5efbf44a2a56bd6f8383387ad3b9c1c30740450e09fe5e08b227b10b4
+      sha256 495e2f33911312ca901dbcdda59381a734a0d10f01507c73d90d8b81b6297a58
     data/parity/inventory-module-js-src-grammar-1.lino
       sha256 eecabf59107584e03767c0099bdc7ee7aa8222d7518a5b944acd66fc1298177b
     data/parity/inventory-module-js-src-1.lino
@@ -91,9 +91,9 @@ parity:
     data/parity/inventory-module-js-src-meta-1.lino
       sha256 e836f7fe8cb01745d36d57f29e8376a32c58cae3911d66561a77ae9acfde8fa6
     data/parity/inventory-module-js-src-meta-2.lino
-      sha256 56f526aa3ad46a165066c10c7deb623bef28a3cb78d023082f9294d6ff0b821a
+      sha256 58b0789d084cfc287b288de0452446fe7d29935f3538fe9508089e16c151a6e0
     data/parity/inventory-module-js-src-meta-3.lino
-      sha256 c56c6e9b8f0a4d28c087e92c52e0bd27626a1d5a6097a906300ad5c92608c2b3
+      sha256 1025fd83463b374f445883588e0891e2123b2a7eb3af116e112194d315602ec1
     data/parity/inventory-module-js-src-natural-1.lino
       sha256 7787310bd387828a0afcd052235a407676e889258f99332613fbe4e455d9a2f0
     data/parity/inventory-module-js-src-questions-1.lino
