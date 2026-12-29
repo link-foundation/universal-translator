@@ -245,3 +245,10 @@ UT_TRANSLATION_ONLY=1 bun experiments/issue-89/priority-page.mjs --readback 1247
 All nine independent queries passed local SQLite execution and readback.
 The five pages in the second command passed both generated and independent
 readback checks across 131 profiles through the JavaScript engine.
+
+Riordan numbers and simplex numbers also require floor division by a
+computed integer. The planner allowed pure sums and products only in the
+numerator, even though it can safely repeat the same expressions on either
+side while checking the divisor for zero. With both operands checked alike,
+the JavaScript engine translated JavaScript and Rust inputs for all nine
+pages and passed native SQLite execution and readback.

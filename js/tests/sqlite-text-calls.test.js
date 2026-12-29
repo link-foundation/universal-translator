@@ -94,6 +94,16 @@ it('preserves signed floor division and rejects a zero divisor or a changed argu
   );
   assert.equal(check(source, changed).equivalent, false);
   assert.throws(() => check(source.replace('7,-3', '7,0')));
+  const computed = source.replace('a / b', 'a / (b + 1)');
+  const quotient = check(computed);
+  assert.ok(quotient.equivalent);
+  if (!translationOnly) {
+    const js = translator.translate(quotient.translation, 'sql', 'javascript');
+    assertBehavior(fixtureObserver(), js, 'javascript', [
+      { stdout: 'value=-2\nvalue=-4\n' },
+    ]);
+  }
+  assert.throws(() => check(computed.replace('7,-3', '7,-1')));
 });
 
 it('evaluates a predicate with early loop exits for each literal call', () => {

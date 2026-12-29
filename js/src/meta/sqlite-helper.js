@@ -567,16 +567,16 @@ function compose(program) {
   return expand(program, { ...root, body });
 }
 
-function inertNumerator(term) {
+function inertOperand(term) {
   return (
     ['Number', 'Name'].includes(term.kind) ||
     (term.kind === 'Index' &&
       term.array.kind === 'Name' &&
-      inertNumerator(term.index)) ||
+      inertOperand(term.index)) ||
     (term.kind === 'Binary' &&
       ['add', 'subtract', 'multiply'].includes(term.operator) &&
-      inertNumerator(term.left) &&
-      inertNumerator(term.right))
+      inertOperand(term.left) &&
+      inertOperand(term.right))
   );
 }
 
@@ -609,16 +609,7 @@ export function floorTerm(term) {
     return term;
   }
   const { left, right } = term;
-  if (
-    term.type !== 'integer' ||
-    !inertNumerator(left) ||
-    !(
-      ['Number', 'Name'].includes(right.kind) ||
-      (right.kind === 'Index' &&
-        right.array.kind === 'Name' &&
-        inertNumerator(right.index))
-    )
-  ) {
+  if (term.type !== 'integer' || !inertOperand(left) || !inertOperand(right)) {
     unsupported();
   }
   const rem = { ...term, operator: 'remainder' };

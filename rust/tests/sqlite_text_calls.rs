@@ -87,6 +87,9 @@ fn sqlite_preserves_signed_floor_division_and_rejects_zero_or_changed_arguments(
         .replace("json_array(-7, 7)", "json_array(-10, 7)");
     assert!(!check(source, Some(&changed)).unwrap().equivalent);
     assert!(check(&source.replace("7,-3", "7,0"), None).is_err());
+    let computed = source.replace("a / b", "a / (b + 1)");
+    assert!(check(&computed, None).unwrap().equivalent);
+    assert!(check(&computed.replace("7,-3", "7,-1"), None).is_err());
 }
 
 #[test]

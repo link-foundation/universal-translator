@@ -572,15 +572,15 @@ fn integer_function(function: &Node, single: bool) -> Option<()> {
     Some(())
 }
 
-fn inert_numerator(term: &Node) -> bool {
+fn inert_operand(term: &Node) -> bool {
     matches!(term.kind.as_str(), "Name" | "Number")
         || (term.is("Index")
             && term.node("array").is_some_and(|a| a.is("Name"))
-            && term.node("index").is_some_and(inert_numerator))
+            && term.node("index").is_some_and(inert_operand))
         || (term.is("Binary")
             && matches!(term.str("operator"), Some("add" | "subtract" | "multiply"))
-            && term.node("left").is_some_and(inert_numerator)
-            && term.node("right").is_some_and(inert_numerator))
+            && term.node("left").is_some_and(inert_operand)
+            && term.node("right").is_some_and(inert_operand))
 }
 
 // The flow planner evaluates both guard operands. Separate a guarded
@@ -610,13 +610,7 @@ fn guarded_lookup(part: &Node) -> Option<Node> {
 pub(super) fn floor_term(term: &Node) -> Option<Node> {
     let left = term.node("left")?;
     let right = term.node("right")?;
-    if term.str("type")? != "integer"
-        || !inert_numerator(left)
-        || !(matches!(right.kind.as_str(), "Name" | "Number")
-            || (right.is("Index")
-                && right.node("array").is_some_and(|a| a.is("Name"))
-                && right.node("index").is_some_and(inert_numerator)))
-    {
+    if term.str("type")? != "integer" || !inert_operand(left) || !inert_operand(right) {
         return None;
     }
     let rem = term.clone().with("operator", "remainder");
