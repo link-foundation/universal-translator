@@ -3578,6 +3578,17 @@ ontology:
     carries name bounds
     name word
     bounds nodes
+  RattleCallableType:
+    is node
+    carries name arguments result
+    name word
+    arguments nodes
+    result node
+  RattleBoundedType:
+    is node
+    carries mode bounds
+    mode word
+    bounds nodes
   RattleTupleType:
     is node
     carries elements

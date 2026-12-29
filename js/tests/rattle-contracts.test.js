@@ -1238,3 +1238,26 @@ fn item(x: u8, y: u8) -> u8 {
     assert.equal(translator.translate(code, 'rattle', 'rattle'), code);
   }
 });
+
+it('keeps callable arguments, return types and object bounds in native signatures', () => {
+  const code = `pub struct Handler(Box<dyn FnMut(&mut u8) + Send + 'static>);
+pub trait Work: FnOnce() {
+    fn run(&self, test: fn(u8, u8) -> bool) -> impl Fn() -> u8;
+}
+pub fn apply<T, F: FnOnce(T) -> T + Send>(call: F, value: T) -> T {
+    return call(value);
+}
+`;
+  const tree = translator.toMeta(code, 'rattle');
+  const callable =
+    tree.rattle.routines[0].typeParameters[1].bounds[0].traitType;
+  assert.equal(callable.kind, 'RattleCallableType');
+  assert.equal(callable.arguments[0].name, 'T');
+  assert.equal(callable.result.name, 'T');
+  assert.equal(translator.fromMeta(tree, 'rattle'), code);
+  for (const bad of ['Fn(,)', 'Fn(u8 u8)', 'Fn() ->', 'fn()']) {
+    assert.throws(() =>
+      translator.toMeta(code.replace('FnOnce()', bad), 'rattle')
+    );
+  }
+});

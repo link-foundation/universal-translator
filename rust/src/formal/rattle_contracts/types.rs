@@ -92,6 +92,36 @@ fn tuple_type(tokens: &[Token<'_>], pos: &mut usize, depth: usize) -> Result<Nod
     Ok(Node::new("RattleTupleType").with("elements", elements))
 }
 
+fn callable_name(name: &str) -> bool {
+    name == "fn" || matches!(name.rsplit("::").next(), Some("Fn" | "FnMut" | "FnOnce"))
+}
+
+fn callable_type(
+    tokens: &[Token<'_>],
+    pos: &mut usize,
+    name: String,
+    depth: usize,
+) -> Result<Node, GrammarError> {
+    *pos += 1;
+    let mut args = Vec::new();
+    while token(tokens, *pos) != ")" {
+        args.push(read_type(tokens, pos, depth)?);
+        if token(tokens, *pos) != ")" {
+            super::expect(tokens, pos, ",")?;
+        }
+    }
+    *pos += 1;
+    let mut ty = Node::new("RattleCallableType")
+        .with("name", name)
+        .with("arguments", args);
+    if token(tokens, *pos) == "-" {
+        *pos += 1;
+        super::expect(tokens, pos, ">")?;
+        ty.set("result", read_type(tokens, pos, depth)?);
+    }
+    Ok(ty)
+}
+
 pub(super) fn read_type(
     tokens: &[Token<'_>],
     pos: &mut usize,
@@ -136,7 +166,20 @@ pub(super) fn read_type(
             .with("element", element)
             .with("size", size));
     }
+    let mode = token(tokens, *pos);
+    if matches!(mode, "dyn" | "impl") {
+        *pos += 1;
+        return Ok(Node::new("RattleBoundedType")
+            .with("mode", mode)
+            .with("bounds", bound_list(tokens, pos, depth + 1)?));
+    }
     let name = qualified_name(tokens, pos)?;
+    if callable_name(&name) && token(tokens, *pos) == "(" {
+        return callable_type(tokens, pos, name, depth + 1);
+    }
+    if name == "fn" {
+        return Err(invalid("expected function parameter list"));
+    }
     let arguments = type_list(tokens, pos, |i| {
         if token(tokens, *i) == "'" {
             return lifetime(tokens, i);
@@ -185,6 +228,32 @@ fn lifetime_text(node: &Node) -> Result<String, GrammarError> {
 pub(crate) fn type_text(node: &Node) -> Result<String, GrammarError> {
     match node.kind.as_str() {
         "RattleLifetime" => lifetime_text(node),
+        "RattleCallableType" => {
+            let name = node
+                .str("name")
+                .filter(|s| callable_name(s))
+                .ok_or_else(|| invalid("expected callable type"))?;
+            let arguments = node
+                .nodes("arguments")
+                .into_iter()
+                .map(type_text)
+                .collect::<Result<Vec<_>, _>>()?
+                .join(", ");
+            let mut output = format!("{name}({arguments})");
+            if let Some(result) = node.node("result") {
+                output.push_str(" -> ");
+                output.push_str(&type_text(result)?);
+            }
+            Ok(output)
+        }
+        "RattleBoundedType" => {
+            let mode = node.str("mode").unwrap_or_default();
+            let bounds = bound_texts(node)?;
+            if !matches!(mode, "dyn" | "impl") || bounds.is_empty() {
+                return Err(invalid("expected type bounds"));
+            }
+            Ok(format!("{mode} {}", bounds.join(" + ")))
+        }
         "RattleTupleType" => {
             let elements = node
                 .nodes("elements")
@@ -245,24 +314,34 @@ pub(super) fn read_bounds(
     parameter: &mut Node,
 ) -> Result<(), GrammarError> {
     if token(tokens, *i) == ":" {
-        let mut bounds = Vec::new();
-        loop {
-            *i += 1;
-            if token(tokens, *i) == "'" {
-                bounds.push(lifetime(tokens, i)?);
-                if token(tokens, *i) != "+" {
-                    break;
-                }
-                continue;
-            }
+        *i += 1;
+        parameter.set("bounds", bound_list(tokens, i, 0)?);
+    }
+    Ok(())
+}
+
+fn is_trait(ty: &Node) -> bool {
+    ty.is("RattleNamedType") || ty.is("RattleCallableType") && ty.str("name") != Some("fn")
+}
+
+fn bound_list(
+    tokens: &[Token<'_>],
+    i: &mut usize,
+    depth: usize,
+) -> Result<Vec<Node>, GrammarError> {
+    let mut bounds = Vec::new();
+    loop {
+        if token(tokens, *i) == "'" {
+            bounds.push(lifetime(tokens, i)?);
+        } else {
             let mode = if token(tokens, *i) == "?" {
                 *i += 1;
                 "relaxed"
             } else {
                 "required"
             };
-            let ty = read_type(tokens, i, 0)?;
-            if !ty.is("RattleNamedType") {
+            let ty = read_type(tokens, i, depth)?;
+            if !is_trait(&ty) {
                 return Err(invalid("expected trait name"));
             }
             bounds.push(
@@ -270,13 +349,13 @@ pub(super) fn read_bounds(
                     .with("mode", mode)
                     .with("traitType", ty),
             );
-            if token(tokens, *i) != "+" {
-                break;
-            }
         }
-        parameter.set("bounds", bounds);
+        if token(tokens, *i) != "+" {
+            break;
+        }
+        *i += 1;
     }
-    Ok(())
+    Ok(bounds)
 }
 
 pub(super) fn type_parameters(
@@ -307,7 +386,7 @@ fn write_bound(bound: &Node) -> Result<String, GrammarError> {
     }
     let ty = bound
         .node("traitType")
-        .filter(|t| t.is("RattleNamedType"))
+        .filter(|t| is_trait(t))
         .ok_or_else(|| invalid("expected trait bound"))?;
     let prefix = match (bound.kind.as_str(), bound.str("mode")) {
         ("RattleTraitBound", Some("relaxed")) => "?",
@@ -317,12 +396,12 @@ fn write_bound(bound: &Node) -> Result<String, GrammarError> {
     Ok(format!("{prefix}{}", type_text(ty)?))
 }
 
+fn bound_texts(node: &Node) -> Result<Vec<String>, GrammarError> {
+    node.nodes("bounds").into_iter().map(write_bound).collect()
+}
+
 pub(super) fn write_bounds(node: &Node) -> Result<String, GrammarError> {
-    let bounds = node
-        .nodes("bounds")
-        .into_iter()
-        .map(write_bound)
-        .collect::<Result<Vec<_>, _>>()?;
+    let bounds = bound_texts(node)?;
     Ok(if bounds.is_empty() {
         String::new()
     } else {

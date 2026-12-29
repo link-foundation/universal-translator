@@ -1483,6 +1483,10 @@ catalog-mappings:
       syntax declaration
     lifetime
       means RattleLifetime
+    callable_type
+      means RattleCallableType
+    bounded_type
+      means RattleBoundedType
     tuple_type
       means RattleTupleType
     type_parameter
