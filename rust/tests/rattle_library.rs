@@ -981,3 +981,55 @@ fn distinguish_path_punctuation_from_string_values() {
         &["\"::\"", "\"<\""],
     );
 }
+
+#[test]
+fn preserve_lifetime_and_reference_arguments_in_destructuring_patterns() {
+    stable(
+        r##"pub(super) fn first<'a>(t: Two<'a, 'a>, other: Option<&'a u8>) -> &'a u8 {
+    let Two::<'a, 'a>(x, _) = t;
+    match other {
+        Some::<&u8>(y) => y,
+        None => x,
+    }
+}"##,
+        &["Two::<'a, 'a>(x, _)", "Some::<&u8>(y)"],
+    );
+}
+
+#[test]
+fn keep_type_arguments_on_record_patterns() {
+    stable(
+        r##"pub(super) fn item(t: Wrapped<u8>) -> u8 {
+    let Wrapped::<u8> { item } = t;
+    item
+}"##,
+        &["Wrapped::<u8> { item }"],
+    );
+}
+
+#[test]
+fn distinguish_generic_enum_paths_from_new_bindings() {
+    stable(
+        r##"pub(super) fn some(x: Option<u8>) -> u8 {
+    match x {
+        Option::<u8>::Some(value) => value,
+        Option::<u8>::None => 0,
+    }
+}"##,
+        &["Option::<u8>::Some(value)", "Option::<u8>::None"],
+    );
+}
+
+#[test]
+fn require_a_member_between_generic_argument_lists_in_a_pattern() {
+    assert!(
+        Translator::new()
+            .translate_with(
+                "pub(super) fn item(t: Wrapped<u8>) { let Wrapped::<u8>::<u8>(_) = t; }",
+                "rattle",
+                "rattle",
+                Options::default()
+            )
+            .is_err()
+    );
+}

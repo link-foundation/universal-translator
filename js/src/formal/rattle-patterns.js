@@ -1,5 +1,5 @@
 import { byteValue, byteLiteral } from './rattle-values.js';
-import { invalid, characterText } from './rattle-types.js';
+import { invalid, characterText, callTypes, typeText } from './rattle-types.js';
 import { escapeQuoted } from './runtime-operations.js';
 
 // Keep pattern bindings separate from expressions. In particular, a
@@ -68,17 +68,40 @@ function simplePattern(parser, depth) {
     }
     return { kind: 'RattlePattern', mode: 'number', name };
   }
+  return namedPattern(parser, depth);
+}
+
+function namedPattern(parser, depth) {
   let name = parser.expectName();
-  while (parser.accept('::')) {
+  while (parser.is('::') && parser.peek(1).type === 'name') {
+    parser.next();
     name += `::${parser.expectName()}`;
   }
+  const suffix = [];
+  while (parser.is('::')) {
+    if (parser.is('<', 1) || parser.is('<<', 1)) {
+      if (suffix.at(-1)?.kind === 'RattlePatternTypes') {
+        invalid('expected pattern member');
+      }
+      suffix.push({ kind: 'RattlePatternTypes', types: callTypes(parser) });
+    } else {
+      parser.next();
+      suffix.push({ kind: 'RattlePatternMember', name: parser.expectName() });
+    }
+  }
+  let result;
   if (parser.accept('(')) {
-    return patternList(parser, depth, 'variant', ')', name);
+    result = patternList(parser, depth, 'variant', ')', name);
+  } else if (parser.accept('{')) {
+    result = patternList(parser, depth, 'record', '}', name);
+  } else {
+    result = {
+      kind: 'RattlePattern',
+      mode: suffix.length ? 'path' : 'name',
+      name,
+    };
   }
-  if (parser.accept('{')) {
-    return patternList(parser, depth, 'record', '}', name);
-  }
-  return { kind: 'RattlePattern', mode: 'name', name };
+  return suffix.length ? { ...result, suffix } : result;
 }
 
 function rangeBound(bound) {
@@ -198,6 +221,17 @@ function patternName(name) {
   return name;
 }
 
+function patternPath({ name, suffix = [] }) {
+  let path = patternName(name);
+  for (const segment of suffix) {
+    path +=
+      segment.kind === 'RattlePatternTypes'
+        ? `::<${segment.types.map(typeText).join(', ')}>`
+        : `::${patternName(segment.name)}`;
+  }
+  return path;
+}
+
 export function patternText(pattern) {
   const { mode, name, patterns = [] } = pattern;
   if (pattern.kind !== 'RattlePattern') {
@@ -220,10 +254,12 @@ export function patternText(pattern) {
       return `(${items}${children.length === 1 ? ',' : ''})`;
     case 'group':
       return `(${items})`;
+    case 'path':
+      return patternPath(pattern);
     case 'variant':
-      return `${patternName(name)}(${items})`;
+      return `${patternPath(pattern)}(${items})`;
     case 'record':
-      return `${patternName(name)} { ${items} }`;
+      return `${patternPath(pattern)} { ${items} }`;
     case 'field':
       return `${patternName(name)}: ${items}`;
     default:

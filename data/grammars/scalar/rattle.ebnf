@@ -119,7 +119,7 @@ match_arm = { attribute } match_pattern [ "if" ( let_condition | expression ) ] 
 match_jump = "return" [ expression ] | "continue" [ lifetime ] | "break" [ lifetime ] [ expression ] ;
 range_pattern = [ range_bound ] ( "..=" | ".." ) range_bound | range_bound ".." ;
 range_bound = character | "b" character | capacity | name { "::" name } ;
-match_pattern = { "&" | "ref" | "mut" } ( ".." | range_pattern | character | byte_literal | string | capacity | "[" [ match_pattern { "," match_pattern } [ "," ] ] "]" | [ name { "::" name } ] "(" [ match_pattern { "," match_pattern } [ "," ] ] ")" | name { "::" name } "{" { [ name ":" ] match_pattern [ "," ] } "}" | name { "::" name } [ "@" match_pattern ] ) { "|" match_pattern } ;
+match_pattern = { "&" | "ref" | "mut" } ( ".." | range_pattern | character | byte_literal | string | capacity | "[" [ match_pattern { "," match_pattern } [ "," ] ] "]" | [ name { "::" name } [ generic_suffix ] ] "(" [ match_pattern { "," match_pattern } [ "," ] ] ")" | name { "::" name } [ generic_suffix ] "{" { [ name ":" ] match_pattern [ "," ] } "}" | name { "::" name } [ generic_suffix ] [ "@" match_pattern ] ) { "|" match_pattern } ;
 block_value = [ lifetime ":" [ "loop" ] | "loop" | "unsafe" | "const" | "async" [ "move" ] { contract } ] value_branch ;
 if_value = "if" ( let_condition | expression ) value_branch "else" ( value_branch | if_value ) ;
 value_branch = "{" { statement } [ branch_result ] "}" ;

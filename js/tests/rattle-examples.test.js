@@ -643,3 +643,49 @@ it('distinguish path punctuation from string values', () => {
     ['"::"', '"<"']
   );
 });
+
+it('preserve lifetime and reference arguments in destructuring patterns', () => {
+  stable(
+    `pub(super) fn first<'a>(t: Two<'a, 'a>, other: Option<&'a u8>) -> &'a u8 {
+    let Two::<'a, 'a>(x, _) = t;
+    match other {
+        Some::<&u8>(y) => y,
+        None => x,
+    }
+}`,
+    ["Two::<'a, 'a>(x, _)", 'Some::<&u8>(y)']
+  );
+});
+
+it('keep type arguments on record patterns', () => {
+  stable(
+    `pub(super) fn item(t: Wrapped<u8>) -> u8 {
+    let Wrapped::<u8> { item } = t;
+    item
+}`,
+    ['Wrapped::<u8> { item }']
+  );
+});
+
+it('distinguish generic enum paths from new bindings', () => {
+  stable(
+    `pub(super) fn some(x: Option<u8>) -> u8 {
+    match x {
+        Option::<u8>::Some(value) => value,
+        Option::<u8>::None => 0,
+    }
+}`,
+    ['Option::<u8>::Some(value)', 'Option::<u8>::None']
+  );
+});
+
+it('requires a member between generic argument lists in a pattern', () => {
+  assert.throws(
+    () =>
+      translator.toMeta(
+        'pub(super) fn item(t: Wrapped<u8>) { let Wrapped::<u8>::<u8>(_) = t; }',
+        'rattle'
+      ),
+    /expected pattern member/u
+  );
+});

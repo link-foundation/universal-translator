@@ -1,4 +1,6 @@
-use super::{GrammarError, Node, identifier, invalid, types::character_text};
+use super::{
+    GrammarError, Node, call_types, identifier, invalid, type_text, types::character_text,
+};
 use crate::formal::parser::Parser;
 
 // Keep destructuring distinct from runtime calls and expression operators.
@@ -84,19 +86,39 @@ fn simple_pattern(p: &mut Parser, depth: usize) -> Result<Node, GrammarError> {
             .with("name", name));
     }
     let mut name = p.expect_name()?;
-    while p.accept("::") {
+    while p.is("::") && p.kind(1) == crate::formal::lexer::TokenType::Name {
+        p.position += 1;
         name.push_str("::");
         name.push_str(&p.expect_name()?);
     }
-    if p.accept("(") {
-        return pattern_list(p, depth, "variant", ")", Some(name));
+    let mut suffix: Vec<Node> = Vec::new();
+    while p.is("::") {
+        if p.is_at("<", 1) || p.is_at("<<", 1) {
+            if suffix
+                .last()
+                .is_some_and(|item| item.is("RattlePatternTypes"))
+            {
+                return Err(invalid("expected pattern member"));
+            }
+            suffix.push(Node::new("RattlePatternTypes").with("types", call_types(p)?));
+        } else {
+            p.position += 1;
+            suffix.push(Node::new("RattlePatternMember").with("name", p.expect_name()?));
+        }
     }
-    if p.accept("{") {
-        return pattern_list(p, depth, "record", "}", Some(name));
+    let mut result = if p.accept("(") {
+        pattern_list(p, depth, "variant", ")", Some(name))?
+    } else if p.accept("{") {
+        pattern_list(p, depth, "record", "}", Some(name))?
+    } else {
+        Node::new("RattlePattern")
+            .with("mode", if suffix.is_empty() { "name" } else { "path" })
+            .with("name", name)
+    };
+    if !suffix.is_empty() {
+        result.set("suffix", suffix);
     }
-    Ok(Node::new("RattlePattern")
-        .with("mode", "name")
-        .with("name", name))
+    Ok(result)
 }
 
 fn range_bound(bound: &Node) -> Result<(), GrammarError> {
@@ -210,6 +232,24 @@ fn pattern_name(name: &str) -> Result<&str, GrammarError> {
     Ok(name)
 }
 
+fn pattern_path(pattern: &Node, name: &str) -> Result<String, GrammarError> {
+    let mut path = pattern_name(name)?.to_owned();
+    for segment in pattern.nodes("suffix") {
+        path.push_str("::");
+        if segment.is("RattlePatternTypes") {
+            let types = segment
+                .nodes("types")
+                .into_iter()
+                .map(type_text)
+                .collect::<Result<Vec<_>, _>>()?;
+            path.push_str(&format!("<{}>", types.join(", ")));
+        } else {
+            path.push_str(pattern_name(segment.str("name").unwrap_or_default())?);
+        }
+    }
+    Ok(path)
+}
+
 pub(crate) fn pattern_text(pattern: &Node) -> Result<String, GrammarError> {
     if !pattern.is("RattlePattern") {
         return Err(invalid("expected pattern"));
@@ -234,8 +274,9 @@ pub(crate) fn pattern_text(pattern: &Node) -> Result<String, GrammarError> {
         "slice" => format!("[{items}]"),
         "tuple" if children.len() == 1 => format!("({items},)"),
         "tuple" | "group" => format!("({items})"),
-        "variant" => format!("{}({items})", pattern_name(name)?),
-        "record" => format!("{} {{ {items} }}", pattern_name(name)?),
+        "path" => pattern_path(pattern, name)?,
+        "variant" => format!("{}({items})", pattern_path(pattern, name)?),
+        "record" => format!("{} {{ {items} }}", pattern_path(pattern, name)?),
         "field" => format!("{}: {items}", pattern_name(name)?),
         "name" => pattern_name(name)?.to_owned(),
         "character" => character_text(name)?,
