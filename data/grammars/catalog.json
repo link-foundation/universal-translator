@@ -2010,7 +2010,7 @@
       "language": "rattle",
       "format": "composition",
       "scope": "scalar-subset",
-      "revision": "ec8dbe66acf92c1050b5282fadb0639ff625bff8a396e8624d222892d5f3bcbe",
+      "revision": "cded8ce99759177c52a761e207cc6f39a9bb8618b59c364672c3aab8e2b0d07d",
       "components": [
         {
           "id": "syntax",
@@ -2044,7 +2044,7 @@
         {
           "name": "rattle.ebnf",
           "bundled": true,
-          "sha256": "79950179453945052915c95ab99ac9db23c25c34ea862a81e3a10dfd281cc120"
+          "sha256": "4370fe31989d33b60f2b4356d59acb0f166c5863f26ba1807bd2e3683a0b9184"
         },
         {
           "name": "rattle-clauses.ebnf",
@@ -2064,7 +2064,7 @@
         {
           "name": "rattle-antt.lino",
           "bundled": true,
-          "sha256": "28492cff81b39fe95c18421092975657c3e1d9dab6aa5a2f3c8fb24ff0cb288e"
+          "sha256": "8640021e03a372d1cb9d39d5104254a4d4ba40dc6926d0f7531d31918f2552cf"
         },
         {
           "name": "rattle-comments.lino",
@@ -2074,7 +2074,7 @@
         {
           "name": "rattle-bindings.lino",
           "bundled": true,
-          "sha256": "d9674220c0d43117dc2177dbb03006e29b57791bcc22a5d06ad8f8c5ab792516"
+          "sha256": "483becccf8357542fa6fe890a194972a002df7a6574a77a8817453551f6e3480"
         },
         {
           "name": "rattle.keywords",

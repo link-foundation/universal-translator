@@ -26,3 +26,21 @@
           char %0A
           char %0D
     concept grammar.token
+  rule ampersand token
+    token
+      seq
+        class plain
+          char %26
+        not
+          class plain
+            char %26
+    concept grammar.token
+  rule bar token
+    token
+      seq
+        class plain
+          char %7C
+        not
+          class plain
+            char %7C
+    concept grammar.token

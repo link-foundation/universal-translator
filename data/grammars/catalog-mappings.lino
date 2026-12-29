@@ -1407,10 +1407,18 @@ catalog-mappings:
   rattle
     comparison
       means expression
+    single_or
+      syntax literal
+    bar
+      syntax literal
     bit_or
       means expression
     bit_xor
       means expression
+    single_and
+      syntax literal
+    ampersand
+      syntax literal
     bit_and
       means expression
     shifted
@@ -1489,6 +1497,12 @@ catalog-mappings:
       means RattleSliceCall
     try_suffix
       means RattleTry
+    rattle_expression
+      means expression
+    logical_or
+      means expression
+    logical_and
+      means expression
     range_value
       means RattleRange
     slice_range
@@ -1606,6 +1620,10 @@ catalog-mappings:
     field_update
       means RattleUpdate
     method_value
+      means expression
+    method_binary
+      means expression
+    method_cast
       means expression
     character
       means Text

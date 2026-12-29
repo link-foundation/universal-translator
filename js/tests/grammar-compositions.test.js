@@ -238,6 +238,13 @@ pub fn identity(x: i64) -> i64
     ).ok
   );
   assert.equal(read('impl Source for Stream { type Item; }').ok, false);
+  assert.ok(
+    read(
+      'fn main() { for i in 1..=5 { if i < 3 || i > 4 && i != 5 { print!("{}", i); } } }'
+    ).ok
+  );
+  assert.equal(read('fn main() { let r = 1..==5; }').ok, false);
+  assert.ok(read('fn bits(i: u8) -> u8 { (i & 3) | 4 }').ok);
   assert.ok(read('fn one() -> u8 { Ok::<u8, u8>(1).unwrap() }').ok);
   assert.ok(read('fn main() -> u8 { convert(i64::MIN, -1) as u8 }').ok);
   assert.ok(
