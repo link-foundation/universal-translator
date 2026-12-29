@@ -3905,6 +3905,8 @@ ontology:
     carries mode bounds
     mode word
     bounds nodes
+  RattleNeverType:
+    is node
   RattleTupleType:
     is node
     carries elements

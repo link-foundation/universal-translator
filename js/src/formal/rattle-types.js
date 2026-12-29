@@ -571,6 +571,10 @@ export function readType(tokens, cursor, depth = 0) {
   if (depth >= 64) {
     invalid('type nesting limit');
   }
+  if (tokens[cursor.pos]?.word === '!') {
+    cursor.pos++;
+    return { kind: 'RattleNeverType' };
+  }
   const nested = () => readType(tokens, cursor, depth + 1);
   const word = tokens[cursor.pos]?.word;
   if (word === '<') {
@@ -683,6 +687,9 @@ function arrayTypeText(type) {
 }
 
 export function typeText(type) {
+  if (type.kind === 'RattleNeverType') {
+    return '!';
+  }
   if (type.kind === 'RattleBlock') {
     return writeBody(type);
   }

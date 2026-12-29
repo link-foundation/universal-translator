@@ -690,3 +690,21 @@ fn rattle_multiline_proof_boundaries() {
     assert!(out.contains("return y;"), "{out}");
     assert_eq!(translate(&out), out);
 }
+
+#[test]
+fn rattle_never_type() {
+    let t = Translator::new();
+    let translate = |s: &str| {
+        t.translate_with(s, "rattle", "rattle", Options::default())
+            .unwrap()
+    };
+    let out = translate(
+        r##"#[intrinsic] pub fn heap_overflow() -> !;
+type Abort = fn() -> !;
+type Never = !;"##,
+    );
+    assert!(out.contains("pub fn heap_overflow() -> !;"), "{out}");
+    assert!(out.contains("fn() -> !"), "{out}");
+    assert!(out.contains("type Never = !;"), "{out}");
+    assert_eq!(translate(&out), out);
+}

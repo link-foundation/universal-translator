@@ -749,3 +749,13 @@ it('keeps multiline proof boundaries stable before a return', () => {
   assert.ok(out.includes('return y;'), out);
   assert.equal(translator.translate(out, 'rattle', 'rattle'), out);
 });
+
+it('retains the never type on Rattle declarations, aliases and callbacks', () => {
+  const code =
+    '#[intrinsic] pub fn heap_overflow() -> !;\ntype Abort = fn() -> !;\ntype Never = !;';
+  const out = translator.translate(code, 'rattle', 'rattle');
+  assert.ok(out.includes('pub fn heap_overflow() -> !;'), out);
+  assert.ok(out.includes('fn() -> !'), out);
+  assert.ok(out.includes('type Never = !;'), out);
+  assert.equal(translator.translate(out, 'rattle', 'rattle'), out);
+});

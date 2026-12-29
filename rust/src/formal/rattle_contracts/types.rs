@@ -355,6 +355,10 @@ pub(super) fn read_type(
     if token(tokens, *pos) == "(" {
         return tuple_type(tokens, pos, depth);
     }
+    if token(tokens, *pos) == "!" {
+        *pos += 1;
+        return Ok(Node::new("RattleNeverType"));
+    }
     if token(tokens, *pos) == "[" {
         *pos += 1;
         let element = read_type(tokens, pos, depth + 1)?;
@@ -532,6 +536,7 @@ pub(crate) fn type_text(node: &Node) -> Result<String, GrammarError> {
             }
             Ok(format!("{mode} {}", bounds.join(" + ")))
         }
+        "RattleNeverType" => Ok("!".to_owned()),
         "RattleTupleType" => {
             let elements = node
                 .nodes("elements")
