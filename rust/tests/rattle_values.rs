@@ -267,3 +267,51 @@ fn step(namespace: &Space) { namespace.work(); }"#,
     }
     assert_eq!(translate(&out), out);
 }
+
+#[test]
+fn record_storage() {
+    let t = Translator::new();
+    let translate = |s: &str| {
+        t.translate_with(s, "rattle", "rattle", Options::default())
+            .unwrap()
+    };
+    let out = translate(
+        r#"struct Pair { a: u8, b: u8 } static FIRST: Pair = Pair { a: 1, b: 2 }; const NEXT: Pair = Pair { b: 3, a: 4 };"#,
+    );
+    for part in ["static FIRST: Pair = Pair", "b: 3, a: 4"] {
+        assert!(out.contains(part), "{part} in {out}");
+    }
+    assert_eq!(translate(&out), out);
+}
+
+#[test]
+fn match_path_binding() {
+    let t = Translator::new();
+    let translate = |s: &str| {
+        t.translate_with(s, "rattle", "rattle", Options::default())
+            .unwrap()
+    };
+    let out = translate(
+        r#"enum Item { Pair(u8, u8), Empty } fn visit(x: Item) { if let Item::Pair(a, b) = x { show(a,b); } }"#,
+    );
+    for part in ["if let Item::Pair(a, b) = x"] {
+        assert!(out.contains(part), "{part} in {out}");
+    }
+    assert_eq!(translate(&out), out);
+}
+
+#[test]
+fn record_index_argument() {
+    let t = Translator::new();
+    let translate = |s: &str| {
+        t.translate_with(s, "rattle", "rattle", Options::default())
+            .unwrap()
+    };
+    let out = translate(
+        r#"enum Item { Pair(u8, u8), Empty } fn visit(x: Pair) { if let Item::Pair(a, b) = Item::Pair(x.a[1], x.b) { show(a,b); } }"#,
+    );
+    for part in ["x.a[1]"] {
+        assert!(out.contains(part), "{part} in {out}");
+    }
+    assert_eq!(translate(&out), out);
+}

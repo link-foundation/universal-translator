@@ -9,13 +9,13 @@ trap 'rm -rf "$work"' EXIT
 # Only freestanding crates can be checked without a compiled core library.
 # Translate every source file. Verify the result against the original AnTT proof.
 for crate in block claims counter even limit metrics model pair relay score source status identity; do
-  source_dir="examples/rattle/$crate"
-  node scripts/rattle-project.mjs translate "$source_dir" "$work/$crate"
+  source_dir="examples/rattle/$producer"
+  node scripts/rattle-project.mjs translate "$source_dir" "$work/$producer"
   mode=check
-  if [[ $crate == identity ]]; then
+  if [[ $producer == identity ]]; then
     mode=verify
   fi
-  node scripts/rattle-project.mjs "$mode" "$work/$crate"
+  node scripts/rattle-project.mjs "$mode" "$work/$producer"
 done
 
 # The Rust dialect relies on core for checked arithmetic. Build the same
@@ -33,9 +33,9 @@ library_interface() {
   for dep in "$@"; do
     sources+=(--interface "$work/$dep.rti" --codegen-interface "$work/$dep.rtc")
   done
-  "${compiler[@]}" interface --crate-name "$crate" --library-crates "$crate" --threads 1 \
-    --output "$work/$crate.rti" --codegen-output "$work/$crate.rtc" \
-    "${sources[@]}" "$RATTLE_LIBRARY/$crate/src/lib.rt"
+  "${compiler[@]}" interface --crate-name "$producer" --library-crates "$producer" --threads 1 \
+    --output "$work/$producer.rti" --codegen-output "$work/$producer.rtc" \
+    "${sources[@]}" "$RATTLE_LIBRARY/$producer/src/lib.rt"
 }
 library_interface core
 for name in add divide divide_by_literal from_macro generic index index_by_path index_mut_by_path late_poll multiply range remainder shift signed_add signed_subtract subtract wide_shift wide_shift_back word_shift; do
@@ -69,10 +69,10 @@ node bin/universal-translator.js translate rattle rattle \
 node scripts/rattle-project.mjs check "$work/sure" --interface "$work/core.rti" --interface "$work/std.rti"
 
 # Check array storage, borrows, associated types and method bodies with the pinned compiler.
-for name in long_arrays boxed_lookup borrowed_cow empty_slices open_number mixed shared_witness own_index default_methods two_step_projection inner_bounds repeated_parts generic_threads threads local_structs projected_members function_names once closure_bounds sizes shared_statics bounded_defaults pointers resetting_patterns moves function_addresses boxes kept_temporaries locals patterns clones returned bounds trait_results rules function_pointers raw_reads raw_writes corners real_types/makers real_types/users; do
-  # The translator exclusively creates the output crate under an existing parent.
-  mkdir -p "$(dirname "$work/$name")"
-  node scripts/rattle-project.mjs translate "$RATTLE_LIBRARY/../tests/dialect/$name" "$work/$name"
+for name in long_arrays boxed_lookup borrowed_cow empty_slices open_number mixed shared_witness own_index default_methods two_step_projection inner_bounds repeated_parts generic_threads threads local_structs projected_members function_names once closure_bounds sizes shared_statics bounded_defaults pointers resetting_patterns moves function_addresses boxes kept_temporaries locals patterns clones returned bounds trait_results rules function_pointers raw_reads raw_writes corners real_types/makers real_types/users field_order/held field_order; do
+  # Sibling outputs keep nested crates separate from their parent packages.
+  output="$work/${name##*/}"
+  node scripts/rattle-project.mjs translate "$RATTLE_LIBRARY/../tests/dialect/$name" "$output"
   dependencies=(--interface "$work/core.rti" --interface "$work/std.rti")
   # Upstream marks crates whose constants need dependency layouts with const_eval.
   if grep -Eq '^[[:space:]]*const_eval[[:space:]]*=[[:space:]]*True' "$RATTLE_LIBRARY/../tests/dialect/$name/BUILD.bazel"; then
@@ -81,13 +81,17 @@ for name in long_arrays boxed_lookup borrowed_cow empty_slices open_number mixed
   if [[ "$name" == local_structs ]]; then
     dependencies+=(--interface "$work/access.rti" --codegen-interface "$work/access.rtc")
   fi
-  # Compile the interface from the translated producer. The consumer uses
-  # both its opaque return types and a constant exported for array sizes.
-  if [[ "$name" == real_types/users ]]; then
-    "${compiler[@]}" interface --crate-name makers --threads 1 "${dependencies[@]}" \
-      --output "$work/makers.rti" --codegen-output "$work/makers.rtc" \
-      "$work/real_types/makers/src/lib.rt"
-    dependencies+=(--interface "$work/makers.rti" --codegen-interface "$work/makers.rtc")
+  # A consumer needs its translated producer’s types and constant layouts.
+  case "$name" in
+    real_types/users) producer=makers ;;
+    field_order) producer=held ;;
+    *) producer= ;;
+  esac
+  if [[ -n "$producer" ]]; then
+    "${compiler[@]}" interface --crate-name "$producer" --threads 1 "${dependencies[@]}" \
+      --output "$work/$producer.rti" --codegen-output "$work/$producer.rtc" \
+      "$work/$producer/src/lib.rt"
+    dependencies+=(--interface "$work/$producer.rti" --codegen-interface "$work/$producer.rtc")
   fi
-  node scripts/rattle-project.mjs check "$work/$name" "${dependencies[@]}"
+  node scripts/rattle-project.mjs check "$output" "${dependencies[@]}"
 done

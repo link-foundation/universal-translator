@@ -1232,7 +1232,19 @@ pub(super) fn read_storage(
         .with("fieldType", read_type(tokens, pos, 0)?);
     if !is_trait || token(tokens, *pos) == "=" {
         expect(tokens, pos, "=")?;
-        item.set("value", method_value(tokens, pos, &HashSet::new(), 0)?);
+        let scope = HashSet::new();
+        let value = if token(tokens, *pos + 1) == "{" && token(tokens, *pos + 2) == ";" {
+            let name = identifier(tokens[*pos].word)?;
+            let fields = &tokens[*pos + 1];
+            *pos += 2;
+            Node::new("RattleConstruction").with("name", name).with(
+                "fields",
+                initializers(&source[fields.start + 1..fields.end - 1], &scope)?,
+            )
+        } else {
+            method_value(tokens, pos, &scope, 0)?
+        };
+        item.set("value", value);
     }
     expect(tokens, pos, ";")?;
     Ok(item)

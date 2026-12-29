@@ -249,8 +249,20 @@ function routine(source, tokens, pos, start) {
   };
 }
 
-// A contracted result (e.g. usize) may determine the width of an
-// unannotated counter. Keep let bindings in order, including shadowed names.
+function localWidth(tokens, index) {
+  if (tokens[index + 1]?.word === '=') {
+    return 'infer';
+  }
+  const type = tokens[index + 2];
+  return tokens[index + 1]?.word === ':' &&
+    integerType.test(type?.word) &&
+    tokens[index + 3]?.word === '='
+    ? type.word
+    : 'other';
+}
+
+// A contracted result may determine the width of an unannotated counter.
+// Keep let bindings in order, including shadowed names.
 function localSlots(tokens) {
   const slots = [];
   for (const [i, token] of tokens.entries()) {
@@ -260,16 +272,11 @@ function localSlots(tokens) {
     const index = i + (tokens[i + 1]?.word === 'mut' ? 2 : 1);
     const name = tokens[index];
     const type = tokens[index + 2];
-    let width = 'other';
-    if (tokens[index + 1]?.word === '=') {
-      width = 'infer';
-    } else if (
-      tokens[index + 1]?.word === ':' &&
-      integerType.test(type?.word) &&
-      tokens[index + 3]?.word === '='
-    ) {
-      width = type.word;
+    // A qualified variant in a let pattern is not a typed local.
+    if (tokens[index + 1]?.word === ':' && type?.word === ':') {
+      continue;
     }
+    const width = localWidth(tokens, index);
     slots.push({
       name,
       type,
@@ -873,7 +880,14 @@ function readMembers(code, trait) {
     const pos = afterAttributes(tokens, cursor.pos);
     if (tokens[pos]?.word === 'const') {
       cursor.pos = pos;
-      item = readStorage(code, tokens, cursor, first.start, trait);
+      item = readStorage(
+        code,
+        tokens,
+        cursor,
+        first.start,
+        trait,
+        constructorFields
+      );
     } else if (first.word === 'type') {
       cursor.pos++;
       item = {
@@ -1048,7 +1062,14 @@ function readStructure(source, tokens, pos, start, depth = 0) {
   const word = tokens[pos]?.word;
   if (word === 'static' || word === 'const') {
     const cursor = { pos };
-    const node = readStorage(source, tokens, cursor, start, false);
+    const node = readStorage(
+      source,
+      tokens,
+      cursor,
+      start,
+      false,
+      constructorFields
+    );
     return { node, index: cursor.pos - 1 };
   }
   if (word === 'trait' || word === 'impl') {

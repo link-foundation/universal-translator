@@ -628,7 +628,14 @@ function writeMember(body) {
   }
 }
 
-export function readStorage(source, tokens, cursor, start, trait) {
+export function readStorage(
+  source,
+  tokens,
+  cursor,
+  start,
+  trait,
+  constructorFields
+) {
   const keyword = tokens[cursor.pos++];
   const attributes = source.slice(start, keyword.start).trim();
   let mode = keyword.word;
@@ -642,7 +649,20 @@ export function readStorage(source, tokens, cursor, start, trait) {
   const item = { kind: 'RattleStorage', attributes, mode, name, fieldType };
   if (!trait || tokens[cursor.pos]?.word === '=') {
     expectToken(tokens, cursor, '=');
-    item.value = methodValue(tokens, cursor, new Set());
+    const scope = new Set();
+    if (
+      tokens[cursor.pos + 1]?.word === '{' &&
+      tokens[cursor.pos + 2]?.word === ';'
+    ) {
+      item.value = {
+        kind: 'RattleConstruction',
+        name: identifier(tokens[cursor.pos]),
+        fields: constructorFields(source, tokens[cursor.pos + 1], scope),
+      };
+      cursor.pos += 2;
+    } else {
+      item.value = methodValue(tokens, cursor, scope);
+    }
   }
   expectToken(tokens, cursor, ';');
   return item;

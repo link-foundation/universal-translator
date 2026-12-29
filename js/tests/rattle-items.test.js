@@ -1067,3 +1067,30 @@ fn step(namespace: &Space) { namespace.work(); }`;
   }
   assert.equal(translator.translate(out, 'rattle', 'rattle'), out);
 });
+
+it('retains record constructors in Rattle constant and static storage', () => {
+  const code = `struct Pair { a: u8, b: u8 } static FIRST: Pair = Pair { a: 1, b: 2 }; const NEXT: Pair = Pair { b: 3, a: 4 };`;
+  const out = translator.translate(code, 'rattle', 'rattle');
+  for (const part of ['static FIRST: Pair = Pair', 'b: 3, a: 4']) {
+    assert.ok(out.includes(part), out);
+  }
+  assert.equal(translator.translate(out, 'rattle', 'rattle'), out);
+});
+
+it('distinguishes enum match paths from type annotations', () => {
+  const code = `enum Item { Pair(u8, u8), Empty } fn visit(x: Item) { if let Item::Pair(a, b) = x { show(a,b); } }`;
+  const out = translator.translate(code, 'rattle', 'rattle');
+  for (const part of ['if let Item::Pair(a, b) = x']) {
+    assert.ok(out.includes(part), out);
+  }
+  assert.equal(translator.translate(out, 'rattle', 'rattle'), out);
+});
+
+it('keeps indexing on fields used as variant arguments', () => {
+  const code = `enum Item { Pair(u8, u8), Empty } fn visit(x: Pair) { if let Item::Pair(a, b) = Item::Pair(x.a[1], x.b) { show(a,b); } }`;
+  const out = translator.translate(code, 'rattle', 'rattle');
+  for (const part of ['x.a[1]']) {
+    assert.ok(out.includes(part), out);
+  }
+  assert.equal(translator.translate(out, 'rattle', 'rattle'), out);
+});

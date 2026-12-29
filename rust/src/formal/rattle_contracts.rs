@@ -330,6 +330,9 @@ fn local_slots<'a, 'b>(
         let index = i + if word(i + 1) == "mut" { 2 } else { 1 };
         let name = tokens.get(index)?;
         let ty = tokens.get(index + 2)?;
+        if word(index + 1) == ":" && ty.word == ":" {
+            return None;
+        }
         let width = match word(index + 1) {
             "=" => "infer",
             ":" if integer_type(ty.word) && word(index + 3) == "=" => ty.word,
