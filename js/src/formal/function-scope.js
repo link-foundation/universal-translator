@@ -282,6 +282,18 @@ function addReadNames(tree, names) {
 // A write to a tuple binding targets an existing local even when it
 // shadows an immutable parameter. Keep it out of parameter-copy inference.
 function tupleStore(statement, names, added) {
+  if (statement.kind === 'RattlePatternBinding') {
+    walk(statement.pattern, (item) => {
+      if (
+        ['name', 'bind'].includes(item.mode) &&
+        item.name !== '_' &&
+        !names.has(item.name)
+      ) {
+        names.add(item.name);
+        added.push(item.name);
+      }
+    });
+  }
   if (statement.kind === 'RattleTupleBinding') {
     for (const binding of statement.bindings) {
       if (binding.name !== '_' && !names.has(binding.name)) {

@@ -120,10 +120,9 @@ impl ParserDialect for Scalar {
         if p.syntax.preserve_borrows && p.accept("for") {
             return native_for(p);
         }
-        if p.syntax.preserve_borrows && p.is("let") && p.is_at("(", 1) {
-            p.position += 2;
-            let bindings = tuple_bindings(p)?;
-            let mut binding = Node::new("RattleTupleBinding").with("bindings", bindings);
+        if p.syntax.preserve_borrows && p.is("let") && matches!(p.value(1), "(" | "[") {
+            p.position += 1;
+            let mut binding = local_pattern(crate::formal::rattle_contracts::read_pattern(p, 0)?);
             if p.accept(":") {
                 binding.set(
                     "annotation",
@@ -1068,6 +1067,38 @@ impl EmitterDialect for Scalar {
 
 // Keep the body separate from its enclosing call or statement. In particular
 // a closure assignment need not end in a semicolon.
+fn simple_binding(pattern: &Node) -> Option<Node> {
+    let mutable = pattern.str("mode") == Some("mut");
+    let item = if mutable {
+        *pattern.nodes("patterns").first()?
+    } else {
+        pattern
+    };
+    let name = item.str("name")?;
+    if item.str("mode") != Some("name") || name.contains("::") {
+        return None;
+    }
+    Some(
+        Node::new("RattlePatternName")
+            .with("name", name)
+            .with("mutable", mutable),
+    )
+}
+
+fn local_pattern(pattern: Node) -> Node {
+    if pattern.str("mode") == Some("tuple")
+        && let Some(bindings) = pattern
+            .nodes("patterns")
+            .into_iter()
+            .map(simple_binding)
+            .collect::<Option<Vec<_>>>()
+        && !bindings.is_empty()
+    {
+        return Node::new("RattleTupleBinding").with("bindings", bindings);
+    }
+    Node::new("RattlePatternBinding").with("pattern", pattern)
+}
+
 fn pattern_name(p: &mut Parser) -> Parsed {
     let mutable = p.accept("mut");
     Ok(Node::new("RattlePatternName")

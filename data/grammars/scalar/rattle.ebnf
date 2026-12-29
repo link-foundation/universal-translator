@@ -72,7 +72,7 @@ item = name "[" expression "]" ;
 store = item "=" expression ";" ;
 append = name ".push" "(" expression ")" ";" ;
 antt = "formula" ;
-statement = proof | returning | conditional | counting | each | append | store | deref_store | loop | native_for | tuple_binding | discarded_value | binding | output | evaluated_call ;
+statement = proof | returning | conditional | counting | each | append | store | deref_store | loop | native_for | tuple_binding | pattern_binding | discarded_value | binding | output | evaluated_call ;
 proof = "prove" "!" proposition ";" ;
 returning = "return" expression ";" ;
 block = "{" { statement } [ expression ] "}" ;
@@ -94,6 +94,7 @@ closure_value = [ "move" ] "|" [ closure_parameter { "," closure_parameter } [ "
 closure_parameter = [ "mut" ] name [ ":" field_type ] ;
 evaluated_call = name "(" [ expression { "," expression } ] ")" ";" ;
 native_for = "for" [ "&" ] ( pattern_name | "(" pattern_name "," [ pattern_name { "," pattern_name } [ "," ] ] ")" ) "in" expression [ ( ".." | "..=" ) expression ] block ;
+pattern_binding = "let" match_pattern [ ":" field_type ] "=" expression ";" ;
 tuple_binding = "let" "(" pattern_name "," [ pattern_name { "," pattern_name } [ "," ] ] ")" [ ":" field_type ] "=" expression ";" ;
 pattern_name = [ "mut" ] name ;
 tuple_value = "(" expression "," [ expression { "," expression } [ "," ] ] ")" ;

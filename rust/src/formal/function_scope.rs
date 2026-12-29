@@ -395,6 +395,19 @@ impl Declarer {
     // Writes to tuple bindings must not introduce another declaration
     // or a mutable copy of a parameter hidden by the binding.
     fn tuple_store(&mut self, statement: Node, added: &mut Vec<String>) -> Node {
+        if statement.is("RattlePatternBinding")
+            && let Some(pattern) = statement.node("pattern")
+        {
+            walk(pattern, |item| {
+                if matches!(item.str("mode"), Some("name" | "bind"))
+                    && let Some(name) = item.str("name")
+                    && name != "_"
+                    && self.tuple_names.insert(name.to_owned())
+                {
+                    added.push(name.to_owned());
+                }
+            });
+        }
         if statement.is("RattleTupleBinding") {
             for binding in statement.nodes("bindings") {
                 if let Some(name) = binding.str("name")

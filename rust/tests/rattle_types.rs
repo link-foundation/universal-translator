@@ -739,3 +739,29 @@ fn invalid_rattle_matches() {
         assert!(t.to_meta(&source, "rattle").is_err(), "{arm}");
     }
 }
+
+#[test]
+fn rattle_pattern_bindings() {
+    let t = Translator::new();
+    let translate = |s: &str| {
+        t.translate_with(s, "rattle", "rattle", Options::default())
+            .unwrap()
+    };
+    let out = translate(
+        r#"#![dialect(Rust)]
+fn unwrap(x: u8, triple: (u8, &u8, u8)) -> u8 {
+    let (first, &second, ref third) = &triple;
+    let [mut x, rest @ ..] = [*first, second, *third];
+    x = rest[0];
+    x
+}"#,
+    );
+    for part in [
+        "let (first, &second, ref third) = &triple;",
+        "let [mut x, rest @ ..] = [*first, second, *third];",
+        "    x = rest[0];",
+    ] {
+        assert!(out.contains(part), "{part} in {out}");
+    }
+    assert_eq!(translate(&out), out);
+}

@@ -3438,6 +3438,13 @@ ontology:
     limit expression
     body block
     surface rattle
+  RattlePatternBinding:
+    is statement
+    carries pattern annotation value
+    pattern node
+    annotation node
+    value expression
+    surface rattle
   RattleTupleBinding:
     is statement
     carries bindings annotation value

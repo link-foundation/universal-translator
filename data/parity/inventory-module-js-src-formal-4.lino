@@ -436,11 +436,11 @@ modules:
     files
       javascript
         js/src/formal/function-scope.js
-          sha256 1653fae368b2b5721c07c16453ec9919ec8b7e49c1f9d965a78a8255a14caabc
+          sha256 136201c7b98fa70abbd980ea66b3105806fd497f1ff1f9084dc9840772283cd4
           reexports
       rust
         rust/src/formal/function_scope.rs
-          sha256 a1083528e760918677077ca090b921e75d81a4e8afb9d6dfbfac881e6bf6c41b
+          sha256 a6ea3a1fd90f4ff7d069bfb7e925a6974ac51fa8d89517977fd899063accfb55
           reexports
     api
       adapt
@@ -458,13 +458,13 @@ modules:
       declarebindings
         implementations
           rust
-            rust/src/formal/function_scope.rs function declare_bindings 553
+            rust/src/formal/function_scope.rs function declare_bindings 566
       declareonfirstassignment
         implementations
           javascript
-            js/src/formal/function-scope.js function declareOnFirstAssignment 310
+            js/src/formal/function-scope.js function declareOnFirstAssignment 322
           rust
-            rust/src/formal/function_scope.rs function declare_on_first_assignment 549
+            rust/src/formal/function_scope.rs function declare_on_first_assignment 562
       functionscope
         implementations
           javascript
@@ -492,9 +492,9 @@ modules:
       separatetypedlocals
         implementations
           javascript
-            js/src/formal/function-scope.js function separateTypedLocals 447
+            js/src/formal/function-scope.js function separateTypedLocals 459
           rust
-            rust/src/formal/function_scope.rs function separate_typed_locals 654
+            rust/src/formal/function_scope.rs function separate_typed_locals 667
   'module:js/src/formal/gml-output.js'
     kind module
     files

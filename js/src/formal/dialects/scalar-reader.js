@@ -962,16 +962,20 @@ export const scalarReader = (Base) =>
       if (this.syntax.preserveBorrows && this.accept('for')) {
         return nativeFor(this);
       }
-      if (this.syntax.preserveBorrows && this.is('let') && this.is('(', 1)) {
-        this.position += 2;
-        const bindings = tupleBindings(this);
+      if (
+        this.syntax.preserveBorrows &&
+        this.is('let') &&
+        (this.is('(', 1) || this.is('[', 1))
+      ) {
+        this.position++;
+        const binding = localPattern(readPattern(this));
         const annotation = this.accept(':')
           ? typeAnnotation(this, '=')
           : undefined;
         this.expect('=');
         const value = this.expression();
         this.expect(';');
-        return node('RattleTupleBinding', { bindings, annotation, value });
+        return { ...binding, ...(annotation && { annotation }), value };
       }
       if (
         this.syntax.preserveBorrows &&
@@ -1166,6 +1170,26 @@ function closureBody(parser) {
   }
   const operator = parser.next().value;
   return node('RattleUpdate', { target, operator, value: parser.expression() });
+}
+
+function simpleBinding(pattern) {
+  const mutable = pattern.mode === 'mut';
+  const item = mutable ? pattern.patterns[0] : pattern;
+  if (item.mode !== 'name' || item.name.includes('::')) {
+    return undefined;
+  }
+  return node('RattlePatternName', { name: item.name, mutable });
+}
+
+// Keep the existing editable bindings for flat tuples.
+function localPattern(pattern) {
+  if (pattern.mode === 'tuple' && pattern.patterns.length) {
+    const bindings = pattern.patterns.map(simpleBinding);
+    if (bindings.every(Boolean)) {
+      return node('RattleTupleBinding', { bindings });
+    }
+  }
+  return node('RattlePatternBinding', { pattern });
 }
 
 function patternName(parser) {

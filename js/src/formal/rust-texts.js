@@ -236,6 +236,7 @@ function nativeFor(emitter, loop) {
 
 function nativeBinding(emitter, statement) {
   switch (statement.kind) {
+    case 'RattlePatternBinding':
     case 'RattleTupleBinding':
       return tupleBinding(emitter, statement);
     case 'RattleYield':
@@ -253,9 +254,12 @@ function bindingNames(bindings) {
   return bindings.map((item) => (item.mutable ? 'mut ' : '') + item.name);
 }
 
-function tupleBinding(emitter, { bindings, annotation, value }) {
+function tupleBinding(emitter, { bindings, pattern, annotation, value }) {
+  const target = pattern
+    ? patternText(pattern)
+    : tupleText(bindingNames(bindings));
   const suffix = annotation ? `: ${typeText(annotation)}` : '';
-  return `let ${tupleText(bindingNames(bindings))}${suffix} = ${emitter.expression(value)};`;
+  return `let ${target}${suffix} = ${emitter.expression(value)};`;
 }
 
 function functionCast(emitter, expression) {

@@ -339,3 +339,22 @@ it('rejects invalid Rattle match patterns and missing arm delimiters', () => {
     assert.throws(() => translator.toMeta(source, 'rattle'), arm);
   }
 });
+
+it('keeps nested Rattle bindings and assignments to shadowed locals', () => {
+  const code = `#![dialect(Rust)]
+fn unwrap(x: u8, triple: (u8, &u8, u8)) -> u8 {
+    let (first, &second, ref third) = &triple;
+    let [mut x, rest @ ..] = [*first, second, *third];
+    x = rest[0];
+    x
+}`;
+  const out = translator.translate(code, 'rattle', 'rattle');
+  for (const part of [
+    'let (first, &second, ref third) = &triple;',
+    'let [mut x, rest @ ..] = [*first, second, *third];',
+    '    x = rest[0];',
+  ]) {
+    assert.ok(out.includes(part), out);
+  }
+  assert.equal(translator.translate(out, 'rattle', 'rattle'), out);
+});
