@@ -903,3 +903,15 @@ it('keeps labelled while loops and jump destinations', () => {
   assert.ok(out.includes("break 'stride;"), out);
   assert.equal(translator.translate(out, 'rattle', 'rattle'), out);
 });
+
+it('attaches leading crate documentation once before a macro-scoped external module', () => {
+  const code =
+    '// License\n//! Documented.\nmod gen;\nmacro_rules! gen { () => {} }\nfn main() { gen!(); }';
+  const out = translator.translate(code, 'rattle', 'rattle');
+  assert.ok(
+    out.includes('// License\n//! Documented.\nmod gen;\nmacro_rules! gen'),
+    out
+  );
+  assert.ok(out.includes('gen!();'), out);
+  assert.equal(translator.translate(out, 'rattle', 'rattle'), out);
+});

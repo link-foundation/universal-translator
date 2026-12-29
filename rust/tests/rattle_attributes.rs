@@ -977,3 +977,25 @@ fn labelled_while() {
     assert!(out.contains("break 'stride;"), "{out}");
     assert_eq!(translate(&out), out);
 }
+
+#[test]
+fn macro_scoped_external_module_docs() {
+    let t = Translator::new();
+    let translate = |s: &str| {
+        t.translate_with(s, "rattle", "rattle", Options::default())
+            .unwrap()
+    };
+    let out = translate(
+        r##"// License
+//! Documented.
+mod gen;
+macro_rules! gen { () => {} }
+fn main() { gen!(); }"##,
+    );
+    assert!(
+        out.contains("// License\n//! Documented.\nmod gen;\nmacro_rules! gen"),
+        "{out}"
+    );
+    assert!(out.contains("gen!();"), "{out}");
+    assert_eq!(translate(&out), out);
+}
