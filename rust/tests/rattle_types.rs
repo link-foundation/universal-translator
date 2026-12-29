@@ -641,3 +641,21 @@ fn write(mut n: u8, value: &mut u8) -> u8 { n = 3; n }"#,
     }
     assert_eq!(translate(&out), out);
 }
+
+#[test]
+fn rattle_optional_trait_path() {
+    let t = Translator::new();
+    let translate = |s: &str| {
+        t.translate_with(s, "rattle", "rattle", Options::default())
+            .unwrap()
+    };
+    let out = translate(
+        r#"#![dialect(Rust)]
+fn value() -> u8 { <&str>::KIND }
+fn clone(items: &[u8]) { let owned = Some(items).map(<[_]>::to_vec); drop(owned); }"#,
+    );
+    for part in ["<&str>::KIND", "Some(items).map(<[_]>::to_vec)"] {
+        assert!(out.contains(part), "{out}");
+    }
+    assert_eq!(translate(&out), out);
+}

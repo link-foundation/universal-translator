@@ -189,7 +189,7 @@ impl ParserDialect for Rust {
             return Ok(Node::new("RattleDeref").with("operand", p.postfix()?));
         }
         if p.syntax.preserve_borrows && p.is("<") {
-            if !p.is_at("[", 1) {
+            if !p.is_at("[", 1) || !p.is_at("]", 3) || !p.is_at("(", 7) {
                 return crate::formal::rattle_contracts::projected_value(p);
             }
             p.position += 1;

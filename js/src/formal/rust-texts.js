@@ -140,6 +140,12 @@ const mentions = (tree, identifier) => {
 
 const call = (callee, values) => node('Call', { callee, arguments: values });
 
+// Only a direct <[T]>::method(...) uses the dedicated slice call node.
+// References and nested element types use the general qualified path.
+function directSliceCall(parser) {
+  return parser.is('[', 1) && parser.is(']', 3) && parser.is('(', 7);
+}
+
 function sliceExpression(emitter, { array, start, end, inclusive }) {
   if (inclusive && !end) {
     throw new Error('Inclusive Rattle slice needs an upper bound');
@@ -570,7 +576,7 @@ export const withBorrows = (Base) =>
         return node('RattleDeref', { operand: this.postfix() });
       }
       if (this.syntax.preserveBorrows && this.is('<')) {
-        if (!this.is('[', 1)) {
+        if (!directSliceCall(this)) {
           return projectedValue(this);
         }
         this.next();

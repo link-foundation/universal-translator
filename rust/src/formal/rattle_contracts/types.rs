@@ -129,11 +129,16 @@ fn projected_type(
 ) -> Result<Node, GrammarError> {
     *pos += 1;
     let receiver = read_type(tokens, pos, depth)?;
-    super::expect(tokens, pos, "as")?;
-    let trait_type = read_type(tokens, pos, depth)?;
-    if !trait_type.is("RattleNamedType") {
-        return Err(invalid("expected trait name"));
-    }
+    let trait_type = if token(tokens, *pos) == "as" {
+        *pos += 1;
+        let ty = read_type(tokens, pos, depth)?;
+        if !ty.is("RattleNamedType") {
+            return Err(invalid("expected trait name"));
+        }
+        Some(ty)
+    } else {
+        None
+    };
     for word in [">", ":", ":"] {
         super::expect(tokens, pos, word)?;
     }
@@ -141,7 +146,7 @@ fn projected_type(
     *pos += 1;
     Ok(Node::new("RattleProjectedType")
         .with("receiver", receiver)
-        .with("traitType", trait_type)
+        .with_opt("traitType", trait_type)
         .with("name", name))
 }
 
@@ -321,11 +326,11 @@ pub(crate) fn type_text(node: &Node) -> Result<String, GrammarError> {
                 node.node("receiver")
                     .ok_or_else(|| invalid("missing projected type"))?,
             )?;
-            let ty = type_text(
-                node.node("traitType")
-                    .ok_or_else(|| invalid("missing trait type"))?,
-            )?;
-            Ok(format!("<{receiver} as {ty}>::{name}"))
+            let qualifier = match node.node("traitType") {
+                Some(ty) => format!(" as {}", type_text(ty)?),
+                None => String::new(),
+            };
+            Ok(format!("<{receiver}{qualifier}>::{name}"))
         }
         "RattleTypeBinding" => {
             let name = node

@@ -263,3 +263,14 @@ fn write(mut n: u8, value: &mut u8) -> u8 { n = 3; n }`;
   }
   assert.equal(translator.translate(out, 'rattle', 'rattle'), out);
 });
+
+it('keeps inferred Rattle projections and slice method references', () => {
+  const code = `#![dialect(Rust)]
+fn value() -> u8 { <&str>::KIND }
+fn clone(items: &[u8]) { let owned = Some(items).map(<[_]>::to_vec); drop(owned); }`;
+  const out = translator.translate(code, 'rattle', 'rattle');
+  for (const part of ['<&str>::KIND', 'Some(items).map(<[_]>::to_vec)']) {
+    assert.ok(out.includes(part), out);
+  }
+  assert.equal(translator.translate(out, 'rattle', 'rattle'), out);
+});

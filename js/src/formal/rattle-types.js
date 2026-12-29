@@ -145,16 +145,24 @@ function callableType(name, tokens, cursor, nested) {
 function projectedType(tokens, cursor, nested) {
   cursor.pos++;
   const receiver = nested();
-  expectToken(tokens, cursor, 'as');
-  const traitType = nested();
-  if (traitType.kind !== 'RattleNamedType') {
-    invalid('expected trait name');
+  let traitType;
+  if (tokens[cursor.pos]?.word === 'as') {
+    cursor.pos++;
+    traitType = nested();
+    if (traitType.kind !== 'RattleNamedType') {
+      invalid('expected trait name');
+    }
   }
   for (const word of ['>', ':', ':']) {
     expectToken(tokens, cursor, word);
   }
   const name = identifier(tokens[cursor.pos++]);
-  return { kind: 'RattleProjectedType', receiver, traitType, name };
+  return {
+    kind: 'RattleProjectedType',
+    receiver,
+    ...(traitType && { traitType }),
+    name,
+  };
 }
 
 function typeArgument(tokens, cursor, depth) {
@@ -259,7 +267,8 @@ function associatedTypeText(type) {
     return name + writeBounds(type);
   }
   if (type.kind === 'RattleProjectedType') {
-    return `<${typeText(type.receiver)} as ${typeText(type.traitType)}>::${name}`;
+    const qualifier = type.traitType ? ` as ${typeText(type.traitType)}` : '';
+    return `<${typeText(type.receiver)}${qualifier}>::${name}`;
   }
   return `${name} = ${typeText(type.value)}`;
 }
