@@ -254,12 +254,17 @@ function bindingNames(bindings) {
   return bindings.map((item) => (item.mutable ? 'mut ' : '') + item.name);
 }
 
-function tupleBinding(emitter, { bindings, pattern, annotation, value }) {
+function tupleBinding(
+  emitter,
+  { bindings, pattern, annotation, value, otherwise }
+) {
   const target = pattern
     ? patternText(pattern)
     : tupleText(bindingNames(bindings));
   const suffix = annotation ? `: ${typeText(annotation)}` : '';
-  return `let ${target}${suffix} = ${emitter.expression(value)};`;
+  const initial = value ? ` = ${emitter.expression(value)}` : '';
+  const fallback = otherwise ? ` else ${closureBlock(emitter, otherwise)}` : '';
+  return `let ${target}${suffix}${initial}${fallback};`;
 }
 
 function functionCast(emitter, expression) {

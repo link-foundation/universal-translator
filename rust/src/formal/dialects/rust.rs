@@ -275,7 +275,6 @@ impl EmitterDialect for Rust {
             return native_for(e, statement);
         }
         if statement.is("RattleTupleBinding") || statement.is("RattlePatternBinding") {
-            let value = e.expression(field(statement, "value")?)?;
             let mut pattern = if statement.is("RattlePatternBinding") {
                 crate::formal::rattle_contracts::pattern_text(field(statement, "pattern")?)?
             } else {
@@ -285,7 +284,15 @@ impl EmitterDialect for Rust {
                 pattern.push_str(": ");
                 pattern.push_str(&crate::formal::rattle_contracts::type_text(annotation)?);
             }
-            e.line(&format!("let {pattern} = {value};"));
+            if let Some(value) = statement.node("value") {
+                pattern.push_str(" = ");
+                pattern.push_str(&e.expression(value)?);
+                if let Some(otherwise) = statement.node("otherwise") {
+                    pattern.push_str(" else ");
+                    pattern.push_str(&closure_value(e, otherwise)?);
+                }
+            }
+            e.line(&format!("let {pattern};"));
             return Ok(());
         }
         if statement.is("RattleDiscard") {

@@ -1,6 +1,7 @@
 //! Scalar function forms share the existing expression, name and layout rules.
 use super::{Emitter, EmitterDialect, Parsed, Parser, ParserDialect, Result};
 use crate::formal::emitter::{Format, field};
+use crate::formal::lexer::TokenType;
 use crate::meta::{GrammarError, Node, Value};
 
 mod borrows;
@@ -120,20 +121,33 @@ impl ParserDialect for Scalar {
         if p.syntax.preserve_borrows && p.accept("for") {
             return native_for(p);
         }
-        if p.syntax.preserve_borrows && p.is("let") && matches!(p.value(1), "(" | "[" | "&" | "ref")
+        if p.syntax.preserve_borrows
+            && p.is("let")
+            && (matches!(p.value(1), "(" | "[" | "&" | "ref")
+                || (p.kind(1) == TokenType::Name && matches!(p.value(2), "(" | "::")))
         {
             p.position += 1;
             let mut binding = local_pattern(crate::formal::rattle_contracts::read_pattern(p, 0)?);
             if p.accept(":") {
                 binding.set(
                     "annotation",
-                    crate::formal::rattle_contracts::type_annotation(p, "=")?,
+                    crate::formal::rattle_contracts::type_annotation(p, "binding")?,
                 );
             }
-            p.expect("=")?;
-            let value = p.expression()?;
+            if p.accept("=") {
+                binding.set("value", p.expression()?);
+                if p.accept("else") {
+                    if !p.is("{") {
+                        return Err(GrammarError::syntax(
+                            "Expected block after let else",
+                            p.current().line,
+                        ));
+                    }
+                    binding.set("otherwise", p.block()?);
+                }
+            }
             p.expect(";")?;
-            return Ok(binding.with("value", value));
+            return Ok(binding);
         }
         if p.syntax.preserve_borrows && p.is("let") && p.is_at("_", 1) && p.is_at("=", 2) {
             p.position += 3;
@@ -1190,7 +1204,6 @@ fn value_branch(p: &mut Parser) -> Parsed {
 
 // Leave the braces of a condition or a match to the enclosing statement.
 fn record_start(p: &Parser) -> bool {
-    use crate::formal::lexer::TokenType;
     if p.kind(0) != TokenType::Name {
         return false;
     }

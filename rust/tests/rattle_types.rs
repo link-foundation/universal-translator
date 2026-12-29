@@ -946,3 +946,32 @@ fn check() {
     }
     assert_eq!(translate(&out), out);
 }
+
+#[test]
+fn rattle_deferred_patterns() {
+    let t = Translator::new();
+    let translate = |s: &str| {
+        t.translate_with(s, "rattle", "rattle", Options::default())
+            .unwrap()
+    };
+    let out = translate(
+        r#"#![dialect(Rust)]
+fn pick(input: Option<u8>) -> u8 {
+    let (low, mut high);
+    let Some(number) = input else { return 0; };
+    low = number;
+    high = 3;
+    high += low;
+    high
+}"#,
+    );
+    for part in [
+        "let (low, mut high);",
+        "let Some(number) = input else {",
+        "return 0;",
+        "low = number;",
+    ] {
+        assert!(out.contains(part), "{part} in {out}");
+    }
+    assert_eq!(translate(&out), out);
+}

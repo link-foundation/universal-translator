@@ -962,20 +962,8 @@ export const scalarReader = (Base) =>
       if (this.syntax.preserveBorrows && this.accept('for')) {
         return nativeFor(this);
       }
-      if (
-        this.syntax.preserveBorrows &&
-        this.is('let') &&
-        ['(', '[', '&', 'ref'].some((token) => this.is(token, 1))
-      ) {
-        this.position++;
-        const binding = localPattern(readPattern(this));
-        const annotation = this.accept(':')
-          ? typeAnnotation(this, '=')
-          : undefined;
-        this.expect('=');
-        const value = this.expression();
-        this.expect(';');
-        return { ...binding, ...(annotation && { annotation }), value };
+      if (this.syntax.preserveBorrows && patternDeclaration(this)) {
+        return readBinding(this);
       }
       if (
         this.syntax.preserveBorrows &&
@@ -1265,6 +1253,37 @@ function simpleBinding(pattern) {
 }
 
 // Keep the existing editable bindings for flat tuples.
+function patternDeclaration(parser) {
+  return (
+    parser.is('let') &&
+    (['(', '[', '&', 'ref'].some((token) => parser.is(token, 1)) ||
+      (parser.peek(1).type === 'name' &&
+        (parser.is('(', 2) || parser.is('::', 2))))
+  );
+}
+
+function readBinding(parser) {
+  parser.expect('let');
+  const binding = localPattern(readPattern(parser));
+  if (parser.accept(':')) {
+    binding.annotation = typeAnnotation(parser, 'binding');
+  }
+  if (parser.accept('=')) {
+    binding.value = parser.expression();
+    if (parser.accept('else')) {
+      if (!parser.is('{')) {
+        throw new SyntaxError(
+          'Expected block after let else',
+          parser.peek().line
+        );
+      }
+      binding.otherwise = parser.block();
+    }
+  }
+  parser.expect(';');
+  return binding;
+}
+
 function localPattern(pattern) {
   if (pattern.mode === 'tuple' && pattern.patterns.length) {
     const bindings = pattern.patterns.map(simpleBinding);

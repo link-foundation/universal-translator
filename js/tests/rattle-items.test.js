@@ -508,3 +508,25 @@ fn check() {
   }
   assert.equal(translator.translate(out, 'rattle', 'rattle'), out);
 });
+
+it('keeps uninitialized tuple patterns and refutable let else bindings', () => {
+  const code = `#![dialect(Rust)]
+fn pick(input: Option<u8>) -> u8 {
+    let (low, mut high);
+    let Some(number) = input else { return 0; };
+    low = number;
+    high = 3;
+    high += low;
+    high
+}`;
+  const out = translator.translate(code, 'rattle', 'rattle');
+  for (const part of [
+    'let (low, mut high);',
+    'let Some(number) = input else {',
+    'return 0;',
+    'low = number;',
+  ]) {
+    assert.ok(out.includes(part), out);
+  }
+  assert.equal(translator.translate(out, 'rattle', 'rattle'), out);
+});

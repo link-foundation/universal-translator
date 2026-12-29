@@ -312,11 +312,11 @@ modules:
     files
       javascript
         js/src/formal/rattle-types.js
-          sha256 3bca26320231ea97b3234ae5caa2137b0fef6b92eda7371b9337a100398ab5b7
+          sha256 9477ef4d2d3100b970472245efbccacf774cc877dcf7dce97d1384296aa4d260
           reexports
       rust
         rust/src/formal/rattle_contracts/types.rs
-          sha256 b8f21c1cd18c6029d012eb656f3e40be54953f0bbe26c929732cee8e577749ad
+          sha256 051ef61a4101b3a41cbb07d9dbf667138c6f66ad809fceb547febb03f6fa7065
           reexports
     api
       borrowmode
@@ -334,17 +334,17 @@ modules:
           javascript
             js/src/formal/rattle-types.js function callTypes 555
           rust
-            rust/src/formal/rattle_contracts/types.rs function call_types 660
+            rust/src/formal/rattle_contracts/types.rs function call_types 661
       closureparameters
         implementations
           javascript
             js/src/formal/rattle-types.js function closureParameters 580
           rust
-            rust/src/formal/rattle_contracts/types.rs function closure_parameters 679
+            rust/src/formal/rattle_contracts/types.rs function closure_parameters 680
       closurewrite
         implementations
           rust
-            rust/src/formal/rattle_contracts/types.rs function closure_write 672
+            rust/src/formal/rattle_contracts/types.rs function closure_write 673
       closurewrites
         implementations
           javascript
@@ -366,13 +366,13 @@ modules:
           javascript
             js/src/formal/rattle-types.js function patternText 714
           rust
-            rust/src/formal/rattle_contracts/types.rs function pattern_text 837
+            rust/src/formal/rattle_contracts/types.rs function pattern_text 838
       projectedvalue
         implementations
           javascript
             js/src/formal/rattle-types.js function projectedValue 535
           rust
-            rust/src/formal/rattle_contracts/types.rs function projected_value 629
+            rust/src/formal/rattle_contracts/types.rs function projected_value 630
       qualifiedname
         implementations
           javascript
@@ -394,7 +394,7 @@ modules:
           javascript
             js/src/formal/rattle-types.js function readPattern 695
           rust
-            rust/src/formal/rattle_contracts/types.rs function read_pattern 816
+            rust/src/formal/rattle_contracts/types.rs function read_pattern 817
       readtype
         implementations
           javascript
@@ -412,7 +412,7 @@ modules:
           javascript
             js/src/formal/rattle-types.js function typeAnnotation 608
           rust
-            rust/src/formal/rattle_contracts/types.rs function type_annotation 710
+            rust/src/formal/rattle_contracts/types.rs function type_annotation 711
       typeparameters
         implementations
           javascript
@@ -1112,11 +1112,11 @@ modules:
     files
       javascript
         js/src/formal/rust-texts.js
-          sha256 83a7a1d8c0d487cb47ab37a669450f2a599d4c6912eee80e677a6d7a714c0e57
+          sha256 acf350fffa6dde94a2d8add9a4ec83080363b25b93779249217d6cb2cd963b08
           reexports
       rust
         rust/src/formal/dialects/rust.rs
-          sha256 b9f33aa152cafde4be92166762cfc0c07540b56ca8eff4f66673e0fcc78fce66
+          sha256 734219f6e3fe1910fcdb5e99cc94673f27aeb9a86ec4c7f7293e3dbc3129f128
           reexports
         rust/src/formal/rust_texts.rs
           sha256 b1fed34340384b5469e53b3708033425d84526537edc770d05a5a8e99f776314
@@ -1129,7 +1129,7 @@ modules:
       assignment
         implementations
           rust
-            rust/src/formal/dialects/rust.rs trait-method assignment 603
+            rust/src/formal/dialects/rust.rs trait-method assignment 610
       borrowed
         implementations
           rust
@@ -1143,11 +1143,11 @@ modules:
       declaration
         implementations
           rust
-            rust/src/formal/dialects/rust.rs trait-method declaration 585
+            rust/src/formal/dialects/rust.rs trait-method declaration 592
       expressionin
         implementations
           rust
-            rust/src/formal/dialects/rust.rs trait-method expression_in 311
+            rust/src/formal/dialects/rust.rs trait-method expression_in 318
       functiondefinition
         implementations
           rust
@@ -1163,7 +1163,7 @@ modules:
       lowervectorclones
         implementations
           javascript
-            js/src/formal/rust-texts.js function lowerVectorClones 804
+            js/src/formal/rust-texts.js function lowerVectorClones 809
           rust
             rust/src/formal/rust_texts.rs function lower_vector_clones 377
       mainscope
@@ -1181,7 +1181,7 @@ modules:
       recognizeownedtexts
         implementations
           javascript
-            js/src/formal/rust-texts.js function recognizeOwnedTexts 730
+            js/src/formal/rust-texts.js function recognizeOwnedTexts 735
           rust
             rust/src/formal/rust_texts.rs function recognize_owned_texts 274
       returns
@@ -1191,11 +1191,11 @@ modules:
       returnstatement
         implementations
           rust
-            rust/src/formal/dialects/rust.rs trait-method return_statement 622
+            rust/src/formal/dialects/rust.rs trait-method return_statement 629
       signature
         implementations
           rust
-            rust/src/formal/dialects/rust.rs trait-method signature 574
+            rust/src/formal/dialects/rust.rs trait-method signature 581
       statement
         implementations
           rust
@@ -1207,11 +1207,11 @@ modules:
       withborrows
         implementations
           javascript
-            js/src/formal/rust-texts.js function withBorrows 609
+            js/src/formal/rust-texts.js function withBorrows 614
       withownedtexts
         implementations
           javascript
-            js/src/formal/rust-texts.js function withOwnedTexts 435
+            js/src/formal/rust-texts.js function withOwnedTexts 440
   'module:js/src/formal/sql-values.js'
     kind module
     files

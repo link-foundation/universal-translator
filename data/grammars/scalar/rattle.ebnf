@@ -98,8 +98,8 @@ closure_value = [ "move" ] "|" [ closure_parameter { "," closure_parameter } [ "
 closure_parameter = [ "mut" ] name [ ":" field_type ] ;
 evaluated_call = name "(" [ expression { "," expression } ] ")" ";" ;
 native_for = "for" [ "&" ] ( pattern_name | "(" pattern_name "," [ pattern_name { "," pattern_name } [ "," ] ] ")" ) "in" expression [ ( ".." | "..=" ) expression ] block ;
-pattern_binding = "let" match_pattern [ ":" field_type ] "=" expression ";" ;
-tuple_binding = "let" "(" pattern_name "," [ pattern_name { "," pattern_name } [ "," ] ] ")" [ ":" field_type ] "=" expression ";" ;
+pattern_binding = "let" match_pattern [ ":" field_type ] [ "=" expression [ "else" block ] ] ";" ;
+tuple_binding = "let" "(" pattern_name "," [ pattern_name { "," pattern_name } [ "," ] ] ")" [ ":" field_type ] [ "=" expression [ "else" block ] ] ";" ;
 pattern_name = [ "mut" ] name ;
 tuple_value = "(" expression "," [ expression { "," expression } [ "," ] ] ")" ;
 discarded_value = "let" "_" "=" expression ";" ;

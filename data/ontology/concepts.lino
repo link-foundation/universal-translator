@@ -3446,17 +3446,19 @@ ontology:
     surface rattle
   RattlePatternBinding:
     is statement
-    carries pattern annotation value
+    carries pattern annotation value otherwise
     pattern node
     annotation node
     value expression
+    otherwise node
     surface rattle
   RattleTupleBinding:
     is statement
-    carries bindings annotation value
+    carries bindings annotation value otherwise
     bindings nodes
     annotation node
     value expression
+    otherwise node
     surface rattle
   RattlePatternName:
     is node

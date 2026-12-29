@@ -495,7 +495,7 @@ function typeEnd(parser, end, tokens) {
       parser.peek().value
     );
   }
-  return parser.is(end);
+  return end === 'binding' ? parser.is('=') || parser.is(';') : parser.is(end);
 }
 
 // The expression lexer combines shifts and paths. Split those operators

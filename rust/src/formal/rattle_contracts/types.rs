@@ -589,6 +589,7 @@ fn type_tokens<'a>(
     while depth > 0
         || match end {
             ">" => tokens.is_empty(),
+            "binding" => !matches!(p.value(width), "=" | ";"),
             "cast" => !matches!(
                 p.peek(width).value.as_str(),
                 ";" | "," | ")" | "]" | "}" | "{" | "as" | "==" | "!="
