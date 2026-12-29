@@ -6,7 +6,7 @@ use super::{
     top_level, type_parameters, type_text, write_conditions, write_indented_comments,
     write_parameters,
 };
-use std::collections::HashSet;
+use std::collections::{HashMap, HashSet};
 use std::fmt::Write;
 
 fn initializers(code: &str, scope: &HashSet<&str>) -> Result<Vec<Node>, GrammarError> {
@@ -88,17 +88,23 @@ fn method_inputs(
                 break;
             }
         }
+        let mutable = token(tokens, *pos) == "mut";
+        if mutable {
+            *pos += 1;
+        }
         let name = identifier(token(tokens, *pos))?;
         if name == "self" || !names.insert(name) {
             return Err(invalid("invalid method parameter"));
         }
         *pos += 1;
         expect(tokens, pos, ":")?;
-        parameters.push(
-            Node::new("RattleParameter")
-                .with("name", name)
-                .with("fieldType", read_type(tokens, pos, 0)?),
-        );
+        let mut parameter = Node::new("RattleParameter")
+            .with("name", name)
+            .with("fieldType", read_type(tokens, pos, 0)?);
+        if mutable {
+            parameter.set("mutable", true);
+        }
+        parameters.push(parameter);
     }
     method.set("receiver", receiver);
     method.set("parameters", parameters);
@@ -517,14 +523,48 @@ fn operand(
     Ok(node)
 }
 
-fn receiver_place(node: &Node) -> bool {
-    match node.kind.as_str() {
-        "RattleDeref" => node.node("operand").is_some_and(|operand| {
-            (operand.is("Name") && operand.str("name") == Some("self")) || receiver_place(operand)
-        }),
-        "Index" => node.node("array").is_some_and(receiver_place),
-        "RattleProjection" => node.node("object").is_none_or(receiver_place),
-        _ => false,
+#[derive(Clone)]
+struct Permissions {
+    binding: bool,
+    through: bool,
+}
+
+fn permissions(binding: bool, ty: Option<&Node>) -> Permissions {
+    let through = match ty {
+        Some(t) if t.is("RattleReferenceType") => {
+            matches!(t.str("mode"), Some("&mut" | "&pin mut"))
+        }
+        _ => binding,
+    };
+    Permissions { binding, through }
+}
+
+fn writable_place(mut node: &Node, writable: &HashMap<&str, Permissions>, receiver: &str) -> bool {
+    let mut projected = false;
+    loop {
+        let child = match node.kind.as_str() {
+            "Name" => {
+                let name = node.str("name").unwrap_or_default();
+                if name == "self" {
+                    return projected && receiver.ends_with("mut self");
+                }
+                return writable
+                    .get(name)
+                    .is_some_and(|p| if projected { p.through } else { p.binding });
+            }
+            "RattleDeref" => node.node("operand"),
+            "Index" => node.node("array"),
+            "RattleProjection" => match node.node("object") {
+                None => return receiver.ends_with("mut self"),
+                object => object,
+            },
+            _ => return false,
+        };
+        let Some(inner) = child else {
+            return false;
+        };
+        node = inner;
+        projected = true;
     }
 }
 
@@ -533,7 +573,7 @@ fn method_statement(
     pos: &mut usize,
     scope: &HashSet<&str>,
     receiver: &str,
-    writable: &HashSet<&str>,
+    writable: &HashMap<&str, Permissions>,
     target: Node,
 ) -> Result<Node, GrammarError> {
     if token(tokens, *pos) == ";"
@@ -545,11 +585,7 @@ fn method_statement(
         *pos += 1;
         return Ok(Node::new("Evaluate").with("expression", target));
     }
-    let local = target.is("Name")
-        && target
-            .str("name")
-            .is_some_and(|name| writable.contains(name));
-    if !local && (!receiver.ends_with("mut self") || !receiver_place(&target)) {
+    if !writable_place(&target, writable, receiver) {
         return Err(invalid("field update requires a mutable receiver place"));
     }
     let op = token(tokens, *pos);
@@ -574,7 +610,7 @@ fn method_local<'a>(
     tokens: &[Token<'a>],
     pos: &mut usize,
     scope: &mut HashSet<&'a str>,
-    writable: &mut HashSet<&'a str>,
+    writable: &mut HashMap<&'a str, Permissions>,
 ) -> Result<Node, GrammarError> {
     expect(tokens, pos, "let")?;
     let mutable = token(tokens, *pos) == "mut";
@@ -595,11 +631,7 @@ fn method_local<'a>(
     expect(tokens, pos, ";")?;
     if name != "_" {
         scope.insert(name);
-        if mutable {
-            writable.insert(name);
-        } else {
-            writable.remove(name);
-        }
+        writable.insert(name, permissions(mutable, local.node("annotation")));
     }
     Ok(local)
 }
@@ -625,7 +657,7 @@ fn method_step<'a>(
     tokens: &[Token<'a>],
     pos: &mut usize,
     scope: &mut HashSet<&'a str>,
-    writable: &mut HashSet<&'a str>,
+    writable: &mut HashMap<&'a str, Permissions>,
     receiver: &str,
     depth: usize,
 ) -> Result<Option<Node>, GrammarError> {
@@ -708,7 +740,15 @@ fn method_body(
     }
     let mut pos = 0;
     let mut updates: Vec<Node> = Vec::new();
-    let mut writable = HashSet::new();
+    let mut writable = HashMap::new();
+    for p in method.nodes("parameters") {
+        if let Some(name) = p.str("name") {
+            writable.insert(
+                name,
+                permissions(p.flag("mutable") == Some(true), p.node("fieldType")),
+            );
+        }
+    }
     let value = loop {
         if pos == tokens.len() {
             if method.node("result").is_some()
@@ -1249,7 +1289,12 @@ pub(super) fn write_member(
     }
     for p in node.nodes("parameters") {
         inputs.push(format!(
-            "{}: {}",
+            "{}{}: {}",
+            if p.flag("mutable") == Some(true) {
+                "mut "
+            } else {
+                ""
+            },
             p.str("name").unwrap_or_default(),
             type_text(child(p, "fieldType")?)?
         ));

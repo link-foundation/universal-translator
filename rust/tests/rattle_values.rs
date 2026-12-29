@@ -647,3 +647,50 @@ fn get(numbers: &mut [u32]) -> Option<&[u32]> { Some(numbers) }"#,
     }
     assert_eq!(translate(&out), out);
 }
+
+#[test]
+fn mutable_method_parameters() {
+    let t = Translator::new();
+    let translate = |s: &str| {
+        t.translate_with(s, "rattle", "rattle", Options::default())
+            .unwrap()
+    };
+    let out = translate(
+        r#"impl State {
+    fn store(&self, dst: &mut State, slot: &mut u8, mut count: u8) {
+        count += 1;
+        *slot = count;
+        dst.list[0] = *slot;
+        while count > 0 { dst.total += count; count -= 1; }
+    }
+}"#,
+    );
+    for part in [
+        "mut count: u8",
+        "count += 1;",
+        "*slot = count;",
+        "dst.list[0] = *slot;",
+        "dst.total += count;",
+    ] {
+        assert!(out.contains(part), "{part} in {out}");
+    }
+    assert_eq!(translate(&out), out);
+}
+
+#[test]
+fn reject_shared_or_shadowed_method_places() {
+    let t = Translator::new();
+    for body in [
+        "dst = dst;",
+        "*src = 0;",
+        "src.x = 0;",
+        "let dst = src; dst.x = 0;",
+    ] {
+        let code =
+            format!("impl State {{ fn f(&mut self, dst: &mut State, src: &State) {{ {body} }} }}");
+        assert!(
+            t.translate_with(&code, "rattle", "rattle", Options::default())
+                .is_err()
+        );
+    }
+}

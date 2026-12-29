@@ -190,20 +190,46 @@ function childText(node, min) {
   return rank < min ? `(${text})` : text;
 }
 
-function receiverPlace(node) {
-  if (node.kind === 'RattleDeref') {
-    const { operand } = node;
-    return operand.kind === 'Name'
-      ? operand.name === 'self'
-      : receiverPlace(operand);
+// A mutable reference permits writes to its referent even when the
+// binding itself cannot be reassigned.
+function permissions(mutable, type) {
+  return {
+    binding: mutable,
+    through:
+      type?.kind === 'RattleReferenceType'
+        ? ['&mut', '&pin mut'].includes(type.mode)
+        : mutable,
+  };
+}
+
+export function methodState({ parameters, receiver }) {
+  const scope = new Set(parameters.map((p) => p.name));
+  if (receiver) {
+    scope.add('self');
   }
-  if (node.kind === 'Index') {
-    return receiverPlace(node.array);
-  }
-  return (
-    node.kind === 'RattleProjection' &&
-    (!node.object || receiverPlace(node.object))
+  const writable = new Map(
+    parameters.map((p) => [p.name, permissions(p.mutable, p.fieldType)])
   );
+  return { scope, writable, receiver };
+}
+
+function writablePlace(node, writable, receiver, projected = false) {
+  if (node.kind === 'Name') {
+    if (node.name === 'self') {
+      return projected && receiver.endsWith('mut self');
+    }
+    const access = writable.get(node.name);
+    return projected ? access?.through : access?.binding;
+  }
+  if (node.kind === 'RattleProjection' && !node.object) {
+    return receiver.endsWith('mut self');
+  }
+  const child = {
+    RattleDeref: 'operand',
+    Index: 'array',
+    RattleProjection: 'object',
+  }[node.kind];
+  return child && writablePlace(node[child], writable, receiver, true);
 }
 
 export function methodStatement(
@@ -221,8 +247,7 @@ export function methodStatement(
     cursor.pos++;
     return { kind: 'Evaluate', expression: target };
   }
-  const local = target.kind === 'Name' && writable.has(target.name);
-  if (!local && (!receiver.endsWith('mut self') || !receiverPlace(target))) {
+  if (!writablePlace(target, writable, receiver)) {
     invalid('field update requires a mutable receiver place');
   }
   let operator = tokens[cursor.pos++]?.word;
@@ -255,11 +280,7 @@ function methodLocal(tokens, cursor, { scope, writable }) {
   // A shadowing initializer must resolve against the previous scope.
   if (name !== '_') {
     scope.add(name);
-    if (mutable) {
-      writable.add(name);
-    } else {
-      writable.delete(name);
-    }
+    writable.set(name, permissions(mutable, local.annotation));
   }
   return local;
 }
@@ -287,7 +308,7 @@ function methodBlock(tokens, cursor, state, depth) {
   const inner = {
     ...state,
     scope: new Set(state.scope),
-    writable: new Set(state.writable),
+    writable: new Map(state.writable),
   };
   const statements = [];
   while (tokens[cursor.pos]?.word !== '}') {

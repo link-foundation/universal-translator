@@ -237,6 +237,10 @@ export function methodInputs(tokens, cursor) {
         break;
       }
     }
+    const mutable = tokens[cursor.pos]?.word === 'mut';
+    if (mutable) {
+      cursor.pos++;
+    }
     const name = identifier(tokens[cursor.pos++]);
     if (name === 'self' || names.has(name)) {
       invalid('invalid method parameter');
@@ -245,6 +249,7 @@ export function methodInputs(tokens, cursor) {
     expectToken(tokens, cursor, ':');
     parameters.push({
       kind: 'RattleParameter',
+      ...(mutable && { mutable }),
       name,
       fieldType: readType(tokens, cursor),
     });

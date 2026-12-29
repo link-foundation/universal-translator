@@ -25,6 +25,7 @@ import { languageSyntax } from './languages.js';
 import { readScalarSelection } from '../meta/scalar-selections.js';
 import {
   methodValue,
+  methodState,
   methodStep,
   methodStatement,
   writeMethodStatement,
@@ -749,12 +750,9 @@ function methodBody(source, body, method) {
   const code = source.slice(body.start + 1, body.end - 1);
   const tokens = methodTokens(code);
   traceMethod(method, tokens);
-  const scope = new Set(method.parameters.map((p) => p.name));
-  if (method.receiver) {
-    scope.add('self');
-  }
+  const state = methodState(method);
+  const { scope } = state;
   const cursor = { pos: 0 };
-  const state = { scope, writable: new Set(), receiver: method.receiver };
   method.updates = [];
   while (cursor.pos < tokens.length) {
     const step = methodStep(tokens, cursor, state, 0);
@@ -961,7 +959,9 @@ function writeMethod(item, trait) {
     inputs[0] += `: ${typeText(item.receiverType)}`;
   }
   for (const p of item.parameters ?? []) {
-    inputs.push(`${p.name}: ${typeText(p.fieldType)}`);
+    inputs.push(
+      `${p.mutable ? 'mut ' : ''}${p.name}: ${typeText(p.fieldType)}`
+    );
   }
   const params = writeTypeParameters(item.typeParameters);
   let text = `    ${prefix}fn ${item.name}${params}(${inputs.join(', ')})`;

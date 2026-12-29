@@ -1321,3 +1321,37 @@ fn get(numbers: &mut [u32]) -> Option<&[u32]> { Some(numbers) }`;
   }
   assert.equal(translator.translate(out, 'rattle', 'rattle'), out);
 });
+
+it('distinguishes assignment to a method parameter from writing through its borrow', () => {
+  const code = `impl State {
+    fn store(&self, dst: &mut State, slot: &mut u8, mut count: u8) {
+        count += 1;
+        *slot = count;
+        dst.list[0] = *slot;
+        while count > 0 { dst.total += count; count -= 1; }
+    }
+}`;
+  const out = translator.translate(code, 'rattle', 'rattle');
+  for (const part of [
+    'mut count: u8',
+    'count += 1;',
+    '*slot = count;',
+    'dst.list[0] = *slot;',
+    'dst.total += count;',
+  ]) {
+    assert.ok(out.includes(part), out);
+  }
+  assert.equal(translator.translate(out, 'rattle', 'rattle'), out);
+});
+
+it('checks the root binding of each method update after shadowing', () => {
+  for (const body of [
+    'dst = dst;',
+    '*src = 0;',
+    'src.x = 0;',
+    'let dst = src; dst.x = 0;',
+  ]) {
+    const code = `impl State { fn f(&mut self, dst: &mut State, src: &State) { ${body} } }`;
+    assert.throws(() => translator.toMeta(code, 'rattle'), /mutable receiver/u);
+  }
+});
