@@ -367,9 +367,14 @@ function usesNetwork(x) {
     )
   );
 }
+// The reader supplies a flat list of declarations followed by main's actions.
+function returnsStatus(program) {
+  const items = Array.isArray(program) ? program : program.main?.statements;
+  return items?.some((item) => item.kind === 'Return' && item.value);
+}
 export function runtimeFeatures(program) {
   const flags = {
-    cli: false,
+    cli: Boolean(returnsStatus(program)),
     append: false,
     byteStream: false,
     characterInput: false,
@@ -568,6 +573,7 @@ function actionPlan(program) {
   if (
     !program.definitions?.length &&
     !program.imports?.includes('#include <iostream>') &&
+    !returnsStatus(program) &&
     !needsIO(program)
   ) {
     return;

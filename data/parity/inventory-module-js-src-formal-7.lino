@@ -1215,11 +1215,11 @@ modules:
     files
       javascript
         js/src/formal/runtime-operations.js
-          sha256 646ba5e97d2edb80aa78d47efbbfd600409418676951fe3b7fcafc49d0da00f8
+          sha256 66a3963555a1542b0aac6cd8206854af46a3d50da97166dccde00bb6768dbc32
           reexports
       rust
         rust/src/formal/runtime_operations.rs
-          sha256 6239c309feba79cfb948399942232d8fae8d2d7b18551f97bc16196de0b87efc
+          sha256 7d95b89fd91158abc65ce66180543e072241783ee86beaa994fe3b7806bf7e54
           reexports
     api
       abshelper
@@ -1245,9 +1245,9 @@ modules:
       checkpythonslices
         implementations
           javascript
-            js/src/formal/runtime-operations.js function checkPythonSlices 1070
+            js/src/formal/runtime-operations.js function checkPythonSlices 1085
           rust
-            rust/src/formal/runtime_operations.rs function check_python_slices 1064
+            rust/src/formal/runtime_operations.rs function check_python_slices 1075
       completedrawlanguages
         implementations
           javascript
@@ -1255,7 +1255,7 @@ modules:
       definitions
         implementations
           rust
-            rust/src/formal/runtime_operations.rs function definitions 845
+            rust/src/formal/runtime_operations.rs function definitions 856
       escapequoted
         implementations
           javascript
@@ -1297,11 +1297,11 @@ modules:
       lowerequality
         implementations
           rust
-            rust/src/formal/runtime_operations.rs function lower_equality 1155
+            rust/src/formal/runtime_operations.rs function lower_equality 1166
       lowertextequality
         implementations
           javascript
-            js/src/formal/runtime-operations.js function lowerTextEquality 1141
+            js/src/formal/runtime-operations.js function lowerTextEquality 1156
       needsintegerpower
         implementations
           javascript
@@ -1321,7 +1321,7 @@ modules:
       prepareruntimeoperations
         implementations
           javascript
-            js/src/formal/runtime-operations.js function prepareRuntimeOperations 785
+            js/src/formal/runtime-operations.js function prepareRuntimeOperations 799
       preparesource
         implementations
           rust
@@ -1333,13 +1333,13 @@ modules:
       recognizeabstracttextcomparisons
         implementations
           javascript
-            js/src/formal/runtime-operations.js function recognizeAbstractTextComparisons 1114
+            js/src/formal/runtime-operations.js function recognizeAbstractTextComparisons 1129
           rust
-            rust/src/formal/runtime_operations.rs function recognize_abstract_text_comparisons 1122
+            rust/src/formal/runtime_operations.rs function recognize_abstract_text_comparisons 1133
       recognizereceivers
         implementations
           rust
-            rust/src/formal/runtime_operations.rs function recognize_receivers 1126
+            rust/src/formal/runtime_operations.rs function recognize_receivers 1137
       recognizeruntimehelpers
         implementations
           javascript
@@ -1347,7 +1347,7 @@ modules:
       recognizetextreceivers
         implementations
           javascript
-            js/src/formal/runtime-operations.js function recognizeTextReceivers 1118
+            js/src/formal/runtime-operations.js function recognizeTextReceivers 1133
       requirescompletedraws
         implementations
           rust
@@ -1355,7 +1355,7 @@ modules:
       runtimeoperationdefinitions
         implementations
           javascript
-            js/src/formal/runtime-operations.js function runtimeOperationDefinitions 887
+            js/src/formal/runtime-operations.js function runtimeOperationDefinitions 902
       runtimeoperationsource
         implementations
           javascript
@@ -1371,11 +1371,11 @@ modules:
       write
         implementations
           rust
-            rust/src/formal/runtime_operations.rs function write 876
+            rust/src/formal/runtime_operations.rs function write 887
       writeruntimeoperation
         implementations
           javascript
-            js/src/formal/runtime-operations.js function writeRuntimeOperation 949
+            js/src/formal/runtime-operations.js function writeRuntimeOperation 964
   'module:js/src/formal/rust-maps.js'
     kind module
     files

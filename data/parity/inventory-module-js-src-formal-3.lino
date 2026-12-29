@@ -103,34 +103,34 @@ modules:
     files
       javascript
         js/src/formal/dialects/scalar-writer.js
-          sha256 cc7863808a2f255f4ba53e288353dabd5e7400f58994784053a9994a4861bdf3
+          sha256 896ba4ca1f041ed1a53f271f23ededcfabc1f4e23ef64bb4450e7e8ea457af87
           reexports
       rust
         rust/src/formal/dialects/scalar.rs
-          sha256 3c3e82c13e26b8d554b192c49d68f7beca0d111058c1755e7ea40cf311b3b2b9
+          sha256 156c2cd63e8b9147e903557c78f7e24f555d9291b8a09869f93c01ed2a1eba97
           reexports
     api
       binary
         implementations
           rust
-            rust/src/formal/dialects/scalar.rs trait-method binary 636
+            rust/src/formal/dialects/scalar.rs trait-method binary 642
       countingloop
         implementations
           rust
-            rust/src/formal/dialects/scalar.rs trait-method counting_loop 724
+            rust/src/formal/dialects/scalar.rs trait-method counting_loop 730
       expressionin
         implementations
           rust
-            rust/src/formal/dialects/scalar.rs trait-method expression_in 630
+            rust/src/formal/dialects/scalar.rs trait-method expression_in 636
       functiondefinition
         implementations
           rust
             rust/src/formal/dialects/scalar.rs trait-method function_definition 277
-            rust/src/formal/dialects/scalar.rs trait-method function_definition 866
+            rust/src/formal/dialects/scalar.rs trait-method function_definition 872
       ifstatement
         implementations
           rust
-            rust/src/formal/dialects/scalar.rs trait-method if_statement 683
+            rust/src/formal/dialects/scalar.rs trait-method if_statement 689
       item
         implementations
           rust
@@ -150,20 +150,20 @@ modules:
       print
         implementations
           rust
-            rust/src/formal/dialects/scalar.rs trait-method print 648
+            rust/src/formal/dialects/scalar.rs trait-method print 654
       program
         implementations
           rust
             rust/src/formal/dialects/scalar.rs trait-method program 95
-            rust/src/formal/dialects/scalar.rs trait-method program 931
+            rust/src/formal/dialects/scalar.rs trait-method program 937
       rattlevaluebranch
         implementations
           rust
-            rust/src/formal/dialects/scalar.rs function rattle_value_branch 1351
+            rust/src/formal/dialects/scalar.rs function rattle_value_branch 1361
       recordfields
         implementations
           rust
-            rust/src/formal/dialects/scalar.rs function record_fields 1355
+            rust/src/formal/dialects/scalar.rs function record_fields 1365
       scalarrange
         implementations
           javascript
@@ -171,16 +171,16 @@ modules:
       scalarwriter
         implementations
           javascript
-            js/src/formal/dialects/scalar-writer.js function scalarWriter 530
+            js/src/formal/dialects/scalar-writer.js function scalarWriter 546
       statement
         implementations
           rust
             rust/src/formal/dialects/scalar.rs trait-method statement 120
-            rust/src/formal/dialects/scalar.rs trait-method statement 749
+            rust/src/formal/dialects/scalar.rs trait-method statement 755
       terminator
         implementations
           rust
-            rust/src/formal/dialects/scalar.rs trait-method terminator 679
+            rust/src/formal/dialects/scalar.rs trait-method terminator 685
   'module:js/src/formal/dialects/shared.js'
     kind module
     files
@@ -431,11 +431,11 @@ modules:
     files
       javascript
         js/src/formal/dialects/zig.js
-          sha256 853daa82dcfb2e999e022d21885e64c2f1d19221fc756226a476dbc993790ed2
+          sha256 92bacceab034c91ac00d79f5d33f30fed833611ee1a2efbd9caa7103209c5ba8
           reexports
       rust
         rust/src/formal/dialects/zig.rs
-          sha256 202360ed296d723afb6e0eaf0beed2e34dec4ac03cab756656552fb48834ab0e
+          sha256 ffba86d574b9baf346718b76ad3463915b4d13b349a32de9bb2626b8617a3618
           reexports
     api
       assignment
@@ -494,7 +494,7 @@ modules:
       prelude
         implementations
           rust
-            rust/src/formal/dialects/zig.rs trait-method prelude 1293
+            rust/src/formal/dialects/zig.rs trait-method prelude 1294
       primary
         implementations
           rust

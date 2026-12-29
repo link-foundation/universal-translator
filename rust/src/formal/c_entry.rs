@@ -164,48 +164,7 @@ fn declaration(parameter: &Node, value: Node) -> Option<Node> {
     ))
 }
 
-fn lower_main(program: &Node, status: Status, writing: bool, to: &str) -> Option<Node> {
-    let parameters = program.nodes("mainParameters");
-    let [count, vector] = parameters.as_slice() else {
-        return None;
-    };
-    let entry = Entry {
-        count: count.str("name")?,
-        vector: vector.str("name")?,
-    };
-    if !count.is("Parameter")
-        || !vector.is("Parameter")
-        || count.str("type")? != "integer"
-        || vector.str("type")? != "array<text>"
-        || entry.count == entry.vector
-        || reserved(entry.count, to)
-        || reserved(entry.vector, to)
-        || !program.nodes("functions").is_empty()
-        || !program.nodes("definitions").is_empty()
-    {
-        return None;
-    }
-    let body = program.node("main")?;
-    let minimum = safe_block(body, &entry, 0)?;
-    // Kova rejects unused I/O parameters and unused local argument counts.
-    if to == "kova" {
-        let mut prints = false;
-        let mut reads_count = false;
-        crate::meta::walk(body, |item| {
-            prints |= item.is("Print");
-            reads_count |= item.is_name(entry.count);
-        });
-        if !prints || !reads_count {
-            return None;
-        }
-    }
-    let args = Node::new("ProcessArguments")
-        .with("includeProgram", true)
-        .with("type", "array<text>");
-    let length = Node::new("Length")
-        .with("array", name(entry.vector).with("type", "array<text>"))
-        .with("type", "integer");
-    let mut statements = vec![declaration(vector, args)?, declaration(count, length)?];
+fn lower_status(body: &Node, status: Status, writing: bool, to: &str) -> Node {
     let mut main = rewrite(body.clone(), |item| {
         if !item.is("Block") {
             return item;
@@ -262,11 +221,57 @@ fn lower_main(program: &Node, status: Status, writing: bool, to: &str) -> Option
         }
         item.with("statements", lowered)
     });
-    statements.extend(main.node_list("statements"));
     // A value-returning main runs Zig's deferred flush and lets Lean finish its IO action.
     if writing && matches!(status, Status::Typed) {
         main.set("returnType", "integer");
     }
+    main
+}
+
+fn lower_main(program: &Node, status: Status, writing: bool, to: &str) -> Option<Node> {
+    let parameters = program.nodes("mainParameters");
+    let [count, vector] = parameters.as_slice() else {
+        return None;
+    };
+    let entry = Entry {
+        count: count.str("name")?,
+        vector: vector.str("name")?,
+    };
+    if !count.is("Parameter")
+        || !vector.is("Parameter")
+        || count.str("type")? != "integer"
+        || vector.str("type")? != "array<text>"
+        || entry.count == entry.vector
+        || reserved(entry.count, to)
+        || reserved(entry.vector, to)
+        || !program.nodes("functions").is_empty()
+        || !program.nodes("definitions").is_empty()
+    {
+        return None;
+    }
+    let body = program.node("main")?;
+    let minimum = safe_block(body, &entry, 0)?;
+    // Kova rejects unused I/O parameters and unused local argument counts.
+    if to == "kova" {
+        let mut prints = false;
+        let mut reads_count = false;
+        crate::meta::walk(body, |item| {
+            prints |= item.is("Print");
+            reads_count |= item.is_name(entry.count);
+        });
+        if !prints || !reads_count {
+            return None;
+        }
+    }
+    let args = Node::new("ProcessArguments")
+        .with("includeProgram", true)
+        .with("type", "array<text>");
+    let length = Node::new("Length")
+        .with("array", name(entry.vector).with("type", "array<text>"))
+        .with("type", "integer");
+    let mut statements = vec![declaration(vector, args)?, declaration(count, length)?];
+    let main = lower_status(body, status, writing, to);
+    statements.extend(main.node_list("statements"));
     // WAT preserves the success result explicitly when read back.
     if minimum != usize::MAX && ((writing && matches!(status, Status::Typed)) || to == "wat") {
         statements.push(Node::new("Return").with("value", number(0.0)));
@@ -275,7 +280,32 @@ fn lower_main(program: &Node, status: Status, writing: bool, to: &str) -> Option
 }
 
 pub(crate) fn lower(mut program: Node, to: &str, writing: bool) -> Node {
-    if program.get("mainParameters").is_some()
+    if program.get("mainParameters").is_none()
+        && !matches!(to, "python" | "javascript" | "typescript" | "cpp" | "c")
+        && let Some(route) = status(to)
+    {
+        use super::c_exceptions::caught_integer;
+        if let Some(main) = program.node("main").and_then(caught_integer)
+            && main.nodes("statements")[0]
+                .node("value")
+                .and_then(natural)
+                .is_some_and(|n| n <= 255)
+        {
+            program.set("main", lower_status(&main, route, writing, to));
+        }
+        let mut functions = None;
+        for (index, function) in program.nodes("functions").iter().enumerate() {
+            if function.str("returnType") == Some("integer")
+                && let Some(body) = function.node("body").and_then(caught_integer)
+            {
+                let items = functions.get_or_insert_with(|| program.node_list("functions"));
+                items[index].set("body", body);
+            }
+        }
+        if let Some(items) = functions {
+            program.set("functions", items);
+        }
+    } else if program.get("mainParameters").is_some()
         && let Some(route) = status(to)
         && let Some(main) = lower_main(&program, route, writing, to)
     {

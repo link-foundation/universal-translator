@@ -782,6 +782,20 @@ function requiresArithmetic(syntax, current) {
     ? 'RealRemainder'
     : syntax.id === 'bash' && bashRealHelper(current);
 }
+function prepareExitImport(emitter, current) {
+  if (current.kind === 'Call') {
+    if (emitter.id === 'go' && current.callee === 'os.Exit') {
+      emitter.uses.add('os');
+    }
+    if (
+      emitter.id === 'ada' &&
+      current.callee === 'Ada.Command_Line.Set_Exit_Status'
+    ) {
+      emitter.uses.add('ada-command-line');
+    }
+  }
+}
+
 export function prepareRuntimeOperations(emitter, program) {
   const wrapper = emitter.syntax.integerDivision?.runtimeWrapper;
   const used = new Set();
@@ -790,6 +804,7 @@ export function prepareRuntimeOperations(emitter, program) {
   walk(program, (current) => {
     readsText ||= textReads.has(current.kind);
     prepareEncoding(emitter, current);
+    prepareExitImport(emitter, current);
     const arithmetic = requiresArithmetic(emitter.syntax, current);
     if (arithmetic) {
       used.add(arithmetic);

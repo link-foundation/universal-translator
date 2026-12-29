@@ -652,6 +652,17 @@ pub(super) fn prepare(emitter: &mut Emitter, program: &Node) -> Result<(), Gramm
             || node.is("ReadLine")
             || node.is("ReadFile")
             || node.is("ReadFileLines");
+        if node.is("Call") {
+            match (emitter.id(), node.str("callee")) {
+                ("go", Some("os.Exit")) => {
+                    emitter.uses.insert("os");
+                }
+                ("ada", Some("Ada.Command_Line.Set_Exit_Status")) => {
+                    emitter.uses.insert("ada-command-line");
+                }
+                _ => {}
+            }
+        }
         // Free Pascal re-encodes unmarked source bytes in UTF8String arrays.
         if emitter.id() == "pascal"
             && node.is("Text")

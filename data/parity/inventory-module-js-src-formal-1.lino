@@ -667,41 +667,47 @@ modules:
     files
       javascript
         js/src/formal/c-entry.js
-          sha256 a5bceaeb1fa8d20714f991f018ac9f58de59cad6a2d5a1bdf600260ce876c117
+          sha256 82aa0906a60b21173f0d9a18a711dd0eba164806045547afb337f79bfb737a61
           reexports
       rust
         rust/src/formal/c_entry.rs
-          sha256 19a5607cde0ba70b2f9d7caa4b001e31d67e264071af6e65f6b73469f4c41af3
+          sha256 b9b2efca5880b2266bc661ffb29b315bcee88e17e1a5edaf7fb448535894cea1
           reexports
     api
       lower
         implementations
           rust
-            rust/src/formal/c_entry.rs function lower 277
+            rust/src/formal/c_entry.rs function lower 282
       lowercentry
         implementations
           javascript
-            js/src/formal/c-entry.js function lowerCEntry 270
+            js/src/formal/c-entry.js function lowerCEntry 299
   'module:js/src/formal/c-exceptions.js'
     kind module
     files
       javascript
         js/src/formal/c-exceptions.js
-          sha256 6d78f72d4ecb58e1249b6e9e09e083246129642867bcdfaae818d88ccc4e4424
+          sha256 95f1b1f3138cdda98c6acce1222fbfc54b69e9dc8cceb9974b02302a39f48808
           reexports
       rust
         rust/src/formal/c_exceptions.rs
-          sha256 6ca782b665ca32dccf6b49a73e1151eeeca761103f81c2883cdf24a95a747e50
+          sha256 0926f3d5bd0cdd2066a8e9116ed460863ae5817c0fc19c24b6c778c5a34ac291
           reexports
     api
+      caughtinteger
+        implementations
+          javascript
+            js/src/formal/c-exceptions.js function caughtInteger 108
+          rust
+            rust/src/formal/c_exceptions.rs function caught_integer 85
       cexceptionstatement
         implementations
           rust
-            rust/src/formal/c_exceptions.rs function c_exception_statement 50
+            rust/src/formal/c_exceptions.rs function c_exception_statement 118
       withcexceptions
         implementations
           javascript
-            js/src/formal/c-exceptions.js function withCExceptions 58
+            js/src/formal/c-exceptions.js function withCExceptions 132
   'module:js/src/formal/c-macros.js'
     kind module
     files

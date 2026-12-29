@@ -1,4 +1,5 @@
 import { walk } from '../meta/tree.js';
+import { inheritOrigin } from '../translation/source-origins.js';
 
 const localKinds = new Set([
   'Assignment',
@@ -30,16 +31,89 @@ const nonMatching = new Set([
   'short',
 ]);
 
-function intHandler(handlers) {
+function intHandler(handlers, strict = true) {
   let selected;
   for (const handler of handlers) {
     if (handler.cppType === 'int' || handler.cppType === '...') {
       selected ??= handler;
     } else if (!nonMatching.has(handler.cppType)) {
+      if (!strict) {
+        return null;
+      }
       throw new Error('C exception lowering requires a known C++ catch type');
     }
   }
   return selected;
+}
+
+// A closed region can transfer the literal directly to its handler. Do
+// not bypass an initializer, cleanup or call with observable effects.
+function transfer(body) {
+  const last = body.statements.at(-1);
+  for (const local of body.statements.slice(0, -1)) {
+    if (
+      local.kind !== 'Declaration' ||
+      local.type !== 'integer' ||
+      local.value?.kind !== 'Number' ||
+      local.value.type !== 'integer'
+    ) {
+      return;
+    }
+  }
+  if (last?.kind === 'Try') {
+    return dispatch(last);
+  }
+  if (
+    last?.kind === 'Throw' &&
+    last.cppType === 'int' &&
+    last.value?.kind === 'Number' &&
+    last.value.type === 'integer'
+  ) {
+    return last;
+  }
+}
+
+function dispatch(attempt) {
+  if (attempt.success || attempt.finalizer) {
+    return;
+  }
+  const jump = transfer(attempt.body);
+  if (jump?.kind !== 'Throw') {
+    return jump;
+  }
+  const handler = intHandler(attempt.handlers, false);
+  if (handler === null) {
+    return;
+  }
+  if (!handler) {
+    return jump;
+  }
+  const { statements } = handler.body;
+  if (statements.length !== 1) {
+    return;
+  }
+  const [exit] = statements;
+  if (exit.kind === 'Throw') {
+    return exit.value ? transfer(handler.body) : jump;
+  }
+  if (
+    exit.kind === 'Return' &&
+    exit.value?.kind === 'Name' &&
+    exit.value.name === handler.name
+  ) {
+    return inheritOrigin({ ...exit, value: jump.value }, exit);
+  }
+}
+
+export function caughtInteger(body) {
+  const statements = body?.statements;
+  if (statements?.length !== 1 || statements[0].kind !== 'Try') {
+    return;
+  }
+  const jump = dispatch(statements[0]);
+  if (jump?.kind === 'Return') {
+    return inheritOrigin({ ...body, statements: [jump] }, body);
+  }
 }
 
 // A branch to the dispatch label leaves only scopes that hold scalar locals.

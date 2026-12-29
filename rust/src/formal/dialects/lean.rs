@@ -1092,17 +1092,18 @@ impl EmitterDialect for Lean {
         }
         e.comments(program, "mainComments");
         let main = field(program, "main")?;
+        let result = if main.str("returnType") == Some("integer") {
+            "UInt32"
+        } else {
+            "Unit"
+        };
+
         if e.state::<Writing>().process_arguments {
             let used = crate::meta::for_each::used_names(main, &[]);
             let mut args = "utArguments".to_owned();
             while used.contains(&args) {
                 args.push('_');
             }
-            let result = if main.str("returnType") == Some("integer") {
-                "UInt32"
-            } else {
-                "Unit"
-            };
             e.line(&format!(
                 "def main ({args} : List String) : IO {result} := do"
             ));
@@ -1110,7 +1111,7 @@ impl EmitterDialect for Lean {
             e.line(&format!("CommonLibrary.setProcessArguments {args}"));
             e.depth -= 1;
         } else {
-            e.line("def main : IO Unit := do");
+            e.line(&format!("def main : IO {result} := do"));
         }
         indented(e, main)
     }

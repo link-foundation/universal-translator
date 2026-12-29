@@ -146,7 +146,23 @@ function agdaImports(e, program) {
   }
 }
 
+// A status-only Kova main has no I/O capability or error union.
+function kovaStatus(body) {
+  const [exit] = body.statements;
+  return (
+    body.returnType === 'integer' &&
+    body.statements.length === 1 &&
+    exit.kind === 'Return' &&
+    exit.value?.kind === 'Number'
+  );
+}
+
 function kovaMain(emitter, program) {
+  if (kovaStatus(program.main)) {
+    emitter.line('fn main() u8 {');
+    emitter.depth += 1;
+    return;
+  }
   const args = emitter.runtimeOperations.has('ProcessArguments')
     ? 'args: []String, '
     : '';
@@ -442,7 +458,7 @@ function kovaImports(emitter, program, main, helpers) {
   });
   if (
     !math &&
-    !main &&
+    (!main || kovaStatus(program.main)) &&
     !program.functions.some((f) => f.stdio || f.fs || f.net)
   ) {
     return;

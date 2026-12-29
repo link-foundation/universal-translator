@@ -984,7 +984,7 @@ const emitter = (Base) =>
       this.line(
         this.processArguments
           ? `def main (${args} : List String) : IO ${result} := do`
-          : 'def main : IO Unit := do'
+          : `def main : IO ${result} := do`
       );
       if (this.processArguments) {
         this.depth += 1;

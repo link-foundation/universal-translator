@@ -67,11 +67,11 @@ parity:
     data/parity/inventory-module-common-library-1.lino
       sha256 ba4ae7f9afdea1b4d1c0a413618a5bbcc42eb9786f23123c055a017bf04f518c
     data/parity/inventory-module-js-src-formal-1.lino
-      sha256 9c3c09bff9ea329e0927ea4976f78e8ca0916e4af03e2cc3832bfd8ead65c0aa
+      sha256 bb27da3c33b34b4c0ce67ed1a40ad2befd75f5c1a11c178c9a3b0c3ce3b62ccd
     data/parity/inventory-module-js-src-formal-2.lino
-      sha256 6132ccb2e62bd29dc79352d094ad96806e5607ced778c0ad5338b0f8f4b0d4f6
+      sha256 0b551a15f4ee286c2048e1f2df382a8ff1ad274cd9a553b46a468bf1a678e337
     data/parity/inventory-module-js-src-formal-3.lino
-      sha256 8c4b73695ae7bb5470bd1670096b47462170d3f6ba46c0db8c7aa8161471e0f7
+      sha256 05d40fefd0295638cf8a58714c86eea1871f46cc8fc520261ea3c7387b78ed89
     data/parity/inventory-module-js-src-formal-4.lino
       sha256 e9f30283a1d226e19ce4795588f0a61d972af0ddd50328c22bb97734ad5885d6
     data/parity/inventory-module-js-src-formal-5.lino
@@ -79,7 +79,7 @@ parity:
     data/parity/inventory-module-js-src-formal-6.lino
       sha256 47703c0c62ca54aeb827187abd7724eb1fdde6e28eac458f0a78df98247fc694
     data/parity/inventory-module-js-src-formal-7.lino
-      sha256 d595fba3a44beef8db9cefb189af0b564d525992ad18d2196c45be78208cc348
+      sha256 a8d4e19ffbd767979cf2efce7f7ffbd7752eabf7942d1c4ba8468d25b9b2aadc
     data/parity/inventory-module-js-src-formal-8.lino
       sha256 7419bde8b802d654784466c943218b0a36be4faed2b49eb66b1918d58228bdb2
     data/parity/inventory-module-js-src-formal-9.lino
@@ -89,7 +89,7 @@ parity:
     data/parity/inventory-module-js-src-1.lino
       sha256 c02942c54d6b589e6b0d8648bb87530060dbf37efa37a79d27a294640cf158e8
     data/parity/inventory-module-js-src-meta-1.lino
-      sha256 2b15a14fa252849c9e14a819413b064319f52d174021d181a7b07b3dbae27cc3
+      sha256 79d1faf405943d6924cade085b13b21dede6a0104f539022a30d735e430024af
     data/parity/inventory-module-js-src-meta-2.lino
       sha256 f5be58d244108456b6916a7e367e0aecf5a6e0817740e8ac2d519260d421005c
     data/parity/inventory-module-js-src-meta-3.lino

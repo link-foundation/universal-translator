@@ -454,8 +454,22 @@ pub(super) struct RuntimeFeatures {
     pub random: bool,
     pub network: bool,
 }
+// A read-back source tree has declarations and main actions in one list.
+fn returns_status(program: &Node) -> bool {
+    let items = match program.node("main") {
+        Some(body) => body.nodes("statements"),
+        None => program.nodes("items"),
+    };
+    items
+        .iter()
+        .any(|item| item.is("Return") && item.node("value").is_some())
+}
+
 pub(super) fn runtime_features(program: &Node) -> RuntimeFeatures {
-    let mut flags = RuntimeFeatures::default();
+    let mut flags = RuntimeFeatures {
+        cli: returns_status(program),
+        ..RuntimeFeatures::default()
+    };
     walk(program, |x| {
         flags.cli |= x.is("ProcessArguments") && x.flag("includeProgram") == Some(true);
         flags.append |= x.is("ArrayAppend");
@@ -539,6 +553,7 @@ pub(crate) fn plan(program: &Node) -> Option<String> {
         || !program.nodes("imports").is_empty()
         || (program.nodes("definitions").is_empty()
             && !imports.iter().any(|s| s == "#include <iostream>")
+            && !returns_status(program)
             && !needs_io(program))
     {
         return None;

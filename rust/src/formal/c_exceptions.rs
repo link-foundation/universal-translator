@@ -27,6 +27,74 @@ fn int_handler(statement: &Node) -> Result<Option<&Node>> {
     Ok(selected)
 }
 
+// Only discard effect-free scalar initializers. Keep an unmatched throw
+// available to an enclosing handler, including after a bare rethrow.
+fn transfer(body: &Node) -> Option<Node> {
+    let statements = body.nodes("statements");
+    let (last, locals) = statements.split_last()?;
+    for local in locals {
+        let value = local.node("value")?;
+        if !local.is("Declaration")
+            || local.str("type")? != "integer"
+            || !value.is("Number")
+            || value.str("type")? != "integer"
+        {
+            return None;
+        }
+    }
+    if last.is("Try") {
+        return dispatch(last);
+    }
+    let value = last.node("value")?;
+    (last.is("Throw")
+        && last.str("cppType")? == "int"
+        && value.is("Number")
+        && value.str("type")? == "integer")
+        .then(|| (*last).clone())
+}
+
+fn dispatch(attempt: &Node) -> Option<Node> {
+    if attempt.node("success").is_some() || attempt.node("finalizer").is_some() {
+        return None;
+    }
+    let jump = transfer(attempt.node("body")?)?;
+    if !jump.is("Throw") {
+        return Some(jump);
+    }
+    let Some(handler) = int_handler(attempt).ok()? else {
+        return Some(jump);
+    };
+    let body = handler.node("body")?;
+    let statements = body.nodes("statements");
+    let [exit] = statements.as_slice() else {
+        return None;
+    };
+    if exit.is("Throw") {
+        return if exit.node("value").is_some() {
+            transfer(body)
+        } else {
+            Some(jump)
+        };
+    }
+    if exit.is("Return") && exit.node("value")?.is_name(handler.str("name")?) {
+        return Some((*exit).clone().with("value", jump.node("value")?.clone()));
+    }
+    None
+}
+
+pub(super) fn caught_integer(body: &Node) -> Option<Node> {
+    let statements = body.nodes("statements");
+    let [attempt] = statements.as_slice() else {
+        return None;
+    };
+    if !attempt.is("Try") {
+        return None;
+    }
+    let jump = dispatch(attempt)?;
+    jump.is("Return")
+        .then(|| body.clone().with("statements", vec![jump]))
+}
+
 // A branch to the dispatch label leaves only scopes that hold scalar locals.
 // C++ calls and objects would need separate exception and cleanup handling.
 fn validate_protected_block(block: &Node) -> Result<()> {

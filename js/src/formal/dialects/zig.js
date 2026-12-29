@@ -1044,7 +1044,7 @@ const emitter = (Base) =>
       this.openBlock(
         this.writes || this.objpakHasArguments
           ? `pub fn main(${init}: std.process.Init) ${result}`
-          : 'pub fn main() void'
+          : `pub fn main() ${result}`
       );
       if (this.objpakHasArguments) {
         this.line(`common_library.setProcessArguments(${init});`);

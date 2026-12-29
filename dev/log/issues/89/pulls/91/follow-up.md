@@ -1264,3 +1264,24 @@ the 201 reviewed SQL inputs and the parity inventory.
 bring the reviewed SQLite total to 203. Both now have populated contracts.
 The inventory should move to 830 populated, 380 partial and 583 absent.
 The four focused JavaScript suites passed 134 tests.
+
+### Local C++ integer handlers
+
+The C++ example in `examples/translation/exceptions.cpp` throws 8, catches
+an integer and returns it from main. The Rust and WebAssembly writers
+previously rejected it at the exception capability check. A protected
+region containing only integer literal initializers and a known throw
+can transfer the value directly to its first matching handler. A bare
+rethrow keeps the original value. The engine retains the exception
+nodes in the source tree and uses the same lowering for emission and
+equivalence checking. Calls, object cleanup, unknown types, unmatched
+throws and statuses outside 0 through 255 still need other handling.
+
+Use `bun test js/tests/exceptions.test.js` and the Rust `exceptions`
+integration target to check dispatch, nested rethrow, status imports,
+return types, changed statuses and rejected cases. The JavaScript
+engine round-tripped the example through 41 formal and machine targets
+plus English and Russian. Local Go, Lean, Kova, Bash, PHP, Ruby and Perl
+executions each exited with 8. Run `bun examples/translation/verify-exceptions.mjs`
+for an opt-in comparison with native C++, including a second example
+with branching handlers compiled through C.

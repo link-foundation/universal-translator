@@ -75,6 +75,7 @@ try {
 
     if (example === 'exceptions.cpp') {
       for (const [target, runtime, flag] of [
+        ['bash', 'bash', '-c'],
         ['python', 'python3', '-c'],
         ['javascript', javascriptRuntime, '-e'],
       ]) {

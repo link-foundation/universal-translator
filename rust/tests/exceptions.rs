@@ -2,7 +2,7 @@ mod support;
 
 use std::process::Command;
 use universal_translator::formal::{languages::language_syntax, parser::parse_program};
-use universal_translator::{Mode, Translator};
+use universal_translator::{Mode, Options, Translator, check_equivalence};
 
 const SOURCE: &str = include_str!("../../examples/translation/exceptions.cpp");
 
@@ -87,6 +87,76 @@ fn c_lowers_a_local_cpp_integer_throw_and_catch_to_control_flow() {
         .unwrap();
     assert!(result.contains("goto _ut_dispatch"), "{result}");
     assert!(result.contains("int e = _ut_payload"), "{result}");
+}
+
+#[test]
+fn dispatches_local_cpp_integer_handlers_on_targets_without_native_catches() {
+    let translator = Translator::new();
+    let nested = "int main(){try{try{throw 8;}catch(...){throw;}}catch(double x){return 2;}catch(int e){return e;}}";
+    for source in [SOURCE, nested] {
+        for (target, emitted) in [
+            ("rust", "std::process::exit(8)"),
+            ("go", "import \"os\""),
+            ("ada", "with Ada.Command_Line;"),
+            ("agda", "executeStatus (next (yield (integer (pos 8)))"),
+            ("zig", "pub fn main() u8"),
+            ("lean", "def main : IO UInt32"),
+            ("kova", "fn main() u8"),
+            ("java", "System.exit(8)"),
+            ("wat", "i64.const 8"),
+            ("jvm", "ldc2_w 8"),
+        ] {
+            let check = check_equivalence(
+                &translator,
+                (source, "cpp"),
+                (None, target),
+                Options::default(),
+            )
+            .unwrap();
+            assert!(
+                check.translation.contains(emitted),
+                "{target}: {}",
+                check.translation
+            );
+            assert!(check.equivalent, "{target}");
+        }
+    }
+    let function = "int take(){try{throw 18;}catch(int e){return e;}} int main(){return 0;}";
+    assert!(
+        translator
+            .translate(function, "cpp", "rust", Mode::default())
+            .unwrap()
+            .contains("return 18;")
+    );
+    let go = translator
+        .translate(SOURCE, "cpp", "go", Mode::default())
+        .unwrap();
+    assert!(go.contains("os.Exit(8)"));
+    let changed = go.replace("Exit(8)", "Exit(9)");
+    assert!(
+        !check_equivalence(
+            &translator,
+            (SOURCE, "cpp"),
+            (Some(&changed), "go"),
+            Options::default()
+        )
+        .unwrap()
+        .equivalent
+    );
+    for invalid in [
+        SOURCE.replace("throw 8;", "throw 256;"),
+        SOURCE.replace("int i = 0;", "notify();"),
+        SOURCE.replace("catch (int e)", "catch (double e)"),
+        SOURCE.replace("throw 8;", "throw 010;"),
+        SOURCE.replace("return e;", "throw;"),
+    ] {
+        assert!(
+            translator
+                .translate(&invalid, "cpp", "rust", Mode::default())
+                .is_err(),
+            "{invalid}"
+        );
+    }
 }
 
 #[test]

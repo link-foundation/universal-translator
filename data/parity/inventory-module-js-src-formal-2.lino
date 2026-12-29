@@ -962,11 +962,11 @@ modules:
     files
       javascript
         js/src/formal/dialects/lean.js
-          sha256 49348955103694f7fb4cc3e1144ae250a8b83bd5f511e3c3ea67064d30ec0cf1
+          sha256 ffe2081c976d40f61a77c4b74229d238c6beeec3f14876c8963bde005642dc04
           reexports
       rust
         rust/src/formal/dialects/lean.rs
-          sha256 af98e20c8427e215efa95811e389b9a07a88b5fae7bab30803669e9db098b266
+          sha256 ae57b7da2106692795733da53582dbddd68c84e7906c69133760f3cef3e7526a
           reexports
     api
       binary

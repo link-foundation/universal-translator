@@ -2,7 +2,11 @@ import { translationOnly } from './translation-only.js';
 import { readFileSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
 import { describe, expect, it } from 'test-anywhere';
-import { createTranslator, detectLanguage } from '../src/index.js';
+import {
+  createTranslator,
+  detectLanguage,
+  checkEquivalence,
+} from '../src/index.js';
 import { languageSyntax } from '../src/formal/languages.js';
 import { parseProgram } from '../src/formal/parser.js';
 
@@ -21,6 +25,55 @@ function execute(source, language) {
   expect(result.stderr).toBe('');
   return result.status;
 }
+
+it('dispatches local C++ integer handlers on targets without native catches', () => {
+  const nested =
+    'int main(){try{try{throw 8;}catch(...){throw;}}catch(double x){return 2;}catch(int e){return e;}}';
+  for (const input of [source, nested]) {
+    for (const [target, emitted] of [
+      ['rust', 'std::process::exit(8)'],
+      ['go', 'import "os"'],
+      ['ada', 'with Ada.Command_Line;'],
+      ['agda', 'executeStatus (next (yield (integer (pos 8)))'],
+      ['zig', 'pub fn main() u8'],
+      ['lean', 'def main : IO UInt32'],
+      ['kova', 'fn main() u8'],
+      ['java', 'System.exit(8)'],
+      ['wat', 'i64.const 8'],
+      ['jvm', 'ldc2_w 8'],
+    ]) {
+      const check = checkEquivalence(translator, {
+        source: input,
+        from: 'cpp',
+        to: target,
+      });
+      expect(check.translation).toContain(emitted);
+      expect(check.equivalent).toBe(true);
+    }
+  }
+  const fn =
+    'int take(){try{throw 18;}catch(int e){return e;}} int main(){return 0;}';
+  expect(translator.translate(fn, 'cpp', 'rust')).toContain('return 18;');
+  const translation = translator.translate(source, 'cpp', 'go');
+  expect(translation).toContain('os.Exit(8)');
+  expect(
+    checkEquivalence(translator, {
+      source,
+      from: 'cpp',
+      to: 'go',
+      translation: translation.replace('Exit(8)', 'Exit(9)'),
+    }).equivalent
+  ).toBe(false);
+  for (const invalid of [
+    source.replace('throw 8;', 'throw 256;'),
+    source.replace('int i = 0;', 'notify();'),
+    source.replace('catch (int e)', 'catch (double e)'),
+    source.replace('throw 8;', 'throw 010;'),
+    source.replace('return e;', 'throw;'),
+  ]) {
+    expect(() => translator.translate(invalid, 'cpp', 'rust')).toThrow();
+  }
+});
 
 describe('typed exception handling', () => {
   it('reads Java qualified throws lists and local byte array declarations', () => {

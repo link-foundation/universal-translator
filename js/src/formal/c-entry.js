@@ -1,3 +1,4 @@
+import { caughtInteger } from './c-exceptions.js';
 import { isNaturalTarget } from '../meta/ontology.js';
 import { name, node, number, rewrite, text, walk } from '../meta/tree.js';
 import { inheritOrigin } from '../translation/source-origins.js';
@@ -267,15 +268,45 @@ function valid(program, count, vector, target) {
   );
 }
 
+function localCatch(program, to, writing) {
+  if (['c', 'cpp', 'python', 'javascript', 'typescript'].includes(to)) {
+    return program;
+  }
+  let result = program;
+  const caught = caughtInteger(program.main);
+  if (caught && natural(caught.statements[0].value, 255)) {
+    const statements = caught.statements.flatMap((item) =>
+      status(item, exits.get(to), writing, to)
+    );
+    const main = inheritOrigin({ ...caught, statements }, caught);
+    if (writing && typedStatus.has(to)) {
+      main.returnType = 'integer';
+    }
+    result = inheritOrigin({ ...program, main }, program);
+  }
+  if (
+    program.functions?.some((fn) => fn.body?.statements?.[0]?.kind === 'Try')
+  ) {
+    const functions = program.functions.map((fn) => {
+      const body = fn.returnType === 'integer' && caughtInteger(fn.body);
+      return body ? inheritOrigin({ ...fn, body }, fn) : fn;
+    });
+    result = inheritOrigin({ ...result, functions }, result);
+  }
+  return result;
+}
+
 export function lowerCEntry(program, to, { writing = false } = {}) {
   if (
-    !program.mainParameters ||
-    (!exits.has(to) &&
-      !nativeStatus.has(to) &&
-      !typedStatus.has(to) &&
-      !isNaturalTarget(to))
+    !exits.has(to) &&
+    !nativeStatus.has(to) &&
+    !typedStatus.has(to) &&
+    !isNaturalTarget(to)
   ) {
     return program;
+  }
+  if (!program.mainParameters) {
+    return localCatch(program, to, writing);
   }
   const [count, vector] = program.mainParameters;
   if (!valid(program, count, vector, to)) {

@@ -499,6 +499,12 @@ fn agda_function(e: &mut Emitter, f: &Node) -> Result<()> {
     Ok(())
 }
 
+// A status-only Kova main has no I/O capability or error union.
+fn kova_status(body: &Node) -> bool {
+    body.str("returnType") == Some("integer")
+        && matches!(body.nodes("statements").as_slice(), [exit] if exit.is("Return") && exit.node("value").is_some_and(|n| n.is("Number")))
+}
+
 fn agda_action(e: &mut Emitter, s: &Node) -> Result<String> {
     match s.kind.as_str() {
         "Block" => match s.nodes("statements").as_slice() {
@@ -988,7 +994,7 @@ impl EmitterDialect for Scalar {
             "blood" => e.line("namespace main"),
             "kova"
                 if math
-                    || main
+                    || (main && !kova_status(body))
                     || p.nodes("functions").iter().any(|f| {
                         f.flag("stdio") == Some(true)
                             || f.flag("fs") == Some(true)
@@ -1097,6 +1103,10 @@ impl EmitterDialect for Scalar {
                             "provide { std.sys.Host } {"
                         },
                     );
+                    e.depth += 1;
+                }
+                "kova" if kova_status(body) => {
+                    e.line("fn main() u8 {");
                     e.depth += 1;
                 }
                 "kova" => {
