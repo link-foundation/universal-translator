@@ -1248,3 +1248,12 @@ With the JavaScript translator, translating both JavaScript and Rust to
 Fortran and LLVM, reading them back and observing each file contract
 passed all 48 grayscale and 116 UTF-8 cases. The Rust translator has
 paired tests in `lexical_counters.rs` and `for_each.rs`.
+
+## File-line searches after 0272380dd
+
+The [SQLite search checks](sqlite.md#binary-searches-over-file-lines)
+supply the two missing inputs for pages 13269 and 13402. The expected
+contract totals change from 826 populated and 384 partial to 828 populated
+and 382 partial. The 583 absent contracts still need independent evidence.
+A focused run of the six JavaScript suites passed 183 tests, including
+the 201 reviewed SQL inputs and the parity inventory.

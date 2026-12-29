@@ -138,7 +138,7 @@ SELECT ' empty';
 
 const sqlitePages = profiles.sql.reviewed;
 it('retains all reviewed SQLite inputs without duplicating a page', () => {
-  assert.ok(sqlitePages.length >= 185);
+  assert.ok(sqlitePages.length >= 201);
   assert.equal(new Set(sqlitePages).size, sqlitePages.length);
 });
 
@@ -149,6 +149,28 @@ it('decodes packed text arguments when interpolating SQLite results', () => {
     assert.match(sql, /json_extract\(/u);
     assert.match(sql, /printf\('%s%s/u);
   }
+});
+
+it('checks immutable dictionary searches and scalar strides in SQLite', () => {
+  for (const page of [13269, 13402]) {
+    assert.ok(sqlitePages.includes(page));
+    checkInput('sql', page);
+  }
+  const rows = recipe(13269);
+  const stride = rows[13][2].value[1];
+  assert.deepEqual(stride.right, ['number', '2']);
+  stride.right = ['number', '0'];
+  assert.throws(() => sqlSource(rows), /Unsupported SQL/u);
+  const changed = recipe(13269);
+  changed.splice(21, 0, [
+    4,
+    'assign',
+    { name: ['name', 'var8'], value: ['number', '0'] },
+  ]);
+  assert.throws(() => sqlSource(changed), /Unsupported SQL/u);
+  const unchanged = recipe(13402);
+  unchanged[25][2].value[0] = 'add';
+  assert.throws(() => sqlSource(unchanged), /Unsupported SQL/u);
 });
 
 it('keeps early text returns and counts appended scalars in SQLite', () => {

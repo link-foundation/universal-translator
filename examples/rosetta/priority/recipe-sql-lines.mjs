@@ -51,7 +51,77 @@ const pathEffects = new Map([
   ['write-file', ['path', 'contents']],
 ]);
 
+function checkStable(items, keys, depth) {
+  check(depth <= 15);
+  for (const item of items) {
+    check(!keys.includes(item.name?.[1]));
+    if (item.body.length) {
+      checkStable(item.body, keys, depth + 1);
+    }
+  }
+}
+
+// Verify a closed interval independently of the SQL reader. Every arm
+// must narrow the interval, or finish the search by setting low to count.
+function checkSearchArm(body, bounds, depth = 0) {
+  check(depth <= 15 && body.length);
+  const { low, high, mid, count } = bounds;
+  const last = body.at(-1);
+  const split = last.kind === 'else' && body.at(-2)?.kind === 'if';
+  checkStable(body.slice(0, split ? -2 : -1), [low, high, mid], depth);
+  if (split) {
+    checkSearchArm(body.at(-2).body, bounds, depth + 1);
+    checkSearchArm(last.body, bounds, depth + 1);
+    return;
+  }
+  check(last.kind === 'assign');
+  const lower = is(last.name, 'name', low);
+  if (lower && is(last.value, 'name', count)) {
+    return;
+  }
+  const [op, change] = last.value;
+  check(
+    (lower || is(last.name, 'name', high)) &&
+      op === (lower ? 'add' : 'subtract') &&
+      is(change.left, 'name', mid) &&
+      is(change.right, 'number', '1')
+  );
+}
+
+function searchBounds(items, i) {
+  const first = items[i - 2];
+  const last = items[i - 1];
+  const { condition, body } = items[i];
+  check(first?.kind === 'declare' && last.kind === 'declare');
+  const low = first.name[1];
+  const high = last.name[1];
+  check(
+    is(first.value, 'number', '0') &&
+      last.value[0] === 'subtract' &&
+      last.value[1].left[0] === 'name' &&
+      is(last.value[1].right, 'number', '1') &&
+      is(condition[1].left, 'name', low) &&
+      is(condition[1].right, 'name', high)
+  );
+  const count = last.value[1].left[1];
+  const [middle, ...rest] = body;
+  check(middle?.kind === 'declare');
+  const [division, half] = middle.value;
+  check(
+    ['integer-divide', 'floor-divide'].includes(division) &&
+      is(half.right, 'number', '2') &&
+      half.left[0] === 'add' &&
+      is(half.left[1].left, 'name', low) &&
+      is(half.left[1].right, 'name', high)
+  );
+  checkSearchArm(rest, { low, high, mid: middle.name[1], count });
+  return count;
+}
+
 class Stream {
+  lineCounts = new Map();
+  textLengths = new Set();
+  lineVectors = new Set();
   vectorCounters = new Map();
   columns = [];
   rows = [];
@@ -128,12 +198,32 @@ class Stream {
             Number(test.right[1]) <= 4096))
     );
   }
-  whileLoop(items, i, scope, visit) {
+  whileLoop(items, i, scope, visit, depth) {
     const item = items[i];
     const test = item.condition;
     const bound = test[0] === 'and' ? test[1].left : test;
-    if ((this.fileLengths || this.fileLines) && bound[0] === 'less') {
-      this.cursor(item, scope, visit);
+    if (this.fileLines && test[0] === 'less-or-equal') {
+      const count = searchBounds(items, i);
+      const vector = this.lineCounts.get(scope.get(count));
+      check(vector);
+      const start = this.rows.length;
+      const [, guard] = this.term(test, scope);
+      this.branch(guard, () => {
+        const [middle, ...rest] = item.body;
+        const local = new Map(scope);
+        this.update(middle, local);
+        const key = local.get(middle.name[1]);
+        this.vectorCounters.set(key, vector);
+        this.block(rest, local, depth + 1);
+        this.vectorCounters.delete(key);
+        this.emit({ next: start });
+      });
+    } else if ((this.fileLengths || this.fileLines) && bound[0] === 'less') {
+      if (this.fileLines && item.body.length > 1) {
+        this.stride(item, items[i - 1], scope, visit);
+      } else {
+        this.cursor(item, scope, visit);
+      }
     } else {
       let previous = i - 1;
       if (this.fileLines && bound[0] === 'greater') {
@@ -187,7 +277,10 @@ class Stream {
       flatten([kind, a], depth);
       return ['t', `ut_join(${parts.join(', ')})`];
     }
-    if (this.interactive && ['integer-divide', 'floor-divide'].includes(kind)) {
+    if (
+      (this.interactive || this.fileLines) &&
+      ['integer-divide', 'floor-divide'].includes(kind)
+    ) {
       return this.division(kind, a, sub);
     }
     if (kind === 'element') {
@@ -295,6 +388,30 @@ class Stream {
       this.emit({ key: index, value: `(${index} + 1)`, next: start });
     });
   }
+  stride({ condition, body }, init, scope, visit) {
+    check(init?.kind === 'declare' && is(init.value, 'number', '0'));
+    const id = init.name[1];
+    const [op, test] = condition;
+    check(
+      op === 'less' && is(test.left, 'name', id) && test.right[0] === 'name'
+    );
+    const limit = scope.get(test.right[1]);
+    check(this.textLengths.has(limit));
+    const step = body.at(-1);
+    check(step.kind === 'assign' && is(step.name, 'name', id));
+    const [add, args] = step.value;
+    check(
+      add === 'add' &&
+        is(args.left, 'name', id) &&
+        is(args.right, 'number', '2')
+    );
+    checkStable(body.slice(0, -1), [id, test.right[1]], 0);
+    const start = this.rows.length;
+    this.branch(this.term(condition, scope)[1], () => {
+      visit(body);
+      this.emit({ next: start });
+    });
+  }
   cursor({ condition, body }, scope, visit) {
     // The only write advances one component of the position by one.
     // The upper bound is a small constant or the input's scalar length.
@@ -396,7 +513,10 @@ class Stream {
     const [op, source] = last[1].left;
     let vector;
     let bound = limit;
-    if (this.paths && op === 'length' && source.array[0] === 'name') {
+    if (this.fileLines && op === 'name' && this.lineCounts.has(limit)) {
+      check(initial === '0');
+      vector = this.lineCounts.get(limit);
+    } else if (this.paths && op === 'length' && source.array[0] === 'name') {
       const id = source.array[1];
       check(initial === '0' && !writes(body, id));
       vector = scope.get(id);
@@ -469,7 +589,7 @@ class Stream {
       } else if (item.kind === 'for' || item.kind === 'for-stepped') {
         this.counted(item, scope, depth);
       } else if (item.kind === 'while') {
-        this.whileLoop(items, i, scope, visit);
+        this.whileLoop(items, i, scope, visit, depth);
       } else if (item.kind === 'if') {
         i += this.conditional(item, items[i + 1], scope, visit);
       } else {
@@ -511,6 +631,27 @@ class Stream {
           key !== value &&
           key !== this.parameter
       );
+      if (this.fileLines) {
+        check(!this.lineCounts.has(key) && !this.lineVectors.has(key));
+        if (
+          item.kind === 'declare' &&
+          item.value[0] === 'call' &&
+          is(item.value[1].callee, 'name', 'scalar-length')
+        ) {
+          this.textLengths.add(key);
+        } else {
+          this.textLengths.delete(key);
+        }
+        if (item.kind === 'declare' && item.value[0] === 'read-file-lines') {
+          this.lineVectors.add(key);
+        }
+        if (item.kind === 'declare' && item.value[0] === 'length') {
+          const array = scope.get(item.value[1].array[1]);
+          if (this.lineVectors.has(array)) {
+            this.lineCounts.set(key, array);
+          }
+        }
+      }
       if (this.fileLengths) {
         check(!this.fileLengths.has(key));
         if (
@@ -1000,6 +1141,9 @@ export function lineScript(main, functions) {
   } catch (error) {
     if (!(error instanceof RangeError)) {
       throw error;
+    }
+    if (process.env.UT_SQL_TRACE) {
+      console.error('SQL line scanner declined recipe', error.stack);
     }
   }
 }

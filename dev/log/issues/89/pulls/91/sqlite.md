@@ -90,3 +90,35 @@ passed the pinned runs. The JavaScript planner also produced working
 SQLite for both JavaScript and Rust source inputs. The full independent
 SQL translation check covered 199 scripts. The hosted Rust checks run
 separately.
+
+## Binary searches over file lines
+
+Pages 13269 and 13402 search the sorted dictionary read from
+`unixdict.txt`. The generator rejected the midpoint as an unbounded
+array index. The independent inputs use closed intervals and signal a
+match by advancing the lower bound to the line count. The JavaScript
+and Rust sources use half-open intervals with a final comparison.
+
+Both planners now associate the immutable count with its own vector.
+They require a zero lower bound, the corresponding upper bound and a
+midpoint calculation with a divisor of two. Every branch must narrow the
+interval or exit. At the insertion point, a short-circuit test must
+establish that the index is below the same count. Page 13269 also walks
+a word two scalars at a time. This requires a stable scalar length and
+a single unconditional increment on the back edge.
+
+Run these checks from the repository root.
+
+```sh
+bun --smol experiments/issue-89/priority-page.mjs 13269 13402 --readback
+bun --smol experiments/issue-89/sql-recipes.mjs 13269 13402
+bun --smol experiments/issue-89/sqlite-scalar-inputs.mjs 13269 13402
+```
+
+Both pages passed generated and independent readbacks for 131 profiles.
+All six pinned independent runs matched in SQLite and JavaScript. The
+JavaScript engine also passed native SQLite comparisons from both source
+languages. The regression tests in `sqlite-file-search.test.js` and
+`sqlite_text_inputs.rs` change bounds, midpoints, writes and guards.
+The independent recipe tests change a nested write, a step and an
+interval update. The SQL inventory now contains 201 reviewed scripts.
