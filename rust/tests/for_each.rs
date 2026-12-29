@@ -8,6 +8,19 @@ use universal_translator::meta::{Node, walk};
 use universal_translator::natural::natural_language_ids;
 use universal_translator::translator::{Translator, language_ids, meaning_difference};
 
+#[test]
+fn fresh_index_skips_all_occupied_names() {
+    let used = ["index", "position", "slot", "place"]
+        .into_iter()
+        .map(str::to_owned)
+        .chain((2..=10).map(|n| format!("index-{n}")))
+        .collect();
+    assert_eq!(
+        universal_translator::meta::for_each::fresh_name(&used),
+        "index-11"
+    );
+}
+
 const SOURCE: &str = "const numbers = [3, 4, 5];
 let total = 0;
 for (const number of numbers) {

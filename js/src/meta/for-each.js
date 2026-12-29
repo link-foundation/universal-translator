@@ -27,12 +27,15 @@ export function usedNames(body, parameters = []) {
 // A name for a loop index that is not in `used`.
 export function freshName(used) {
   const candidates = ['index', 'position', 'slot', 'place'];
-  return (
-    candidates.find((candidate) => !used.has(candidate)) ??
-    [2, 3, 4, 5, 6, 7, 8, 9]
-      .map((count) => `index-${count}`)
-      .find((candidate) => !used.has(candidate))
-  );
+  const free = candidates.find((candidate) => !used.has(candidate));
+  if (free) {
+    return free;
+  }
+  let count = 2;
+  while (used.has(`index-${count}`)) {
+    count++;
+  }
+  return `index-${count}`;
 }
 
 const mentions = (tree, identifier) => {

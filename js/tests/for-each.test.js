@@ -8,10 +8,19 @@ import { checkEquivalence } from '../src/index.js';
 import { createGrammarTranslator } from '../src/translator.js';
 import { grammarLanguageIds } from '../src/formal/languages.js';
 import { meaningDifference, walk } from '../src/meta/tree.js';
+import { freshName } from '../src/meta/for-each.js';
 import { naturalLanguageIds } from '../src/natural/catalog.js';
 import doors from '../../examples/rosetta/564.json' with { type: 'json' };
 
 const translator = createGrammarTranslator();
+
+it('keeps searching for a free index past the first ten names', () => {
+  const used = new Set(['index', 'position', 'slot', 'place']);
+  for (let count = 2; count <= 10; count++) {
+    used.add(`index-${count}`);
+  }
+  expect(freshName(used)).toBe('index-11');
+});
 
 const source = `const numbers = [3, 4, 5];
 let total = 0;

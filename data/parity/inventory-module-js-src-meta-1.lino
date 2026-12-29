@@ -545,7 +545,7 @@ modules:
           sha256 372992ae08c7ba97197a06c298430a7aa759073bbfbe7c6ed4f8cf546346b32b
           reexports
         rust/src/meta/ontology.rs
-          sha256 74b960971e8165c819b51cbb20decfb10f0b4c9723308bd79df1d448c04d9e9e
+          sha256 d020f9288f1cd667ee7ae580e838d01a54f6089896ee186bca083cd81c1df726
           reexports
         rust/src/natural/schema.rs
           sha256 c9144ce05893f9261c889ce9fd69c03baf65db20cf4592c35a1544e06baf2b95
@@ -786,11 +786,11 @@ modules:
     files
       javascript
         js/src/meta/for-each.js
-          sha256 61a57ff9c0fee5147f599fc2d5fb60c58827b9d0cd16882484cfccf3256c27b8
+          sha256 a054eaee72c3b8136c7a473688f8aeca5af5289f327cc770ef02237b0c505502
           reexports
       rust
         rust/src/meta/for_each.rs
-          sha256 2eb0dd0e9c80f7c34188012b35225181771d25dda9356c4da0495cff442aa2a3
+          sha256 84b447bb8fa6fafaf707ad084293fb0e4c4a5b31f67e47542210aff6ba03d00a
           reexports
     api
       freshname
@@ -802,19 +802,19 @@ modules:
       isplain
         implementations
           javascript
-            js/src/meta/for-each.js function isPlain 66
+            js/src/meta/for-each.js function isPlain 69
           rust
             rust/src/meta/for_each.rs function is_plain 68
       lowerforeach
         implementations
           javascript
-            js/src/meta/for-each.js function lowerForEach 91
+            js/src/meta/for-each.js function lowerForEach 94
           rust
             rust/src/meta/for_each.rs function lower_for_each 194
       raiseforeach
         implementations
           javascript
-            js/src/meta/for-each.js function raiseForEach 226
+            js/src/meta/for-each.js function raiseForEach 229
           rust
             rust/src/meta/for_each.rs function raise_for_each 276
       usednames

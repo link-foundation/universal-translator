@@ -33,9 +33,9 @@ pub fn fresh_name(used: &HashSet<String>) -> String {
     ["index", "position", "slot", "place"]
         .into_iter()
         .map(str::to_owned)
-        .chain((2..=9).map(|count| format!("index-{count}")))
+        .chain((2usize..).map(|count| format!("index-{count}")))
         .find(|candidate| !used.contains(candidate))
-        .unwrap_or_else(|| "index-10".into())
+        .expect("a finite set cannot occupy all loop names")
 }
 
 fn mentions(tree: &Node, identifier: &str) -> bool {
@@ -156,6 +156,18 @@ fn expand(
     keep: &dyn Fn(&Node) -> bool,
 ) -> Node {
     bind_literals(&mut tree, keep, names);
+    if tree.is("ForEach") && !keep(&tree) {
+        let taken: HashSet<String> = used.union(around).cloned().collect();
+        let index = fresh_name(&taken);
+        let mut inner = around.clone();
+        inner.insert(index.clone());
+        let body = tree
+            .node("body")
+            .cloned()
+            .map(|body| expand(body, names, used, &inner, keep))
+            .unwrap_or_else(|| block(vec![]));
+        return crate::source_origins::inherit(lowered(&tree, &index, body), &tree);
+    }
     let mut value = |item: Value, around: &HashSet<String>| match item {
         Value::Node(node) => Value::Node(expand(node, names, used, around, keep)),
         Value::List(items) => Value::List(
@@ -169,18 +181,6 @@ fn expand(
         ),
         other => other,
     };
-    if tree.is("ForEach") && !keep(&tree) {
-        let taken: HashSet<String> = used.union(around).cloned().collect();
-        let index = fresh_name(&taken);
-        let mut inner = around.clone();
-        inner.insert(index.clone());
-        let body = tree
-            .node("body")
-            .cloned()
-            .map(|body| expand(body, names, used, &inner, keep))
-            .unwrap_or_else(|| block(vec![]));
-        return crate::source_origins::inherit(lowered(&tree, &index, body), &tree);
-    }
     let fields = std::mem::take(&mut tree.fields);
     for (key, item) in fields {
         tree.fields.insert(key, value(item, around));
