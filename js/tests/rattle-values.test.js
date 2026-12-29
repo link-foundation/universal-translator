@@ -531,3 +531,13 @@ it('distinguishes runtime fields and shadowed macros from Rattle syntax', () => 
   assert.ok(out.includes('s.requires'), out);
   assert.equal(translator.translate(out, 'rattle', 'rattle'), out);
 });
+
+it('preserves scoped block operands in module closures', () => {
+  const code =
+    'mod scale { pub fn run(requires: u8) -> u8 { let scale = |ghost: u8| requires * { ghost }; scale(3) } }';
+  const out = translator.translate(code, 'rattle', 'rattle');
+  assert.ok(out.includes('requires *'), out);
+  assert.ok(out.includes('ghost: u8'), out);
+  assert.ok(out.includes('scale(3)'), out);
+  assert.equal(translator.translate(out, 'rattle', 'rattle'), out);
+});

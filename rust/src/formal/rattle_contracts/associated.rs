@@ -803,9 +803,12 @@ fn method_body(
     if tokens
         .iter()
         .any(|token| matches!(token.word, "for" | "match"))
-        || tokens
-            .windows(2)
-            .any(|p| matches!((p[0].word, p[1].word), ("|", "{") | ("?", ";")))
+        || tokens.windows(2).any(|p| {
+            matches!(
+                (p[0].word, p[1].word),
+                ("|" | "=" | "+" | "-" | "*" | "/" | "%" | "&" | "^", "{") | ("?", ";")
+            )
+        })
         || tokens.windows(3).any(|p| {
             p[0].word == "("
                 && p[1].word.starts_with(|c: char| c.is_ascii_uppercase())

@@ -302,3 +302,19 @@ fn rattle_field_and_macro_shadowing() {
     assert!(out.contains("s.requires"), "{out}");
     assert_eq!(translate(&out), out);
 }
+
+#[test]
+fn rattle_block_operands() {
+    let t = Translator::new();
+    let translate = |s: &str| {
+        t.translate_with(s, "rattle", "rattle", Options::default())
+            .unwrap()
+    };
+    let out = translate(
+        r##"mod scale { pub fn run(requires: u8) -> u8 { let scale = |ghost: u8| requires * { ghost }; scale(3) } }"##,
+    );
+    assert!(out.contains("requires *"), "{out}");
+    assert!(out.contains("ghost: u8"), "{out}");
+    assert!(out.contains("scale(3)"), "{out}");
+    assert_eq!(translate(&out), out);
+}

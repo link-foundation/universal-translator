@@ -34,10 +34,12 @@ export function nativeMethodBlock(tokens, source, body) {
         word === 'for' ||
         word === 'match' ||
         (word === '?' && tokens[i + 1]?.word === ';') ||
+        (['|', '=', '+', '-', '*', '/', '%', '&', '^'].includes(word) &&
+          tokens[i + 1]?.word === '{') ||
         nestedConstructor(tokens, i) ||
         (word === '|' &&
-          (tokens[i + 1]?.word === '{' ||
-            (tokens[i + 1]?.word === '-' && tokens[i + 2]?.word === '>'))) ||
+          tokens[i + 1]?.word === '-' &&
+          tokens[i + 2]?.word === '>') ||
         nativeSequence(code, tokens, i)
     )
   ) {
