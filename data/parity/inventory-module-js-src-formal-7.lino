@@ -186,7 +186,7 @@ modules:
           reexports
       rust
         rust/src/formal/rattle_contracts.rs
-          sha256 444faabcc0ed46dc902f9bab4e70252ca238d30a96ab1c9389c25a8820043e32
+          sha256 57c5081792433067c9710fdd6f580c65e871c4672e6bf307f5749ac72581375b
           reexports
         rust/src/formal/rattle_contracts/associated.rs
           sha256 98db0c4c101d4611a1faa259f2f81c0cb5efe7491694ed42083f54b6edd0fe29

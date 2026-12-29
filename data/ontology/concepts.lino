@@ -3438,9 +3438,18 @@ ontology:
     pattern node
     guard expression
     body node
+  RattlePatternTypes:
+    is node
+    carries types
+    types nodes
+  RattlePatternMember:
+    is node
+    carries name
+    name word
   RattlePattern:
     is node
-    carries mode name patterns value operator lower upper
+    carries mode name patterns value operator lower upper suffix
+    suffix nodes
     mode word
     name word
     patterns nodes
