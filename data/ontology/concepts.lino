@@ -2323,6 +2323,22 @@ ontology:
     type integer
     yields integer
     gloss 'lexicographic scalar order, yielding -1, 0 or 1'
+  ScalarLookup:
+    is expression
+    carries symbols missing key
+    symbols text
+    missing integer
+    key expression
+    yields integer
+    surface sql
+    gloss 'position of the first matching scalar in a fixed alphabet or the specified fallback integer'
+  ScalarPair:
+    is expression
+    carries parts
+    parts expressions
+    yields integer
+    surface sql
+    gloss 'two scalar ranks packed in order into one comparison key for a closed text input'
   ScalarRank:
     is expression
     carries value
