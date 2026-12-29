@@ -1184,7 +1184,7 @@ impl Parser {
                 return self.foreach_statement();
             }
             "return" => return self.return_statement(),
-            "echo" => return self.echo_statement(),
+            "echo" if self.syntax.id != "rattle" => return self.echo_statement(),
             _ => {}
         }
         if self.syntax.family.unwrap_or(self.syntax.id) == "ruby"

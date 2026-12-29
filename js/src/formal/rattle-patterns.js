@@ -62,9 +62,13 @@ function simplePattern(parser, depth) {
       name: value,
     };
   }
-  if (parser.peek().type === 'number') {
-    const name = parser.next().value;
-    if (!/^[0-9]+$/u.test(name)) {
+  if (
+    parser.peek().type === 'number' ||
+    (parser.is('-') && parser.peek(1).type === 'number')
+  ) {
+    const sign = parser.accept('-') ? '-' : '';
+    const name = sign + parser.next().value;
+    if (!/^-?[0-9]+$/u.test(name)) {
       invalid('expected integer pattern');
     }
     return { kind: 'RattlePattern', mode: 'number', name };
@@ -289,7 +293,7 @@ function bindingText(mode, name, items) {
       return patternName(name);
     case 'number':
     case 'from':
-      if (!/^[0-9]+$/u.test(name)) {
+      if (!/^-?[0-9]+$/u.test(name)) {
         invalid('expected integer pattern');
       }
       return name + (mode === 'from' ? '..' : '');

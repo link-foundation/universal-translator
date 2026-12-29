@@ -886,7 +886,6 @@ class BaseParser extends FunctionParser {
     const first = this.declarator(writable);
     if (!arrowLanguages.has(this.syntax.id) || !this.is(',')) {
       this.endStatement();
-      // A single declaration owns the keyword and statement terminator.
       return { ...first };
     }
     const statements = [first];
@@ -1024,8 +1023,10 @@ class BaseParser extends FunctionParser {
     }
     return node('Assignment', { name: variable, operator, value });
   }
-
   echoStatement() {
+    if (this.syntax.id === 'rattle') {
+      return this.simpleStatement();
+    }
     this.next();
     const values = [this.expression()];
     while (this.accept(',')) {
@@ -1038,8 +1039,7 @@ class BaseParser extends FunctionParser {
   }
 
   condition() {
-    // In Dart the outer parentheses belong to if/while. Only a nested
-    // expression can begin an anonymous function with a block body.
+    // A Dart closure inside a condition needs nested parentheses.
     if (this.syntax.id === 'dart') {
       this.expect('(');
       const test = this.expression();

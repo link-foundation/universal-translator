@@ -1197,3 +1197,20 @@ it('limits tuple write permission to dereferencing the borrowed element', () => 
     assert.throws(() => translator.toMeta(code, 'rattle'), /mutable receiver/u);
   }
 });
+
+it('allows an ordinary Rattle function named echo with const arguments', () => {
+  stable(`pub fn call(x: u8) { echo::<2>(&x); }`, ['echo::<2>(&x);']);
+});
+
+it('accepts signed integers in match alternatives and range bounds', () => {
+  stable(
+    `pub fn is_failure(x: isize) -> u8 {
+    match x {
+        -1 | -2 => 1,
+        -4..=-3 => 2,
+        _ => 0,
+    }
+}`,
+    ['-1 | -2', '-4..=-3']
+  );
+});

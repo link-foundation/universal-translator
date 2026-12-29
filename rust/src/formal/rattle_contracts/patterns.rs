@@ -49,7 +49,8 @@ fn pattern_list(
 }
 
 fn integer_pattern(name: &str) -> Result<&str, GrammarError> {
-    if name.is_empty() || !name.bytes().all(|b| b.is_ascii_digit()) {
+    let digits = name.strip_prefix('-').unwrap_or(name);
+    if digits.is_empty() || !digits.bytes().all(|b| b.is_ascii_digit()) {
         return Err(invalid("expected integer pattern"));
     }
     Ok(name)
@@ -79,8 +80,11 @@ fn simple_pattern(p: &mut Parser, depth: usize) -> Result<Node, GrammarError> {
             .with("mode", mode)
             .with("name", token.value));
     }
-    if p.kind(0) == crate::formal::lexer::TokenType::Number {
-        let name = p.next_value()?;
+    if p.kind(0) == crate::formal::lexer::TokenType::Number
+        || (p.is("-") && p.kind(1) == crate::formal::lexer::TokenType::Number)
+    {
+        let sign = if p.accept("-") { "-" } else { "" };
+        let name = format!("{sign}{}", p.next_value()?);
         integer_pattern(&name)?;
         return Ok(Node::new("RattlePattern")
             .with("mode", "number")

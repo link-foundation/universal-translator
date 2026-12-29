@@ -155,3 +155,25 @@ fn limits_tuple_write_permission_to_dereferencing_the_borrowed_element() {
         );
     }
 }
+
+#[test]
+fn allows_an_ordinary_rattle_function_named_echo_with_const_arguments() {
+    stable(
+        r##"pub fn call(x: u8) { echo::<2>(&x); }"##,
+        &["echo::<2>(&x);"],
+    );
+}
+
+#[test]
+fn accepts_signed_integers_in_match_alternatives_and_range_bounds() {
+    stable(
+        r##"pub fn is_failure(x: isize) -> u8 {
+    match x {
+        -1 | -2 => 1,
+        -4..=-3 => 2,
+        _ => 0,
+    }
+}"##,
+        &["-1 | -2", "-4..=-3"],
+    );
+}

@@ -600,33 +600,33 @@ modules:
     files
       javascript
         js/src/formal/rattle-patterns.js
-          sha256 c92fcebe9b9a4b6711eac08c0c2427d9db46ad890544dcdc7d071b3c28e8fa96
+          sha256 2f4fedd99c6ae9c796c6652499dde666ca3c92bb9a21f4ec4af9fb2eb74c83af
           reexports
       rust
         rust/src/formal/rattle_contracts/patterns.rs
-          sha256 6ff0d0e62143b79f703a6841e59f2126b5dd474a779dfa32cb41cb6ab2644619
+          sha256 c58fc52e8271cc867e4dbcafe48dc1a67a978484b2649e69245f3cf8e7ba8760
           reexports
     api
       parameterbinding
         implementations
           javascript
-            js/src/formal/rattle-patterns.js function parameterBinding 198
+            js/src/formal/rattle-patterns.js function parameterBinding 202
       patterndeclaration
         implementations
           javascript
-            js/src/formal/rattle-patterns.js function patternDeclaration 344
+            js/src/formal/rattle-patterns.js function patternDeclaration 348
       patterntext
         implementations
           javascript
-            js/src/formal/rattle-patterns.js function patternText 247
+            js/src/formal/rattle-patterns.js function patternText 251
           rust
-            rust/src/formal/rattle_contracts/patterns.rs function pattern_text 258
+            rust/src/formal/rattle_contracts/patterns.rs function pattern_text 262
       readpattern
         implementations
           javascript
-            js/src/formal/rattle-patterns.js function readPattern 214
+            js/src/formal/rattle-patterns.js function readPattern 218
           rust
-            rust/src/formal/rattle_contracts/patterns.rs function read_pattern 216
+            rust/src/formal/rattle_contracts/patterns.rs function read_pattern 220
   'module:js/src/formal/rattle-types.js'
     kind module
     files
