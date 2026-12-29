@@ -747,8 +747,8 @@ fn named_fields(code: &str) -> Result<Vec<Node>, GrammarError> {
     let mut i = 0;
     while i < members.len() {
         let attrs = member_attributes(code, &members, &mut i)?;
-        let ghost = word(i) == "ghost" && word(i + 1) != ":";
         let access = visibility(&members, &mut i)?;
+        let ghost = word(i) == "ghost" && word(i + 1) != ":";
         if ghost {
             i += 1;
         }
@@ -761,6 +761,10 @@ fn named_fields(code: &str) -> Result<Vec<Node>, GrammarError> {
             let term = proposition(code, members.get(i))?;
             i += 1;
             Node::new("RattleGhostField")
+                .with_opt(
+                    "visibility",
+                    (!access.is_empty()).then_some(access.as_str()),
+                )
                 .with("name", field)
                 .with("term", term)
         } else {
@@ -775,11 +779,15 @@ fn named_fields(code: &str) -> Result<Vec<Node>, GrammarError> {
     Ok(fields)
 }
 
-fn write_field(field: &Node, name: Option<&str>, output: &mut String) -> Result<(), GrammarError> {
+fn write_field_prefix(field: &Node, output: &mut String) {
     write_attributes(field, output);
     if let Some(access) = field.str("visibility").filter(|s| !s.is_empty()) {
         write!(output, "{access} ").unwrap();
     }
+}
+
+fn write_field(field: &Node, name: Option<&str>, output: &mut String) -> Result<(), GrammarError> {
+    write_field_prefix(field, output);
     if let Some(key) = name {
         write!(output, "{key}: ").unwrap();
     }
@@ -898,7 +906,7 @@ fn write_structure(node: &Node, output: &mut String) -> Result<(), GrammarError>
         match field.kind.as_str() {
             "RattleGhostField" => {
                 output.push_str("    ");
-                write_attributes(field, output);
+                write_field_prefix(field, output);
                 writeln!(
                     output,
                     "ghost {name}: {{ {} }},",

@@ -3962,7 +3962,8 @@ ontology:
     fieldType node
   RattleGhostField:
     is node
-    carries name term attributes
+    carries name term attributes visibility
+    visibility word
     attributes word
     name word
     term word

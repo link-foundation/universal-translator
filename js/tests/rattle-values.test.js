@@ -928,3 +928,13 @@ it('retains half-open and inclusive match ranges with byte, character and path b
   assert.ok(out.includes('100.. => 4'), out);
   assert.equal(translator.translate(out, 'rattle', 'rattle'), out);
 });
+
+it('preserves restricted visibility separately for runtime and ghost fields', () => {
+  const code =
+    'pub(crate) struct Map { pub(super) ghost: u8, pub(super) ghost is_tree: { IsTree ghost }, pub(crate) ghost valid: { Bound ghost }, }';
+  const out = translator.translate(code, 'rattle', 'rattle');
+  assert.ok(out.includes('pub(super) ghost: u8,'), out);
+  assert.ok(out.includes('pub(super) ghost is_tree: { IsTree ghost },'), out);
+  assert.ok(out.includes('pub(crate) ghost valid: { Bound ghost },'), out);
+  assert.equal(translator.translate(out, 'rattle', 'rattle'), out);
+});

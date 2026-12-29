@@ -44,7 +44,7 @@ type_constraint = name ":" trait_bound { "+" trait_bound } ;
 type_binding = name "=" field_type ;
 capacity = "0" ;
 character = "'a'" ;
-data_field = { attribute } ( "ghost" name ":" proposition | [ visibility ] name ":" field_type ) ;
+data_field = { attribute } [ visibility ] ( "ghost" name ":" proposition | name ":" field_type ) ;
 trait_definition = { attribute } [ visibility ] [ "unsafe" ] "trait" name [ type_parameters ] [ ":" trait_bound { "+" trait_bound } ] [ where_clause ] "{" { associated_type | associated_constant | ghost_member | method_header ( ";" | method_body ) } "}" ;
 associated_type = "type" name [ type_parameters ] [ ":" trait_bound { "+" trait_bound } ] [ where_clause ] ";" ;
 ghost_member = "ghost" name ":" proposition [ "=" proposition ] ";" ;

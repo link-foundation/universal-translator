@@ -489,10 +489,10 @@ function readFields(code, members) {
   while (i < members.length) {
     const start = { pos: i };
     const attrs = memberAttributes(code, members, start);
+    const visibility = readVisibility(members, start);
     const ghost =
       members[start.pos]?.word === 'ghost' &&
       members[start.pos + 1]?.word !== ':';
-    const visibility = ghost ? '' : readVisibility(members, start);
     i = start.pos + Number(ghost);
     const field = identifier(members[i++]);
     if (names.has(field) || members[i++]?.word !== ':') {
@@ -501,7 +501,12 @@ function readFields(code, members) {
     names.add(field);
     if (ghost) {
       const term = proposition(code, members[i++]);
-      fields.push({ kind: 'RattleGhostField', name: field, term });
+      fields.push({
+        kind: 'RattleGhostField',
+        name: field,
+        term,
+        ...(visibility && { visibility }),
+      });
     } else {
       const cursor = { pos: i };
       fields.push(runtimeField(members, cursor, field, visibility));

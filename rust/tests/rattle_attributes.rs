@@ -1029,3 +1029,25 @@ fn group(n: usize) -> usize {
     assert!(out.contains("100.. => 4"), "{out}");
     assert_eq!(translate(&out), out);
 }
+
+#[test]
+fn restricted_ghost_visibility() {
+    let t = Translator::new();
+    let translate = |s: &str| {
+        t.translate_with(s, "rattle", "rattle", Options::default())
+            .unwrap()
+    };
+    let out = translate(
+        r##"pub(crate) struct Map { pub(super) ghost: u8, pub(super) ghost is_tree: { IsTree ghost }, pub(crate) ghost valid: { Bound ghost }, }"##,
+    );
+    assert!(out.contains("pub(super) ghost: u8,"), "{out}");
+    assert!(
+        out.contains("pub(super) ghost is_tree: { IsTree ghost },"),
+        "{out}"
+    );
+    assert!(
+        out.contains("pub(crate) ghost valid: { Bound ghost },"),
+        "{out}"
+    );
+    assert_eq!(translate(&out), out);
+}
