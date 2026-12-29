@@ -757,20 +757,28 @@ pub(super) fn type_parameters(
     type_list(tokens, index, |i| {
         let attrs = super::member_attributes(source, tokens, i)?;
         let constant = token(tokens, *i) == "const";
-        *i += usize::from(constant);
+        let level = word_pair(tokens, *i, "level");
+        *i += usize::from(constant || level);
         let region = !constant && token(tokens, *i) == "'";
         let mut parameter = if region {
             lifetime(tokens, i)?
         } else {
             let name = identifier(token(tokens, *i))?;
             *i += 1;
-            Node::new("RattleTypeParameter").with("name", name)
+            Node::new(if level {
+                "RattleLevelParameter"
+            } else {
+                "RattleTypeParameter"
+            })
+            .with("name", name)
         };
         parameter = super::with_attributes(parameter, attrs);
         if !seen.insert((region, token(tokens, *i - 1))) {
             return Err(invalid("duplicate type parameter"));
         }
-        if constant {
+        if level {
+            return Ok(parameter);
+        } else if constant {
             super::expect(tokens, i, ":")?;
             return Ok(parameter.with("constType", read_type(tokens, i, 0)?));
         }
@@ -827,30 +835,52 @@ pub(super) fn write_bounds(node: &Node) -> Result<String, GrammarError> {
     })
 }
 
+pub(super) fn word_pair(tokens: &[Token<'_>], pos: usize, word: &str) -> bool {
+    token(tokens, pos) == word && identifier(token(tokens, pos + 1)).is_ok()
+}
+
 pub(super) fn read_where(
     tokens: &[Token<'_>],
     pos: &mut usize,
     node: &mut Node,
 ) -> Result<(), GrammarError> {
-    if token(tokens, *pos) != "where" {
+    if token(tokens, *pos) == "where" {
+        *pos += 1;
+    } else if !word_pair(tokens, *pos, "logic") {
         return Ok(());
     }
-    *pos += 1;
     let mut predicates = Vec::new();
     loop {
-        let lifetimes = read_binder(tokens, pos)?;
-        let subject = if token(tokens, *pos) == "'" {
-            lifetime(tokens, pos)?
+        if word_pair(tokens, *pos, "logic") {
+            predicates.push(Node::new("RattleLogic").with("name", token(tokens, *pos + 1)));
+            *pos += 2;
+        } else if token(tokens, *pos + 1) == ">" && token(tokens, *pos + 2) == "=" {
+            let name = identifier(token(tokens, *pos))?;
+            *pos += 3;
+            let least = super::associated::method_value(tokens, pos, &HashSet::new(), 0)?;
+            predicates.push(
+                Node::new("RattleLevelBound")
+                    .with("name", name)
+                    .with("least", least),
+            );
         } else {
-            read_type(tokens, pos, 0)?
-        };
-        super::expect(tokens, pos, ":")?;
-        predicates.push(
-            Node::new("RattlePredicate")
-                .with_opt("lifetimes", lifetimes)
-                .with("subject", subject)
-                .with("bounds", bound_list(tokens, pos, 0)?),
-        );
+            let lifetimes = read_binder(tokens, pos)?;
+            let subject = if token(tokens, *pos) == "'" {
+                lifetime(tokens, pos)?
+            } else {
+                read_type(tokens, pos, 0)?
+            };
+            super::expect(tokens, pos, ":")?;
+            predicates.push(
+                Node::new("RattlePredicate")
+                    .with_opt("lifetimes", lifetimes)
+                    .with("subject", subject)
+                    .with("bounds", bound_list(tokens, pos, 0)?),
+            );
+        }
+        if word_pair(tokens, *pos, "logic") {
+            continue;
+        }
         if token(tokens, *pos) != "," {
             break;
         }
@@ -873,20 +903,36 @@ pub(super) fn write_where(
     if !predicates.is_empty() {
         write!(output, "\n{indent}where").unwrap();
         for (index, predicate) in predicates.iter().enumerate() {
-            if !predicate.is("RattlePredicate") || predicate.nodes("bounds").is_empty() {
-                return Err(invalid("expected where predicate"));
+            write!(output, "\n{indent}    ").unwrap();
+            if predicate.is("RattleLogic") {
+                write!(
+                    output,
+                    "logic {}",
+                    predicate.str("name").unwrap_or_default()
+                )
+                .unwrap();
+            } else if predicate.is("RattleLevelBound") {
+                write!(output, "{} >= ", predicate.str("name").unwrap_or_default()).unwrap();
+                let least = predicate
+                    .node("least")
+                    .ok_or_else(|| invalid("missing lower bound"))?;
+                super::associated::write_body(least, output)?;
+            } else {
+                if !predicate.is("RattlePredicate") || predicate.nodes("bounds").is_empty() {
+                    return Err(invalid("expected where predicate"));
+                }
+                let subject = predicate
+                    .node("subject")
+                    .ok_or_else(|| invalid("missing where subject"))?;
+                write!(
+                    output,
+                    "{}{}{}",
+                    write_binder(predicate)?,
+                    type_text(subject)?,
+                    write_bounds(predicate)?
+                )
+                .unwrap();
             }
-            let subject = predicate
-                .node("subject")
-                .ok_or_else(|| invalid("missing where subject"))?;
-            write!(
-                output,
-                "\n{indent}    {}{}{}",
-                write_binder(predicate)?,
-                type_text(subject)?,
-                write_bounds(predicate)?
-            )
-            .unwrap();
             if !terminated || index + 1 < predicates.len() {
                 output.push(',');
             }
@@ -914,6 +960,9 @@ pub(super) fn write_parameters(node: &Node, output: &mut String) -> Result<(), G
             write!(output, "const {name}: {}", type_text(ty)?).unwrap();
             params.push(output);
             continue;
+        }
+        if param.is("RattleLevelParameter") {
+            output.push_str("level ");
         }
         write!(output, "{name}{}", write_bounds(param)?).unwrap();
         if let Some(default) = param.node("defaultType") {

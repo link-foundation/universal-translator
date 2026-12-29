@@ -515,3 +515,22 @@ fn constant_array_item_blocks() {
     assert!(out.contains("const N: u8 = 4;"), "{out}");
     assert_eq!(translate(&out), out);
 }
+
+#[test]
+fn rattle_level_parameters() {
+    let t = Translator::new();
+    let translate = |s: &str| {
+        t.translate_with(s, "rattle", "rattle", Options::default())
+            .unwrap()
+    };
+    let out = translate(
+        r##"trait Slot<level l> logic l { fn take<level m>(&self) -> u8 logic m; } fn check<level l>(x: i64) -> i64 where l >= 1, logic l ensures { result ≡ x } { x }"##,
+    );
+    assert!(out.contains("level l"), "{out}");
+    assert!(out.contains("level m"), "{out}");
+    assert!(out.contains("logic m"), "{out}");
+    assert!(out.contains("l >= 1"), "{out}");
+    assert!(out.contains("logic l"), "{out}");
+    assert!(out.contains("result ≡ x"), "{out}");
+    assert_eq!(translate(&out), out);
+}

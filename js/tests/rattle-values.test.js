@@ -656,3 +656,16 @@ it('keeps item scopes separate in array initializer blocks', () => {
   assert.ok(out.includes('const N: u8 = 4;'), out);
   assert.equal(translator.translate(out, 'rattle', 'rattle'), out);
 });
+
+it('keeps universe parameters, level bounds and logic predicates', () => {
+  const code =
+    'trait Slot<level l> logic l { fn take<level m>(&self) -> u8 logic m; } fn check<level l>(x: i64) -> i64 where l >= 1, logic l ensures { result ≡ x } { x }';
+  const out = translator.translate(code, 'rattle', 'rattle');
+  assert.ok(out.includes('level l'), out);
+  assert.ok(out.includes('level m'), out);
+  assert.ok(out.includes('logic m'), out);
+  assert.ok(out.includes('l >= 1'), out);
+  assert.ok(out.includes('logic l'), out);
+  assert.ok(out.includes('result ≡ x'), out);
+  assert.equal(translator.translate(out, 'rattle', 'rattle'), out);
+});

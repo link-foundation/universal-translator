@@ -7,8 +7,13 @@ export function invalid(reason) {
   throw new Error(`Rattle contract: ${reason}`);
 }
 
+const isName = (token) => token && /^(?:r#)?[A-Za-z_]\w*$/u.test(token.word);
+export function wordPair(tokens, pos, word) {
+  return tokens[pos]?.word === word && isName(tokens[pos + 1]);
+}
+
 export function identifier(token) {
-  if (!token || !/^(?:r#)?[A-Za-z_]\w*$/u.test(token.word)) {
+  if (!isName(token)) {
     invalid('expected identifier');
   }
   return token.word;
@@ -834,25 +839,48 @@ export function writeBounds({ bounds }) {
   return bounds?.length ? `: ${bounds.map(writeBound).join(' + ')}` : '';
 }
 
+function readPredicate(tokens, cursor) {
+  if (wordPair(tokens, cursor.pos, 'logic')) {
+    cursor.pos++;
+    return { kind: 'RattleLogic', name: identifier(tokens[cursor.pos++]) };
+  }
+  if (
+    tokens[cursor.pos + 1]?.word === '>' &&
+    tokens[cursor.pos + 2]?.word === '='
+  ) {
+    const name = identifier(tokens[cursor.pos]);
+    cursor.pos += 3;
+    return {
+      kind: 'RattleLevelBound',
+      name,
+      least: methodValue(tokens, cursor, new Set(), 0),
+    };
+  }
+  const lifetimes = readBinder(tokens, cursor);
+  const subject =
+    tokens[cursor.pos]?.word === "'"
+      ? lifetime(tokens, cursor)
+      : readType(tokens, cursor);
+  expectToken(tokens, cursor, ':');
+  return {
+    kind: 'RattlePredicate',
+    ...(lifetimes.length && { lifetimes }),
+    subject,
+    bounds: boundList(tokens, cursor, 0),
+  };
+}
 export function readWhere(tokens, cursor, isClause) {
-  if (tokens[cursor.pos]?.word !== 'where') {
+  if (tokens[cursor.pos]?.word === 'where') {
+    cursor.pos++;
+  } else if (!wordPair(tokens, cursor.pos, 'logic')) {
     return {};
   }
-  cursor.pos++;
   const predicates = [];
   for (;;) {
-    const lifetimes = readBinder(tokens, cursor);
-    const subject =
-      tokens[cursor.pos]?.word === "'"
-        ? lifetime(tokens, cursor)
-        : readType(tokens, cursor);
-    expectToken(tokens, cursor, ':');
-    predicates.push({
-      kind: 'RattlePredicate',
-      ...(lifetimes.length && { lifetimes }),
-      subject,
-      bounds: boundList(tokens, cursor, 0),
-    });
+    predicates.push(readPredicate(tokens, cursor));
+    if (wordPair(tokens, cursor.pos, 'logic')) {
+      continue;
+    }
     if (tokens[cursor.pos]?.word !== ',') {
       break;
     }
@@ -872,6 +900,14 @@ export function writeWhere({ predicates }, indent = '', terminated = false) {
     return '';
   }
   const lines = predicates.map((predicate) => {
+    if (predicate.kind === 'RattleLogic') {
+      return `\n${indent}    logic ${predicate.name}`;
+    }
+    if (predicate.kind === 'RattleLevelBound') {
+      return `\n${indent}    ${predicate.name} >= ${writeBody(
+        predicate.least
+      )}`;
+    }
     if (predicate.kind !== 'RattlePredicate' || !predicate.bounds?.length) {
       invalid('expected where predicate');
     }
@@ -885,6 +921,7 @@ export function writeTypeParameters(params) {
     params?.map(
       (param) =>
         memberPrefix(param) +
+        (param.kind === 'RattleLevelParameter' ? 'level ' : '') +
         (param.constType ? 'const ' : '') +
         (param.kind === 'RattleLifetime' ? lifetimeText(param) : param.name) +
         (param.constType ? `: ${typeText(param.constType)}` : '') +
@@ -899,14 +936,15 @@ export function typeParameters(source, tokens, cursor) {
   return typeList(tokens, cursor, () => {
     const attrs = memberAttributes(source, tokens, cursor);
     const constant = tokens[cursor.pos]?.word === 'const';
-    if (constant) {
+    const level = wordPair(tokens, cursor.pos, 'level');
+    if (constant || level) {
       cursor.pos++;
     }
     const parameter =
       !constant && tokens[cursor.pos]?.word === "'"
         ? lifetime(tokens, cursor)
         : {
-            kind: 'RattleTypeParameter',
+            kind: level ? 'RattleLevelParameter' : 'RattleTypeParameter',
             name: identifier(tokens[cursor.pos++]),
           };
     Object.assign(parameter, attrs);
@@ -918,6 +956,9 @@ export function typeParameters(source, tokens, cursor) {
       invalid('duplicate type parameter');
     }
     names.add(name);
+    if (level) {
+      return parameter;
+    }
     if (constant) {
       expectToken(tokens, cursor, ':');
       parameter.constType = readType(tokens, cursor);

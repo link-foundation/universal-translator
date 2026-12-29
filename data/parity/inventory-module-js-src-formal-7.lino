@@ -179,14 +179,14 @@ modules:
           sha256 81de8ebd8154f5f99eb7d201ed9a8c67db76d079f93189e42ddc556af9810f7d
           reexports
         js/src/formal/rattle-contracts.js
-          sha256 5d258eecd4260c2fd1c5ca907c19f708ae75773160a5a5717ca735675be5e384
+          sha256 23e19104f25b9001f70f9a2e8403af6e3f6bdd86766ae408e19101e5c5a42d22
           reexports
         js/src/formal/rattle-values.js
           sha256 00b0875246927125ed21f0e81ff845cde8e6a883967337a7a63de1bc0de7ee8f
           reexports
       rust
         rust/src/formal/rattle_contracts.rs
-          sha256 d035c566200799b59a15016763cc291389367680742fc78e6d735f7919e94c6d
+          sha256 3bd691da3527f83b3b090473daced4dfd406b8febb4422a3da5f1d494b7b4d38
           reexports
         rust/src/formal/rattle_contracts/associated.rs
           sha256 3aae9ebe1ef2dd2eee6a62f04f046f586126cbe52fdfbbd7e7137e7c6a3fb9ff
@@ -229,11 +229,11 @@ modules:
       hascontracts
         implementations
           javascript
-            js/src/formal/rattle-contracts.js function hasContracts 80
+            js/src/formal/rattle-contracts.js function hasContracts 81
       identifier
         implementations
           rust
-            rust/src/formal/rattle_contracts.rs function identifier 517
+            rust/src/formal/rattle_contracts.rs function identifier 520
       localitem
         implementations
           javascript
@@ -283,12 +283,12 @@ modules:
       read
         implementations
           rust
-            rust/src/formal/rattle_contracts.rs function read 1167
+            rust/src/formal/rattle_contracts.rs function read 1170
             rust/src/formal/rattle_contracts/associated.rs function read 1073
       readcontracts
         implementations
           javascript
-            js/src/formal/rattle-contracts.js function readContracts 1295
+            js/src/formal/rattle-contracts.js function readContracts 1297
       readinitializers
         implementations
           javascript
@@ -296,7 +296,7 @@ modules:
       readlocalitem
         implementations
           javascript
-            js/src/formal/rattle-contracts.js function readLocalItem 1020
+            js/src/formal/rattle-contracts.js function readLocalItem 1022
       readstorage
         implementations
           javascript
@@ -306,11 +306,11 @@ modules:
       require
         implementations
           rust
-            rust/src/formal/rattle_contracts.rs function require 1318
+            rust/src/formal/rattle_contracts.rs function require 1321
       requirecontracts
         implementations
           javascript
-            js/src/formal/rattle-contracts.js function requireContracts 1399
+            js/src/formal/rattle-contracts.js function requireContracts 1401
       resultvalue
         implementations
           javascript
@@ -336,7 +336,7 @@ modules:
       write
         implementations
           rust
-            rust/src/formal/rattle_contracts.rs function write 1408
+            rust/src/formal/rattle_contracts.rs function write 1411
             rust/src/formal/rattle_contracts/associated.rs function write 1552
       writebody
         implementations
@@ -353,11 +353,11 @@ modules:
       writecontracts
         implementations
           javascript
-            js/src/formal/rattle-contracts.js function writeContracts 1420
+            js/src/formal/rattle-contracts.js function writeContracts 1422
       writelocalitem
         implementations
           javascript
-            js/src/formal/rattle-contracts.js function writeLocalItem 1024
+            js/src/formal/rattle-contracts.js function writeLocalItem 1026
       writemember
         implementations
           rust
@@ -465,19 +465,19 @@ modules:
     files
       javascript
         js/src/formal/rattle-types.js
-          sha256 25b6dd76ea20748dfc362d41f86fc864c0a7509876deb23bcab7bc09f0e36f8b
+          sha256 895f3553cf44451539faf15607f3703b3b20ef4d04e68a729f3d46172e430722
           reexports
       rust
         rust/src/formal/rattle_contracts/types.rs
-          sha256 f46c56bae7d8336db1d3f0373cad51829d1d15f3c652c2c2deb9aa5299204614
+          sha256 2688dc6cb7f5516350f9365743ce5ee95cd1594642fb987793b87ab0316f64f0
           reexports
     api
       attributevalue
         implementations
           javascript
-            js/src/formal/rattle-types.js function attributeValue 221
+            js/src/formal/rattle-types.js function attributeValue 226
           rust
-            rust/src/formal/rattle_contracts/types.rs function attribute_value 1390
+            rust/src/formal/rattle_contracts/types.rs function attribute_value 1439
       borrowmode
         implementations
           rust
@@ -485,7 +485,7 @@ modules:
       borrowprefix
         implementations
           javascript
-            js/src/formal/rattle-types.js function borrowPrefix 70
+            js/src/formal/rattle-types.js function borrowPrefix 75
           rust
             rust/src/formal/rattle_contracts/types.rs function borrow_prefix 136
       byteconstant
@@ -495,57 +495,57 @@ modules:
       calltypes
         implementations
           javascript
-            js/src/formal/rattle-types.js function callTypes 1042
+            js/src/formal/rattle-types.js function callTypes 1083
           rust
-            rust/src/formal/rattle_contracts/types.rs function call_types 1047
+            rust/src/formal/rattle_contracts/types.rs function call_types 1096
       charactertext
         implementations
           javascript
-            js/src/formal/rattle-types.js function characterText 449
+            js/src/formal/rattle-types.js function characterText 454
           rust
             rust/src/formal/rattle_contracts/types.rs function character_text 263
       closureinputs
         implementations
           javascript
-            js/src/formal/rattle-types.js function closureInputs 1114
+            js/src/formal/rattle-types.js function closureInputs 1155
           rust
-            rust/src/formal/rattle_contracts/types.rs function closure_inputs 1146
+            rust/src/formal/rattle_contracts/types.rs function closure_inputs 1195
       closureparameters
         implementations
           javascript
-            js/src/formal/rattle-types.js function closureParameters 1070
+            js/src/formal/rattle-types.js function closureParameters 1111
           rust
-            rust/src/formal/rattle_contracts/types.rs function closure_parameters 1095
+            rust/src/formal/rattle_contracts/types.rs function closure_parameters 1144
       closuresignature
         implementations
           javascript
-            js/src/formal/rattle-types.js function closureSignature 1138
+            js/src/formal/rattle-types.js function closureSignature 1179
           rust
-            rust/src/formal/rattle_contracts/types.rs function closure_signature 1171
+            rust/src/formal/rattle_contracts/types.rs function closure_signature 1220
       closurewrite
         implementations
           rust
-            rust/src/formal/rattle_contracts/types.rs function closure_write 1088
+            rust/src/formal/rattle_contracts/types.rs function closure_write 1137
       closurewrites
         implementations
           javascript
-            js/src/formal/rattle-types.js VariableDeclarator closureWrites 1056
+            js/src/formal/rattle-types.js VariableDeclarator closureWrites 1097
       constliteral
         implementations
           javascript
-            js/src/formal/rattle-types.js function constLiteral 456
+            js/src/formal/rattle-types.js function constLiteral 461
       crateattribute
         implementations
           rust
-            rust/src/formal/rattle_contracts/types.rs function crate_attribute 1430
+            rust/src/formal/rattle_contracts/types.rs function crate_attribute 1479
       expecttoken
         implementations
           javascript
-            js/src/formal/rattle-types.js function expectToken 938
+            js/src/formal/rattle-types.js function expectToken 979
       identifier
         implementations
           javascript
-            js/src/formal/rattle-types.js function identifier 10
+            js/src/formal/rattle-types.js function identifier 15
       integerliteral
         implementations
           rust
@@ -557,157 +557,163 @@ modules:
       labelled
         implementations
           rust
-            rust/src/formal/rattle_contracts/types.rs function labelled 1063
+            rust/src/formal/rattle_contracts/types.rs function labelled 1112
       memberattributes
         implementations
           javascript
-            js/src/formal/rattle-types.js function memberAttributes 259
+            js/src/formal/rattle-types.js function memberAttributes 264
       memberprefix
         implementations
           javascript
-            js/src/formal/rattle-types.js function memberPrefix 288
+            js/src/formal/rattle-types.js function memberPrefix 293
       methodinputs
         implementations
           javascript
-            js/src/formal/rattle-types.js function methodInputs 381
+            js/src/formal/rattle-types.js function methodInputs 386
       methodtypes
         implementations
           javascript
-            js/src/formal/rattle-types.js function methodTypes 1030
+            js/src/formal/rattle-types.js function methodTypes 1071
           rust
-            rust/src/formal/rattle_contracts/types.rs function method_types 1033
+            rust/src/formal/rattle_contracts/types.rs function method_types 1082
       patterntext
         implementations
           javascript
-            js/src/formal/rattle-types.js function patternText 1281
+            js/src/formal/rattle-types.js function patternText 1322
           rust
-            rust/src/formal/rattle_contracts/types.rs function pattern_text 1355
+            rust/src/formal/rattle_contracts/types.rs function pattern_text 1404
       pointermode
         implementations
           javascript
-            js/src/formal/rattle-types.js function pointerMode 527
+            js/src/formal/rattle-types.js function pointerMode 532
       projectedvalue
         implementations
           javascript
-            js/src/formal/rattle-types.js function projectedValue 1010
+            js/src/formal/rattle-types.js function projectedValue 1051
           rust
-            rust/src/formal/rattle_contracts/types.rs function projected_value 999
+            rust/src/formal/rattle_contracts/types.rs function projected_value 1048
       qualifiedblock
         implementations
           rust
-            rust/src/formal/rattle_contracts/types.rs function qualified_block 1069
+            rust/src/formal/rattle_contracts/types.rs function qualified_block 1118
       qualifiedname
         implementations
           javascript
-            js/src/formal/rattle-types.js function qualifiedName 590
+            js/src/formal/rattle-types.js function qualifiedName 595
           rust
             rust/src/formal/rattle_contracts/types.rs function qualified_name 444
       readborrow
         implementations
           javascript
-            js/src/formal/rattle-types.js function readBorrow 42
+            js/src/formal/rattle-types.js function readBorrow 47
       readbounds
         implementations
           javascript
-            js/src/formal/rattle-types.js function readBounds 826
+            js/src/formal/rattle-types.js function readBounds 831
           rust
             rust/src/formal/rattle_contracts/types.rs function read_bounds 620
       readcrateattribute
         implementations
           javascript
-            js/src/formal/rattle-types.js function readCrateAttribute 1384
+            js/src/formal/rattle-types.js function readCrateAttribute 1425
       readfloat
         implementations
           javascript
-            js/src/formal/rattle-types.js function readFloat 85
+            js/src/formal/rattle-types.js function readFloat 90
           rust
             rust/src/formal/rattle_contracts/types.rs function read_float 47
       readpattern
         implementations
           javascript
-            js/src/formal/rattle-types.js function readPattern 1262
+            js/src/formal/rattle-types.js function readPattern 1303
           rust
-            rust/src/formal/rattle_contracts/types.rs function read_pattern 1334
+            rust/src/formal/rattle_contracts/types.rs function read_pattern 1383
       readtype
         implementations
           javascript
-            js/src/formal/rattle-types.js function readType 534
+            js/src/formal/rattle-types.js function readType 539
           rust
             rust/src/formal/rattle_contracts/types.rs function read_type 321
       readvisibility
         implementations
           javascript
-            js/src/formal/rattle-types.js function readVisibility 295
+            js/src/formal/rattle-types.js function readVisibility 300
       readwhere
         implementations
           javascript
-            js/src/formal/rattle-types.js function readWhere 837
+            js/src/formal/rattle-types.js function readWhere 872
           rust
-            rust/src/formal/rattle_contracts/types.rs function read_where 830
+            rust/src/formal/rattle_contracts/types.rs function read_where 842
       routineparameters
         implementations
           javascript
-            js/src/formal/rattle-types.js function routineParameters 365
+            js/src/formal/rattle-types.js function routineParameters 370
           rust
             rust/src/formal/rattle_contracts/types.rs function routine_parameters 722
       runtimefield
         implementations
           javascript
-            js/src/formal/rattle-types.js function runtimeField 1357
+            js/src/formal/rattle-types.js function runtimeField 1398
       tupleannotation
         implementations
           javascript
-            js/src/formal/rattle-types.js function tupleAnnotation 354
+            js/src/formal/rattle-types.js function tupleAnnotation 359
       tuplefields
         implementations
           javascript
-            js/src/formal/rattle-types.js function tupleFields 1336
+            js/src/formal/rattle-types.js function tupleFields 1377
       typeannotation
         implementations
           javascript
-            js/src/formal/rattle-types.js function typeAnnotation 1149
+            js/src/formal/rattle-types.js function typeAnnotation 1190
           rust
-            rust/src/formal/rattle_contracts/types.rs function type_annotation 1202
+            rust/src/formal/rattle_contracts/types.rs function type_annotation 1251
       typeparameters
         implementations
           javascript
-            js/src/formal/rattle-types.js function typeParameters 897
+            js/src/formal/rattle-types.js function typeParameters 934
           rust
             rust/src/formal/rattle_contracts/types.rs function type_parameters 751
       typetext
         implementations
           javascript
-            js/src/formal/rattle-types.js function typeText 649
+            js/src/formal/rattle-types.js function typeText 654
           rust
             rust/src/formal/rattle_contracts/types.rs function type_text 484
+      wordpair
+        implementations
+          javascript
+            js/src/formal/rattle-types.js function wordPair 11
+          rust
+            rust/src/formal/rattle_contracts/types.rs function word_pair 838
       writebounds
         implementations
           javascript
-            js/src/formal/rattle-types.js function writeBounds 833
+            js/src/formal/rattle-types.js function writeBounds 838
           rust
-            rust/src/formal/rattle_contracts/types.rs function write_bounds 821
+            rust/src/formal/rattle_contracts/types.rs function write_bounds 829
       writecrateattribute
         implementations
           javascript
-            js/src/formal/rattle-types.js function writeCrateAttribute 1404
+            js/src/formal/rattle-types.js function writeCrateAttribute 1445
       writeparameters
         implementations
           rust
-            rust/src/formal/rattle_contracts/types.rs function write_parameters 898
+            rust/src/formal/rattle_contracts/types.rs function write_parameters 944
       writetuplefield
         implementations
           javascript
-            js/src/formal/rattle-types.js function writeTupleField 1372
+            js/src/formal/rattle-types.js function writeTupleField 1413
       writetypeparameters
         implementations
           javascript
-            js/src/formal/rattle-types.js function writeTypeParameters 883
+            js/src/formal/rattle-types.js function writeTypeParameters 919
       writewhere
         implementations
           javascript
-            js/src/formal/rattle-types.js function writeWhere 870
+            js/src/formal/rattle-types.js function writeWhere 898
           rust
-            rust/src/formal/rattle_contracts/types.rs function write_where 866
+            rust/src/formal/rattle_contracts/types.rs function write_where 896
   'module:js/src/formal/real-printing.js'
     kind module
     files

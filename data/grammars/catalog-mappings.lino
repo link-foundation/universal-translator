@@ -1617,6 +1617,12 @@ catalog-mappings:
       means RattleTypeConstraint
     where_clause
       syntax declaration
+    level_parameter
+      means RattleLevelParameter
+    logic_predicate
+      means RattleLogic
+    level_bound
+      means RattleLevelBound
     where_predicate
       means RattlePredicate
     projected_type

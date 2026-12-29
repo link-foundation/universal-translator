@@ -3835,6 +3835,20 @@ ontology:
     attributes word
     parameters nodes
     fields nodes
+  RattleLevelParameter:
+    is node
+    carries name attributes
+    name word
+    attributes word
+  RattleLogic:
+    is node
+    carries name
+    name word
+  RattleLevelBound:
+    is node
+    carries name least
+    name word
+    least node
   RattleTypeParameter:
     is node
     carries name bounds defaultType constType attributes
