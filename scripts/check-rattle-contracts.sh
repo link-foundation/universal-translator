@@ -86,6 +86,13 @@ dialect_crates=(
   elements late_temporaries tree_model dyn_impls/shapes dyn_impls scopes/shelf scopes
   inferred_operands erased_attributes conditions skipped constants/text upcasts/in_numbers upcasts/lengths shadowed_impls gen_name statement_calls macro_signs implicit_bounds unsized_paths late_casts compound_assignments kept_across_loops labeled_tails printing_closures unwrapping queries
   written_futures/timers written_futures async_blocks polls visible_in executor patterns/taken_apart
+  accepted/borrowed_calls accepted/compared_arrays accepted/idle_parts accepted/initializer_projections
+  accepted/older_patterns accepted/shared_recursion accepted/tuple_keys
+  boxed_number by_less chained_arguments cloned_closures compared_pointers conditions/assertions
+  downcasts dyn_aliases earliest expected_closures exports
+  inferred_homes/declares inferred_homes/implements inferred_homes inherent_impls inner_drops
+  kept_handles key_ranges last_semicolon lasting_cells loose_library objects objects/writers
+  own_bounds own_queries promised_items shown_pins sorted_by_table upcasts upcasts/narrowed
 )
 # Upstream has both handlers and exports/handlers. Keep the crate's
 # original basename and put every project in a separate parent directory.
@@ -122,34 +129,36 @@ for name in "${dialect_crates[@]}"; do
   prepare_dialect_source "$name"
   node scripts/rattle-project.mjs translate "$source_dir" "$output"
   dependencies=(--interface "$work/core.rti" --interface "$work/std.rti")
-  # A consumer needs its translated producer’s types and constant layouts.
-  library=lib.rt
+  # Use each producer's translated interface and layouts in all consumers.
+  imports=()
   case "$name" in
-    written_futures) project=written_futures/timers; library=lib.rs ;;
-    scopes) project=scopes/shelf; library=lib.rs ;;
-    dyn_impls) project=dyn_impls/shapes; library=lib.rs ;;
-    conditions) project=conditions/gauges; library=lib.rs ;;
-    locations) project=locations/below; library=lib.rs ;;
-    real_types/users) project=real_types/makers ;;
-    field_order) project=field_order/held ;;
-    *) project= ;;
+    written_futures) imports=(timers) ;;
+    scopes) imports=(shelf) ;;
+    dyn_impls) imports=(shapes) ;;
+    conditions) imports=(gauges) ;;
+    conditions/assertions) imports=(released) ;;
+    locations) imports=(below) ;;
+    real_types/users) imports=(makers) ;;
+    field_order) imports=(held) ;;
+    exports) imports=(handlers) ;;
+    inferred_homes/implements) imports=(declares) ;;
+    inferred_homes) imports=(declares implements) ;;
+    local_structs) imports=(access) ;;
   esac
-  # Upstream marks crates whose constants need dependency layouts with const_eval.
-  # Building a translated producer's .rtc also requires layouts for each import.
-  if [[ -n "$project" || "$name" == local_structs ]] ||
+  library=
+  case "$name" in
+    real_types/makers|field_order/held) library=lib.rt ;;
+    written_futures/timers|scopes/shelf|dyn_impls/shapes|conditions/gauges|conditions/assertions/released|locations/below|exports/handlers|inferred_homes/declares|inferred_homes/implements)
+      library=lib.rs ;;
+  esac
+  # A translated producer needs layouts for its own imports as well.
+  if [[ -n "$library" || ${#imports[@]} -gt 0 ]] ||
     grep -Eq '^[[:space:]]*const_eval[[:space:]]*=[[:space:]]*True' "$RATTLE_LIBRARY/../tests/dialect/$name/BUILD.bazel"; then
     dependencies+=(--codegen-interface "$work/core.rtc" --codegen-interface "$work/std.rtc")
   fi
-  if [[ "$name" == local_structs ]]; then
-    dependencies+=(--interface "$work/access.rti" --codegen-interface "$work/access.rtc")
-  fi
-  if [[ -n "$project" ]]; then
-    producer=${project##*/}
-    "${compiler[@]}" interface --crate-name "$producer" --threads 1 "${dependencies[@]}" \
-      --output "$work/$producer.rti" --codegen-output "$work/$producer.rtc" \
-      "$(dialect_output "$project")/src/$library"
+  for producer in "${imports[@]}"; do
     dependencies+=(--interface "$work/$producer.rti" --codegen-interface "$work/$producer.rtc")
-  fi
+  done
   # Match the pinned dialect targets' non-default crate settings.
   settings=()
   case "$name" in
@@ -158,4 +167,13 @@ for name in "${dialect_crates[@]}"; do
     conditions/assertions/released) settings+=(--no-debug-assertions) ;;
   esac
   node scripts/rattle-project.mjs check "$output" "${dependencies[@]}" "${settings[@]}"
+  if [[ -n "$library" ]]; then
+    producer=${name##*/}
+    # The compiler flag takes the crate name, unlike the project CLI switch.
+    if [[ "$name" == conditions/assertions/released ]]; then
+      settings+=(released)
+    fi
+    "${compiler[@]}" interface --crate-name "$producer" --threads 1 "${dependencies[@]}" "${settings[@]}" \
+      --output "$work/$producer.rti" --codegen-output "$work/$producer.rtc" "$output/src/$library"
+  fi
 done

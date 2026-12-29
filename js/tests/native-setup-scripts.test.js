@@ -682,8 +682,24 @@ done`,
       )
       .map((line) => line.split(' ').at(-1));
     expect(new Set(handlers).size).toBe(2);
+    expect(result.calls).toMatch(
+      /interface --crate-name released .*--no-debug-assertions released/u
+    );
+    for (const project of [
+      'borrowed_calls',
+      'inherent_impls',
+      'narrowed',
+      'tuple_keys',
+    ]) {
+      expect(result.calls).toContain('/' + project + ' --interface');
+    }
     for (const [consumer, producer] of [
       ['users', 'makers'],
+      ['assertions', 'released'],
+      ['exports', 'handlers'],
+      ['implements', 'declares'],
+      ['inferred_homes', 'declares'],
+      ['inferred_homes', 'implements'],
       ['field_order', 'held'],
       ['locations', 'below'],
       ['scopes', 'shelf'],
