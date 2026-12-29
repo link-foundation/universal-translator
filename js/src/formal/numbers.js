@@ -8,18 +8,25 @@ import { decimalIntegerValue, number, numberType } from '../meta/tree.js';
 
 // A number as written: 1.5, 2.0 and 1e3 are reals, 7 is an integer.
 export function numberLiteral(written, language, suffix) {
-  if (language === 'rattle' && suffix) {
-    if (suffix === 'f32' || suffix === 'f64') {
-      return { ...number(Number(written)), type: 'real', rattleSuffix: suffix };
+  if (language === 'rattle') {
+    const width = suffix ? { rattleSuffix: suffix } : {};
+    if (suffix === 'f32' || suffix === 'f64' || /[.eE]/u.test(written)) {
+      // An f64 approximation can cross an f32 rounding boundary, including
+      // for unsuffixed literals whose width comes from the surrounding type.
+      const digits = written.split(/[eE]/u, 1)[0].replace('.', '');
+      return {
+        ...number(Number(written)),
+        type: 'real',
+        ...width,
+        ...(digits.length > 15 && { rattleDecimal: written }),
+      };
     }
-    return { ...number(decimalIntegerValue(written)), rattleSuffix: suffix };
+    return { ...number(decimalIntegerValue(written)), ...width };
   }
   if (/[.eE]/.test(written)) {
     return { ...number(Number(written)), type: 'real' };
   }
-  const exactIntegers = ['python', 'c', 'cpp', 'objc', 'rattle'].includes(
-    language
-  );
+  const exactIntegers = ['python', 'c', 'cpp', 'objc'].includes(language);
   return number(exactIntegers ? decimalIntegerValue(written) : Number(written));
 }
 

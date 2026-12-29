@@ -1357,3 +1357,13 @@ it('keeps local Rattle binding permissions separate from shadowing closure patte
   assert.ok(out.includes('(mut lesser, i)'), out);
   assert.equal(translator.translate(out, 'rattle', 'rattle'), out);
 });
+
+it('keeps decimal precision across the Rattle f32 rounding boundary', () => {
+  const code =
+    'pub fn test() -> f32 { let bound = 1152921504606846976.0; if bound > 0.0 { 1.000000059604644775390624f32 } else { -1.000000059604644775390624 } }';
+  const out = translator.translate(code, 'rattle', 'rattle');
+  assert.ok(out.includes('1152921504606846976.0'), out);
+  assert.ok(out.includes('1.000000059604644775390624f32'), out);
+  assert.ok(out.includes('-1.000000059604644775390624'), out);
+  assert.equal(translator.translate(out, 'rattle', 'rattle'), out);
+});

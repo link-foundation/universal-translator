@@ -215,12 +215,25 @@ function genericCall(
 function typedNumber(expression) {
   if (expression.type === 'real') {
     if (
-      rattleCastType(expression.rattleSuffix) !== 'real' ||
+      (expression.rattleSuffix &&
+        rattleCastType(expression.rattleSuffix) !== 'real') ||
       !Number.isFinite(expression.value)
     ) {
       throw new Error('Invalid Rattle real literal');
     }
-    return realText(expression.value) + expression.rattleSuffix;
+    const { rattleDecimal, value, rattleSuffix = '' } = expression;
+    if (
+      typeof rattleDecimal === 'string' &&
+      /^\d+(?:\.\d*(?:[eE][+-]?\d+)?|[eE][+-]?\d+)$/u.test(rattleDecimal) &&
+      Number(rattleDecimal) === Math.abs(value)
+    ) {
+      return (
+        (value < 0 || Object.is(value, -0) ? '-' : '') +
+        rattleDecimal +
+        rattleSuffix
+      );
+    }
+    return realText(value) + rattleSuffix;
   }
   if (
     !rustIntegerType.test(expression.rattleSuffix) ||
@@ -372,6 +385,13 @@ function rattleMethodCall(emitter, expression) {
   const receiver = emitter.expression(expression.receiver, 10);
   const args = expression.arguments.map((value) => emitter.expression(value));
   return `${receiver}.${expression.method}(${args.join(', ')})`;
+}
+
+function hasRattleNumberFormat(expression) {
+  return (
+    expression.kind === 'Number' &&
+    (expression.rattleSuffix || expression.rattleDecimal)
+  );
 }
 
 function receiverNumber(expression, parent) {
@@ -532,7 +552,7 @@ function rattleExpression(emitter, expression, parent) {
   if (expression.kind === 'RattleClosure') {
     return writeClosure(emitter, expression, parent);
   }
-  if (expression.kind === 'Number' && expression.rattleSuffix) {
+  if (hasRattleNumberFormat(expression)) {
     return receiverNumber(expression, parent);
   }
   if (

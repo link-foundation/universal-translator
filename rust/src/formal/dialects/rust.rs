@@ -587,8 +587,10 @@ impl EmitterDialect for Rust {
             return borrow_operand(e, expression);
         }
         if expression.is("Number")
-            && let Some(width) = expression.str("rattleSuffix")
+            && (expression.str("rattleSuffix").is_some()
+                || expression.str("rattleDecimal").is_some())
         {
+            let width = expression.str("rattleSuffix").unwrap_or_default();
             let literal = |value: String| {
                 if parent >= 9.0 && value.starts_with('-') {
                     format!("({value}{width})")
@@ -597,9 +599,17 @@ impl EmitterDialect for Rust {
                 }
             };
             if expression.str("type") == Some("real") {
-                if matches!(width, "f32" | "f64")
+                if matches!(width, "" | "f32" | "f64")
                     && let Some(value) = expression.number("value").filter(|v| v.is_finite())
                 {
+                    if let Some(decimal) = expression.str("rattleDecimal")
+                        && decimal.starts_with(|ch: char| ch.is_ascii_digit())
+                        && decimal.contains(['.', 'e', 'E'])
+                        && decimal.parse::<f64>() == Ok(value.abs())
+                    {
+                        let sign = if value.is_sign_negative() { "-" } else { "" };
+                        return Ok(literal(format!("{sign}{decimal}")));
+                    }
                     return Ok(literal(crate::formal::numbers::real_text(value)));
                 }
                 return Err(crate::meta::GrammarError::new(

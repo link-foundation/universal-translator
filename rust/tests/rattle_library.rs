@@ -192,3 +192,19 @@ fn native_shadowing_pattern() {
     assert!(out.contains("(mut lesser, i)"), "{out}");
     assert_eq!(translate(&out), out);
 }
+
+#[test]
+fn native_decimal_rounding() {
+    let t = Translator::new();
+    let translate = |s: &str| {
+        t.translate_with(s, "rattle", "rattle", Options::default())
+            .unwrap()
+    };
+    let out = translate(
+        r##"pub fn test() -> f32 { let bound = 1152921504606846976.0; if bound > 0.0 { 1.000000059604644775390624f32 } else { -1.000000059604644775390624 } }"##,
+    );
+    assert!(out.contains("1152921504606846976.0"), "{out}");
+    assert!(out.contains("1.000000059604644775390624f32"), "{out}");
+    assert!(out.contains("-1.000000059604644775390624"), "{out}");
+    assert_eq!(translate(&out), out);
+}

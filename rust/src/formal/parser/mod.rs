@@ -2112,8 +2112,14 @@ impl Parser {
                     .with_opt("rattleSuffix", token.rust_integer_suffix));
             }
             TokenType::Number if self.syntax.id == "rattle" => {
-                return Ok(number_literal(&token.value)
-                    .with_opt("rattleSuffix", token.rust_integer_suffix));
+                let mut literal = number_literal(&token.value)
+                    .with_opt("rattleSuffix", token.rust_integer_suffix);
+                // An f64 approximation can cross an f32 rounding boundary.
+                let mantissa = token.value.split(['e', 'E']).next().unwrap_or_default();
+                if mantissa.bytes().filter(u8::is_ascii_digit).count() > 15 {
+                    literal.set("rattleDecimal", token.value);
+                }
+                return Ok(literal);
             }
             TokenType::Number => return Ok(number_literal(&token.value)),
             TokenType::Text => return self.text_literal(&token),
