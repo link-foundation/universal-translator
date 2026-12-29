@@ -752,6 +752,17 @@ function pathOrCall(tokens, index) {
 
 function genericItem(tokens, cursor, target, typeArguments, read) {
   const item = { kind: 'RattleGenericCall', target, typeArguments };
+  const members = [];
+  while (
+    tokens[cursor.pos]?.word === ':' &&
+    tokens[cursor.pos + 1]?.word === ':'
+  ) {
+    cursor.pos += 2;
+    members.push(identifier(tokens[cursor.pos++]));
+  }
+  if (members.length) {
+    item.members = members;
+  }
   if (tokens[cursor.pos]?.word === '(') {
     cursor.pos++;
     item.arguments = invocationArgs(tokens, cursor, read);
@@ -1097,12 +1108,18 @@ function methodMember(tokens, cursor, node, nested) {
   }
 }
 
-function writeGeneric({ target, typeArguments, arguments: args }) {
+function writeGeneric({
+  target,
+  typeArguments,
+  members = [],
+  arguments: args,
+}) {
   const receiver =
     target.kind === 'Method' ? `${childText(target.receiver, 12)}.` : '';
   const types = typeArguments.map(typeText).join(', ');
+  const path = members.map((word) => `::${identifier({ word })}`).join('');
   const values = args ? `(${args.map(writeBody).join(', ')})` : '';
-  return `${receiver}${target.name}::<${types}>${values}`;
+  return `${receiver}${target.name}::<${types}>${path}${values}`;
 }
 
 function writeInvocation(body) {

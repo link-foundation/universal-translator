@@ -352,6 +352,15 @@ fn generic_item(
     let mut item = Node::new("RattleGenericCall")
         .with("target", target)
         .with("typeArguments", types);
+    let mut members = Vec::new();
+    while token(tokens, *pos) == ":" && token(tokens, *pos + 1) == ":" {
+        *pos += 2;
+        members.push(identifier(token(tokens, *pos))?.to_owned());
+        *pos += 1;
+    }
+    if !members.is_empty() {
+        item.set("members", members);
+    }
     if token(tokens, *pos) == "(" {
         item.set("arguments", call_arguments(tokens, pos, scope, depth)?);
     }
@@ -902,6 +911,7 @@ fn native_initializer(
 }
 
 const NATIVE_KINDS: &[&str] = &[
+    "RattleTuple",
     "ArrayLiteral",
     "NewArray",
     "RustBorrow",
@@ -964,7 +974,9 @@ fn nested_record(code: &str, pair: &[Token<'_>]) -> bool {
     body.word == "{" && pair[0].word.starts_with(|c: char| c.is_ascii_uppercase()) && {
         let fields = &code[body.start + 1..body.end];
         body.end == body.start + 1
-            || fields.contains('{')
+            || (fields.contains('{')
+                && top_level(&code[body.start..body.end], true)
+                    .is_ok_and(|inner| inner.iter().skip(1).any(|token| token.word == "{")))
             || fields.contains("..")
             || fields.contains("::<")
             || (fields.contains('!')
@@ -1689,6 +1701,9 @@ pub(super) fn write_body(body: &Node, output: &mut String) -> Result<(), Grammar
                     types.join(", ")
                 )
                 .unwrap();
+                for member in body.texts("members") {
+                    write!(output, "::{}", identifier(&member)?).unwrap();
+                }
                 if body.get("arguments").is_none() {
                     return Ok(());
                 }

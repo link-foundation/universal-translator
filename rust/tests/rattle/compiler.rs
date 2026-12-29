@@ -177,3 +177,37 @@ fn accepts_signed_integers_in_match_alternatives_and_range_bounds() {
         &["-1 | -2", "-4..=-3"],
     );
 }
+
+#[test]
+fn keeps_associated_constants_after_generic_arguments_in_aggregate_initializers() {
+    stable(
+        r##"pub const PAIR: (u8, u8) = NonZero::<u8>::PAIR;
+pub const LIMITS: [usize; 2] = [NonZero::<usize>::MIN, NonZero::<usize>::MAX];"##,
+        &[
+            "NonZero::<u8>::PAIR",
+            "NonZero::<usize>::MIN",
+            "NonZero::<usize>::MAX",
+        ],
+    );
+}
+
+#[test]
+fn keeps_tuple_storage_containing_branch_and_unsafe_block_expressions() {
+    stable(
+        r##"pub const BOTH: (u8, u8) = (1, if X { 1 } else { 2 });
+pub static FLAGS: (Cell, Code) = (Cell::new(0), unsafe { Code::new(2) });"##,
+        &["if X", "unsafe {", "Code::new(2)"],
+    );
+}
+
+#[test]
+fn ignores_unicode_escape_braces_when_choosing_the_constructor_grammar() {
+    stable(
+        r##"impl Peer {
+    pub const fn local() -> Peer {
+        Peer { marks: Some((['a'], 0xd800)) }
+    }
+}"##,
+        &["0xd800"],
+    );
+}

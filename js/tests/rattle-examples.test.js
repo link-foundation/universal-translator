@@ -1214,3 +1214,30 @@ it('accepts signed integers in match alternatives and range bounds', () => {
     ['-1 | -2', '-4..=-3']
   );
 });
+
+it('keeps associated constants after generic arguments in aggregate initializers', () => {
+  stable(
+    `pub const PAIR: (u8, u8) = NonZero::<u8>::PAIR;
+pub const LIMITS: [usize; 2] = [NonZero::<usize>::MIN, NonZero::<usize>::MAX];`,
+    ['NonZero::<u8>::PAIR', 'NonZero::<usize>::MIN', 'NonZero::<usize>::MAX']
+  );
+});
+
+it('keeps tuple storage containing branch and unsafe block expressions', () => {
+  stable(
+    `pub const BOTH: (u8, u8) = (1, if X { 1 } else { 2 });
+pub static FLAGS: (Cell, Code) = (Cell::new(0), unsafe { Code::new(2) });`,
+    ['if X', 'unsafe {', 'Code::new(2)']
+  );
+});
+
+it('ignores Unicode escape braces when choosing the constructor grammar', () => {
+  stable(
+    `impl Peer {
+    pub const fn local() -> Peer {
+        Peer { marks: Some((['a'], 0xd800)) }
+    }
+}`,
+    ['0xd800']
+  );
+});

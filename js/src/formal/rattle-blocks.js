@@ -109,7 +109,8 @@ function nestedRecord(code, tokens, i) {
   const fields = code.slice(body.start + 1, body.end);
   return (
     body.end === body.start + 1 ||
-    fields.includes('{') ||
+    (fields.includes('{') &&
+      body.contents().some(({ word }, i) => i > 0 && word === '{')) ||
     fields.includes('..') ||
     fields.includes('::<') ||
     (fields.includes('!') &&
@@ -357,6 +358,14 @@ function parseNative(source, body, kinds = ['RattleBlock']) {
   const value = parser.expression();
   parser.skipNewlines();
   if (!kinds.includes(value.kind) || parser.peek().type !== 'end') {
+    if (globalThis.process?.env?.UT_RATTLE_TRACE === '1') {
+      console.error(
+        'Rattle native expression',
+        value.kind,
+        parser.peek().value,
+        source.slice(body.start, Math.min(body.end, body.start + 120))
+      );
+    }
     invalid('expected a complete native expression');
   }
   return value;
@@ -405,6 +414,7 @@ function nativeInitializer(source, tokens, start, storage) {
 }
 
 const nativeKinds = [
+  'RattleTuple',
   'ArrayLiteral',
   'NewArray',
   'RustBorrow',
