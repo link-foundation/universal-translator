@@ -202,7 +202,22 @@ function permissions(mutable, type) {
   };
 }
 
-export function methodState({ parameters, receiver }) {
+function traceMethod(method, tokens) {
+  if (globalThis.process?.env?.UT_RATTLE_TRACE === '1') {
+    console.error(
+      'Rattle method',
+      method.name,
+      tokens
+        .slice(0, 24)
+        .map((t) => t.word)
+        .join(' ')
+    );
+  }
+}
+
+export function methodState(method, tokens) {
+  traceMethod(method, tokens);
+  const { parameters, receiver } = method;
   const scope = new Set(parameters.map((p) => p.name));
   if (receiver) {
     scope.add('self');

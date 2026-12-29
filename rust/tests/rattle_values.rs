@@ -1002,3 +1002,27 @@ fn standalone_restricted_routine() {
     }
     assert_eq!(translate(&out), out);
 }
+
+#[test]
+fn restricted_modules_and_imports() {
+    let t = Translator::new();
+    let translate = |s: &str| {
+        t.translate_with(s, "rattle", "rattle", Options::default())
+            .unwrap()
+    };
+    let out = translate(
+        r#"pub(crate) mod storage;
+pub(in crate) use storage::{Value, Item as Named};
+mod exports {
+    pub(super) use crate::storage::Item;
+}"#,
+    );
+    for part in [
+        "pub(crate) mod storage;",
+        "pub(in crate) use storage::{Value, Item as Named};",
+        "pub(super) use crate::storage::Item;",
+    ] {
+        assert!(out.contains(part), "{part} in {out}");
+    }
+    assert_eq!(translate(&out), out);
+}

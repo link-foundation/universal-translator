@@ -136,3 +136,20 @@ it('recognizes a standalone restricted routine', () => {
   }
   assert.equal(translator.translate(out, 'rattle', 'rattle'), out);
 });
+
+it('retains restricted module declarations and re-exports', () => {
+  const code = `pub(crate) mod storage;
+pub(in crate) use storage::{Value, Item as Named};
+mod exports {
+    pub(super) use crate::storage::Item;
+}`;
+  const out = translator.translate(code, 'rattle', 'rattle');
+  for (const part of [
+    'pub(crate) mod storage;',
+    'pub(in crate) use storage::{Value, Item as Named};',
+    'pub(super) use crate::storage::Item;',
+  ]) {
+    assert.ok(out.includes(part), out);
+  }
+  assert.equal(translator.translate(out, 'rattle', 'rattle'), out);
+});

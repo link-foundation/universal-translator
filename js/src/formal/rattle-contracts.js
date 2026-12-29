@@ -709,19 +709,6 @@ function constructorFields(code, body, scope) {
   return readInitializers(tokens, scope);
 }
 
-function traceMethod(method, tokens) {
-  if (globalThis.process?.env?.UT_RATTLE_TRACE === '1') {
-    console.error(
-      'Rattle method',
-      method.name,
-      tokens
-        .slice(0, 24)
-        .map((t) => t.word)
-        .join(' ')
-    );
-  }
-}
-
 function methodTokens(code) {
   // Keep field initializers grouped, but expose branch delimiters to the expression reader.
   let tokens = topLevel(code);
@@ -739,8 +726,7 @@ function methodBody(source, body, method) {
   }
   const code = source.slice(body.start + 1, body.end - 1);
   const tokens = methodTokens(code);
-  traceMethod(method, tokens);
-  const state = methodState(method);
+  const state = methodState(method, tokens);
   const { scope } = state;
   const cursor = { pos: 0 };
   method.updates = [];
@@ -1004,15 +990,40 @@ function readModule(source, tokens, pos, start, depth) {
   if (depth >= 32) {
     invalid('module nesting limit');
   }
-  const name = identifier(tokens[pos + 1]);
   const attributes = source.slice(start, tokens[pos].start).trim();
+  const restricted = attributes.endsWith(')');
+  if (tokens[pos].word === 'use') {
+    if (!restricted) {
+      return undefined;
+    }
+    const cursor = { pos };
+    const node = moduleImport(source, tokens, cursor);
+    node.text = [attributes, node.text].join(' ');
+    return { node, index: cursor.pos - 1 };
+  }
   const body = tokens[pos + 2];
+  if (
+    body?.word !== '{' &&
+    !(body?.word === ';' && (depth || restricted || source[start] === '#'))
+  ) {
+    return undefined;
+  }
+  const name = identifier(tokens[pos + 1]);
   const node = { kind: 'RattleModule', name, attributes };
   const index = pos + 2;
   if (body.word === ';') {
     return { node: { ...node, external: true }, index };
   }
-  const code = source.slice(body.start + 1, body.end - 1);
+  return {
+    node: {
+      ...node,
+      ...moduleBody(source.slice(body.start + 1, body.end - 1), depth),
+    },
+    index,
+  };
+}
+
+function moduleBody(code, depth) {
   const items = topLevel(code);
   const { crateAttributes, firstItem } = readCratePrefix(items, () => {});
   const members = [];
@@ -1035,7 +1046,7 @@ function readModule(source, tokens, pos, start, depth) {
     attachLeading(member, first);
     members.push(member);
   }
-  return { node: { ...node, crateAttributes, members }, index };
+  return { crateAttributes, members };
 }
 
 function readStructure(source, tokens, pos, start, depth = 0) {
@@ -1055,11 +1066,7 @@ function readStructure(source, tokens, pos, start, depth = 0) {
   if (word === 'trait' || word === 'impl') {
     return readAssociated(source, tokens, pos, start);
   }
-  if (
-    word === 'mod' &&
-    (tokens[pos + 2]?.word === '{' ||
-      (tokens[pos + 2]?.word === ';' && (depth || source[start] === '#')))
-  ) {
+  if (word === 'mod' || word === 'use') {
     return readModule(source, tokens, pos, start, depth);
   }
   return (

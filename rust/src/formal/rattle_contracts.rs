@@ -1014,7 +1014,20 @@ fn read_item(
     start: usize,
     depth: usize,
 ) -> Result<Option<(Node, usize)>, GrammarError> {
+    let restricted = pos > 0
+        && token(tokens, pos - 1) == ")"
+        && tokens.get(pos).is_some_and(|t| t.start > start);
     match token(tokens, pos) {
+        "use" if restricted => {
+            let mut cursor = pos;
+            let mut item = module_import(source, tokens, &mut cursor)?;
+            let prefix = source[start..tokens[pos].start].trim();
+            let text = item
+                .str("text")
+                .ok_or_else(|| invalid("expected a module import"))?;
+            item.set("text", format!("{prefix} {text}"));
+            Ok(Some((item, cursor - 1)))
+        }
         "struct" | "enum" | "type" => structure(source, tokens, pos, start),
         "const" | "static" => {
             let mut cursor = pos;
@@ -1023,7 +1036,8 @@ fn read_item(
         }
         "trait" | "impl" => associated::read(source, tokens, pos, start).map(Some),
         "mod"
-            if token(tokens, pos + 2) == ";" && (depth > 0 || source[start..].starts_with('#')) =>
+            if token(tokens, pos + 2) == ";"
+                && (depth > 0 || restricted || source[start..].starts_with('#')) =>
         {
             let module = Node::new("RattleModule")
                 .with("external", true)
