@@ -273,6 +273,9 @@ fn mutable_call_storage() {
         "fn store(&self) { *chunk_at_mut(&mut self.tokens, 0) = 0; }",
         "fn store(&mut self) { *chunk_at_mut(&self.tokens, 0) = 0; }",
         "fn store(&self, a: u8, a: u8) {}",
+        "fn store(&self, (a, a): (u8, u8)) {}",
+        "fn store(&self, (a, b): (u8, u8), b: u8) {}",
+        "fn store(&self, (a, _): (u8, u8)) { a = 1; }",
     ] {
         let code = format!("impl Lanes {{ {body} }}");
         assert!(
@@ -617,5 +620,29 @@ fn escapes_zero_separately_from_rust_format_braces() {
     (prefix + "\0").into_bytes()
 }"##,
         &["\\u{0}"],
+    );
+}
+
+#[test]
+fn binds_destructured_method_parameters() {
+    stable(
+        r##"impl Mapper {
+    fn add(&self, (a, b): (u32, u32)) -> u32 { a + b }
+    fn first(&self, [a, _]: [u32; 2]) -> u32 { a }
+}"##,
+        &["(a, b): (u32, u32)", "[a, _]: [u32; 2]", "a + b"],
+    );
+}
+
+#[test]
+fn retains_record_and_rest_closure_patterns() {
+    stable(
+        r##"impl Mapper {
+    fn visit(&self) {
+        self.items().filter(|(first, ..)| first == self.key);
+        self.entries().map(|Entry { id, .. }| id);
+    }
+}"##,
+        &["|(first, ..)|", "|Entry { id, .. }|"],
     );
 }

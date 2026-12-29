@@ -78,7 +78,7 @@ function choice(tokens, cursor, scope, depth) {
 }
 
 function addBindings(scope, binding) {
-  if (binding.name) {
+  if (binding.name && binding.mode !== 'record' && binding.name !== '_') {
     scope.add(binding.name);
   }
   for (const child of binding.patterns ?? []) {
@@ -250,15 +250,37 @@ export function methodTokens(code, topLevel) {
 export function methodState(method, tokens) {
   traceMethod(method, tokens);
   const { receiver } = method;
-  const parameters = method.parameters.filter((p) => p.name !== '_');
-  const scope = new Set(parameters.map((p) => p.name));
+  const scope = new Set();
+  const writable = new Map();
+  for (const p of method.parameters) {
+    const binding = p.pattern ?? p;
+    addBindings(scope, binding);
+    bindingPermissions(writable, binding, p.fieldType, p.mutable);
+  }
   if (receiver) {
     scope.add('self');
   }
-  const writable = new Map(
-    parameters.map((p) => [p.name, permissions(p.mutable, p.fieldType)])
-  );
   return { scope, writable, receiver };
+}
+
+function bindingPermissions(writable, binding, type, mutable) {
+  if (binding.name && binding.mode !== 'record' && binding.name !== '_') {
+    writable.set(binding.name, permissions(mutable, type));
+  }
+  for (const [index, child] of (binding.patterns ?? []).entries()) {
+    let element = type;
+    if (binding.mode === 'tuple') {
+      element = type?.elements?.[index];
+    } else if (['slice', '&'].includes(binding.mode)) {
+      element = type?.element;
+    }
+    bindingPermissions(
+      writable,
+      child,
+      element,
+      mutable || binding.mode === 'mut'
+    );
+  }
 }
 
 function writableTarget(node, writable, receiver, assignment) {

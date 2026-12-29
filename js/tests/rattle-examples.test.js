@@ -31,6 +31,9 @@ it('follows mutable storage through indexed calls and explicit reborrows', () =>
     'fn store(&self) { *chunk_at_mut(&mut self.tokens, 0) = 0; }',
     'fn store(&mut self) { *chunk_at_mut(&self.tokens, 0) = 0; }',
     'fn store(&self, a: u8, a: u8) {}',
+    'fn store(&self, (a, a): (u8, u8)) {}',
+    'fn store(&self, (a, b): (u8, u8), b: u8) {}',
+    'fn store(&self, (a, _): (u8, u8)) { a = 1; }',
   ]) {
     assert.throws(
       () => translator.toMeta(`impl Lanes { ${body} }`, 'rattle'),
@@ -320,5 +323,27 @@ it('escapes zero separately from Rust format braces', () => {
     (prefix + "\\0").into_bytes()
 }`,
     ['\\u{0}']
+  );
+});
+
+it('binds destructured method parameters', () => {
+  stable(
+    `impl Mapper {
+    fn add(&self, (a, b): (u32, u32)) -> u32 { a + b }
+    fn first(&self, [a, _]: [u32; 2]) -> u32 { a }
+}`,
+    ['(a, b): (u32, u32)', '[a, _]: [u32; 2]', 'a + b']
+  );
+});
+
+it('retains record and rest closure patterns', () => {
+  stable(
+    `impl Mapper {
+    fn visit(&self) {
+        self.items().filter(|(first, ..)| first == self.key);
+        self.entries().map(|Entry { id, .. }| id);
+    }
+}`,
+    ['|(first, ..)|', '|Entry { id, .. }|']
   );
 });

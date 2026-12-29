@@ -3744,9 +3744,11 @@ ontology:
     body node
   RattleParameter:
     is node
-    carries name fieldType attributes
+    carries name pattern mutable fieldType attributes
     attributes word
     name word
+    pattern node
+    mutable truth
     fieldType node
   RattleLoop:
     is node

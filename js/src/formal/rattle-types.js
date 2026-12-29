@@ -478,13 +478,25 @@ export function routineParameters(source, tokens, start) {
   return invalid('unclosed parameters');
 }
 
-function registerParameter(names, name) {
+function registerParameter(names, pattern) {
+  if (pattern.mode !== 'name') {
+    for (const child of pattern.patterns ?? []) {
+      registerParameter(names, child);
+    }
+    return;
+  }
+  const { name } = pattern;
   if (name === 'self' || names.has(name)) {
     invalid('invalid method parameter');
   }
   if (name !== '_') {
     names.add(name);
   }
+}
+
+export function methodParameterText(p) {
+  const binding = p.pattern ? patternText(p.pattern) : p.name;
+  return `${memberPrefix(p)}${p.mutable ? 'mut ' : ''}${binding}: ${typeText(p.fieldType)}`;
 }
 
 export function methodInputs(source, tokens, cursor) {
@@ -511,14 +523,14 @@ export function methodInputs(source, tokens, cursor) {
     if (mutable) {
       cursor.pos++;
     }
-    const name = identifier(tokens[cursor.pos++]);
-    registerParameter(names, name);
+    const pattern = closurePattern(tokens, cursor);
+    registerParameter(names, pattern);
     expectToken(tokens, cursor, ':');
     parameters.push({
       kind: 'RattleParameter',
       ...attributes,
       ...(mutable && { mutable }),
-      name,
+      ...(pattern.mode === 'name' ? { name: pattern.name } : { pattern }),
       fieldType: readType(tokens, cursor),
     });
   }
@@ -1259,6 +1271,13 @@ function closurePattern(tokens, cursor, depth = 0) {
   }
   const kind = 'RattlePattern';
   const word = tokens[cursor.pos]?.word;
+  if (
+    depth &&
+    (word === '..' || (word === '.' && tokens[cursor.pos + 1]?.word === '.'))
+  ) {
+    cursor.pos += word === '..' ? 1 : 2;
+    return { kind, mode: 'rest' };
+  }
   if (['&', 'mut', 'ref'].includes(word)) {
     cursor.pos++;
     return {

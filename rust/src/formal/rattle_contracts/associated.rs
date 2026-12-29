@@ -47,6 +47,19 @@ fn initializers(code: &str, scope: &HashSet<&str>) -> Result<Vec<Node>, GrammarE
     Ok(fields)
 }
 
+fn register_parameter(names: &mut HashSet<String>, pattern: &Node) -> Result<(), GrammarError> {
+    if pattern.str("mode") == Some("name") {
+        let name = pattern.str("name").unwrap_or_default();
+        if name == "self" || (name != "_" && !names.insert(name.to_owned())) {
+            return Err(invalid("invalid method parameter"));
+        }
+    }
+    for child in pattern.nodes("patterns") {
+        register_parameter(names, child)?;
+    }
+    Ok(())
+}
+
 fn method_inputs(
     code: &str,
     tokens: &[Token<'_>],
@@ -93,15 +106,16 @@ fn method_inputs(
         if mutable {
             *pos += 1;
         }
-        let name = identifier(token(tokens, *pos))?;
-        if name == "self" || (name != "_" && !names.insert(name)) {
-            return Err(invalid("invalid method parameter"));
-        }
-        *pos += 1;
+        let pattern = super::types::closure_pattern(tokens, pos, 0)?;
+        register_parameter(&mut names, &pattern)?;
         expect(tokens, pos, ":")?;
-        let mut parameter = Node::new("RattleParameter")
-            .with("name", name)
-            .with("fieldType", read_type(tokens, pos, 0)?);
+        let mut parameter =
+            Node::new("RattleParameter").with("fieldType", read_type(tokens, pos, 0)?);
+        if pattern.str("mode") == Some("name") {
+            parameter.set("name", pattern.str("name").unwrap_or_default());
+        } else {
+            parameter.set("pattern", pattern);
+        }
         if mutable {
             parameter.set("mutable", true);
         }
@@ -174,7 +188,9 @@ fn infix(tokens: &[Token<'_>], pos: usize) -> Option<Operation> {
 }
 
 fn add_bindings<'a>(scope: &mut HashSet<&'a str>, binding: &'a Node) {
-    if let Some(name) = binding.str("name") {
+    if binding.str("mode") != Some("record")
+        && let Some(name) = binding.str("name").filter(|name| *name != "_")
+    {
         scope.insert(name);
     }
     for child in binding.nodes("patterns") {
@@ -942,6 +958,29 @@ fn unit_value(value: &Node) -> bool {
     }
 }
 
+fn binding_permissions<'a>(
+    writable: &mut HashMap<&'a str, Permissions>,
+    binding: &'a Node,
+    ty: Option<&Node>,
+    mutable: bool,
+) {
+    let mode = binding.str("mode");
+    if mode != Some("record")
+        && let Some(name) = binding.str("name").filter(|name| *name != "_")
+    {
+        writable.insert(name, permissions(mutable, ty));
+    }
+    let elements = ty.map(|t| t.nodes("elements")).unwrap_or_default();
+    for (index, child) in binding.nodes("patterns").into_iter().enumerate() {
+        let element = match mode {
+            Some("tuple") => elements.get(index).copied(),
+            Some("slice" | "&") => ty.and_then(|t| t.node("element")),
+            _ => ty,
+        };
+        binding_permissions(writable, child, element, mutable || mode == Some("mut"));
+    }
+}
+
 fn method_body(
     source: &str,
     body: Option<&Token<'_>>,
@@ -1014,12 +1053,7 @@ fn method_body(
         method.set("body", native_method_block(&source[body.start..body.end])?);
         return Ok(());
     }
-    let mut scope: HashSet<_> = method
-        .nodes("parameters")
-        .into_iter()
-        .filter_map(|p| p.str("name"))
-        .filter(|name| *name != "_")
-        .collect();
+    let mut scope = HashSet::new();
     let receiver = method.str("receiver").unwrap_or_default();
     if !receiver.is_empty() {
         scope.insert("self");
@@ -1034,12 +1068,14 @@ fn method_body(
     let mut updates: Vec<Node> = Vec::new();
     let mut writable = HashMap::new();
     for p in method.nodes("parameters") {
-        if let Some(name) = p.str("name").filter(|name| *name != "_") {
-            writable.insert(
-                name,
-                permissions(p.flag("mutable") == Some(true), p.node("fieldType")),
-            );
-        }
+        let binding = p.node("pattern").unwrap_or(p);
+        add_bindings(&mut scope, binding);
+        binding_permissions(
+            &mut writable,
+            binding,
+            p.node("fieldType"),
+            p.flag("mutable") == Some(true),
+        );
     }
     let value = loop {
         if pos == tokens.len() {
@@ -1751,7 +1787,11 @@ pub(super) fn write_member(
             } else {
                 ""
             },
-            p.str("name").unwrap_or_default(),
+            if let Some(pattern) = p.node("pattern") {
+                super::pattern_text(pattern)?
+            } else {
+                p.str("name").unwrap_or_default().to_owned()
+            },
             type_text(child(p, "fieldType")?)?
         ));
     }

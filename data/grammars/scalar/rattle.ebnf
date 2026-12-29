@@ -55,7 +55,7 @@ implementation = { attribute } [ "unsafe" ] "impl" [ type_parameters ] ( "!" nam
 type_definition = "type" name [ type_parameters ] "=" field_type [ where_clause ] ";" ;
 ghost_definition = "ghost" name "=" proposition ";" | ghost_member ;
 method_header = { attribute } [ visibility ] [ "final" ] [ "const" ] [ "async" ] [ "unsafe" ] [ "safe" | "asm" ] "fn" name [ type_parameters ] "(" [ ( ( "&" [ lifetime ] [ "mut" | "pin" ( "mut" | "const" ) ] "self" | "pin" "self" | [ "mut" ] "self" [ ":" field_type ] ) | method_parameter ) { "," method_parameter } [ "," ] ] ")" [ "->" field_type ] [ where_clause ] { contract } ;
-method_parameter = { attribute } [ "mut" ] name ":" field_type ;
+method_parameter = { attribute } closure_pattern ":" field_type ;
 method_statement = field_update | method_local | "return" [ method_value ] ";" | ( "while" method_value | "loop" ) method_steps | method_conditional ;
 method_steps = "{" { method_statement } "}" ;
 method_conditional = "if" method_value method_steps [ "else" ( method_conditional | method_steps ) ] ;
@@ -126,7 +126,8 @@ value_branch = "{" { statement } [ branch_result ] "}" ;
 branch_result = expression ;
 closure_value = [ "move" ] "|" [ closure_parameter { "," closure_parameter } [ "," ] ] "|" ( [ "->" field_type ] { contract } block | expression [ ( "=" | "+=" | "-=" | "*=" | "/=" | "%=" | "&=" | "|=" | "^=" | "<<=" | ">>=" ) expression ] ) ;
 closure_parameter = closure_pattern [ ":" field_type ] ;
-closure_pattern = { "&" | "mut" | "ref" } ( name | "(" [ closure_pattern { "," closure_pattern } [ "," ] ] ")" ) ;
+closure_pattern = { "&" | "mut" | "ref" } ( name [ "{" [ closure_fields ] "}" ] | "(" [ closure_fields ] ")" | "[" [ closure_fields ] "]" ) ;
+closure_fields = ( closure_pattern | ".." ) { "," ( closure_pattern | ".." ) } [ "," ] ;
 evaluated_call = name "(" [ expression { "," expression } ] ")" ";" ;
 labelled_jump = ( "continue" lifetime | "break" lifetime [ expression ] ) ";" ;
 native_for = [ lifetime ":" ] "for" [ "&" ] match_pattern "in" expression block ;

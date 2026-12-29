@@ -1230,7 +1230,7 @@ pub(crate) fn closure_parameters(
     Ok(parameters)
 }
 
-fn closure_pattern(
+pub(super) fn closure_pattern(
     tokens: &[Token<'_>],
     pos: &mut usize,
     depth: usize,
@@ -1241,6 +1241,10 @@ fn closure_pattern(
     let pattern = Node::new("RattlePattern");
     let word = token(tokens, *pos);
     *pos += 1;
+    if depth != 0 && (word == ".." || (word == "." && token(tokens, *pos) == ".")) {
+        *pos += usize::from(word == ".");
+        return Ok(pattern.with("mode", "rest"));
+    }
     if matches!(word, "&" | "mut" | "ref") {
         return Ok(pattern
             .with("mode", word)
@@ -1283,8 +1287,8 @@ pub(super) fn closure_inputs(tokens: &[Token<'_>]) -> Result<Vec<Node>, GrammarE
         pos += usize::from(mutable);
         let pattern = closure_pattern(tokens, &mut pos, 0)?;
         let mut parameter = Node::new("RattleClosureParameter").with("mutable", mutable);
-        if let Some(name) = pattern.str("name") {
-            parameter.set("name", name);
+        if pattern.str("mode") == Some("name") {
+            parameter.set("name", pattern.str("name").unwrap_or_default());
         } else {
             parameter.set("pattern", pattern);
         }

@@ -35,6 +35,7 @@ import {
   wordPair,
   writeWhere,
   methodInputs,
+  methodParameterText,
   routineParameters,
   tupleAnnotation,
   readBounds,
@@ -926,9 +927,7 @@ function writeMethod(item, canDeclare) {
     inputs[0] += `: ${typeText(item.receiverType)}`;
   }
   for (const p of item.parameters ?? []) {
-    inputs.push(
-      `${memberPrefix(p)}${p.mutable ? 'mut ' : ''}${p.name}: ${typeText(p.fieldType)}`
-    );
+    inputs.push(methodParameterText(p));
   }
   const params = writeTypeParameters(item.typeParameters);
   let text = `    ${prefix}fn ${item.name}${params}(${inputs.join(', ')})`;
