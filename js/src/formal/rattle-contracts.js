@@ -1097,18 +1097,23 @@ function writeRoutineBody(body, node) {
   return node.proofs ? writeProofs(code, node.proofs) : code;
 }
 
-export function writeContracts(
-  text,
-  { rattle: contracts, imports = [] },
-  native
-) {
-  const uses = native
+function nativeImports(native, imports = []) {
+  return native
     ? imports
         .filter((line) => /^(?:pub )?(?:use|mod) /u.test(line))
         .map((line) => `${line};\n`)
     : [];
+}
+
+export function writeContracts(
+  text,
+  { rattle: contracts, imports, rattleLibrary },
+  native
+) {
+  const uses = nativeImports(native, imports);
   if (!contracts) {
-    return uses.join('') + text;
+    const code = uses.join('') + text;
+    return native && rattleLibrary ? removeEmptyMain(code) : code;
   }
   const remaining = new Map(
     contracts.routines.map((node) => [node.name, node])
@@ -1156,5 +1161,11 @@ export function writeContracts(
     invalid('routine renamed or removed during emission');
   }
   const result = parts.join('') + text.slice(cursor);
-  return main ? result : result.replace(/\n+fn main\(\) \{\s*\}\s*$/u, '\n');
+  return main ? result : removeEmptyMain(result);
+}
+
+function removeEmptyMain(code) {
+  return code.replace(/(?:^|\n+)fn main\(\) \{\s*\}\s*$/u, (_, offset) =>
+    offset ? '\n' : ''
+  );
 }

@@ -824,9 +824,18 @@ fn write_conditions(conditions: &[&Node], indent: &str, output: &mut String) {
     }
 }
 
-pub(crate) fn write(text: String, meta: &Node, native: bool) -> Result<String, GrammarError> {
+fn remove_empty_main(output: &mut String) {
     static EMPTY_MAIN: LazyLock<Regex> =
-        LazyLock::new(|| Regex::new(r"\n+fn main\(\) \{\s*\}\s*$").unwrap());
+        LazyLock::new(|| Regex::new(r"(?:^|\n+)fn main\(\) \{\s*\}\s*$").unwrap());
+    if let Some(suffix) = EMPTY_MAIN.find(output) {
+        output.truncate(suffix.start());
+        if !output.is_empty() {
+            output.push('\n');
+        }
+    }
+}
+
+pub(crate) fn write(text: String, meta: &Node, native: bool) -> Result<String, GrammarError> {
     let mut output = String::new();
     if let Some(contracts) = meta.node("rattle") {
         for attr in contracts.nodes("crateAttributes") {
@@ -848,6 +857,9 @@ pub(crate) fn write(text: String, meta: &Node, native: bool) -> Result<String, G
     }
     let Some(contracts) = meta.node("rattle") else {
         output.push_str(&text);
+        if native && meta.flag("rattleLibrary") == Some(true) {
+            remove_empty_main(&mut output);
+        }
         return Ok(output);
     };
     let mut remaining: HashMap<_, _> = contracts
@@ -907,9 +919,8 @@ pub(crate) fn write(text: String, meta: &Node, native: bool) -> Result<String, G
         return Err(invalid("routine renamed or removed during emission"));
     }
     output.push_str(&text[cursor..]);
-    if !main && let Some(suffix) = EMPTY_MAIN.find(&output) {
-        output.truncate(suffix.start());
-        output.push('\n');
+    if !main {
+        remove_empty_main(&mut output);
     }
     Ok(output)
 }

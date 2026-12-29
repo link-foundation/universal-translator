@@ -674,3 +674,31 @@ fn modules_reexports_and_explicit_main_survive_translation() {
         assert!(t.to_meta(broken, "rattle").is_err());
     }
 }
+
+#[test]
+fn private_modules_and_entry_points() {
+    let t = Translator::new();
+    let helper = "fn local(x: i64) -> i64 {\n    return x;\n}\n";
+    for code in [
+        helper,
+        "use sample::Sample;\n",
+        &format!("{helper}\nfn main() {{\n}}\n"),
+    ] {
+        let tree = t.to_meta(code, "rattle").unwrap();
+        assert_eq!(
+            t.from_meta(&tree, "rattle", None, universal_translator::Mode::default())
+                .unwrap(),
+            code
+        );
+        assert_eq!(
+            t.translate_with(code, "rattle", "rattle", Options::default())
+                .unwrap(),
+            code
+        );
+    }
+    assert!(
+        t.translate_with(helper, "rattle", "rust", Options::default())
+            .unwrap()
+            .contains("fn local(")
+    );
+}

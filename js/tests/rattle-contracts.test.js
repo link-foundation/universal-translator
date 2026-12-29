@@ -594,3 +594,17 @@ it('retains Rattle modules, re-exports and explicit entry points', () => {
     assert.throws(() => translator.toMeta(broken, 'rattle'));
   }
 });
+
+it('keeps private libraries distinct from an explicit empty entry point', () => {
+  const helper = 'fn local(x: i64) -> i64 {\n    return x;\n}\n';
+  for (const code of [
+    helper,
+    'use sample::Sample;\n',
+    `${helper}\nfn main() {\n}\n`,
+  ]) {
+    const tree = translator.toMeta(code, 'rattle');
+    assert.equal(translator.fromMeta(tree, 'rattle'), code);
+    assert.equal(translator.translate(code, 'rattle', 'rattle'), code);
+  }
+  assert.match(translator.translate(helper, 'rattle', 'rust'), /fn local\(/u);
+});

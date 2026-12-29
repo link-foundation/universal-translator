@@ -482,6 +482,13 @@ fn entry_point(source: Node, from: Option<&str>) -> Node {
         .iter()
         .position(|item| matches!(item.str("name"), Some("main" | "Main")))
     else {
+        if language == Some("rattle")
+            && program
+                .node("main")
+                .is_some_and(|main| main.nodes("statements").is_empty())
+        {
+            program.set("rattleLibrary", true);
+        }
         return program;
     };
     if language

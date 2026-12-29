@@ -259,6 +259,15 @@ function cEntryParameters(entry) {
   return undefined;
 }
 
+// The generic emitter adds an empty main to a file of declarations.
+// Keep a Rattle module distinct from an explicit empty entry point.
+function scriptProgram(program, id, entry) {
+  if (id === 'rattle' && !entry && !program.main.statements.length) {
+    program.rattleLibrary = true;
+  }
+  return program;
+}
+
 function isScriptFunction(entry, from, id, program) {
   return (
     !entry ||
@@ -354,7 +363,7 @@ export function findEntryPoint(source, { from } = {}) {
     (item) => entryNames.has(item.name) || item.name === own
   );
   if (isScriptFunction(entry, from, id, program)) {
-    return program;
+    return scriptProgram(program, id, entry);
   }
   const leftovers = program.main.statements.filter(
     (statement) =>
