@@ -207,9 +207,13 @@ function inspect(fn) {
 
 // Each invocation gets an independent vector. An out-of-range index cannot
 // spill into the next call's text, even when both share a backing table.
-function packedRead(outer, key, data, slot, j, index) {
+function packedRead(outer, key, data, { slot, j }, index, unpack = (v) => v) {
   const copy = (value) =>
-    node('IndexAssignment', { name: slot, index: name(j), value });
+    node('IndexAssignment', {
+      name: slot,
+      index: name(j),
+      value: unpack(value),
+    });
   let read = copy(at(key, index));
   for (let start = 64; start < data.length; start += 64) {
     const tail = `${key}tail${start}`;
@@ -221,6 +225,41 @@ function packedRead(outer, key, data, slot, j, index) {
     );
   }
   return read;
+}
+
+// Long columns otherwise carry one cell per character on every recursive
+// row. Ranks are in 0..99, so four base-100 digits fit in a signed i32.
+// Keep offsets in scalars, even when two calls share the same packed cell.
+function inputRead(outer, key, data, target, index, positions) {
+  if (data.length <= 64) {
+    outer.push(vector(key, data), positions);
+    return packedRead(outer, key, data, target, index);
+  }
+  const packed = [];
+  for (let i = 0; i < data.length; i += 4) {
+    packed.push(
+      number(
+        data.slice(i, i + 4).reduceRight((v, rank) => v * 100 + rank.value, 0)
+      )
+    );
+  }
+  const powers = `${key}powers`;
+  outer.push(
+    vector(key, packed.slice(0, 64)),
+    positions,
+    vector(powers, [1, 100, 10000, 1000000].map(number))
+  );
+  const divisor = at(powers, bin('remainder', index, number(4)));
+  const unpack = (cell) =>
+    bin('remainder', bin('divide', cell, divisor), number(100));
+  return packedRead(
+    outer,
+    key,
+    packed,
+    target,
+    bin('divide', index, number(4)),
+    unpack
+  );
 }
 
 function tables(fn, rows, info) {
@@ -288,9 +327,15 @@ function tables(fn, rows, info) {
     const size = `${key}size`;
     const j = `${key}j`;
     const slot = `${key}slot`;
-    outer.push(vector(key, data.slice(0, 64)), vector(pos, starts.map(number)));
     const index = bin('add', name(off), name(j));
-    const read = packedRead(outer, key, data, slot, j, index);
+    const read = inputRead(
+      outer,
+      key,
+      data,
+      { slot, j },
+      index,
+      vector(pos, starts.map(number))
+    );
     inner.push(
       declare(off, 'integer', at(pos, name(cursor))),
       declare(
@@ -323,7 +368,7 @@ function tables(fn, rows, info) {
       const key = `${slot}data`;
       const j = `${slot}j`;
       outer.push(vector(key, data.slice(0, 64)));
-      const read = packedRead(outer, key, data, slot, j, name(j));
+      const read = packedRead(outer, key, data, { slot, j }, name(j));
       outer.push(
         {
           ...declare(

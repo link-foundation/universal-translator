@@ -166,3 +166,10 @@ the fallback width for this array exceeded the vector budget.
 Run `bun experiments/issue-89/sql-recipes.mjs 2311 10038 10147 10551 18956`
 to compare the fifteen independent runs. Translation into SQLite from
 JavaScript and Rust needs separate verification with `priority-page.mjs`.
+
+The generated query for page 10038 previously exhausted the vector
+budget at statement 43. The text planners now pack four scalar ranks
+into each cell of long input tables. Each rank is below 100. The largest
+packed value is 99,999,999, and offsets still count characters. The
+JavaScript engine passed the native comparisons from both source
+languages and all 131 profile readbacks for this page.

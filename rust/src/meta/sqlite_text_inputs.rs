@@ -336,7 +336,8 @@ impl Tables {
                 tables
                     .outer
                     .push(vector(&key, "array", data[..64].to_vec()));
-                let read = tables.packed_read(&key, &data, &slot, &j, name(&j));
+                let read =
+                    tables.packed_read(&key, &data, &slot, &j, name(&j), std::convert::identity);
                 let array = Node::new("NewArray")
                     .with("length", number((data.len() + 1) as f64))
                     .with("fill", number(0.0));
@@ -388,7 +389,21 @@ impl Tables {
         let size = format!("{key}size");
         let j = format!("{key}j");
         let slot = format!("{key}slot");
-        // Keep each json_array call within the vector arity limit.
+        // Pack four base-100 ranks into each signed 32-bit cell. Offsets
+        // still count scalars so two calls may share a cell at the boundary.
+        let compact = data.len() > 64;
+        if compact {
+            data = data
+                .chunks(4)
+                .map(|chunk| {
+                    chunk
+                        .iter()
+                        .rev()
+                        .try_fold(0.0, |v, rank| Some(v * 100.0 + rank.number("value")?))
+                        .map(number)
+                })
+                .collect::<Option<Vec<_>>>()?;
+        }
         let mut chunks = data.chunks(64);
         self.outer.push(vector(
             key,
@@ -410,7 +425,28 @@ impl Tables {
         self.inner
             .push(declare(&slot, "array", array).with("elementsAssigned", true));
         let index = binary("add", name(&off), name(&j));
-        let read = self.packed_read(key, &data, &slot, &j, index);
+        let read = if compact {
+            let powers = format!("{key}powers");
+            self.outer.push(vector(
+                &powers,
+                "array",
+                [1.0, 100.0, 10000.0, 1000000.0]
+                    .into_iter()
+                    .map(number)
+                    .collect(),
+            ));
+            let divisor = at(&powers, binary("remainder", index.clone(), number(4.0)));
+            let position = binary("divide", index, number(4.0));
+            self.packed_read(key, &data, &slot, &j, position, |cell| {
+                binary(
+                    "remainder",
+                    binary("divide", cell, divisor.clone()),
+                    number(100.0),
+                )
+            })
+        } else {
+            self.packed_read(key, &data, &slot, &j, index, std::convert::identity)
+        };
         self.inner
             .push(counted(&j, number(0.0), name(&size), vec![read]));
         self.inputs.insert(
@@ -423,12 +459,20 @@ impl Tables {
         Some(())
     }
 
-    fn packed_read(&mut self, key: &str, data: &[Node], slot: &str, j: &str, index: Node) -> Node {
+    fn packed_read(
+        &mut self,
+        key: &str,
+        data: &[Node],
+        slot: &str,
+        j: &str,
+        index: Node,
+        unpack: impl Fn(Node) -> Node,
+    ) -> Node {
         let copy = |value: Node| {
             Node::new("IndexAssignment")
                 .with("name", slot)
                 .with("index", name(j))
-                .with("value", value)
+                .with("value", unpack(value))
         };
         let mut read = copy(at(key, index.clone()));
         for (part, chunk) in data.chunks(64).skip(1).enumerate() {
