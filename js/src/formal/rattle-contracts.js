@@ -33,15 +33,20 @@ function topLevel(source, body = false) {
   const pattern =
     /"(?:\\[\s\S]|[^"\\])*"|'(?:\\.|[^'\\])'|\/\/[^\n]*|\/\*[\s\S]*?\*\/|[A-Za-z_]\w*|[0-9]+|[^\s]/gu;
   const tokens = [];
+  let leading = [];
   let depth = 0;
   for (const { 0: word, index: start } of source.matchAll(pattern)) {
     if (word.startsWith('//') || word.startsWith('/*')) {
+      if (!depth && !body) {
+        leading.push({ start, word });
+      }
       continue;
     }
     // In a body, keep executable block boundaries but group each proof.
     if (!depth) {
       const separate = body && !startsProof(word, tokens);
-      tokens.push({ word, start, end: start + word.length });
+      tokens.push({ word, start, end: start + word.length, leading });
+      leading = [];
       if (separate) {
         continue;
       }
@@ -1092,6 +1097,26 @@ function writeCrateAttribute({ name, arguments: args }) {
   return `#![${name}${parameters}]\n`;
 }
 
+// Take comments with declarations that are removed from executable input.
+// Preserve spaces and the extra slash or bang that distinguishes doc comments.
+function attachLeading(node, { start, leading }) {
+  if (!leading.length) {
+    return start;
+  }
+  node.leadingComments = leading.map(({ word }) =>
+    word.startsWith('/*')
+      ? { kind: 'Comment', text: word.slice(2, -2), block: true }
+      : { kind: 'Comment', text: word.slice(2) }
+  );
+  return leading[0].start;
+}
+
+function writeLeading({ leadingComments = [] }) {
+  return leadingComments
+    .map(({ text, block }) => (block ? `/*${text}*/\n` : `//${text}\n`))
+    .join('');
+}
+
 function readCratePrefix(tokens, erase) {
   const crateAttributes = [];
   const prefix = { pos: 0 };
@@ -1099,9 +1124,10 @@ function readCratePrefix(tokens, erase) {
     tokens[prefix.pos]?.word === '#' &&
     tokens[prefix.pos + 1]?.word === '!'
   ) {
-    const start = tokens[prefix.pos].start;
-    crateAttributes.push(readCrateAttribute(tokens, prefix));
-    erase(start, tokens[prefix.pos - 1].end);
+    const first = tokens[prefix.pos];
+    const attr = readCrateAttribute(tokens, prefix);
+    crateAttributes.push(attr);
+    erase(attachLeading(attr, first), tokens[prefix.pos - 1].end);
   }
   return { crateAttributes, firstItem: prefix.pos };
 }
@@ -1128,7 +1154,11 @@ export function readContracts(source, syntax) {
   }
   // A verified runtime helper owns its attributes. Changing even a cfg
   // line prevents the executable reader from recognizing the definition.
-  const tokens = topLevel(runtimeOperationSource(source, syntax).source);
+  const { definitions } = runtimeOperationSource(source, syntax);
+  const tokens = topLevel(source).filter(
+    (t) =>
+      !definitions.some(([start, end]) => t.start >= start && t.start < end)
+  );
   const routines = [];
   const ghosts = [];
   const structures = [];
@@ -1143,17 +1173,19 @@ export function readContracts(source, syntax) {
   };
   const { crateAttributes, firstItem } = readCratePrefix(tokens, erase);
   for (let pos = firstItem; pos < tokens.length; pos++) {
-    const start = tokens[pos].start;
+    const first = tokens[pos];
+    const { start } = first;
     if (isGhostImport(tokens, pos)) {
-      ghosts.push({
+      const ghost = {
         kind: 'RattleImport',
         term: proposition(source, tokens[pos + 1]),
-      });
+      };
+      ghosts.push(ghost);
       if (tokens[pos + 2]?.word !== ';') {
         invalid('expected semicolon after ghost import');
       }
       pos += 2;
-      erase(start, tokens[pos].end);
+      erase(attachLeading(ghost, first), tokens[pos].end);
       continue;
     }
     pos = afterAttributes(tokens, pos);
@@ -1161,7 +1193,7 @@ export function readContracts(source, syntax) {
     if (structure) {
       structures.push(structure.node);
       pos = structure.index;
-      erase(start, tokens[pos].end);
+      erase(attachLeading(structure.node, first), tokens[pos].end);
       continue;
     }
     const word = tokens[pos]?.word;
@@ -1238,13 +1270,15 @@ export function writeContracts(
   const main = remaining.has('main');
   const tokens = topLevel(text);
   const parts = (contracts.crateAttributes ?? [])
-    .map(writeCrateAttribute)
+    .map((attr) => writeLeading(attr) + writeCrateAttribute(attr))
     .concat(
       uses,
-      contracts.ghosts.map(({ term }) => `ghost { ${term} };\n`)
+      contracts.ghosts.map(
+        (ghost) => `${writeLeading(ghost)}ghost { ${ghost.term} };\n`
+      )
     );
   for (const node of contracts.structures ?? []) {
-    parts.push(writeItem(node));
+    parts.push(writeLeading(node), writeItem(node));
   }
   let cursor = 0;
   for (let pos = 0; pos < tokens.length; pos++) {

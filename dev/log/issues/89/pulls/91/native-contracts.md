@@ -244,3 +244,18 @@ Pair produced the same compiler interface (1,159 bytes) and MIR
 (479 bytes) before and after translation. The paired regression suites
 cover missing commas and semicolons, malformed projections and nested
 constructor calls.
+
+### Comments before library declarations
+
+The pinned [field-order library](https://github.com/ever-guild/rattle/blob/b49407d26f132d3c2dc5433d9f2c59a73d01c19c/rattle/tests/dialect/field_order/held/src/lib.rt)
+reproduced two failures. The executable grammar rejected its first line.
+Strict translation moved the license into a synthetic `fn main()` because
+extracting the crate attribute left the comments in executable input.
+
+The composed grammar recognizes line and block comments and reconstructs
+their bytes. Both readers attach leading comment nodes to crate attributes,
+ghost imports, structures, traits and implementations. The writers keep
+the markers for file and item documentation. Paired contract tests cover
+a library with no entry point. For the upstream library, the pinned
+compiler produced identical interfaces and MIR before and after JavaScript
+translation when given the same crate name and source path.

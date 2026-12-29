@@ -3336,19 +3336,22 @@ ontology:
     structures nodes
   RattleCrateAttribute:
     is node
-    carries name arguments
+    carries name arguments leadingComments
+    leadingComments nodes
     name word
     arguments words
   RattleTrait:
     is node
-    carries attributes name parameters members
+    carries attributes name parameters members leadingComments
+    leadingComments nodes
     attributes word
     name word
     parameters nodes
     members nodes
   RattleImpl:
     is node
-    carries attributes parameters owner traitType members
+    carries attributes parameters owner traitType members leadingComments
+    leadingComments nodes
     attributes word
     parameters nodes
     owner node
@@ -3412,7 +3415,8 @@ ontology:
     shorthand boolean
   RattleStruct:
     is node
-    carries name attributes parameters fields shape
+    carries name attributes parameters fields shape leadingComments
+    leadingComments nodes
     shape word
     name word
     attributes word
@@ -3466,7 +3470,8 @@ ontology:
     term word
   RattleImport:
     is node
-    carries term
+    carries term leadingComments
+    leadingComments nodes
     term word
   RattleRoutine:
     is node

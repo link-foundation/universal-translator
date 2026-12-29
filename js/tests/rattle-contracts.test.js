@@ -716,3 +716,30 @@ impl<T> Shelf<T> {
     assert.throws(() => translator.toMeta(bad, 'rattle'), /Rattle contract/u);
   }
 });
+
+it('keeps file and doc comments with native declarations in Rattle libraries', () => {
+  const code = `// License
+//! File docs
+#![dialect(Rust)]
+/* Logical symbols */
+ghost { from A use B };
+/// Unit marker
+pub struct Mark;
+/** Type
+ * description */
+struct Id(u16);
+`;
+  const tree = translator.toMeta(code, 'rattle');
+  assert.equal(tree.main.statements.length, 0);
+  assert.equal(
+    tree.rattle.crateAttributes[0].leadingComments[1].text,
+    '! File docs'
+  );
+  assert.equal(tree.rattle.ghosts[0].leadingComments[0].block, true);
+  assert.equal(translator.fromMeta(tree, 'rattle'), code);
+  assert.equal(translator.translate(code, 'rattle', 'rattle'), code);
+  assert.equal(
+    translator.translate('// License\nstruct Tag;\n', 'rattle', 'rattle'),
+    '// License\nstruct Tag;\n'
+  );
+});

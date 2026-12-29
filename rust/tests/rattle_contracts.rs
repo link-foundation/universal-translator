@@ -806,3 +806,36 @@ impl<T> Shelf<T> {
         assert!(t.to_meta(bad, "rattle").is_err(), "{bad}");
     }
 }
+
+#[test]
+fn file_and_doc_comments_stay_on_native_declarations() {
+    let code = "// License
+//! File docs
+#![dialect(Rust)]
+/* Logical symbols */
+ghost { from A use B };
+/// Unit marker
+pub struct Mark;
+/** Type
+ * description */
+struct Id(u16);
+";
+    let t = Translator::new();
+    let meta = t.to_meta(code, "rattle").unwrap();
+    let contracts = meta.node("rattle").unwrap();
+    assert_eq!(
+        contracts.nodes("crateAttributes")[0].nodes("leadingComments")[1].str("text"),
+        Some("! File docs")
+    );
+    assert_eq!(
+        contracts.nodes("ghosts")[0].nodes("leadingComments")[0].flag("block"),
+        Some(true)
+    );
+    for src in [code, "// License\nstruct Tag;\n"] {
+        assert_eq!(
+            t.translate_with(src, "rattle", "rattle", Options::default())
+                .unwrap(),
+            src
+        );
+    }
+}

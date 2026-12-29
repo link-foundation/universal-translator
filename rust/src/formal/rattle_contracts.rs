@@ -33,6 +33,7 @@ struct Token<'a> {
     word: &'a str,
     start: usize,
     end: usize,
+    leading: Vec<(usize, &'a str)>,
 }
 
 // Treat each balanced group as one token, preserving the original AnTT text.
@@ -44,10 +45,14 @@ fn top_level(source: &str, body: bool) -> Result<Vec<Token<'_>>, GrammarError> {
         .unwrap()
     });
     let mut tokens: Vec<Token<'_>> = Vec::new();
+    let mut leading = Vec::new();
     let mut depth = 0;
     for m in TOKEN.find_iter(source) {
         let word = m.as_str();
         if word.starts_with("//") || word.starts_with("/*") {
+            if depth == 0 && !body {
+                leading.push((m.start(), word));
+            }
             continue;
         }
         if depth == 0 {
@@ -61,6 +66,7 @@ fn top_level(source: &str, body: bool) -> Result<Vec<Token<'_>>, GrammarError> {
                 word,
                 start: m.start(),
                 end: m.end(),
+                leading: std::mem::take(&mut leading),
             });
             if body && !claim {
                 continue;
@@ -835,6 +841,39 @@ fn crate_attribute(tokens: &[Token<'_>], pos: &mut usize) -> Result<Node, Gramma
         .with("arguments", arguments))
 }
 
+// Keep the exact doc-comment markers with items removed from executable input.
+fn attach_leading(node: &mut Node, token: &Token<'_>) -> usize {
+    let Some(&(start, _)) = token.leading.first() else {
+        return token.start;
+    };
+    let comments = token
+        .leading
+        .iter()
+        .map(|&(_, word)| {
+            if word.starts_with("/*") {
+                Node::new("Comment")
+                    .with("text", &word[2..word.len() - 2])
+                    .with("block", true)
+            } else {
+                Node::new("Comment").with("text", &word[2..])
+            }
+        })
+        .collect::<Vec<_>>();
+    node.set("leadingComments", comments);
+    start
+}
+
+fn write_leading(node: &Node, output: &mut String) {
+    for comment in node.nodes("leadingComments") {
+        let text = comment.str("text").unwrap_or_default();
+        if comment.flag("block") == Some(true) {
+            writeln!(output, "/*{text}*/").unwrap();
+        } else {
+            writeln!(output, "//{text}").unwrap();
+        }
+    }
+}
+
 pub(crate) fn read(
     source: &str,
     syntax: &super::languages::Syntax,
@@ -870,9 +909,10 @@ pub(crate) fn read(
     let mut pos = 0;
     let mut crate_attributes = Vec::new();
     while word(pos) == "#" && word(pos + 1) == "!" {
-        let start = tokens[pos].start;
-        crate_attributes.push(crate_attribute(&tokens, &mut pos)?);
-        erase(start, tokens[pos - 1].end);
+        let first = &tokens[pos];
+        let mut attr = crate_attribute(&tokens, &mut pos)?;
+        erase(attach_leading(&mut attr, first), tokens[pos - 1].end);
+        crate_attributes.push(attr);
     }
     while pos < tokens.len() {
         let start = tokens[pos].start;
@@ -880,13 +920,16 @@ pub(crate) fn read(
             return Err(invalid("crate attributes must precede items"));
         }
         if word(pos) == "ghost" && word(pos + 1) == "{" {
-            ghosts.push(
-                Node::new("RattleImport").with("term", proposition(source, tokens.get(pos + 1))?),
-            );
+            let mut ghost =
+                Node::new("RattleImport").with("term", proposition(source, tokens.get(pos + 1))?);
             if word(pos + 2) != ";" {
                 return Err(invalid("expected semicolon after ghost import"));
             }
-            erase(start, tokens[pos + 2].end);
+            erase(
+                attach_leading(&mut ghost, &tokens[pos]),
+                tokens[pos + 2].end,
+            );
+            ghosts.push(ghost);
             pos += 3;
             continue;
         }
@@ -897,9 +940,9 @@ pub(crate) fn read(
             "trait" | "impl" => Some(associated::read(source, &tokens, pos, start)?),
             _ => None,
         };
-        if let Some((node, index)) = item {
+        if let Some((mut node, index)) = item {
+            erase(attach_leading(&mut node, &tokens[first]), tokens[index].end);
             structures.push(node);
-            erase(start, tokens[index].end);
             pos = index + 1;
             continue;
         }
@@ -984,6 +1027,7 @@ pub(crate) fn write(text: String, meta: &Node, native: bool) -> Result<String, G
     let mut output = String::new();
     if let Some(contracts) = meta.node("rattle") {
         for attr in contracts.nodes("crateAttributes") {
+            write_leading(attr, &mut output);
             write!(output, "#![{}", attr.str("name").unwrap_or_default()).unwrap();
             let args = attr.texts("arguments");
             if !args.is_empty() {
@@ -1014,6 +1058,7 @@ pub(crate) fn write(text: String, meta: &Node, native: bool) -> Result<String, G
         .collect();
     let main = remaining.contains_key("main");
     for import in contracts.nodes("ghosts") {
+        write_leading(import, &mut output);
         writeln!(
             output,
             "ghost {{ {} }};",
@@ -1022,6 +1067,7 @@ pub(crate) fn write(text: String, meta: &Node, native: bool) -> Result<String, G
         .unwrap();
     }
     for node in contracts.nodes("structures") {
+        write_leading(node, &mut output);
         if node.is("RattleStruct") {
             write_structure(node, &mut output)?;
         } else {
