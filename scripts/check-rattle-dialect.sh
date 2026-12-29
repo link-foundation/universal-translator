@@ -8,8 +8,9 @@ repository=$(jq -er '.rattle.repository' "$manifest")
 source_dir=$(mktemp -d)
 trap 'rm -rf "$source_dir"' EXIT
 git init -q "$source_dir"
-git -C "$source_dir" sparse-checkout set rattle/tests/dialect rattle/third_party/{rust,downcast-rs}/tests/dialect
+git -C "$source_dir" sparse-checkout set rattle/tests/dialect rattle/library rattle/third_party/{rust,downcast-rs}/tests/dialect
 git -C "$source_dir" remote add origin "$repository.git"
 git -C "$source_dir" fetch -q --filter=blob:none --depth=1 origin "$revision"
 git -C "$source_dir" checkout -q --detach "$revision"
 bun experiments/issue-89/rattle-dialect.mjs "$source_dir/rattle/tests/dialect" --include-rs
+bun experiments/issue-89/rattle-dialect.mjs "$source_dir/rattle/library" --library --include-rs

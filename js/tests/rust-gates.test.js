@@ -238,3 +238,12 @@ MOCK
     expect(result.stdout).toContain('Stable translations 0 of 1');
   }
 );
+
+it('includes the pinned Rattle library and linked dialect Rust sources in paired readback', () => {
+  const script = readFileSync('scripts/check-rattle-dialect.sh', 'utf8');
+  expect(script).toMatch(/sparse-checkout set .*rattle\/library/u);
+  expect(script).toContain('"$source_dir/rattle/tests/dialect" --include-rs');
+  expect(script).toContain(
+    '"$source_dir/rattle/library" --library --include-rs'
+  );
+});
