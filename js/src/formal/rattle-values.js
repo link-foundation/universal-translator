@@ -2,7 +2,9 @@
 // Native calls, references and typed receiver projections keep their own nodes.
 import { rattleCastType, rattleCastKind } from './type-metadata.js';
 import { binaryLevels } from './numbers.js';
-import { rustString } from './lexer.js';
+import { rustString, tokenize } from './lexer.js';
+import { languageSyntax } from './languages.js';
+import { node as makeNode } from '../meta/tree.js';
 import { escapeQuoted } from './runtime-operations.js';
 import {
   invalid,
@@ -550,7 +552,81 @@ function methodAtom(tokens, cursor, scope, depth) {
   return methodPrimary(tokens, cursor, scope, depth);
 }
 
+export function byteValue({ value, quote, type }) {
+  const hex = Array.from(value, (c) =>
+    c.charCodeAt(0).toString(16).padStart(2, '0')
+  ).join('');
+  return makeNode('RattleBytes', {
+    value: hex,
+    single: quote === "'",
+    ...(type === 'cString' && { nulTerminated: true }),
+  });
+}
+
+// Each pair of hex digits is an octet. Keep the scalar and array forms
+// distinct even for single-element arrays.
+export function byteLiteral({ value, single, nulTerminated }) {
+  if (
+    typeof value !== 'string' ||
+    !/^(?:[0-9a-fA-F]{2})*$/u.test(value) ||
+    (single && value.length !== 2)
+  ) {
+    invalid('invalid byte literal');
+  }
+  if (nulTerminated && (single || /^(?:[0-9a-f]{2})*00/iu.test(value))) {
+    invalid('invalid C string');
+  }
+  const quote = single ? "'" : '"';
+  let out = nulTerminated ? 'c"' : `b${quote}`;
+  for (let i = 0; i < value.length; i += 2) {
+    const pair = value.slice(i, i + 2);
+    const code = parseInt(pair, 16);
+    const char = String.fromCharCode(code);
+    if (char === quote || char === '\\') {
+      out += `\\${char}`;
+    } else {
+      out += code >= 32 && code < 127 ? char : `\\x${pair.toLowerCase()}`;
+    }
+  }
+  return out + quote;
+}
+
+// The contract scanner separates a byte prefix and raw delimiters. Only
+// rejoin adjacent tokens and let the executable lexer decode escapes.
+function byteConstant(tokens, cursor) {
+  const start = cursor.pos;
+  const prefix = tokens[start]?.word;
+  if (!['b', 'c', 'br', 'cr'].includes(prefix)) {
+    return undefined;
+  }
+  let i = start + 1;
+  while (prefix.endsWith('r') && tokens[i]?.word === '#') {
+    i++;
+  }
+  if (!/^["']/u.test(tokens[i]?.word)) {
+    return undefined;
+  }
+  const hashes = i - start - 1;
+  const parts = tokens.slice(start, i + 1 + hashes);
+  if (parts.some((part, k) => k && parts[k - 1].end !== part.start)) {
+    invalid('separated byte literal');
+  }
+  const [token] = tokenize(
+    parts.map((t) => t.word).join(''),
+    languageSyntax('rattle')
+  );
+  if (!['bytes', 'cString'].includes(token.type)) {
+    invalid('invalid byte literal');
+  }
+  cursor.pos += parts.length;
+  return byteValue(token);
+}
+
 function methodPrimary(tokens, cursor, scope, depth) {
+  const bytes = byteConstant(tokens, cursor);
+  if (bytes) {
+    return bytes;
+  }
   const word = tokens[cursor.pos]?.word;
   const value = readFloat(tokens, cursor);
   if (value) {
@@ -810,6 +886,8 @@ function writeAtom(body) {
       return borrowPrefix(body.mode) + childText(body.target, 11);
     case 'Boolean':
       return body.value ? 'true' : 'false';
+    case 'RattleBytes':
+      return byteLiteral(body);
     case 'Text':
       return writeText(body);
     case 'RattleFloat':

@@ -4,6 +4,44 @@ use crate::formal::parser::Parser;
 use std::collections::HashSet;
 use std::fmt::Write;
 
+// Rejoin adjacent byte prefix, raw delimiters and quoted text before
+// asking the executable lexer to decode escapes.
+pub(super) fn byte_constant(
+    tokens: &[Token<'_>],
+    pos: &mut usize,
+) -> Result<Option<Node>, GrammarError> {
+    use crate::formal::{
+        dialects::rust::byte_value,
+        languages::language_syntax,
+        lexer::{TokenType, tokenize},
+    };
+    let prefix = token(tokens, *pos);
+    if !matches!(prefix, "b" | "c" | "br" | "cr") {
+        return Ok(None);
+    }
+    let mut i = *pos + 1;
+    while prefix.ends_with('r') && token(tokens, i) == "#" {
+        i += 1;
+    }
+    if !token(tokens, i).starts_with(['"', '\'']) {
+        return Ok(None);
+    }
+    let hashes = i - *pos - 1;
+    let parts = tokens
+        .get(*pos..i + 1 + hashes)
+        .ok_or_else(|| invalid("missing raw delimiter"))?;
+    if parts.windows(2).any(|p| p[0].end != p[1].start) {
+        return Err(invalid("separated byte literal"));
+    }
+    let code = parts.iter().map(|part| part.word).collect::<String>();
+    let parsed = tokenize(&code, &language_syntax("rattle")?)?;
+    if !matches!(parsed[0].kind, TokenType::Bytes | TokenType::CString) {
+        return Err(invalid("invalid byte literal"));
+    }
+    *pos += parts.len();
+    Ok(Some(byte_value(&parsed[0])))
+}
+
 // Preserve decimal spellings, including signed exponents, without
 // treating tuple field projections elsewhere in the file as decimals.
 pub(super) fn read_float(tokens: &[Token<'_>], pos: &mut usize) -> Option<String> {

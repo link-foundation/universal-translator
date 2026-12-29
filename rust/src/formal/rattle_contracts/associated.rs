@@ -427,6 +427,8 @@ fn operand(
         || (word == "vec" && token(tokens, *pos + 1) == "!" && token(tokens, *pos + 2) == "[")
     {
         method_array(tokens, pos, scope, depth + 1)?
+    } else if let Some(value) = super::types::byte_constant(tokens, pos)? {
+        value
     } else if let Some(value) = super::types::read_float(tokens, pos) {
         Node::new("RattleFloat").with("value", value)
     } else if matches!(token(tokens, *pos + 1), "(" | ":")
@@ -1043,6 +1045,7 @@ fn write_child(body: &Node, output: &mut String, min: usize) -> Result<(), Gramm
 pub(super) fn write_body(body: &Node, output: &mut String) -> Result<(), GrammarError> {
     let name = body.str("name").unwrap_or_default();
     match body.kind.as_str() {
+        "RattleBytes" => output.push_str(&crate::formal::dialects::rust::byte_literal(body)?),
         "Binary" => {
             let (rank, _, symbol) = operation(body)?;
             let left = child(body, "left")?;

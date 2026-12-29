@@ -204,3 +204,19 @@ fn rattle_constant_array_lengths() {
     assert!(out.contains("[u8; len(\"xy\")]"), "{out}");
     assert_eq!(translate(&out), out);
 }
+
+#[test]
+fn rattle_bytes_in_constants() {
+    let t = Translator::new();
+    let translate = |s: &str| {
+        t.translate_with(s, "rattle", "rattle", Options::default())
+            .unwrap()
+    };
+    let out = translate(
+        r##"const LABEL: &CStr = c"é"; const HEAD: u8 = b'X'; static TEXT: &[u8] = br#"a\b"#;"##,
+    );
+    assert!(out.contains("c\"\\xc3\\xa9\""), "{out}");
+    assert!(out.contains("b'X'"), "{out}");
+    assert!(out.contains("b\"a\\\\b\""), "{out}");
+    assert_eq!(translate(&out), out);
+}

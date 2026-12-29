@@ -172,8 +172,23 @@ fn tuple_text(items: &[String]) -> String {
     format!("({}{suffix})", items.join(", "))
 }
 
+pub(crate) fn byte_value(token: &crate::formal::lexer::Token) -> Node {
+    use crate::formal::lexer::TokenType;
+    let mut hex = String::new();
+    for c in token.value.chars() {
+        write!(hex, "{:02x}", u32::from(c)).unwrap();
+    }
+    Node::new("RattleBytes")
+        .with("value", hex)
+        .with_opt(
+            "nulTerminated",
+            (token.kind == TokenType::CString).then_some(true),
+        )
+        .with("single", token.quote == Some('\''))
+}
+
 // Hex pairs encode octets, including values outside ASCII and embedded NULs.
-fn byte_literal(expr: &Node) -> Result<String> {
+pub(crate) fn byte_literal(expr: &Node) -> Result<String> {
     let invalid = || crate::meta::GrammarError::new("Invalid Rattle byte literal");
     let single = expr.flag("single") == Some(true);
     let c_string = expr.flag("nulTerminated") == Some(true);
@@ -230,17 +245,7 @@ impl ParserDialect for Rust {
         }
         if matches!(p.kind(0), TokenType::Bytes | TokenType::CString) {
             let token = p.next()?;
-            let mut hex = String::new();
-            for c in token.value.chars() {
-                write!(hex, "{:02x}", u32::from(c)).unwrap();
-            }
-            return Ok(Node::new("RattleBytes")
-                .with("value", hex)
-                .with_opt(
-                    "nulTerminated",
-                    (token.kind == TokenType::CString).then_some(true),
-                )
-                .with("single", token.quote == Some('\'')));
+            return Ok(byte_value(&token));
         }
         if p.syntax.preserve_borrows && p.accept("(") {
             p.skip_newlines();

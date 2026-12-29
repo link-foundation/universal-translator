@@ -476,3 +476,13 @@ it('retains constant calls with array and text arguments in Rattle array lengths
   assert.ok(out.includes('[u8; len("xy")]'), out);
   assert.equal(translator.translate(out, 'rattle', 'rattle'), out);
 });
+
+it('reads byte and NUL-terminated literals in Rattle constant expressions', () => {
+  const code =
+    'const LABEL: &CStr = c"é"; const HEAD: u8 = b\'X\'; static TEXT: &[u8] = br#"a\\b"#;';
+  const out = translator.translate(code, 'rattle', 'rattle');
+  assert.ok(out.includes('c"\\xc3\\xa9"'), out);
+  assert.ok(out.includes("b'X'"), out);
+  assert.ok(out.includes('b"a\\\\b"'), out);
+  assert.equal(translator.translate(out, 'rattle', 'rattle'), out);
+});

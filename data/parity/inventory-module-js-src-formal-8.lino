@@ -1,4 +1,32 @@
 modules:
+  'module:js/src/formal/sqlite-draw-loop.js'
+    kind module
+    files
+      javascript
+        js/src/formal/sqlite-draw-loop.js
+          sha256 314025316787e9aa0bcfaf030ae959108bd2dedd87964d8ffdac11cee09cd214
+          reexports
+      rust
+        rust/src/formal/sqlite_draw_loop.rs
+          sha256 0795c9859be053b5594f06dc048fd0eb05f01080d27206b6b66bd1fdd6565f3b
+          reexports
+    api
+      read
+        implementations
+          rust
+            rust/src/formal/sqlite_draw_loop.rs function read 53
+      readdrawloop
+        implementations
+          javascript
+            js/src/formal/sqlite-draw-loop.js function readDrawLoop 46
+      write
+        implementations
+          rust
+            rust/src/formal/sqlite_draw_loop.rs function write 104
+      writedrawloop
+        implementations
+          javascript
+            js/src/formal/sqlite-draw-loop.js function writeDrawLoop 89
   'module:js/src/formal/sqlite-files.js'
     kind module
     files
