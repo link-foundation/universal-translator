@@ -3814,7 +3814,8 @@ ontology:
     bounds nodes
   RattlePredicate:
     is node
-    carries subject bounds
+    carries lifetimes subject bounds
+    lifetimes nodes
     subject node
     bounds nodes
   RattleProjectedType:

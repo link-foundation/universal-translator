@@ -498,6 +498,24 @@ function captureBound(tokens, cursor) {
   return { kind: 'RattleCaptureBound', captures };
 }
 
+function readBinder(tokens, cursor) {
+  const lifetimes = [];
+  if (tokens[cursor.pos]?.word === 'for') {
+    cursor.pos++;
+    lifetimes.push(...typeList(tokens, cursor, () => lifetime(tokens, cursor)));
+    if (!lifetimes.length) {
+      invalid('expected lifetime parameters');
+    }
+  }
+  return lifetimes;
+}
+
+function writeBinder(bound) {
+  return bound.lifetimes?.length
+    ? `for<${bound.lifetimes.map(lifetimeText).join(', ')}> `
+    : '';
+}
+
 function traitBound(tokens, cursor, depth) {
   if (
     tokens[cursor.pos]?.word === 'use' &&
@@ -512,14 +530,7 @@ function traitBound(tokens, cursor, depth) {
   if (relaxed) {
     cursor.pos++;
   }
-  const lifetimes = [];
-  if (tokens[cursor.pos]?.word === 'for') {
-    cursor.pos++;
-    lifetimes.push(...typeList(tokens, cursor, () => lifetime(tokens, cursor)));
-    if (!lifetimes.length) {
-      invalid('expected lifetime parameters');
-    }
-  }
+  const lifetimes = readBinder(tokens, cursor);
   const traitType = readType(tokens, cursor, depth);
   if (!isTrait(traitType)) {
     invalid('expected trait name');
@@ -552,9 +563,7 @@ function writeBound(bound) {
   ) {
     invalid('expected trait bound');
   }
-  const binder = bound.lifetimes?.length
-    ? `for<${bound.lifetimes.map(lifetimeText).join(', ')}> `
-    : '';
+  const binder = writeBinder(bound);
   return (mode === 'relaxed' ? '?' : '') + binder + typeText(traitType);
 }
 
@@ -585,6 +594,7 @@ export function readWhere(tokens, cursor, isClause) {
   cursor.pos++;
   const predicates = [];
   for (;;) {
+    const lifetimes = readBinder(tokens, cursor);
     const subject =
       tokens[cursor.pos]?.word === "'"
         ? lifetime(tokens, cursor)
@@ -592,6 +602,7 @@ export function readWhere(tokens, cursor, isClause) {
     expectToken(tokens, cursor, ':');
     predicates.push({
       kind: 'RattlePredicate',
+      ...(lifetimes.length && { lifetimes }),
       subject,
       bounds: boundList(tokens, cursor, 0),
     });
@@ -617,7 +628,7 @@ export function writeWhere({ predicates }, indent = '', terminated = false) {
     if (predicate.kind !== 'RattlePredicate' || !predicate.bounds?.length) {
       invalid('expected where predicate');
     }
-    return `\n${indent}    ${typeText(predicate.subject)}${writeBounds(predicate)}`;
+    return `\n${indent}    ${writeBinder(predicate)}${typeText(predicate.subject)}${writeBounds(predicate)}`;
   });
   return `\n${indent}where${lines.join(',')}${terminated ? '' : ','}`;
 }

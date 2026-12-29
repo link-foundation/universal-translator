@@ -489,6 +489,34 @@ fn capture_bound(tokens: &[Token<'_>], i: &mut usize) -> Result<Node, GrammarErr
     Ok(Node::new("RattleCaptureBound").with("captures", captures))
 }
 
+fn read_binder(tokens: &[Token<'_>], i: &mut usize) -> Result<Option<Vec<Node>>, GrammarError> {
+    let lifetimes = if token(tokens, *i) == "for" {
+        *i += 1;
+        let regions = type_list(tokens, i, |pos| lifetime(tokens, pos))?;
+        if regions.is_empty() {
+            return Err(invalid("expected lifetime parameters"));
+        }
+        Some(regions)
+    } else {
+        None
+    };
+    Ok(lifetimes)
+}
+
+fn write_binder(bound: &Node) -> Result<String, GrammarError> {
+    let regions = bound
+        .nodes("lifetimes")
+        .into_iter()
+        .map(lifetime_text)
+        .collect::<Result<Vec<_>, _>>()?;
+    let binder = if regions.is_empty() {
+        String::new()
+    } else {
+        format!("for<{}> ", regions.join(", "))
+    };
+    Ok(binder)
+}
+
 fn bound_list(
     tokens: &[Token<'_>],
     i: &mut usize,
@@ -507,16 +535,7 @@ fn bound_list(
             } else {
                 "required"
             };
-            let lifetimes = if token(tokens, *i) == "for" {
-                *i += 1;
-                let regions = type_list(tokens, i, |pos| lifetime(tokens, pos))?;
-                if regions.is_empty() {
-                    return Err(invalid("expected lifetime parameters"));
-                }
-                Some(regions)
-            } else {
-                None
-            };
+            let lifetimes = read_binder(tokens, i)?;
             let ty = read_type(tokens, i, depth)?;
             if !is_trait(&ty) {
                 return Err(invalid("expected trait name"));
@@ -595,16 +614,7 @@ fn write_bound(bound: &Node) -> Result<String, GrammarError> {
         ("RattleTraitBound", Some("required")) => "",
         _ => return Err(invalid("expected trait bound")),
     };
-    let regions = bound
-        .nodes("lifetimes")
-        .into_iter()
-        .map(lifetime_text)
-        .collect::<Result<Vec<_>, _>>()?;
-    let binder = if regions.is_empty() {
-        String::new()
-    } else {
-        format!("for<{}> ", regions.join(", "))
-    };
+    let binder = write_binder(bound)?;
     Ok(format!("{prefix}{binder}{}", type_text(ty)?))
 }
 
@@ -632,6 +642,7 @@ pub(super) fn read_where(
     *pos += 1;
     let mut predicates = Vec::new();
     loop {
+        let lifetimes = read_binder(tokens, pos)?;
         let subject = if token(tokens, *pos) == "'" {
             lifetime(tokens, pos)?
         } else {
@@ -640,6 +651,7 @@ pub(super) fn read_where(
         super::expect(tokens, pos, ":")?;
         predicates.push(
             Node::new("RattlePredicate")
+                .with_opt("lifetimes", lifetimes)
                 .with("subject", subject)
                 .with("bounds", bound_list(tokens, pos, 0)?),
         );
@@ -673,7 +685,8 @@ pub(super) fn write_where(
                 .ok_or_else(|| invalid("missing where subject"))?;
             write!(
                 output,
-                "\n{indent}    {}{}",
+                "\n{indent}    {}{}{}",
+                write_binder(predicate)?,
                 type_text(subject)?,
                 write_bounds(predicate)?
             )

@@ -1270,3 +1270,12 @@ fn main() {}`;
   }
   assert.equal(translator.translate(out, 'rattle', 'rattle'), out);
 });
+
+it('binds lifetimes on Rattle where clause subjects', () => {
+  const code = `fn compare<T>(x: T) where for<'a> &'a T: PartialEq, T: for<'b> Fn(&'b T) {}`;
+  const out = translator.translate(code, 'rattle', 'rattle');
+  for (const part of ["for<'a> &'a T: PartialEq", "T: for<'b> Fn(&'b T)"]) {
+    assert.ok(out.includes(part), out);
+  }
+  assert.equal(translator.translate(out, 'rattle', 'rattle'), out);
+});

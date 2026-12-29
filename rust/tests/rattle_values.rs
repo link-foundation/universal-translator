@@ -573,3 +573,18 @@ fn main() {}"#,
     }
     assert_eq!(translate(&out), out);
 }
+
+#[test]
+fn higher_ranked_where() {
+    let t = Translator::new();
+    let translate = |s: &str| {
+        t.translate_with(s, "rattle", "rattle", Options::default())
+            .unwrap()
+    };
+    let out =
+        translate(r#"fn compare<T>(x: T) where for<'a> &'a T: PartialEq, T: for<'b> Fn(&'b T) {}"#);
+    for part in ["for<'a> &'a T: PartialEq", "T: for<'b> Fn(&'b T)"] {
+        assert!(out.contains(part), "{part} in {out}");
+    }
+    assert_eq!(translate(&out), out);
+}
