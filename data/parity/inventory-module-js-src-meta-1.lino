@@ -786,11 +786,11 @@ modules:
     files
       javascript
         js/src/meta/for-each.js
-          sha256 bc5ba0f4240540239dd7d0921e1b718a1235b49da096e0b954b74094d0064a4f
+          sha256 61a57ff9c0fee5147f599fc2d5fb60c58827b9d0cd16882484cfccf3256c27b8
           reexports
       rust
         rust/src/meta/for_each.rs
-          sha256 15e6fc5dd8c4a6d7b17d67608fdb6d6e36ff84980747b13cd64ce87070dfaa9c
+          sha256 2eb0dd0e9c80f7c34188012b35225181771d25dda9356c4da0495cff442aa2a3
           reexports
     api
       freshname
@@ -810,13 +810,13 @@ modules:
           javascript
             js/src/meta/for-each.js function lowerForEach 91
           rust
-            rust/src/meta/for_each.rs function lower_for_each 154
+            rust/src/meta/for_each.rs function lower_for_each 194
       raiseforeach
         implementations
           javascript
-            js/src/meta/for-each.js function raiseForEach 183
+            js/src/meta/for-each.js function raiseForEach 226
           rust
-            rust/src/meta/for_each.rs function raise_for_each 226
+            rust/src/meta/for_each.rs function raise_for_each 276
       usednames
         implementations
           javascript

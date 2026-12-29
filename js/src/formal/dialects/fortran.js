@@ -1242,12 +1242,11 @@ const expressionEmitter = (Base) =>
     }
 
     expression(expression, parent = 0) {
-      if (
-        expression.kind === 'ArrayLiteral' &&
-        expression.type === 'array' &&
-        !expression.elements.length
-      ) {
-        return '[integer(8) ::]';
+      // Variables are integer(8). A constructor mixing variables and default
+      // literals is invalid even when assigned to an integer(8) vector.
+      if (expression.kind === 'ArrayLiteral' && expression.type === 'array') {
+        const items = expression.elements.map((value) => this.argument(value));
+        return items.length ? `[${items.join(', ')}]` : '[integer(8) ::]';
       }
       if (
         expression.kind === 'Call' &&
@@ -1406,11 +1405,6 @@ function argumentKinds(value) {
   }
   if (value.kind === 'Unary') {
     return { ...value, operand: argumentKinds(value.operand) };
-  }
-  // Calls in conditions can receive a constructor directly. Give its
-  // elements the same kind as scalar arguments and array parameters.
-  if (value.kind === 'ArrayLiteral' && value.type === 'array') {
-    return { ...value, elements: value.elements.map(argumentKinds) };
   }
   // MOD emits its operands as separate arguments.
   if (value.kind === 'Binary' && value.operator !== 'remainder') {

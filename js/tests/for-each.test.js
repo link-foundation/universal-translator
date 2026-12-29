@@ -576,3 +576,33 @@ console.log(utListing1.length);
     )
   ).toBe(undefined);
 });
+
+it('takes one snapshot of a literal before the loop changes an element input', () => {
+  const source =
+    'fn main() { let mut utiteration1 = 1; for n in vec![2, utiteration1, 4] { utiteration1 += n; } println!("{}", utiteration1); }';
+  const input = translator.toMeta(source, 'rust');
+  for (const target of [
+    'fortran',
+    'llvm',
+    'wat',
+    'nasm',
+    'arm64',
+    'gas',
+    'cil',
+    'jvm',
+  ]) {
+    const output = translator.translate(source, 'rust', target);
+    expect(output).toContain('utiteration2');
+    if (target === 'fortran') {
+      expect(output).toContain('utiteration2 = [2_8, utiteration1, 4_8]');
+    }
+    expect(
+      meaningDifference(input, translator.toMeta(output, target))
+    ).toBeUndefined();
+  }
+  const named =
+    'const utiteration1 = [2,4]; for (const n of utiteration1) console.log(n); console.log(utiteration1[1]);';
+  const meta = translator.toMeta(named, 'javascript');
+  expect(meta.main.statements[0].kind).toBe('Declaration');
+  expect(meta.main.statements[1].array.kind).toBe('Name');
+});

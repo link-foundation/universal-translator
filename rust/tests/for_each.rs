@@ -712,3 +712,29 @@ console.log(utListing1.length);
     let back = translator.to_meta(&code, "objc").unwrap();
     assert!(meaning_difference(&meta, &back).is_none());
 }
+
+#[test]
+fn snapshots_literal_before_the_loop_changes_an_element_input() {
+    let translator = Translator::new();
+    let source = r#"fn main() { let mut utiteration1 = 1; for n in vec![2, utiteration1, 4] { utiteration1 += n; } println!("{}", utiteration1); }"#;
+    let input = translator.to_meta(source, "rust").unwrap();
+    for target in [
+        "fortran", "llvm", "wat", "nasm", "arm64", "gas", "cil", "jvm",
+    ] {
+        let output = translate(source, "rust", target);
+        assert!(output.contains("utiteration2"), "{target}");
+        if target == "fortran" {
+            assert!(output.contains("utiteration2 = [2_8, utiteration1, 4_8]"));
+        }
+        assert_eq!(
+            meaning_difference(&input, &translator.to_meta(&output, target).unwrap()),
+            None,
+            "{target}"
+        );
+    }
+    let named = "const utiteration1 = [2,4]; for (const n of utiteration1) console.log(n); console.log(utiteration1[1]);";
+    let meta = translator.to_meta(named, "javascript").unwrap();
+    let statements = meta.node("main").unwrap().nodes("statements");
+    assert!(statements[0].is("Declaration"));
+    assert!(statements[1].node("array").unwrap().is("Name"));
+}

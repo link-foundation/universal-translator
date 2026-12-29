@@ -1011,11 +1011,18 @@ impl EmitterDialect for Fortran {
     }
 
     fn expression_in(&self, e: &mut Emitter, expression: &Node, parent: f64) -> Result<String> {
-        if expression.is("ArrayLiteral")
-            && expression.str("type") == Some("array")
-            && expression.nodes("elements").is_empty()
-        {
-            return Ok("[integer(8) ::]".into());
+        // Variables are integer(8). A constructor mixing variables and default
+        // literals is invalid even when assigned to an integer(8) vector.
+        if expression.is("ArrayLiteral") && expression.str("type") == Some("array") {
+            let items = expression
+                .nodes("elements")
+                .into_iter()
+                .map(|item| argument(e, item))
+                .collect::<Result<Vec<_>>>()?;
+            if items.is_empty() {
+                return Ok("[integer(8) ::]".into());
+            }
+            return Ok(format!("[{}]", items.join(", ")));
         }
         if expression.is("Call") && expression.str("callee") == Some("$fortranAppend") {
             let items = expression
@@ -1425,15 +1432,6 @@ fn argument_kinds(value: &Node) -> Result<Node> {
         Ok(value
             .clone()
             .with("operand", argument_kinds(field(value, "operand")?)?))
-    } else if value.is("ArrayLiteral") && value.str("type") == Some("array") {
-        // Direct array constructors, e.g. in conditions, need the same kind
-        // as scalar arguments and the procedure's array parameters.
-        let elements = value
-            .nodes("elements")
-            .into_iter()
-            .map(argument_kinds)
-            .collect::<Result<Vec<_>>>()?;
-        Ok(value.clone().with("elements", elements))
     } else if value.is("Binary") && value.str("operator") != Some("remainder") {
         // MOD emits its operands as separate arguments.
         Ok(value

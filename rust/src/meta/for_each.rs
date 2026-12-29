@@ -10,7 +10,7 @@
 //! and the rule that reads a program raises that loop back to a ForEach, so
 //! that every language round-trips to the same meta program.
 
-use std::collections::HashSet;
+use std::collections::{HashMap, HashSet};
 
 use super::tree::{Node, Value, block, name, number, rewrite, walk};
 
@@ -109,19 +109,60 @@ fn lowered(each: &Node, index: &str, body: Node) -> Node {
         .with("body", block(statements))
 }
 
+// Read the length and elements from one snapshot, even when the
+// loop body changes a value used to initialize the array.
+fn bind_literals(
+    tree: &mut Node,
+    keep: &dyn Fn(&Node) -> bool,
+    names: &mut dyn Iterator<Item = String>,
+) {
+    if !tree.is("Block") {
+        return;
+    }
+    let Some(Value::List(statements)) = tree.fields.get_mut("statements") else {
+        return;
+    };
+    if !statements
+        .iter()
+        .any(|value| matches!(value, Value::Node(n) if n.is("ForEach")))
+    {
+        return;
+    }
+    for mut statement in std::mem::take(statements) {
+        if let Value::Node(each) = &mut statement
+            && each.is("ForEach")
+            && let Some(array) = each.node("array").filter(|item| item.is("ArrayLiteral"))
+            && !keep(each)
+        {
+            let id = names.next().expect("available iteration name");
+            let ty = array.str("type").unwrap_or("array").to_owned();
+            let binding = Node::new("Declaration")
+                .with("name", id.as_str())
+                .with("type", ty.as_str())
+                .with("value", array.clone())
+                .with("mutable", false);
+            statements.push(Value::Node(binding));
+            each.set("array", name(&id).with("type", ty));
+        }
+        statements.push(statement);
+    }
+}
+
 fn expand(
-    tree: Node,
+    mut tree: Node,
+    names: &mut dyn Iterator<Item = String>,
     used: &HashSet<String>,
     around: &HashSet<String>,
     keep: &dyn Fn(&Node) -> bool,
 ) -> Node {
-    let value = |item: Value, around: &HashSet<String>| match item {
-        Value::Node(node) => Value::Node(expand(node, used, around, keep)),
+    bind_literals(&mut tree, keep, names);
+    let mut value = |item: Value, around: &HashSet<String>| match item {
+        Value::Node(node) => Value::Node(expand(node, names, used, around, keep)),
         Value::List(items) => Value::List(
             items
                 .into_iter()
                 .map(|item| match item {
-                    Value::Node(node) => Value::Node(expand(node, used, around, keep)),
+                    Value::Node(node) => Value::Node(expand(node, names, used, around, keep)),
                     other => other,
                 })
                 .collect(),
@@ -136,11 +177,10 @@ fn expand(
         let body = tree
             .node("body")
             .cloned()
-            .map(|body| expand(body, used, &inner, keep))
+            .map(|body| expand(body, names, used, &inner, keep))
             .unwrap_or_else(|| block(vec![]));
         return crate::source_origins::inherit(lowered(&tree, &index, body), &tree);
     }
-    let mut tree = tree;
     let fields = std::mem::take(&mut tree.fields);
     for (key, item) in fields {
         tree.fields.insert(key, value(item, around));
@@ -152,9 +192,13 @@ fn expand(
 /// differs from every name of the function and from the index of the loops
 /// around it.
 pub fn lower_for_each(mut program: Node, keep: &dyn Fn(&Node) -> bool) -> Node {
-    let inside = |body: Node, parameters: &[&Node]| {
+    let reserved = used_names(&program, &[]);
+    let mut names = (1..)
+        .map(|n| format!("utiteration{n}"))
+        .filter(|id| !reserved.contains(id));
+    let mut inside = |body: Node, parameters: &[&Node]| {
         let used = used_names(&body, parameters);
-        expand(body, &used, &HashSet::new(), keep)
+        expand(body, &mut names, &used, &HashSet::new(), keep)
     };
     let functions: Vec<Node> = program
         .node_list("functions")
@@ -223,11 +267,53 @@ fn same_iteration_array(array: &Node, indexed: &Node) -> bool {
     }
 }
 
+fn snapshot(id: &str) -> bool {
+    id.strip_prefix("utiteration").is_some_and(|suffix| {
+        !suffix.is_empty() && !suffix.starts_with('0') && suffix.bytes().all(|c| c.is_ascii_digit())
+    })
+}
+
 pub fn raise_for_each(program: Node) -> Node {
-    rewrite(program, |current| {
+    let mut possible = false;
+    let raised_loops = rewrite(program, |current| {
+        possible |= current.is("Declaration") && current.str("name").is_some_and(snapshot);
         if !current.is("CountingLoop") {
             return current;
         }
         raised(&current).unwrap_or(current)
+    });
+    if !possible {
+        return raised_loops;
+    }
+    // A later use, mutation or shadowing declaration needs the named binding.
+    let mut occurrences = HashMap::<String, usize>::new();
+    walk(&raised_loops, |item| {
+        for key in ["name", "variable", "callee"] {
+            if let Some(id) = item.str(key).filter(|id| snapshot(id)) {
+                *occurrences.entry(id.to_owned()).or_default() += 1;
+            }
+        }
+    });
+    rewrite(raised_loops, |mut item| {
+        if !item.is("Block") {
+            return item;
+        }
+        let mut result = Vec::<Node>::new();
+        for mut each in item.node_list("statements") {
+            if each.is("ForEach")
+                && let Some(array) = each.node("array").filter(|a| a.is("Name"))
+                && let Some(binding) = result.last().filter(|b| b.is("Declaration"))
+                && let Some(value) = binding.node("value").filter(|v| v.is("ArrayLiteral"))
+                && let Some(id) = binding.str("name")
+                && array.is_name(id)
+                && occurrences.get(id) == Some(&2)
+            {
+                each.set("array", value.clone());
+                result.pop();
+            }
+            result.push(each);
+        }
+        item.set("statements", result);
+        item
     })
 }
