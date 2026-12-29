@@ -984,18 +984,14 @@ fn lift(e: &mut Emitter, expression: &Node) -> Result<Node> {
     }
     let mut lifted = expression.clone();
     match expression.kind.as_str() {
-        "TextItem" | "TextSlice" | "ReadByte" | "WriteByte" => {
+        "TextItem" | "TextSlice" | "TextCompare" | "ReadByte" | "WriteByte" => {
             let call = runtime_call(e, expression)?;
             return lift(e, &call);
         }
         _ if is_command(expression)
             || matches!(
                 expression.kind.as_str(),
-                "AbsoluteValue"
-                    | "TextLength"
-                    | "TextUtf8Length"
-                    | "TextUtf16Length"
-                    | "TextCompare"
+                "AbsoluteValue" | "TextLength" | "TextUtf8Length" | "TextUtf16Length"
             ) =>
         {
             let values = expression
@@ -1195,7 +1191,12 @@ impl EmitterDialect for Bash {
                 let call = Node::new("Call")
                     .with("callee", binding.clone())
                     .with("arguments", expression.node_list("arguments"));
-                Ok(format!("$({})", command_line(e, &call, false)?))
+                let command = command_line(e, &call, false)?;
+                if expression.is("TextCompare") {
+                    Ok(format!("$({command}; echo ${REPLY})"))
+                } else {
+                    Ok(format!("$({command})"))
+                }
             }
             "Text" | "Interpolation" => Err(GrammarError::new("Bash arithmetic cannot hold text")),
             "Name" => Ok(resolve(e, expression.str("name").unwrap_or_default())),

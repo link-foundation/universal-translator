@@ -265,9 +265,12 @@ export function runtimeOperationSource(source, syntax, textBuilders = ['']) {
           ? [definition(inputRuntime[target], kind, binding)]
           : []
       )
-      // Earlier Kova writers emitted ordinary functions for collection methods.
+      // Accept exact earlier definitions, including the Bash comparison
+      // that printed its result for command substitution.
       .concat(
-        target === 'kova' ? [definition('kova-legacy', kind, binding)] : []
+        ['kova', 'bash'].includes(target)
+          ? [definition(`${target}-legacy`, kind, binding)]
+          : []
       )
       .find((body) =>
         body?.every((expected, offset) =>

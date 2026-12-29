@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { it } from 'test-anywhere';
+import runtime from '../../data/runtime/runtime-operations.json' with { type: 'json' };
 import { createTranslator } from '../src/index.js';
 import { meaningDifference } from '../src/meta/tree.js';
 import {
@@ -217,6 +218,7 @@ console.log(i);
   );
   const written = checkProgram(program);
   assert.match(written, /} && {/);
+  assert.ok(!written.includes('$(ut_scalar_compare'), written);
   if (!translationOnly) {
     assert.equal(run(written), '2\n');
   }
@@ -276,4 +278,40 @@ echo "\${numbers[1]}"
   const js = translator.translate(source, 'bash', 'javascript');
   assert.ok(js.includes('const numbers = [inc(1), inc(2)];'), js);
   assert.doesNotMatch(js, /REPLY/u);
+});
+
+it('compares UTF-8 text and encoded NUL in the calling Bash process', () => {
+  const source = `let i = 0;
+while (i < 3 && "é" < "🌱" && "a\\nz" < "aa") {
+  i = i + 1;
+}
+console.log(i);
+`;
+  const bash = checkProgram(translator.toMeta(source, 'javascript'));
+  assert.ok(bash.includes('ut_scalar_compare '), bash);
+  assert.ok(!bash.includes('$(ut_scalar_compare'), bash);
+  if (!translationOnly) {
+    // File reads represent NUL with an invalid UTF-8 byte. Bash cannot
+    // carry an actual NUL in a variable or a command-line argument.
+    const encoded = `\nut_scalar_compare $'a\\xffz' 'aa'\necho "$REPLY"\n`;
+    assert.equal(run(bash + encoded), '3\n-1\n');
+  }
+});
+
+it('recognizes the previous Bash comparison helper only when intact', () => {
+  const body = runtime['bash-legacy'].TextCompare.replaceAll(
+    '@NAME@',
+    'ut_scalar_compare'
+  );
+  const source = `# Universal Translator Unicode scalar operation: ut_scalar_compare
+${body}
+a='a'
+b='b'
+echo $(( $(ut_scalar_compare "$a" "$b") < 0 ))
+`;
+  const js = translator.translate(source, 'bash', 'javascript');
+  assert.ok(js.includes('ut_scalar_compare(a, b) < 0'), js);
+  assert.throws(() =>
+    translator.toMeta(source.replace("printf '%s' -1", "printf '%s' 1"), 'bash')
+  );
 });

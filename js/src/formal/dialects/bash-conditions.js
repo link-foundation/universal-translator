@@ -49,7 +49,7 @@ function needsGroup(condition) {
   let found = false;
   walk(condition, (term) => {
     found ||=
-      ['TextItem', 'TextSlice'].includes(term.kind) ||
+      ['TextItem', 'TextSlice', 'TextCompare'].includes(term.kind) ||
       (term.kind === 'Call' && term.type === 'text');
   });
   return found;

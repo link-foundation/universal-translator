@@ -913,7 +913,10 @@ const wordEmitter = (Base) =>
             : expression.kind
         );
         if (callee) {
-          return `$(${this.command({ callee, arguments: expression.arguments })})`;
+          const cmd = this.command({ callee, arguments: expression.arguments });
+          return expression.kind === 'TextCompare'
+            ? `$(${cmd}; echo $${reply})`
+            : `$(${cmd})`;
         }
       }
       if (
@@ -1042,9 +1045,13 @@ const commandEmitter = (Base) =>
         );
       }
       if (
-        ['TextItem', 'TextSlice', 'ReadByte', 'WriteByte'].includes(
-          expression?.kind
-        )
+        [
+          'TextItem',
+          'TextSlice',
+          'TextCompare',
+          'ReadByte',
+          'WriteByte',
+        ].includes(expression?.kind)
       ) {
         return this.lift(
           node('Call', {

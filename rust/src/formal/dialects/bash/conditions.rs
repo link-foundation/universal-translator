@@ -49,6 +49,7 @@ pub(super) fn write(e: &mut Emitter, keyword: &str, condition: &Node, next: &str
     walk(condition, |term| {
         grouped |= term.is("TextItem")
             || term.is("TextSlice")
+            || term.is("TextCompare")
             || (term.is("Call") && term.str("type") == Some("text"));
     });
     if grouped {

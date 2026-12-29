@@ -21,9 +21,10 @@ function name([key, id]) {
   return id;
 }
 
-const printed = new Set(['scalar-length', 'scalar-compare']);
+const printed = new Set(['scalar-length']);
 const runtimeCalls = new Set([
   ...printed,
+  'scalar-compare',
   'scalar-at',
   'scalar-slice',
   'random-below',
@@ -277,6 +278,13 @@ function integerExpressions({
     );
   }
 
+  function numericCall(a) {
+    if (a.callee[1] === 'scalar-compare') {
+      return lift(command(a));
+    }
+    return `$(${command(a)}${printed.has(a.callee[1]) ? '' : '; echo $REPLY'})`;
+  }
+
   function numeric(term, expandIndex) {
     const [key, a] = term;
     if (!['int', 'boolean'].includes(type(term))) {
@@ -305,9 +313,7 @@ function integerExpressions({
         return `(!${numeric(a.operand, expandIndex)})`;
       case 'call':
       case 'call-without-arguments':
-        return `$(${command(a)}${
-          printed.has(a.callee[1]) ? '' : '; echo $REPLY'
-        })`;
+        return numericCall(a);
       default:
         return arithmetic(key, a, expandIndex);
     }
@@ -326,7 +332,7 @@ function integerExpressions({
     if (comparesText(key, a, type)) {
       const compare = operation('scalar-compare', 'bash', helpers, '#');
       const call = `${compare} ${argument(a.left)} ${argument(a.right)}`;
-      return `($(${call}) ${operators[key]} 0)`;
+      return `(${lift(call)} ${operators[key]} 0)`;
     }
     return `(${numeric(a.left, expandIndex)} ${operators[key]} ${numeric(a.right, expandIndex)})`;
   }

@@ -37,7 +37,9 @@ int main(void) {{
                 .translate(&code, target, "bash", Mode::default())
                 .unwrap();
             assert!(
-                bash.contains(&format!(r#"ut_scalar_compare "$a" "$b") {operator} 0"#)),
+                bash.contains(r#"ut_scalar_compare "$a" "$b""#)
+                    && bash.contains(&format!("REPLY {operator} 0"))
+                    && !bash.contains("$(ut_scalar_compare"),
                 "{bash}"
             );
         }
@@ -78,6 +80,7 @@ console.log(i);
         .translate(source, "javascript", "bash", Mode::default())
         .unwrap();
     assert!(bash.contains("} && {"), "{bash}");
+    assert!(!bash.contains("$(ut_scalar_compare"), "{bash}");
     let read = translator.to_meta(&bash, "bash").unwrap();
     assert!(
         universal_translator::meta::same_meaning(&original, &read),

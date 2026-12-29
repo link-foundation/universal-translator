@@ -314,12 +314,13 @@ pub(crate) fn prepare_source(
             .chain(text_builders.iter().map(String::as_str))
             .filter_map(|builder| definition(target, kind, binding, builder))
             .chain(input_runtime(target).and_then(|input| definition(input, kind, binding, "")))
-            // Accept complete positional helpers from earlier Kova writers.
-            .chain(
-                (target == "kova")
-                    .then(|| definition("kova-legacy", kind, binding, ""))
-                    .flatten(),
-            )
+            // Earlier Bash comparisons printed their result. Keep matching
+            // the complete legacy definition, as for Kova collection methods.
+            .chain(match target {
+                "kova" => definition("kova-legacy", kind, binding, ""),
+                "bash" => definition("bash-legacy", kind, binding, ""),
+                _ => None,
+            })
             .find(|body| {
                 body.lines().enumerate().all(|(offset, expected)| {
                     lines.get(index + offset + 1).is_some_and(|&(_, line)| {
