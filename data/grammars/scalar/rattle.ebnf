@@ -58,7 +58,7 @@ attribute_value = name | string ;
 attribute = "#" "[" name [ "(" name { "," name } ")" ] "]" ;
 contract = clause proposition ;
 proposition = "{" ( proposition | string | antt )+ "}" ;
-routine = { attribute } [ "pub" ] "fn" ( "main" "(" ")" { contract } block | name [ type_parameters ] "(" [ parameter { "," parameter } ] ")" [ "->" field_type ] [ where_clause ] { contract } "{" { statement } [ [ "return" ] expression [ ";" ] ] "}" ) ;
+routine = { attribute } [ "pub" ] "fn" ( "main" "(" ")" [ "->" ( "u8" | "ExitCode" ) ] { contract } block | name [ type_parameters ] "(" [ parameter { "," parameter } ] ")" [ "->" field_type ] [ where_clause ] { contract } "{" { statement } [ [ "return" ] expression [ ";" ] ] "}" ) ;
 parameter = method_parameter ;
 binding = [ "let" [ "mut" ] ] name [ ":" field_type ] ("=" | "+=" | "-=") expression ";" ;
 output = ("println!" | "print!") "(" string [ "," expression ] ")" ";" ;

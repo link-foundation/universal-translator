@@ -573,7 +573,7 @@ modules:
             importsBeforeLibrary
             importsAfterLibrary
         js/src/formal/emitter.js
-          sha256 b10dcf2ba941ca542f35f72016f262b546df0dff034471b8c323dd72f10d03eb
+          sha256 547270c939e9eda350a7595131239381f3752d4aaf037656302a22026373d357
           reexports
             commentLines
         js/src/formal/statement-spellings.js
@@ -581,7 +581,7 @@ modules:
           reexports
       rust
         rust/src/formal/emitter.rs
-          sha256 b3f966d315dccc8e436851b9a4c598859cd95708626ea9a1c8430003b1ecfd8b
+          sha256 b411db43ee1a892ed7287d65c0565723561489ab735f2497350468b15b650b0b
           reexports
         rust/src/formal/prelude.rs
           sha256 6828b93e658d4e046d1f189d8a04772e77a2cddcb1c176862d88a1b56827ba5a
@@ -656,7 +656,7 @@ modules:
       baseprogram
         implementations
           rust
-            rust/src/formal/emitter.rs function base_program 1854
+            rust/src/formal/emitter.rs function base_program 1856
       basequote
         implementations
           rust
@@ -778,13 +778,13 @@ modules:
       emitprogram
         implementations
           javascript
-            js/src/formal/emitter.js function emitProgram 1291
+            js/src/formal/emitter.js function emitProgram 1295
           rust
-            rust/src/formal/emitter.rs function emit_program 1963
+            rust/src/formal/emitter.rs function emit_program 1965
       emitrusttextarrayconstant
         implementations
           javascript
-            js/src/formal/emitter.js function emitRustTextArrayConstant 1316
+            js/src/formal/emitter.js function emitRustTextArrayConstant 1320
       escape
         implementations
           rust
@@ -906,7 +906,7 @@ modules:
       program
         implementations
           rust
-            rust/src/formal/emitter.rs function program 1849
+            rust/src/formal/emitter.rs function program 1851
       quote
         implementations
           rust
@@ -930,7 +930,7 @@ modules:
       spacedafter
         implementations
           rust
-            rust/src/formal/emitter.rs function spaced_after 1959
+            rust/src/formal/emitter.rs function spaced_after 1961
       state
         implementations
           rust

@@ -758,13 +758,18 @@ impl Parser {
             || (self.syntax.return_arrow == Some(":") && self.accept(":"))
             || (self.syntax.typed == Typed::Suffix && !self.is("{"))
         {
-            if self.syntax.id == "rattle" && function_name == "main" && !self.is("u8") {
-                return Err(GrammarError::syntax(
-                    "Rattle main must return u8",
-                    self.current().line,
-                ));
-            }
-            return_type = self.result_type()?;
+            return_type = if self.syntax.id == "rattle" && function_name == "main" && !self.is("u8")
+            {
+                self.expect("ExitCode").map_err(|_| {
+                    GrammarError::syntax(
+                        "Rattle main must return u8 or ExitCode",
+                        self.current().line,
+                    )
+                })?;
+                Some("source:ExitCode".to_owned())
+            } else {
+                self.result_type()?
+            };
         }
         // Scala: def name(...): Type = { ... }
         if let Some(symbol) = self.syntax.body_after

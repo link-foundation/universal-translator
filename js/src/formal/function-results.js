@@ -21,7 +21,13 @@ function reject(parser) {
 export function resultType(parser, functionName) {
   const { id } = parser.syntax;
   if (id === 'rattle' && functionName === 'main' && !parser.is('u8')) {
-    throw new SyntaxError('Rattle main must return u8', parser.peek().line);
+    if (parser.accept('ExitCode')) {
+      return 'source:ExitCode';
+    }
+    throw new SyntaxError(
+      'Rattle main must return u8 or ExitCode',
+      parser.peek().line
+    );
   }
   const integer = id === 'go' ? 'int' : 'i64';
   if (

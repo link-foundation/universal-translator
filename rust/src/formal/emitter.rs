@@ -1828,6 +1828,8 @@ impl Emitter {
             ))
         } else if self.syntax.id == "rattle" && main.str("returnType") == Some("integer") {
             Some("fn main() -> u8".to_owned())
+        } else if self.syntax.id == "rattle" && main.str("returnType") == Some("source:ExitCode") {
+            Some("fn main() -> ExitCode".to_owned())
         } else {
             self.main_header().map(str::to_owned)
         };

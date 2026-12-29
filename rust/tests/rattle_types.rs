@@ -381,3 +381,21 @@ fn work() { *CALLS.lock() += 1; *CALLS.lock() %= 5; }"#,
     }
     assert_eq!(translate(&out), out);
 }
+
+#[test]
+fn rattle_native_exit_code() {
+    let t = Translator::new();
+    let translate = |s: &str| {
+        t.translate_with(s, "rattle", "rattle", Options::default())
+            .unwrap()
+    };
+    let out = translate(
+        r#"#![dialect(Rust)]
+use std::process::ExitCode;
+fn main() -> ExitCode { ExitCode::from(0u8) }"#,
+    );
+    for part in ["fn main() -> ExitCode {", "ExitCode::from(0u8)"] {
+        assert!(out.contains(part), "{out}");
+    }
+    assert_eq!(translate(&out), out);
+}

@@ -84,3 +84,14 @@ fn work() { *CALLS.lock() += 1; *CALLS.lock() %= 5; }`;
   }
   assert.equal(translator.translate(out, 'rattle', 'rattle'), out);
 });
+
+it('keeps a native ExitCode result on the Rattle entry point', () => {
+  const code = `#![dialect(Rust)]
+use std::process::ExitCode;
+fn main() -> ExitCode { ExitCode::from(0u8) }`;
+  const out = translator.translate(code, 'rattle', 'rattle');
+  for (const part of ['fn main() -> ExitCode {', 'ExitCode::from(0u8)']) {
+    assert.ok(out.includes(part), out);
+  }
+  assert.equal(translator.translate(out, 'rattle', 'rattle'), out);
+});

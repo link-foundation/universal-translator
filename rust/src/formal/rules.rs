@@ -537,9 +537,11 @@ fn entry_point(source: Node, from: Option<&str>) -> Node {
         statements.extend(body.node_list("statements"));
     }
     // `return 0;` at the end of C's main is the default exit status.
-    // Rattle's optional u8 result makes even a zero return significant.
-    let status = language == Some("rattle") && entry.str("returnType") == Some("integer");
-    if !status && is_exit_success(statements.last()) {
+    // An explicit Rattle exit status makes even a zero return significant.
+    let status = entry
+        .str("returnType")
+        .filter(|ty| language == Some("rattle") && matches!(*ty, "integer" | "source:ExitCode"));
+    if status.is_none() && is_exit_success(statements.last()) {
         statements.pop();
     }
     if matches!(language, Some("c" | "cpp"))
@@ -549,8 +551,8 @@ fn entry_point(source: Node, from: Option<&str>) -> Node {
     }
     program.set("functions", functions);
     let mut main = block(statements);
-    if status {
-        main.set("returnType", "integer");
+    if let Some(status) = status {
+        main.set("returnType", status);
     }
     program.set("main", main);
     program.set("mainComments", entry.texts("comments"));

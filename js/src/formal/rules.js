@@ -343,14 +343,16 @@ function semanticItems(items, id, from) {
 function entryBody(id, entry, leftovers) {
   const statements = [...leftovers, ...entry.body.statements];
   // `return 0;` at the end of C's main is the default exit status.
-  // Rattle's optional u8 result makes even a zero return significant.
-  const status = id === 'rattle' && entry.returnType === 'integer';
+  // An explicit Rattle exit status makes even a zero return significant.
+  const status =
+    id === 'rattle' &&
+    ['integer', 'source:ExitCode'].includes(entry.returnType);
   if (!status && isExitSuccess(statements.at(-1))) {
     statements.pop();
   }
   const main = block(statements);
   if (status) {
-    main.returnType = 'integer';
+    main.returnType = entry.returnType;
   }
   return main;
 }
