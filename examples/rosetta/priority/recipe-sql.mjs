@@ -53,6 +53,7 @@ import {
   scalarOutput,
   scalarSuffix,
 } from './recipe-sql-scalars.mjs';
+import { formatRadix } from './recipe-sql-radix.mjs';
 import { loopResult } from './recipe-sql-returns.mjs';
 import {
   textComparison,
@@ -833,6 +834,9 @@ class Flow {
   }
   scalarOperation(a, sub) {
     const op = a.callee?.[1];
+    if (op === 'format-integer-radix') {
+      return formatRadix(this, ...a.arguments[1].map(sub));
+    }
     const input = a.arguments?.[1]?.[0];
     if (
       ['scalar-length', 'scalar-at'].includes(op) &&
