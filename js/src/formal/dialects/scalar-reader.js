@@ -1212,6 +1212,7 @@ function letCondition(parser) {
 
 function matchValue(parser) {
   const value = blockOperand(parser);
+  parser.skipNewlines();
   parser.expect('{');
   const arms = [];
   parser.skipLineEnds();
@@ -1224,6 +1225,7 @@ function matchValue(parser) {
     const attributes = outerAttributes(parser);
     const pattern = readPattern(parser);
     const guard = parser.accept('if') ? parser.expression() : undefined;
+    parser.skipNewlines();
     parser.expect('=>');
     parser.skipLineEnds();
     const block = parser.is('{');
@@ -1357,6 +1359,7 @@ function readBinding(parser) {
   if (parser.accept('=')) {
     parser.skipNewlines();
     binding.value = parser.expression();
+    parser.skipNewlines();
     if (discard && !parser.is('else')) {
       parser.endStatement();
       return node('RattleDiscard', { value: binding.value });
@@ -1386,24 +1389,14 @@ function localPattern(pattern) {
   return node('RattlePatternBinding', { pattern });
 }
 
-function patternName(parser) {
-  const byRef = parser.accept('&');
-  return node('RattlePatternName', {
-    mutable: Boolean(parser.accept('mut')),
-    name: parser.expectName(),
-    ...(byRef && { byRef: true }),
-  });
-}
-
-function tupleBindings(parser) {
-  parser.skipLineEnds();
-  if (parser.accept(')')) {
-    return [];
+// Preserve editable flat bindings and keep structured patterns intact.
+function loopBinding(pattern) {
+  const byRef = pattern.mode === '&';
+  const item = simpleBinding(byRef ? pattern.patterns[0] : pattern);
+  if (item && byRef) {
+    item.byRef = true;
   }
-  const first = patternName(parser);
-  parser.skipLineEnds();
-  parser.expect(',');
-  return [first, ...parser.elementList(')', () => patternName(parser))];
+  return item ?? pattern;
 }
 
 // The iterator supplies the binding type. Adding a borrow or rewriting an
@@ -1437,8 +1430,9 @@ function nativeLoop(parser) {
 
 function nativeFor(parser, label) {
   const byRef = Boolean(parser.accept('&'));
-  const tuple = Boolean(parser.accept('('));
-  const bindings = tuple ? tupleBindings(parser) : [patternName(parser)];
+  const pattern = readPattern(parser);
+  const tuple = pattern.mode === 'tuple';
+  const bindings = (tuple ? pattern.patterns : [pattern]).map(loopBinding);
   parser.expect('in');
   const source = blockOperand(parser, true);
   const inclusive = Boolean(parser.accept('..='));

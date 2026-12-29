@@ -60,6 +60,7 @@ import {
   routineGroups,
   orderedItems,
   nativeSequence,
+  structuredPattern,
   qualifiedBorrow,
   writeMethodBlock,
 } from './rattle-blocks.js';
@@ -85,7 +86,7 @@ export const hasContracts = (source, language) =>
     source.includes('Result') ||
     tupleField.test(source) ||
     typedNumber.test(source) ||
-    /(?:^|\n)\s*\/[/*][!/*]|[=([,]\s*\{|(?:->|:)\s*\(|::\s*<|>\s*::|\bfn\s+[A-Za-z_]\w*\s*(?:<|\(\s*[[(])|\bfn\s+[^{};]+;|!\s*[([{]|\br#[A-Za-z_]|&\s*(?:pin|raw)\s+(?:mut|const)\b|\bmatch\b|(?:[=([,]|\breturn)\s*if\b|'\w+\s*:\s*(?:(?:loop|while|for)\b|\{)|\blet\s*\(|\]\s*\[|\b[bc](?:r#*)?["']|\bfor\s+["']|#\s*!?\s*\[|\b(?:pub|final|safe|asm|async|unsafe|macro_rules|extern|mod|struct|enum|type|static|const|trait|impl|where|prove|ghost|logic\s+\w+|requires|ensures|total_if|always|panics_only_if|canceled|spec)\b/u.test(
+    /(?:^|\n)\s*\/[/*][!/*]|[=([,]\s*\{|(?:->|:)\s*\(|::\s*<|>\s*::|\bfn\s+[A-Za-z_]\w*\s*(?:<|\(\s*[[(])|\bfn\s+[^{};]+;|!\s*[([{]|\br#[A-Za-z_]|&\s*(?:pin|raw)\s+(?:mut|const)\b|\bmatch\b|(?:[=([,]|\breturn)\s*if\b|'\w+\s*:\s*(?:(?:loop|while|for)\b|\{)|\b(?:for|let)\b\s*(?:&\s*)?(?:[[(]|\w+\s*(?:[({]|::))|\]\s*\[|\b[bc](?:r#*)?["']|\bfor\s+["']|#\s*!?\s*\[|\b(?:pub|final|safe|asm|async|unsafe|macro_rules|extern|mod|struct|enum|type|static|const|trait|impl|where|prove|ghost|logic\s+\w+|requires|ensures|total_if|always|panics_only_if|canceled|spec)\b/u.test(
       source
     )) &&
   // The query reader owns collect::<Vec<_>>() in standalone projections.
@@ -1213,7 +1214,7 @@ function hasNativeCalls(source) {
     ({ word }, i) =>
       (/^\d/u.test(word) && typedNumber.test(word)) ||
       ['match', '?'].includes(word) ||
-      (word === 'let' && tokens[i + 1]?.word === '(') ||
+      (['for', 'let'].includes(word) && structuredPattern(tokens, i)) ||
       nativeSequence(source, tokens, i) ||
       qualifiedBorrow(tokens, i) ||
       blockValueStart(tokens, i) ||

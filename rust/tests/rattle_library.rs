@@ -565,3 +565,36 @@ fn rejects_writes_through_arbitrary_methods_on_an_immutable_receiver() {
         );
     }
 }
+
+#[test]
+fn reads_multiline_match_arms_and_let_else() {
+    stable(
+        r##"fn select(x: Option<u8>) -> u8 {
+    let Some(n) = x
+    else { return 0; };
+    match n
+    {
+        1
+        | 2
+        | 3
+        => 4,
+        _ => n,
+    }
+}"##,
+        &["let Some(n) = x else", "1 | 2 | 3 => 4"],
+    );
+}
+
+#[test]
+fn keeps_nested_tuple_and_borrowed_record_loop_patterns() {
+    stable(
+        r##"fn visit(items: Entries, pairs: Pairs) {
+    for &Entry { name, value } in items { use_entry(name, value); }
+    for (index, (_, part)) in pairs { save(index, part); }
+}"##,
+        &[
+            "for &Entry { name, value } in items",
+            "for (index, (_, part)) in pairs",
+        ],
+    );
+}

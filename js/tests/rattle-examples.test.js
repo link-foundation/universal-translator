@@ -275,3 +275,31 @@ it('rejects writes through arbitrary methods on an immutable receiver', () => {
     );
   }
 });
+
+it('reads multiline match arms and let else', () => {
+  stable(
+    `fn select(x: Option<u8>) -> u8 {
+    let Some(n) = x
+    else { return 0; };
+    match n
+    {
+        1
+        | 2
+        | 3
+        => 4,
+        _ => n,
+    }
+}`,
+    ['let Some(n) = x else', '1 | 2 | 3 => 4']
+  );
+});
+
+it('keeps nested tuple and borrowed record loop patterns', () => {
+  stable(
+    `fn visit(items: Entries, pairs: Pairs) {
+    for &Entry { name, value } in items { use_entry(name, value); }
+    for (index, (_, part)) in pairs { save(index, part); }
+}`,
+    ['for &Entry { name, value } in items', 'for (index, (_, part)) in pairs']
+  );
+});

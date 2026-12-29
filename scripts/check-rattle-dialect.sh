@@ -9,6 +9,7 @@ source_dir=$(mktemp -d)
 trap 'rm -rf "$source_dir"' EXIT
 git init -q "$source_dir"
 git -C "$source_dir" sparse-checkout set rattle/tests/{dialect,programs} rattle/library rattle/examples \
+    rattle/compiler/syntax rattle/third_party/{rust,rust-analyzer}/compiler/syntax \
     rattle/third_party/{verus,nomicon}/tests/programs \
     rattle/third_party/{rust,downcast-rs}/tests/dialect \
     rattle/third_party/{embree,pbrt,libdeflate,zstd,image-webp,fdeflate,zlib,zlib-ng}/examples
@@ -19,3 +20,4 @@ bun experiments/issue-89/rattle-dialect.mjs "$source_dir/rattle/tests/dialect" -
 bun experiments/issue-89/rattle-dialect.mjs "$source_dir/rattle/library" --library --include-rs
 bun experiments/issue-89/rattle-dialect.mjs "$source_dir/rattle/examples" --examples --include-rs
 bun experiments/issue-89/rattle-dialect.mjs "$source_dir/rattle/tests/programs" --programs --include-rs
+bun experiments/issue-89/rattle-dialect.mjs "$source_dir/rattle/compiler/syntax" --syntax --include-rs

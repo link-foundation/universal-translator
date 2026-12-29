@@ -121,11 +121,14 @@ fn projected_text(e: &mut Emitter, value: &Node) -> Result<String> {
     Ok(path)
 }
 
-fn binding_names(statement: &Node) -> Vec<String> {
+fn binding_names(statement: &Node) -> Result<Vec<String>> {
     statement
         .nodes("bindings")
         .into_iter()
         .map(|item| {
+            if item.is("RattlePattern") {
+                return crate::formal::rattle_contracts::pattern_text(item);
+            }
             let prefix = if item.flag("mutable") == Some(true) {
                 "mut "
             } else {
@@ -136,16 +139,16 @@ fn binding_names(statement: &Node) -> Vec<String> {
             } else {
                 ""
             };
-            format!(
+            Ok(format!(
                 "{reference}{prefix}{}",
                 item.str("name").unwrap_or_default()
-            )
+            ))
         })
-        .collect::<Vec<_>>()
+        .collect()
 }
 
 fn native_for(e: &mut Emitter, statement: &Node) -> Result<()> {
-    let names = binding_names(statement);
+    let names = binding_names(statement)?;
     let prefix = if statement.flag("byRef") == Some(true) {
         "&"
     } else {
@@ -416,7 +419,7 @@ impl EmitterDialect for Rust {
             let mut pattern = if statement.is("RattlePatternBinding") {
                 crate::formal::rattle_contracts::pattern_text(field(statement, "pattern")?)?
             } else {
-                tuple_text(&binding_names(statement))
+                tuple_text(&binding_names(statement)?)
             };
             if let Some(annotation) = statement.node("annotation") {
                 pattern.push_str(": ");

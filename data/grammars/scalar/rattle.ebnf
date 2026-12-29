@@ -129,7 +129,7 @@ closure_parameter = closure_pattern [ ":" field_type ] ;
 closure_pattern = { "&" | "mut" | "ref" } ( name | "(" [ closure_pattern { "," closure_pattern } [ "," ] ] ")" ) ;
 evaluated_call = name "(" [ expression { "," expression } ] ")" ";" ;
 labelled_jump = ( "continue" lifetime | "break" lifetime [ expression ] ) ";" ;
-native_for = [ lifetime ":" ] "for" [ "&" ] ( pattern_name | "(" [ pattern_name "," [ pattern_name { "," pattern_name } [ "," ] ] ] ")" ) "in" expression block ;
+native_for = [ lifetime ":" ] "for" [ "&" ] match_pattern "in" expression block ;
 pattern_store = match_pattern "=" expression ";" ;
 pattern_binding = "let" match_pattern [ ":" field_type ] [ "=" expression [ "else" block ] ] ";" ;
 tuple_binding = "let" "(" pattern_name "," [ pattern_name { "," pattern_name } [ "," ] ] ")" [ ":" field_type ] [ "=" expression [ "else" block ] ] ";" ;

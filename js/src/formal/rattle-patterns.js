@@ -178,12 +178,15 @@ export function parameterBinding(parser) {
 
 export function readPattern(parser, depth = 0) {
   const first = singlePattern(parser, depth);
+  parser.skipNewlines();
   if (!parser.is('|')) {
     return first;
   }
   const patterns = [first];
   while (parser.accept('|')) {
+    parser.skipNewlines();
     patterns.push(singlePattern(parser, depth));
+    parser.skipNewlines();
   }
   return { kind: 'RattlePattern', mode: 'or', patterns };
 }

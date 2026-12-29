@@ -56,7 +56,9 @@ const subtree = examples
   ? 'examples'
   : process.argv.includes('--programs')
     ? 'tests/programs'
-    : 'tests/dialect';
+    : process.argv.includes('--syntax')
+      ? 'compiler/syntax'
+      : 'tests/dialect';
 const extensions = process.argv.includes('--include-rs')
   ? /\.(?:rt|rs)$/u
   : /\.rt$/u;
@@ -89,6 +91,8 @@ function isSource(file) {
       vendor === '..' ||
       (subtree === 'tests/dialect' &&
         !['rust', 'downcast-rs'].includes(vendor)) ||
+      (subtree === 'compiler/syntax' &&
+        !['rust', 'rust-analyzer'].includes(vendor)) ||
       target !== join(root, vendor, subtree, file)
     ) {
       throw new Error(`Unexpected Rattle link in ${subtree}: ${file}`);

@@ -188,12 +188,15 @@ fn single_pattern(p: &mut Parser, depth: usize) -> Result<Node, GrammarError> {
 
 pub(crate) fn read_pattern(p: &mut Parser, depth: usize) -> Result<Node, GrammarError> {
     let first = single_pattern(p, depth)?;
+    p.skip_newlines();
     if !p.is("|") {
         return Ok(first);
     }
     let mut patterns = vec![first];
     while p.accept("|") {
+        p.skip_newlines();
         patterns.push(single_pattern(p, depth)?);
+        p.skip_newlines();
     }
     Ok(Node::new("RattlePattern")
         .with("mode", "or")

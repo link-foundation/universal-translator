@@ -191,6 +191,7 @@ impl ParserDialect for Scalar {
             if p.accept("=") {
                 p.skip_newlines();
                 let value = p.expression()?;
+                p.skip_newlines();
                 if discard && !p.is("else") {
                     p.end_statement()?;
                     return Ok(Node::new("RattleDiscard").with("value", value));
@@ -1247,44 +1248,34 @@ fn pattern_assignment(p: &Parser) -> bool {
     p.is_at("=", pos + 1)
 }
 
-fn pattern_name(p: &mut Parser) -> Parsed {
-    let by_ref = p.accept("&");
-    let mutable = p.accept("mut");
-    Ok(Node::new("RattlePatternName")
-        .with_opt("byRef", by_ref.then_some(true))
-        .with("name", p.expect_name()?)
-        .with("mutable", mutable))
+// Preserve editable flat bindings and keep structured patterns intact.
+fn loop_binding(pattern: Node) -> Node {
+    if pattern.str("mode") == Some("&") {
+        if let Some(binding) = pattern
+            .nodes("patterns")
+            .first()
+            .and_then(|p| simple_binding(p))
+        {
+            return binding.with("byRef", true);
+        }
+    } else if let Some(binding) = simple_binding(&pattern) {
+        return binding;
+    }
+    pattern
 }
 
-fn tuple_bindings(p: &mut Parser) -> Parsed<Vec<Node>> {
-    let mut bindings = Vec::new();
-    p.skip_newlines();
-    if p.accept(")") {
-        return Ok(bindings);
-    }
-    loop {
-        bindings.push(pattern_name(p)?);
-        p.skip_newlines();
-        if bindings.len() > 1 && p.accept(")") {
-            break;
-        }
-        p.expect(",")?;
-        p.skip_newlines();
-        if p.accept(")") {
-            break;
-        }
-    }
-    Ok(bindings)
-}
-
-// Keep native patterns and inclusive endpoints, including integer maxima.
 fn native_for(p: &mut Parser) -> Parsed {
     let reference = p.accept("&");
-    let tuple = p.accept("(");
+    let pattern = crate::formal::rattle_contracts::read_pattern(p, 0)?;
+    let tuple = pattern.str("mode") == Some("tuple");
     let bindings = if tuple {
-        tuple_bindings(p)?
+        pattern
+            .node_list("patterns")
+            .into_iter()
+            .map(loop_binding)
+            .collect::<Vec<_>>()
     } else {
-        vec![pattern_name(p)?]
+        vec![loop_binding(pattern)]
     };
     p.expect("in")?;
     let mut result = Node::new("RattleFor")
@@ -1470,6 +1461,7 @@ fn match_operand(p: &mut Parser) -> Parsed {
 
 fn match_value(p: &mut Parser) -> Parsed {
     let value = p.block_operand(false)?;
+    p.skip_newlines();
     p.expect("{")?;
     let mut arms = Vec::new();
     p.skip_newlines();
@@ -1486,6 +1478,7 @@ fn match_value(p: &mut Parser) -> Parsed {
         } else {
             None
         };
+        p.skip_newlines();
         p.expect("=>")?;
         p.skip_newlines();
         let block = p.is("{");

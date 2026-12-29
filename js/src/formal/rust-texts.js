@@ -328,8 +328,10 @@ function nativeBinding(emitter, statement) {
 }
 
 function bindingNames(bindings) {
-  return bindings.map(
-    (item) => (item.byRef ? '&' : '') + (item.mutable ? 'mut ' : '') + item.name
+  return bindings.map((item) =>
+    item.kind === 'RattlePattern'
+      ? patternText(item)
+      : (item.byRef ? '&' : '') + (item.mutable ? 'mut ' : '') + item.name
   );
 }
 

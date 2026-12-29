@@ -551,3 +551,22 @@ including six regressions that failed before the final fixes. The 1,049
 library, 212 dialect and 169 example checks still pass. The script runs
 both engines when supplied the Rust executable. These checks do not run
 the programs or establish that their proofs hold.
+
+### Compiler syntax
+
+At the same revision, the initial JavaScript check passed 88 of the 106
+source files in `rattle/compiler/syntax`. In a match, the scrutinee,
+alternatives and arrow can end on separate lines. A newline before
+`else` can also belong to a local binding. The other failure involved
+a loop that destructures a borrowed record or a nested tuple. Reusing
+the match pattern reader handles both, while simple loop names remain
+editable as individual bindings. The small regression with no additional
+contract syntax also tests that the parser selects the right grammar.
+
+Run `bun experiments/issue-89/rattle-dialect.mjs rattle/compiler/syntax --syntax --include-rs`
+with the compiler checkout at `rattle` and its linked sources available.
+All 106 passed the JavaScript readback and declaration order checks,
+including six links into the Rust and rust-analyzer source trees. The
+328 focused JavaScript tests passed. The matching Rust tests live in
+`rust/tests/rattle_library.rs`. The audit uses both engines when
+`UT_RUST` points to the Rust CLI.

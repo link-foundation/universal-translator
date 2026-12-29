@@ -27,6 +27,15 @@ import {
   typeText,
 } from './rattle-types.js';
 
+export function structuredPattern(tokens, i) {
+  const start = i + (tokens[i + 1]?.word === '&' ? 2 : 1);
+  return (
+    ['(', '['].includes(tokens[start]?.word) ||
+    ['(', '{'].includes(tokens[start + 1]?.word) ||
+    (tokens[start + 1]?.word === ':' && tokens[start + 2]?.word === ':')
+  );
+}
+
 export function nativeSequence(source, tokens, i) {
   const { word, end } = tokens[i];
   return (
