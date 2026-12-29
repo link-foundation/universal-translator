@@ -479,3 +479,19 @@ fn refill(mut boxed: Box<Three>, pair: &(u8, u8)) {
   }
   assert.equal(translator.translate(out, 'rattle', 'rattle'), out);
 });
+
+it('keeps borrowed Rattle temporaries inside fixed array repetitions', () => {
+  const code = `#![dialect(Rust)]
+fn collect() {
+    let refs = [&guard(); 1];
+    let strings = ["sample"; 3];
+}`;
+  const out = translator.translate(code, 'rattle', 'rattle');
+  for (const part of [
+    'let refs = [&guard(); 1];',
+    'let strings = ["sample"; 3];',
+  ]) {
+    assert.ok(out.includes(part), out);
+  }
+  assert.equal(translator.translate(out, 'rattle', 'rattle'), out);
+});

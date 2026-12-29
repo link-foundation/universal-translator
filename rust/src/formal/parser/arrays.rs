@@ -463,7 +463,13 @@ impl Parser {
                 self.skip_newlines();
                 self.expect("]")?;
                 // Numeric literals also work for emitters that need a fill loop.
-                if !growable && (!first.is("Number") || literal_array_length(&length).is_none()) {
+                let literal = literal_array_length(&length).is_some();
+                if !growable && (!first.is("Number") || !literal) {
+                    if self.syntax.preserve_borrows && (literal || length.is("Name")) {
+                        return Ok(Node::new("RattleRepeat")
+                            .with("fill", first)
+                            .with("length", length));
+                    }
                     return Err(GrammarError::syntax(
                         "Rust array repetition requires a numeric literal and a nonnegative literal length",
                         self.current().line,

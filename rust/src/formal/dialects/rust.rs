@@ -230,7 +230,7 @@ fn borrow_operand(e: &mut Emitter, value: &Node) -> Result<String> {
                 .collect::<Result<Vec<_>>>()?;
             Ok(format!("[{}]", items.join(", ")))
         }
-        "NewArray" => Ok(format!(
+        "NewArray" | "RattleRepeat" => Ok(format!(
             "[{}; {}]",
             e.expression(field(value, "fill")?)?,
             e.expression(field(value, "length")?)?
@@ -316,6 +316,9 @@ impl EmitterDialect for Rust {
             let array = e.expression_in(field(expression, "array")?, 10.0)?;
             let index = e.expression(field(expression, "index")?)?;
             return Ok(format!("{array}[{index}]"));
+        }
+        if expression.is("RattleRepeat") {
+            return borrow_operand(e, expression);
         }
         if expression.is("RattleRecord") {
             return record_text(e, expression);

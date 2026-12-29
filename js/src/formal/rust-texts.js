@@ -162,7 +162,7 @@ function borrowOperand(emitter, value) {
   if (value.kind === 'ArrayLiteral') {
     return `[${value.elements.map((item) => emitter.expression(item)).join(', ')}]`;
   }
-  if (value.kind === 'NewArray') {
+  if (value.kind === 'NewArray' || value.kind === 'RattleRepeat') {
     return `[${emitter.expression(value.fill)}; ${emitter.expression(value.length)}]`;
   }
   return emitter.expression(value, 9);
@@ -327,7 +327,10 @@ function matchText(emitter, expression, parent) {
   return parent ? `(${value})` : value;
 }
 
-function rattleExpression(emitter, expression, parent) {
+function rattleAggregate(emitter, expression, parent) {
+  if (expression.kind === 'RattleRepeat') {
+    return borrowOperand(emitter, expression);
+  }
   if (expression.kind === 'RattleRecord') {
     return recordText(emitter, expression);
   }
@@ -336,6 +339,13 @@ function rattleExpression(emitter, expression, parent) {
   }
   if (expression.kind === 'RattleMatch') {
     return matchText(emitter, expression, parent);
+  }
+}
+
+function rattleExpression(emitter, expression, parent) {
+  const aggregate = rattleAggregate(emitter, expression, parent);
+  if (aggregate !== undefined) {
+    return aggregate;
   }
   if (
     emitter.syntax.id === 'rattle' &&

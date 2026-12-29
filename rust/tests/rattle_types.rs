@@ -903,3 +903,26 @@ fn refill(mut boxed: Box<Three>, pair: &(u8, u8)) {
     }
     assert_eq!(translate(&out), out);
 }
+
+#[test]
+fn rattle_repeated_borrows() {
+    let t = Translator::new();
+    let translate = |s: &str| {
+        t.translate_with(s, "rattle", "rattle", Options::default())
+            .unwrap()
+    };
+    let out = translate(
+        r#"#![dialect(Rust)]
+fn collect() {
+    let refs = [&guard(); 1];
+    let strings = ["sample"; 3];
+}"#,
+    );
+    for part in [
+        "let refs = [&guard(); 1];",
+        "let strings = [\"sample\"; 3];",
+    ] {
+        assert!(out.contains(part), "{part} in {out}");
+    }
+    assert_eq!(translate(&out), out);
+}

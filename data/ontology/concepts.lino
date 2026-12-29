@@ -3652,6 +3652,12 @@ ontology:
     name word
     arguments nodes
     macro truth
+  RattleRepeat:
+    is expression
+    carries fill length
+    fill expression
+    length expression
+    surface rattle
   RattleRecord:
     is expression
     carries name fields base

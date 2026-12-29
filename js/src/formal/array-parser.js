@@ -747,6 +747,27 @@ function crystalArray(parser) {
   return node('ArrayLiteral', { elements: [], type });
 }
 
+function rustRepeat(parser, growable, first, length, options) {
+  // A numeric literal is also safe in emitters that use a fill loop.
+  const validFixedOperands = first.kind === 'Number' && isLiteralLength(length);
+  if (
+    !growable &&
+    parser.syntax.preserveBorrows &&
+    !validFixedOperands &&
+    (isLiteralLength(length) || length.kind === 'Name')
+  ) {
+    // The native expression evaluates its operand once, even for zero elements.
+    return node('RattleRepeat', { length, fill: first });
+  }
+  if (!growable && !validFixedOperands) {
+    throw new SyntaxError(
+      'Rust array repetition requires a numeric literal and a nonnegative literal length',
+      parser.peek().line
+    );
+  }
+  return node('NewArray', { length, fill: first, ...options });
+}
+
 function rustArrayOptions(syntax, growable) {
   if (growable) {
     return { growable: true };
@@ -796,16 +817,7 @@ const withArrayExpressions = (Base) =>
         const length = this.expression();
         this.skipLineEnds();
         this.expect(']');
-        // A numeric literal is also safe in emitters that use a fill loop.
-        const validFixedOperands =
-          first.kind === 'Number' && isLiteralLength(length);
-        if (!growable && !validFixedOperands) {
-          throw new SyntaxError(
-            'Rust array repetition requires a numeric literal and a nonnegative literal length',
-            this.peek().line
-          );
-        }
-        return node('NewArray', { length, fill: first, ...options });
+        return rustRepeat(this, growable, first, length, options);
       }
       if (this.accept(',')) {
         return node('ArrayLiteral', {

@@ -1421,6 +1421,8 @@ catalog-mappings:
       means expression
     evaluated_call
       means Evaluate
+    repeated_value
+      means RattleRepeat
     record_value
       means RattleRecord
     record_field
