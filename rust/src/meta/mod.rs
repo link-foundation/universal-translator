@@ -72,6 +72,7 @@ pub(crate) mod sqlite_stream;
 mod sqlite_text_inputs;
 mod sqlite_text_tables;
 pub(crate) mod sqlite_vector;
+mod sqlite_word_inputs;
 pub(crate) mod text_repetition;
 pub mod tree;
 pub mod truth;

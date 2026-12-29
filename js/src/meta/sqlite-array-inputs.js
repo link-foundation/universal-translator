@@ -3,6 +3,8 @@
 import { integerCallInputs } from './sql-recurrence.js';
 import { planIntegerFlow } from './sqlite-flow.js';
 import { inlineArrayUpdates } from './sqlite-array-updates.js';
+import { textExits } from './sqlite-helper.js';
+import { wordInputs } from './sqlite-word-inputs.js';
 import { textTables } from './sqlite-text-tables.js';
 import { block, name, node, number, rewrite, text, walk } from './tree.js';
 
@@ -331,8 +333,11 @@ function expandDeclaration(item, helpers) {
 
 // Track emptiness only for accumulators whose writes have a known text
 // length category. Printing an integer always produces at least one digit.
-export function trackText(input) {
+export function trackText(input, knownWords = []) {
   const { items, nonempty } = textTables(input);
+  for (const id of knownWords) {
+    nonempty.add(id);
+  }
   const keys = new Set();
   walk(items, (v) => {
     if (
@@ -490,7 +495,7 @@ function scalarColumns(fn, args) {
   return columns;
 }
 
-function bodyOf(fn, key, helpers, args) {
+function bodyOf(fn, key, helpers, args, knownWords) {
   let count = 0;
   walk([fn.body, ...helpers.values()], () => {
     count++;
@@ -547,7 +552,7 @@ function bodyOf(fn, key, helpers, args) {
       padded.add(v.name);
     }
   });
-  return rewrite(trackText(items), (v) => {
+  return rewrite(trackText(items, knownWords), (v) => {
     if (v.kind === 'NewArray') {
       return { ...v, length: slot(v.length) };
     }
@@ -1038,10 +1043,32 @@ export function specializeArrayInputs(program, fields) {
   }
   if (!helpers.size && fn.parameters.some((p) => p.type === 'array<text>')) {
     const statements = bindArrays(program.main, fn);
-    return statements
-      ? { ...program, functions: [], main: { ...program.main, statements } }
-      : undefined;
+    if (statements) {
+      return {
+        ...program,
+        functions: [],
+        main: { ...program.main, statements },
+      };
+    }
+    const words = closedCalls(program.main, fn) && wordInputs(program.main, fn);
+    if (!words) {
+      return;
+    }
+    const result = specializeColumns(
+      { ...program, main: words.main },
+      words.fn,
+      helpers,
+      words.nonempty
+    );
+    if (result) {
+      result.main.statements = words.project(result.main.statements);
+    }
+    return result;
   }
+  return specializeColumns(program, fn, helpers);
+}
+
+function specializeColumns(program, fn, helpers, knownWords) {
   const params = signature(fn);
   if (!params) {
     return prefixInputs(program);
@@ -1051,9 +1078,23 @@ export function specializeArrayInputs(program, fields) {
   if (!table) {
     return;
   }
-  const items = bodyOf(fn, key, helpers, table.args);
+  let items = bodyOf(fn, key, helpers, table.args, knownWords);
   if (!items) {
     return;
+  }
+  if (knownWords) {
+    let early = false,
+      collision = false;
+    walk(items, (v) => {
+      early ||= v.kind === 'Return';
+      collision ||= (v.name ?? v.variable) === 'utreturned';
+    });
+    if (early) {
+      if (collision || fn.parameters.some((p) => p.name === 'utreturned')) {
+        return;
+      }
+      items = textExits(items);
+    }
   }
   return batch(program, fn, params, table, items);
 }

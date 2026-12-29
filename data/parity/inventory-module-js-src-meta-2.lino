@@ -696,43 +696,43 @@ modules:
     files
       javascript
         js/src/meta/sqlite-array-inputs.js
-          sha256 c0d37178cd4810b0199c79ac8ee8af9213c02b42a62bf7e52311f307f227dc22
+          sha256 10da560d27cfe7cdc29158163ab2744a620b4f9f231c6b15fee93ce4e6a1ca20
           reexports
       rust
         rust/src/meta/sqlite_array_inputs.rs
-          sha256 787a1aa1fd6ef12c49303543ff6fc547c5f1bc6665a3a11d86001ecfa8432660
+          sha256 23f387244009731465e74f0e7f2b975f42012f223f745a35f3d9d899cfc3ea47
           reexports
     api
       appendhelper
         implementations
           javascript
-            js/src/meta/sqlite-array-inputs.js function appendHelper 210
+            js/src/meta/sqlite-array-inputs.js function appendHelper 212
           rust
-            rust/src/meta/sqlite_array_inputs.rs function append_helper 257
+            rust/src/meta/sqlite_array_inputs.rs function append_helper 259
       integer
         implementations
           rust
-            rust/src/meta/sqlite_array_inputs.rs function integer 50
+            rust/src/meta/sqlite_array_inputs.rs function integer 52
       specialize
         implementations
           rust
-            rust/src/meta/sqlite_array_inputs.rs function specialize 1121
+            rust/src/meta/sqlite_array_inputs.rs function specialize 1131
       specializearrayinputs
         implementations
           javascript
-            js/src/meta/sqlite-array-inputs.js function specializeArrayInputs 1004
+            js/src/meta/sqlite-array-inputs.js function specializeArrayInputs 1009
       substitute
         implementations
           javascript
-            js/src/meta/sqlite-array-inputs.js function substitute 163
+            js/src/meta/sqlite-array-inputs.js function substitute 165
           rust
-            rust/src/meta/sqlite_array_inputs.rs function substitute 196
+            rust/src/meta/sqlite_array_inputs.rs function substitute 198
       tracktext
         implementations
           javascript
-            js/src/meta/sqlite-array-inputs.js function trackText 334
+            js/src/meta/sqlite-array-inputs.js function trackText 336
           rust
-            rust/src/meta/sqlite_array_inputs.rs function track_text 389
+            rust/src/meta/sqlite_array_inputs.rs function track_text 391
   'module:js/src/meta/sqlite-array-updates.js'
     kind module
     files
@@ -984,11 +984,11 @@ modules:
     files
       javascript
         js/src/meta/sqlite-helper.js
-          sha256 08a7492af9f8d4a3484883cc28553e57f2940c46c55069ddf871ca1ee7017bd7
+          sha256 a78dd465d9e074c679fc85d4781c8ca8e3bef8ddc8f681e910b1cd5c6341eca7
           reexports
       rust
         rust/src/meta/sqlite_helper.rs
-          sha256 e411b6f0753a2f7a653dca42f777e498f29f800016ec7c413612074084612b8a
+          sha256 f993a8eed581d026bb04d3bd5f65183f8a98e738fa9deadedf61108790159132
           reexports
     api
       declare
@@ -1004,15 +1004,23 @@ modules:
       inline
         implementations
           rust
-            rust/src/meta/sqlite_helper.rs function inline 818
+            rust/src/meta/sqlite_helper.rs function inline 822
       inlineintegerhelper
         implementations
           javascript
-            js/src/meta/sqlite-helper.js function inlineIntegerHelper 790
+            js/src/meta/sqlite-helper.js function inlineIntegerHelper 796
+      lowertextexits
+        implementations
+          rust
+            rust/src/meta/sqlite_helper.rs function lower_text_exits 629
       set
         implementations
           rust
             rust/src/meta/sqlite_helper.rs function set 14
+      textexits
+        implementations
+          javascript
+            js/src/meta/sqlite-helper.js function textExits 655
   'module:js/src/meta/sqlite-indexed-array.js'
     kind module
     files
@@ -1431,47 +1439,31 @@ modules:
         implementations
           rust
             rust/src/meta/sqlite_vector.rs function write 402
-  'module:js/src/meta/text-repetition.js'
+  'module:js/src/meta/sqlite-word-inputs.js'
     kind module
     files
       javascript
-        js/src/meta/text-repetition.js
-          sha256 63b1358dbfa0cd6584055becec14337e1dab37fc1302bdef31516af78863f1ff
+        js/src/meta/sqlite-word-inputs.js
+          sha256 65ed9f3ee07a59d6152a5b2a3f29eb4fadb040359da87702aa6915942e494a00
           reexports
       rust
-        rust/src/meta/text_repetition.rs
-          sha256 c46c34f4ce4a38f089b55c78850072b0bad15120109f6ea8513206cb3e983c39
+        rust/src/meta/sqlite_word_inputs.rs
+          sha256 eb2d3d6c589efed6f3e7e5941196177db66993a22b0deb9d102a7575b4ef2eaa
           reexports
     api
-      bounded
+      encodebatch
         implementations
           rust
-            rust/src/meta/text_repetition.rs function bounded 174
-      boundedrepetitions
-        implementations
-          javascript
-            js/src/meta/text-repetition.js function boundedRepetitions 90
-      definition
+            rust/src/meta/sqlite_word_inputs.rs function encode_batch 136
+      marknonempty
         implementations
           rust
-            rust/src/meta/text_repetition.rs function definition 15
-      lift
+            rust/src/meta/sqlite_word_inputs.rs function mark_nonempty 191
+      project
         implementations
           rust
-            rust/src/meta/text_repetition.rs function lift 232
-      liftrepetitions
+            rust/src/meta/sqlite_word_inputs.rs function project 197
+      wordinputs
         implementations
           javascript
-            js/src/meta/text-repetition.js function liftRepetitions 210
-      plan
-        implementations
-          rust
-            rust/src/meta/text_repetition.rs function plan 188
-      planrepetitions
-        implementations
-          javascript
-            js/src/meta/text-repetition.js function planRepetitions 186
-      repetitionfunction
-        implementations
-          javascript
-            js/src/meta/text-repetition.js function repetitionFunction 9
+            js/src/meta/sqlite-word-inputs.js function wordInputs 120

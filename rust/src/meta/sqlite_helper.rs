@@ -623,13 +623,17 @@ fn text_body(function: &Node) -> Option<Vec<Node>> {
     if collision {
         return None;
     }
+    lower_text_exits(items)
+}
+
+pub(super) fn lower_text_exits(items: Vec<Node>) -> Option<Vec<Node>> {
     let mut result = vec![declare(RETURNED, number(0.0))];
     let mut exits = 0;
     result.extend(text_exits(items, false, &mut exits)?);
     Some(result)
 }
 
-const RETURNED: &str = "utreturned";
+pub(super) const RETURNED: &str = "utreturned";
 
 // Emit a result once and propagate the exit across each enclosing loop.
 // At the call loop, continue advances its counter and resets the flag.

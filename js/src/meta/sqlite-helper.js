@@ -649,6 +649,12 @@ function textBody(fn) {
   if (collision) {
     unsupported();
   }
+  return textExits(items);
+}
+
+export function textExits(items) {
+  const flag = 'utreturned';
+  const print = (value) => node('Print', { newline: true, value });
   const jump = (depth) =>
     node('LoopControl', { action: depth ? 'break' : 'continue' });
   let exits = 0;

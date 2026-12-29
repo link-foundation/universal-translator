@@ -250,6 +250,10 @@ fn sqlite_binds_independent_literal_text_and_integer_vectors() {
     for fixture in [
         include_str!("../../examples/rosetta/9835.json"),
         include_str!("../../examples/rosetta/8192.json"),
+        include_str!("../../examples/rosetta/2311.json"),
+        include_str!("../../examples/rosetta/10147.json"),
+        include_str!("../../examples/rosetta/10551.json"),
+        include_str!("../../examples/rosetta/18956.json"),
     ] {
         let task: serde_json::Value = serde_json::from_str(fixture).unwrap();
         let source = task["source"].as_str().unwrap();
@@ -261,6 +265,28 @@ fn sqlite_binds_independent_literal_text_and_integer_vectors() {
                 check_equivalence(&translator, input, (None, "sql"), Options::default()).unwrap();
             assert!(checked.equivalent);
         }
+    }
+}
+
+#[test]
+fn sqlite_checks_word_subscripts_inside_each_call() {
+    let task: serde_json::Value =
+        serde_json::from_str(include_str!("../../examples/rosetta/10147.json")).unwrap();
+    let source = task["source"].as_str().unwrap();
+    let translator = Translator::new();
+    for changed in [
+        source.replace("output += order[next]", "output += order[order.length]"),
+        source.replace(
+            "output += items[p]",
+            "items[p] = \"new\"; output += items[p]",
+        ),
+    ] {
+        assert_ne!(source, changed);
+        assert!(
+            translator
+                .translate(&changed, "javascript", "sql", Mode::default())
+                .is_err()
+        );
     }
 }
 
@@ -401,8 +427,16 @@ fn sqlite_batches_integer_arguments_with_shared_words_and_literal_scalars() {
         assert_eq!(checked.translation.matches("'Rat'").count(), 1);
         assert!(checked.translation.contains("json_array('甲', '乙'"));
     }
+    let different = translator
+        .translate(
+            &source.replacen("\"Rat\"", "\"Mouse\"", 1),
+            "javascript",
+            "sql",
+            Mode::default(),
+        )
+        .unwrap();
+    assert!(different.contains("'Mouse'") && different.contains("'Rat'"));
     for changed in [
-        source.replacen("\"Rat\"", "\"Mouse\"", 1),
         source.replace("pos % 10", "10"),
         source.replace("const pos =", "animals[0] = \"Mouse\"; const pos ="),
     ] {

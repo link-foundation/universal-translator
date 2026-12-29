@@ -225,7 +225,7 @@ it('dispatches array calls in order with independent local variables', () => {
 });
 
 it('binds independent literal text and integer vectors for a closed call', () => {
-  for (const id of [9835, 8192]) {
+  for (const id of [9835, 8192, 2311, 10147, 10551, 18956]) {
     const task = JSON.parse(
       readFileSync(
         new URL(`../../examples/rosetta/${id}.json`, import.meta.url)
@@ -258,6 +258,25 @@ it('rejects writes to bound vectors and reads past an independent length', () =>
     source.replace('out += days[i];', 'days[i] = gifts[0]; out += days[i];'),
     source.replace('out += gifts[j];', 'out += gifts[j + 1];'),
   ]) {
+    assert.throws(
+      () => translator.translate(changed, 'javascript', 'sql'),
+      /non-query-program/u
+    );
+  }
+});
+
+it('rejects word mutations and offsets beyond the current call', () => {
+  const { source } = JSON.parse(
+    readFileSync(new URL('../../examples/rosetta/10147.json', import.meta.url))
+  );
+  for (const changed of [
+    source.replace('output += order[next]', 'output += order[order.length]'),
+    source.replace(
+      'output += items[p]',
+      'items[p] = "new"; output += items[p]'
+    ),
+  ]) {
+    assert.notEqual(changed, source);
     assert.throws(
       () => translator.translate(changed, 'javascript', 'sql'),
       /non-query-program/u
@@ -347,8 +366,14 @@ it('batches integer arguments with shared words and literal Unicode scalars', ()
       assertBehavior(fixtureObserver(), readback, 'javascript', zodiac.runs);
     }
   }
-  for (const changed of [
+  const different = translator.translate(
     zodiac.source.replace('"Rat"', '"Mouse"'),
+    'javascript',
+    'sql'
+  );
+  assert.match(different, /'Mouse'/u);
+  assert.match(different, /'Rat'/u);
+  for (const changed of [
     zodiac.source.replace('pos % 10', '10'),
     zodiac.source.replace('const pos =', 'animals[0] = "Mouse"; const pos ='),
   ]) {

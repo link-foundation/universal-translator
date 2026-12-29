@@ -1,6 +1,8 @@
 //! Reuse one loop body for closed calls with fresh writable integer arrays.
 //! The checked SQLite flow planner still validates every read and update.
 use super::sqlite_array_updates::inline_array_updates;
+use super::sqlite_helper::{RETURNED, lower_text_exits};
+use super::sqlite_word_inputs::Words;
 use super::{Node, Value, binary, block, name, number, rewrite, tree::MAX_SAFE_INTEGER, walk};
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -387,7 +389,14 @@ fn compared_text(v: &Node) -> Option<&str> {
 // Track emptiness only when all writes have a known length category.
 // Printing an integer always produces at least one digit.
 pub(super) fn track_text(body: Node) -> Option<Node> {
-    let (body, tables) = super::sqlite_text_tables::text_tables(body);
+    track_words(body, None)
+}
+
+fn track_words(body: Node, words: Option<&Words>) -> Option<Node> {
+    let (body, mut tables) = super::sqlite_text_tables::text_tables(body);
+    if let Some(words) = words {
+        words.mark_nonempty(&mut tables);
+    }
     let mut keys = BTreeSet::new();
     walk(&body, |v| {
         if let Some(key) = compared_text(v) {
@@ -582,6 +591,7 @@ fn body_of(
     key: &str,
     helpers: &Helpers<'_>,
     args: &[Vec<Node>],
+    words: Option<&Words>,
 ) -> Option<Vec<Node>> {
     let body = function.node("body")?;
     let mut count = 0;
@@ -650,7 +660,7 @@ fn body_of(
                 .with("newline", true)
         });
     }
-    let rewritten = rewrite(track_text(block(items))?, |v| {
+    let rewritten = rewrite(track_words(block(items), words)?, |v| {
         let array = v.node("array").and_then(|a| a.str("name"));
         if v.is("NewArray")
             && let Some(length) = v.node("length").cloned()
@@ -839,7 +849,7 @@ fn dispatch(main: &Node, functions: &[&Node]) -> Option<Vec<Node>> {
     let mut inner = copy_input(key, table.values.len(), "");
     for (i, f) in functions.iter().enumerate() {
         let param = f.nodes("parameters")[0].str("name")?;
-        let body = body_of(f, param, &Helpers::new(), &table.args)?;
+        let body = body_of(f, param, &Helpers::new(), &table.args, None)?;
         let yes = rewrite(block(body), |v| {
             for field in ["name", "variable"] {
                 if let Some(id) = v.str(field) {
@@ -989,7 +999,7 @@ fn bind_arrays(main: &Node, function: &Node) -> Option<Vec<Node>> {
         return None;
     }
     let bound = function.clone().with("body", body);
-    let items = body_of(&bound, "", &Helpers::new(), &columns)?;
+    let items = body_of(&bound, "", &Helpers::new(), &columns, None)?;
     let single = calls.len() == 1 && locals.is_empty();
     locals.extend(scalar_lookups(items, &mut bindings));
     if single {
@@ -1142,8 +1152,26 @@ pub(super) fn specialize(program: &Node) -> Option<Vec<Node>> {
         return None;
     }
     if helpers.is_empty() && params.iter().any(|p| p.str("type") == Some("array<text>")) {
-        return bind_arrays(main, function);
+        if let Some(statements) = bind_arrays(main, function) {
+            return Some(statements);
+        }
+        closed_calls(main, function)?;
+        let (words, encoded, lowered) = Words::encode_batch(main, function)?;
+        let statements = columns(program, &encoded, &lowered, &helpers, Some(&words))?;
+        return Some(words.project(statements));
     }
+    columns(program, main, function, &helpers, None)
+}
+
+fn columns(
+    program: &Node,
+    main: &Node,
+    function: &Node,
+    helpers: &Helpers<'_>,
+    words: Option<&Words>,
+) -> Option<Vec<Node>> {
+    let id = function.str("name")?;
+    let params = function.nodes("parameters");
     let Some(index) = params.iter().position(|p| p.str("type") == Some("array")) else {
         return prefix_inputs(program);
     };
@@ -1180,7 +1208,23 @@ pub(super) fn specialize(program: &Node) -> Option<Vec<Node>> {
         starts,
         args,
     } = inputs(main, function, index)?;
-    let items = body_of(function, key, &helpers, &args)?;
+    let mut items = body_of(function, key, helpers, &args, words)?;
+    if words.is_some() {
+        let mut early = false;
+        let mut collision = params.iter().any(|p| p.str("name") == Some(RETURNED));
+        for item in &items {
+            walk(item, |v| {
+                early |= v.is("Return");
+                collision |= v.str("name").or_else(|| v.str("variable")) == Some(RETURNED);
+            });
+        }
+        if early {
+            if collision {
+                return None;
+            }
+            items = lower_text_exits(items)?;
+        }
+    }
     let count = starts.len() - 1;
     let mut inner = copy_input(key, values.len(), "");
     let mut statements = chunks(DATA, values);

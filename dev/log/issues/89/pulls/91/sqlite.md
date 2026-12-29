@@ -173,3 +173,17 @@ into each cell of long input tables. Each rank is below 100. The largest
 packed value is 99,999,999, and offsets still count characters. The
 JavaScript engine passed the native comparisons from both source
 languages and all 131 profile readbacks for this page.
+
+The translator previously rejected all four programs with varying word
+lists. Both planners now use one dictionary across arguments and copy
+the codes for each call into fresh local vectors. Comparisons use the
+codes only for equality. Lengths count Unicode scalars, and output reads
+the original words. A taken return propagates across enclosing loops
+before the next call. Boolean locals can become integers when every
+assignment is a Boolean literal and every read is a direct branch test.
+
+Use the commands above with `2311 10147 10551 18956`. Both source
+languages passed native comparisons through the JavaScript engine, along
+with generated and independent readbacks for all 131 profiles. The
+paired tests also cover attempted writes and indexing at the logical
+length of the current call.

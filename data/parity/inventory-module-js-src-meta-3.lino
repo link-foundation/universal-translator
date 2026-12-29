@@ -1,4 +1,48 @@
 modules:
+  'module:js/src/meta/text-repetition.js'
+    kind module
+    files
+      javascript
+        js/src/meta/text-repetition.js
+          sha256 63b1358dbfa0cd6584055becec14337e1dab37fc1302bdef31516af78863f1ff
+          reexports
+      rust
+        rust/src/meta/text_repetition.rs
+          sha256 c46c34f4ce4a38f089b55c78850072b0bad15120109f6ea8513206cb3e983c39
+          reexports
+    api
+      bounded
+        implementations
+          rust
+            rust/src/meta/text_repetition.rs function bounded 174
+      boundedrepetitions
+        implementations
+          javascript
+            js/src/meta/text-repetition.js function boundedRepetitions 90
+      definition
+        implementations
+          rust
+            rust/src/meta/text_repetition.rs function definition 15
+      lift
+        implementations
+          rust
+            rust/src/meta/text_repetition.rs function lift 232
+      liftrepetitions
+        implementations
+          javascript
+            js/src/meta/text-repetition.js function liftRepetitions 210
+      plan
+        implementations
+          rust
+            rust/src/meta/text_repetition.rs function plan 188
+      planrepetitions
+        implementations
+          javascript
+            js/src/meta/text-repetition.js function planRepetitions 186
+      repetitionfunction
+        implementations
+          javascript
+            js/src/meta/text-repetition.js function repetitionFunction 9
   'module:js/src/meta/tree.js'
     kind module
     files
