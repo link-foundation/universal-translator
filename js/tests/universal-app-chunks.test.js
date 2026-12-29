@@ -56,10 +56,19 @@ it('separates the dialect readers and writers from the shared lexer', () => {
   }
   for (const entry of [
     'lexer.js',
+    'lexer/regex.js',
+    'power.js',
+    'dialects/objc.js',
+    'rocq-runtime.js',
+  ]) {
+    const file = resolve('js/src/formal', entry);
+    assert.equal(chunkFor(file), 'translator-lexer');
+    assert.equal(chunkFor(file.replaceAll('/', '\\')), 'translator-lexer');
+  }
+  for (const entry of [
     // Type metadata and Rust text output share these with the dialect reader.
     'rattle-types.js',
     'rattle-macros.js',
-    'dialects/objc.js',
     'loop-parser.js',
     'query-parser.js',
   ]) {

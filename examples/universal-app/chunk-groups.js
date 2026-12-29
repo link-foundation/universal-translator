@@ -42,8 +42,13 @@ const chunkGroups = [
     /[\\/]js[\\/]src[\\/]meta[\\/]ontology-sources\.js$/,
   ],
   ['translator-ontology', /[\\/]js[\\/]src[\\/]meta[\\/]/],
+  // Keep the lexer and its runtime headers independently cacheable as
+  // the formal grammar grows. Neither header depends on the parsers.
+  [
+    'translator-lexer',
+    /[\\/]js[\\/]src[\\/]formal[\\/](lexer(?:[\\/][^\\/]+)?|power|rocq-runtime|dialects[\\/]objc)\.js$/,
+  ],
   // SQLite readers and writers can share the dialect registry chunk.
-  // Keep the shared lexer with the Objective-C runtime header it imports.
   [
     'translator-dialects',
     /[\\/]js[\\/]src[\\/]formal[\\/](parser|emitter|c-macros|rattle-contracts|function-forms|c-array-(?:lengths|storage)|(?:array|evaluation|exception|function|question|record|source)-parser|(?:objpak|query|record)-writer|regex-(?:operations|sql|lowering)|sqlite-[^\\/]+|dialects[\\/](?!objc\.)[^\\/]+)\.js$/,
