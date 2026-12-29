@@ -573,6 +573,7 @@ impl Parser {
     pub(super) fn scalar_callback_type(&mut self) -> Option<String> {
         let rust = self.syntax.id == "rust";
         let prefix: &[&str] = match self.syntax.id {
+            "rattle" if self.syntax.preserve_borrows => return None,
             "rattle" if self.is("fn") => &["fn", "("],
             "rattle" => &["impl", "Fn", "("],
             "rust" => &["std", "::", "rc", "::", "Rc", "<", "dyn", "Fn", "("],

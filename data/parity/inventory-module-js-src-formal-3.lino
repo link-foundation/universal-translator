@@ -1107,11 +1107,11 @@ modules:
     files
       javascript
         js/src/formal/function-forms.js
-          sha256 fc39ebbaaee58cbef260fd6871cdac471feca4d02a6531efe35032dc32504f1c
+          sha256 29c41bfb7358b4205c11bf76f543a9d454b23bd70c00c14b594d2081e1757303
           reexports
       rust
         rust/src/formal/parser/arrows.rs
-          sha256 38499bd0826b7574a089ba03974cbe2430f62a7227171bd66e96fd96e74672d8
+          sha256 e1f8ebcf685139d3a7ee7d43b2df48671f9bc4c85f53a727f164239ad7d7c3e8
           reexports
         rust/src/formal/parser/forms.rs
           sha256 d2713fcdb927756eb913d538331d9cd0a8bb5d2622bee816c8a9c664216dede7

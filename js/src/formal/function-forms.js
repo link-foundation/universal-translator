@@ -1180,6 +1180,9 @@ const callbackScalars = {
 function callbackPrefix(parser) {
   switch (parser.syntax.id) {
     case 'rattle':
+      if (parser.syntax.preserveBorrows) {
+        return undefined;
+      }
       return parser.is('fn') ? ['fn', '('] : ['impl', 'Fn', '('];
     case 'rust':
       return ['std', '::', 'rc', '::', 'Rc', '<', 'dyn', 'Fn', '('];

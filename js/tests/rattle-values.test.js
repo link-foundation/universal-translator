@@ -982,3 +982,15 @@ it('keeps unit values in fallible main without requiring any attributes', () => 
   assert.ok(out.includes('Ok(())'), out);
   assert.equal(translator.translate(out, 'rattle', 'rattle'), out);
 });
+
+it('retains native procedure pointer types without wrapping them in closures', () => {
+  const code =
+    '#![dialect(Rust)]\nfn pages_held(size: usize, trim: fn()) -> usize { trim(); size }';
+  const out = translator.translate(code, 'rattle', 'rattle');
+  assert.ok(
+    out.includes('fn pages_held(size: usize, trim: fn()) -> usize'),
+    out
+  );
+  assert.ok(out.includes('trim();'), out);
+  assert.equal(translator.translate(out, 'rattle', 'rattle'), out);
+});

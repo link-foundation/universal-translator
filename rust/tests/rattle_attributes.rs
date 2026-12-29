@@ -1113,3 +1113,22 @@ fn unit_result_without_dialect() {
     assert!(out.contains("Ok(())"), "{out}");
     assert_eq!(translate(&out), out);
 }
+
+#[test]
+fn native_procedure_pointers() {
+    let t = Translator::new();
+    let translate = |s: &str| {
+        t.translate_with(s, "rattle", "rattle", Options::default())
+            .unwrap()
+    };
+    let out = translate(
+        r##"#![dialect(Rust)]
+fn pages_held(size: usize, trim: fn()) -> usize { trim(); size }"##,
+    );
+    assert!(
+        out.contains("fn pages_held(size: usize, trim: fn()) -> usize"),
+        "{out}"
+    );
+    assert!(out.contains("trim();"), "{out}");
+    assert_eq!(translate(&out), out);
+}
