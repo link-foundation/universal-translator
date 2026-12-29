@@ -11,3 +11,5 @@ Translate supported TypeScript regular expression literals and `.test()` calls t
 Read UTF-8 files as arrays of lines in SQLite streams using the path extension. Preserve empty records, check line indices and round-trip scripts that write the results back to disk.
 
 Translate C macro definitions to C++17 with configurable token tables, value tuples, visitors and inline expressions. Import Rattle contract syntax from the pinned compiler and check native crates on demand.
+
+Use `translate-batch` in both CLIs to translate complete programs in one process and return a separate result or diagnostic for each program.

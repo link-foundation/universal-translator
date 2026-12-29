@@ -22,6 +22,7 @@ const USAGE: &str = "Usage:
   universal-translator execute <from> [file|-] [--backend meta|wasm|javascript] [--timeout-ms n]
   universal-translator simplify sql|graphql [file|-]
   universal-translator meta <language> [file|-] [--json] [--shallow] [--nested] [--generalized|--specialized]
+  universal-translator translate-batch [file|-]  Translate a JSON array of {source, from, to} as complete programs
   universal-translator translate-checked-batch [file|-]  Check a JSON array of {source, from, to} in literal mode
   universal-translator check-equivalence <from> <to> [file|-] [translation] [--json]
   universal-translator coverage <language> [file|-] [--json]
@@ -414,7 +415,7 @@ fn checked_output(result: Equivalence) -> Result<String, String> {
     }
 }
 
-fn checked_batch(input: &str) -> Result<String, String> {
+fn translate_batch(input: &str, checked: bool) -> Result<String, String> {
     let tasks: Vec<serde_json::Value> =
         serde_json::from_str(input).map_err(|error| error.to_string())?;
     let translator = Translator::new();
@@ -428,19 +429,23 @@ fn checked_batch(input: &str) -> Result<String, String> {
             ) else {
                 return Err("Expected an array of {source, from, to} strings");
             };
-            let options = Options {
-                mode: Mode::Literal,
-                ..Options::default()
-            };
-            Ok(
-                match check_equivalence(&translator, (source, from), (None, to), options)
+            let result = if checked {
+                let options = Options {
+                    mode: Mode::Literal,
+                    ..Options::default()
+                };
+                check_equivalence(&translator, (source, from), (None, to), options)
                     .map_err(|error| error.to_string())
                     .and_then(checked_output)
-                {
-                    Ok(translation) => serde_json::json!({ "translation": translation }),
-                    Err(error) => serde_json::json!({ "error": error }),
-                },
-            )
+            } else {
+                translator
+                    .translate(source, from, to, Mode::default())
+                    .map_err(|error| error.to_string())
+            };
+            Ok(match result {
+                Ok(translation) => serde_json::json!({ "translation": translation }),
+                Err(error) => serde_json::json!({ "error": error }),
+            })
         })
         .collect::<Result<Vec<_>, _>>()?;
     serde_json::to_string(&results)
@@ -784,9 +789,13 @@ fn run(arguments: &[String]) -> Result<String, String> {
             Ok(SourceDocument::from_syntax_notation(&source(trailing.first().copied())?)?.source)
         }
         ["serve", trailing @ ..] => serve_command(trailing),
-        ["translate-checked-batch", trailing @ ..] if trailing.len() <= 1 => {
-            checked_batch(&source(trailing.first().copied())?)
-        }
+        [
+            command @ ("translate-batch" | "translate-checked-batch"),
+            trailing @ ..,
+        ] if trailing.len() <= 1 => translate_batch(
+            &source(trailing.first().copied())?,
+            *command == "translate-checked-batch",
+        ),
         ["translate", from, to, trailing @ ..] => translate(from, to, trailing),
         ["translate-program", from, to, trailing @ ..] if trailing.len() <= 1 => {
             let input = source(trailing.first().copied())?;

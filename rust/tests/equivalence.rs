@@ -579,12 +579,21 @@ fn integer_predicates_compare_as_booleans_only_for_zero_tests() {
 
 #[test]
 fn cli_keeps_checked_batches_in_order_across_a_read_failure() {
+    check_batch_order("translate-checked-batch", Mode::Literal);
+}
+
+#[test]
+fn cli_keeps_strict_batches_in_order_across_a_read_failure() {
+    check_batch_order("translate-batch", Mode::default());
+}
+
+fn check_batch_order(command: &str, mode: Mode) {
     use serde_json::{Value, json};
     use std::io::Write;
     use std::process::{Command, Stdio};
     let checked = |tasks: Value| {
         let mut child = Command::new(env!("CARGO_BIN_EXE_universal-translator"))
-            .args(["translate-checked-batch", "-"])
+            .args([command, "-"])
             .stdin(Stdio::piped())
             .stdout(Stdio::piped())
             .stderr(Stdio::piped())
@@ -612,7 +621,7 @@ fn cli_keeps_checked_batches_in_order_across_a_read_failure() {
     ] {
         assert_eq!(
             rows[index],
-            json!({"translation": translate(source, from, to, Mode::Literal).unwrap()})
+            json!({"translation": translate(source, from, to, mode).unwrap()})
         );
     }
     assert!(rows[1]["error"].is_string());

@@ -458,22 +458,22 @@ modules:
     files
       javascript
         bin/universal-translator.js
-          sha256 f321c884f8652563b8a3e0c4da3c9a5ee06c766e9c5794d135d991500c2dc0d8
+          sha256 b466586b66b183ca532d30fc3b6a3997d3b77e727c06c9022f39f0fc1f078c65
           reexports
       rust
         rust/src/main.rs
-          sha256 9dfa983fd52e22aa126c45121e6cb0393f0065457988c8a7546afb7df3cd32c1
+          sha256 7a18e1f004a84a2671e4f776bcf4a3d633c7382640fd24d075647f96871673f9
           reexports
     api
       readstandardinput
         implementations
           javascript
-            bin/universal-translator.js function readStandardInput 153
+            bin/universal-translator.js function readStandardInput 155
       runcli
         implementations
           javascript
-            bin/universal-translator.js function runCli 718
+            bin/universal-translator.js function runCli 725
       serveconfiguration
         implementations
           javascript
-            bin/universal-translator.js function serveConfiguration 585
+            bin/universal-translator.js function serveConfiguration 587

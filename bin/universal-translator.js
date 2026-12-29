@@ -50,6 +50,7 @@ const SOURCE_COMMANDS = [
   ...GRAMMAR_COMMANDS,
   ...TRANSLATION_COMMANDS,
   'check-equivalence',
+  'translate-batch',
   'translate-checked-batch',
   'sync',
 ];
@@ -91,6 +92,7 @@ function usage() {
     '            (prose, quoted code). --shallow leaves them as plain text.',
     '            --generalized and --specialized show the shared or source tree with concrete layout.',
     '            --nested also indents the attributes in Links Notation.',
+    '  translate-batch [file|-]  Translate a JSON array of {source, from, to} as complete programs',
     '  translate-checked-batch [file|-]  Check a JSON array of {source, from, to} in literal mode',
     '  check-equivalence <from> <to> [file|-] [translation] [--json]  Check that a translation',
     '            does what its source does: both read into the same meta program once',
@@ -315,7 +317,7 @@ function checkedOutput(translator, source, from, to, options) {
   return result.translation;
 }
 
-function checkedBatch(input) {
+function translateBatch(input, checked) {
   const tasks = JSON.parse(input);
   const fields = ['source', 'from', 'to'];
   if (
@@ -327,9 +329,9 @@ function checkedBatch(input) {
   const translator = createTranslator();
   return tasks.map(({ source, from, to }) => {
     try {
-      const translation = checkedOutput(translator, source, from, to, {
-        mode: 'literal',
-      });
+      const translation = checked
+        ? checkedOutput(translator, source, from, to, { mode: 'literal' })
+        : translator.translate(source, from, to);
       return { translation };
     } catch (error) {
       return { error: error.message };
@@ -658,8 +660,13 @@ function runSourceCommand(
     runGrammarCommand(command, args, read, write, grammarEngine);
   } else if (TRANSLATION_COMMANDS.includes(command)) {
     runTranslation(command, args, { read, write, stderr });
-  } else if (command === 'translate-checked-batch' && args.length <= 1) {
-    write(`${JSON.stringify(checkedBatch(read(language)))}\n`);
+  } else if (
+    ['translate-batch', 'translate-checked-batch'].includes(command) &&
+    args.length <= 1
+  ) {
+    write(
+      `${JSON.stringify(translateBatch(read(language), command === 'translate-checked-batch'))}\n`
+    );
   } else if (command === 'check-equivalence') {
     runEquivalence(args, read, write);
   } else {

@@ -257,10 +257,11 @@ check it in one invocation. This option writes only the checked translation
 to standard output. It fails on incomplete input or a difference in the
 recovered meta program, and cannot be combined with fragments or candidates.
 
-For a collection of text programs, both CLIs support
-`translate-checked-batch [file|-]`. Send a JSON array such as
-`[{"from":"python","to":"go","source":"print(3)\n"}]`. Each item uses
-literal mode and the same equivalence check. Read every result in order.
+Both CLIs accept collections of complete text programs. Use
+`translate-batch [file|-]` for the same translation as `translate --all-or-nothing`
+with default options. Use `translate-checked-batch [file|-]` for literal mode
+with the equivalence check. Send a JSON array such as
+`[{"from":"python","to":"go","source":"print(3)\n"}]`. Read every result in order.
 Each contains either `translation` or `error`. A valid batch exits successfully
 even when an individual program fails. Malformed input fails the command.
 
