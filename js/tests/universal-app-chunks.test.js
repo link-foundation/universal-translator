@@ -58,6 +58,10 @@ it('separates the dialect readers and writers from the shared lexer', () => {
   for (const entry of [
     'lexer.js',
     'lexer/regex.js',
+    'languages.js',
+    'machine-targets.js',
+    'versions.js',
+    'numbers.js',
     'power.js',
     'rattle-macros.js',
     'dialects/objc.js',

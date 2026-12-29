@@ -42,11 +42,11 @@ const chunkGroups = [
     /[\\/]js[\\/]src[\\/]meta[\\/]ontology-sources\.js$/,
   ],
   ['translator-ontology', /[\\/]js[\\/]src[\\/]meta[\\/]/],
-  // Keep the lexer and its runtime headers independently cacheable as
-  // the formal grammar grows. Neither header depends on the parsers.
+  // Keep syntax tables, number handling and runtime headers with the lexer.
+  // They depend on each other and on metadata, never on the parsers.
   [
     'translator-lexer',
-    /[\\/]js[\\/]src[\\/]formal[\\/](lexer(?:[\\/][^\\/]+)?|power|rattle-macros|rocq-runtime|dialects[\\/]objc)\.js$/,
+    /[\\/]js[\\/]src[\\/]formal[\\/](lexer(?:[\\/][^\\/]+)?|languages|machine-targets|versions|numbers|power|rattle-macros|rocq-runtime|dialects[\\/]objc)\.js$/,
   ],
   // SQLite readers and writers can share the dialect registry chunk.
   [
