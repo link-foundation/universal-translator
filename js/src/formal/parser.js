@@ -75,7 +75,7 @@ import {
   withCppValueScope,
 } from './cpp-library.js';
 import { computedArray } from './arrays.js';
-import { callTypes } from './rattle-types.js';
+import { callTypes, parameterBinding } from './rattle-types.js';
 import {
   isNamespaceOrClass,
   readClass,
@@ -573,10 +573,10 @@ class BaseParser extends FunctionParser {
     const legacyInout = this.syntax.id === 'swift' && this.is('inout');
     const mutable = this.parameterPrefix();
     const phpReference = this.syntax.id === 'php' && this.accept('&');
-    const parameterName = this.expectName();
+    const binding = parameterBinding(this);
     const annotated = this.accept(':');
     if (annotated && this.syntax.id === 'python') {
-      return this.finishParameter(this.pythonParameter(parameterName));
+      return this.finishParameter(this.pythonParameter(binding.name));
     }
     const byReference =
       legacyInout || phpReference || (annotated && this.referenceAnnotation());
@@ -586,7 +586,7 @@ class BaseParser extends FunctionParser {
         ? 'integer'
         : annotation;
     return this.finishParameter({
-      name: parameterName,
+      ...binding,
       type,
       ...(mutable && { mutable }),
       ...(byReference ? { passing: 'mutable-reference' } : {}),

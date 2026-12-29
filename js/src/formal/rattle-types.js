@@ -3,7 +3,11 @@ import { valueBlock, methodValue, writeBody } from './rattle-values.js';
 import { attachLeading, writeLeading } from './rattle-macros.js';
 import { rustCharacter } from './lexer.js';
 import { patternText } from './rattle-patterns.js';
-export { readPattern, patternText } from './rattle-patterns.js';
+export {
+  readPattern,
+  patternText,
+  parameterBinding,
+} from './rattle-patterns.js';
 
 export function invalid(reason) {
   throw new Error(`Rattle contract: ${reason}`);
@@ -311,6 +315,17 @@ function afterQualifiers(tokens, pos) {
   }
   pos += Number(tokens[pos]?.word === 'async');
   pos += Number(tokens[pos]?.word === 'unsafe');
+  return afterAbi(tokens, pos);
+}
+
+function afterAbi(tokens, pos) {
+  if (tokens[pos]?.word === 'extern') {
+    const functionIndex =
+      pos + 1 + Number(tokens[pos + 1]?.word.startsWith('"'));
+    if (tokens[functionIndex]?.word === 'fn') {
+      return functionIndex;
+    }
+  }
   const modifier = tokens[pos]?.word;
   const next = tokens[pos + 1]?.word;
   pos += Number(
@@ -1222,13 +1237,23 @@ function closurePattern(tokens, cursor, depth = 0) {
       patterns: [closurePattern(tokens, cursor, depth + 1)],
     };
   }
-  if (word !== '(') {
-    return { kind, mode: 'name', name: identifier(tokens[cursor.pos++]) };
+  let name;
+  if (word !== '(' && word !== '[') {
+    name = identifier(tokens[cursor.pos++]);
+    if (tokens[cursor.pos]?.word !== '{') {
+      return { kind, mode: 'name', name };
+    }
   }
-  cursor.pos++;
+  return closureGroup(tokens, cursor, depth, name);
+}
+
+function closureGroup(tokens, cursor, depth, name) {
+  const kind = 'RattlePattern';
+  const open = tokens[cursor.pos++].word;
+  const close = { '(': ')', '[': ']', '{': '}' }[open];
   let comma = false;
   const patterns = [];
-  while (tokens[cursor.pos]?.word !== ')') {
+  while (tokens[cursor.pos]?.word !== close) {
     patterns.push(closurePattern(tokens, cursor, depth + 1));
     comma = tokens[cursor.pos]?.word === ',';
     if (!comma) {
@@ -1236,9 +1261,12 @@ function closurePattern(tokens, cursor, depth = 0) {
     }
     cursor.pos++;
   }
-  expectToken(tokens, cursor, ')');
-  const mode = patterns.length === 1 && !comma ? 'group' : 'tuple';
-  return { kind, mode, patterns };
+  expectToken(tokens, cursor, close);
+  if (name) {
+    return { kind, mode: 'record', name, patterns };
+  }
+  const tuple = patterns.length === 1 && !comma ? 'group' : 'tuple';
+  return { kind, mode: open === '[' ? 'slice' : tuple, patterns };
 }
 
 export function closureInputs(tokens) {

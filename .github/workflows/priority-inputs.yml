@@ -88,7 +88,7 @@ jobs:
           UT_RUST: target/debug/universal-translator
           UT_PRIORITY_GROUP: ${{ matrix.group }}
         run: bash scripts/check-priority-inputs.sh
-      - name: Read back pinned Rattle dialect and library sources with both translators
+      - name: Read back pinned Rattle dialect, library and example sources with both translators
         if: ${{ !cancelled() && matrix.group == 'readback' }}
         env:
           UT_RUST: target/debug/universal-translator

@@ -67,3 +67,61 @@ it('scopes an ordinary break to a labelled loop expression', () => {
     /enclosing loop/u
   );
 });
+
+it('keeps multiline rest patterns and closure destructuring', () => {
+  stable(
+    `fn camera(scene: Scene, point: Point, data: [u8; 2]) {
+    let Scene {
+        width,
+        ..
+    } = scene;
+    let at = |Point { x, y }: Point| x + y;
+    let pair = |[a, b]| a + b;
+    draw(width, at(point), pair(data));
+  }`,
+    ['Scene { width, .. }', '|Point { x, y }: Point|', '|[a, b]|']
+  );
+});
+
+it('keeps foreign function definitions separate from foreign declaration blocks', () => {
+  stable(
+    `extern "C" { fn input() -> u8; }
+#[no_mangle]
+unsafe extern "C" fn get() -> u8 { input() }
+extern fn send(x: u8) { save(x); }`,
+    ['extern "C" {', 'unsafe extern "C" fn get()', 'extern fn send(']
+  );
+});
+
+it('retains comments between vector elements', () => {
+  stable(
+    `fn palette() {
+    let mut colors = vec![
+        red(),
+        // Two blues
+        blue(),
+        /* and cyan */
+        cyan(),
+    ];
+}`,
+    ['red(),', '// Two blues', 'blue(),', '/* and cyan */', 'cyan()']
+  );
+});
+
+it('keeps slice patterns in typed routine parameters', () => {
+  stable('fn point([x, y, z]: [i16; 3]) -> Point { Point { x, y, z } }', [
+    'fn point([x, y, z]: [i16; 3])',
+    'Point { x, y, z }',
+  ]);
+});
+
+it('retains nested conditions in a method with an else-if branch', () => {
+  stable(
+    `impl View {
+    fn update(&mut self, x: bool, y: bool) {
+      if x { self.start(); if y { self.end(); } } else if y { self.end(); }
+    }
+  }`,
+    ['if x', 'self.start()', 'if y', 'self.end()', 'else']
+  );
+});

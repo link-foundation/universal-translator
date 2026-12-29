@@ -323,3 +323,72 @@ fn break_in_a_labelled_loop_expression() {
             .is_err()
     );
 }
+
+#[test]
+fn destructured_inputs() {
+    stable(
+        r#"fn camera(scene: Scene, point: Point, data: [u8; 2]) {
+        let Scene {
+            width,
+            ..
+        } = scene;
+        let at = |Point { x, y }: Point| x + y;
+        let pair = |[a, b]| a + b;
+        draw(width, at(point), pair(data));
+    }"#,
+        &["Scene { width, .. }", "|Point { x, y }: Point|", "|[a, b]|"],
+    );
+    stable(
+        "fn point([x, y, z]: [i16; 3]) -> Point { Point { x, y, z } }",
+        &["fn point([x, y, z]: [i16; 3])", "Point { x, y, z }"],
+    );
+}
+
+#[test]
+fn foreign_definitions_and_declarations() {
+    stable(
+        r#"extern "C" { fn input() -> u8; }
+#[no_mangle]
+unsafe extern "C" fn get() -> u8 { input() }
+extern fn send(x: u8) { save(x); }"#,
+        &[
+            "extern \"C\" {",
+            "unsafe extern \"C\" fn get()",
+            "extern fn send(",
+        ],
+    );
+}
+
+#[test]
+fn vector_comments() {
+    stable(
+        "fn palette() {
+        let mut colors = vec![
+            red(),
+            // Two blues
+            blue(),
+            /* and cyan */
+            cyan(),
+        ];
+    }",
+        &[
+            "red(),",
+            "// Two blues",
+            "blue(),",
+            "/* and cyan */",
+            "cyan()",
+        ],
+    );
+}
+
+#[test]
+fn nested_else_if() {
+    stable(
+        "impl View {
+        fn update(&mut self, x: bool, y: bool) {
+            if x { self.start(); if y { self.end(); } } else if y { self.end(); }
+        }
+    }",
+        &["if x", "self.start()", "if y", "self.end()", "else"],
+    );
+}

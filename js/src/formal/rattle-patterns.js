@@ -101,6 +101,7 @@ function rangePattern(parser, depth) {
     return lower;
   }
   const operator = parser.next().value;
+  parser.skipLineEnds();
   if (
     operator === '..' &&
     !['text', 'bytes'].includes(parser.peek().type) &&
@@ -165,6 +166,14 @@ function singlePattern(parser, depth) {
     name: first.name,
     patterns: [singlePattern(parser, depth + 1)],
   };
+}
+
+export function parameterBinding(parser) {
+  if (parser.syntax.preserveBorrows && (parser.is('[') || parser.is('('))) {
+    const pattern = readPattern(parser);
+    return { name: patternText(pattern), pattern };
+  }
+  return { name: parser.expectName() };
 }
 
 export function readPattern(parser, depth = 0) {

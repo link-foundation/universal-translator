@@ -171,6 +171,13 @@ function sliceExpression(emitter, { array, start, end, inclusive }) {
   return array ? `${emitter.expression(array, 10)}[${bounds}]` : bounds;
 }
 
+function arrayElement(emitter, item) {
+  const lines = (item.leadingComments ?? []).flatMap((comment) =>
+    commentLines(emitter.syntax, emitter.id, comment.text, comment)
+  );
+  return [...lines, emitter.expression(item)].join('\n');
+}
+
 // Borrowing preserves the storage and the type passed to the callee.
 function borrowOperand(emitter, value) {
   // Array growth normalization consumes growable. Fixed storage remains explicit.
@@ -180,10 +187,10 @@ function borrowOperand(emitter, value) {
     value.kind !== 'RattleRepeat';
   const prefix = vector ? 'vec!' : '';
   if (value.kind === 'ArrayLiteral') {
-    return `${prefix}[${value.elements.map((item) => emitter.expression(item)).join(', ')}]`;
+    return `${prefix}[${value.elements.map((item) => arrayElement(emitter, item)).join(', ')}]`;
   }
   if (value.kind === 'NewArray' || value.kind === 'RattleRepeat') {
-    return `${prefix}[${emitter.expression(value.fill)}; ${emitter.expression(value.length)}]`;
+    return `${prefix}[${arrayElement(emitter, value.fill)}; ${emitter.expression(value.length)}]`;
   }
   return emitter.expression(value, 9);
 }
@@ -525,6 +532,15 @@ function nativeToken(parser) {
   }
 }
 
+function nativeArray(expression) {
+  return (
+    ['ArrayLiteral', 'NewArray'].includes(expression.kind) &&
+    (expression.rattleFixed ||
+      expression.fill?.leadingComments ||
+      expression.elements?.some((item) => item.leadingComments))
+  );
+}
+
 function rattleExpression(emitter, expression, parent) {
   const flow = rattleFlow(emitter, expression, parent);
   if (flow !== undefined) {
@@ -555,10 +571,7 @@ function rattleExpression(emitter, expression, parent) {
   if (hasRattleNumberFormat(expression)) {
     return receiverNumber(expression, parent);
   }
-  if (
-    expression.rattleFixed &&
-    ['ArrayLiteral', 'NewArray'].includes(expression.kind)
-  ) {
+  if (nativeArray(expression)) {
     return borrowOperand(emitter, expression);
   }
   return rattleCallOrValue(emitter, expression, parent);

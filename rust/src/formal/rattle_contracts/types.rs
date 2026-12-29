@@ -1187,12 +1187,18 @@ fn closure_pattern(
             .with("mode", word)
             .with("patterns", vec![closure_pattern(tokens, pos, depth + 1)?]));
     }
-    if word != "(" {
-        return Ok(pattern.with("mode", "name").with("name", identifier(word)?));
-    }
+    let (pattern, close) = match word {
+        "(" => (pattern, ")"),
+        "[" => (pattern, "]"),
+        _ if token(tokens, *pos) == "{" => {
+            *pos += 1;
+            (pattern.with("name", identifier(word)?), "}")
+        }
+        _ => return Ok(pattern.with("mode", "name").with("name", identifier(word)?)),
+    };
     let mut patterns = Vec::new();
     let mut comma = false;
-    while token(tokens, *pos) != ")" {
+    while token(tokens, *pos) != close {
         patterns.push(closure_pattern(tokens, pos, depth + 1)?);
         comma = token(tokens, *pos) == ",";
         if !comma {
@@ -1200,11 +1206,12 @@ fn closure_pattern(
         }
         *pos += 1;
     }
-    super::expect(tokens, pos, ")")?;
-    let mode = if patterns.len() == 1 && !comma {
-        "group"
-    } else {
-        "tuple"
+    super::expect(tokens, pos, close)?;
+    let mode = match close {
+        "]" => "slice",
+        "}" => "record",
+        _ if patterns.len() == 1 && !comma => "group",
+        _ => "tuple",
     };
     Ok(pattern.with("mode", mode).with("patterns", patterns))
 }

@@ -51,6 +51,12 @@ if (!directory) {
 }
 // The compiler accepts Rust-dialect .rs units alongside native .rt modules.
 const library = process.argv.includes('--library');
+const examples = process.argv.includes('--examples');
+const subtree = examples
+  ? 'examples'
+  : process.argv.includes('--programs')
+    ? 'tests/programs'
+    : 'tests/dialect';
 const extensions = process.argv.includes('--include-rs')
   ? /\.(?:rt|rs)$/u
   : /\.rt$/u;
@@ -74,13 +80,18 @@ function isSource(file) {
       // Library vendors are inside the audited tree. Count their files once.
       return false;
     }
-    const root = realpathSync(join(directory, '../../third_party'));
+    const root = realpathSync(
+      join(directory, examples ? '..' : '../..', 'third_party')
+    );
+    const [vendor] = relative(root, target).split(sep);
     if (
-      !['rust', 'downcast-rs'].some(
-        (vendor) => target === join(root, vendor, 'tests/dialect', file)
-      )
+      !vendor ||
+      vendor === '..' ||
+      (subtree === 'tests/dialect' &&
+        !['rust', 'downcast-rs'].includes(vendor)) ||
+      target !== join(root, vendor, subtree, file)
     ) {
-      throw new Error(`Unexpected Rattle dialect link ${file}`);
+      throw new Error(`Unexpected Rattle link in ${subtree}: ${file}`);
     }
     return true;
   }
@@ -127,7 +138,7 @@ for (const path of files) {
     const reason = error.stderr?.toString().trim() || error.message;
     console.log(path, reason.split(/\r?\n/u)[0]);
     if (process.env.UT_RATTLE_TRACE === '1') {
-      console.error(reason);
+      console.error(error.stderr ? reason : error.stack);
     }
   }
 }

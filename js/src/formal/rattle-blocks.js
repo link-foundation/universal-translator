@@ -25,7 +25,17 @@ import {
 export function nativeSequence(source, tokens, i) {
   const { word, end } = tokens[i];
   return (
+    (['[', ','].includes(word) && tokens[i + 1]?.leading?.length) ||
+    (word === 'fn' &&
+      tokens[i + 2]?.word === '(' &&
+      ['[', '('].includes(tokens[i + 3]?.word)) ||
     (['#', ']'].includes(word) && tokens[i + 1]?.word === '[') ||
+    nativeLiteral(source, word, end)
+  );
+}
+
+function nativeLiteral(source, word, end) {
+  return (
     (word === 'b' && ['"', "'"].includes(source[end])) ||
     (word === 'c' && source[end] === '"') ||
     (['br', 'cr'].includes(word) && ['"', '#'].includes(source[end]))
@@ -50,6 +60,7 @@ function nestedRecord(code, tokens, i) {
 
 function nativeArgument(word, next, after) {
   return (
+    (word === '}' && next === '}' && after === 'else') ||
     (word === '>' && next === ':' && after === ':') ||
     (word === '&' && ['raw', '|'].includes(next)) ||
     (word === 'move' && next === '|') ||

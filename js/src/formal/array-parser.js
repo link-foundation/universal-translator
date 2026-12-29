@@ -775,6 +775,16 @@ function rustRepeat(parser, growable, first, length, options) {
   });
 }
 
+function rustElement(parser) {
+  const leadingComments = [];
+  while (parser.syntax.preserveBorrows && parser.peek().type === 'comment') {
+    leadingComments.push(parser.item());
+    parser.skipLineEnds();
+  }
+  const value = parser.expression();
+  return leadingComments.length ? { ...value, leadingComments } : value;
+}
+
 function rustArrayOptions(syntax, growable) {
   if (growable) {
     return { growable: true };
@@ -817,7 +827,7 @@ const withArrayExpressions = (Base) =>
       if (this.accept(']')) {
         return node('ArrayLiteral', { elements: [], ...options });
       }
-      const first = this.expression();
+      const first = rustElement(this);
       this.skipLineEnds();
       if (this.accept(';')) {
         this.skipLineEnds();
@@ -828,7 +838,7 @@ const withArrayExpressions = (Base) =>
       }
       if (this.accept(',')) {
         return node('ArrayLiteral', {
-          elements: [first, ...this.elementList(']')],
+          elements: [first, ...this.elementList(']', () => rustElement(this))],
           ...options,
         });
       }

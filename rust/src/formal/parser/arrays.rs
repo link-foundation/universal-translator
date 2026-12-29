@@ -463,11 +463,24 @@ impl Parser {
         self.array_literal("]")
     }
 
+    fn rust_element(&mut self) -> Parsed {
+        let mut leading = Vec::new();
+        while self.syntax.preserve_borrows && self.kind(0) == TokenType::Comment {
+            leading.push(self.item()?);
+            self.skip_newlines();
+        }
+        let mut value = self.expression()?;
+        if !leading.is_empty() {
+            value.set("leadingComments", leading);
+        }
+        Ok(value)
+    }
+
     fn rust_array(&mut self, growable: bool) -> Parsed {
         self.skip_newlines();
         let mut elements = Vec::new();
         if !self.accept("]") {
-            let first = self.expression()?;
+            let first = self.rust_element()?;
             self.skip_newlines();
             if self.accept(";") {
                 self.skip_newlines();
@@ -501,7 +514,7 @@ impl Parser {
             }
             elements.push(first);
             if self.accept(",") {
-                elements.extend(self.element_list("]")?);
+                elements.extend(self.element_list_with("]", Self::rust_element)?);
             } else {
                 self.expect("]")?;
             }

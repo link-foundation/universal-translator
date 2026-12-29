@@ -122,6 +122,7 @@ fn range_pattern(p: &mut Parser, depth: usize) -> Result<Node, GrammarError> {
         Some(item)
     };
     let op = p.next_value()?;
+    p.skip_newlines();
     let open = op == ".."
         && !matches!(p.kind(0), TokenType::Text | TokenType::Bytes)
         && matches!(p.value(0), "," | "]" | "}" | ")" | "|" | "=>" | "if" | "@");

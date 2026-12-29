@@ -41,7 +41,7 @@ static TYPED_NUMBER: LazyLock<Regex> = LazyLock::new(|| {
 
 pub(crate) fn present(source: &str, language: &str) -> bool {
     static CONTRACT: LazyLock<Regex> = LazyLock::new(|| {
-        Regex::new(r#"(?:^|\n)\s*/[/*][!/*]|[=(\[,]\s*\{|(?:->|:)\s*\(|::\s*<|>\s*::|\bfn\s+[A-Za-z_]\w*\s*<|\bfn\s+[^{};]+;|!\s*[(\[{]|\br#[A-Za-z_]|\bmatch\b|(?:[=(\[,]|\breturn)\s*if\b|'\w+\s*:\s*(?:(?:loop|while|for)\b|\{)|\blet\s*\(|\]\s*\[|\b[bc](?:r#*)?["']|\bfor\s+["']|#\s*!?\s*\[|\b(?:pub|final|safe|asm|async|unsafe|macro_rules|extern|mod|struct|enum|type|static|const|trait|impl|where|prove|ghost|logic\s+\w+|requires|ensures|total_if|always|panics_only_if|canceled|spec)\b"#).unwrap()
+        Regex::new(r#"(?:^|\n)\s*/[/*][!/*]|[=(\[,]\s*\{|(?:->|:)\s*\(|::\s*<|>\s*::|\bfn\s+[A-Za-z_]\w*\s*(?:<|\(\s*[\[(])|\bfn\s+[^{};]+;|!\s*[(\[{]|\br#[A-Za-z_]|\bmatch\b|(?:[=(\[,]|\breturn)\s*if\b|'\w+\s*:\s*(?:(?:loop|while|for)\b|\{)|\blet\s*\(|\]\s*\[|\b[bc](?:r#*)?["']|\bfor\s+["']|#\s*!?\s*\[|\b(?:pub|final|safe|asm|async|unsafe|macro_rules|extern|mod|struct|enum|type|static|const|trait|impl|where|prove|ghost|logic\s+\w+|requires|ensures|total_if|always|panics_only_if|canceled|spec)\b"#).unwrap()
     });
     language == "rattle"
         && (source.contains(['|', '?']) || source.contains("Result") || CONTRACT.is_match(source)
@@ -1029,6 +1029,12 @@ fn after_attributes(tokens: &[Token<'_>], mut pos: usize) -> Result<usize, Gramm
     }
     pos += usize::from(word(pos) == "async");
     pos += usize::from(word(pos) == "unsafe");
+    if word(pos) == "extern" {
+        let function = pos + 1 + usize::from(word(pos + 1).starts_with('"'));
+        if word(function) == "fn" {
+            return Ok(function);
+        }
+    }
     pos += usize::from(matches!(
         (word(pos), word(pos + 1)),
         ("safe", "fn" | "static") | ("asm", "fn")
@@ -1148,9 +1154,12 @@ fn native_sequence(source: &str, tokens: &[Token<'_>]) -> bool {
         "c" => source[t.end..].starts_with('"'),
         "br" | "cr" => source[t.end..].starts_with(['"', '#']),
         _ => false,
+    }) || tokens.windows(2).any(|p| {
+        (matches!(p[0].word, "]" | "#") && p[1].word == "[")
+            || (matches!(p[0].word, "[" | ",") && !p[1].leading.is_empty())
     }) || tokens
-        .windows(2)
-        .any(|p| matches!(p[0].word, "]" | "#") && p[1].word == "[")
+        .windows(4)
+        .any(|p| p[0].word == "fn" && p[2].word == "(" && matches!(p[3].word, "[" | "("))
 }
 
 fn has_native_calls(source: &str, definitions: &[(usize, usize)]) -> Result<bool, GrammarError> {

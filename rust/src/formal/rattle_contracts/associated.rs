@@ -1089,7 +1089,7 @@ fn method_body(
         || tokens.windows(3).any(|p| {
             matches!(
                 (p[0].word, p[1].word, p[2].word),
-                ("|", "-", ">") | (">", ":", ":") | ("&", "mut", "|")
+                ("|", "-", ">") | (">", ":", ":") | ("&", "mut", "|") | ("}", "}", "else")
             )
         })
         || tokens.windows(2).any(|pair| nested_record(code, pair))

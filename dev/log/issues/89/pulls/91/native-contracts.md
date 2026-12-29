@@ -507,3 +507,25 @@ path, then accepted all three translated interfaces and MIR outputs with
 the paired .rti and .rtc names. Tests in `js/tests/rattle-project.test.js`
 also cover invalid proofs, missing outputs and cleanup. The hosted
 workflow verifies the translated chain with its original AnTT inputs.
+
+The [three-library proof run](https://github.com/link-foundation/universal-translator/actions/runs/52566608826/job/162647494645)
+accepted the translated API against both source dependencies at line 305.
+
+### Rattle examples
+
+The pinned checkout contains 169 example sources including 14 links
+into third-party example trees. The first JavaScript survey passed 150.
+Some of the remaining methods used indexed receivers, nested branches,
+labelled loops and reborrowed fields. Separate failures involved multiline
+rest patterns, destructuring in routine and closure inputs, ABI-qualified
+functions and comments between vector elements. For instance, removing
+`pub` from a function with a commented `vec!` exposed a second reader
+path that rejected the comment as an expression.
+
+Run `bash scripts/check-rattle-dialect.sh` with `UT_RUST` pointing to the
+translator. It checks the example paths alongside the library and dialect
+trees. The local JavaScript audit passed all 169 examples, 1,049 library
+sources and 212 dialect paths. These counts measure stable translation
+and the order of comments and declaration names. Compilation and proofs
+have their own opt-in checks. Focused regressions are in
+`js/tests/rattle-examples.test.js` and `rust/tests/rattle_library.rs`.

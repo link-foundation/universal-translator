@@ -1616,8 +1616,13 @@ impl Emitter {
                             _ => {}
                         }
                     }
-                    let text = if emitter.id() == "rust" && parameter.flag("mutable") == Some(true)
+                    let text = if emitter.syntax.id == "rattle"
+                        && let Some(pattern) = parameter.node("pattern")
                     {
+                        let binding = crate::formal::rattle_contracts::pattern_text(pattern)
+                            .unwrap_or_default();
+                        render(&binding, &written)
+                    } else if emitter.id() == "rust" && parameter.flag("mutable") == Some(true) {
                         render(&format!("mut {id}"), &written)
                     } else {
                         render(id, &written)

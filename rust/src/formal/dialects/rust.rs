@@ -304,6 +304,20 @@ impl ParserDialect for Rust {
     }
 }
 
+fn array_element(e: &mut Emitter, item: &Node) -> Result<String> {
+    let mut lines = Vec::new();
+    for comment in item.nodes("leadingComments") {
+        lines.extend(crate::formal::emitter::comment_lines(
+            &e.syntax,
+            e.id(),
+            comment.str("text").unwrap_or_default(),
+            comment.flag("block") == Some(true),
+        ));
+    }
+    lines.push(e.expression(item)?);
+    Ok(lines.join("\n"))
+}
+
 // Borrowing preserves the storage and the type passed to the callee.
 fn borrow_operand(e: &mut Emitter, value: &Node) -> Result<String> {
     // Growth normalization consumes growable. Fixed storage remains explicit.
@@ -316,13 +330,13 @@ fn borrow_operand(e: &mut Emitter, value: &Node) -> Result<String> {
             let items = value
                 .nodes("elements")
                 .into_iter()
-                .map(|item| e.expression(item))
+                .map(|item| array_element(e, item))
                 .collect::<Result<Vec<_>>>()?;
             Ok(format!("{prefix}[{}]", items.join(", ")))
         }
         "NewArray" | "RattleRepeat" => Ok(format!(
             "{prefix}[{}; {}]",
-            e.expression(field(value, "fill")?)?,
+            array_element(e, field(value, "fill")?)?,
             e.expression(field(value, "length")?)?
         )),
         _ => e.expression_in(value, 9.0),
@@ -581,8 +595,15 @@ impl EmitterDialect for Rust {
             return write_closure(e, expression, parent);
         }
         if e.syntax.id == "rattle"
-            && expression.flag("rattleFixed") == Some(true)
             && (expression.is("ArrayLiteral") || expression.is("NewArray"))
+            && (expression.flag("rattleFixed") == Some(true)
+                || expression
+                    .nodes("elements")
+                    .iter()
+                    .any(|item| !item.nodes("leadingComments").is_empty())
+                || expression
+                    .node("fill")
+                    .is_some_and(|item| !item.nodes("leadingComments").is_empty()))
         {
             return borrow_operand(e, expression);
         }

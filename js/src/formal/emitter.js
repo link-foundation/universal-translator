@@ -1,3 +1,4 @@
+import { patternText } from './rattle-patterns.js';
 import { writeLocalItem } from './rattle-contracts.js';
 import { regexQuery } from './regex-sql.js';
 import { emitRegex } from './regex-operations.js';
@@ -993,9 +994,11 @@ class BaseEmitter {
               ? `${parameter.attributes} `
               : '') +
             render(
-              this.id === 'rust' && parameter.mutable
-                ? `mut ${parameter.name}`
-                : parameter.name,
+              this.syntax.id === 'rattle' && parameter.pattern
+                ? patternText(parameter.pattern)
+                : this.id === 'rust' && parameter.mutable
+                  ? `mut ${parameter.name}`
+                  : parameter.name,
               parameterType(parameter),
               parameter.type,
               parameter.passing

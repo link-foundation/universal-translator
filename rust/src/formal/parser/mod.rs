@@ -876,7 +876,16 @@ impl Parser {
                     let attributes = super::rattle_contracts::outer_attributes(self)?;
                     let mutable = self.syntax.preserve_borrows && self.accept("mut");
                     let php_reference = self.syntax.id == "php" && self.accept("&");
-                    let parameter_name = self.expect_name()?;
+                    let pattern = if self.syntax.preserve_borrows && (self.is("[") || self.is("("))
+                    {
+                        Some(super::rattle_contracts::read_pattern(self, 0)?)
+                    } else {
+                        None
+                    };
+                    let parameter_name = match &pattern {
+                        Some(p) => super::rattle_contracts::pattern_text(p)?,
+                        None => self.expect_name()?,
+                    };
                     let annotated = self.accept(":");
                     let rust_borrow = annotated
                         && self.syntax.id == "rust"
@@ -905,6 +914,9 @@ impl Parser {
                         };
                         parameter(parameter_name, kind)
                     };
+                    if let Some(pattern) = pattern {
+                        argument.set("pattern", pattern);
+                    }
                     if let Some(attrs) = attributes {
                         argument.set("attributes", attrs);
                     }
