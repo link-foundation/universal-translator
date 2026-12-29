@@ -1776,6 +1776,10 @@ pub fn copy_reassigned_parameters(mut program: Node, settings: &Settings) -> Nod
     let Ok(syntax) = language_syntax(&settings.to) else {
         return program;
     };
+    // Native Rattle parameters already have explicit ownership and mutability.
+    if syntax.id == "rattle" && program.node("rattle").is_some() {
+        return program;
+    }
     program = argument_passing::borrow(program, syntax.id);
     let immutable = syntax.immutable_parameters;
     let scalar = matches!(syntax.id, "blood" | "elixir" | "kova" | "rattle");

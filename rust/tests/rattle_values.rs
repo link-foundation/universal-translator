@@ -887,3 +887,28 @@ fn main() {
     }
     assert_eq!(translate(&out), out);
 }
+
+#[test]
+fn reassigned_native_rattle_parameters() {
+    let t = Translator::new();
+    let translate = |s: &str| {
+        t.translate_with(s, "rattle", "rattle", Options::default())
+            .unwrap()
+    };
+    let out = translate(
+        r#"struct Step(u8);
+fn count(mut n: u8) -> u8 {
+    let step = Step(n);
+    n -= 1;
+    n
+}"#,
+    );
+    for part in [
+        "fn count(mut n: u8) -> u8",
+        "let step = Step(n);",
+        "n -= 1;",
+    ] {
+        assert!(out.contains(part), "{part} in {out}");
+    }
+    assert_eq!(translate(&out), out);
+}

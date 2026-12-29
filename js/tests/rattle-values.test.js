@@ -54,3 +54,21 @@ fn main() {
   }
   assert.equal(translator.translate(out, 'rattle', 'rattle'), out);
 });
+
+it('does not insert a widened local copy ahead of native Rattle parameter writes', () => {
+  const code = `struct Step(u8);
+fn count(mut n: u8) -> u8 {
+    let step = Step(n);
+    n -= 1;
+    n
+}`;
+  const out = translator.translate(code, 'rattle', 'rattle');
+  for (const part of [
+    'fn count(mut n: u8) -> u8',
+    'let step = Step(n);',
+    'n -= 1;',
+  ]) {
+    assert.ok(out.includes(part), out);
+  }
+  assert.equal(translator.translate(out, 'rattle', 'rattle'), out);
+});

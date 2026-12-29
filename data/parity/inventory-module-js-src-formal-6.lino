@@ -1276,7 +1276,7 @@ modules:
           reexports
             readPercentFormat
         js/src/formal/rules.js
-          sha256 dd87874607ab4bb7b5f03281239794c44002ee245f9ff3daff4af0fe0fdd484f
+          sha256 d2d62223fa9be53bcd7679e3a071c5dbb6e1586042af9fbb0ecc5ea3d57e9b2d
           reexports
             partsToValue
             recognizePrint
@@ -1292,7 +1292,7 @@ modules:
           reexports
       rust
         rust/src/formal/rules.rs
-          sha256 796c390d100d28ce41d0d57d99aa924ee34148d4c43213dfa38854d5bc16d701
+          sha256 13d1cb12a948ea3d4d8ee30f8c02939a2a5d1165451f50467c324e2048c83023
           reexports
     api
       adaptcomments
@@ -1326,7 +1326,7 @@ modules:
       contextrules
         implementations
           javascript
-            js/src/formal/rules.js rule-set contextRules 1187
+            js/src/formal/rules.js rule-set contextRules 1192
           rust
             rust/src/formal/rules.rs function context_rules 171
       copyreassignedparameters
@@ -1452,7 +1452,7 @@ modules:
           javascript
             js/src/formal/spelling-rules.js function spellNames 253
           rust
-            rust/src/formal/rules.rs function spell_names 1942
+            rust/src/formal/rules.rs function spell_names 1946
       understandingrules
         implementations
           javascript

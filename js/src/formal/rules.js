@@ -1093,6 +1093,11 @@ export function commentGlossary(phrases) {
 // `var first: Long = initialFirst`.
 export function copyReassignedParameters(program, { to }) {
   const { id, immutableParameters: immutable } = languageSyntax(to);
+  // Native Rattle signatures already spell out ownership and mutability.
+  // Synthesizing a copy here shadows the parameter and can widen its type.
+  if (id === 'rattle' && program.rattle) {
+    return program;
+  }
   program = borrowArguments(program, id);
   const scalar = ['blood', 'elixir', 'kova', 'rattle'].includes(id);
   if (!immutable && !scalar) {
