@@ -22,6 +22,7 @@ const portPaths = new Map([
     'formal/rattle-contracts.js',
     ['formal/rattle_contracts.rs', 'formal/rattle_contracts/associated.rs'],
   ],
+  ['formal/rattle-macros.js', ['formal/rattle_contracts/macros.rs']],
   ['formal/argument-passing.js', ['formal/rules/argument_passing.rs']],
   [
     'formal/conditional-growth.js',

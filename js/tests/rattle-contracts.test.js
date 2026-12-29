@@ -932,3 +932,46 @@ fn main() -> u8 {
   );
   assert.equal(translator.translate(output, 'rattle', 'rattle'), output);
 });
+
+it('keeps macro arms separate from the calling module dialect', () => {
+  const source = `/// A macro with a second, unused arm
+macro_rules! next {
+  ($value:expr) => { $value + 1 };
+  ($a:ident, $($b:expr),*) => { call!("]", $a, $($b),*) }
+}
+mod ported {
+  #![dialect(Rust)]
+  writers::discarder!(discard);
+  pub fn next(value: u8) -> u8 { next!(value) }
+}
+fn main() -> u8 { ported::next(255) }`;
+  const tree = translator.toMeta(source, 'rattle');
+  const [macro, module] = tree.rattle.structures;
+  assert.equal(macro.arms.length, 2);
+  assert.equal(macro.arms[0].matcher.join(''), '($value:expr)');
+  assert.equal(module.crateAttributes[0].name, 'dialect');
+  assert.equal(module.members[1].body.macro, true);
+  const output = translator.fromMeta(tree, 'rattle');
+  for (const part of [
+    '/// A macro',
+    'call!("]", $a, $($b),*)',
+    'writers::discarder!(discard);',
+    'next!(value)',
+    'ported::next(255)',
+  ]) {
+    assert.ok(output.includes(part), output);
+  }
+  assert.equal(translator.translate(output, 'rattle', 'rattle'), output);
+  assert.throws(() => translator.fromMeta(tree, 'go'), /cannot preserve/u);
+  for (const bad of [
+    '(a] => {}',
+    '(a) => { [ }',
+    '(a) { 1 }',
+    '(a) => { 1 } (b) => { 2 }',
+  ]) {
+    assert.throws(
+      () => translator.toMeta(`macro_rules! next { ${bad} }`, 'rattle'),
+      /invalid macro/u
+    );
+  }
+});

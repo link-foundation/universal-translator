@@ -256,6 +256,11 @@ pub fn identity(x: i64) -> i64
       'fn main() -> u8 { let mut future = ready(()); let _ = future.poll(&mut context); 0 }'
     ).ok
   );
+  assert.ok(
+    read(
+      'macro_rules! next { ($value:expr) => { $value + 1 }; } mod ported { #![dialect(Rust)] pub fn next(value: u8) -> u8 { next!(value) } } fn main() -> u8 { ported::next(255) }'
+    ).ok
+  );
   assert.ok(read('fn shift(a: u8, b: i128) -> u8 { a >> (b << 1) }').ok);
   assert.ok(read('fn main() -> u8 { get(&[1, 2], 2) }').ok);
   assert.ok(read('fn main() -> u8 { get(&mut [0; 2], 1) }').ok);

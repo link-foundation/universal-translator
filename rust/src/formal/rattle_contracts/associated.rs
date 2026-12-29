@@ -122,12 +122,15 @@ fn method_value(
             .with("mode", mode)
             .with("target", target));
     }
-    let mut node = if matches!(token(tokens, *pos + 1), "(" | ":") {
+    let mut node = if matches!(token(tokens, *pos + 1), "(" | ":" | "!") {
         if depth >= 64 {
             return Err(invalid("method nesting limit"));
         }
         let name = qualified_name(tokens, pos)?;
+        let macro_call = token(tokens, *pos) == "!";
+        *pos += usize::from(macro_call);
         Node::new("RattleInvocation")
+            .with_opt("macro", macro_call.then_some(true))
             .with("name", name)
             .with("arguments", call_arguments(tokens, pos, scope, depth + 1)?)
     } else {
@@ -267,7 +270,7 @@ fn method_body(
     Ok(())
 }
 
-fn method(
+pub(super) fn method(
     code: &str,
     tokens: &[Token<'_>],
     pos: &mut usize,
@@ -401,7 +404,12 @@ fn write_body(body: &Node, output: &mut String) -> Result<(), GrammarError> {
                 write_body(object, output)?;
                 output.push('.');
             }
-            write!(output, "{name}(").unwrap();
+            let bang = if body.flag("macro") == Some(true) {
+                "!"
+            } else {
+                ""
+            };
+            write!(output, "{name}{bang}(").unwrap();
             for (i, arg) in body.nodes("arguments").into_iter().enumerate() {
                 if i > 0 {
                     output.push_str(", ");
@@ -431,7 +439,11 @@ fn write_body(body: &Node, output: &mut String) -> Result<(), GrammarError> {
     Ok(())
 }
 
-fn write_member(node: &Node, is_trait: bool, output: &mut String) -> Result<(), GrammarError> {
+pub(super) fn write_member(
+    node: &Node,
+    is_trait: bool,
+    output: &mut String,
+) -> Result<(), GrammarError> {
     let name = node.str("name").unwrap_or_default();
     if node.is("RattleAssociatedGhost") {
         let op = if is_trait { ":" } else { " =" };

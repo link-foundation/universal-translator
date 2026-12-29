@@ -1,0 +1,182 @@
+//! Macro arms retain token spacing. Their dialect is chosen by the caller.
+use super::{GrammarError, Node, TOKEN, Token, identifier, invalid, qualified_name, token};
+use std::fmt::Write;
+
+fn malformed() -> GrammarError {
+    invalid("invalid macro rule or token tree")
+}
+
+fn lex(source: &str) -> Vec<String> {
+    let mut offset = 0;
+    let mut words = Vec::new();
+    for m in TOKEN.find_iter(source) {
+        if m.start() > offset {
+            words.push(source[offset..m.start()].to_owned());
+        }
+        words.push(m.as_str().to_owned());
+        offset = m.end();
+    }
+    words
+}
+
+fn word(tokens: &[String], pos: usize) -> &str {
+    tokens.get(pos).map_or("", String::as_str)
+}
+
+fn skip(tokens: &[String], pos: &mut usize) {
+    while let Some(s) = tokens.get(*pos) {
+        if !s.starts_with("//") && !s.starts_with("/*") && !s.trim().is_empty() {
+            break;
+        }
+        *pos += 1;
+    }
+}
+
+// The stack also covers nested repetitions, with no parser recursion.
+fn group<'a>(tokens: &'a [String], pos: &mut usize) -> Result<&'a [String], GrammarError> {
+    let start = *pos;
+    let mut ends = Vec::new();
+    loop {
+        match word(tokens, *pos) {
+            "(" => ends.push(")"),
+            "[" => ends.push("]"),
+            "{" => ends.push("}"),
+            close @ (")" | "]" | "}") => {
+                if ends.pop() != Some(close) {
+                    return Err(malformed());
+                }
+            }
+            "" => return Err(malformed()),
+            _ if ends.is_empty() => return Err(malformed()),
+            _ => {}
+        }
+        *pos += 1;
+        if ends.is_empty() {
+            return Ok(&tokens[start..*pos]);
+        }
+    }
+}
+
+fn rules(source: &str) -> Result<Vec<Node>, GrammarError> {
+    let tokens = lex(source);
+    let mut pos = 0;
+    let mut arms = Vec::new();
+    skip(&tokens, &mut pos);
+    while pos < tokens.len() {
+        let matcher = group(&tokens, &mut pos)?;
+        skip(&tokens, &mut pos);
+        if word(&tokens, pos) != "=" || word(&tokens, pos + 1) != ">" {
+            return Err(malformed());
+        }
+        pos += 2;
+        skip(&tokens, &mut pos);
+        let expansion = group(&tokens, &mut pos)?;
+        arms.push(
+            Node::new("RattleMacroRule")
+                .with("matcher", matcher.to_vec())
+                .with("expansion", expansion.to_vec()),
+        );
+        skip(&tokens, &mut pos);
+        if pos < tokens.len() && word(&tokens, pos) != ";" {
+            return Err(malformed());
+        }
+        pos += 1;
+        skip(&tokens, &mut pos);
+    }
+    if arms.is_empty() {
+        return Err(malformed());
+    }
+    Ok(arms)
+}
+
+pub(super) fn read(
+    source: &str,
+    tokens: &[Token<'_>],
+    pos: usize,
+    start: usize,
+) -> Result<Option<(Node, usize)>, GrammarError> {
+    let at = |i| token(tokens, i);
+    if identifier(at(pos)).is_err() {
+        return Ok(None);
+    }
+    let attrs = source[start..tokens[pos].start].trim();
+    if at(pos) == "macro_rules" {
+        if at(pos + 1) != "!" || at(pos + 3) != "{" {
+            return Err(malformed());
+        }
+        let body = &tokens[pos + 3];
+        let arms = rules(&source[body.start + 1..body.end - 1])?;
+        return Ok(Some((
+            Node::new("RattleMacro")
+                .with("attributes", attrs)
+                .with("name", identifier(at(pos + 2))?)
+                .with("arms", arms),
+            pos + 3,
+        )));
+    }
+    let mut i = pos;
+    let Ok(name) = qualified_name(tokens, &mut i) else {
+        return Ok(None);
+    };
+    if at(i) != "!" || at(i + 1) != "(" {
+        return Ok(None);
+    }
+    let open = tokens[i + 1].start;
+    i += 2;
+    let mut depth = 1;
+    while depth != 0 {
+        match at(i) {
+            "(" => depth += 1,
+            ")" => depth -= 1,
+            "" => return Err(malformed()),
+            _ => {}
+        }
+        i += 1;
+    }
+    if at(i) != ";" {
+        return Err(malformed());
+    }
+    let args = lex(&source[open..tokens[i - 1].end]);
+    group(&args, &mut 0)?;
+    Ok(Some((
+        Node::new("RattleMacroItem")
+            .with("attributes", attrs)
+            .with("name", name)
+            .with("tokens", args),
+        i,
+    )))
+}
+
+fn tree_text(node: &Node, key: &str) -> Result<String, GrammarError> {
+    let text = node.texts(key).concat();
+    let tokens = lex(&text);
+    let mut pos = 0;
+    group(&tokens, &mut pos)?;
+    if pos != tokens.len() {
+        return Err(malformed());
+    }
+    Ok(text)
+}
+
+pub(super) fn write(node: &Node, output: &mut String) -> Result<(), GrammarError> {
+    if let Some(attrs) = node.str("attributes").filter(|s| !s.is_empty()) {
+        write!(output, "{attrs} ").unwrap();
+    }
+    let name = node.str("name").unwrap_or_default();
+    if node.is("RattleMacroItem") {
+        writeln!(output, "{name}!{};", tree_text(node, "tokens")?).unwrap();
+        return Ok(());
+    }
+    writeln!(output, "macro_rules! {name} {{").unwrap();
+    for arm in node.nodes("arms") {
+        writeln!(
+            output,
+            "    {} => {};",
+            tree_text(arm, "matcher")?,
+            tree_text(arm, "expansion")?
+        )
+        .unwrap();
+    }
+    output.push_str("}\n");
+    Ok(())
+}

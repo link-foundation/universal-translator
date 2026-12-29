@@ -1439,6 +1439,20 @@ catalog-mappings:
       means RattleNumericCast
     comment
       means Comment
+    inline_module
+      means RattleModule
+    macro_definition
+      means RattleMacro
+    macro_rule
+      means RattleMacroRule
+    macro_item
+      means RattleMacroItem
+    token_tree
+      syntax directive
+    macro_token
+      syntax directive
+    macro_value
+      means RattleInvocation
     module_declaration
       means Import
     use_declaration
@@ -1510,6 +1524,8 @@ catalog-mappings:
     proposition
       syntax literal
     antt
+      syntax literal
+    macro_word
       syntax literal
     formula
       syntax literal

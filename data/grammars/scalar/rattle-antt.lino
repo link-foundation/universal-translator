@@ -10,3 +10,19 @@
           char %0A
           char %0D
     concept grammar.token
+  rule macro_word token
+    token
+      repeat1
+        class negated
+          char %7B
+          char %7D
+          char %28
+          char %29
+          char %5B
+          char %5D
+          char %22
+          char %20
+          char %09
+          char %0A
+          char %0D
+    concept grammar.token

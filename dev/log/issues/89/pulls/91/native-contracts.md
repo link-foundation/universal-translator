@@ -341,3 +341,20 @@ explicit local mutability even when a method changes the value without
 assigning to the variable. Both contract suites check repeated calls
 and distinguish shared from mutable borrows. The compiler check only
 builds the example, since the second poll is expected to panic.
+
+### Macro definitions and inline modules
+
+The [macro arithmetic case](https://github.com/ever-guild/rattle/blob/b49407d26f132d3c2dc5433d9f2c59a73d01c19c/rattle/tests/dialect/panics/from_macro.rt)
+stopped at the macro name with “Unexpected next after statement”. Expanding
+the addition in the defining scope would lose the caller's checked
+arithmetic. Each arm now carries a matcher and expansion as balanced
+token groups. Whitespace between punctuation, repetitions and quoted
+delimiters survive. Inline modules own their attributes, declarations
+and calls. A call can therefore use a macro from a different dialect
+without changing the dialect of surrounding code.
+
+Both contract suites exercise two arms, an imported macro, an expression
+in a module function, a second translation and malformed delimiters.
+The composed grammar recognizes the definition and module. The opt-in
+compiler check translates and checks the upstream example alongside the
+other panic cases. No panic case is executed.

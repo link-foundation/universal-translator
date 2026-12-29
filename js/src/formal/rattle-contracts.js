@@ -1,5 +1,6 @@
 // Proof clauses contain AnTT terms, not executable Rattle expressions. Keep
 // their binders and propositions apart from the code sent to the scalar reader.
+import { readMacro, sourceTokens, writeMacro } from './rattle-macros.js';
 import { runtimeOperationSource } from './runtime-operations.js';
 import {
   rattleCastType,
@@ -18,7 +19,7 @@ const clauses = new Set([
 ]);
 export const hasContracts = (source, language) =>
   language === 'rattle' &&
-  /<\s*\[\s*[A-Za-z_]\w*\s*\]\s*>\s*::|\bfn\s+[A-Za-z_]\w*\s*<|\bfor\s+["']|#\s*!?\s*\[|\b(?:pub\s+(?:fn|use)|mod|struct|trait|impl|prove|ghost|requires|ensures|total_if|always|panics_only_if|canceled|spec)\b/u.test(
+  /<\s*\[\s*[A-Za-z_]\w*\s*\]\s*>\s*::|\bfn\s+[A-Za-z_]\w*\s*<|\bfor\s+["']|#\s*!?\s*\[|\b(?:pub\s+(?:fn|use)|macro_rules|mod|struct|trait|impl|prove|ghost|requires|ensures|total_if|always|panics_only_if|canceled|spec)\b/u.test(
     source
   );
 
@@ -34,12 +35,10 @@ const startsProof = (word, tokens) =>
 // Work in source offsets so the executable reader retains its line numbers.
 // Braces in strings and comments never delimit an AnTT term or routine.
 function topLevel(source, body = false) {
-  const pattern =
-    /"(?:\\[\s\S]|[^"\\])*"|'(?:\\.|[^'\\])'|\/\/[^\n]*|\/\*[\s\S]*?\*\/|[A-Za-z_]\w*|[0-9]+|[^\s]/gu;
   const tokens = [];
   let leading = [];
   let depth = 0;
-  for (const { 0: word, index: start } of source.matchAll(pattern)) {
+  for (const { 0: word, index: start } of sourceTokens(source)) {
     if (word.startsWith('//') || word.startsWith('/*')) {
       if (!depth && !body) {
         leading.push({ start, word });
@@ -773,16 +772,25 @@ function invocationArgs(tokens, cursor, read) {
 
 function methodAtom(tokens, cursor, scope, depth) {
   const word = tokens[cursor.pos]?.word;
-  if (['(', ':'].includes(tokens[cursor.pos + 1]?.word)) {
+  if (['(', ':', '!'].includes(tokens[cursor.pos + 1]?.word)) {
     if (depth >= 64) {
       invalid('method nesting limit');
     }
     const name = qualifiedName(tokens, cursor);
+    const macro = tokens[cursor.pos]?.word === '!';
+    if (macro) {
+      cursor.pos++;
+    }
     expectToken(tokens, cursor, '(');
     const args = invocationArgs(tokens, cursor, () =>
       methodValue(tokens, cursor, scope, depth + 1)
     );
-    return { kind: 'RattleInvocation', name, arguments: args };
+    return {
+      kind: 'RattleInvocation',
+      name,
+      arguments: args,
+      ...(macro && { macro }),
+    };
   }
   cursor.pos++;
   if (/^[0-9]+$/u.test(word)) {
@@ -1020,7 +1028,7 @@ function writeBody(body) {
       return `${body.object ? writeBody(body.object) : 'self'}.${body.name}`;
     case 'RattleInvocation': {
       const receiver = body.object ? `${writeBody(body.object)}.` : '';
-      return `${receiver}${body.name}(${body.arguments.map(writeBody).join(', ')})`;
+      return `${receiver}${body.name}${body.macro ? '!' : ''}(${body.arguments.map(writeBody).join(', ')})`;
     }
     case 'RattleConstruction': {
       const fields = body.fields.map(({ name, value, shorthand }) =>
@@ -1082,15 +1090,71 @@ function writeAssociated(node) {
   return `${prefix}${header} {\n${body}}\n`;
 }
 
-function readStructure(source, tokens, pos, start) {
+function readModule(source, tokens, pos, start, depth) {
+  if (depth >= 32) {
+    invalid('module nesting limit');
+  }
+  const name = identifier(tokens[pos + 1]);
+  const attributes = source.slice(start, tokens[pos].start).trim();
+  const body = tokens[pos + 2];
+  const code = source.slice(body.start + 1, body.end - 1);
+  const items = topLevel(code);
+  const { crateAttributes, firstItem } = readCratePrefix(items, () => {});
+  const members = [];
+  const cursor = { pos: firstItem };
+  while (cursor.pos < items.length) {
+    const first = items[cursor.pos];
+    const i = afterAttributes(items, cursor.pos);
+    const item = readStructure(code, items, i, first.start, depth + 1);
+    if (item) {
+      cursor.pos = item.index + 1;
+    }
+    const member = item?.node ?? readMethod(code, items, cursor, false);
+    if (member.receiver) {
+      invalid('receiver outside impl or trait');
+    }
+    attachLeading(member, first);
+    members.push(member);
+  }
+  return {
+    node: { kind: 'RattleModule', name, attributes, crateAttributes, members },
+    index: pos + 2,
+  };
+}
+
+function readStructure(source, tokens, pos, start, depth = 0) {
   const word = tokens[pos]?.word;
   if (word === 'trait' || word === 'impl') {
     return readAssociated(source, tokens, pos, start);
   }
-  return readStruct(source, tokens, pos, start);
+  if (word === 'mod' && tokens[pos + 2]?.word === '{') {
+    return readModule(source, tokens, pos, start, depth);
+  }
+  return (
+    readStruct(source, tokens, pos, start) ??
+    readMacro(source, tokens, pos, start)
+  );
 }
 
 function writeItem(node) {
+  if (node.kind === 'RattleMacro' || node.kind === 'RattleMacroItem') {
+    return writeMacro(node);
+  }
+  if (node.kind === 'RattleMethod') {
+    return writeMember(node, false);
+  }
+  if (node.kind === 'RattleModule') {
+    const prefix = node.attributes ? `${node.attributes} ` : '';
+    const attrs = node.crateAttributes
+      .map((attr) => writeLeading(attr) + writeCrateAttribute(attr))
+      .join('');
+    const members = node.members
+      .map((member) => writeLeading(member) + writeItem(member))
+      .join('');
+    return `${prefix}mod ${node.name} {
+${attrs}${members}}
+`;
+  }
   if (node.kind === 'RattleStruct') {
     return writeStructure(node);
   }

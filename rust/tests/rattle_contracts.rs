@@ -1101,3 +1101,41 @@ fn main() -> u8 {
     );
     assert_eq!(translate(&output), output);
 }
+
+#[test]
+fn macro_rules_preserve_token_spacing_and_module_dialect() {
+    let t = Translator::new();
+    let source = r#"/// A macro with a second, unused arm
+macro_rules! next {
+  ($value:expr) => { $value + 1 };
+  ($a:ident, $($b:expr),*) => { call!("]", $a, $($b),*) }
+}
+mod ported {
+  #![dialect(Rust)]
+  writers::discarder!(discard);
+  pub fn next(value: u8) -> u8 { next!(value) }
+}
+fn main() -> u8 { ported::next(255) }"#;
+    let translate = |src: &str| t.translate_with(src, "rattle", "rattle", Options::default());
+    let output = translate(source).unwrap();
+    for part in [
+        "/// A macro",
+        "($value:expr) => { $value + 1 };",
+        r#"call!("]", $a, $($b),*)"#,
+        "mod ported {\n#![dialect(Rust)]",
+        "writers::discarder!(discard);",
+        "next!(value)",
+        "ported::next(255)",
+    ] {
+        assert!(output.contains(part), "{output}");
+    }
+    assert_eq!(translate(&output).unwrap(), output);
+    for bad in [
+        "(a] => {}",
+        "(a) => { [ }",
+        "(a) { 1 }",
+        "(a) => { 1 } (b) => { 2 }",
+    ] {
+        assert!(translate(&format!("macro_rules! next {{ {bad} }}")).is_err());
+    }
+}

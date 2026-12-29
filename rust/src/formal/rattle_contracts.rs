@@ -1,5 +1,6 @@
 //! Retain AnTT propositions as proof obligations, separate from runtime code.
 mod associated;
+mod macros;
 
 use crate::meta::{GrammarError, Node};
 use regex::Regex;
@@ -20,7 +21,7 @@ const CLAUSES: &[&str] = &[
 
 pub(crate) fn present(source: &str, language: &str) -> bool {
     static CONTRACT: LazyLock<Regex> = LazyLock::new(|| {
-        Regex::new(r#"<\s*\[\s*[A-Za-z_]\w*\s*\]\s*>\s*::|\bfn\s+[A-Za-z_]\w*\s*<|\bfor\s+["']|#\s*!?\s*\[|\b(?:pub\s+(?:fn|use)|mod|struct|trait|impl|prove|ghost|requires|ensures|total_if|always|panics_only_if|canceled|spec)\b"#).unwrap()
+        Regex::new(r#"<\s*\[\s*[A-Za-z_]\w*\s*\]\s*>\s*::|\bfn\s+[A-Za-z_]\w*\s*<|\bfor\s+["']|#\s*!?\s*\[|\b(?:pub\s+(?:fn|use)|macro_rules|mod|struct|trait|impl|prove|ghost|requires|ensures|total_if|always|panics_only_if|canceled|spec)\b"#).unwrap()
     });
     language == "rattle" && CONTRACT.is_match(source)
 }
@@ -36,14 +37,15 @@ struct Token<'a> {
     leading: Vec<(usize, &'a str)>,
 }
 
+static TOKEN: LazyLock<Regex> = LazyLock::new(|| {
+    Regex::new(
+        r#""(?:\\[\s\S]|[^"\\])*"|'(?:\\.|[^'\\])'|//[^\n]*|/\*[\s\S]*?\*/|[A-Za-z_]\w*|[0-9]+|\S"#,
+    )
+    .unwrap()
+});
+
 // Treat each balanced group as one token, preserving the original AnTT text.
 fn top_level(source: &str, body: bool) -> Result<Vec<Token<'_>>, GrammarError> {
-    static TOKEN: LazyLock<Regex> = LazyLock::new(|| {
-        Regex::new(
-            r#""(?:\\[\s\S]|[^"\\])*"|'(?:\\.|[^'\\])'|//[^\n]*|/\*[\s\S]*?\*/|[A-Za-z_]\w*|[0-9]+|\S"#,
-        )
-        .unwrap()
-    });
     let mut tokens: Vec<Token<'_>> = Vec::new();
     let mut leading = Vec::new();
     let mut depth = 0;
@@ -942,6 +944,63 @@ fn has_slice_calls(source: &str) -> Result<bool, GrammarError> {
     }))
 }
 
+fn read_item(
+    source: &str,
+    tokens: &[Token<'_>],
+    pos: usize,
+    start: usize,
+    depth: usize,
+) -> Result<Option<(Node, usize)>, GrammarError> {
+    match token(tokens, pos) {
+        "struct" => structure(source, tokens, pos, start),
+        "trait" | "impl" => associated::read(source, tokens, pos, start).map(Some),
+        "mod" if token(tokens, pos + 2) == "{" => {
+            let body = &tokens[pos + 2];
+            let code = &source[body.start + 1..body.end - 1];
+            let module = read_module(code, depth)?
+                .with("name", identifier(token(tokens, pos + 1))?)
+                .with("attributes", source[start..tokens[pos].start].trim());
+            Ok(Some((module, pos + 2)))
+        }
+        _ => macros::read(source, tokens, pos, start),
+    }
+}
+
+fn read_module(code: &str, depth: usize) -> Result<Node, GrammarError> {
+    if depth >= 32 {
+        return Err(invalid("module nesting limit"));
+    }
+    let tokens = top_level(code, false)?;
+    let mut pos = 0;
+    let mut attrs = Vec::new();
+    while token(&tokens, pos) == "#" && token(&tokens, pos + 1) == "!" {
+        let first = &tokens[pos];
+        let mut attr = crate_attribute(&tokens, &mut pos)?;
+        attach_leading(&mut attr, first);
+        attrs.push(attr);
+    }
+    let mut members = Vec::new();
+    while pos < tokens.len() {
+        let first = &tokens[pos];
+        let i = after_attributes(&tokens, pos)?;
+        let mut member =
+            if let Some((item, end)) = read_item(code, &tokens, i, first.start, depth + 1)? {
+                pos = end + 1;
+                item
+            } else {
+                associated::method(code, &tokens, &mut pos, false)?
+            };
+        if member.str("receiver").is_some_and(|s| !s.is_empty()) {
+            return Err(invalid("receiver outside impl or trait"));
+        }
+        attach_leading(&mut member, first);
+        members.push(member);
+    }
+    Ok(Node::new("RattleModule")
+        .with("crateAttributes", attrs)
+        .with("members", members))
+}
+
 pub(crate) fn read(
     source: &str,
     syntax: &super::languages::Syntax,
@@ -1010,11 +1069,7 @@ pub(crate) fn read(
         }
         let first = pos;
         pos = after_attributes(&tokens, pos)?;
-        let item = match word(pos) {
-            "struct" => structure(source, &tokens, pos, start)?,
-            "trait" | "impl" => Some(associated::read(source, &tokens, pos, start)?),
-            _ => None,
-        };
+        let item = read_item(source, &tokens, pos, start, 0)?;
         if let Some((mut node, index)) = item {
             erase(attach_leading(&mut node, &tokens[first]), tokens[index].end);
             structures.push(node);
@@ -1104,19 +1159,45 @@ fn remove_empty_main(output: &mut String) {
     }
 }
 
+fn write_attrs(contracts: &Node, output: &mut String) {
+    for attr in contracts.nodes("crateAttributes") {
+        write_leading(attr, output);
+        write!(output, "#![{}", attr.str("name").unwrap_or_default()).unwrap();
+        let args = attr.texts("arguments");
+        if !args.is_empty() {
+            write!(output, "({})", args.join(", ")).unwrap();
+        }
+        output.push_str("]\n");
+    }
+}
+
+fn write_item(node: &Node, output: &mut String) -> Result<(), GrammarError> {
+    write_leading(node, output);
+    match node.kind.as_str() {
+        "RattleStruct" => write_structure(node, output),
+        "RattleMacro" | "RattleMacroItem" => macros::write(node, output),
+        "RattleMethod" => associated::write_member(node, false, output),
+        "RattleModule" => {
+            if let Some(attrs) = node.str("attributes").filter(|s| !s.is_empty()) {
+                write!(output, "{attrs} ").unwrap();
+            }
+            writeln!(output, "mod {} {{", node.str("name").unwrap_or_default()).unwrap();
+            write_attrs(node, output);
+            for member in node.nodes("members") {
+                write_item(member, output)?;
+            }
+            output.push_str("}\n");
+            Ok(())
+        }
+        _ => associated::write(node, output),
+    }
+}
+
 pub(crate) fn write(text: String, meta: &Node, native: bool) -> Result<String, GrammarError> {
     let mut output = String::new();
     if let Some(contracts) = meta.node("rattle") {
         write_leading(contracts, &mut output);
-        for attr in contracts.nodes("crateAttributes") {
-            write_leading(attr, &mut output);
-            write!(output, "#![{}", attr.str("name").unwrap_or_default()).unwrap();
-            let args = attr.texts("arguments");
-            if !args.is_empty() {
-                write!(output, "({})", args.join(", ")).unwrap();
-            }
-            output.push_str("]\n");
-        }
+        write_attrs(contracts, &mut output);
     }
     if native {
         for item in meta.texts("imports") {
@@ -1149,12 +1230,7 @@ pub(crate) fn write(text: String, meta: &Node, native: bool) -> Result<String, G
         .unwrap();
     }
     for node in contracts.nodes("structures") {
-        write_leading(node, &mut output);
-        if node.is("RattleStruct") {
-            write_structure(node, &mut output)?;
-        } else {
-            associated::write(node, &mut output)?;
-        }
+        write_item(node, &mut output)?;
     }
     let tokens = top_level(&text, false)?;
     let mut cursor = 0;

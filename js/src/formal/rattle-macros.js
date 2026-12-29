@@ -1,0 +1,180 @@
+// Macro matchers and expansions are token trees. Whitespace between
+// punctuation matters, and the caller can supply a different dialect.
+const tokenPattern =
+  /"(?:\\[\s\S]|[^"\\])*"|'(?:\\.|[^'\\])'|\/\/[^\n]*|\/\*[\s\S]*?\*\/|[A-Za-z_]\w*|[0-9]+|[^\s]/gu;
+
+export const sourceTokens = (source) => source.matchAll(tokenPattern);
+
+const close = new Map([
+  ['(', ')'],
+  ['[', ']'],
+  ['{', '}'],
+]);
+
+function invalid() {
+  throw new Error('Rattle contract: invalid macro rule or token tree');
+}
+
+// Use a stack for nested repetitions. A quoted close or a comment
+// containing punctuation cannot end the current group.
+function group(tokens, cursor) {
+  const start = cursor.pos;
+  const ends = [];
+  if (!close.has(tokens[start])) {
+    invalid();
+  }
+  do {
+    const token = tokens[cursor.pos++];
+    if (token === undefined) {
+      invalid();
+    }
+    if (close.has(token)) {
+      ends.push(close.get(token));
+    } else if ([')', ']', '}'].includes(token) && ends.pop() !== token) {
+      invalid();
+    }
+  } while (ends.length);
+  return tokens.slice(start, cursor.pos);
+}
+
+function layout(token) {
+  return /^\s|^\/[/*]/u.test(token);
+}
+
+function skip(tokens, cursor) {
+  while (layout(tokens[cursor.pos])) {
+    cursor.pos++;
+  }
+}
+
+function lex(source) {
+  let offset = 0;
+  const tokens = [];
+  for (const { index, 0: token } of sourceTokens(source)) {
+    if (index > offset) {
+      tokens.push(source.slice(offset, index));
+    }
+    tokens.push(token);
+    offset = index + token.length;
+  }
+  return tokens;
+}
+
+function rules(source) {
+  const tokens = lex(source);
+  const cursor = { pos: 0 };
+  const arms = [];
+  skip(tokens, cursor);
+  while (cursor.pos < tokens.length) {
+    const matcher = group(tokens, cursor);
+    skip(tokens, cursor);
+    if (tokens[cursor.pos++] !== '=' || tokens[cursor.pos++] !== '>') {
+      invalid();
+    }
+    skip(tokens, cursor);
+    const expansion = group(tokens, cursor);
+    arms.push({ kind: 'RattleMacroRule', matcher, expansion });
+    skip(tokens, cursor);
+    if (cursor.pos < tokens.length && tokens[cursor.pos++] !== ';') {
+      invalid();
+    }
+    skip(tokens, cursor);
+  }
+  if (!arms.length) {
+    invalid();
+  }
+  return arms;
+}
+
+export function readMacro(source, tokens, pos, start) {
+  const word = (i) => tokens[i]?.word;
+  const attributes = source.slice(start, tokens[pos].start).trim();
+  if (word(pos) === 'macro_rules') {
+    const name = word(pos + 2);
+    const body = tokens[pos + 3];
+    if (
+      word(pos + 1) !== '!' ||
+      !name ||
+      !/^[A-Za-z_]\w*$/u.test(name) ||
+      body?.word !== '{'
+    ) {
+      invalid();
+    }
+    const arms = rules(source.slice(body.start + 1, body.end - 1));
+    return {
+      node: { kind: 'RattleMacro', name, attributes, arms },
+      index: pos + 3,
+    };
+  }
+  return macroItem(source, tokens, pos, attributes);
+}
+
+function macroItem(source, tokens, pos, attributes) {
+  const word = (i) => tokens[i]?.word;
+  if (!word(pos) || !/^[A-Za-z_]\w*$/u.test(word(pos))) {
+    return undefined;
+  }
+  let i = pos + 1;
+  while (
+    word(i) === ':' &&
+    word(i + 1) === ':' &&
+    tokens[i + 2] &&
+    /^[A-Za-z_]\w*$/u.test(word(i + 2))
+  ) {
+    i += 3;
+  }
+  if (word(i) !== '!' || word(i + 1) !== '(') {
+    return undefined;
+  }
+  const name = tokens
+    .slice(pos, i)
+    .map((token) => token.word)
+    .join('');
+  return macroArguments(source, tokens, i + 1, name, attributes);
+}
+
+function macroArguments(source, tokens, i, name, attributes) {
+  const word = (n) => tokens[n]?.word;
+  const open = tokens[i];
+  let depth = 1;
+  while (depth && tokens[++i]) {
+    if (word(i) === '(') {
+      depth++;
+    } else if (word(i) === ')') {
+      depth--;
+    }
+  }
+  if (depth || word(i + 1) !== ';') {
+    invalid();
+  }
+  const args = lex(source.slice(open.start, tokens[i].end));
+  group(args, { pos: 0 });
+  return {
+    node: { kind: 'RattleMacroItem', name, attributes, tokens: args },
+    index: i + 1,
+  };
+}
+
+function treeText(tokens) {
+  const text = tokens.join('');
+  const words = lex(text);
+  const cursor = { pos: 0 };
+  group(words, cursor);
+  if (cursor.pos !== words.length) {
+    invalid();
+  }
+  return text;
+}
+
+export function writeMacro(node) {
+  const prefix = node.attributes ? `${node.attributes} ` : '';
+  if (node.kind === 'RattleMacroItem') {
+    return `${prefix}${node.name}!${treeText(node.tokens)};\n`;
+  }
+  const body = node.arms
+    .map(
+      (arm) => `    ${treeText(arm.matcher)} => ${treeText(arm.expansion)};\n`
+    )
+    .join('');
+  return `${prefix}macro_rules! ${node.name} {\n${body}}\n`;
+}

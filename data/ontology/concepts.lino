@@ -3388,6 +3388,33 @@ ontology:
     operand expression
     type type
     surface rattle
+  RattleModule:
+    is node
+    carries name attributes crateAttributes members leadingComments
+    name word
+    attributes word
+    crateAttributes nodes
+    members nodes
+    leadingComments nodes
+  RattleMacro:
+    is node
+    carries name attributes arms leadingComments
+    name word
+    attributes word
+    arms nodes
+    leadingComments nodes
+  RattleMacroRule:
+    is node
+    carries matcher expansion
+    matcher words
+    expansion words
+  RattleMacroItem:
+    is node
+    carries name attributes tokens leadingComments
+    name word
+    attributes word
+    tokens words
+    leadingComments nodes
   RattleContracts:
     is node
     carries crateAttributes ghosts routines structures leadingComments
@@ -3426,7 +3453,8 @@ ontology:
     term word
   RattleMethod:
     is node
-    carries attributes name typeParameters receiver parameters result conditions updates body
+    carries attributes name typeParameters receiver parameters result conditions updates body leadingComments
+    leadingComments nodes
     attributes word
     name word
     typeParameters nodes
@@ -3455,10 +3483,11 @@ ontology:
     value word
   RattleInvocation:
     is node
-    carries object name arguments
+    carries object name arguments macro
     object node
     name word
     arguments nodes
+    macro truth
   RattleConstruction:
     is node
     carries name fields
