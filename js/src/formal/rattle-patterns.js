@@ -1,0 +1,246 @@
+import { byteValue, byteLiteral } from './rattle-values.js';
+import { invalid, characterText } from './rattle-types.js';
+import { escapeQuoted } from './runtime-operations.js';
+
+// Keep pattern bindings separate from expressions. In particular, a
+// constructor in a pattern does not call a function or consume an argument.
+function patternList(parser, depth, mode, close, name) {
+  const patterns = [];
+  let comma = false;
+  parser.skipLineEnds();
+  while (!parser.is(close)) {
+    if (
+      mode === 'record' &&
+      parser.peek().type === 'name' &&
+      parser.is(':', 1)
+    ) {
+      const field = parser.next().value;
+      parser.expect(':');
+      patterns.push({
+        kind: 'RattlePattern',
+        mode: 'field',
+        name: field,
+        patterns: [readPattern(parser, depth + 1)],
+      });
+    } else {
+      patterns.push(readPattern(parser, depth + 1));
+    }
+    parser.skipLineEnds();
+    comma = parser.accept(',');
+    if (!comma) {
+      break;
+    }
+    parser.skipLineEnds();
+  }
+  parser.expect(close);
+  if (mode === 'tuple' && patterns.length === 1 && !comma) {
+    return { kind: 'RattlePattern', mode: 'group', patterns };
+  }
+  return { kind: 'RattlePattern', mode, ...(name && { name }), patterns };
+}
+
+function simplePattern(parser, depth) {
+  if (parser.accept('[')) {
+    return patternList(parser, depth, 'slice', ']');
+  }
+  if (parser.accept('(')) {
+    return patternList(parser, depth, 'tuple', ')');
+  }
+  if (parser.peek().type === 'bytes') {
+    return {
+      kind: 'RattlePattern',
+      mode: 'byte',
+      value: byteValue(parser.next()),
+    };
+  }
+  if (parser.peek().type === 'text') {
+    const { value, quote } = parser.next();
+    return {
+      kind: 'RattlePattern',
+      mode: quote === "'" ? 'character' : 'text',
+      name: value,
+    };
+  }
+  if (parser.peek().type === 'number') {
+    const name = parser.next().value;
+    if (!/^[0-9]+$/u.test(name)) {
+      invalid('expected integer pattern');
+    }
+    return { kind: 'RattlePattern', mode: 'number', name };
+  }
+  let name = parser.expectName();
+  while (parser.accept('::')) {
+    name += `::${parser.expectName()}`;
+  }
+  if (parser.accept('(')) {
+    return patternList(parser, depth, 'variant', ')', name);
+  }
+  if (parser.accept('{')) {
+    return patternList(parser, depth, 'record', '}', name);
+  }
+  return { kind: 'RattlePattern', mode: 'name', name };
+}
+
+function rangeBound(bound) {
+  if (
+    !['name', 'number', 'character', 'byte'].includes(bound.mode) ||
+    (bound.mode === 'byte' && !bound.value.single)
+  ) {
+    invalid('expected range bound');
+  }
+  return bound;
+}
+
+// A bare '..' in a list is a rest pattern. An inclusive range always
+// needs an upper bound, even when the lower bound is omitted.
+function rangePattern(parser, depth) {
+  const atRange = () =>
+    parser.peek().type === 'symbol' && (parser.is('..') || parser.is('..='));
+  const lower = atRange() ? undefined : simplePattern(parser, depth);
+  if (lower && !atRange()) {
+    return lower;
+  }
+  const operator = parser.next().value;
+  if (
+    operator === '..' &&
+    !['text', 'bytes'].includes(parser.peek().type) &&
+    [',', ']', '}', ')', '|', '=>', 'if', '@'].includes(parser.peek().value)
+  ) {
+    if (!lower) {
+      return { kind: 'RattlePattern', mode: 'rest' };
+    }
+    if (lower.mode === 'number') {
+      return { ...lower, mode: 'from' };
+    }
+    return {
+      kind: 'RattlePattern',
+      mode: 'range',
+      operator,
+      lower: rangeBound(lower),
+    };
+  }
+  const upper = rangeBound(simplePattern(parser, depth));
+  return {
+    kind: 'RattlePattern',
+    mode: 'range',
+    operator,
+    ...(lower && { lower: rangeBound(lower) }),
+    upper,
+  };
+}
+
+function rangePatternText({ operator, lower, upper }) {
+  if (
+    !['..', '..='].includes(operator) ||
+    (!upper && (!lower || operator === '..='))
+  ) {
+    invalid('invalid range pattern');
+  }
+  const bound = (item) => (item ? patternText(rangeBound(item)) : '');
+  return bound(lower) + operator + bound(upper);
+}
+
+function singlePattern(parser, depth) {
+  if (depth >= 64) {
+    invalid('pattern nesting limit');
+  }
+  if (['ref', 'mut', '&'].some((word) => parser.is(word))) {
+    const mode = parser.next().value;
+    return {
+      kind: 'RattlePattern',
+      mode,
+      patterns: [singlePattern(parser, depth + 1)],
+    };
+  }
+  const first = rangePattern(parser, depth);
+  if (!parser.accept('@')) {
+    return first;
+  }
+  if (first.mode !== 'name') {
+    invalid('expected pattern binding');
+  }
+  return {
+    kind: 'RattlePattern',
+    mode: 'bind',
+    name: first.name,
+    patterns: [singlePattern(parser, depth + 1)],
+  };
+}
+
+export function readPattern(parser, depth = 0) {
+  const first = singlePattern(parser, depth);
+  if (!parser.is('|')) {
+    return first;
+  }
+  const patterns = [first];
+  while (parser.accept('|')) {
+    patterns.push(singlePattern(parser, depth));
+  }
+  return { kind: 'RattlePattern', mode: 'or', patterns };
+}
+
+function patternName(name) {
+  if (!/^[A-Za-z_]\w*(?:::[A-Za-z_]\w*)*$/u.test(name ?? '')) {
+    invalid('expected pattern path');
+  }
+  return name;
+}
+
+export function patternText(pattern) {
+  const { mode, name, patterns = [] } = pattern;
+  if (pattern.kind !== 'RattlePattern') {
+    invalid('expected pattern');
+  }
+  const children = patterns.map(patternText);
+  const items = children.join(', ');
+  switch (mode) {
+    case 'or':
+      return children.join(' | ');
+    case 'rest':
+      return '..';
+    case 'range':
+      return rangePatternText(pattern);
+    case 'byte':
+      return byteLiteral(pattern.value);
+    case 'slice':
+      return `[${items}]`;
+    case 'tuple':
+      return `(${items}${children.length === 1 ? ',' : ''})`;
+    case 'group':
+      return `(${items})`;
+    case 'variant':
+      return `${patternName(name)}(${items})`;
+    case 'record':
+      return `${patternName(name)} { ${items} }`;
+    case 'field':
+      return `${patternName(name)}: ${items}`;
+    default:
+      return bindingText(mode, name, items);
+  }
+}
+
+function bindingText(mode, name, items) {
+  switch (mode) {
+    case 'character':
+      return characterText(name);
+    case 'text':
+      return `"${escapeQuoted(name, 'rust')}"`;
+    case 'name':
+      return patternName(name);
+    case 'number':
+    case 'from':
+      if (!/^[0-9]+$/u.test(name)) {
+        invalid('expected integer pattern');
+      }
+      return name + (mode === 'from' ? '..' : '');
+    case 'bind':
+      return `${patternName(name)} @ ${items}`;
+    case '&':
+      return `&${items}`;
+    case 'ref':
+    case 'mut':
+      return `${mode} ${items}`;
+    default:
+      invalid('unknown pattern');
+  }
+}

@@ -1449,6 +1449,10 @@ catalog-mappings:
       means RattleJump
     match_pattern
       means RattlePattern
+    range_pattern
+      means RattlePattern
+    range_bound
+      means RattlePattern
     block_value
       means RattleBlock
     if_value

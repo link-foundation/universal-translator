@@ -999,3 +999,33 @@ fn main() { gen!(); }"##,
     assert!(out.contains("gen!();"), "{out}");
     assert_eq!(translate(&out), out);
 }
+
+#[test]
+fn rattle_match_ranges() {
+    let t = Translator::new();
+    let translate = |s: &str| {
+        t.translate_with(s, "rattle", "rattle", Options::default())
+            .unwrap()
+    };
+    let out = translate(
+        r##"fn class(c: char) -> usize {
+ match c { 'a'..='z' | 'A'..='Z' => 1, _ => 0 }
+}
+fn byte(c: u8) -> usize {
+ match c { b'\t' | b' '..=b'~' | b'&' => 2, _ => 0 }
+}
+fn group(n: usize) -> usize {
+ match n { ..=1 => 1, 2..4 => 2, hole @ LOW..=HIGH => hole, 100.. => 4, _ => 0 }
+}"##,
+    );
+    assert!(
+        out.contains("'\\u{61}'..='\\u{7a}' | '\\u{41}'..='\\u{5a}'"),
+        "{out}"
+    );
+    assert!(out.contains("b'\\x09' | b' '..=b'~' | b'&'"), "{out}");
+    assert!(out.contains("..=1 => 1"), "{out}");
+    assert!(out.contains("2..4 => 2"), "{out}");
+    assert!(out.contains("hole @ LOW..=HIGH => hole"), "{out}");
+    assert!(out.contains("100.. => 4"), "{out}");
+    assert_eq!(translate(&out), out);
+}

@@ -5,14 +5,16 @@ pub(super) use macros::{
     closure_clause, macro_invocation, macro_text, macro_values, outer_attributes, read_local,
     write_local,
 };
+mod patterns;
+pub(super) use patterns::{pattern_text, read_pattern};
 mod types;
 use types::{
     borrow_mode, borrow_prefix, qualified_name, read_type, read_where, type_parameters,
     write_parameters, write_where,
 };
 pub(super) use types::{
-    call_types, closure_parameters, closure_signature, closure_write, labelled, pattern_text,
-    projected_value, qualified_block, read_pattern, type_annotation, type_text,
+    call_types, closure_parameters, closure_signature, closure_write, labelled, projected_value,
+    qualified_block, type_annotation, type_text,
 };
 
 use crate::meta::{GrammarError, Node};

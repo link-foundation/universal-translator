@@ -112,13 +112,13 @@ modules:
     files
       shared
         data/grammars/catalog-mappings.lino
-          sha256 39b17419e9316878147bb5793f54f2bed02d06d18bc9f3699b4b523337e25581
+          sha256 a6a67e25113c77d7f5d1003e72dc564291411d162cc21aeffd489dbe6e3316f9
   'rule-set:data/grammars/catalog.json'
     kind rule-set
     files
       shared
         data/grammars/catalog.json
-          sha256 0f2befaee04638eb66c46827c80d631b89d0e1bcd8dbb158fa2ff1352f5f730a
+          sha256 6be1c65f190c6ebbbfca8e4e2fa8c6d34bbfd180046c847d205a8aa4f2f63505
   'rule-set:data/grammars/catalog/mapping.lino'
     kind rule-set
     files
@@ -1492,4 +1492,4 @@ modules:
     files
       shared
         data/ontology/concepts.lino
-          sha256 d2ea746ad2f909d918322dd0a2542ac2123a7f30090fa97831ea4d261e21cd7f
+          sha256 ed69a07ad94d1b618caf5e5d0036555049354d1baac181d03acf836b433ba196

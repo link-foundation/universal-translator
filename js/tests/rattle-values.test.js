@@ -915,3 +915,16 @@ it('attaches leading crate documentation once before a macro-scoped external mod
   assert.ok(out.includes('gen!();'), out);
   assert.equal(translator.translate(out, 'rattle', 'rattle'), out);
 });
+
+it('retains half-open and inclusive match ranges with byte, character and path bounds', () => {
+  const code =
+    "fn class(c: char) -> usize {\n match c { 'a'..='z' | 'A'..='Z' => 1, _ => 0 }\n}\nfn byte(c: u8) -> usize {\n match c { b'\\t' | b' '..=b'~' | b'&' => 2, _ => 0 }\n}\nfn group(n: usize) -> usize {\n match n { ..=1 => 1, 2..4 => 2, hole @ LOW..=HIGH => hole, 100.. => 4, _ => 0 }\n}";
+  const out = translator.translate(code, 'rattle', 'rattle');
+  assert.ok(out.includes("'\\u{61}'..='\\u{7a}' | '\\u{41}'..='\\u{5a}'"), out);
+  assert.ok(out.includes("b'\\x09' | b' '..=b'~' | b'&'"), out);
+  assert.ok(out.includes('..=1 => 1'), out);
+  assert.ok(out.includes('2..4 => 2'), out);
+  assert.ok(out.includes('hole @ LOW..=HIGH => hole'), out);
+  assert.ok(out.includes('100.. => 4'), out);
+  assert.equal(translator.translate(out, 'rattle', 'rattle'), out);
+});

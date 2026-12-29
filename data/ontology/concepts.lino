@@ -1883,7 +1883,8 @@ ontology:
     otherwise block
   While:
     is statement
-    carries condition body update
+    carries condition body update label
+    label word
     condition expression
     body block
     update statement
@@ -3429,10 +3430,14 @@ ontology:
     body node
   RattlePattern:
     is node
-    carries mode name patterns
+    carries mode name patterns value operator lower upper
     mode word
     name word
     patterns nodes
+    value node
+    operator word
+    lower node
+    upper node
   RattleBlock:
     is expression
     carries unsafe body
