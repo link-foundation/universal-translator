@@ -24,11 +24,27 @@ bash scripts/with-rattle.sh node scripts/rattle-project.mjs verify examples/ratt
 
 To check the translator's output, run
 `bash scripts/with-rattle.sh bash scripts/check-rattle-contracts.sh`.
-This translates eight freestanding libraries into a temporary directory,
+This translates nine freestanding libraries into a temporary directory,
 checks their interfaces and MIR, and verifies the translated identity
 function against its original proof. Select the manual `rattle` mode in
 the release workflow to request the same check on a hosted runner.
 This mode neither publishes packages nor executes example programs.
+
+To translate a complete freestanding crate, choose a new directory outside
+the input tree. For example, the metrics library declares a private module
+and re-exports its public type.
+
+```sh
+work=$(mktemp -d)
+node scripts/rattle-project.mjs translate examples/rattle/metrics "$work/metrics"
+bash scripts/with-rattle.sh node scripts/rattle-project.mjs check "$work/metrics"
+```
+
+Translation processes every `.rt` and `.rs` source under `src/` with the
+Rattle reader. It keeps other source assets, `BUILD.bazel`, `specs/`,
+`lemmas/` and `proofs/` unchanged. A module outside the supported syntax
+stops translation and removes the incomplete output. Use `verify` separately
+to check the translated program against its proof files.
 
 The driver takes one freestanding crate with either `src/lib.rt` or
 `src/main.rt`. Supply an optional crate name after the directory if the

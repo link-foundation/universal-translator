@@ -200,16 +200,22 @@ if (
   import.meta.url === pathToFileURL(process.argv[1]).href
 ) {
   const [, , mode, path, name, ...extra] = process.argv;
-  if (!['check', 'verify'].includes(mode) || !path || extra.length) {
+  if (mode === 'translate' && path && name && !extra.length) {
+    const { translateRattleProject } =
+      await import('./translate-rattle-project.mjs');
+    translateRattleProject(path, name);
+    console.log(`Translated ${path} into ${name}. Proofs unchecked.`);
+  } else if (['check', 'verify'].includes(mode) && path && !extra.length) {
+    const crate = name ?? basename(resolve(path));
+    checkRattleProject(path, crate, mode === 'verify');
+    console.log(
+      mode === 'verify'
+        ? `Verified ${crate}`
+        : `Checked ${crate} interface and MIR. Proofs unchecked.`
+    );
+  } else {
     throw new Error(
-      'Usage: rattle-project.mjs check|verify CRATE_DIRECTORY [NAME]'
+      'Usage: rattle-project.mjs check|verify CRATE_DIRECTORY [NAME] or translate CRATE_DIRECTORY OUTPUT_DIRECTORY'
     );
   }
-  const crate = name ?? basename(resolve(path));
-  checkRattleProject(path, crate, mode === 'verify');
-  console.log(
-    mode === 'verify'
-      ? `Verified ${crate}`
-      : `Checked ${crate} interface and MIR. Proofs unchecked.`
-  );
 }

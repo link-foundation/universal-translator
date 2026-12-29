@@ -11,6 +11,7 @@ import {
 import { dirname, join } from 'node:path';
 import { tmpdir } from 'node:os';
 import { callTable } from '../../scripts/rattle-call-table.mjs';
+import { translateRattleProject } from '../../scripts/translate-rattle-project.mjs';
 import {
   checkRattleProject,
   libraryHash,
@@ -56,6 +57,51 @@ function fixture(test) {
     rmSync(root, { recursive: true, force: true });
   }
 }
+
+describe('Rattle project translation', () => {
+  it('translates every module and keeps proof paths and contents', () => {
+    fixture(({ root, file }) => {
+      file('crate/src/lib.rt', '#![total]\nmod nested;\n');
+      const routine = 'pub fn value(x: i64) -> i64 { x }';
+      file('crate/src/nested.rt', routine);
+      file('crate/src/nested/ported.rs', routine);
+      const proof = 'original proof\r\n';
+      file('crate/proofs/Nested/Value.antt', proof);
+      file('crate/BUILD.bazel', 'build');
+      file('crate/target/cache');
+      const output = join(root, 'output');
+      translateRattleProject(join(root, 'crate'), output);
+      const read = (path) => readFileSync(join(output, path), 'utf8');
+      expect(read('src/lib.rt')).toContain('mod nested;');
+      expect(read('src/nested.rt')).toContain('return x;');
+      expect(read('src/nested/ported.rs')).toContain('return x;');
+      expect(read('proofs/Nested/Value.antt')).toBe(proof);
+      expect(read('BUILD.bazel')).toBe('build');
+      expect(existsSync(join(output, 'target'))).toBe(false);
+    });
+  });
+
+  it('reports a broken nested module and removes partial output only', () => {
+    fixture(({ root, file }) => {
+      const input = join(root, 'crate');
+      const output = join(root, 'output');
+      const translate = () => translateRattleProject(input, output);
+      file('crate/src/lib.rt', 'mod nested;');
+      const invalid = file('crate/src/nested.rt', 'pub fn wrong( {');
+      expect(translate).toThrow(join('src', 'nested.rt'));
+      expect(existsSync(output)).toBe(false);
+      expect(existsSync(invalid)).toBe(true);
+      const existing = file('output/keep');
+      expect(translate).toThrow();
+      expect(existsSync(existing)).toBe(true);
+      expect(() => translateRattleProject(input, join(input, 'out'))).toThrow(
+        'outside'
+      );
+      file('crate/src/main.rt');
+      expect(translate).toThrow('exactly one');
+    });
+  });
+});
 
 describe('native Rattle project checks', () => {
   it('checks exactly one root and requires compiler output', () => {

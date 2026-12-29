@@ -202,3 +202,10 @@ The tests distinguish a library containing only re-exports and declarations
 from a program with an explicit empty entry point. The pinned compiler
 produced identical interface (895 bytes) and MIR (352 bytes) files for
 the two source files and their JavaScript translations.
+
+The original proof check replaced only the crate root after copying the
+directory. A module could therefore reach the compiler without passing
+through translation. The project command now translates each source under
+`src/` and retains the original proof files. The project tests require a
+change to a nested function body and check that one malformed module stops
+the translation without damaging an existing output directory.
