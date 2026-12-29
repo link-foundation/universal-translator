@@ -694,3 +694,31 @@ fn reject_shared_or_shadowed_method_places() {
         );
     }
 }
+
+#[test]
+fn nominal_types_in_signatures() {
+    let t = Translator::new();
+    let translate = |s: &str| {
+        t.translate_with(s, "rattle", "rattle", Options::default())
+            .unwrap()
+    };
+    let out = translate(r#"fn mark(unit: Unit, n: Int, flag: Bool) -> Unit { unit }"#);
+    for part in ["unit: Unit", "n: Int", "flag: Bool", "-> Unit"] {
+        assert!(out.contains(part), "{part} in {out}");
+    }
+    assert_eq!(translate(&out), out);
+}
+
+#[test]
+fn trailing_method_separator() {
+    let t = Translator::new();
+    let translate = |s: &str| {
+        t.translate_with(s, "rattle", "rattle", Options::default())
+            .unwrap()
+    };
+    let out = translate(r#"fn keep(pair: (u8,), flag: bool,) -> (u8,) { pair }"#);
+    for part in ["pair: (u8,)", "flag: bool", "-> (u8,)"] {
+        assert!(out.contains(part), "{part} in {out}");
+    }
+    assert_eq!(translate(&out), out);
+}

@@ -1355,3 +1355,21 @@ it('checks the root binding of each method update after shadowing', () => {
     assert.throws(() => translator.toMeta(code, 'rattle'), /mutable receiver/u);
   }
 });
+
+it('keeps named Rattle types distinct from other languages builtin type names', () => {
+  const code = `fn mark(unit: Unit, n: Int, flag: Bool) -> Unit { unit }`;
+  const out = translator.translate(code, 'rattle', 'rattle');
+  for (const part of ['unit: Unit', 'n: Int', 'flag: Bool', '-> Unit']) {
+    assert.ok(out.includes(part), out);
+  }
+  assert.equal(translator.translate(out, 'rattle', 'rattle'), out);
+});
+
+it('accepts trailing parameter separators without altering tuple arity', () => {
+  const code = `fn keep(pair: (u8,), flag: bool,) -> (u8,) { pair }`;
+  const out = translator.translate(code, 'rattle', 'rattle');
+  for (const part of ['pair: (u8,)', 'flag: bool', '-> (u8,)']) {
+    assert.ok(out.includes(part), out);
+  }
+  assert.equal(translator.translate(out, 'rattle', 'rattle'), out);
+});

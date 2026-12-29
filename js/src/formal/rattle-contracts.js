@@ -17,6 +17,8 @@ import {
   readWhere,
   writeWhere,
   methodInputs,
+  routineParameters,
+  tupleAnnotation,
   readBounds,
   writeBounds,
 } from './rattle-types.js';
@@ -57,7 +59,7 @@ export const hasContracts = (source, language) =>
   (source.includes('|') ||
     tupleField.test(source) ||
     typedNumber.test(source) ||
-    /(?:^|\n)\s*\/[/*][!/*]|[=([,]\s*\{|::\s*<|>\s*::|\bfn\s+[A-Za-z_]\w*\s*<|!\s*[([{]|\bfor\s+["']|#\s*!?\s*\[|\b(?:pub\s+(?:fn|use)|async|unsafe|macro_rules|mod|struct|enum|type|static|const|trait|impl|where|prove|ghost|requires|ensures|total_if|always|panics_only_if|canceled|spec)\b/u.test(
+    /(?:^|\n)\s*\/[/*][!/*]|[=([,]\s*\{|(?:->|:)\s*\(|::\s*<|>\s*::|\bfn\s+[A-Za-z_]\w*\s*<|!\s*[([{]|\bfor\s+["']|#\s*!?\s*\[|\b(?:pub\s+(?:fn|use)|async|unsafe|macro_rules|mod|struct|enum|type|static|const|trait|impl|where|prove|ghost|requires|ensures|total_if|always|panics_only_if|canceled|spec)\b/u.test(
       source
     )) &&
   // The query reader owns collect::<Vec<_>>() in standalone projections.
@@ -202,11 +204,8 @@ function routine(source, tokens, pos, start) {
   const cursor = { pos: pos + 2 };
   const generics = typeParameters(tokens, cursor);
   const paramsEnd = tokens[cursor.pos - 1].end;
-  let index = cursor.pos;
-  while (tokens[index] && tokens[index].word !== ')') {
-    index++;
-  }
-  index++;
+  const { close, inputs } = routineParameters(source, tokens, cursor.pos);
+  let index = close + 1;
   while (
     tokens[index] &&
     !['{', 'where'].includes(tokens[index].word) &&
@@ -242,7 +241,7 @@ function routine(source, tokens, pos, start) {
       ...(realTypes.length && { realTypes }),
       ...(generics.length && { typeParameters: generics }),
       signature:
-        `fn${name}${writeTypeParameters(generics)}${source.slice(paramsEnd, headerEnd)}`.replaceAll(
+        `fn${name}${writeTypeParameters(generics)}${inputs + source.slice(tokens[close].start, headerEnd)}`.replaceAll(
           /\s/gu,
           ''
         ),
@@ -1189,6 +1188,15 @@ function readCratePrefix(tokens, erase) {
   return { crateAttributes, firstItem: prefix.pos };
 }
 
+function genericPath(tokens, i) {
+  const { word } = tokens[i];
+  return (
+    tokens[i + 1]?.word === ':' &&
+    ((word === ':' && tokens[i + 2]?.word === '<') ||
+      (word === '>' && tokens[i + 2]?.word === ':'))
+  );
+}
+
 function tupleProjection(tokens, i) {
   return (
     tokens[i].word === '.' &&
@@ -1227,12 +1235,11 @@ function hasNativeCalls(source) {
       (/^\d/u.test(word) && typedNumber.test(word)) ||
       blockValueStart(tokens, i) ||
       tupleProjection(tokens, i) ||
+      tupleAnnotation(tokens, i) ||
       closureStart(tokens, i) ||
       letElse(tokens, i) ||
       nativeMacro(tokens, i) ||
-      (tokens[i + 1]?.word === ':' &&
-        ((word === ':' && tokens[i + 2]?.word === '<') ||
-          (word === '>' && tokens[i + 2]?.word === ':')))
+      genericPath(tokens, i)
   );
 }
 

@@ -637,6 +637,37 @@ fn bound_list(
     Ok(bounds)
 }
 
+// Only the outer parameter list permits dropping the last comma.
+// Inside a tuple type it can distinguish (T,) from (T).
+pub(super) fn routine_parameters<'a>(
+    source: &'a str,
+    tokens: &[Token<'_>],
+    start: usize,
+) -> Result<(usize, &'a str), GrammarError> {
+    if token(tokens, start) != "(" {
+        return Err(invalid("expected parameters"));
+    }
+    let mut depth = 1;
+    for (i, t) in tokens.iter().enumerate().skip(start + 1) {
+        match t.word {
+            "(" => depth += 1,
+            ")" => {
+                depth -= 1;
+                if depth == 0 {
+                    let end = if tokens[i - 1].word == "," {
+                        tokens[i - 1].start
+                    } else {
+                        t.start
+                    };
+                    return Ok((i, &source[tokens[start].start..end]));
+                }
+            }
+            _ => {}
+        }
+    }
+    Err(invalid("unclosed parameters"))
+}
+
 pub(super) fn type_parameters(
     tokens: &[Token<'_>],
     index: &mut usize,

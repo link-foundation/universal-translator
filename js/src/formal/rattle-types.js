@@ -218,6 +218,33 @@ function methodReceiver(tokens, cursor) {
   return '';
 }
 
+export function tupleAnnotation(tokens, i) {
+  const previous = tokens[i - 1]?.word;
+  return (
+    tokens[i].word === '(' &&
+    tokens[i + 1]?.word !== ')' &&
+    (previous === ':' || (previous === '>' && tokens[i - 2]?.word === '-'))
+  );
+}
+
+// Only the outer parameter list permits dropping the last comma.
+// Inside a tuple type it can distinguish (T,) from (T).
+export function routineParameters(source, tokens, start) {
+  if (tokens[start]?.word !== '(') {
+    invalid('expected parameters');
+  }
+  let depth = 1;
+  for (let i = start + 1; i < tokens.length; i++) {
+    if (tokens[i].word === '(') {
+      depth++;
+    } else if (tokens[i].word === ')' && --depth === 0) {
+      const end = tokens[i - 1].word === ',' ? tokens[i - 1] : tokens[i];
+      return { close: i, inputs: source.slice(tokens[start].start, end.start) };
+    }
+  }
+  return invalid('unclosed parameters');
+}
+
 export function methodInputs(tokens, cursor) {
   const receiver = methodReceiver(tokens, cursor);
   const inputs = { receiver, parameters: [] };

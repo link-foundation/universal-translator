@@ -35,7 +35,7 @@ static TYPED_NUMBER: LazyLock<Regex> = LazyLock::new(|| {
 
 pub(crate) fn present(source: &str, language: &str) -> bool {
     static CONTRACT: LazyLock<Regex> = LazyLock::new(|| {
-        Regex::new(r#"(?:^|\n)\s*/[/*][!/*]|[=(\[,]\s*\{|::\s*<|>\s*::|\bfn\s+[A-Za-z_]\w*\s*<|!\s*[(\[{]|\bfor\s+["']|#\s*!?\s*\[|\b(?:pub\s+(?:fn|use)|async|unsafe|macro_rules|mod|struct|enum|type|static|const|trait|impl|where|prove|ghost|requires|ensures|total_if|always|panics_only_if|canceled|spec)\b"#).unwrap()
+        Regex::new(r#"(?:^|\n)\s*/[/*][!/*]|[=(\[,]\s*\{|(?:->|:)\s*\(|::\s*<|>\s*::|\bfn\s+[A-Za-z_]\w*\s*<|!\s*[(\[{]|\bfor\s+["']|#\s*!?\s*\[|\b(?:pub\s+(?:fn|use)|async|unsafe|macro_rules|mod|struct|enum|type|static|const|trait|impl|where|prove|ghost|requires|ensures|total_if|always|panics_only_if|canceled|spec)\b"#).unwrap()
     });
     language == "rattle"
         && (source.contains('|') || CONTRACT.is_match(source)
@@ -279,10 +279,8 @@ fn routine(
     let generics = type_parameters(tokens, &mut index)?;
     let params_end = tokens[index - 1].end;
     let params_start = index;
-    while index < tokens.len() && word(index) != ")" {
-        index += 1;
-    }
-    index += 1;
+    let (close, inputs) = types::routine_parameters(source, tokens, params_start)?;
+    index = close + 1;
     while index < tokens.len() && !matches!(word(index), "{" | "where") && !is_clause(tokens, index)
     {
         index += 1;
@@ -310,7 +308,8 @@ fn routine(
     }
     let mut signature = format!("fn{name}");
     write_parameters(&declaration, &mut signature)?;
-    signature.push_str(&source[params_end..header_end]);
+    signature.push_str(inputs);
+    signature.push_str(&source[tokens[close].start..header_end]);
     declaration.set(
         "signature",
         signature.split_whitespace().collect::<String>(),
@@ -954,6 +953,11 @@ fn has_native_calls(source: &str, definitions: &[(usize, usize)]) -> Result<bool
                 && part[0]
                     .word
                     .starts_with(|c: char| c.is_ascii_alphabetic() || matches!(c, '_' | ')' | ']'))
+        })
+        || tokens.windows(4).any(|p| {
+            p[2].word == "("
+                && p[3].word != ")"
+                && (p[1].word == ":" || (p[0].word == "-" && p[1].word == ">"))
         })
         || (0..tokens.len()).any(|i| macros::native(&tokens, i))
         || tokens

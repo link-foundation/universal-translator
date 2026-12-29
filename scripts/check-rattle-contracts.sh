@@ -80,7 +80,7 @@ dialect_crates=(
   field_order numbers varint iterators dyn_bindings early_return rs_files
   module_paths conditions/modules exports/handlers renaming loose lent_results
   lent_text dyn_ids locations/below locations nested_readers objects/calls
-  type_names type_names/constants handlers opened_boxes
+  type_names type_names/constants handlers opened_boxes bounds/of_methods
 )
 # Upstream has both handlers and exports/handlers. Keep the crate's
 # original basename and put every project in a separate parent directory.

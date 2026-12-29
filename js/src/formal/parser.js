@@ -664,6 +664,18 @@ class BaseParser extends FunctionParser {
       }
       words.push(this.next().value);
     }
+    return this.declaredType(words);
+  }
+
+  declaredType(words) {
+    if (
+      this.syntax.id === 'rattle' &&
+      words.length === 1 &&
+      words[0] !== 'String' &&
+      /^[A-Z]/u.test(words[0])
+    ) {
+      return `source:${words[0]}`;
+    }
     if (this.syntax.preserveBorrows && this.preserveType(words)) {
       return `source:${words.join(' ')}`;
     }

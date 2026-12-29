@@ -962,6 +962,13 @@ impl Parser {
             }
             words.push(self.next_value()?);
         }
+        if self.syntax.id == "rattle"
+            && words.len() == 1
+            && words[0] != "String"
+            && words[0].starts_with(|c: char| c.is_ascii_uppercase())
+        {
+            return Ok(Some(format!("source:{}", words[0])));
+        }
         if self.syntax.preserve_borrows
             && (words
                 .iter()
