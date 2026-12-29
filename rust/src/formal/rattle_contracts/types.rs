@@ -676,11 +676,13 @@ pub(super) fn routine_parameters<'a>(
 }
 
 pub(super) fn type_parameters(
+    source: &str,
     tokens: &[Token<'_>],
     index: &mut usize,
 ) -> Result<Vec<Node>, GrammarError> {
     let mut seen = HashSet::new();
     type_list(tokens, index, |i| {
+        let attrs = super::member_attributes(source, tokens, i)?;
         let constant = token(tokens, *i) == "const";
         *i += usize::from(constant);
         let region = !constant && token(tokens, *i) == "'";
@@ -691,6 +693,7 @@ pub(super) fn type_parameters(
             *i += 1;
             Node::new("RattleTypeParameter").with("name", name)
         };
+        parameter = super::with_attributes(parameter, attrs);
         if !seen.insert((region, token(tokens, *i - 1))) {
             return Err(invalid("duplicate type parameter"));
         }
@@ -832,11 +835,14 @@ pub(super) fn write_parameters(node: &Node, output: &mut String) -> Result<(), G
         } else {
             param.str("name").unwrap_or_default().to_owned()
         };
+        let mut output = String::new();
+        super::write_attributes(param, &mut output);
         if let Some(ty) = param.node("constType") {
-            params.push(format!("const {name}: {}", type_text(ty)?));
+            write!(output, "const {name}: {}", type_text(ty)?).unwrap();
+            params.push(output);
             continue;
         }
-        let mut output = format!("{name}{}", write_bounds(param)?);
+        write!(output, "{name}{}", write_bounds(param)?).unwrap();
         if let Some(default) = param.node("defaultType") {
             write!(output, " = {}", type_text(default)?).unwrap();
         }

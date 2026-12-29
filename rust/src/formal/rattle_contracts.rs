@@ -276,7 +276,7 @@ fn routine(
     let word = |index| tokens.get(index).map_or("", |t: &Token<'_>| t.word);
     let name = identifier(word(pos + 1))?;
     let mut index = pos + 2;
-    let generics = type_parameters(tokens, &mut index)?;
+    let generics = type_parameters(source, tokens, &mut index)?;
     let params_end = tokens[index - 1].end;
     let params_start = index;
     let (close, inputs) = types::routine_parameters(source, tokens, params_start)?;
@@ -598,7 +598,7 @@ fn structure(
     start: usize,
 ) -> Result<Option<(Node, usize)>, GrammarError> {
     let mut index = pos + 2;
-    let parameters = type_parameters(tokens, &mut index)?;
+    let parameters = type_parameters(source, tokens, &mut index)?;
     let kind = match token(tokens, pos) {
         "enum" => "RattleEnum",
         "type" => "RattleTypeAlias",

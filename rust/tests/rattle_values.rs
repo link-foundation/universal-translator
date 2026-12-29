@@ -1412,3 +1412,20 @@ enum Entry { #[cfg(feature = "enabled")] A, B(#[cfg(any())] usize), C { #[allow(
     assert!(out.contains("#[allow(dead_code)] x: u8"), "{out}");
     assert_eq!(translate(&out), out);
 }
+
+#[test]
+fn rattle_type_parameters_preserve_attributes() {
+    let t = Translator::new();
+    let translate = |s: &str| {
+        t.translate_with(s, "rattle", "rattle", Options::default())
+            .unwrap()
+    };
+    let out = translate(
+        r##"pub struct Pair<#[cfg(windows)] A, B>(#[cfg(windows)] pub A, pub B);
+trait Model<#[allow(unused)] T> { fn read<#[cfg(unix)] const N: usize>(&self); }"##,
+    );
+    assert!(out.contains("<#[cfg(windows)] A, B>"), "{out}");
+    assert!(out.contains("<#[allow(unused)] T>"), "{out}");
+    assert!(out.contains("<#[cfg(unix)] const N: usize>"), "{out}");
+    assert_eq!(translate(&out), out);
+}

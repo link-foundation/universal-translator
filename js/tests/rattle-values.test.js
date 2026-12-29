@@ -348,3 +348,13 @@ it('keeps configuration on record fields, tuple slots and variants', () => {
   assert.ok(out.includes('#[allow(dead_code)] x: u8'), out);
   assert.equal(translator.translate(out, 'rattle', 'rattle'), out);
 });
+
+it('keeps attributes attached to generic parameters', () => {
+  const code =
+    'pub struct Pair<#[cfg(windows)] A, B>(#[cfg(windows)] pub A, pub B);\ntrait Model<#[allow(unused)] T> { fn read<#[cfg(unix)] const N: usize>(&self); }';
+  const out = translator.translate(code, 'rattle', 'rattle');
+  assert.ok(out.includes('<#[cfg(windows)] A, B>'), out);
+  assert.ok(out.includes('<#[allow(unused)] T>'), out);
+  assert.ok(out.includes('<#[cfg(unix)] const N: usize>'), out);
+  assert.equal(translator.translate(out, 'rattle', 'rattle'), out);
+});

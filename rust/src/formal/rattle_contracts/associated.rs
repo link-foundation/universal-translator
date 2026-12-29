@@ -873,7 +873,7 @@ pub(super) fn method(
     let attrs = code[start..tokens[*pos - 1].start].trim();
     let name = identifier(token(tokens, *pos))?;
     *pos += 1;
-    let generics = type_parameters(tokens, pos)?;
+    let generics = type_parameters(code, tokens, pos)?;
     expect(tokens, pos, "(")?;
     let mut node = Node::new("RattleMethod")
         .with("attributes", attrs)
@@ -912,7 +912,7 @@ fn members(code: &str, is_trait: bool) -> Result<Vec<Node>, GrammarError> {
             let name = identifier(token(&tokens, pos + 1))?;
             pos += 2;
             let mut item = Node::new("RattleAssociatedType").with("name", name);
-            let parameters = type_parameters(&tokens, &mut pos)?;
+            let parameters = type_parameters(code, &tokens, &mut pos)?;
             if !parameters.is_empty() {
                 item.set("parameters", parameters);
             }
@@ -963,7 +963,7 @@ pub(super) fn read(
         Node::new("RattleImpl")
     };
     node.set("attributes", source[start..tokens[pos].start].trim());
-    node.set("parameters", type_parameters(tokens, &mut index)?);
+    node.set("parameters", type_parameters(source, tokens, &mut index)?);
     if is_trait {
         read_bounds(tokens, &mut index, &mut node)?;
     } else {

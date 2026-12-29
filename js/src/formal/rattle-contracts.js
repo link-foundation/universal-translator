@@ -213,7 +213,7 @@ function routine(source, tokens, pos, start) {
   const conditions = [];
   const attributes = source.slice(start, tokens[pos].start).trim();
   const cursor = { pos: pos + 2 };
-  const generics = typeParameters(tokens, cursor);
+  const generics = typeParameters(source, tokens, cursor);
   const paramsEnd = tokens[cursor.pos - 1].end;
   const { close, inputs } = routineParameters(source, tokens, cursor.pos);
   let index = close + 1;
@@ -627,7 +627,7 @@ function readStruct(source, tokens, pos, start) {
     return undefined;
   }
   const cursor = { pos: pos + 2 };
-  const parameters = typeParameters(tokens, cursor);
+  const parameters = typeParameters(source, tokens, cursor);
   const constraints = readWhere(tokens, cursor, isClause);
   const body = tokens[cursor.pos];
   const name = identifier(tokens[pos + 1]);
@@ -739,7 +739,7 @@ function readMethod(code, tokens, cursor, trait) {
   const attributes = code.slice(start, tokens[cursor.pos]?.start).trim();
   expectToken(tokens, cursor, 'fn');
   const name = identifier(tokens[cursor.pos++]);
-  const generics = typeParameters(tokens, cursor);
+  const generics = typeParameters(code, tokens, cursor);
   expectToken(tokens, cursor, '(');
   const inputs = methodInputs(tokens, cursor);
   expectToken(tokens, cursor, ')');
@@ -799,7 +799,7 @@ function readMembers(code, trait) {
         kind: 'RattleAssociatedType',
         name: identifier(tokens[cursor.pos++]),
       };
-      const parameters = typeParameters(tokens, cursor);
+      const parameters = typeParameters(code, tokens, cursor);
       if (parameters.length) {
         item.parameters = parameters;
       }
@@ -843,7 +843,7 @@ function readAssociated(source, tokens, pos, start) {
         name: identifier(tokens[cursor.pos++]),
       }
     : { kind: 'RattleImpl', attributes };
-  node.parameters = typeParameters(tokens, cursor);
+  node.parameters = typeParameters(source, tokens, cursor);
   if (trait) {
     readBounds(tokens, cursor, node);
   } else {

@@ -809,6 +809,7 @@ export function writeTypeParameters(params) {
   return angles(
     params?.map(
       (param) =>
+        memberPrefix(param) +
         (param.constType ? 'const ' : '') +
         (param.kind === 'RattleLifetime' ? lifetimeText(param) : param.name) +
         (param.constType ? `: ${typeText(param.constType)}` : '') +
@@ -818,9 +819,10 @@ export function writeTypeParameters(params) {
   );
 }
 
-export function typeParameters(tokens, cursor) {
+export function typeParameters(source, tokens, cursor) {
   const names = new Set();
   return typeList(tokens, cursor, () => {
+    const attrs = memberAttributes(source, tokens, cursor);
     const constant = tokens[cursor.pos]?.word === 'const';
     if (constant) {
       cursor.pos++;
@@ -832,6 +834,7 @@ export function typeParameters(tokens, cursor) {
             kind: 'RattleTypeParameter',
             name: identifier(tokens[cursor.pos++]),
           };
+    Object.assign(parameter, attrs);
     const name =
       parameter.kind === 'RattleLifetime'
         ? lifetimeText(parameter)
