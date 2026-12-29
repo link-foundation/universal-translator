@@ -126,6 +126,38 @@ function parse(s, radix) {
     [1, ...ret(op('multiply', result, sign))],
   ];
 }
+// A forwarded parse can run in a single scalar-input SQL loop. Keep the
+// original procedure name, with a private frame for the parser locals.
+export function expandRadixParser(rows) {
+  const [header, binding, result, next] = rows;
+  if (
+    header?.[1] !== 'function' ||
+    binding?.[1] !== 'declare' ||
+    next?.[0] !== 0
+  ) {
+    return rows;
+  }
+  const { name, parameters } = header[2];
+  const params = parameters[1];
+  const local = binding[2].name;
+  const expected = [
+    [1, ...declare(local, call('parse-integer-radix', ...params))],
+    [1, ...ret(local)],
+  ];
+  if (
+    params.length !== 2 ||
+    params[0][1] === params[1][1] ||
+    JSON.stringify([binding, result]) !== JSON.stringify(expected)
+  ) {
+    return rows;
+  }
+  const inputs = [variable(0), variable(1)];
+  return [
+    [0, 'function', { name, parameters: ['params', inputs] }],
+    ...parse(...inputs),
+    ...rows.slice(3),
+  ];
+}
 const conversions = new Map([
   ['parse-integer-radix', parse],
   ['format-integer-radix', format],

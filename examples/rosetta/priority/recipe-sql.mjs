@@ -53,6 +53,7 @@ import {
   scalarOutput,
   scalarSuffix,
 } from './recipe-sql-scalars.mjs';
+import { expandRadixParser } from './recipe-proof-radix.mjs';
 import { formatRadix } from './recipe-sql-radix.mjs';
 import { loopResult } from './recipe-sql-returns.mjs';
 import {
@@ -1469,6 +1470,7 @@ class Flow {
   }
 }
 export function sqlSource(rows) {
+  rows = expandRadixParser(rows);
   // Resolve factories before Flow specializes each call. Nested captures
   // then refer to distinct ordinary functions and require no SQL closures.
   if (
