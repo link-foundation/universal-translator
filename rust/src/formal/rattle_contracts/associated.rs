@@ -933,9 +933,12 @@ fn method_body(
                 && p[1].word.starts_with(|c: char| c.is_ascii_uppercase())
                 && p[2].word == "{"
         })
-        || tokens
-            .windows(3)
-            .any(|p| p[0].word == "|" && p[1].word == "-" && p[2].word == ">")
+        || tokens.windows(3).any(|p| {
+            matches!(
+                (p[0].word, p[1].word, p[2].word),
+                ("|", "-", ">") | (">", ":", ":")
+            )
+        })
         || tokens.windows(2).any(|pair| nested_record(code, pair))
         || super::native_sequence(code, &tokens)
     {

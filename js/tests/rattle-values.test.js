@@ -780,3 +780,12 @@ it('parses matches, typed closures and raw reference expressions inside methods'
   assert.ok(out.includes('&raw mut self.byte'), out);
   assert.equal(translator.translate(out, 'rattle', 'rattle'), out);
 });
+
+it('reads associated paths after explicit trait and generic arguments in methods', () => {
+  const code =
+    'impl<T> Bucket<T> {\n    fn clone(&self) -> Bucket<T> { Bucket::<T>::from(self.as_ref()) }\n    fn draw(&self) { <T as Draw>::draw(&self.0); }\n}';
+  const out = translator.translate(code, 'rattle', 'rattle');
+  assert.ok(out.includes('Bucket::<T>::from(self.as_ref())'), out);
+  assert.ok(out.includes('<T as Draw>::draw(&self.0)'), out);
+  assert.equal(translator.translate(out, 'rattle', 'rattle'), out);
+});

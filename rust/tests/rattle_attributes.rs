@@ -756,3 +756,21 @@ fn rattle_native_method_arguments() {
     assert!(out.contains("&raw mut self.byte"), "{out}");
     assert_eq!(translate(&out), out);
 }
+
+#[test]
+fn rattle_generic_method_paths() {
+    let t = Translator::new();
+    let translate = |s: &str| {
+        t.translate_with(s, "rattle", "rattle", Options::default())
+            .unwrap()
+    };
+    let out = translate(
+        r##"impl<T> Bucket<T> {
+    fn clone(&self) -> Bucket<T> { Bucket::<T>::from(self.as_ref()) }
+    fn draw(&self) { <T as Draw>::draw(&self.0); }
+}"##,
+    );
+    assert!(out.contains("Bucket::<T>::from(self.as_ref())"), "{out}");
+    assert!(out.contains("<T as Draw>::draw(&self.0)"), "{out}");
+    assert_eq!(translate(&out), out);
+}

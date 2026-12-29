@@ -43,8 +43,9 @@ function nestedRecord(code, tokens, i) {
   );
 }
 
-function nativeArgument(word, next) {
+function nativeArgument(word, next, after) {
   return (
+    (word === '>' && next === ':' && after === ':') ||
     (word === 'matches' && next === '!') ||
     (word === '&' && ['raw', '|'].includes(next)) ||
     (word === 'move' && next === '|')
@@ -62,7 +63,7 @@ function nativeMethodSyntax(tokens, i) {
     );
   }
   if (
-    nativeArgument(tokens[i].word, next) ||
+    nativeArgument(tokens[i].word, next, after) ||
     (tokens[i].word === '<' && next === 'dyn')
   ) {
     return true;
