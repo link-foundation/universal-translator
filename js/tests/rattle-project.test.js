@@ -7,6 +7,7 @@ import {
   readFileSync,
   rmSync,
   writeFileSync,
+  symlinkSync,
 } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { tmpdir } from 'node:os';
@@ -100,6 +101,30 @@ describe('Rattle project translation', () => {
       file('crate/src/main.rt');
       expect(translate).toThrow('exactly one');
     });
+  });
+});
+
+it('allows only matching library vendor links when explicitly translating a library', () => {
+  fixture(({ root, file }) => {
+    const library = join(root, 'library', 'core');
+    file('library/core/src/lib.rt', 'mod math;');
+    const vendor = file(
+      'library/third_party/rust/core/src/math.rt',
+      'pub fn n()->usize { 1 }'
+    );
+    symlinkSync(vendor, join(library, 'src/math.rt'));
+    expect(() =>
+      translateRattleProject(library, join(root, 'ordinary'))
+    ).toThrow('regular');
+    const output = join(root, 'translated');
+    translateRattleProject(library, output, { library: true });
+    expect(readFileSync(join(output, 'src/math.rt'), 'utf8')).toContain(
+      'pub fn n() -> usize'
+    );
+    symlinkSync(vendor, join(library, 'src/other.rt'));
+    expect(() =>
+      translateRattleProject(library, join(root, 'other'), { library: true })
+    ).toThrow('Unexpected Rattle library link');
   });
 });
 

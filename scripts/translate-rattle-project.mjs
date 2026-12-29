@@ -7,6 +7,7 @@ import {
   readFileSync,
   realpathSync,
   rmSync,
+  statSync,
   writeFileSync,
 } from 'node:fs';
 import { basename, dirname, isAbsolute, join, relative, sep } from 'node:path';
@@ -15,7 +16,24 @@ import { crateRoot } from './rattle-crate.mjs';
 
 const isModule = (name) => /\.(?:rt|rs)$/u.test(name);
 
-function crateInputs(root) {
+// The pinned library links to files at the same crate-relative path in
+// library/third_party/<vendor>. Never follow arbitrary project symlinks.
+function libraryInput(root, path) {
+  const base = join(dirname(root), 'third_party');
+  const target = realpathSync(join(root, path));
+  const [vendor] = relative(base, target).split(sep);
+  if (
+    !vendor ||
+    vendor === '..' ||
+    target !== join(base, vendor, basename(root), path) ||
+    !statSync(target).isFile()
+  ) {
+    throw new Error(`Unexpected Rattle library link ${path}`);
+  }
+  return target;
+}
+
+function crateInputs(root, library) {
   const flat = dirname(crateRoot(root).source) === root;
   const folders = [''];
   const inputs = [];
@@ -36,7 +54,9 @@ function crateInputs(root) {
       if (entry.isDirectory()) {
         folders.push(path);
       } else if (entry.isFile()) {
-        inputs.push(path);
+        inputs.push([path, join(root, path)]);
+      } else if (library && entry.isSymbolicLink()) {
+        inputs.push([path, libraryInput(root, path)]);
       } else {
         throw new Error(
           `Expected a regular Rattle project file or directory at ${path}`
@@ -47,7 +67,11 @@ function crateInputs(root) {
   return inputs;
 }
 
-export function translateRattleProject(source, destination) {
+export function translateRattleProject(
+  source,
+  destination,
+  { library = false } = {}
+) {
   const root = realpathSync(source);
   const output = join(
     realpathSync(dirname(destination)),
@@ -57,13 +81,12 @@ export function translateRattleProject(source, destination) {
   if (!isAbsolute(path) && path.split(sep)[0] !== '..') {
     throw new Error('Choose a new output directory outside the source crate');
   }
-  const inputs = crateInputs(root);
+  const inputs = crateInputs(root, library);
   const translator = createTranslator();
   // Exclusive creation keeps an existing output safe on failure.
   mkdirSync(output);
   try {
-    for (const file of inputs) {
-      const input = join(root, file);
+    for (const [file, input] of inputs) {
       const target = join(output, file);
       mkdirSync(dirname(target), { recursive: true });
       if (

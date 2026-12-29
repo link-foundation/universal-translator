@@ -270,10 +270,17 @@ if (
     }
     extra.splice(0, 2);
   }
-  if (mode === 'translate' && path && name && !extra.length) {
+  if (
+    ['translate', 'translate-library'].includes(mode) &&
+    path &&
+    name &&
+    !extra.length
+  ) {
     const { translateRattleProject } =
       await import('./translate-rattle-project.mjs');
-    translateRattleProject(path, name);
+    translateRattleProject(path, name, {
+      library: mode === 'translate-library',
+    });
     console.log(`Translated ${path} into ${name}. Proofs unchecked.`);
   } else if (['check', 'verify'].includes(mode) && path && !extra.length) {
     const crate = name ?? basename(resolve(path));
@@ -292,7 +299,7 @@ if (
     );
   } else {
     throw new Error(
-      'Usage: rattle-project.mjs check CRATE_DIRECTORY [NAME] [--interface FILE]... [--codegen-interface FILE]... [--edition YEAR] [--feature NAME]... [--no-debug-assertions] or verify CRATE_DIRECTORY [NAME] or translate CRATE_DIRECTORY OUTPUT_DIRECTORY'
+      'Usage: rattle-project.mjs check CRATE_DIRECTORY [NAME] [--interface FILE]... [--codegen-interface FILE]... [--edition YEAR] [--feature NAME]... [--no-debug-assertions] or verify CRATE_DIRECTORY [NAME] or translate CRATE_DIRECTORY OUTPUT_DIRECTORY or translate-library LIBRARY_CRATE OUTPUT_DIRECTORY'
     );
   }
 }

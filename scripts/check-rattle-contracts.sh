@@ -179,3 +179,24 @@ for name in "${dialect_crates[@]}"; do
 done
 
 bash scripts/check-rattle-diagnostics.sh "$work" "${compiler[@]}"
+
+# Check the translated standard libraries independently. Use only translated
+# dependency signatures and layouts, keeping the original interfaces above as
+# a control for the dialect tests. No library or fixture is executed.
+(
+  work="$work/translated"
+  mkdir "$work"
+  for crate in core access global os alloc heap std arena bump; do
+    node scripts/rattle-project.mjs translate-library "$RATTLE_LIBRARY/$crate" "$work/$crate"
+  done
+  RATTLE_LIBRARY="$work"
+  library_interface core
+  library_interface global core
+  library_interface os core
+  library_interface access core os
+  library_interface alloc core global
+  library_interface heap core access os
+  library_interface std core access alloc global heap os
+  library_interface arena core
+  library_interface bump core
+)

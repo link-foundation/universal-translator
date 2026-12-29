@@ -711,6 +711,22 @@ done`,
     expect(result.calls).toMatch(/--codegen-interface .*\/core\.rtc/u);
     expect(result.calls).toMatch(/--codegen-output .*\/std\.rtc/u);
     expect(result.calls).toMatch(/verify .*\/identity/u);
+    for (const crate of [
+      'core',
+      'access',
+      'global',
+      'alloc',
+      'arena',
+      'bump',
+      'os',
+      'heap',
+      'std',
+    ]) {
+      expect(result.calls).toContain(
+        `translate-library ${result.root}/library/${crate} `
+      );
+      expect(result.calls).toContain(`/translated/${crate}/src/lib.rt`);
+    }
     expect(result.calls).toMatch(
       /check .*\/late_temporaries .*--edition 2021/u
     );
