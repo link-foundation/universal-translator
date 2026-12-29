@@ -1274,3 +1274,17 @@ it('retains the width of native arithmetic with inferred types', () => {
   assert.ok(out.includes('rough >= 800.0'), out);
   assert.equal(translator.translate(out, 'rattle', 'rattle'), out);
 });
+
+it('keeps comments on method statements, branches and tail expressions', () => {
+  const code =
+    'impl Test {\n    fn check(&self, n: usize) -> usize {\n        // Keep the first bound.\n        let low = self.0;\n        // Check the bound.\n        if n < low {\n            /* Use the minimum. */\n            return low;\n        }\n        // Already in bounds.\n        n\n    }\n}';
+  const out = translator.translate(code, 'rattle', 'rattle');
+  assert.ok(out.includes('// Keep the first bound.\n        let low'), out);
+  assert.ok(out.includes('// Check the bound.\n        if'), out);
+  assert.ok(
+    out.includes('/* Use the minimum. */\n            return low;'),
+    out
+  );
+  assert.ok(out.includes('// Already in bounds.\n        n'), out);
+  assert.equal(translator.translate(out, 'rattle', 'rattle'), out);
+});

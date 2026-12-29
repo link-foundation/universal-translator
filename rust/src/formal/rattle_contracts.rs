@@ -96,7 +96,7 @@ fn top_level(source: &str, body: bool) -> Result<Vec<Token<'_>>, GrammarError> {
     for m in TOKEN.find_iter(source) {
         let word = m.as_str();
         if word.starts_with("//") || word.starts_with("/*") {
-            if depth == 0 && !body {
+            if depth == 0 {
                 leading.push((m.start(), word));
             }
             continue;

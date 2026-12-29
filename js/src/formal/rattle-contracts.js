@@ -6,6 +6,8 @@ import {
   clauseText,
   readMacro,
   sourceTokens,
+  attachLeading,
+  writeLeading,
   writeMacro,
 } from './rattle-macros.js';
 import {
@@ -47,8 +49,6 @@ import {
   scopedItem,
   documentedItem,
   localItem,
-  attachLeading,
-  writeLeading,
   externItem,
   writeExtern,
   routineGroups,
@@ -96,7 +96,7 @@ function topLevel(source, body = false) {
   let depth = 0;
   for (const { 0: word, index: start } of sourceTokens(source)) {
     if (word.startsWith('//') || word.startsWith('/*')) {
-      if (!depth && !body) {
+      if (!depth) {
         leading.push({ start, word });
       }
       continue;
@@ -920,13 +920,14 @@ function writeMethod(item, canDeclare) {
   if (item.body.kind === 'Block') {
     return `${text}${beforeBody(item, '    ')}${writeMethodBlock(item.body)}\n`;
   }
-  const statements = (item.updates ?? []).map((step) =>
-    writeMethodStatement(step, 8)
-  );
+  const line = (node, code) =>
+    `\n${writeLeading(node, '        ')}        ${code}`;
+  let lines = (item.updates ?? [])
+    .map((step) => line(step, writeMethodStatement(step, 8)))
+    .join('');
   if (item.body.kind !== 'RattleUnit') {
-    statements.push(writeBody(item.body));
+    lines += line(item.body, writeBody(item.body));
   }
-  const lines = statements.map((line) => `\n        ${line}`).join('');
   return `${text}${beforeBody(item, '    ')}{${lines}\n    }\n`;
 }
 

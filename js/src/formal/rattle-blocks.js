@@ -1,5 +1,5 @@
 // Bridge native method blocks to the statement parser and emitter.
-import { nativeMacro } from './rattle-macros.js';
+import { nativeMacro, attachLeading, writeLeading } from './rattle-macros.js';
 import { tokenize } from './lexer.js';
 import { parserFor } from './parser.js';
 import { languageSyntax } from './languages.js';
@@ -169,8 +169,10 @@ export function methodBody(
   const cursor = { pos: 0 };
   method.updates = [];
   while (cursor.pos < tokens.length) {
+    const first = tokens[cursor.pos];
     const step = methodStep(tokens, cursor, state, 0);
     if (step) {
+      attachLeading(step, first);
       method.updates.push(step);
       continue;
     }
@@ -185,9 +187,12 @@ export function methodBody(
       if (!method.result && !unitValue(expression)) {
         invalid('expected unit method body');
       }
+      attachLeading(expression, first);
       return expression;
     }
-    method.updates.push(methodStatement(tokens, cursor, state, expression));
+    const statement = methodStatement(tokens, cursor, state, expression);
+    attachLeading(statement, first);
+    method.updates.push(statement);
   }
   if (
     method.result &&
@@ -304,28 +309,6 @@ function nativeValue(value, depth) {
   });
   writer.depth = depth;
   return writer.expression(value);
-}
-
-// Take comments with declarations that are removed from executable input.
-// Preserve spaces and the extra slash or bang that distinguishes doc comments.
-export function attachLeading(node, { start, leading }) {
-  if (!leading.length) {
-    return start;
-  }
-  node.leadingComments = leading.map(({ word }) =>
-    word.startsWith('/*')
-      ? { kind: 'Comment', text: word.slice(2, -2), block: true }
-      : { kind: 'Comment', text: word.slice(2) }
-  );
-  return leading[0].start;
-}
-
-export function writeLeading({ leadingComments = [] }, indent = '') {
-  return leadingComments
-    .map(
-      ({ text, block }) => indent + (block ? `/*${text}*/\n` : `//${text}\n`)
-    )
-    .join('');
 }
 
 // The foreign ABI is a string literal. Keep it separate from the safety

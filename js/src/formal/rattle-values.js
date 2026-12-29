@@ -1,6 +1,7 @@
 // Values in associated methods share the executable operator vocabulary.
 // Native calls, references and typed receiver projections keep their own nodes.
 import { rattleCastType, rattleCastKind } from './type-metadata.js';
+import { attachLeading, writeLeading } from './rattle-macros.js';
 import { binaryLevels } from './numbers.js';
 import { rustString, tokenize } from './lexer.js';
 import { languageSyntax } from './languages.js';
@@ -411,6 +412,7 @@ function methodBlock(tokens, cursor, state, depth) {
   };
   const statements = [];
   while (tokens[cursor.pos]?.word !== '}') {
+    const first = tokens[cursor.pos];
     const step = methodStep(tokens, cursor, inner, depth);
     statements.push(
       step ??
@@ -421,6 +423,7 @@ function methodBlock(tokens, cursor, state, depth) {
           methodValue(tokens, cursor, inner.scope)
         )
     );
+    attachLeading(statements.at(-1), first);
   }
   cursor.pos++;
   return { kind: 'Block', statements };
@@ -491,9 +494,10 @@ function writeControl(item, indent) {
 
 function writeStatementBlock(block, indent) {
   const pad = ' '.repeat(indent);
-  const lines = block.statements.map(
-    (step) => `\n${pad}    ${writeMethodStatement(step, indent + 4)}`
-  );
+  const lines = block.statements.map((step) => {
+    const comments = writeLeading(step, `${pad}    `);
+    return `\n${comments}${pad}    ${writeMethodStatement(step, indent + 4)}`;
+  });
   return `{${lines.join('')}\n${pad}}`;
 }
 

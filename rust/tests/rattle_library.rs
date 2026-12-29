@@ -14,3 +14,38 @@ fn native_real_arithmetic() {
     assert!(out.contains("rough >= 800.0"), "{out}");
     assert_eq!(translate(&out), out);
 }
+
+#[test]
+fn method_step_comments() {
+    let t = Translator::new();
+    let translate = |s: &str| {
+        t.translate_with(s, "rattle", "rattle", Options::default())
+            .unwrap()
+    };
+    let out = translate(
+        r##"impl Test {
+    fn check(&self, n: usize) -> usize {
+        // Keep the first bound.
+        let low = self.0;
+        // Check the bound.
+        if n < low {
+            /* Use the minimum. */
+            return low;
+        }
+        // Already in bounds.
+        n
+    }
+}"##,
+    );
+    assert!(
+        out.contains("// Keep the first bound.\n        let low"),
+        "{out}"
+    );
+    assert!(out.contains("// Check the bound.\n        if"), "{out}");
+    assert!(
+        out.contains("/* Use the minimum. */\n            return low;"),
+        "{out}"
+    );
+    assert!(out.contains("// Already in bounds.\n        n"), "{out}");
+    assert_eq!(translate(&out), out);
+}

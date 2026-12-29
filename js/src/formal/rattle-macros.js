@@ -5,6 +5,28 @@ const tokenPattern =
 
 export const sourceTokens = (source) => source.matchAll(tokenPattern);
 
+// Take comments with declarations that are removed from executable input.
+// Preserve spaces and the extra slash or bang that distinguishes doc comments.
+export function attachLeading(node, { start, leading }) {
+  if (!leading.length) {
+    return start;
+  }
+  node.leadingComments = leading.map(({ word }) =>
+    word.startsWith('/*')
+      ? { kind: 'Comment', text: word.slice(2, -2), block: true }
+      : { kind: 'Comment', text: word.slice(2) }
+  );
+  return leading[0].start;
+}
+
+export function writeLeading({ leadingComments = [] }, indent = '') {
+  return leadingComments
+    .map(
+      ({ text, block }) => indent + (block ? `/*${text}*/\n` : `//${text}\n`)
+    )
+    .join('');
+}
+
 const close = new Map([
   ['(', ')'],
   ['[', ']'],

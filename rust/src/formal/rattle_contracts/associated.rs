@@ -812,7 +812,8 @@ fn method_block<'a>(
     let mut mutable = writable.clone();
     let mut statements = Vec::new();
     while token(tokens, *pos) != "}" {
-        let next = if let Some(next) =
+        let start = *pos;
+        let mut next = if let Some(next) =
             method_step(tokens, pos, &mut inner, &mut mutable, receiver, depth)?
         {
             next
@@ -820,6 +821,7 @@ fn method_block<'a>(
             let expr = method_value(tokens, pos, &inner, 0)?;
             method_statement(tokens, pos, &inner, receiver, &mutable, expr)?
         };
+        attach_leading(&mut next, &tokens[start]);
         statements.push(next);
     }
     *pos += 1;
@@ -1115,21 +1117,25 @@ fn method_body(
             }
             break Node::new("RattleUnit");
         }
-        if let Some(step) = method_step(&tokens, &mut pos, &mut scope, &mut writable, receiver, 0)?
+        let first = &tokens[pos];
+        if let Some(mut step) =
+            method_step(&tokens, &mut pos, &mut scope, &mut writable, receiver, 0)?
         {
+            attach_leading(&mut step, first);
             updates.push(step);
             continue;
         }
-        let expr = result_value(code, &tokens, &mut pos, &scope)?;
+        let mut expr = result_value(code, &tokens, &mut pos, &scope)?;
         if pos == tokens.len() {
             if method.node("result").is_none() && !unit_value(&expr) {
                 return Err(invalid("expected unit method body"));
             }
+            attach_leading(&mut expr, first);
             break expr;
         }
-        updates.push(method_statement(
-            &tokens, &mut pos, &scope, receiver, &writable, expr,
-        )?);
+        let mut step = method_statement(&tokens, &mut pos, &scope, receiver, &writable, expr)?;
+        attach_leading(&mut step, first);
+        updates.push(step);
     };
     method.set("updates", updates);
     method.set("body", value);
@@ -1682,7 +1688,10 @@ fn write_statement_block(
 ) -> Result<(), GrammarError> {
     output.push_str(" {");
     for step in block.nodes("statements") {
-        write!(output, "\n{:width$}", "", width = indent + 4).unwrap();
+        output.push('\n');
+        let pad = " ".repeat(indent + 4);
+        write_indented_comments(step, output, &pad);
+        output.push_str(&pad);
         write_step(step, output, indent + 4)?;
     }
     write!(output, "\n{:indent$}}}", "").unwrap();
@@ -1847,11 +1856,15 @@ pub(super) fn write_member(
         }
         output.push('{');
         for update in node.nodes("updates") {
-            output.push_str("\n        ");
+            output.push('\n');
+            write_indented_comments(update, output, "        ");
+            output.push_str("        ");
             write_step(update, output, 8)?;
         }
         if !body.is("RattleUnit") {
-            output.push_str("\n        ");
+            output.push('\n');
+            write_indented_comments(body, output, "        ");
+            output.push_str("        ");
             write_body(body, output)?;
         }
         output.push_str("\n    }\n");
