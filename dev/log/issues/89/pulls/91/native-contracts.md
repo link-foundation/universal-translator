@@ -586,3 +586,11 @@ after allowing tuple and slice patterns in method parameters and rest
 patterns in closures. The paired tests also reject repeated bindings
 and writes through shared references. The sample measures readback of
 the selected files only. It does not establish full compiler coverage.
+
+After the fixes through d9909e46b, 1,409 of those 1,437 files passed
+JavaScript readback. For example, the reader now preserves comments
+on record fields and updates in `borrowck/src/regions/shapes.rt` and
+nested conditional values in `typeck/src/checker/control.rt`. The
+352 focused JavaScript tests and the separate 197 program checks
+passed. The compiler sample still includes failures in patterns,
+casts and comments between expressions.
