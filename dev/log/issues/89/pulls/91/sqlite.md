@@ -252,3 +252,37 @@ numerator, even though it can safely repeat the same expressions on either
 side while checking the divisor for zero. With both operands checked alike,
 the JavaScript engine translated JavaScript and Rust inputs for all nine
 pages and passed native SQLite execution and readback.
+
+### CSV fields and shared delimiters
+
+The CSV-to-TSV task (18312) supplies 21 rows of varying length, including
+empty rows, escaped quotes, Unicode, tabs and carriage returns. Five scalar
+arguments are constant across the calls. The original array planner could
+neither pack those arguments nor safely print a table containing a carriage
+return. SQLite's shell escapes some control characters on output.
+
+Both engines now substitute immutable shared delimiters and use numeric
+codes for comparisons. Only projections need the original words. A control
+that the shell would escape has no printable table entry, so a reachable
+projection fails the existing bounds check. Tests also cover a changed
+delimiter, a write and a read past the logical end of a row. Guarded
+accesses must stop at that end even if the next row has data.
+
+The independent SQL recipe exceeded both the 100-word literal limit and
+the 128-step plan limit. It now encodes repeated words as numeric indices
+in chunks. In a compact loop the first condition can serve as the loop
+guard, so the right operand still runs only when the left succeeds.
+The query computes the output from the inputs. To reproduce both directions
+and the cross-profile translation check, run
+
+```sh
+bun experiments/issue-89/sqlite-scalar-inputs.mjs 18312
+bun experiments/issue-89/sql-survey.mjs 18312
+UT_TRANSLATION_ONLY=1 bun experiments/issue-89/priority-page.mjs --readback 18312
+```
+
+With the JavaScript engine the generated queries from JavaScript and Rust
+inputs and all 231 reviewed independent SQL programs passed local SQLite
+execution and JavaScript readback. The CSV task passed generated and
+independent readback across 131 profiles. These observations do not establish
+Rust engine conformance or equivalence for the rest of the catalog.

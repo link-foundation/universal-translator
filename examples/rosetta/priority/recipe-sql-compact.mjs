@@ -1,4 +1,5 @@
 import { render } from './recipe-sql-render.mjs';
+import { batchFunction } from './recipe-sql-terms.mjs';
 
 // Preserve the original plan (including its inline and batch alternatives)
 // whenever it fits. Retry exhausted plans with fewer temporary bindings.
@@ -6,6 +7,16 @@ export function planQuery(Flow, functions, tested, body) {
   try {
     return new Flow(functions, tested).query(body);
   } catch (error) {
+    if (
+      /^Unsupported SQL recipe: (large array|text projection)$/u.test(
+        error.message
+      )
+    ) {
+      const packed = dictionaryBatch(functions, body);
+      if (packed) {
+        return planQuery(Flow, packed.functions, tested, packed.body);
+      }
+    }
     if (
       !/^Unsupported SQL recipe: (column|transition) count$/u.test(
         error.message
@@ -200,4 +211,108 @@ export function onlyWordReads(items, name) {
     return Object.values(term).every(readsOnly);
   }
   return readsOnly(items);
+}
+
+// A long batch may have more words than fit into one SQL literal, but
+// very few distinct ones. Pack their indices as ordinary numeric slices.
+// Keep the original subscript on each comparison and decode only reads
+// which actually need text. No output or branch is evaluated here.
+function dictionaryBatch(functions, body) {
+  const fn = batchFunction(functions, body, 64);
+  if (!fn || functions.size !== 1) {
+    return;
+  }
+  const [array, ...rest] = fn.parameters[1];
+  const args = body.map(({ value }) => value[1].arguments[1]);
+  const lists = wordLists(
+    fn.body,
+    array[1],
+    args.map(([arg]) => arg)
+  );
+  if (!lists || lists.reduce((n, list) => n + list.length, 0) <= 100) {
+    return;
+  }
+  const constants = new Map();
+  for (const [i, [, name]] of rest.entries()) {
+    const first = args[0][i + 1];
+    if (
+      modifiesTable(fn.body, name) ||
+      !args.every((a) => a[i + 1][0] === 'text' && a[i + 1][1] === first[1])
+    ) {
+      return;
+    }
+    constants.set(name, first);
+  }
+  const codes = new Map();
+  const words = [];
+  const number = (n) => ['number', String(n)];
+  const vector = (entries) => ['array', { elements: ['items', entries] }];
+  for (const entry of lists.flat()) {
+    const word = entry[1];
+    if (!codes.has(word)) {
+      if (codes.size >= 100) {
+        return;
+      }
+      // The shell escapes controls other than LF and tab. Permit their
+      // use in comparisons but make projection fail the bounds check.
+      const escaped = Array.from(word).some(
+        (c) => c < ' ' && c !== '\n' && c !== '\t'
+      );
+      codes.set(word, escaped ? 100 + codes.size : words.push(entry) - 1);
+    }
+  }
+  if (!words.length) {
+    return;
+  }
+  const dictionary = ['name', Symbol('words')];
+  const read = (v) =>
+    v[0] === 'element' &&
+    v[1].array[0] === 'name' &&
+    v[1].array[1] === array[1];
+  const constant = (v) => (v[0] === 'name' ? (constants.get(v[1]) ?? v) : v);
+  function rewrite(v) {
+    if (!v || typeof v !== 'object') {
+      return v;
+    }
+    if (!Array.isArray(v)) {
+      return Object.fromEntries(
+        Object.entries(v).map(([k, x]) => [k, rewrite(x)])
+      );
+    }
+    if (v[0] === 'name') {
+      return constant(v);
+    }
+    if (read(v)) {
+      return [
+        'element',
+        { array: dictionary, index: ['element', rewrite(v[1])] },
+      ];
+    }
+    if (['equal', 'not-equal'].includes(v[0])) {
+      const pair = [constant(v[1].left), constant(v[1].right)];
+      if (pair.some(read) && pair.every((t) => read(t) || t[0] === 'text')) {
+        const [left, right] = pair.map((t) =>
+          read(t) ? ['element', rewrite(t[1])] : number(codes.get(t[1]) ?? -1)
+        );
+        return [v[0], { left, right }];
+      }
+    }
+    return v.map(rewrite);
+  }
+  const table = { kind: 'declare', name: dictionary, value: vector(words) };
+  const packed = {
+    ...fn,
+    parameters: ['params', [array]],
+    body: [table, ...rewrite(fn.body)],
+  };
+  return {
+    functions: new Map([[fn.name[1], packed]]),
+    body: body.map((item, i) => {
+      const input = vector(lists[i].map(([, w]) => number(codes.get(w))));
+      return {
+        ...item,
+        value: ['call', { callee: fn.name, arguments: ['items', [input]] }],
+      };
+    }),
+  };
 }

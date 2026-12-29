@@ -1355,7 +1355,7 @@ class Flow {
   }
 
   control(items, i, scope, exits, term) {
-    const item = splitLoop(items[i]);
+    const item = splitLoop(items[i], this.compact);
     const { kind } = item;
     const { local, loop, breaks, counter, test, update } = this.guard(
       item,

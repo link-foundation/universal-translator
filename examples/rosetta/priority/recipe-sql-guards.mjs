@@ -50,15 +50,22 @@ export function branchTest(flow, item, term) {
 
 // Recompute a guarded right operand on each iteration. A failed test
 // exits the loop before the original body can observe a missing element.
-export function splitLoop(item) {
+export function splitLoop(item, compact) {
   if (item.kind !== 'while' || !guarded(item.condition)) {
     return item;
   }
+  // The first conjunct needs no flag if it can guard the whole loop.
+  // A false right operand must still break, even if the body is empty.
+  const split =
+    compact && item.condition[0] === 'and' && !guarded(item.condition[1].left);
+  const condition = split ? item.condition[1].right : item.condition;
   return {
     ...item,
-    condition: ['equal', { left: ['number', '1'], right: ['number', '1'] }],
+    condition: split
+      ? item.condition[1].left
+      : ['equal', { left: ['number', '1'], right: ['number', '1'] }],
     body: [
-      { kind: 'if', condition: item.condition, body: item.body },
+      { kind: 'if', condition, body: item.body },
       { kind: 'else', body: [{ kind: 'break-loop' }] },
     ],
   };

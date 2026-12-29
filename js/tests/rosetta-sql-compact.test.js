@@ -168,3 +168,63 @@ it('preserves text when a previous value is copied through a temporary', () => {
     { stdout: '012\n01\n' },
   ]);
 });
+
+function words(first, second, delimiter = '\r') {
+  const callee = name('format');
+  const array = name('input');
+  const sep = name('delimiter');
+  const value = name('output');
+  const index = name('i');
+  const current = ['element', { array, index }];
+  const text = (s) => ['text', s];
+  const append = (right) => [
+    3,
+    'assign',
+    { name: value, value: ['join', { left: value, right }] },
+  ];
+  return [
+    [0, 'function', { name: callee, parameters: ['params', [array, sep]] }],
+    [1, 'declare', { name: value, value: text('') }],
+    [1, 'declare', { name: index, value: number(0) }],
+    [
+      1,
+      'while',
+      { condition: ['less', { left: index, right: ['length', { array }] }] },
+    ],
+    [2, 'if', { condition: ['equal', { left: current, right: sep }] }],
+    append(text('|')),
+    [2, 'else', {}],
+    append(current),
+    [
+      2,
+      'assign',
+      { name: index, value: ['add', { left: index, right: number(1) }] },
+    ],
+    [1, 'return-value', { value }],
+    ...[first, second].map((list, i) => {
+      const input = ['array', { elements: ['items', list.map(text)] }];
+      const args = [input, text(i ? delimiter : '\r')];
+      return [
+        0,
+        'print-line',
+        { value: ['call', { callee, arguments: ['items', args] }] },
+      ];
+    }),
+  ];
+}
+it('packs long word batches, comparing control codes without printing them', () => {
+  const first = [...Array(52).fill('🍎'), '\r', "'"];
+  const second = ['\r', ...Array(49).fill('x')];
+  const sql = sqlSource(words(first, second));
+  const js = checkedTranslation(javascriptEngine(), sql, 'sql', 'javascript');
+  assertBehavior(fixtureObserver(), js, 'javascript', [
+    { stdout: `${'🍎'.repeat(52)}|'\n|${'x'.repeat(49)}\n` },
+  ]);
+});
+it('refuses to fold a varying delimiter or overflow the dictionary', () => {
+  const first = Array(55).fill('a');
+  const second = Array(51).fill('b');
+  assert.throws(() => sqlSource(words(first, second, 'x')), /text projection/u);
+  const unique = Array.from({ length: 101 }, (_, i) => String(i));
+  assert.throws(() => sqlSource(words(unique, second)), /large array/u);
+});
