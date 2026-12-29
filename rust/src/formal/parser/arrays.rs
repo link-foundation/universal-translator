@@ -279,7 +279,10 @@ impl Parser {
         } else {
             let value = self.expression()?;
             if self.accept("]") {
-                return Ok(Node::new("Index").with("array", array).with("index", value));
+                return Ok(Node::new("Index")
+                    .with("array", array)
+                    .with("index", value)
+                    .with("rattleIndex", true));
             }
             Some(value)
         };

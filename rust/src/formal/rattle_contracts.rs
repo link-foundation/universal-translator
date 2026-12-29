@@ -6,7 +6,7 @@ use types::{
     borrow_mode, borrow_prefix, qualified_name, read_type, read_where, type_parameters,
     write_parameters, write_where,
 };
-pub(super) use types::{call_types, type_text};
+pub(super) use types::{call_types, closure_parameters, closure_result, closure_write, type_text};
 
 use crate::meta::{GrammarError, Node};
 use regex::Regex;
@@ -35,7 +35,7 @@ pub(crate) fn present(source: &str, language: &str) -> bool {
         Regex::new(r#"(?:^|\n)\s*/[/*][!/*]|::\s*<|<\s*\[\s*[A-Za-z_]\w*\s*\]\s*>\s*::|\bfn\s+[A-Za-z_]\w*\s*<|!\s*[(\[{]|\bfor\s+["']|#\s*!?\s*\[|\b(?:pub\s+(?:fn|use)|macro_rules|mod|struct|trait|impl|where|prove|ghost|requires|ensures|total_if|always|panics_only_if|canceled|spec)\b"#).unwrap()
     });
     language == "rattle"
-        && (CONTRACT.is_match(source)
+        && (source.contains('|') || CONTRACT.is_match(source)
             || TUPLE_FIELD.is_match(source)
             || TYPED_NUMBER.is_match(source))
         // The query reader owns collect::<Vec<_>>() in standalone projections.
@@ -782,7 +782,8 @@ fn write_indented_comments(node: &Node, output: &mut String, indent: &str) {
 }
 
 fn has_native_calls(source: &str, definitions: &[(usize, usize)]) -> Result<bool, GrammarError> {
-    if !source.contains('!')
+    if !source.contains('|')
+        && !source.contains('!')
         && !source.contains('<')
         && !TUPLE_FIELD.is_match(source)
         && !TYPED_NUMBER.is_match(source)
@@ -798,6 +799,13 @@ fn has_native_calls(source: &str, definitions: &[(usize, usize)]) -> Result<bool
     Ok(tokens
         .iter()
         .any(|t| t.word.starts_with(|c: char| c.is_ascii_digit()) && TYPED_NUMBER.is_match(t.word))
+        || tokens.windows(2).any(|p| {
+            p[1].word == "|"
+                && matches!(
+                    p[0].word,
+                    "return" | "(" | "[" | "{" | "," | ";" | "=" | "&" | ">"
+                )
+        })
         || tokens.windows(3).any(|part| {
             part[1].word == "."
                 && part[2].word.starts_with(|c: char| c.is_ascii_digit())

@@ -237,6 +237,14 @@ impl EmitterDialect for Rust {
     }
 
     fn expression_in(&self, e: &mut Emitter, expression: &Node, parent: f64) -> Result<String> {
+        if expression.is("Index") && expression.flag("rattleIndex") == Some(true) {
+            let array = e.expression_in(field(expression, "array")?, 10.0)?;
+            let index = e.expression(field(expression, "index")?)?;
+            return Ok(format!("{array}[{index}]"));
+        }
+        if expression.is("RattleClosure") {
+            return write_closure(e, expression, parent);
+        }
         if e.syntax.id == "rattle"
             && expression.flag("rattleFixed") == Some(true)
             && (expression.is("ArrayLiteral") || expression.is("NewArray"))
@@ -486,4 +494,68 @@ impl EmitterDialect for Rust {
         let value = owned(e, value, Taking::Given);
         e.base_return_statement(&statement.clone().with("value", value))
     }
+}
+
+fn closure_value(e: &mut Emitter, body: &Node) -> Result<String> {
+    if body.is("Block") {
+        let lines = std::mem::take(&mut e.lines);
+        let depth = e.depth;
+        e.depth += 1;
+        let result = e.body(body);
+        let nested = std::mem::replace(&mut e.lines, lines);
+        e.depth = depth;
+        result?;
+        let mut text = String::from("{\n");
+        for line in nested.iter() {
+            text.push_str(line);
+            text.push('\n');
+        }
+        text.push_str(&e.unit.repeat(depth));
+        text.push('}');
+        return Ok(text);
+    }
+    if body.is("RattleUpdate") {
+        let op = body.str("operator").unwrap_or_default();
+        if !crate::formal::rattle_contracts::closure_write(op) {
+            return Err(crate::meta::GrammarError::new("Unknown closure assignment"));
+        }
+        let target = e.expression(field(body, "target")?)?;
+        let value = e.expression(field(body, "value")?)?;
+        return Ok(format!("{target} {op} {value}"));
+    }
+    e.expression(body)
+}
+
+fn write_closure(e: &mut Emitter, expression: &Node, parent: f64) -> Result<String> {
+    use crate::formal::rattle_contracts::type_text;
+    let mut params = Vec::new();
+    for param in expression.nodes("parameters") {
+        let mut text = String::new();
+        if param.flag("mutable") == Some(true) {
+            text.push_str("mut ");
+        }
+        text.push_str(param.str("name").unwrap_or_default());
+        if let Some(annotation) = param.node("annotation") {
+            text.push_str(": ");
+            text.push_str(&type_text(annotation)?);
+        }
+        params.push(text);
+    }
+    let prefix = if expression.flag("move") == Some(true) {
+        "move "
+    } else {
+        ""
+    };
+    let mut text = format!("{prefix}|{}|", params.join(", "));
+    if let Some(result) = expression.node("result") {
+        text.push_str(" -> ");
+        text.push_str(&type_text(result)?);
+    }
+    text.push(' ');
+    text.push_str(&closure_value(e, field(expression, "body")?)?);
+    Ok(if parent > 0.0 {
+        format!("({text})")
+    } else {
+        text
+    })
 }

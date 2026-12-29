@@ -44,7 +44,8 @@ const typedNumber =
   /\b[0-9][0-9xobA-Fa-f_]*(?:[iu](?:8|16|32|64|128|size)|f(?:32|64))\b/u;
 export const hasContracts = (source, language) =>
   language === 'rattle' &&
-  (tupleField.test(source) ||
+  (source.includes('|') ||
+    tupleField.test(source) ||
     typedNumber.test(source) ||
     /(?:^|\n)\s*\/[/*][!/*]|::\s*<|<\s*\[\s*[A-Za-z_]\w*\s*\]\s*>\s*::|\bfn\s+[A-Za-z_]\w*\s*<|!\s*[([{]|\bfor\s+["']|#\s*!?\s*\[|\b(?:pub\s+(?:fn|use)|macro_rules|mod|struct|trait|impl|where|prove|ghost|requires|ensures|total_if|always|panics_only_if|canceled|spec)\b/u.test(
       source
@@ -1081,10 +1082,28 @@ function qualifiedSlice(tokens, i) {
   );
 }
 
+function tupleProjection(tokens, i) {
+  return (
+    tokens[i].word === '.' &&
+    /^[0-9]/u.test(tokens[i + 1]?.word) &&
+    /^(?:[A-Za-z_]|\)|\])/u.test(tokens[i - 1]?.word ?? '')
+  );
+}
+
+function closureStart(tokens, i) {
+  return (
+    tokens[i].word === '|' &&
+    ['return', '(', '[', '{', ',', ';', '=', '&', '>'].includes(
+      tokens[i - 1]?.word
+    )
+  );
+}
+
 // Qualified slice calls and macro calls can occur without attributes or imports.
 // Ignore examples in comments and strings when choosing the native writer.
 function hasNativeCalls(source) {
   if (
+    !source.includes('|') &&
     !source.includes('!') &&
     !source.includes('<') &&
     !tupleField.test(source) &&
@@ -1096,9 +1115,8 @@ function hasNativeCalls(source) {
   return tokens.some(
     ({ word }, i) =>
       (/^\d/u.test(word) && typedNumber.test(word)) ||
-      (word === '.' &&
-        /^[0-9]/u.test(tokens[i + 1]?.word) &&
-        /^(?:[A-Za-z_]|\)|\])/u.test(tokens[i - 1]?.word ?? '')) ||
+      tupleProjection(tokens, i) ||
+      closureStart(tokens, i) ||
       nativeMacro(tokens, i) ||
       (word === ':' &&
         tokens[i + 1]?.word === ':' &&

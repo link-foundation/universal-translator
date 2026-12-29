@@ -163,6 +163,9 @@ impl ParserDialect for Scalar {
     // Rattle combines scalar tail expressions with Rust borrowing syntax.
     fn primary(&self, p: &mut Parser) -> Parsed {
         if p.syntax.id == "rattle" {
+            if p.syntax.preserve_borrows && ["move", "||", "|"].iter().any(|word| p.is(word)) {
+                return read_closure(p);
+            }
             super::rust::Rust.primary(p)
         } else if p.syntax.id == "elixir" {
             elixir_callbacks::primary(p)
@@ -1065,4 +1068,44 @@ impl EmitterDialect for Scalar {
         }
         Ok(e.lines.render(e.id()))
     }
+}
+
+// Keep the body separate from its enclosing call or statement. In particular
+// a closure assignment need not end in a semicolon.
+fn read_closure(p: &mut Parser) -> Parsed {
+    use crate::formal::rattle_contracts::{closure_parameters, closure_result, closure_write};
+    let moved = p.accept("move");
+    let parameters = closure_parameters(p)?;
+    let result = if p.accept("->") {
+        Some(closure_result(p)?)
+    } else {
+        None
+    };
+    p.skip_newlines();
+    let body = if p.is("{") {
+        let mut body = p.block()?;
+        let last = p.tokens[..p.position - 1]
+            .iter()
+            .rev()
+            .find(|t| t.kind != crate::formal::lexer::TokenType::Newline);
+        if last.is_none_or(|t| t.value != ";") {
+            implicit_result(&mut body);
+        }
+        body
+    } else {
+        let target = p.expression()?;
+        if closure_write(p.value(0)) {
+            Node::new("RattleUpdate")
+                .with("target", target)
+                .with("operator", p.next_value()?)
+                .with("value", p.expression()?)
+        } else {
+            target
+        }
+    };
+    Ok(Node::new("RattleClosure")
+        .with("move", moved)
+        .with("parameters", parameters)
+        .with_opt("result", result)
+        .with("body", body))
 }

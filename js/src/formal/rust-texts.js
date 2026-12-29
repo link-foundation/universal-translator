@@ -11,7 +11,7 @@ import { usedNames } from '../meta/for-each.js';
 import { rustPrintParts } from './rust-print.js';
 import { splitVersion } from './versions.js';
 import { realText } from './numbers.js';
-import { typeText } from './rattle-types.js';
+import { typeText, invalid, closureWrites } from './rattle-types.js';
 import { rattleCastType, rustIntegerType } from './type-metadata.js';
 
 // The scope of the statements outside every function.
@@ -232,6 +232,12 @@ function receiverNumber(expression, parent) {
 }
 
 function rattleExpression(emitter, expression, parent) {
+  if (expression.kind === 'Index' && expression.rattleIndex) {
+    return `${emitter.expression(expression.array, 10)}[${emitter.expression(expression.index)}]`;
+  }
+  if (expression.kind === 'RattleClosure') {
+    return writeClosure(emitter, expression, parent);
+  }
   if (expression.kind === 'Number' && expression.rattleSuffix) {
     return receiverNumber(expression, parent);
   }
@@ -241,6 +247,10 @@ function rattleExpression(emitter, expression, parent) {
   ) {
     return borrowOperand(emitter, expression);
   }
+  return rattleCallOrValue(emitter, expression);
+}
+
+function rattleCallOrValue(emitter, expression) {
   if (expression.kind === 'RattleGenericCall') {
     return genericCall(emitter, expression);
   }
@@ -713,4 +723,42 @@ export function lowerVectorClones(program, { from } = {}) {
     }
     return { ...current, statements };
   });
+}
+
+function closureBlock(emitter, body) {
+  const { lines, depth } = emitter;
+  emitter.lines = [];
+  emitter.depth++;
+  try {
+    emitter.body(body);
+    return ['{', ...emitter.lines, `${emitter.unit.repeat(depth)}}`].join('\n');
+  } finally {
+    emitter.lines = lines;
+    emitter.depth = depth;
+  }
+}
+
+function closureValue(emitter, body) {
+  if (body.kind === 'Block') {
+    return closureBlock(emitter, body);
+  }
+  if (body.kind === 'RattleUpdate') {
+    if (!closureWrites.has(body.operator)) {
+      invalid('unknown closure assignment');
+    }
+    return `${emitter.expression(body.target)} ${body.operator} ${emitter.expression(body.value)}`;
+  }
+  return emitter.expression(body);
+}
+
+function writeClosure(emitter, expression, parent) {
+  const parameters = expression.parameters.map(
+    ({ mutable, name, annotation }) =>
+      (mutable ? 'mut ' : '') +
+      name +
+      (annotation ? `: ${typeText(annotation)}` : '')
+  );
+  const result = expression.result ? ` -> ${typeText(expression.result)}` : '';
+  const text = `${expression.move ? 'move ' : ''}|${parameters.join(', ')}|${result} ${closureValue(emitter, expression.body)}`;
+  return parent ? `(${text})` : text;
 }

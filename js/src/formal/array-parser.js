@@ -601,7 +601,7 @@ function rattleIndex(parser, array) {
   const start = range() ? undefined : parser.expression();
   if (!range()) {
     parser.expect(']');
-    return node('Index', { array, index: start });
+    return node('Index', { array, index: start, rattleIndex: true });
   }
   const inclusive = parser.next().value === '..=';
   const end = !inclusive && parser.is(']') ? undefined : parser.expression();

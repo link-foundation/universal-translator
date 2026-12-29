@@ -220,3 +220,35 @@ fn rattle_format_macro_returns_an_owned_string() {
     assert!(out.contains(r#"return format!("{:?}", value);"#), "{out}");
     assert_eq!(translate(&out), out);
 }
+
+#[test]
+fn nested_rattle_closures() {
+    let t = Translator::new();
+    let translate = |s: &str| {
+        t.translate_with(s, "rattle", "rattle", Options::default())
+            .unwrap()
+    };
+    let out = translate(
+        r#"fn work(data: &mut [u8]) {
+    thread::scope(|scope| {
+        data.iter_mut().for_each(|value| {
+            scope.spawn(move || change(value));
+        });
+    });
+    apply(&|x: &mut u8| *x *= 2);
+    set(|i: usize, value: u8| data[i] = value);
+    check(|mut n: u8| -> u8 { n += 1; n });
+}"#,
+    );
+    for part in [
+        "thread::scope(|scope| {",
+        "scope.spawn(move || change(value));",
+        "|x: &mut u8| *x *= 2",
+        "|i: usize, value: u8| data[i] = value",
+        "|mut n: u8| -> u8 {",
+        "return n;",
+    ] {
+        assert!(out.contains(part), "{out}");
+    }
+    assert_eq!(translate(&out), out);
+}

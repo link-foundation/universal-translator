@@ -1,3 +1,8 @@
+import {
+  closureParameters,
+  closureResult,
+  closureWrites,
+} from '../rattle-types.js';
 import { nameCounters } from './kova-counters.js';
 import { isPathBinding } from '../runtime-operations.js';
 import { elixirCallback, elixirInvocation } from './elixir-callbacks.js';
@@ -992,6 +997,12 @@ export const scalarReader = (Base) =>
       return super.statement();
     }
     primary() {
+      if (
+        this.syntax.preserveBorrows &&
+        ['move', '||', '|'].some((word) => this.is(word))
+      ) {
+        return readClosure(this);
+      }
       if (this.syntax.id === 'elixir') {
         return elixirCallback(this) ?? super.primary();
       }
@@ -1082,4 +1093,40 @@ function implicitResult(body) {
       tail
     );
   }
+}
+
+// A closure expression owns its body, including a possible assignment.
+// Its terminator belongs to the enclosing call or statement.
+function closureBody(parser) {
+  if (parser.is('{')) {
+    const body = parser.block();
+    let end = parser.position - 2;
+    while (parser.tokens[end]?.type === 'newline') {
+      end--;
+    }
+    if (parser.tokens[end]?.value !== ';') {
+      implicitResult(body);
+    }
+    return body;
+  }
+  const target = parser.expression();
+  if (!closureWrites.has(parser.peek().value)) {
+    return target;
+  }
+  const operator = parser.next().value;
+  return node('RattleUpdate', { target, operator, value: parser.expression() });
+}
+
+function readClosure(parser) {
+  const move = Boolean(parser.accept('move'));
+  const parameters = closureParameters(parser);
+  const result = parser.accept('->') ? closureResult(parser) : undefined;
+  parser.skipLineEnds();
+  const body = closureBody(parser);
+  return node('RattleClosure', {
+    move,
+    parameters,
+    ...(result && { result }),
+    body,
+  });
 }

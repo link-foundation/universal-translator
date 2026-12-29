@@ -550,19 +550,21 @@ pub(super) fn write_parameters(node: &Node, output: &mut String) -> Result<(), G
 }
 
 // Interpret compound lexer symbols as type punctuation only between
-// a turbofish and the opening parenthesis of its argument list.
-pub(crate) fn call_types(p: &mut crate::formal::parser::Parser) -> Result<Vec<Node>, GrammarError> {
+// type delimiters in a turbofish or closure signature.
+fn type_tokens<'a>(
+    p: &'a crate::formal::parser::Parser,
+    end: &str,
+) -> Result<(Vec<Token<'a>>, usize), GrammarError> {
     use crate::formal::lexer::TokenType;
-    p.expect("::")?;
     let mut tokens = Vec::new();
     let mut width = 0;
-    while !p.is_at("(", width) {
+    while !p.is_at(end, width) {
         let token = p.peek(width);
         width += 1;
         match token.kind {
             TokenType::Newline => continue,
             TokenType::Name | TokenType::Symbol | TokenType::Number => (),
-            _ => return Err(invalid("expected call type argument")),
+            _ => return Err(invalid("expected type argument")),
         }
         let word = token.value.as_str();
         let push = |word| Token {
@@ -578,6 +580,12 @@ pub(crate) fn call_types(p: &mut crate::formal::parser::Parser) -> Result<Vec<No
             tokens.push(push(word));
         }
     }
+    Ok((tokens, width))
+}
+
+pub(crate) fn call_types(p: &mut crate::formal::parser::Parser) -> Result<Vec<Node>, GrammarError> {
+    p.expect("::")?;
+    let (tokens, width) = type_tokens(p, "(")?;
     let mut pos = 0;
     let types = type_list(&tokens, &mut pos, |i| read_type(&tokens, i, 0))?;
     if types.is_empty() || pos != tokens.len() {
@@ -585,4 +593,53 @@ pub(crate) fn call_types(p: &mut crate::formal::parser::Parser) -> Result<Vec<No
     }
     p.position += width;
     Ok(types)
+}
+
+pub(crate) fn closure_write(word: &str) -> bool {
+    matches!(
+        word,
+        "=" | "+=" | "-=" | "*=" | "/=" | "%=" | "&=" | "|=" | "^=" | "<<=" | ">>="
+    )
+}
+
+pub(crate) fn closure_parameters(
+    p: &mut crate::formal::parser::Parser,
+) -> Result<Vec<Node>, GrammarError> {
+    let mut parameters = Vec::new();
+    if p.accept("||") {
+        return Ok(parameters);
+    }
+    p.expect("|")?;
+    let (tokens, width) = type_tokens(p, "|")?;
+    let mut pos = 0;
+    while pos < tokens.len() {
+        let mutable = token(&tokens, pos) == "mut";
+        pos += usize::from(mutable);
+        let name = identifier(token(&tokens, pos))?;
+        pos += 1;
+        let mut parameter = Node::new("RattleClosureParameter")
+            .with("name", name)
+            .with("mutable", mutable);
+        if token(&tokens, pos) == ":" {
+            pos += 1;
+            parameter.set("annotation", read_type(&tokens, &mut pos, 0)?);
+        }
+        parameters.push(parameter);
+        if pos < tokens.len() {
+            super::expect(&tokens, &mut pos, ",")?;
+        }
+    }
+    p.position += width + 1;
+    Ok(parameters)
+}
+
+pub(crate) fn closure_result(p: &mut crate::formal::parser::Parser) -> Result<Node, GrammarError> {
+    let (tokens, width) = type_tokens(p, "{")?;
+    let mut pos = 0;
+    let result = read_type(&tokens, &mut pos, 0)?;
+    if pos != tokens.len() {
+        return Err(invalid("expected closure result type"));
+    }
+    p.position += width;
+    Ok(result)
 }

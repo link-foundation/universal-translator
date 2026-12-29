@@ -55,7 +55,7 @@ modules:
     files
       javascript
         js/src/formal/dialects/scalar-reader.js
-          sha256 245ca2c0df6290b4206c21047d59b3192862dbbf6fbf51175f8840d5f5236cbe
+          sha256 9f6025b1888ce58fd4a6863a6f3afb2d46dd3e40e17eecd43aad8af354f494e3
           reexports
       rust
         rust/src/formal/scalar/reader.rs
@@ -89,7 +89,7 @@ modules:
       scalarreader
         implementations
           javascript
-            js/src/formal/dialects/scalar-reader.js function scalarReader 922
+            js/src/formal/dialects/scalar-reader.js function scalarReader 927
       symbol
         implementations
           rust
@@ -107,30 +107,30 @@ modules:
           reexports
       rust
         rust/src/formal/dialects/scalar.rs
-          sha256 95f7858dd15c409c5488d1313880fdd91f71a03cdddc1f4a25a66ba410fc6fdb
+          sha256 89b33ecc2ccbe98e988f9ddf6e42e1068d3476d499fc3181491de0fa01279c77
           reexports
     api
       binary
         implementations
           rust
-            rust/src/formal/dialects/scalar.rs trait-method binary 542
+            rust/src/formal/dialects/scalar.rs trait-method binary 545
       countingloop
         implementations
           rust
-            rust/src/formal/dialects/scalar.rs trait-method counting_loop 630
+            rust/src/formal/dialects/scalar.rs trait-method counting_loop 633
       expressionin
         implementations
           rust
-            rust/src/formal/dialects/scalar.rs trait-method expression_in 536
+            rust/src/formal/dialects/scalar.rs trait-method expression_in 539
       functiondefinition
         implementations
           rust
-            rust/src/formal/dialects/scalar.rs trait-method function_definition 183
-            rust/src/formal/dialects/scalar.rs trait-method function_definition 772
+            rust/src/formal/dialects/scalar.rs trait-method function_definition 186
+            rust/src/formal/dialects/scalar.rs trait-method function_definition 775
       ifstatement
         implementations
           rust
-            rust/src/formal/dialects/scalar.rs trait-method if_statement 589
+            rust/src/formal/dialects/scalar.rs trait-method if_statement 592
       item
         implementations
           rust
@@ -142,7 +142,7 @@ modules:
       postfix
         implementations
           rust
-            rust/src/formal/dialects/scalar.rs trait-method postfix 174
+            rust/src/formal/dialects/scalar.rs trait-method postfix 177
       primary
         implementations
           rust
@@ -150,12 +150,12 @@ modules:
       print
         implementations
           rust
-            rust/src/formal/dialects/scalar.rs trait-method print 554
+            rust/src/formal/dialects/scalar.rs trait-method print 557
       program
         implementations
           rust
             rust/src/formal/dialects/scalar.rs trait-method program 94
-            rust/src/formal/dialects/scalar.rs trait-method program 837
+            rust/src/formal/dialects/scalar.rs trait-method program 840
       scalarrange
         implementations
           javascript
@@ -168,11 +168,11 @@ modules:
         implementations
           rust
             rust/src/formal/dialects/scalar.rs trait-method statement 119
-            rust/src/formal/dialects/scalar.rs trait-method statement 655
+            rust/src/formal/dialects/scalar.rs trait-method statement 658
       terminator
         implementations
           rust
-            rust/src/formal/dialects/scalar.rs trait-method terminator 585
+            rust/src/formal/dialects/scalar.rs trait-method terminator 588
   'module:js/src/formal/dialects/shared.js'
     kind module
     files
@@ -1099,11 +1099,11 @@ modules:
     files
       javascript
         js/src/formal/function-forms.js
-          sha256 08a1402dff40dee4cc99d62ebc26889f0ebb5c1d6c7f3b47d3de5bb6f2b1eb1f
+          sha256 fc39ebbaaee58cbef260fd6871cdac471feca4d02a6531efe35032dc32504f1c
           reexports
       rust
         rust/src/formal/parser/arrows.rs
-          sha256 d0dc3e5e94d0ad9a044e8d4b23e4d01c80d6a9ee3d04f856c8446bf189ba6dff
+          sha256 38499bd0826b7574a089ba03974cbe2430f62a7227171bd66e96fd96e74672d8
           reexports
         rust/src/formal/parser/forms.rs
           sha256 d2713fcdb927756eb913d538331d9cd0a8bb5d2622bee816c8a9c664216dede7
@@ -1116,15 +1116,15 @@ modules:
       arrowfunctiondefinition
         implementations
           rust
-            rust/src/formal/parser/arrows.rs function arrow_function_definition 492
+            rust/src/formal/parser/arrows.rs function arrow_function_definition 493
       callabletype
         implementations
           rust
-            rust/src/formal/parser/arrows.rs function callable_type 420
+            rust/src/formal/parser/arrows.rs function callable_type 421
       closingparenthesis
         implementations
           rust
-            rust/src/formal/parser/arrows.rs function closing_parenthesis 441
+            rust/src/formal/parser/arrows.rs function closing_parenthesis 442
       conditionalreturn
         implementations
           rust
@@ -1162,7 +1162,7 @@ modules:
       isarrowfunctionstart
         implementations
           rust
-            rust/src/formal/parser/arrows.rs function is_arrow_function_start 464
+            rust/src/formal/parser/arrows.rs function is_arrow_function_start 465
       isfromimport
         implementations
           javascript
@@ -1172,15 +1172,15 @@ modules:
       isstaticmethodstart
         implementations
           rust
-            rust/src/formal/parser/arrows.rs function is_static_method_start 540
+            rust/src/formal/parser/arrows.rs function is_static_method_start 541
       lambdablock
         implementations
           rust
-            rust/src/formal/parser/arrows.rs function lambda_block 354
+            rust/src/formal/parser/arrows.rs function lambda_block 355
       lambdabody
         implementations
           rust
-            rust/src/formal/parser/arrows.rs function lambda_body 364
+            rust/src/formal/parser/arrows.rs function lambda_body 365
       lambdaexpression
         implementations
           rust
@@ -1196,7 +1196,7 @@ modules:
       readscallabletype
         implementations
           rust
-            rust/src/formal/parser/arrows.rs function reads_callable_type 412
+            rust/src/formal/parser/arrows.rs function reads_callable_type 413
       returnboundary
         implementations
           rust
@@ -1204,7 +1204,7 @@ modules:
       scalarcallbacktype
         implementations
           rust
-            rust/src/formal/parser/arrows.rs function scalar_callback_type 572
+            rust/src/formal/parser/arrows.rs function scalar_callback_type 573
       scalarliteraltype
         implementations
           javascript
@@ -1216,7 +1216,7 @@ modules:
       staticmethoddefinition
         implementations
           rust
-            rust/src/formal/parser/arrows.rs function static_method_definition 551
+            rust/src/formal/parser/arrows.rs function static_method_definition 552
       typehint
         implementations
           rust

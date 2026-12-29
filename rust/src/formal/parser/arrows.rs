@@ -62,6 +62,7 @@ impl Parser {
             return Ok(Some(closure));
         }
         if self.syntax.id == "rattle"
+            && !self.syntax.preserve_borrows
             && self.is("move")
             && (self.is_at("|", 1) || self.is_at("||", 1))
         {

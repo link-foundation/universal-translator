@@ -1428,3 +1428,28 @@ it('returns an owned string for format! even with a single borrowed argument', (
   assert.ok(out.includes('return format!("{:?}", value);'), out);
   assert.equal(translator.translate(out, 'rattle', 'rattle'), out);
 });
+
+it('keeps nested move closures and typed writes in Rattle', () => {
+  const code = `fn work(data: &mut [u8]) {
+    thread::scope(|scope| {
+        data.iter_mut().for_each(|value| {
+            scope.spawn(move || change(value));
+        });
+    });
+    apply(&|x: &mut u8| *x *= 2);
+    set(|i: usize, value: u8| data[i] = value);
+    check(|mut n: u8| -> u8 { n += 1; n });
+}`;
+  const out = translator.translate(code, 'rattle', 'rattle');
+  for (const part of [
+    'thread::scope(|scope| {',
+    'scope.spawn(move || change(value));',
+    '|x: &mut u8| *x *= 2',
+    '|i: usize, value: u8| data[i] = value',
+    '|mut n: u8| -> u8 {',
+    'return n;',
+  ]) {
+    assert.ok(out.includes(part), out);
+  }
+  assert.equal(translator.translate(out, 'rattle', 'rattle'), out);
+});

@@ -466,17 +466,16 @@ export function expectToken(tokens, cursor, word) {
 }
 
 // The expression lexer combines shifts and paths. Split those operators
-// only inside the explicit type list before a call.
-export function callTypes(parser) {
-  parser.expect('::');
+// only inside explicit type lists and closure signatures.
+function typeTokens(parser, end) {
   const tokens = [];
-  while (!parser.is('(')) {
+  while (!parser.is(end)) {
     const { type, value } = parser.next();
     if (type === 'newline') {
       continue;
     }
     if (!['symbol', 'name', 'number'].includes(type)) {
-      invalid('expected call type argument');
+      invalid('expected type argument');
     }
     for (const word of ['::', '>>', '&&'].includes(value)
       ? [...value]
@@ -484,10 +483,68 @@ export function callTypes(parser) {
       tokens.push({ word });
     }
   }
+  return tokens;
+}
+
+export function callTypes(parser) {
+  parser.expect('::');
+  const tokens = typeTokens(parser, '(');
   const cursor = { pos: 0 };
   const types = typeList(tokens, cursor, () => readType(tokens, cursor));
   if (!types.length || cursor.pos !== tokens.length) {
     invalid('expected call type arguments');
   }
   return types;
+}
+
+export const closureWrites = new Set([
+  '=',
+  '+=',
+  '-=',
+  '*=',
+  '/=',
+  '%=',
+  '&=',
+  '|=',
+  '^=',
+  '<<=',
+  '>>=',
+]);
+
+export function closureParameters(parser) {
+  if (parser.accept('||')) {
+    return [];
+  }
+  parser.expect('|');
+  const tokens = typeTokens(parser, '|');
+  parser.expect('|');
+  const cursor = { pos: 0 };
+  const parameters = [];
+  while (cursor.pos < tokens.length) {
+    const mutable = tokens[cursor.pos].word === 'mut';
+    if (mutable) {
+      cursor.pos++;
+    }
+    const name = identifier(tokens[cursor.pos++]);
+    const parameter = { kind: 'RattleClosureParameter', name, mutable };
+    if (tokens[cursor.pos]?.word === ':') {
+      cursor.pos++;
+      parameter.annotation = readType(tokens, cursor);
+    }
+    parameters.push(parameter);
+    if (cursor.pos < tokens.length) {
+      expectToken(tokens, cursor, ',');
+    }
+  }
+  return parameters;
+}
+
+export function closureResult(parser) {
+  const tokens = typeTokens(parser, '{');
+  const cursor = { pos: 0 };
+  const result = readType(tokens, cursor);
+  if (cursor.pos !== tokens.length) {
+    invalid('expected closure result type');
+  }
+  return result;
 }

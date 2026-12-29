@@ -1079,6 +1079,7 @@ function prefixLambda(parser) {
 function closureExpression(parser) {
   if (
     parser.syntax.id === 'rattle' &&
+    !parser.syntax.preserveBorrows &&
     parser.is('move') &&
     (parser.is('|', 1) || parser.is('||', 1))
   ) {

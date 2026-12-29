@@ -2160,7 +2160,8 @@ ontology:
     type array
   Index:
     is expression
-    carries array index type
+    carries array index type rattleIndex
+    rattleIndex truth
     array expression
     index expression
     type type
@@ -3381,6 +3382,20 @@ ontology:
     carries elements
     elements expressions
     surface rattle
+  RattleClosure:
+    is expression
+    carries move parameters result body
+    move truth
+    parameters nodes
+    result node
+    body node
+    surface rattle
+  RattleClosureParameter:
+    is node
+    carries name mutable annotation
+    name word
+    mutable truth
+    annotation node
   RattleTupleBinding:
     is statement
     carries bindings value
