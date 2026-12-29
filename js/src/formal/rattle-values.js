@@ -59,6 +59,9 @@ function choice(tokens, cursor, scope, depth) {
   const nested = () => methodValue(tokens, cursor, scope, depth);
   const test = nested();
   const branch = () => {
+    if (tokens[cursor.pos + 1]?.word === 'let') {
+      return valueBlock(tokens, cursor, scope, depth + 1);
+    }
     expectToken(tokens, cursor, '{');
     const result = nested();
     expectToken(tokens, cursor, '}');
@@ -908,7 +911,11 @@ export function writeBody(body) {
     return binaryText(body);
   }
   if (body.kind === 'RattleChoice') {
-    return `if ${writeBody(body.test)} { ${writeBody(body.then)} } else { ${writeBody(body.otherwise)} }`;
+    const branch = (arm) =>
+      arm.kind === 'RattleBlock' && !arm.unsafe
+        ? writeBody(arm)
+        : `{ ${writeBody(arm)} }`;
+    return `if ${writeBody(body.test)} ${branch(body.then)} else ${branch(body.otherwise)}`;
   }
   if (annotatedCasts.has(body.kind)) {
     return `${childText(body.operand, 10)} as ${typeText(body.annotation)}`;

@@ -1328,3 +1328,18 @@ fn storage_block_argument() {
     assert!(out.contains("rows[0] = 1;"), "{out}");
     assert_eq!(translate(&out), out);
 }
+
+#[test]
+fn let_in_value_branch() {
+    let t = Translator::new();
+    let translate = |s: &str| {
+        t.translate_with(s, "rattle", "rattle", Options::default())
+            .unwrap()
+    };
+    let out = translate(
+        r##"impl Val { fn next(&mut self) -> u8 { call(&mut |v| v) } fn val(self) -> u8 { take(if self.ready { let a = self.value; a } else { 0 }) } }"##,
+    );
+    assert!(out.contains("&mut (|v| v)"), "{out}");
+    assert!(out.contains("let a = self.value;"), "{out}");
+    assert_eq!(translate(&out), out);
+}

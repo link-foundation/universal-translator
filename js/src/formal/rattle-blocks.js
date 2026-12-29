@@ -51,7 +51,8 @@ function nativeArgument(word, next, after) {
   return (
     (word === '>' && next === ':' && after === ':') ||
     (word === '&' && ['raw', '|'].includes(next)) ||
-    (word === 'move' && next === '|')
+    (word === 'move' && next === '|') ||
+    (word === '&' && next === 'mut' && after === '|')
   );
 }
 

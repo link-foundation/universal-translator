@@ -296,6 +296,9 @@ fn choice(
     *pos += 1;
     let test = method_value(tokens, pos, scope, depth)?;
     let branch = |i: &mut usize| -> Result<Node, GrammarError> {
+        if token(tokens, *i + 1) == "let" {
+            return value_block(tokens, i, scope, depth + 1);
+        }
         expect(tokens, i, "{")?;
         let value = method_value(tokens, i, scope, depth)?;
         expect(tokens, i, "}")?;
@@ -1056,7 +1059,7 @@ fn method_body(
         || tokens.windows(3).any(|p| {
             matches!(
                 (p[0].word, p[1].word, p[2].word),
-                ("|", "-", ">") | (">", ":", ":")
+                ("|", "-", ">") | (">", ":", ":") | ("&", "mut", "|")
             )
         })
         || tokens.windows(2).any(|pair| nested_record(code, pair))
@@ -1336,11 +1339,18 @@ pub(super) fn write_body(body: &Node, output: &mut String) -> Result<(), Grammar
         "RattleChoice" => {
             output.push_str("if ");
             write_body(child(body, "test")?, output)?;
-            output.push_str(" { ");
-            write_body(child(body, "then")?, output)?;
-            output.push_str(" } else { ");
-            write_body(child(body, "otherwise")?, output)?;
-            output.push_str(" }");
+            for (separator, key) in [(" ", "then"), (" else ", "otherwise")] {
+                output.push_str(separator);
+                let arm = child(body, key)?;
+                let braces = !arm.is("RattleBlock") || arm.flag("unsafe") == Some(true);
+                if braces {
+                    output.push_str("{ ");
+                }
+                write_body(arm, output)?;
+                if braces {
+                    output.push_str(" }");
+                }
+            }
         }
         "Name" => output.push_str(name),
         "RattleBlock" => {

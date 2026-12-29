@@ -1135,3 +1135,12 @@ it('retains borrowed blocks and constructor arguments of Rattle storage', () => 
   assert.ok(out.includes('rows[0] = 1;'), out);
   assert.equal(translator.translate(out, 'rattle', 'rattle'), out);
 });
+
+it('retains local variables in value branches and mutable closure arguments', () => {
+  const code =
+    'impl Val { fn next(&mut self) -> u8 { call(&mut |v| v) } fn val(self) -> u8 { take(if self.ready { let a = self.value; a } else { 0 }) } }';
+  const out = translator.translate(code, 'rattle', 'rattle');
+  assert.ok(out.includes('&mut (|v| v)'), out);
+  assert.ok(out.includes('let a = self.value;'), out);
+  assert.equal(translator.translate(out, 'rattle', 'rattle'), out);
+});
