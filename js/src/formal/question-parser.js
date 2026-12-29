@@ -17,6 +17,11 @@ export function questionSuffix(parser, expression) {
 }
 
 export function propertyAssignment(parser, expression) {
+  if (expression.kind === 'RattleDeref') {
+    const value = parser.expression();
+    parser.endStatement();
+    return node('RattleStore', { target: expression, value });
+  }
   const property =
     expression.kind === 'Name'
       ? /^(.*)\.([\p{L}_][\p{L}\p{N}_]*)$/u.exec(expression.name)

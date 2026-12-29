@@ -18,7 +18,7 @@ const clauses = new Set([
 ]);
 export const hasContracts = (source, language) =>
   language === 'rattle' &&
-  /\bfn\s+[A-Za-z_]\w*\s*<|\bfor\s+["']|#\s*!?\s*\[|\b(?:pub\s+(?:fn|use)|mod|struct|trait|impl|prove|ghost|requires|ensures|total_if|always|panics_only_if|canceled|spec)\b/u.test(
+  /<\s*\[\s*[A-Za-z_]\w*\s*\]\s*>\s*::|\bfn\s+[A-Za-z_]\w*\s*<|\bfor\s+["']|#\s*!?\s*\[|\b(?:pub\s+(?:fn|use)|mod|struct|trait|impl|prove|ghost|requires|ensures|total_if|always|panics_only_if|canceled|spec)\b/u.test(
     source
   );
 
@@ -1162,6 +1162,24 @@ function readCratePrefix(tokens, erase) {
   return { crateAttributes, firstItem: prefix.pos };
 }
 
+// A qualified slice call can appear without an attribute or import.
+// Ignore examples in comments and strings when choosing the native writer.
+function hasSliceCalls(source) {
+  if (!source.includes('::') || !source.includes('<')) {
+    return false;
+  }
+  const tokens = topLevel(source, true);
+  return tokens.some(
+    ({ word }, i) =>
+      word === '<' &&
+      tokens[i + 1]?.word === '[' &&
+      tokens[i + 3]?.word === ']' &&
+      tokens[i + 4]?.word === '>' &&
+      tokens[i + 5]?.word === ':' &&
+      tokens[i + 6]?.word === ':'
+  );
+}
+
 // A library can consist entirely of modules and re-exports. Retain the
 // absence of main without treating generated runtime imports as contracts.
 function needsNativeWriter(tokens, routines, parts) {
@@ -1278,7 +1296,7 @@ export function readContracts(source, syntax) {
     routines.push(declaration);
     pos = index;
   }
-  if (!needsNativeWriter(tokens, routines, parts)) {
+  if (!needsNativeWriter(tokens, routines, parts) && !hasSliceCalls(source)) {
     return undefined;
   }
   return {

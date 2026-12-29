@@ -872,3 +872,29 @@ it('keeps associated types and crate documentation on generic free functions', (
     /non-scalar-or-array-program/u
   );
 });
+
+it('retains reads and writes through qualified Rattle slice functions', () => {
+  const input = `use core::ops::{Index, IndexMut};
+fn get(b: &[u8], i: usize) -> u8 { *<[u8]>::index(b, i) }
+fn clear(b: &mut [u8], i: usize) { *<[u8]>::index_mut(b, i) = 0; }
+fn main() -> u8 { clear(&mut [1, 2], 0); get(&[1, 2], 1) }`;
+  const tree = translator.toMeta(input, 'rattle');
+  const write = tree.functions[1].body.statements[0];
+  assert.equal(write.kind, 'RattleStore');
+  assert.equal(write.target.kind, 'RattleDeref');
+  assert.equal(write.target.operand.method, 'index_mut');
+  assert.equal(write.target.operand.elementType, 'u8');
+  const output = translator.fromMeta(tree, 'rattle');
+  assert.ok(output.includes('return *<[u8]>::index(b, i);'), output);
+  assert.ok(output.includes('*<[u8]>::index_mut(b, i) = 0;'), output);
+  assert.equal(translator.translate(output, 'rattle', 'rattle'), output);
+});
+
+it('keeps qualified slice spellings in comments and strings portable', () => {
+  const input =
+    '// <[u8]>::index(b, i)\nfn main() { println!("<[u8]>::index_mut(b, i)"); }';
+  assert.equal(translator.toMeta(input, 'rattle').rattle, undefined);
+  const go = translator.translate(input, 'rattle', 'go');
+  assert.ok(go.includes('// <[u8]>::index(b, i)'));
+  assert.ok(go.includes('fmt.Println("<[u8]>::index_mut(b, i)")'));
+});

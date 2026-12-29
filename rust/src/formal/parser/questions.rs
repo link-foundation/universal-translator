@@ -20,6 +20,13 @@ impl Parser {
     }
 
     pub(super) fn property_assignment(&mut self, expression: Node) -> Parsed {
+        if expression.is("RattleDeref") {
+            let value = self.expression()?;
+            self.end_statement()?;
+            return Ok(Node::new("RattleStore")
+                .with("target", expression)
+                .with("value", value));
+        }
         let (object, property) = if expression.is("Name") {
             let Some((object, property)) = expression
                 .str("name")

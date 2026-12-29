@@ -3340,6 +3340,24 @@ ontology:
     name word
     parameters word
     replacement word
+  RattleDeref:
+    is expression
+    carries operand
+    operand expression
+    surface rattle
+  RattleSliceCall:
+    is expression
+    carries elementType method arguments
+    elementType word
+    method word
+    arguments expressions
+    surface rattle
+  RattleStore:
+    is statement
+    carries target value
+    target expression
+    value expression
+    surface rattle
   RattleSlice:
     is expression
     carries array start end inclusive

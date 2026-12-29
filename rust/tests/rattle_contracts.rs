@@ -1038,3 +1038,32 @@ fn free_function_type_parameters_keep_associated_bindings_and_scope() {
             .is_err()
     );
 }
+
+#[test]
+fn qualified_slice_calls_keep_both_dereference_and_store() {
+    let t = Translator::new();
+    let input = "use core::ops::{Index, IndexMut};
+fn get(b: &[u8], i: usize) -> u8 { *<[u8]>::index(b, i) }
+fn clear(b: &mut [u8], i: usize) { *<[u8]>::index_mut(b, i) = 0; }
+fn main() -> u8 { clear(&mut [1, 2], 0); get(&[1, 2], 1) }";
+    let translate = |src: &str| {
+        t.translate_with(src, "rattle", "rattle", Options::default())
+            .unwrap()
+    };
+    let output = translate(input);
+    assert!(output.contains("return *<[u8]>::index(b, i);"), "{output}");
+    assert!(output.contains("*<[u8]>::index_mut(b, i) = 0;"), "{output}");
+    assert_eq!(translate(&output), output);
+}
+
+#[test]
+fn qualified_slice_spelling_in_comment_and_string_remains_portable() {
+    let t = Translator::new();
+    let input = "// <[u8]>::index(b, i)\nfn main() { println!(\"<[u8]>::index_mut(b, i)\"); }";
+    assert!(t.to_meta(input, "rattle").unwrap().node("rattle").is_none());
+    let go = t
+        .translate_with(input, "rattle", "go", Options::default())
+        .unwrap();
+    assert!(go.contains("// <[u8]>::index(b, i)"));
+    assert!(go.contains("fmt.Println(\"<[u8]>::index_mut(b, i)\")"));
+}

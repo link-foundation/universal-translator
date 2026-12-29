@@ -20,7 +20,7 @@ const CLAUSES: &[&str] = &[
 
 pub(crate) fn present(source: &str, language: &str) -> bool {
     static CONTRACT: LazyLock<Regex> = LazyLock::new(|| {
-        Regex::new(r#"\bfn\s+[A-Za-z_]\w*\s*<|\bfor\s+["']|#\s*!?\s*\[|\b(?:pub\s+(?:fn|use)|mod|struct|trait|impl|prove|ghost|requires|ensures|total_if|always|panics_only_if|canceled|spec)\b"#).unwrap()
+        Regex::new(r#"<\s*\[\s*[A-Za-z_]\w*\s*\]\s*>\s*::|\bfn\s+[A-Za-z_]\w*\s*<|\bfor\s+["']|#\s*!?\s*\[|\b(?:pub\s+(?:fn|use)|mod|struct|trait|impl|prove|ghost|requires|ensures|total_if|always|panics_only_if|canceled|spec)\b"#).unwrap()
     });
     language == "rattle" && CONTRACT.is_match(source)
 }
@@ -407,7 +407,7 @@ fn write_proofs(code: &str, node: &Node, output: &mut String) -> Result<(), Gram
     Ok(())
 }
 
-fn identifier(word: &str) -> Result<&str, GrammarError> {
+pub(super) fn identifier(word: &str) -> Result<&str, GrammarError> {
     static IDENT: LazyLock<Regex> =
         LazyLock::new(|| Regex::new(r"^[A-Za-z_][A-Za-z_0-9]*$").unwrap());
     if !IDENT.is_match(word) {
@@ -922,6 +922,20 @@ fn write_leading(node: &Node, output: &mut String) {
     }
 }
 
+fn has_slice_calls(source: &str) -> Result<bool, GrammarError> {
+    if !source.contains("::") || !source.contains('<') {
+        return Ok(false);
+    }
+    Ok(top_level(source, true)?.windows(7).any(|part| {
+        part[0].word == "<"
+            && part[1].word == "["
+            && part[3].word == "]"
+            && part[4].word == ">"
+            && part[5].word == ":"
+            && part[6].word == ":"
+    }))
+}
+
 pub(crate) fn read(
     source: &str,
     syntax: &super::languages::Syntax,
@@ -1029,7 +1043,7 @@ pub(crate) fn read(
             (pair[0].word == "mod" && pair[1].word != "common_library")
                 || (pair[0].word == "pub" && pair[1].word == "use")
         });
-    if !ghosts.is_empty() || cursor > 0 || module_root {
+    if !ghosts.is_empty() || cursor > 0 || module_root || has_slice_calls(source)? {
         code.push_str(&source[cursor..]);
         return Ok(Some((
             code,

@@ -102,6 +102,22 @@ fn appended<'a>(value: &'a Node, identifier: &str) -> Option<&'a Node> {
 impl ParserDialect for Rust {
     /// `&text` and `&mut text` denote the value they borrow.
     fn primary(&self, p: &mut Parser) -> Parsed {
+        if p.syntax.preserve_borrows && p.accept("*") {
+            return Ok(Node::new("RattleDeref").with("operand", p.postfix()?));
+        }
+        if p.syntax.preserve_borrows && p.accept("<") {
+            p.expect("[")?;
+            let ty = p.expect_name()?;
+            p.expect("]")?;
+            p.expect(">")?;
+            p.expect("::")?;
+            let method = p.expect_name()?;
+            p.expect("(")?;
+            return Ok(Node::new("RattleSliceCall")
+                .with("elementType", ty)
+                .with("method", method)
+                .with("arguments", p.element_list(")")?));
+        }
         if p.accept("&") {
             let mutable = p.accept("mut");
             let fixed = p.is("[");
@@ -168,7 +184,32 @@ impl EmitterDialect for Rust {
         written
     }
 
+    fn statement(&self, e: &mut Emitter, statement: &Node) -> Result<()> {
+        if statement.is("RattleStore") {
+            let target = e.expression(field(statement, "target")?)?;
+            let value = e.expression(field(statement, "value")?)?;
+            e.line(&format!("{target} = {value};"));
+            return Ok(());
+        }
+        e.base_statement(statement)
+    }
+
     fn expression_in(&self, e: &mut Emitter, expression: &Node, parent: f64) -> Result<String> {
+        if expression.is("RattleDeref") {
+            let operand = e.expression_in(field(expression, "operand")?, 9.0)?;
+            return Ok(format!("*{operand}"));
+        }
+        if expression.is("RattleSliceCall") {
+            use crate::formal::rattle_contracts::identifier;
+            let ty = identifier(expression.str("elementType").unwrap_or_default())?;
+            let method = identifier(expression.str("method").unwrap_or_default())?;
+            let args = expression
+                .nodes("arguments")
+                .into_iter()
+                .map(|item| e.expression(item))
+                .collect::<Result<Vec<_>>>()?;
+            return Ok(format!("<[{ty}]>::{method}({})", args.join(", ")));
+        }
         if expression.is("RattleSlice") {
             return slice_expression(e, expression);
         }

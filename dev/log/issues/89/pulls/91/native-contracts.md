@@ -317,3 +317,13 @@ including the binding. The two contract suites check that the function's
 type parameter does not authorize a free `T` on another function.
 The file's inner documentation must precede its first import and retain
 the `//!` marker on retranslation.
+
+### Qualified slice operations
+
+The [index by path](https://github.com/ever-guild/rattle/blob/b49407d26f132d3c2dc5433d9f2c59a73d01c19c/rattle/tests/dialect/panics/index_by_path.rt)
+and [mutable index by path](https://github.com/ever-guild/rattle/blob/b49407d26f132d3c2dc5433d9f2c59a73d01c19c/rattle/tests/dialect/panics/index_mut_by_path.rt)
+programs stopped at the dereference operator. The translator now
+distinguishes the qualified call, dereference and store. In particular
+the mutable operation must still assign through the reference returned
+by the call. The two contract suites cover files without crate attributes
+and a translation to Go with similar text inside a comment and a string.

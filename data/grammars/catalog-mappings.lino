@@ -1413,6 +1413,14 @@ catalog-mappings:
       means expression
     cast_value
       means expression
+    evaluated_call
+      means Evaluate
+    deref_store
+      means RattleStore
+    dereference
+      means RattleDeref
+    slice_call
+      means RattleSliceCall
     slice_range
       means RattleSlice
     slice_literal

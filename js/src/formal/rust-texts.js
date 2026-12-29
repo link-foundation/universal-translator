@@ -138,6 +138,42 @@ function sliceExpression(emitter, { array, start, end, inclusive }) {
   return `${emitter.expression(array, 9)}[${lower}${inclusive ? '..=' : '..'}${upper}]`;
 }
 
+// A borrowed array is a fixed array literal. Writing vec! here changes
+// both its storage and the type passed to the callee.
+function borrowOperand(emitter, value) {
+  if (value.kind === 'ArrayLiteral') {
+    return `[${value.elements.map((item) => emitter.expression(item)).join(', ')}]`;
+  }
+  if (value.kind === 'NewArray') {
+    return `[${emitter.expression(value.fill)}; ${emitter.expression(value.length)}]`;
+  }
+  return emitter.expression(value, 9);
+}
+
+function rattleExpression(emitter, expression) {
+  if (expression.kind === 'RattleSlice') {
+    return sliceExpression(emitter, expression);
+  }
+  if (expression.kind === 'RattleNumericCast') {
+    if (!rattleCastType(expression.castType)) {
+      throw new Error('Invalid Rattle numeric cast');
+    }
+    return `(${emitter.expression(expression.operand, 9)} as ${expression.castType})`;
+  }
+
+  if (expression.kind === 'RattleDeref') {
+    return `*${emitter.expression(expression.operand, 9)}`;
+  }
+  if (expression.kind === 'RattleSliceCall') {
+    const { elementType, method } = expression;
+    if (![elementType, method].every((word) => /^[A-Za-z_]\w*$/u.test(word))) {
+      throw new Error('Invalid Rattle slice call');
+    }
+    const args = expression.arguments.map((value) => emitter.expression(value));
+    return `<[${elementType}]>::${method}(${args.join(', ')})`;
+  }
+}
+
 // The writer of the owned spellings. It rewrites the values of the
 // statements where ownership matters and leaves their layout to the shared
 // emitter.
@@ -195,33 +231,24 @@ export const withOwnedTexts = (Base) =>
         : value;
     }
 
-    // A borrowed array is a fixed array literal. Writing vec! here changes
-    // both its storage and the type passed to the callee.
-    borrowOperand(value) {
-      if (value.kind === 'ArrayLiteral') {
-        return `[${value.elements.map((item) => this.expression(item)).join(', ')}]`;
+    statement(statement) {
+      if (statement.kind === 'RattleStore') {
+        const target = this.expression(statement.target);
+        return this.line(`${target} = ${this.expression(statement.value)};`);
       }
-      if (value.kind === 'NewArray') {
-        return `[${this.expression(value.fill)}; ${this.expression(value.length)}]`;
-      }
-      return this.expression(value, 9);
+      return super.statement(statement);
     }
 
     expression(expression, parent = 0) {
-      if (expression.kind === 'RattleSlice') {
-        return sliceExpression(this, expression);
-      }
-      if (expression.kind === 'RattleNumericCast') {
-        if (!rattleCastType(expression.castType)) {
-          throw new Error('Invalid Rattle numeric cast');
-        }
-        return `(${this.expression(expression.operand, 9)} as ${expression.castType})`;
+      const native = rattleExpression(this, expression);
+      if (native !== undefined) {
+        return native;
       }
       if (expression.rustCharacter) {
         return `'\\u{${expression.value.codePointAt(0).toString(16)}}'`;
       }
       return expression.kind === 'RustBorrow'
-        ? `&${expression.mutable ? 'mut ' : ''}${this.borrowOperand(expression.operand)}`
+        ? `&${expression.mutable ? 'mut ' : ''}${borrowOperand(this, expression.operand)}`
         : super.expression(expression, parent);
     }
 
@@ -328,6 +355,23 @@ export const withBorrows = (Base) =>
     }
 
     primary() {
+      if (this.syntax.preserveBorrows && this.accept('*')) {
+        return node('RattleDeref', { operand: this.postfix() });
+      }
+      if (this.syntax.preserveBorrows && this.accept('<')) {
+        this.expect('[');
+        const elementType = this.expectName();
+        this.expect(']');
+        this.expect('>');
+        this.expect('::');
+        const method = this.expectName();
+        this.expect('(');
+        return node('RattleSliceCall', {
+          elementType,
+          method,
+          arguments: this.elementList(')'),
+        });
+      }
       if (this.accept('&')) {
         const mutable = this.accept('mut');
         const fixed = this.is('[');
