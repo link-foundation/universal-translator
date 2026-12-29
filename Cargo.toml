@@ -736,3 +736,7 @@ path = "rust/tests/rattle_contracts.rs"
 [[test]]
 name = "rattle_types"
 path = "rust/tests/rattle_types.rs"
+
+[[test]]
+name = "rattle_values"
+path = "rust/tests/rattle_values.rs"
