@@ -198,9 +198,13 @@ export function orderedJoin(body, operator) {
   return { array, size: loop.last[1].left, ...split };
 }
 
+function canReturn(item) {
+  return item.kind === 'return-value' || item.body?.some(canReturn);
+}
+
 export function vectorProjection(body) {
   const split = orderedJoin(body, 'join');
-  if (!split) {
+  if (!split || body.slice(0, -3).some(canReturn)) {
     return;
   }
   const items = guardedReads(body.slice(0, -3));

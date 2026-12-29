@@ -48,3 +48,46 @@ it('checks computed SQLite vector lengths at each call site', () => {
     (error) => error.cause?.message === 'invalid vector length'
   );
 });
+
+it('takes an early text return before projecting a vector into rows', () => {
+  const result = ['name', 'result'];
+  const i = ['name', 'i'];
+  const parameters = ['params', [limit]];
+  const value = ['new-array', { length: number(2), fill: number(7) }];
+  const element = ['element', { array, index: i }];
+  const join = (kind, right) => [kind, { left: result, right }];
+  const sql = sqlSource([
+    [0, 'function', { name: callee, parameters }],
+    [1, 'declare', { name: array, value }],
+    [1, 'if', { condition: ['less', { left: limit, right: number(1) }] }],
+    [2, 'return-value', { value: ['text', 'empty'] }],
+    [1, 'declare', { name: result, value: ['text', ''] }],
+    [
+      1,
+      'for',
+      {
+        variable: i,
+        start: number(0),
+        last: ['subtract', { left: number(2), right: number(1) }],
+      },
+    ],
+    [2, 'if', { condition: ['greater', { left: i, right: number(0) }] }],
+    [3, 'assign', { name: result, value: join('add', ['text', '-']) }],
+    [2, 'assign', { name: result, value: join('join', element) }],
+    [1, 'return-value', { value: result }],
+    ...[0, 1].map((n) => [
+      0,
+      'print-line',
+      { value: ['call', { callee, arguments: ['items', [number(n)]] }] },
+    ]),
+  ]);
+  const js = checkedTranslation(javascriptEngine(), sql, 'sql', 'javascript');
+  for (const [source, language] of [
+    [sql, 'sql'],
+    [js, 'javascript'],
+  ]) {
+    assertBehavior(fixtureObserver(), source, language, [
+      { stdout: 'empty\n7-7\n' },
+    ]);
+  }
+});
