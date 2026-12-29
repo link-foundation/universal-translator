@@ -31,8 +31,20 @@ function characters(writes, inputs) {
       if (type === 'text') {
         return new Set(key);
       }
-      if (type === 'name' && !writes.has(key)) {
-        return inputs.get(key);
+      if (type === 'name') {
+        const table = writes.get(key);
+        if (!table) {
+          return inputs.get(key);
+        }
+        // A read from a named, immutable literal has exactly the same
+        // alphabet as a direct literal. Include subsequent replacements.
+        if (
+          table.length === 1 &&
+          table[0].kind === 'declare' &&
+          table[0].value[0] === 'text'
+        ) {
+          return new Set(table[0].value[1]);
+        }
       }
     }
   }

@@ -149,3 +149,35 @@ it('distinguishes an empty buffer, a single marker and a longer scalar sequence'
     'single\n🐈🐈\nx\n'
   );
 });
+
+it('includes later substitutions when a character starts in a named alphabet', () => {
+  const symbols = name('symbols');
+  const rows = [
+    [0, 'function', { name: name('convert'), parameters: ['params', [input]] }],
+    [1, 'declare', { name: symbols, value: text('abc') }],
+    [1, 'declare', { name: output, value: text('') }],
+    [
+      1,
+      'declare',
+      { name: letter, value: call('scalar-at', symbols, number(1)) },
+    ],
+    [
+      1,
+      'if',
+      { condition: binary('greater', call('scalar-length', input), number(0)) },
+    ],
+    [
+      2,
+      'assign',
+      { name: letter, value: call('scalar-at', text('χΘω'), number(1)) },
+    ],
+    [1, 'assign', { name: output, value: binary('add', output, letter) }],
+    [1, 'return-value', { value: output }],
+    ...['x', ''].map((s) => [
+      0,
+      'print-line',
+      { value: call('convert', text(s)) },
+    ]),
+  ];
+  verify(rows, 'Θ\nb\n');
+});

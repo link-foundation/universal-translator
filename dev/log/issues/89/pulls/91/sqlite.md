@@ -286,3 +286,21 @@ inputs and all 231 reviewed independent SQL programs passed local SQLite
 execution and JavaScript readback. The CSV task passed generated and
 independent readback across 131 profiles. These observations do not establish
 Rust engine conformance or equivalence for the rest of the catalog.
+
+### Greek transliteration (14298)
+
+The independent SQLite translation could drop a replacement character
+such as Θ. It inferred the possible output characters from the initial
+read of a named alphabet without including later assignments. A named
+literal with only one write now contributes its characters to the same
+analysis as an inline literal. The regression checks both paths with a
+named alphabet and a disjoint replacement alphabet.
+
+```sh
+bun test js/tests/rosetta-sql-characters.test.js
+bun experiments/issue-89/sql-survey.mjs 14298
+UT_TRANSLATION_ONLY=1 bun experiments/issue-89/sql-recipes.mjs
+```
+
+The independent query passed local SQLite execution and JavaScript
+readback. The translation-only survey verified 232 SQL translations.
