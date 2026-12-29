@@ -46,3 +46,12 @@ it('keeps an ordinary loop with a bare break portable', () => {
   const output = translator.translate(source, 'rattle', 'javascript');
   expect(output).toContain('break;');
 });
+
+it('keeps borrowed source types distinct from foreign handles', () => {
+  for (const type of ['Socket', 'Thread', 'common_library::TcpStream']) {
+    const source = `pub fn show(socket: &${type}) -> bool { true }`;
+    const out = translator.translate(source, 'rattle', 'rattle');
+    expect(out.replaceAll(' ', '')).toContain(`socket:&${type}`);
+    expect(translator.translate(out, 'rattle', 'rattle')).toBe(out);
+  }
+});

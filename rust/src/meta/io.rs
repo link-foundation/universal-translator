@@ -39,12 +39,14 @@ pub(crate) fn rust_type(meta: &str) -> Option<&'static str> {
 }
 
 pub(crate) fn meta_type(spelling: &str) -> Option<&'static str> {
-    let path = spelling.trim_start_matches('&').trim_start();
+    // Only a qualified common_library handle can be recognized through a
+    // borrow. Names like &Socket in Rattle are references to source types.
+    let path = spelling.strip_prefix('&').unwrap_or(spelling).trim_start();
     if !path.starts_with("common_library") {
         return SYSTEM_TARGETS.values().find_map(|types| {
             types
                 .iter()
-                .find_map(|(kind, native)| (native == path).then_some(kind.as_str()))
+                .find_map(|(kind, native)| (native == spelling).then_some(kind.as_str()))
         });
     }
     let path = path.replace(' ', "");

@@ -1485,3 +1485,16 @@ fn long_rattle_decimals_read_back_through_javascript() {
     .unwrap();
     assert!(check.equivalent, "{}", check.translation);
 }
+
+#[test]
+fn borrowed_source_types_do_not_become_foreign_handles() {
+    let t = Translator::new();
+    for ty in ["Socket", "Thread", "common_library::TcpStream"] {
+        let src = format!("pub fn show(socket: &{ty}) -> bool {{ true }}");
+        let out = t
+            .translate_with(&src, "rattle", "rattle", Options::default())
+            .unwrap();
+        let expected = format!("socket:&{ty}");
+        assert!(out.replace(' ', "").contains(&expected), "{out}");
+    }
+}

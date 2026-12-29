@@ -934,7 +934,7 @@ modules:
           reexports
       rust
         rust/src/meta/io.rs
-          sha256 7325bb20b808591f2fe8a355e90794be5cf8fca9875141c2b6912d9f913b6897
+          sha256 9b5e5ac8be7ebbd75c0e29e2a771872835b2553fafe11eae3fe6b4e114057363
           reexports
     api
       iooperations
