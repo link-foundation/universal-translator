@@ -156,3 +156,18 @@ fn rattle_format_width() {
     );
     assert_eq!(translate(&out), out);
 }
+
+#[test]
+fn namespaced_rattle_crate_attributes() {
+    let t = Translator::new();
+    let translate = |s: &str| {
+        t.translate_with(s, "rattle", "rattle", Options::default())
+            .unwrap()
+    };
+    let out = translate(
+        r##"#![formatter::skip::macros(pair)]
+fn main() {}"##,
+    );
+    assert!(out.contains("#![formatter::skip::macros(pair)]"), "{out}");
+    assert_eq!(translate(&out), out);
+}

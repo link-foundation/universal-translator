@@ -198,11 +198,12 @@ export function attributeValue(tokens, cursor, depth = 0) {
   if (depth >= 64) {
     invalid('attribute nesting limit');
   }
-  const first = tokens[cursor.pos++];
+  const first = tokens[cursor.pos];
   if (first?.word.startsWith('"') && first.word.length > 1) {
+    cursor.pos++;
     return first.word;
   }
-  let name = identifier(first);
+  let name = qualifiedName(tokens, cursor);
   if (tokens[cursor.pos]?.word === '=') {
     return attributeAssignment(name, tokens, cursor);
   }
@@ -1345,7 +1346,7 @@ export function writeTupleField(field, index) {
 export function readCrateAttribute(tokens, cursor) {
   cursor.pos += 2;
   expectToken(tokens, cursor, '[');
-  const name = identifier(tokens[cursor.pos++]);
+  const name = qualifiedName(tokens, cursor);
   const args = [];
   if (tokens[cursor.pos]?.word === '(') {
     cursor.pos++;

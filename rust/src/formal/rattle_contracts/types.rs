@@ -1315,11 +1315,11 @@ pub(super) fn attribute_value(
         return Err(invalid("attribute nesting limit"));
     }
     let first = token(tokens, *pos);
-    *pos += 1;
     if first.starts_with('"') && first.len() > 1 {
+        *pos += 1;
         return Ok(first.to_owned());
     }
-    let name = identifier(first)?;
+    let name = qualified_name(tokens, pos)?;
     match token(tokens, *pos) {
         "=" => {
             let value = token(tokens, *pos + 1);
@@ -1342,15 +1342,14 @@ pub(super) fn attribute_value(
             super::expect(tokens, pos, ")")?;
             Ok(format!("{name}({})", args.join(", ")))
         }
-        _ => Ok(name.to_owned()),
+        _ => Ok(name),
     }
 }
 
 pub(super) fn crate_attribute(tokens: &[Token<'_>], pos: &mut usize) -> Result<Node, GrammarError> {
     *pos += 2;
     super::expect(tokens, pos, "[")?;
-    let name = identifier(token(tokens, *pos))?;
-    *pos += 1;
+    let name = qualified_name(tokens, pos)?;
     let mut arguments = Vec::new();
     if token(tokens, *pos) == "(" {
         *pos += 1;

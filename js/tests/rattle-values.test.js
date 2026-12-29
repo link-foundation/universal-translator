@@ -451,3 +451,10 @@ it('emits named width arguments on native Rattle format calls', () => {
   assert.ok(out.includes('format!("{:width$}", 1, width = 3)'), out);
   assert.equal(translator.translate(out, 'rattle', 'rattle'), out);
 });
+
+it('preserves namespaced inner attributes', () => {
+  const code = '#![formatter::skip::macros(pair)]\nfn main() {}';
+  const out = translator.translate(code, 'rattle', 'rattle');
+  assert.ok(out.includes('#![formatter::skip::macros(pair)]'), out);
+  assert.equal(translator.translate(out, 'rattle', 'rattle'), out);
+});

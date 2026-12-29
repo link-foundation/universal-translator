@@ -65,10 +65,10 @@ method_generic = "::" "<" generic_argument { "," generic_argument } [ "," ] ">" 
 call_arguments = "(" [ method_value { "," method_value } [ "," ] ] ")" ;
 initializer = name [ ":" method_value ] ;
 ghost_import = "ghost" proposition ";" ;
-crate_attribute = "#" "!" "[" name [ "(" attribute_value { "," attribute_value } ")" ] "]" ;
-attribute_value = name [ "=" string | "(" [ attribute_value { "," attribute_value } [ "," ] ] ")" ] | string ;
+crate_attribute = "#" "!" "[" name { "::" name } [ "(" attribute_value { "," attribute_value } ")" ] "]" ;
+attribute_value = name { "::" name } [ "=" string | "(" [ attribute_value { "," attribute_value } [ "," ] ] ")" ] | string ;
 configuration_value = "cfg" "!" "(" attribute_value [ "," ] ")" ;
-attribute = "#" "[" name [ macro_arguments | "=" string ] "]" ;
+attribute = "#" "[" name { "::" name } [ macro_arguments | "=" string ] "]" ;
 contract = clause proposition ;
 proposition = "{" ( proposition | string | antt )+ "}" ;
 routine = { attribute } [ visibility ] [ "async" | "const" ] [ "unsafe" ] "fn" ( "main" "(" ")" [ "->" ( "u8" | [ "std" "::" "process" "::" ] "ExitCode" ) ] { contract } block | name [ type_parameters ] "(" [ parameter { "," parameter } ] ")" [ "->" field_type ] [ where_clause ] { contract } "{" { statement } [ [ "return" ] expression [ ";" ] ] "}" ) ;
