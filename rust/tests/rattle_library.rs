@@ -563,7 +563,7 @@ fn borrowing_async_contracts() {
 
 #[test]
 fn rejects_writes_through_arbitrary_methods_on_an_immutable_receiver() {
-    for call in ["get()", "lock(message)"] {
+    for call in ["get()", "lock(message)", "item_mut(1)", "get_mut(1)?"] {
         let code = format!(
             "impl Sender {{ fn send(self, message: Message) {{ self.0.{call}.message = Some(message); }} }}"
         );
@@ -1298,4 +1298,36 @@ fn resolve_only_aliases_declared_in_the_current_unit() {
         let code = format!("type {alias} = u8;\nfn project(x: u16) -> u8 {{ x as Listed }}");
         assert_eq!(t.to_meta(&code, "rattle").is_ok(), alias == "Listed");
     }
+}
+
+#[test]
+fn updates_a_named_field_through_an_indexed_mutable_view() {
+    stable(
+        r##"impl Tables { fn set(&mut self, n: usize) { self.row(n).flag = true; let cell = self.cells.item_mut(n); cell.value += 2; } }"##,
+        &["self.row(n).flag = true;", "cell.value += 2;"],
+    );
+}
+
+#[test]
+fn follows_a_fallible_mutable_lookup() {
+    stable(
+        r##"impl Tables { fn set(&mut self, n: usize) -> Option<()> { self.rows.get_mut(n)?.flag = true; Some(()) } }"##,
+        &["self.rows.get_mut(n)?.flag = true;"],
+    );
+}
+
+#[test]
+fn projects_either_of_two_mutable_references() {
+    stable(
+        r##"impl Tables { fn choose(&mut self, first: bool) { let cell = if first { &mut self.left } else { &mut self.right }; cell.flag = true; } }"##,
+        &["cell.flag = true;"],
+    );
+}
+
+#[test]
+fn accepts_an_awaited_call_as_a_statement() {
+    stable(
+        r##"impl Task { async fn turn(&mut self) { pause().await; self.done = true; } }"##,
+        &["pause().await;"],
+    );
 }

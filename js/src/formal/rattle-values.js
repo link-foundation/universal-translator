@@ -222,6 +222,14 @@ function childText(node, min) {
 // A mutable reference permits writes to its referent even when the
 // binding itself cannot be reassigned.
 function permissions(mutable, type) {
+  if (type?.kind === 'RattleChoice') {
+    return {
+      binding: mutable,
+      through:
+        permissions(mutable, type.then).through &&
+        permissions(mutable, type.otherwise).through,
+    };
+  }
   return {
     binding: mutable,
     through: ['RattleReferenceType', 'RattleBorrow'].includes(type?.kind)
@@ -319,8 +327,19 @@ function writableBinding(name, writable, receiver, projected) {
   return projected ? access?.through : access?.binding;
 }
 
-// A call is a value, not a binding. Cross that boundary only for an
-// explicit dereference, indexed view or reference from a returned tuple.
+// A lookup can yield a reference into its receiver. Keep following
+// the receiver to check writability, including after a fallible lookup.
+function lookupRoot(value) {
+  const call = value.kind === 'RattleTry' ? value.operand : value;
+  if (
+    call.kind === 'RattleInvocation' &&
+    !call.macro &&
+    (call.arguments.length || call.name.endsWith('_mut'))
+  ) {
+    return call.object;
+  }
+}
+
 function referenceProjection(parent) {
   return (
     parent?.kind === 'Index' ||
@@ -374,6 +393,12 @@ function writablePlace(node, writable, receiver, assignment, projection) {
 }
 
 function writableChild(node, writable, receiver, assignment) {
+  if (assignment && node.kind === 'RattleProjection') {
+    const root = lookupRoot(node.object);
+    if (root) {
+      return writablePlace(root, writable, receiver, true, node);
+    }
+  }
   const child = {
     RattleDeref: 'operand',
     Index: 'array',
@@ -393,9 +418,13 @@ export function methodStatement(
 ) {
   if (
     tokens[cursor.pos]?.word === ';' &&
-    ['RattleInvocation', 'RattleGenericCall', 'Invoke', 'RattleBlock'].includes(
-      target.kind
-    )
+    ([
+      'RattleInvocation',
+      'RattleGenericCall',
+      'Invoke',
+      'RattleBlock',
+    ].includes(target.kind) ||
+      (target.kind === 'RattleProjection' && target.name === 'await'))
   ) {
     cursor.pos++;
     return { kind: 'Evaluate', expression: target };
@@ -460,7 +489,7 @@ function referenceRoot(value) {
 function localPermissions(local, writable, receiver) {
   const { mutable, annotation, value } = local;
   const access = permissions(mutable, annotation ?? value);
-  const root = !annotation && referenceRoot(value);
+  const root = !annotation && (referenceRoot(value) ?? lookupRoot(value));
   if (root) {
     access.through = Boolean(
       writablePlace(root, writable, receiver, true, value)

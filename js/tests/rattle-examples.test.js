@@ -276,7 +276,7 @@ it('preserves borrowing async contracts', () => {
 });
 
 it('rejects writes through arbitrary methods on an immutable receiver', () => {
-  for (const call of ['get()', 'lock(message)']) {
+  for (const call of ['get()', 'lock(message)', 'item_mut(1)', 'get_mut(1)?']) {
     const code = `impl Sender { fn send(self, message: Message) { self.0.${call}.message = Some(message); } }`;
     assert.throws(
       () => translator.translate(code, 'rattle', 'rattle'),
@@ -908,5 +908,33 @@ it('resolves only aliases declared in the current unit', () => {
   translator.toMeta(code, 'rattle');
   assert.throws(() =>
     translator.toMeta(code.replace('type Listed', 'type Other'), 'rattle')
+  );
+});
+
+it('updates a named field through an indexed mutable view', () => {
+  stable(
+    `impl Tables { fn set(&mut self, n: usize) { self.row(n).flag = true; let cell = self.cells.item_mut(n); cell.value += 2; } }`,
+    ['self.row(n).flag = true;', 'cell.value += 2;']
+  );
+});
+
+it('follows a fallible mutable lookup', () => {
+  stable(
+    `impl Tables { fn set(&mut self, n: usize) -> Option<()> { self.rows.get_mut(n)?.flag = true; Some(()) } }`,
+    ['self.rows.get_mut(n)?.flag = true;']
+  );
+});
+
+it('projects either of two mutable references', () => {
+  stable(
+    `impl Tables { fn choose(&mut self, first: bool) { let cell = if first { &mut self.left } else { &mut self.right }; cell.flag = true; } }`,
+    ['cell.flag = true;']
+  );
+});
+
+it('accepts an awaited call as a statement', () => {
+  stable(
+    `impl Task { async fn turn(&mut self) { pause().await; self.done = true; } }`,
+    ['pause().await;']
   );
 });

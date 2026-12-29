@@ -14,12 +14,32 @@ pub(super) struct Permissions {
 
 pub(super) fn permissions(binding: bool, ty: Option<&Node>) -> Permissions {
     let through = match ty {
+        Some(t) if t.is("RattleChoice") => {
+            permissions(binding, t.node("then")).through
+                && permissions(binding, t.node("otherwise")).through
+        }
         Some(t) if t.is("RattleReferenceType") || t.is("RattleBorrow") => {
             matches!(t.str("mode"), Some("&mut" | "&pin mut"))
         }
         _ => binding,
     };
     Permissions { binding, through }
+}
+
+// Follow the storage of a lookup, including one unwrapped with ?.
+fn lookup_root(value: &Node) -> Option<&Node> {
+    let call = if value.is("RattleTry") {
+        value.node("operand")?
+    } else {
+        value
+    };
+    if call.is("RattleInvocation")
+        && call.flag("macro") != Some(true)
+        && (!call.nodes("arguments").is_empty() || call.str("name")?.ends_with("_mut"))
+    {
+        return call.node("object");
+    }
+    None
 }
 
 // A mutable result from these library calls still requires writable storage.
@@ -59,7 +79,7 @@ pub(super) fn local_permissions(
         return permissions(mutable, Some(annotation));
     }
     let value = local.node("value");
-    if let Some(root) = value.and_then(reference_root) {
+    if let Some(root) = value.and_then(|v| reference_root(v).or_else(|| lookup_root(v))) {
         return Permissions {
             binding: mutable,
             through: place(root, writable, receiver, true, true),
@@ -144,6 +164,7 @@ fn place(
                     return true;
                 }
                 None => return receiver.ends_with("mut self"),
+                Some(object) if assignment => Some(lookup_root(object).unwrap_or(object)),
                 object => object,
             },
             _ => return false,

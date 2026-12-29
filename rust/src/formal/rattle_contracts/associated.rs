@@ -612,10 +612,10 @@ fn method_statement(
     target: Node,
 ) -> Result<Node, GrammarError> {
     if token(tokens, *pos) == ";"
-        && matches!(
+        && (matches!(
             target.kind.as_str(),
             "RattleInvocation" | "RattleGenericCall" | "Invoke" | "RattleBlock"
-        )
+        ) || (target.is("RattleProjection") && target.str("name") == Some("await")))
     {
         *pos += 1;
         return Ok(Node::new("Evaluate").with("expression", target));
