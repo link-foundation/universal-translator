@@ -75,7 +75,7 @@ import {
   withCppValueScope,
 } from './cpp-library.js';
 import { computedArray } from './arrays.js';
-import { callTypes } from './rattle-types.js';
+import { callTypes, closureWrites } from './rattle-types.js';
 import {
   isNamespaceOrClass,
   readClass,
@@ -952,8 +952,7 @@ class BaseParser extends FunctionParser {
     const expression = questionSuffix(this, this.expression());
     if (
       this.is('=') ||
-      (nativeStore(this, expression) &&
-        ['+=', '-=', '*=', '/=', '%='].some((op) => this.is(op)))
+      (nativeStore(this, expression) && closureWrites.has(this.peek().value))
     ) {
       return propertyAssignment(this, expression, this.next().value);
     }

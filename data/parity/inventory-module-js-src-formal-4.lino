@@ -9,7 +9,7 @@ modules:
             arrowLanguages
             modifiers
         js/src/formal/parser.js
-          sha256 2356faba8f88b5c346329476a738f8d4b7e67e3d148d2bba339f4f921463fa6e
+          sha256 c7e53342c19ea42ec3d1f362aa435290c016b7dc999053c672f0f3c928f3bbd3
           reexports
         js/src/formal/source-parser.js
           sha256 ef63af33dd6d7758c5c6a41764e53d707dc7d8084f6e62e10b8e9895b14dea4d
@@ -19,7 +19,7 @@ modules:
           sha256 de0a487f857621b96954f82af0e1fd84af6d64fdedc503e9ef6c2eeb134acd06
           reexports
         rust/src/formal/parser/mod.rs
-          sha256 a2c72b474803b57292c8a383406a853d42c44a31f47d1055bc242c640b7f2506
+          sha256 1c4964431a9964775cb4ff81a19c1a58bb45d15b2f7ff75ad6da8e81b9039ea7
           reexports
     api
       accept
@@ -828,12 +828,12 @@ modules:
     files
       javascript
         js/src/formal/lexer.js
-          sha256 4dd68e0b24f887ca91134d8b401dc8dd10818acf81d0de49644128acc82e8d2c
+          sha256 7dc45adada8823588acc6eb4b2f8bac0870829e698c7b5a611b2aae754905703
           reexports
             SyntaxError
       rust
         rust/src/formal/lexer.rs
-          sha256 f5d4a50971cd3390ea252b7780db0ecf6617710df20c978e1b0fc91d4a7f7d53
+          sha256 2a702da0b9585c67a3510205265736893d99dceb5271b55aa13159ebb3015260
           reexports
     api
       bashdelimiterend

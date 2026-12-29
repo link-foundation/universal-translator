@@ -19,8 +19,9 @@ export function questionSuffix(parser, expression) {
 export function nativeStore(parser, expression) {
   return (
     parser.syntax.preserveBorrows &&
-    (['RattleDeref', 'RattleProjection', 'Method'].includes(expression.kind) ||
-      (expression.kind === 'Name' && expression.name.includes('.')))
+    ['RattleDeref', 'RattleProjection', 'Method', 'Name'].includes(
+      expression.kind
+    )
   );
 }
 

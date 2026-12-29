@@ -1397,7 +1397,7 @@ impl Parser {
         let expression = self.question_suffix(expression)?;
         if self.is("=")
             || (self.native_store(&expression)
-                && ["+=", "-=", "*=", "/=", "%="].iter().any(|op| self.is(op)))
+                && crate::formal::rattle_contracts::closure_write(self.value(0)))
         {
             let operator = self.next_value()?;
             return self.property_assignment(expression, &operator);

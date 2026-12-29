@@ -336,3 +336,25 @@ fn float_casts_in_storage() {
     }
     assert_eq!(translate(&out), out);
 }
+
+#[test]
+fn bit_updates() {
+    let t = Translator::new();
+    let translate = |s: &str| {
+        t.translate_with(s, "rattle", "rattle", Options::default())
+            .unwrap()
+    };
+    let out = translate(
+        r#"fn update(obj: &mut Flags) { let mut byte = 1u8; byte <<= 3; byte >>= 2; byte |= 1; obj.mask &= byte; *obj.raw ^= byte; }"#,
+    );
+    for part in [
+        "byte <<= 3;",
+        "byte >>= 2;",
+        "byte |= 1;",
+        "obj.mask &= byte;",
+        "*obj.raw ^= byte;",
+    ] {
+        assert!(out.contains(part), "{part} in {out}");
+    }
+    assert_eq!(translate(&out), out);
+}

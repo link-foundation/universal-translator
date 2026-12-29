@@ -354,6 +354,7 @@ class Lexer {
     this.depth = 0; // open brackets; newlines inside them are not significant
     const power = powerSymbol(syntax.id);
     this.symbols = [
+      ...(syntax.preserveBorrows ? ['<<=', '>>=', '&=', '|=', '^='] : []),
       ...(syntax.symbols ?? []),
       ...(power ? [power] : []),
       ...(['rust', 'rattle'].includes(syntax.id) ? ['^'] : []),

@@ -1583,10 +1583,14 @@ impl<'a> Lexer<'a> {
     fn symbol(&mut self) -> Result<bool, GrammarError> {
         let power = super::power::power_symbol(self.syntax.id);
         let xor = matches!(self.syntax.id, "rust" | "rattle").then_some("^");
-        let Some(symbol) = self
-            .syntax
-            .symbols
+        let native: &[&str] = if self.syntax.preserve_borrows {
+            &["<<=", ">>=", "&=", "|=", "^="]
+        } else {
+            &[]
+        };
+        let Some(symbol) = native
             .iter()
+            .chain(self.syntax.symbols.iter())
             .chain(power.iter())
             .chain(xor.iter())
             .chain(SYMBOLS.iter())

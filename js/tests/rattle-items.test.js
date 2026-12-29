@@ -1108,3 +1108,18 @@ it('keeps Rattle float cast precision and exponent signs in constants', () => {
   }
   assert.equal(translator.translate(out, 'rattle', 'rattle'), out);
 });
+
+it('retains shift and bit assignments to Rattle locals and fields', () => {
+  const code = `fn update(obj: &mut Flags) { let mut byte = 1u8; byte <<= 3; byte >>= 2; byte |= 1; obj.mask &= byte; *obj.raw ^= byte; }`;
+  const out = translator.translate(code, 'rattle', 'rattle');
+  for (const part of [
+    'byte <<= 3;',
+    'byte >>= 2;',
+    'byte |= 1;',
+    'obj.mask &= byte;',
+    '*obj.raw ^= byte;',
+  ]) {
+    assert.ok(out.includes(part), out);
+  }
+  assert.equal(translator.translate(out, 'rattle', 'rattle'), out);
+});

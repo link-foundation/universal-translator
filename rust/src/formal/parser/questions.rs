@@ -24,8 +24,7 @@ impl Parser {
             && (expression.is("RattleDeref")
                 || expression.is("RattleProjection")
                 || expression.is("Method")
-                || (expression.is("Name")
-                    && expression.str("name").is_some_and(|n| n.contains('.'))))
+                || expression.is("Name"))
     }
 
     pub(super) fn property_assignment(&mut self, expression: Node, operator: &str) -> Parsed {
