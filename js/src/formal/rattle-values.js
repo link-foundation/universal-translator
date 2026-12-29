@@ -2,7 +2,10 @@
 // Native calls, references and typed receiver projections keep their own nodes.
 import { rattleCastType, rattleCastKind } from './type-metadata.js';
 import { binaryLevels } from './numbers.js';
-import { rustString } from './lexer.js';
+import { rustString, tokenize } from './lexer.js';
+import { parserFor } from './parser.js';
+import { languageSyntax } from './languages.js';
+import { emitterFor } from './emitter.js';
 import { escapeQuoted } from './runtime-operations.js';
 import {
   invalid,
@@ -213,6 +216,45 @@ function traceMethod(method, tokens) {
         .join(' ')
     );
   }
+}
+
+export function methodTokens(code, topLevel) {
+  // Keep field initializers grouped, but expose branch delimiters to the expression reader.
+  let tokens = topLevel(code);
+  if (
+    tokens.some(({ word }) => ['if', 'unsafe', 'while', 'loop'].includes(word))
+  ) {
+    tokens = topLevel(code, true);
+  }
+  return tokens;
+}
+
+// The statement reader already understands pattern bindings, loops and match
+// arms. Use it for complete method blocks with these forms, keeping the
+// specialized contract checks on ordinary receiver updates and constructors.
+export function nativeMethodBlock(tokens, source, body) {
+  if (!tokens.some(({ word }) => word === 'for' || word === 'match')) {
+    return undefined;
+  }
+  const syntax = { ...languageSyntax('rattle'), preserveBorrows: true };
+  const Reader = parserFor(syntax);
+  const parser = new Reader(
+    tokenize(source.slice(body.start, body.end), syntax),
+    syntax
+  );
+  const value = parser.expression();
+  parser.skipNewlines();
+  if (value.kind !== 'RattleBlock' || parser.peek().type !== 'end') {
+    invalid('expected a complete method block');
+  }
+  return value.body;
+}
+
+export function writeMethodBlock(body) {
+  const Writer = emitterFor('rattle');
+  const writer = new Writer(languageSyntax('rattle'));
+  writer.depth = 1;
+  return writer.expression({ kind: 'RattleBlock', body });
 }
 
 export function methodState(method, tokens) {

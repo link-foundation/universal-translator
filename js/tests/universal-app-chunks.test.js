@@ -34,6 +34,7 @@ it('separates the dialect readers and writers from the shared lexer', () => {
     'parser.js',
     'c-macros.js',
     'rattle-contracts.js',
+    'rattle-values.js',
     'emitter.js',
     'dialects/lean.js',
     'function-forms.js',

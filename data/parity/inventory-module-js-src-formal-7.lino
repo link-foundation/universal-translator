@@ -176,17 +176,17 @@ modules:
     files
       javascript
         js/src/formal/rattle-contracts.js
-          sha256 fb03bcaa249271a752b15d046ea6655dd06c5fef2fc2f9c71314c2e899cf35d8
+          sha256 b2b6e89325dec0cb188560811bd8b7079cfefed3f89fdf42d9c157afc3b47af2
           reexports
         js/src/formal/rattle-values.js
-          sha256 7a9ed7711514afbe926891ae4105d9370840552372726e6c0316882fa91442c7
+          sha256 11bf62a51d9bf7f1e84b8f01dcf3243c61b482502c6199ab111a7a5645890c45
           reexports
       rust
         rust/src/formal/rattle_contracts.rs
           sha256 4ee0a4d57761fb261caeeb28253e0172e32916a6b766606895cb01e6a31e4263
           reexports
         rust/src/formal/rattle_contracts/associated.rs
-          sha256 4518ae6f9360283f1d8ca9486634008314e2002d20235bc776c0a15bccb16672
+          sha256 4158be72d42409257ed57ccfb496e76ab5cd34350bb6b8f903b6e605b403d8e3
           reexports
     api
       annotation
@@ -204,7 +204,7 @@ modules:
       hascontracts
         implementations
           javascript
-            js/src/formal/rattle-contracts.js function hasContracts 59
+            js/src/formal/rattle-contracts.js function hasContracts 62
       identifier
         implementations
           rust
@@ -212,23 +212,31 @@ modules:
       method
         implementations
           rust
-            rust/src/formal/rattle_contracts/associated.rs function method 826
+            rust/src/formal/rattle_contracts/associated.rs function method 857
       methodstate
         implementations
           javascript
-            js/src/formal/rattle-values.js function methodState 218
+            js/src/formal/rattle-values.js function methodState 260
       methodstatement
         implementations
           javascript
-            js/src/formal/rattle-values.js function methodStatement 250
+            js/src/formal/rattle-values.js function methodStatement 292
       methodstep
         implementations
           javascript
-            js/src/formal/rattle-values.js function methodStep 345
+            js/src/formal/rattle-values.js function methodStep 387
+      methodtokens
+        implementations
+          javascript
+            js/src/formal/rattle-values.js function methodTokens 221
       methodvalue
         implementations
           javascript
-            js/src/formal/rattle-values.js function methodValue 105
+            js/src/formal/rattle-values.js function methodValue 108
+      nativemethodblock
+        implementations
+          javascript
+            js/src/formal/rattle-values.js function nativeMethodBlock 235
       present
         implementations
           rust
@@ -237,21 +245,21 @@ modules:
         implementations
           rust
             rust/src/formal/rattle_contracts.rs function read 1112
-            rust/src/formal/rattle_contracts/associated.rs function read 912
+            rust/src/formal/rattle_contracts/associated.rs function read 943
       readcontracts
         implementations
           javascript
-            js/src/formal/rattle-contracts.js function readContracts 1309
+            js/src/formal/rattle-contracts.js function readContracts 1308
       readinitializers
         implementations
           javascript
-            js/src/formal/rattle-values.js function readInitializers 823
+            js/src/formal/rattle-values.js function readInitializers 865
       readstorage
         implementations
           javascript
-            js/src/formal/rattle-values.js function readStorage 878
+            js/src/formal/rattle-values.js function readStorage 920
           rust
-            rust/src/formal/rattle_contracts/associated.rs function read_storage 1405
+            rust/src/formal/rattle_contracts/associated.rs function read_storage 1444
       require
         implementations
           rust
@@ -259,11 +267,11 @@ modules:
       requirecontracts
         implementations
           javascript
-            js/src/formal/rattle-contracts.js function requireContracts 1403
+            js/src/formal/rattle-contracts.js function requireContracts 1402
       resultvalue
         implementations
           javascript
-            js/src/formal/rattle-values.js function resultValue 864
+            js/src/formal/rattle-values.js function resultValue 906
       tupleindex
         implementations
           rust
@@ -272,29 +280,33 @@ modules:
         implementations
           rust
             rust/src/formal/rattle_contracts.rs function write 1340
-            rust/src/formal/rattle_contracts/associated.rs function write 1368
+            rust/src/formal/rattle_contracts/associated.rs function write 1407
       writebody
         implementations
           javascript
-            js/src/formal/rattle-values.js function writeBody 711
+            js/src/formal/rattle-values.js function writeBody 753
       writecontracts
         implementations
           javascript
-            js/src/formal/rattle-contracts.js function writeContracts 1424
+            js/src/formal/rattle-contracts.js function writeContracts 1423
       writemember
         implementations
           rust
-            rust/src/formal/rattle_contracts/associated.rs function write_member 1266
+            rust/src/formal/rattle_contracts/associated.rs function write_member 1297
+      writemethodblock
+        implementations
+          javascript
+            js/src/formal/rattle-values.js function writeMethodBlock 253
       writemethodstatement
         implementations
           javascript
-            js/src/formal/rattle-values.js function writeMethodStatement 384
+            js/src/formal/rattle-values.js function writeMethodStatement 426
       writestorage
         implementations
           javascript
-            js/src/formal/rattle-values.js function writeStorage 911
+            js/src/formal/rattle-values.js function writeStorage 953
           rust
-            rust/src/formal/rattle_contracts/associated.rs function write_storage 1438
+            rust/src/formal/rattle_contracts/associated.rs function write_storage 1477
   'module:js/src/formal/rattle-macros.js'
     kind module
     files

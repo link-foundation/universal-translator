@@ -1095,3 +1095,31 @@ fn main() {
     assert!(out.contains("Trail::<u8>::Step { distance: 4 }"), "{out}");
     assert_eq!(translate(&out), out);
 }
+
+#[test]
+fn iterator_and_match_method_bodies() {
+    let t = Translator::new();
+    let translate = |s: &str| {
+        t.translate_with(s, "rattle", "rattle", Options::default())
+            .unwrap()
+    };
+    let out = translate(
+        r##"enum Choice { No, Some(u8) }
+impl Choice {
+    fn score(&self, data: &[u8]) -> u8 {
+        let mut total = 0;
+        for &item in data {
+            total += item;
+        }
+        match self {
+            Choice::No => total,
+            Choice::Some(n) => *n,
+        }
+    }
+}"##,
+    );
+    assert!(out.contains("for &item in data {"), "{out}");
+    assert!(out.contains("match self {"), "{out}");
+    assert!(out.contains("Choice::Some(n) => *n"), "{out}");
+    assert_eq!(translate(&out), out);
+}

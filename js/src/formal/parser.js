@@ -132,7 +132,7 @@ export function parseProgram(source, syntax) {
 
 // Dialects extend the shared parser and retain its expression and token helpers.
 const dialectParsers = new Map();
-function parserFor(syntax) {
+export function parserFor(syntax) {
   const extend = dialects[syntax.id]?.parser;
   if (!extend) {
     return Parser;

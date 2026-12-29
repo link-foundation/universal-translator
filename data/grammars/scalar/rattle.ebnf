@@ -51,7 +51,7 @@ method_header = { attribute } [ visibility ] [ "async" | "const" ] [ "unsafe" ] 
 method_parameter = [ "mut" ] name ":" field_type ;
 method_statement = field_update | method_local | "return" method_value ";" | ( "while" method_value | "if" method_value | "loop" ) "{" { method_statement } "}" ;
 constructed_value = name "{" [ initializer { "," initializer } [ "," ] ] "}" { try_suffix | call_arguments | "[" method_value "]" | "." ( capacity | name [ method_generic | call_arguments ] ) } ;
-method_body = "{" { method_statement } [ constructed_value | method_value ] "}" ;
+method_body = "{" { method_statement } [ constructed_value | method_value ] "}" | block ;
 method_local = "let" [ "mut" ] name [ ":" field_type ] "=" method_value ";" ;
 field_update = method_value [ ( "=" | "+=" | "-=" | "*=" | "/=" | "%=" | "&=" | "|=" | "^=" ) method_value ] ";" ;
 method_closure = [ "move" ] "|" [ closure_parameter { "," closure_parameter } [ "," ] ] "|" method_value ;

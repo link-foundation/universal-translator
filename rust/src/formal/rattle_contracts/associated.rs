@@ -739,6 +739,30 @@ fn result_value(
     method_value(tokens, pos, scope, 0)
 }
 
+// Share the statement parser with free functions for pattern bindings, loops
+// and match arms. Receiver updates still use the contract checks below.
+fn native_method_block(code: &str) -> Result<Node, GrammarError> {
+    use crate::formal::{
+        languages::language_syntax,
+        lexer::{TokenType, tokenize},
+        parser::Parser,
+        scalar::reader::normalize,
+    };
+    let mut syntax = language_syntax("rattle")?;
+    syntax.preserve_borrows = true;
+    let tokens = normalize(tokenize(code, &syntax)?, syntax.id)?;
+    let mut parser = Parser::new(tokens, syntax);
+    let value = parser.expression()?;
+    parser.skip_newlines();
+    if !value.is("RattleBlock") || parser.kind(0) != TokenType::End {
+        return Err(invalid("expected a complete method block"));
+    }
+    value
+        .node("body")
+        .cloned()
+        .ok_or_else(|| invalid("missing method block"))
+}
+
 fn method_body(
     source: &str,
     body: Option<&Token<'_>>,
@@ -761,6 +785,13 @@ fn method_body(
             method.str("name"),
             tokens.iter().take(24).map(|t| t.word).collect::<Vec<_>>()
         );
+    }
+    if tokens
+        .iter()
+        .any(|token| matches!(token.word, "for" | "match"))
+    {
+        method.set("body", native_method_block(&source[body.start..body.end])?);
+        return Ok(());
     }
     let mut scope: HashSet<_> = method
         .nodes("parameters")
@@ -1347,6 +1378,14 @@ pub(super) fn write_member(
                 "\n    "
             },
         );
+        if body.is("Block") {
+            use crate::formal::{emitter::Emitter, languages::language_syntax};
+            let mut emitter = Emitter::new(language_syntax("rattle")?);
+            emitter.depth = 1;
+            let block = Node::new("RattleBlock").with("body", body.clone());
+            writeln!(output, "{}", emitter.expression(&block)?).unwrap();
+            return Ok(());
+        }
         output.push('{');
         for update in node.nodes("updates") {
             output.push_str("\n        ");

@@ -81,7 +81,7 @@ dialect_crates=(
   module_paths conditions/modules exports/handlers renaming loose lent_results
   lent_text dyn_ids locations/below locations nested_readers objects/calls
   type_names type_names/constants handlers opened_boxes bounds/of_methods own_supertraits
-  accepted/invariant_recursion accepted/unused_contents accepted/static_supertraits accepted/associated_lengths
+  accepted/slice_callbacks accepted/invariant_recursion accepted/unused_contents accepted/static_supertraits accepted/associated_lengths
   same_room awaited pinned_captures constants
   written_futures/timers written_futures async_blocks polls visible_in executor patterns/taken_apart
 )

@@ -1329,7 +1329,7 @@ export function emitRustTextArrayConstant(name, array) {
 // Visual Basic, Bash, MATLAB, Zig, Lean, Rocq) extend the shared emitter in
 // dialects/.
 const dialectEmitters = new Map();
-function emitterFor(languageId) {
+export function emitterFor(languageId) {
   const extend = dialects[splitVersion(languageId).id]?.emitter;
   if (!extend) {
     return Emitter;

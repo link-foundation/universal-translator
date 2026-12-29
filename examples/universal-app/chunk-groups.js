@@ -51,7 +51,7 @@ const chunkGroups = [
   // SQLite readers and writers can share the dialect registry chunk.
   [
     'translator-dialects',
-    /[\\/]js[\\/]src[\\/]formal[\\/](parser|emitter|c-macros|rattle-contracts|function-forms|c-array-(?:lengths|storage)|(?:array|evaluation|exception|function|question|record|source)-parser|(?:objpak|query|record)-writer|regex-(?:operations|sql|lowering)|sqlite-[^\\/]+|dialects[\\/](?!objc\.)[^\\/]+)\.js$/,
+    /[\\/]js[\\/]src[\\/]formal[\\/](parser|emitter|c-macros|rattle-(?:contracts|values)|function-forms|c-array-(?:lengths|storage)|(?:array|evaluation|exception|function|question|record|source)-parser|(?:objpak|query|record)-writer|regex-(?:operations|sql|lowering)|sqlite-[^\\/]+|dialects[\\/](?!objc\.)[^\\/]+)\.js$/,
   ],
   ['translator-formal', /[\\/]js[\\/]src[\\/]formal[\\/]/],
   [

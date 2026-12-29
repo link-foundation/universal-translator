@@ -193,3 +193,13 @@ it('keeps turbofish type arguments on Rattle struct and enum constructors', () =
   assert.ok(out.includes('Trail::<u8>::Step { distance: 4 }'), out);
   assert.equal(translator.translate(out, 'rattle', 'rattle'), out);
 });
+
+it('reads Rattle iterator and match method bodies as structural blocks', () => {
+  const code =
+    'enum Choice { No, Some(u8) }\nimpl Choice {\n    fn score(&self, data: &[u8]) -> u8 {\n        let mut total = 0;\n        for &item in data {\n            total += item;\n        }\n        match self {\n            Choice::No => total,\n            Choice::Some(n) => *n,\n        }\n    }\n}';
+  const out = translator.translate(code, 'rattle', 'rattle');
+  assert.ok(out.includes('for &item in data {'), out);
+  assert.ok(out.includes('match self {'), out);
+  assert.ok(out.includes('Choice::Some(n) => *n'), out);
+  assert.equal(translator.translate(out, 'rattle', 'rattle'), out);
+});

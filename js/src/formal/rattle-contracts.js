@@ -28,6 +28,9 @@ import { languageSyntax } from './languages.js';
 import { readScalarSelection } from '../meta/scalar-selections.js';
 import {
   resultValue,
+  nativeMethodBlock,
+  writeMethodBlock,
+  methodTokens,
   methodState,
   methodStep,
   methodStatement,
@@ -709,23 +712,16 @@ function constructorFields(code, body, scope) {
   return readInitializers(tokens, scope);
 }
 
-function methodTokens(code) {
-  // Keep field initializers grouped, but expose branch delimiters to the expression reader.
-  let tokens = topLevel(code);
-  if (
-    tokens.some(({ word }) => ['if', 'unsafe', 'while', 'loop'].includes(word))
-  ) {
-    tokens = topLevel(code, true);
-  }
-  return tokens;
-}
-
 function methodBody(source, body, method) {
   if (body?.word !== '{') {
     invalid('expected method body');
   }
   const code = source.slice(body.start + 1, body.end - 1);
-  const tokens = methodTokens(code);
+  const tokens = methodTokens(code, topLevel);
+  const block = nativeMethodBlock(tokens, source, body);
+  if (block) {
+    return block;
+  }
   const state = methodState(method, tokens);
   const { scope } = state;
   const cursor = { pos: 0 };
@@ -945,6 +941,9 @@ function writeMethod(item, trait) {
   }
   if (!item.body && trait) {
     return `${text};\n`;
+  }
+  if (item.body.kind === 'Block') {
+    return `${text}${beforeBody(item, '    ')}${writeMethodBlock(item.body)}\n`;
   }
   const statements = (item.updates ?? []).map((step) =>
     writeMethodStatement(step, 8)
