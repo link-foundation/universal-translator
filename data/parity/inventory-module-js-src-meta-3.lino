@@ -8,21 +8,21 @@ modules:
           reexports
       rust
         rust/src/meta/sqlite_word_inputs.rs
-          sha256 e6d56259220938bf58f1d15d52bf2ceef8f4cf088b938eb5fb98c12942055305
+          sha256 6b1e9fa4212cf17fa3ccca38b4dc5793f37a9616c2809b36f9abe13f2f8fe5b0
           reexports
     api
       encodebatch
         implementations
           rust
-            rust/src/meta/sqlite_word_inputs.rs function encode_batch 199
+            rust/src/meta/sqlite_word_inputs.rs function encode_batch 214
       lookup
         implementations
           rust
-            rust/src/meta/sqlite_word_inputs.rs function lookup 385
+            rust/src/meta/sqlite_word_inputs.rs function lookup 400
       marknonempty
         implementations
           rust
-            rust/src/meta/sqlite_word_inputs.rs function mark_nonempty 254
+            rust/src/meta/sqlite_word_inputs.rs function mark_nonempty 269
       optionalletters
         implementations
           rust
@@ -30,19 +30,19 @@ modules:
       parse
         implementations
           rust
-            rust/src/meta/sqlite_word_inputs.rs function parse 648
+            rust/src/meta/sqlite_word_inputs.rs function parse 663
       project
         implementations
           rust
-            rust/src/meta/sqlite_word_inputs.rs function project 260
+            rust/src/meta/sqlite_word_inputs.rs function project 275
       reuseinputsizes
         implementations
           rust
-            rust/src/meta/sqlite_word_inputs.rs function reuse_input_sizes 542
+            rust/src/meta/sqlite_word_inputs.rs function reuse_input_sizes 557
       shareddelimiters
         implementations
           rust
-            rust/src/meta/sqlite_word_inputs.rs function shared_delimiters 306
+            rust/src/meta/sqlite_word_inputs.rs function shared_delimiters 321
       wordinputs
         implementations
           javascript

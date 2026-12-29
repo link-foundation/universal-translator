@@ -79,6 +79,10 @@ it('specializes shared CSV delimiters across distinct SQLite word arrays', () =>
     csv.source.replace('cells[j] === cr', 'cells[j] === "!"'),
     csv.source.replace('"\\r"));', '"!"));'),
     csv.source.replace('const n =', 'cr = "!"; const n ='),
+    csv.source.replace(
+      'let begin = i;',
+      'if (i === 0) { cr = "!"; } let begin = i;'
+    ),
   ]) {
     assert.notEqual(changed, csv.source);
     assert.throws(() => translator.translate(changed, 'javascript', 'sql'));

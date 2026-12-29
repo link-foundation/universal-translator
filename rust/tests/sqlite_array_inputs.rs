@@ -49,6 +49,10 @@ fn sqlite_specializes_shared_csv_delimiters_across_distinct_word_arrays() {
         source.replace("cells[j] === cr", "cells[j] === \"!\""),
         source.replacen("\"\\r\"));", "\"!\"));", 1),
         source.replace("const n =", "cr = \"!\"; const n ="),
+        source.replace(
+            "let begin = i;",
+            "if (i === 0) { cr = \"!\"; } let begin = i;",
+        ),
     ] {
         assert_ne!(changed, source);
         assert!(

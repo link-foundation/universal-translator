@@ -99,6 +99,21 @@ fn comparison(v: &Node, words: Option<&Words>) -> Option<Node> {
     Some(v.clone().with("left", code(a)?).with("right", code(b)?))
 }
 
+// rewrite_opt drops a rejected child from its parent. A failed proof in
+// any statement or argument must instead reject the whole specialization.
+fn try_rewrite(tree: Node, mut visit: impl FnMut(Node) -> Option<Node>) -> Option<Node> {
+    let mut valid = true;
+    let result = rewrite_opt(tree, |node| {
+        if !valid {
+            return Some(node);
+        }
+        let changed = visit(node);
+        valid = changed.is_some();
+        changed
+    })?;
+    valid.then_some(result)
+}
+
 // A flag becomes 0 or 1 only when every read is a direct branch test.
 // Reject interpolation and assignments that could break that invariant.
 fn lower_flags(body: &Node) -> Option<Node> {
@@ -122,7 +137,7 @@ fn lower_flags(body: &Node) -> Option<Node> {
             uses += 1;
         }
     });
-    let lowered = rewrite_opt(body.clone(), |mut v| {
+    let lowered = try_rewrite(body.clone(), |mut v| {
         if matches!(v.kind.as_str(), "Declaration" | "Assignment") && flags.contains(v.str("name")?)
         {
             if v.is("Assignment") && v.str("operator")? != "=" {
@@ -217,7 +232,7 @@ impl Words {
         if changed {
             return None;
         }
-        let main = rewrite_opt(main.clone(), |v| {
+        let main = try_rewrite(main.clone(), |v| {
             if !v.is("Call") {
                 return Some(v);
             }
@@ -333,7 +348,7 @@ pub(super) fn shared_delimiters(
         }
         constants.insert(id, first);
     }
-    let body = rewrite_opt(function.node("body")?.clone(), |v| {
+    let body = try_rewrite(function.node("body")?.clone(), |v| {
         if let Some(c) = v.str("name").and_then(|id| constants.get(id)) {
             return v.is("Name").then(|| (**c).clone());
         }
@@ -344,7 +359,7 @@ pub(super) fn shared_delimiters(
         }
         Some(v)
     })?;
-    let main = rewrite_opt(main.clone(), |v| {
+    let main = try_rewrite(main.clone(), |v| {
         if !v.is("Print") {
             return Some(v);
         }
