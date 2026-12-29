@@ -474,8 +474,30 @@ function interleave(contracts, rendered, emit) {
     .join('');
 }
 
-export function scopedItem(node, scoped, routines) {
-  if (scoped && routines.length) {
+// Plain imports normally belong to the portable prelude. In a mixed
+// module list they must stay beside their attributed or restricted peers.
+export function orderedImports(tokens) {
+  let prelude = true;
+  for (const [i, token] of tokens.entries()) {
+    if (['macro_rules', 'macro_use', 'extern'].includes(token.word)) {
+      return true;
+    }
+    if (['#', '(', '{', 'struct', 'fn', 'type'].includes(token.word)) {
+      prelude = false;
+    }
+    if (
+      token.word === 'mod' &&
+      tokens[i + 1]?.word !== 'common_library' &&
+      (!prelude || (i > 0 && token.leading.length))
+    ) {
+      return true;
+    }
+  }
+  return false;
+}
+
+export function scopedItem(node, routines) {
+  if (routines.length) {
     node.afterRoutines = routines.length;
   }
   return node;

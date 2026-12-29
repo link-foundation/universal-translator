@@ -215,7 +215,7 @@ pub fn comment_lines(syntax: &Syntax, id: &str, text: &str, preferred: bool) -> 
             if !text.contains(close)
                 && (matches!(id, "c" | "csharp")
                     || php_closing_tag
-                    || (preferred && several)
+                    || (preferred && (several || syntax.id == "rattle"))
                     || line_comment == open
                     || (several && line_comment.is_empty())) =>
         {

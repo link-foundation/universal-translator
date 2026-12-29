@@ -467,3 +467,21 @@ Omit the last option to inspect other token counts, excluding parentheses
 and commas. This comparison flags potential changes such as an inserted
 numeric cast, an extra where before logic or a shadowed local gaining mut.
 It cannot detect reordered tokens, prove equivalence or validate types.
+
+### Checking declaration and comment order
+
+At cfb15daf2, translating a file twice gave stable output even when the
+first pass moved a declaration. For example, `pub(crate) mod steps;`
+followed by `mod plain;` moved the latter to the import prelude. Only
+files with macros or external declarations kept the position of a type
+among free functions. A comment-only library acquired a main function.
+
+The dialect check now compares each engine's output with the input,
+recording the sequence of comments and identifiers immediately after
+declaration keywords. This caught differences in 42 of 212 dialect paths
+and 191 of 1,049 library paths. The JavaScript check now passes both
+sets. Both readers record the number of preceding functions and keep
+mixed module declarations together. The writers preserve the block
+comment between a macro name and its argument group as a block comment
+on the resulting statement. This check complements the compiler tests.
+It does not detect all changes to expressions or comment placement.

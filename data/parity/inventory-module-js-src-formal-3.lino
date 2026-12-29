@@ -569,7 +569,7 @@ modules:
     files
       javascript
         js/src/formal/emitter-syntax.js
-          sha256 717845f21b4a0c3a46cfa6d2bb73c661746f8fc981f51232bbd9f507b8258bd9
+          sha256 8d34d4576ef163ca5b13c5dd89d71d9c16c633236621ac20c5db16eab2a57491
           reexports
             precedence
             binaryPrecedence
@@ -589,7 +589,7 @@ modules:
           reexports
       rust
         rust/src/formal/emitter.rs
-          sha256 8033cd9d9bd9b0ac5d76377bfd247836312594fc8948caaca9f13ab556e9995e
+          sha256 dda6311071392513d87cef1c76d23ac95aabae3cc9433b1e3da3cee7df6724cd
           reexports
         rust/src/formal/prelude.rs
           sha256 6828b93e658d4e046d1f189d8a04772e77a2cddcb1c176862d88a1b56827ba5a
@@ -724,7 +724,7 @@ modules:
       commentlines
         implementations
           javascript
-            js/src/formal/emitter-syntax.js function commentLines 151
+            js/src/formal/emitter-syntax.js function commentLines 155
           rust
             rust/src/formal/emitter.rs function comment_lines 201
       comments
@@ -782,7 +782,7 @@ modules:
       embeddings
         implementations
           javascript
-            js/src/formal/emitter-syntax.js VariableDeclarator embeddings 206
+            js/src/formal/emitter-syntax.js VariableDeclarator embeddings 210
       emitprogram
         implementations
           javascript
@@ -866,7 +866,7 @@ modules:
       joinjavatext
         implementations
           javascript
-            js/src/formal/emitter-syntax.js function joinJavaText 191
+            js/src/formal/emitter-syntax.js function joinJavaText 195
       line
         implementations
           rust

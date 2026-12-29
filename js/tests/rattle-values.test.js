@@ -162,7 +162,7 @@ fn main() {
     assert!(value() == 3);
 }`;
   const out = translator.translate(code, 'rattle', 'rattle');
-  for (const part of ['check!();', 'It writes an item.']) {
+  for (const part of ['check!();', '/* It writes an item. */']) {
     assert.ok(out.includes(part), out);
   }
   assert.equal(translator.translate(out, 'rattle', 'rattle'), out);
@@ -955,6 +955,20 @@ it('keeps main before later routines so compiler diagnostics stay in source orde
     out
   );
   assert.equal(translator.translate(out, 'rattle', 'rattle'), out);
+});
+
+it('keeps mixed modules, routines and documented items in source order', () => {
+  const translate = (s) => translator.translate(s, 'rattle', 'rattle');
+  const source =
+    'pub(crate) mod steps;\nmod plain;\nfn main() {}\n/// Later\nstruct Later;';
+  const out = translate(source);
+  assert.match(
+    out,
+    /mod steps;\s+mod plain;\s+fn main\(\)[^]*\/\/\/ Later\nstruct Later;/u
+  );
+  assert.equal(translate(out), out);
+  const docs = '// License\n//! No code.\n';
+  assert.equal(translate(docs), docs);
 });
 
 it('reads record arguments and native token trees inside methods', () => {

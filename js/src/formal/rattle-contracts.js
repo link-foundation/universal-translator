@@ -49,6 +49,7 @@ import {
   readStorage,
   writeStorage,
   scopedItem,
+  orderedImports,
   documentedItem,
   localItem,
   externItem,
@@ -1311,9 +1312,7 @@ export function readContracts(source, syntax) {
   const routines = [];
   const ghosts = [];
   const structures = [];
-  const scoped = tokens.some((t) =>
-    ['macro_rules', 'macro_use', 'extern'].includes(t.word)
-  );
+  const scoped = orderedImports(tokens);
   const parts = [];
   let cursor = 0;
   const erase = (start, end) => {
@@ -1325,6 +1324,13 @@ export function readContracts(source, syntax) {
   };
   const { crateAttributes, firstItem } = readCratePrefix(tokens, erase);
   const prelude = scoped ? {} : importComments(tokens, erase);
+  if (!tokens.length && !definitions.length) {
+    const leading = Array.from(
+      sourceTokens(source),
+      ({ 0: word, index: start }) => ({ word, start })
+    );
+    erase(attachLeading(prelude, { start: 0, leading }), source.length);
+  }
   for (let pos = firstItem; pos < tokens.length; pos++) {
     const first = tokens[pos];
     const { start } = first;
@@ -1352,7 +1358,7 @@ export function readContracts(source, syntax) {
       documentedItem(first, tokens, scoped)
     );
     if (structure) {
-      structures.push(scopedItem(structure.node, scoped, routines));
+      structures.push(scopedItem(structure.node, routines));
       pos = structure.index;
       const docs = itemDocs(structure.node, crateDocs, first);
       erase(docs, tokens[pos].end);
@@ -1370,7 +1376,7 @@ export function readContracts(source, syntax) {
       crateDocs
     );
     if (declaration.declared) {
-      structures.push(scopedItem(declaration, scoped, routines));
+      structures.push(scopedItem(declaration, routines));
     } else {
       routines.push(declaration);
     }

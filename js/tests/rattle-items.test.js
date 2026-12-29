@@ -1262,12 +1262,7 @@ it('keeps crate documentation before external module imports', () => {
 mod plain;
 fn main() {}`;
   const out = translator.translate(code, 'rattle', 'rattle');
-  for (const part of [
-    '//! Crate docs\nmod plain;',
-    '/// Item docs\n#[path = "other.rs"] mod sibling;',
-  ]) {
-    assert.ok(out.includes(part), out);
-  }
+  assert.ok(out.startsWith(code.split('fn main')[0]), out);
   assert.equal(translator.translate(out, 'rattle', 'rattle'), out);
 });
 

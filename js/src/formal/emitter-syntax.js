@@ -148,6 +148,10 @@ const importsAfterLibrary = [
   ['os', 'import "os"'],
 ];
 
+function preferBlock(syntax, lines) {
+  return lines.length > 1 || syntax.id === 'rattle';
+}
+
 export function commentLines(syntax, id, text, { block: preferred } = {}) {
   const [open, close] = syntax.blockComment ?? [];
   // A PHP line comment ends at ?>. Use a block, escaping a foreign block
@@ -162,7 +166,7 @@ export function commentLines(syntax, id, text, { block: preferred } = {}) {
     !text.includes(close) &&
     (blockCommentLanguages.has(id) ||
       phpClosingTag ||
-      (preferred && lines.length > 1) ||
+      (preferred && preferBlock(syntax, lines)) ||
       syntax.lineComment === open ||
       (lines.length > 1 && !syntax.lineComment));
   if (block) {

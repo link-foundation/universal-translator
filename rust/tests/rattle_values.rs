@@ -559,12 +559,12 @@ fn module_docs() {
 mod plain;
 fn main() {}"#,
     );
-    for part in [
-        "//! Crate docs\nmod plain;",
-        "/// Item docs\n#[path = \"other.rs\"] mod sibling;",
-    ] {
-        assert!(out.contains(part), "{part} in {out}");
-    }
+    assert!(
+        out.starts_with(
+            "//! Crate docs\n/// Item docs\n#[path = \"other.rs\"] mod sibling;\nmod plain;\n"
+        ),
+        "{out}"
+    );
     assert_eq!(translate(&out), out);
 }
 
@@ -1034,7 +1034,7 @@ fn main() {
     assert!(value() == 3);
 }"#,
     );
-    for part in ["check!();", "It writes an item."] {
+    for part in ["check!();", "/* It writes an item. */"] {
         assert!(out.contains(part), "{part} in {out}");
     }
     assert_eq!(translate(&out), out);

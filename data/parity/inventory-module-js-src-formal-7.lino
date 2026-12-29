@@ -176,17 +176,17 @@ modules:
     files
       javascript
         js/src/formal/rattle-blocks.js
-          sha256 42f8a3629ff21a1e1c7e7ba181d8a995681a9f1eef4beb4768722ad32985786b
+          sha256 ea840bf37dfafe1e67d912a472f3e58c135385af24f361441345db8c2d051ca1
           reexports
         js/src/formal/rattle-contracts.js
-          sha256 dc818b97b2bdb24502931bc570e3ef21ff5db149c612954f58f5beede513fe41
+          sha256 b8279cabebefcab791ff8e488f1effae59b375954837f30b0dd97f774797a8df
           reexports
         js/src/formal/rattle-values.js
           sha256 8877e39f7ce465ad03fbfe512ecaefdbe34c221f353fbeef6bc64b6f2bff6cf2
           reexports
       rust
         rust/src/formal/rattle_contracts.rs
-          sha256 a01cbd26c83c0e952f2f62182190f7fd0b25b3899d3f0b6c24c32db61a25a1fc
+          sha256 a9cc8f6ab534e04784daf45facc9da1ac0ad4b29803bad2891d0a012eaceeac2
           reexports
         rust/src/formal/rattle_contracts/associated.rs
           sha256 79705299c4d0af8661eab8f448a01257f39422158235dbf8fe5861ea6147abad
@@ -215,7 +215,7 @@ modules:
       closureconditions
         implementations
           javascript
-            js/src/formal/rattle-contracts.js function closureConditions 178
+            js/src/formal/rattle-contracts.js function closureConditions 179
           rust
             rust/src/formal/rattle_contracts.rs function closure_conditions 179
       constantvalue
@@ -227,7 +227,7 @@ modules:
       documenteditem
         implementations
           javascript
-            js/src/formal/rattle-blocks.js function documentedItem 484
+            js/src/formal/rattle-blocks.js function documentedItem 506
       externitem
         implementations
           javascript
@@ -239,7 +239,7 @@ modules:
       hascontracts
         implementations
           javascript
-            js/src/formal/rattle-contracts.js function hasContracts 75
+            js/src/formal/rattle-contracts.js function hasContracts 76
       identifier
         implementations
           rust
@@ -247,7 +247,7 @@ modules:
       localitem
         implementations
           javascript
-            js/src/formal/rattle-blocks.js function localItem 489
+            js/src/formal/rattle-blocks.js function localItem 511
       method
         implementations
           rust
@@ -282,6 +282,10 @@ modules:
         implementations
           javascript
             js/src/formal/rattle-blocks.js function nativeSequence 25
+      orderedimports
+        implementations
+          javascript
+            js/src/formal/rattle-blocks.js function orderedImports 479
       ordereditems
         implementations
           javascript
@@ -298,7 +302,7 @@ modules:
       readcontracts
         implementations
           javascript
-            js/src/formal/rattle-contracts.js function readContracts 1297
+            js/src/formal/rattle-contracts.js function readContracts 1298
       readinitializers
         implementations
           javascript
@@ -306,21 +310,21 @@ modules:
       readlocalitem
         implementations
           javascript
-            js/src/formal/rattle-contracts.js function readLocalItem 1013
+            js/src/formal/rattle-contracts.js function readLocalItem 1014
       readstorage
         implementations
           javascript
-            js/src/formal/rattle-blocks.js function readStorage 505
+            js/src/formal/rattle-blocks.js function readStorage 527
           rust
             rust/src/formal/rattle_contracts/associated.rs function read_storage 1913
       require
         implementations
           rust
-            rust/src/formal/rattle_contracts.rs function require 1487
+            rust/src/formal/rattle_contracts.rs function require 1502
       requirecontracts
         implementations
           javascript
-            js/src/formal/rattle-contracts.js function requireContracts 1398
+            js/src/formal/rattle-contracts.js function requireContracts 1404
       resultvalue
         implementations
           javascript
@@ -332,7 +336,7 @@ modules:
       scopeditem
         implementations
           javascript
-            js/src/formal/rattle-blocks.js function scopedItem 477
+            js/src/formal/rattle-blocks.js function scopedItem 499
       tupleindex
         implementations
           rust
@@ -346,7 +350,7 @@ modules:
       write
         implementations
           rust
-            rust/src/formal/rattle_contracts.rs function write 1582
+            rust/src/formal/rattle_contracts.rs function write 1597
             rust/src/formal/rattle_contracts/associated.rs function write 1868
       writebody
         implementations
@@ -357,7 +361,7 @@ modules:
       writeconditions
         implementations
           rust
-            rust/src/formal/rattle_contracts.rs function write_conditions 1496
+            rust/src/formal/rattle_contracts.rs function write_conditions 1511
       writeconstant
         implementations
           javascript
@@ -367,7 +371,7 @@ modules:
       writecontracts
         implementations
           javascript
-            js/src/formal/rattle-contracts.js function writeContracts 1419
+            js/src/formal/rattle-contracts.js function writeContracts 1425
       writeextern
         implementations
           javascript
@@ -375,7 +379,7 @@ modules:
       writelocalitem
         implementations
           javascript
-            js/src/formal/rattle-contracts.js function writeLocalItem 1017
+            js/src/formal/rattle-contracts.js function writeLocalItem 1018
       writemember
         implementations
           rust
@@ -391,7 +395,7 @@ modules:
       writestorage
         implementations
           javascript
-            js/src/formal/rattle-blocks.js function writeStorage 532
+            js/src/formal/rattle-blocks.js function writeStorage 554
           rust
             rust/src/formal/rattle_contracts/associated.rs function write_storage 1946
   'module:js/src/formal/rattle-macros.js'

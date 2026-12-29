@@ -5,6 +5,45 @@ import { lstatSync, realpathSync, readFileSync, readdirSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import { join, relative, sep } from 'node:path';
 import { createTranslator } from '../../js/src/index.js';
+import { sourceTokens } from '../../js/src/formal/rattle-macros.js';
+
+const declarations = new Set([
+  'fn',
+  'enum',
+  'struct',
+  'trait',
+  'mod',
+  'type',
+  'let',
+  'impl',
+]);
+
+function landmarks(source) {
+  const list = [];
+  let after = false;
+  for (const [word] of sourceTokens(source)) {
+    if (word.startsWith('//') || word.startsWith('/*')) {
+      list.push(word);
+      continue;
+    }
+    if (after && /^[A-Za-z_]\w*$/u.test(word)) {
+      list.push(word);
+    }
+    after = declarations.has(word);
+  }
+  return list;
+}
+
+function checkOrder(source, output, engine) {
+  const expected = landmarks(source);
+  const actual = landmarks(output);
+  const index = expected.findIndex((word, i) => actual[i] !== word);
+  if (index >= 0 || actual.length !== expected.length) {
+    const at = index < 0 ? expected.length : index;
+    const pair = [expected[at]?.slice(0, 55), actual[at]?.slice(0, 55)];
+    throw new Error(`${engine} order at ${at} ${JSON.stringify(pair)}`);
+  }
+}
 
 const directory = process.argv[2];
 if (!directory) {
@@ -74,11 +113,13 @@ for (const path of files) {
     if (output !== second) {
       throw new Error('Unstable output on second translation');
     }
+    checkOrder(source, output, 'JavaScript');
     if (rust) {
       const native = translateRust(source);
       if (!native.trim() || native !== translateRust(native)) {
         throw new Error('Unstable Rust output on second translation');
       }
+      checkOrder(source, native, 'Rust');
     }
     passed++;
     console.log(path, 'ok');

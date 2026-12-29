@@ -1074,6 +1074,29 @@ fn diagnostic_order_after_main() {
 }
 
 #[test]
+fn mixed_module_order_and_comment_only_library() {
+    let t = Translator::new();
+    let translate = |s: &str| {
+        t.translate_with(s, "rattle", "rattle", Options::default())
+            .unwrap()
+    };
+    let out =
+        translate("pub(crate) mod steps;\nmod plain;\nfn main() {}\n/// Later\nstruct Later;");
+    let mut rest = out.as_str();
+    for item in [
+        "mod steps;",
+        "mod plain;",
+        "fn main()",
+        "/// Later\nstruct Later;",
+    ] {
+        rest = rest.split_once(item).unwrap_or_else(|| panic!("{out}")).1;
+    }
+    assert_eq!(translate(&out), out);
+    let docs = "// License\n//! No code.\n";
+    assert_eq!(translate(docs), docs);
+}
+
+#[test]
 fn method_record_and_macro_arguments() {
     let t = Translator::new();
     let translate = |s: &str| {

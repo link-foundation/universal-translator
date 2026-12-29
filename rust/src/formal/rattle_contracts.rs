@@ -1342,9 +1342,17 @@ pub(crate) fn read(
     let word = |index| tokens.get(index).map_or("", |t: &Token<'_>| t.word);
     let mut ghosts = Vec::new();
     let mut structures = Vec::new();
-    let scoped = tokens
-        .iter()
-        .any(|t| matches!(t.word, "macro_rules" | "macro_use" | "extern"));
+    let mut prelude = true;
+    let scoped = tokens.iter().enumerate().any(|(i, t)| {
+        match t.word {
+            "macro_rules" | "macro_use" | "extern" => return true,
+            "#" | "(" | "{" | "struct" | "fn" | "type" => prelude = false,
+            _ => {}
+        }
+        t.word == "mod"
+            && word(i + 1) != "common_library"
+            && (!prelude || (i > 0 && !t.leading.is_empty()))
+    });
     let mut routines = Vec::new();
     let mut code = String::new();
     let mut cursor = 0;
@@ -1359,6 +1367,13 @@ pub(crate) fn read(
     };
     let mut pos = 0;
     let mut contracts = Node::new("RattleContracts");
+    if tokens.is_empty() && helpers.definitions.is_empty() {
+        let leading: Vec<_> = TOKEN
+            .find_iter(source)
+            .map(|m| (m.start(), m.as_str()))
+            .collect();
+        erase(attach_comments(&mut contracts, &leading, 0), source.len());
+    }
     // The import writer handles external modules. Inline modules retain
     // their leading comments on the individual structure instead.
     let head = usize::from(word(0) == "pub");
@@ -1408,7 +1423,7 @@ pub(crate) fn read(
         if let Some((mut node, index)) = item {
             let docs = item_docs(&mut contracts, &mut node, &tokens[first], first == 0);
             erase(docs, tokens[index].end);
-            if scoped && !routines.is_empty() {
+            if !routines.is_empty() {
                 node.set("afterRoutines", routines.len() as f64);
             }
             structures.push(node);
@@ -1427,7 +1442,7 @@ pub(crate) fn read(
         if declaration.flag("declared") == Some(true) {
             let docs = item_docs(&mut contracts, &mut declaration, &tokens[first], first == 0);
             erase(docs, tokens[index].end);
-            if scoped && !routines.is_empty() {
+            if !routines.is_empty() {
                 declaration.set("afterRoutines", routines.len() as f64);
             }
             structures.push(declaration);
