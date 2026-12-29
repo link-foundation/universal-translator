@@ -39,7 +39,7 @@ static TYPED_NUMBER: LazyLock<Regex> = LazyLock::new(|| {
 
 pub(crate) fn present(source: &str, language: &str) -> bool {
     static CONTRACT: LazyLock<Regex> = LazyLock::new(|| {
-        Regex::new(r#"(?:^|\n)\s*/[/*][!/*]|[=(\[,]\s*\{|(?:->|:)\s*\(|::\s*<|>\s*::|\bfn\s+[A-Za-z_]\w*\s*<|\bfn\s+[^{};]+;|!\s*[(\[{]|\br#[A-Za-z_]|\bmatch\b|(?:[=(\[,]|\breturn)\s*if\b|'\w+\s*:\s*(?:loop\b|\{)|\blet\s*\(|\]\s*\[|\b[bc](?:r#*)?["']|\bfor\s+["']|#\s*!?\s*\[|\b(?:pub|final|safe|asm|async|unsafe|macro_rules|extern|mod|struct|enum|type|static|const|trait|impl|where|prove|ghost|logic\s+\w+|requires|ensures|total_if|always|panics_only_if|canceled|spec)\b"#).unwrap()
+        Regex::new(r#"(?:^|\n)\s*/[/*][!/*]|[=(\[,]\s*\{|(?:->|:)\s*\(|::\s*<|>\s*::|\bfn\s+[A-Za-z_]\w*\s*<|\bfn\s+[^{};]+;|!\s*[(\[{]|\br#[A-Za-z_]|\bmatch\b|(?:[=(\[,]|\breturn)\s*if\b|'\w+\s*:\s*(?:(?:loop|while|for)\b|\{)|\blet\s*\(|\]\s*\[|\b[bc](?:r#*)?["']|\bfor\s+["']|#\s*!?\s*\[|\b(?:pub|final|safe|asm|async|unsafe|macro_rules|extern|mod|struct|enum|type|static|const|trait|impl|where|prove|ghost|logic\s+\w+|requires|ensures|total_if|always|panics_only_if|canceled|spec)\b"#).unwrap()
     });
     language == "rattle"
         && (source.contains('|') || CONTRACT.is_match(source)
@@ -1061,7 +1061,9 @@ fn has_native_calls(source: &str, definitions: &[(usize, usize)]) -> Result<bool
         .any(|t| t.word.starts_with(|c: char| c.is_ascii_digit()) && TYPED_NUMBER.is_match(t.word))
         || tokens.iter().any(|t| t.word == "match")
         || tokens.windows(4).any(|parts| {
-            parts[0].word == "'" && parts[2].word == ":" && matches!(parts[3].word, "loop" | "{")
+            parts[0].word == "'"
+                && parts[2].word == ":"
+                && matches!(parts[3].word, "loop" | "for" | "while" | "{")
         })
         || tokens
             .windows(2)

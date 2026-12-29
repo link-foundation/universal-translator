@@ -179,14 +179,14 @@ modules:
           sha256 8c949f9dec68f73d0735db2ceee0a6c4b7b4e559d234654271fcf9eabee88f65
           reexports
         js/src/formal/rattle-contracts.js
-          sha256 e8e4712f3b7c3d811dfd32c419120e477d29c8bfb0491d358dc72b545367d7f7
+          sha256 783916510461b2052569fee334e1f0f2f1cf18852608e54f3a3acc2c27c76f35
           reexports
         js/src/formal/rattle-values.js
           sha256 1dd142f7d5c58976f0fd2f081c31801428951d0fc9da8193d080fffef1951242
           reexports
       rust
         rust/src/formal/rattle_contracts.rs
-          sha256 aad96393b3cedec48c1b6f53e4e33e255aec70e67e09640f9ac2e42a68a32932
+          sha256 22b38f7fdca9ea8484d3c337bb33c62a3c194298ff40c617f74449e11e61e96a
           reexports
         rust/src/formal/rattle_contracts/associated.rs
           sha256 784b016e47c1cb523537cc2c71122ea105c417886d7adf3919c045ff0e065308
@@ -289,7 +289,7 @@ modules:
       read
         implementations
           rust
-            rust/src/formal/rattle_contracts.rs function read 1216
+            rust/src/formal/rattle_contracts.rs function read 1218
             rust/src/formal/rattle_contracts/associated.rs function read 1144
       readcontracts
         implementations
@@ -312,7 +312,7 @@ modules:
       require
         implementations
           rust
-            rust/src/formal/rattle_contracts.rs function require 1378
+            rust/src/formal/rattle_contracts.rs function require 1380
       requirecontracts
         implementations
           javascript
@@ -342,7 +342,7 @@ modules:
       write
         implementations
           rust
-            rust/src/formal/rattle_contracts.rs function write 1468
+            rust/src/formal/rattle_contracts.rs function write 1470
             rust/src/formal/rattle_contracts/associated.rs function write 1634
       writebody
         implementations
@@ -353,7 +353,7 @@ modules:
       writeconditions
         implementations
           rust
-            rust/src/formal/rattle_contracts.rs function write_conditions 1387
+            rust/src/formal/rattle_contracts.rs function write_conditions 1389
       writeconstant
         implementations
           javascript

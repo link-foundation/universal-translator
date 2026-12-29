@@ -386,6 +386,15 @@ impl EmitterDialect for Rust {
             e.line(&format!("{text};"));
             return Ok(());
         }
+        if statement.is("While")
+            && let Some(label) = statement.str("label")
+        {
+            let test = e.condition(field(statement, "condition")?)?;
+            e.open_block(&format!("'{label}: while {test}"));
+            e.body(field(statement, "body")?)?;
+            e.close_block();
+            return Ok(());
+        }
         if statement.is("RattleFor") {
             return native_for(e, statement);
         }

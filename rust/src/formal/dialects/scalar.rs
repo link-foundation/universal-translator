@@ -155,9 +155,13 @@ impl ParserDialect for Scalar {
                 p.expect(";")?;
                 return Ok(jump.with("action", action));
             }
-            if crate::formal::rattle_contracts::labelled(p) && p.is_at("for", 2) {
+            if crate::formal::rattle_contracts::labelled(p) && matches!(p.value(2), "for" | "while")
+            {
                 let label = p.next_value()?;
                 p.expect(":")?;
+                if p.is("while") {
+                    return Ok(p.while_statement()?.with("label", &label[1..]));
+                }
                 p.expect("for")?;
                 return Ok(native_for(p)?.with("label", &label[1..]));
             }

@@ -264,6 +264,13 @@ function writeRustStatement(emitter, statement, fallback) {
     emitter.line(statement.attributes);
     return emitter.statement(statement.value);
   }
+  if (statement.kind === 'While' && statement.label) {
+    emitter.openBlock(
+      `'${statement.label}: while ${emitter.condition(statement.condition)}`
+    );
+    emitter.body(statement.body);
+    return emitter.closeBlock();
+  }
   if (statement.kind === 'RattleFor') {
     return nativeFor(emitter, statement);
   }

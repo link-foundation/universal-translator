@@ -55,7 +55,7 @@ modules:
     files
       javascript
         js/src/formal/dialects/scalar-reader.js
-          sha256 142d7b64cd2ead341a9011fc77a32b0dc2048ae2674f64372acacc1ca3da5ba9
+          sha256 f4db558646b99e4c773d1ecf368306b7ae2751b3975cecf360215be76854e798
           reexports
       rust
         rust/src/formal/scalar/reader.rs
@@ -107,30 +107,30 @@ modules:
           reexports
       rust
         rust/src/formal/dialects/scalar.rs
-          sha256 56fd85b4649f1f3ee78f20f3de79977915b3b41ceab54386af3ba65befbb4a60
+          sha256 2685d82a25fde7fdb45ae2051eb8a9284bed3f4a9ca69c2df29ed3a9061eccde
           reexports
     api
       binary
         implementations
           rust
-            rust/src/formal/dialects/scalar.rs trait-method binary 631
+            rust/src/formal/dialects/scalar.rs trait-method binary 635
       countingloop
         implementations
           rust
-            rust/src/formal/dialects/scalar.rs trait-method counting_loop 719
+            rust/src/formal/dialects/scalar.rs trait-method counting_loop 723
       expressionin
         implementations
           rust
-            rust/src/formal/dialects/scalar.rs trait-method expression_in 625
+            rust/src/formal/dialects/scalar.rs trait-method expression_in 629
       functiondefinition
         implementations
           rust
-            rust/src/formal/dialects/scalar.rs trait-method function_definition 272
-            rust/src/formal/dialects/scalar.rs trait-method function_definition 861
+            rust/src/formal/dialects/scalar.rs trait-method function_definition 276
+            rust/src/formal/dialects/scalar.rs trait-method function_definition 865
       ifstatement
         implementations
           rust
-            rust/src/formal/dialects/scalar.rs trait-method if_statement 678
+            rust/src/formal/dialects/scalar.rs trait-method if_statement 682
       item
         implementations
           rust
@@ -142,24 +142,24 @@ modules:
       postfix
         implementations
           rust
-            rust/src/formal/dialects/scalar.rs trait-method postfix 263
+            rust/src/formal/dialects/scalar.rs trait-method postfix 267
       primary
         implementations
           rust
-            rust/src/formal/dialects/scalar.rs trait-method primary 217
+            rust/src/formal/dialects/scalar.rs trait-method primary 221
       print
         implementations
           rust
-            rust/src/formal/dialects/scalar.rs trait-method print 643
+            rust/src/formal/dialects/scalar.rs trait-method print 647
       program
         implementations
           rust
             rust/src/formal/dialects/scalar.rs trait-method program 95
-            rust/src/formal/dialects/scalar.rs trait-method program 926
+            rust/src/formal/dialects/scalar.rs trait-method program 930
       recordfields
         implementations
           rust
-            rust/src/formal/dialects/scalar.rs function record_fields 1343
+            rust/src/formal/dialects/scalar.rs function record_fields 1347
       scalarrange
         implementations
           javascript
@@ -172,11 +172,11 @@ modules:
         implementations
           rust
             rust/src/formal/dialects/scalar.rs trait-method statement 120
-            rust/src/formal/dialects/scalar.rs trait-method statement 744
+            rust/src/formal/dialects/scalar.rs trait-method statement 748
       terminator
         implementations
           rust
-            rust/src/formal/dialects/scalar.rs trait-method terminator 674
+            rust/src/formal/dialects/scalar.rs trait-method terminator 678
   'module:js/src/formal/dialects/shared.js'
     kind module
     files

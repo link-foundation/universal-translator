@@ -893,3 +893,13 @@ it('retains local record initializers followed by a returned record', () => {
   assert.ok(out.includes('nodes: Blocks::new()'), out);
   assert.equal(translator.translate(out, 'rattle', 'rattle'), out);
 });
+
+it('keeps labelled while loops and jump destinations', () => {
+  const code =
+    "fn scan(mut n: usize) { 'stride: while n > 0 { n -= 1; if n == 3 { continue 'stride; } if n == 1 { break 'stride; } } }";
+  const out = translator.translate(code, 'rattle', 'rattle');
+  assert.ok(out.includes("'stride: while n > 0 {"), out);
+  assert.ok(out.includes("continue 'stride;"), out);
+  assert.ok(out.includes("break 'stride;"), out);
+  assert.equal(translator.translate(out, 'rattle', 'rattle'), out);
+});

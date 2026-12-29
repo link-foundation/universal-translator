@@ -1435,9 +1435,12 @@ function nativeLoop(parser) {
     return node('RattleJump', { action, label, ...(value && { value }) });
   }
   let label;
-  if (labelled(parser) && parser.is('for', 2)) {
+  if (labelled(parser) && (parser.is('for', 2) || parser.is('while', 2))) {
     label = parser.next().value.slice(1);
     parser.next();
+    if (parser.is('while')) {
+      return { ...parser.whileStatement(), label };
+    }
     parser.expect('for');
   } else if (!parser.accept('for')) {
     return undefined;

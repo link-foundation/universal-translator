@@ -961,3 +961,19 @@ fn local_record_initializer() {
     assert!(out.contains("nodes: Blocks::new()"), "{out}");
     assert_eq!(translate(&out), out);
 }
+
+#[test]
+fn labelled_while() {
+    let t = Translator::new();
+    let translate = |s: &str| {
+        t.translate_with(s, "rattle", "rattle", Options::default())
+            .unwrap()
+    };
+    let out = translate(
+        r##"fn scan(mut n: usize) { 'stride: while n > 0 { n -= 1; if n == 3 { continue 'stride; } if n == 1 { break 'stride; } } }"##,
+    );
+    assert!(out.contains("'stride: while n > 0 {"), "{out}");
+    assert!(out.contains("continue 'stride;"), "{out}");
+    assert!(out.contains("break 'stride;"), "{out}");
+    assert_eq!(translate(&out), out);
+}
