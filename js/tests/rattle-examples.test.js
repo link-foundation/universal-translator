@@ -1241,3 +1241,28 @@ it('ignores Unicode escape braces when choosing the constructor grammar', () => 
     ['0xd800']
   );
 });
+
+it('keeps local foreign declarations scoped to their Rattle routine', () => {
+  stable(
+    `pub fn f() -> u8 {
+    unsafe extern "Rattle" {
+        #[total]
+        safe fn never() -> !;
+    }
+    never()
+}`,
+    ['unsafe extern "Rattle" {', 'safe fn never() -> !;', 'never()']
+  );
+});
+
+it('parenthesizes a record receiver in an if let condition', () => {
+  stable(
+    `pub fn read(test: u8) -> u8 {
+    if let Way::When { test: other } = (Way::When { test }).not() {
+        return other;
+    }
+    0
+}`,
+    ['(Way::When { test }).not()']
+  );
+});

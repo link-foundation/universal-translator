@@ -550,7 +550,7 @@ function rattleAggregate(emitter, expression, parent) {
   }
   if (expression.kind === 'RattleRecord') {
     const record = recordText(emitter, expression);
-    return parent && parent < 9 ? `(${record})` : record;
+    return parent && Math.floor(parent) !== 9 ? `(${record})` : record;
   }
   if (expression.kind === 'RattleLet') {
     return `let ${patternText(expression.pattern)} = ${emitter.expression(expression.value, 3)}`;

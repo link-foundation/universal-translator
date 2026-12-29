@@ -94,7 +94,7 @@ item = name "[" expression "]" ;
 store = item "=" expression ";" ;
 append = name ".push" "(" expression ")" ";" ;
 antt = "formula" ;
-local_item = macro_definition | inline_module | structure | enumeration | type_alias | storage | trait_definition | implementation | routine ;
+local_item = extern_block | macro_definition | inline_module | structure | enumeration | type_alias | storage | trait_definition | implementation | routine ;
 statement = block_value [ ";" ] | local_item | attributed_statement | use_declaration | proof | returning | conditional | counting | each | append | store | deref_store | loop | native_for | labelled_jump | tuple_binding | pattern_binding | pattern_store | discarded_value | binding | output | evaluated_call ;
 proof = "prove" "!" proposition ";" ;
 returning = "return" [ expression ] ";" ;

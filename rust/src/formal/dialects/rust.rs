@@ -521,7 +521,7 @@ impl EmitterDialect for Rust {
         }
         if expression.is("RattleRecord") {
             let record = record_text(e, expression)?;
-            return Ok(if parent > 0.0 && parent < 9.0 {
+            return Ok(if parent > 0.0 && !(9.0..10.0).contains(&parent) {
                 format!("({record})")
             } else {
                 record

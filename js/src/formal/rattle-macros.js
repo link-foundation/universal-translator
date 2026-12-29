@@ -251,14 +251,22 @@ const itemKeywords = new Set([
   'const',
   'static',
 ]);
+function localKeyword(word, next) {
+  if (word === 'unsafe') {
+    return next?.value === 'extern';
+  }
+  if (word === 'extern') {
+    return next?.type === 'text' || next?.value === '{';
+  }
+  return (
+    itemKeywords.has(word) &&
+    (next?.type === 'name' || (word === 'impl' && next?.value === '<'))
+  );
+}
+
 function localStart(tokens, i) {
-  const t = tokens[i],
-    next = tokens[i + 1];
-  if (
-    t.type !== 'name' ||
-    !itemKeywords.has(t.value) ||
-    !(next?.type === 'name' || (t.value === 'impl' && next?.value === '<'))
-  ) {
+  const t = tokens[i];
+  if (t.type !== 'name' || !localKeyword(t.value, tokens[i + 1])) {
     return false;
   }
   const prev = tokens[i - 1];

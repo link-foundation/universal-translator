@@ -222,9 +222,18 @@ it('keeps verified runtime cfg attributes out of proof metadata', () => {
   assert.match(translator.fromMeta(tree, 'javascript'), /Math\.random\(\)/u);
   const changed = output.replace('word >> 30', 'word >> 29');
   assert.notEqual(changed, output);
+  // Local foreign functions are valid native items. An edited helper must
+  // stay native, including the edited expression, and cannot become Math.random.
+  const edited = translator.toMeta(changed, 'rattle');
+  assert.ok(edited.rattle);
+  assert.ok(
+    translator
+      .fromMeta(edited, 'rattle', { from: 'rattle' })
+      .includes('word >> 29')
+  );
   assert.throws(
-    () => translator.toMeta(changed, 'rattle'),
-    /Unexpected "extern" after statement/u
+    () => translator.fromMeta(edited, 'javascript'),
+    /cannot preserve/u
   );
 });
 

@@ -243,7 +243,27 @@ fn verified_runtime_cfg_attributes_are_not_proof_metadata() {
     );
     let changed = output.replace("word >> 30", "word >> 29");
     assert_ne!(changed, output);
-    assert!(t.to_meta(&changed, "rattle").is_err());
+    let edited = t.to_meta(&changed, "rattle").unwrap();
+    assert!(edited.node("rattle").is_some());
+    assert!(
+        t.from_meta(
+            &edited,
+            "rattle",
+            Some("rattle"),
+            universal_translator::Mode::default()
+        )
+        .unwrap()
+        .contains("word >> 29")
+    );
+    assert!(
+        t.from_meta(
+            &edited,
+            "javascript",
+            None,
+            universal_translator::Mode::default()
+        )
+        .is_err()
+    );
 }
 
 #[test]

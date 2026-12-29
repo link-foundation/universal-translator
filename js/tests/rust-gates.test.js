@@ -247,3 +247,40 @@ it('includes the pinned Rattle library and linked dialect Rust sources in paired
     '"$source_dir/rattle/library" --library --include-rs'
   );
 });
+
+itUnless(sandboxed, noPosixShell)(
+  'checks Rattle statement test crates independently and reports the failing section',
+  () => {
+    const result = spawnSync(
+      'bash',
+      [
+        '-c',
+        `
+      set -eu
+      dir=$(mktemp -d)
+      trap 'rm -rf "$dir"' EXIT
+      mkdir -p "$dir/proving/statements/tests/cases"
+      cat > "$dir/proving/statements/tests/cases/refused.rt" <<'CRATES'
+//! statement cases
+// ---- first
+fn f() {}
+// ---- second
+fn f() {}
+// ---- third
+fn f( {
+CRATES
+      unset UT_RUST
+      "$1" experiments/issue-89/rattle-dialect.mjs "$dir" --compiler
+    `,
+        'check',
+        process.execPath,
+      ],
+      { encoding: 'utf8', timeout: 15000 }
+    );
+    expect(result.status).toBe(1);
+    expect(result.stdout).toContain('refused.rt#1 ok');
+    expect(result.stdout).toContain('refused.rt#2 ok');
+    expect(result.stdout).toContain('refused.rt#3 ');
+    expect(result.stdout).toContain('Stable translations 2 of 3');
+  }
+);

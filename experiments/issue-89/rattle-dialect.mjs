@@ -144,9 +144,32 @@ function translateRust(input) {
   );
 }
 
-let passed = 0;
-for (const path of files) {
-  const source = readFileSync(join(directory, path), 'utf8');
+// The compiler's proving/statements/tests/check/src/cases.rt builds each
+// section as a separate crate. In particular, crate attributes and names
+// such as fn f() are local to a section, not shared across the file.
+function crates(path, text) {
+  const sections =
+    /^proving\/statements\/tests\/cases\/(?:refused(?:_guarantees|_names|_positions|_rings)?|trait_specs)\.rt$/u;
+  if (!compiler || !sections.test(path.split(sep).join('/'))) {
+    return [{ path, source: text }];
+  }
+  const [header, ...parts] = text.split('\n// ---- ');
+  if (!parts.length || !header.trim()) {
+    throw new Error('Expected Rattle statement test sections');
+  }
+  return parts.map((part, i) => {
+    const end = part.indexOf('\n');
+    if (end < 0 || !part.slice(end).trim()) {
+      throw new Error('Missing crate in Rattle statement tests');
+    }
+    return {
+      path: `${path}#${i + 1}`,
+      source: `${i === 0 ? `${header}\n` : ''}// ---- ${part}`,
+    };
+  });
+}
+
+function audit({ path, source }) {
   try {
     const output = t.translate(source, 'rattle', 'rattle');
     const second = t.translate(output, 'rattle', 'rattle');
@@ -161,13 +184,28 @@ for (const path of files) {
       }
       checkOrder(source, native, 'Rust');
     }
-    passed++;
     console.log(path, 'ok');
+    return true;
   } catch (error) {
     const reason = error.stderr?.toString().trim() || error.message;
     console.log(path, reason.split(/\r?\n/u)[0]);
     if (process.env.UT_RATTLE_TRACE === '1') {
       console.error(error.stderr ? reason : error.stack);
+    }
+    return false;
+  }
+}
+
+let passed = 0;
+let total = 0;
+for (const path of files) {
+  for (const item of crates(
+    path,
+    readFileSync(join(directory, path), 'utf8')
+  )) {
+    total++;
+    if (audit(item)) {
+      passed++;
     }
   }
 }
@@ -175,9 +213,9 @@ console.log(
   'Stable translations',
   passed,
   'of',
-  files.length,
+  total,
   rust ? '(JavaScript and Rust)' : '(JavaScript)'
 );
-if (!files.length || passed !== files.length) {
+if (!total || passed !== total) {
   process.exitCode = 1;
 }

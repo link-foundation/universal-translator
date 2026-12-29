@@ -127,22 +127,29 @@ pub(crate) fn macro_values(tokens: Vec<Lexeme>, source: &str) -> Result<Vec<Lexe
 }
 
 fn local_start(prev: Option<&Lexeme>, item: &Lexeme, next: Option<&Lexeme>) -> bool {
+    let keyword = match item.value.as_str() {
+        "unsafe" => next.is_some_and(|t| t.value == "extern"),
+        "extern" => next.is_some_and(|t| t.kind == TokenType::Text || t.value == "{"),
+        _ => {
+            matches!(
+                item.value.as_str(),
+                "macro_rules!"
+                    | "fn"
+                    | "impl"
+                    | "mod"
+                    | "struct"
+                    | "enum"
+                    | "trait"
+                    | "type"
+                    | "const"
+                    | "static"
+            ) && next.is_some_and(|t| {
+                t.kind == TokenType::Name || (item.value == "impl" && t.value == "<")
+            })
+        }
+    };
     item.kind == TokenType::Name
-        && matches!(
-            item.value.as_str(),
-            "macro_rules!"
-                | "fn"
-                | "impl"
-                | "mod"
-                | "struct"
-                | "enum"
-                | "trait"
-                | "type"
-                | "const"
-                | "static"
-        )
-        && next
-            .is_some_and(|t| t.kind == TokenType::Name || (item.value == "impl" && t.value == "<"))
+        && keyword
         && prev.is_some_and(|t| {
             matches!(
                 t.kind,

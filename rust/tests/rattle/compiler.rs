@@ -211,3 +211,34 @@ fn ignores_unicode_escape_braces_when_choosing_the_constructor_grammar() {
         &["0xd800"],
     );
 }
+
+#[test]
+fn keeps_local_foreign_declarations_scoped_to_their_rattle_routine() {
+    stable(
+        r##"pub fn f() -> u8 {
+    unsafe extern "Rattle" {
+        #[total]
+        safe fn never() -> !;
+    }
+    never()
+}"##,
+        &[
+            "unsafe extern \"Rattle\" {",
+            "safe fn never() -> !;",
+            "never()",
+        ],
+    );
+}
+
+#[test]
+fn parenthesizes_a_record_receiver_in_an_if_let_condition() {
+    stable(
+        r##"pub fn read(test: u8) -> u8 {
+    if let Way::When { test: other } = (Way::When { test }).not() {
+        return other;
+    }
+    0
+}"##,
+        &["(Way::When { test }).not()"],
+    );
+}
