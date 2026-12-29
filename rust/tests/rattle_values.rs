@@ -126,9 +126,7 @@ fn wildcard_args() {
     };
     let out =
         translate(r#"pub const fn size<T>(_: &T, __: u8) -> usize { std::mem::size_of::<T>() }"#);
-    for part in ["fn size<T>(_: & T, __: u8)"] {
-        assert!(out.contains(part), "{part} in {out}");
-    }
+    assert!(out.contains("fn size<T>(_: & T, __: u8)"), "{out}");
     assert_eq!(translate(&out), out);
 }
 
@@ -294,9 +292,7 @@ fn match_path_binding() {
     let out = translate(
         r#"enum Item { Pair(u8, u8), Empty } fn visit(x: Item) { if let Item::Pair(a, b) = x { show(a,b); } }"#,
     );
-    for part in ["if let Item::Pair(a, b) = x"] {
-        assert!(out.contains(part), "{part} in {out}");
-    }
+    assert!(out.contains("if let Item::Pair(a, b) = x"), "{out}");
     assert_eq!(translate(&out), out);
 }
 
@@ -310,9 +306,7 @@ fn record_index_argument() {
     let out = translate(
         r#"enum Item { Pair(u8, u8), Empty } fn visit(x: Pair) { if let Item::Pair(a, b) = Item::Pair(x.a[1], x.b) { show(a,b); } }"#,
     );
-    for part in ["x.a[1]"] {
-        assert!(out.contains(part), "{part} in {out}");
-    }
+    assert!(out.contains("x.a[1]"), "{out}");
     assert_eq!(translate(&out), out);
 }
 
@@ -997,9 +991,7 @@ fn standalone_restricted_routine() {
             .unwrap()
     };
     let out = translate(r#"pub(crate) fn unit() -> u8 { 1 }"#);
-    for part in ["pub(crate) fn unit() -> u8"] {
-        assert!(out.contains(part), "{part} in {out}");
-    }
+    assert!(out.contains("pub(crate) fn unit() -> u8"), "{out}");
     assert_eq!(translate(&out), out);
 }
 
