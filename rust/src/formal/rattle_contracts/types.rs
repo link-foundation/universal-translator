@@ -734,7 +734,19 @@ fn pattern_list(
     let mut comma = false;
     p.skip_newlines();
     while !p.is(close) {
-        patterns.push(read_pattern(p, depth + 1)?);
+        if mode == "record" && p.kind(0) == crate::formal::lexer::TokenType::Name && p.is_at(":", 1)
+        {
+            let name = p.expect_name()?;
+            p.expect(":")?;
+            patterns.push(
+                Node::new("RattlePattern")
+                    .with("mode", "field")
+                    .with("name", name)
+                    .with("patterns", vec![read_pattern(p, depth + 1)?]),
+            );
+        } else {
+            patterns.push(read_pattern(p, depth + 1)?);
+        }
         p.skip_newlines();
         comma = p.accept(",");
         if !comma {
@@ -786,6 +798,9 @@ fn simple_pattern(p: &mut Parser, depth: usize) -> Result<Node, GrammarError> {
     }
     if p.accept("(") {
         return pattern_list(p, depth, "variant", ")", Some(name));
+    }
+    if p.accept("{") {
+        return pattern_list(p, depth, "record", "}", Some(name));
     }
     Ok(Node::new("RattlePattern")
         .with("mode", "name")
@@ -854,6 +869,8 @@ pub(crate) fn pattern_text(pattern: &Node) -> Result<String, GrammarError> {
         "tuple" if children.len() == 1 => format!("({items},)"),
         "tuple" | "group" => format!("({items})"),
         "variant" => format!("{}({items})", pattern_name(name)?),
+        "record" => format!("{} {{ {items} }}", pattern_name(name)?),
+        "field" => format!("{}: {items}", pattern_name(name)?),
         "name" => pattern_name(name)?.to_owned(),
         "number" => integer_pattern(name)?.to_owned(),
         "from" => format!("{}..", integer_pattern(name)?),

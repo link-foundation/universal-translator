@@ -622,7 +622,22 @@ function patternList(parser, depth, mode, close, name) {
   let comma = false;
   parser.skipLineEnds();
   while (!parser.is(close)) {
-    patterns.push(readPattern(parser, depth + 1));
+    if (
+      mode === 'record' &&
+      parser.peek().type === 'name' &&
+      parser.is(':', 1)
+    ) {
+      const field = parser.next().value;
+      parser.expect(':');
+      patterns.push({
+        kind: 'RattlePattern',
+        mode: 'field',
+        name: field,
+        patterns: [readPattern(parser, depth + 1)],
+      });
+    } else {
+      patterns.push(readPattern(parser, depth + 1));
+    }
     parser.skipLineEnds();
     comma = parser.accept(',');
     if (!comma) {
@@ -661,6 +676,9 @@ function simplePattern(parser, depth) {
   }
   if (parser.accept('(')) {
     return patternList(parser, depth, 'variant', ')', name);
+  }
+  if (parser.accept('{')) {
+    return patternList(parser, depth, 'record', '}', name);
   }
   return { kind: 'RattlePattern', mode: 'name', name };
 }
@@ -731,6 +749,10 @@ export function patternText(pattern) {
       return `(${items})`;
     case 'variant':
       return `${patternName(name)}(${items})`;
+    case 'record':
+      return `${patternName(name)} { ${items} }`;
+    case 'field':
+      return `${patternName(name)}: ${items}`;
     default:
       return bindingText(mode, name, items);
   }

@@ -305,6 +305,13 @@ impl EmitterDialect for Rust {
             e.line(&expression);
             return Ok(());
         }
+        if statement.is("RattlePatternStore") {
+            let pattern =
+                crate::formal::rattle_contracts::pattern_text(field(statement, "pattern")?)?;
+            let value = e.expression(field(statement, "value")?)?;
+            e.line(&format!("{pattern} = {value};"));
+            return Ok(());
+        }
         if statement.is("RattleStore") {
             let target = e.expression(field(statement, "target")?)?;
             let value = e.expression(field(statement, "value")?)?;

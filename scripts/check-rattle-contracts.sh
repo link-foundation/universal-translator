@@ -69,7 +69,7 @@ node bin/universal-translator.js translate rattle rattle \
 node scripts/rattle-project.mjs check "$work/sure" --interface "$work/core.rti" --interface "$work/std.rti"
 
 # Check array storage, borrows, associated types and method bodies with the pinned compiler.
-for name in long_arrays boxed_lookup borrowed_cow empty_slices open_number mixed shared_witness own_index default_methods two_step_projection inner_bounds repeated_parts generic_threads threads local_structs projected_members function_names once closure_bounds sizes shared_statics bounded_defaults pointers resetting_patterns moves function_addresses boxes kept_temporaries locals; do
+for name in long_arrays boxed_lookup borrowed_cow empty_slices open_number mixed shared_witness own_index default_methods two_step_projection inner_bounds repeated_parts generic_threads threads local_structs projected_members function_names once closure_bounds sizes shared_statics bounded_defaults pointers resetting_patterns moves function_addresses boxes kept_temporaries locals patterns; do
   node scripts/rattle-project.mjs translate "$RATTLE_LIBRARY/../tests/dialect/$name" "$work/$name"
   dependencies=(--interface "$work/core.rti" --interface "$work/std.rti")
   # Upstream marks crates whose constants need dependency layouts with const_eval.

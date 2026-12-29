@@ -975,3 +975,62 @@ fn pick(input: Option<u8>) -> u8 {
     }
     assert_eq!(translate(&out), out);
 }
+
+#[test]
+fn rattle_pattern_assignment() {
+    let t = Translator::new();
+    let translate = |s: &str| {
+        t.translate_with(s, "rattle", "rattle", Options::default())
+            .unwrap()
+    };
+    let out = translate(
+        r#"#![dialect(Rust)]
+fn run() {
+    let (a, mut b, c);
+    Triple(a, .., b) = Triple(1, 2, 3);
+    [b, _] = [4, 5];
+    Parts { value: b, c } = parts();
+    let Parts { value: other, .. } = parts();
+    consume(a, b, c, other);
+}"#,
+    );
+    for part in [
+        "Triple(a, .., b) = Triple(1, 2, 3);",
+        "[b, _] = [4, 5];",
+        "Parts { value: b, c } = parts();",
+        "let Parts { value: other, .. } = parts();",
+    ] {
+        assert!(out.contains(part), "{part} in {out}");
+    }
+    assert_eq!(translate(&out), out);
+}
+
+#[test]
+fn rattle_deferred_local_and_discard() {
+    let t = Translator::new();
+    let translate = |s: &str| {
+        t.translate_with(s, "rattle", "rattle", Options::default())
+            .unwrap()
+    };
+    let out = translate(
+        r#"#![dialect(Rust)]
+fn update() {
+    let mut pair;
+    let other;
+    pair = [Loud(1), Loud(2)];
+    other = Loud(3);
+    _ = pair;
+    _ = other;
+}"#,
+    );
+    for part in [
+        "let mut pair;",
+        "let other;",
+        "pair = [Loud(1), Loud(2)];",
+        "_ = pair;",
+        "_ = other;",
+    ] {
+        assert!(out.contains(part), "{part} in {out}");
+    }
+    assert_eq!(translate(&out), out);
+}

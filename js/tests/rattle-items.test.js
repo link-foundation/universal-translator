@@ -530,3 +530,48 @@ fn pick(input: Option<u8>) -> u8 {
   }
   assert.equal(translator.translate(out, 'rattle', 'rattle'), out);
 });
+
+it('distinguishes Rattle destructuring writes from declaration patterns and calls', () => {
+  const code = `#![dialect(Rust)]
+fn run() {
+    let (a, mut b, c);
+    Triple(a, .., b) = Triple(1, 2, 3);
+    [b, _] = [4, 5];
+    Parts { value: b, c } = parts();
+    let Parts { value: other, .. } = parts();
+    consume(a, b, c, other);
+}`;
+  const out = translator.translate(code, 'rattle', 'rattle');
+  for (const part of [
+    'Triple(a, .., b) = Triple(1, 2, 3);',
+    '[b, _] = [4, 5];',
+    'Parts { value: b, c } = parts();',
+    'let Parts { value: other, .. } = parts();',
+  ]) {
+    assert.ok(out.includes(part), out);
+  }
+  assert.equal(translator.translate(out, 'rattle', 'rattle'), out);
+});
+
+it('retains Rattle uninitialized names and discarding assignments', () => {
+  const code = `#![dialect(Rust)]
+fn update() {
+    let mut pair;
+    let other;
+    pair = [Loud(1), Loud(2)];
+    other = Loud(3);
+    _ = pair;
+    _ = other;
+}`;
+  const out = translator.translate(code, 'rattle', 'rattle');
+  for (const part of [
+    'let mut pair;',
+    'let other;',
+    'pair = [Loud(1), Loud(2)];',
+    '_ = pair;',
+    '_ = other;',
+  ]) {
+    assert.ok(out.includes(part), out);
+  }
+  assert.equal(translator.translate(out, 'rattle', 'rattle'), out);
+});

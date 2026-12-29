@@ -118,13 +118,23 @@ impl ParserDialect for Scalar {
     }
 
     fn statement(&self, p: &mut Parser) -> Parsed {
+        if p.syntax.preserve_borrows && pattern_assignment(p) {
+            let pattern = crate::formal::rattle_contracts::read_pattern(p, 0)?;
+            p.expect("=")?;
+            let value = p.expression()?;
+            p.expect(";")?;
+            return Ok(Node::new("RattlePatternStore")
+                .with("pattern", pattern)
+                .with("value", value));
+        }
         if p.syntax.preserve_borrows && p.accept("for") {
             return native_for(p);
         }
         if p.syntax.preserve_borrows
             && p.is("let")
             && (matches!(p.value(1), "(" | "[" | "&" | "ref")
-                || (p.kind(1) == TokenType::Name && matches!(p.value(2), "(" | "::")))
+                || (p.kind(1) == TokenType::Name && matches!(p.value(2), "(" | "::" | "{" | ";"))
+                || (p.is_at("mut", 1) && p.kind(2) == TokenType::Name && p.is_at(";", 3)))
         {
             p.position += 1;
             let mut binding = local_pattern(crate::formal::rattle_contracts::read_pattern(p, 0)?);
@@ -1131,6 +1141,39 @@ fn local_pattern(pattern: Node) -> Node {
         return Node::new("RattleTupleBinding").with("bindings", bindings);
     }
     Node::new("RattlePatternBinding").with("pattern", pattern)
+}
+
+fn pattern_assignment(p: &Parser) -> bool {
+    if p.is("_") && p.is_at("=", 1) {
+        return true;
+    }
+    if p.is("let") {
+        return false;
+    }
+    let mut pos = 0;
+    if p.kind(0) == TokenType::Name {
+        pos += 1;
+        while p.is_at("::", pos) && p.kind(pos + 1) == TokenType::Name {
+            pos += 2;
+        }
+    }
+    if !p.is_at("(", pos) && !p.is_at(if pos == 0 { "[" } else { "{" }, pos) {
+        return false;
+    }
+    let mut depth = 1;
+    while depth > 0 {
+        pos += 1;
+        match p.kind(pos) {
+            TokenType::End => return false,
+            TokenType::Symbol => match p.value(pos) {
+                "(" | "[" | "{" => depth += 1,
+                ")" | "]" | "}" => depth -= 1,
+                _ => (),
+            },
+            _ => (),
+        }
+    }
+    p.is_at("=", pos + 1)
 }
 
 fn pattern_name(p: &mut Parser) -> Parsed {

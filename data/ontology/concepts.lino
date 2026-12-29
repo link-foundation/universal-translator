@@ -3503,6 +3503,12 @@ ontology:
     method word
     arguments expressions
     surface rattle
+  RattlePatternStore:
+    is statement
+    carries pattern value
+    pattern node
+    value expression
+    surface rattle
   RattleStore:
     is statement
     carries target operator value

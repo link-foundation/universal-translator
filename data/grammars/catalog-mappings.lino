@@ -1449,6 +1449,8 @@ catalog-mappings:
       means RattleFor
     pattern_binding
       means RattlePatternBinding
+    pattern_store
+      means RattlePatternStore
     tuple_binding
       means RattleTupleBinding
     tuple_value

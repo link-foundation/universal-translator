@@ -962,6 +962,13 @@ export const scalarReader = (Base) =>
       if (this.syntax.preserveBorrows && this.accept('for')) {
         return nativeFor(this);
       }
+      if (this.syntax.preserveBorrows && patternAssignment(this)) {
+        const pattern = readPattern(this);
+        this.expect('=');
+        const value = this.expression();
+        this.expect(';');
+        return node('RattlePatternStore', { pattern, value });
+      }
       if (this.syntax.preserveBorrows && patternDeclaration(this)) {
         return readBinding(this);
       }
@@ -1252,13 +1259,49 @@ function simpleBinding(pattern) {
   return node('RattlePatternName', { name: item.name, mutable });
 }
 
-// Keep the existing editable bindings for flat tuples.
+// A tuple constructor followed by '=' is a pattern, not a call. Only
+// inspect delimiters so ordinary function arguments need not be patterns.
+function patternAssignment(parser) {
+  if (parser.is('_') && parser.is('=', 1)) {
+    return true;
+  }
+  let index = 0;
+  if (parser.is('let')) {
+    return false;
+  }
+  if (parser.peek().type === 'name') {
+    index++;
+    while (parser.is('::', index) && parser.peek(index + 1).type === 'name') {
+      index += 2;
+    }
+  }
+  if (!['(', index ? '{' : '['].some((token) => parser.is(token, index))) {
+    return false;
+  }
+  let depth = 1;
+  while (depth && parser.peek(++index).type !== 'end') {
+    const { type, value } = parser.peek(index);
+    if (type === 'symbol') {
+      if (['(', '[', '{'].includes(value)) {
+        depth++;
+      } else if ([')', ']', '}'].includes(value)) {
+        depth--;
+      }
+    }
+  }
+  return !depth && parser.is('=', index + 1);
+}
+
 function patternDeclaration(parser) {
+  if (!parser.is('let')) {
+    return false;
+  }
+  const name = parser.is('mut', 1) ? 2 : 1;
   return (
-    parser.is('let') &&
-    (['(', '[', '&', 'ref'].some((token) => parser.is(token, 1)) ||
-      (parser.peek(1).type === 'name' &&
-        (parser.is('(', 2) || parser.is('::', 2))))
+    (parser.peek(name).type === 'name' && parser.is(';', name + 1)) ||
+    ['(', '[', '&', 'ref'].some((token) => parser.is(token, 1)) ||
+    (parser.peek(1).type === 'name' &&
+      (parser.is('(', 2) || parser.is('::', 2) || parser.is('{', 2)))
   );
 }
 
@@ -1284,6 +1327,7 @@ function readBinding(parser) {
   return binding;
 }
 
+// Keep the existing editable bindings for flat tuples.
 function localPattern(pattern) {
   if (pattern.mode === 'tuple' && pattern.patterns.length) {
     const bindings = pattern.patterns.map(simpleBinding);
