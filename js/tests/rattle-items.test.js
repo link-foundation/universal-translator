@@ -233,3 +233,22 @@ fn get(value: &[u8; 2]) -> u8 { (*value)[1] }`;
   }
   assert.equal(translator.translate(out, 'rattle', 'rattle'), out);
 });
+
+it('keeps typed Rattle local callbacks and higher-ranked borrows', () => {
+  const code = `#![dialect(Rust)]
+fn use_both() {
+ let ptr: fn(u8) -> u8 = double;
+ let same: Box<dyn for<'a> FnOnce(&'a u8) -> &'a u8> = Box::new(|x| x);
+ let copied: (u8, u8) = pair();
+ drop(same);
+}`;
+  const out = translator.translate(code, 'rattle', 'rattle');
+  for (const part of [
+    'ptr: fn(u8) -> u8 = double',
+    "same: Box<dyn for<'a> FnOnce(&'a u8) -> &'a u8> = Box::new",
+    'copied: (u8, u8) = pair()',
+  ]) {
+    assert.ok(out.includes(part), out);
+  }
+  assert.equal(translator.translate(out, 'rattle', 'rattle'), out);
+});

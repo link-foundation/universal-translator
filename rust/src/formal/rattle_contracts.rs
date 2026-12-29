@@ -406,7 +406,7 @@ fn read_proofs(
                 .with("name", name.word)
                 .with("width", width)
                 .with_opt("mutable", mutable.then_some(true));
-            if token(&tokens, pos - 1) == ":" && matches!(token(&tokens, pos), "&" | "[") {
+            if token(&tokens, pos - 1) == ":" && width == "other" {
                 binding.set("fieldType", read_type(&tokens, &mut pos, 0)?);
                 if token(&tokens, pos) != "=" {
                     return Err(invalid("expected ="));

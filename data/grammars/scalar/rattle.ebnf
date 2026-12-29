@@ -25,7 +25,7 @@ tuple_type = "(" [ field_type "," [ field_type { "," field_type } [ "," ] ] ] ")
 type_parameter = lifetime [ ":" trait_bound { "+" trait_bound } ] | name [ ":" trait_bound { "+" trait_bound } ] [ "=" field_type ] ;
 callable_type = ( "fn" | { name "::" } ( "Fn" | "FnMut" | "FnOnce" ) ) "(" [ field_type { "," field_type } [ "," ] ] ")" [ "->" field_type ] ;
 bounded_type = ( "dyn" | "impl" ) trait_bound { "+" trait_bound } ;
-trait_bound = lifetime | [ "?" ] ( named_type | callable_type ) ;
+trait_bound = lifetime | [ "?" ] [ "for" "<" lifetime { "," lifetime } [ "," ] ">" ] ( named_type | callable_type ) ;
 where_clause = "where" where_predicate { "," where_predicate } [ "," ] ;
 where_predicate = ( lifetime | field_type ) ":" trait_bound { "+" trait_bound } ;
 projected_type = "<" field_type "as" named_type ">" "::" name ;

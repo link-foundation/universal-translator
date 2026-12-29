@@ -3703,8 +3703,9 @@ ontology:
     name word
   RattleTraitBound:
     is node
-    carries mode traitType
+    carries mode lifetimes traitType
     mode word
+    lifetimes nodes
     traitType node
   RattleLifetime:
     is node

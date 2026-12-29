@@ -386,6 +386,16 @@ fn bound_list(
             } else {
                 "required"
             };
+            let lifetimes = if token(tokens, *i) == "for" {
+                *i += 1;
+                let regions = type_list(tokens, i, |pos| lifetime(tokens, pos))?;
+                if regions.is_empty() {
+                    return Err(invalid("expected lifetime parameters"));
+                }
+                Some(regions)
+            } else {
+                None
+            };
             let ty = read_type(tokens, i, depth)?;
             if !is_trait(&ty) {
                 return Err(invalid("expected trait name"));
@@ -393,6 +403,7 @@ fn bound_list(
             bounds.push(
                 Node::new("RattleTraitBound")
                     .with("mode", mode)
+                    .with_opt("lifetimes", lifetimes)
                     .with("traitType", ty),
             );
         }
@@ -443,7 +454,17 @@ fn write_bound(bound: &Node) -> Result<String, GrammarError> {
         ("RattleTraitBound", Some("required")) => "",
         _ => return Err(invalid("expected trait bound")),
     };
-    Ok(format!("{prefix}{}", type_text(ty)?))
+    let regions = bound
+        .nodes("lifetimes")
+        .into_iter()
+        .map(lifetime_text)
+        .collect::<Result<Vec<_>, _>>()?;
+    let binder = if regions.is_empty() {
+        String::new()
+    } else {
+        format!("for<{}> ", regions.join(", "))
+    };
+    Ok(format!("{prefix}{binder}{}", type_text(ty)?))
 }
 
 fn bound_texts(node: &Node) -> Result<Vec<String>, GrammarError> {

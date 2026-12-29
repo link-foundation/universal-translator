@@ -328,6 +328,14 @@ function traitBound(tokens, cursor, depth) {
   if (relaxed) {
     cursor.pos++;
   }
+  const lifetimes = [];
+  if (tokens[cursor.pos]?.word === 'for') {
+    cursor.pos++;
+    lifetimes.push(...typeList(tokens, cursor, () => lifetime(tokens, cursor)));
+    if (!lifetimes.length) {
+      invalid('expected lifetime parameters');
+    }
+  }
   const traitType = readType(tokens, cursor, depth);
   if (!isTrait(traitType)) {
     invalid('expected trait name');
@@ -335,6 +343,7 @@ function traitBound(tokens, cursor, depth) {
   return {
     kind: 'RattleTraitBound',
     mode: relaxed ? 'relaxed' : 'required',
+    ...(lifetimes.length && { lifetimes }),
     traitType,
   };
 }
@@ -351,7 +360,10 @@ function writeBound(bound) {
   ) {
     invalid('expected trait bound');
   }
-  return (mode === 'relaxed' ? '?' : '') + typeText(traitType);
+  const binder = bound.lifetimes?.length
+    ? `for<${bound.lifetimes.map(lifetimeText).join(', ')}> `
+    : '';
+  return (mode === 'relaxed' ? '?' : '') + binder + typeText(traitType);
 }
 
 function boundList(tokens, cursor, depth) {

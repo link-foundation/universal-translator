@@ -597,3 +597,29 @@ fn get(value: &[u8; 2]) -> u8 { (*value)[1] }"#,
     }
     assert_eq!(translate(&out), out);
 }
+
+#[test]
+fn rattle_bound_callback() {
+    let t = Translator::new();
+    let translate = |s: &str| {
+        t.translate_with(s, "rattle", "rattle", Options::default())
+            .unwrap()
+    };
+    let out = translate(
+        r#"#![dialect(Rust)]
+fn use_both() {
+ let ptr: fn(u8) -> u8 = double;
+ let same: Box<dyn for<'a> FnOnce(&'a u8) -> &'a u8> = Box::new(|x| x);
+ let copied: (u8, u8) = pair();
+ drop(same);
+}"#,
+    );
+    for part in [
+        "ptr: fn(u8) -> u8 = double",
+        "same: Box<dyn for<'a> FnOnce(&'a u8) -> &'a u8> = Box::new",
+        "copied: (u8, u8) = pair()",
+    ] {
+        assert!(out.contains(part), "{out}");
+    }
+    assert_eq!(translate(&out), out);
+}

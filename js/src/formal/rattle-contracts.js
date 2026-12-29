@@ -281,10 +281,7 @@ function localSlots(tokens) {
 }
 
 function localAnnotation(tokens, pos) {
-  if (
-    tokens[pos - 1]?.word !== ':' ||
-    !['&', '['].includes(tokens[pos]?.word)
-  ) {
+  if (tokens[pos - 1]?.word !== ':' || integerType.test(tokens[pos]?.word)) {
     return {};
   }
   const cursor = { pos };
