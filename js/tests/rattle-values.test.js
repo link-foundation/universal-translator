@@ -639,3 +639,20 @@ it('normalizes trailing captures after calls without moving an early capture', (
   assert.ok(out.includes('"{five} {}", data.len(), five = five'), out);
   assert.equal(translator.translate(out, 'rattle', 'rattle'), out);
 });
+
+it('keeps qualified method calls through trait objects', () => {
+  const code =
+    'impl dyn Thing { fn cast<T>(&self) -> Option<&T> { <dyn Any>::downcast_ref(self.as_any()) } }';
+  const out = translator.translate(code, 'rattle', 'rattle');
+  assert.ok(out.includes('<dyn Any>::downcast_ref(self.as_any())'), out);
+  assert.equal(translator.translate(out, 'rattle', 'rattle'), out);
+});
+
+it('keeps item scopes separate in array initializer blocks', () => {
+  const code =
+    'const PAIR: [u8; 2] = [{ const N: u8 = 3; N }, { const N: u8 = 4; N }];';
+  const out = translator.translate(code, 'rattle', 'rattle');
+  assert.ok(out.includes('const N: u8 = 3;'), out);
+  assert.ok(out.includes('const N: u8 = 4;'), out);
+  assert.equal(translator.translate(out, 'rattle', 'rattle'), out);
+});

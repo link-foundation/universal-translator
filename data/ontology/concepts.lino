@@ -2149,13 +2149,15 @@ ontology:
     gloss 'an operation of the common library on a map, stack or queue; map key snapshots are sorted by Unicode scalar value'
   ArrayLiteral:
     is expression
-    carries elements type rattleFixed
+    carries elements type rattleFixed rattleNative
+    rattleNative truth
     rattleFixed truth
     elements expressions
     type array
   NewArray:
     is expression
-    carries length fill type rattleFixed
+    carries length fill type rattleFixed rattleNative
+    rattleNative truth
     rattleFixed truth
     length expression
     fill expression

@@ -22,7 +22,10 @@ export function nativeSequence(source, tokens, i) {
   );
 }
 
-function nestedConstructor(tokens, i) {
+function nativeMethodSyntax(tokens, i) {
+  if (tokens[i].word === '<' && tokens[i + 1]?.word === 'dyn') {
+    return true;
+  }
   return (
     tokens[i].word === '(' &&
     /^[A-Z]/u.test(tokens[i + 1]?.word) &&
@@ -38,12 +41,11 @@ export function nativeMethodBlock(tokens, source, body) {
   if (
     !tokens.some(
       ({ word }, i) =>
-        word === 'for' ||
-        word === 'match' ||
+        ['for', 'match', 'fn'].includes(word) ||
         (word === '?' && tokens[i + 1]?.word === ';') ||
         (['|', '=', '+', '-', '*', '/', '%', '&', '^'].includes(word) &&
           tokens[i + 1]?.word === '{') ||
-        nestedConstructor(tokens, i) ||
+        nativeMethodSyntax(tokens, i) ||
         (word === '|' &&
           tokens[i + 1]?.word === '-' &&
           tokens[i + 2]?.word === '>') ||
@@ -52,10 +54,10 @@ export function nativeMethodBlock(tokens, source, body) {
   ) {
     return undefined;
   }
-  return parseBlock(source, body).body;
+  return parseNative(source, body).body;
 }
 
-function parseBlock(source, body) {
+function parseNative(source, body, kinds = ['RattleBlock']) {
   const syntax = { ...languageSyntax('rattle'), preserveBorrows: true };
   const Reader = parserFor(syntax);
   const parser = new Reader(
@@ -64,17 +66,49 @@ function parseBlock(source, body) {
   );
   const value = parser.expression();
   parser.skipNewlines();
-  if (value.kind !== 'RattleBlock' || parser.peek().type !== 'end') {
-    invalid('expected a complete method block');
+  if (!kinds.includes(value.kind) || parser.peek().type !== 'end') {
+    invalid('expected a complete native expression');
   }
   return value;
+}
+
+// Delegate an entire array with item blocks to the statement reader.
+// A semicolon within a repeat expression isn't the end of the declaration.
+function arrayEnd(tokens, start) {
+  let nested = 0;
+  let hasBlock = false;
+  for (let i = start; i < tokens.length; i++) {
+    const { word } = tokens[i];
+    if (word === '[') {
+      nested++;
+    } else if (word === ']' && !--nested) {
+      return hasBlock ? i + 1 : undefined;
+    } else if (word === '{') {
+      hasBlock = true;
+    }
+  }
+  invalid('unterminated array');
 }
 
 export function constantValue(source, tokens, cursor, constructorFields) {
   const block = tokens[cursor.pos];
   if (block?.word === '{') {
     cursor.pos++;
-    return parseBlock(source, block);
+    return parseNative(source, block);
+  }
+  if (block?.word === '[') {
+    const end = arrayEnd(tokens, cursor.pos);
+    if (end) {
+      cursor.pos = end;
+      return {
+        ...parseNative(
+          source,
+          { start: block.start, end: tokens[end - 1].end },
+          ['ArrayLiteral', 'NewArray']
+        ),
+        rattleNative: true,
+      };
+    }
   }
   return constructorFields
     ? resultValue(source, tokens, cursor, new Set(), constructorFields)
@@ -82,16 +116,24 @@ export function constantValue(source, tokens, cursor, constructorFields) {
 }
 
 export function writeConstant(value, depth) {
-  return value.kind === 'RattleBlock' && !value.unsafe
-    ? writeMethodBlock(value.body, depth)
-    : writeBody(value);
+  if (
+    (value.kind === 'RattleBlock' && !value.unsafe) ||
+    (value.rattleNative && ['ArrayLiteral', 'NewArray'].includes(value.kind))
+  ) {
+    return nativeValue(value, depth);
+  }
+  return writeBody(value);
 }
 
 export function writeMethodBlock(body, depth = 1) {
+  return nativeValue({ kind: 'RattleBlock', body }, depth);
+}
+
+function nativeValue(value, depth) {
   const Writer = emitterFor('rattle');
   const writer = new Writer(languageSyntax('rattle'));
   writer.depth = depth;
-  return writer.expression({ kind: 'RattleBlock', body });
+  return writer.expression(value);
 }
 
 export function externCrate(source, tokens, pos, start) {

@@ -484,3 +484,34 @@ fn mixed_captured_display_fields() {
     );
     assert_eq!(translate(&out), out);
 }
+
+#[test]
+fn qualified_trait_object_calls() {
+    let t = Translator::new();
+    let translate = |s: &str| {
+        t.translate_with(s, "rattle", "rattle", Options::default())
+            .unwrap()
+    };
+    let out = translate(
+        r##"impl dyn Thing { fn cast<T>(&self) -> Option<&T> { <dyn Any>::downcast_ref(self.as_any()) } }"##,
+    );
+    assert!(
+        out.contains("<dyn Any>::downcast_ref(self.as_any())"),
+        "{out}"
+    );
+    assert_eq!(translate(&out), out);
+}
+
+#[test]
+fn constant_array_item_blocks() {
+    let t = Translator::new();
+    let translate = |s: &str| {
+        t.translate_with(s, "rattle", "rattle", Options::default())
+            .unwrap()
+    };
+    let out =
+        translate(r##"const PAIR: [u8; 2] = [{ const N: u8 = 3; N }, { const N: u8 = 4; N }];"##);
+    assert!(out.contains("const N: u8 = 3;"), "{out}");
+    assert!(out.contains("const N: u8 = 4;"), "{out}");
+    assert_eq!(translate(&out), out);
+}

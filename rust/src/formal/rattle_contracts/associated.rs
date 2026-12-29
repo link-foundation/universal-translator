@@ -785,6 +785,13 @@ fn result_value(
 // Share the statement parser with free functions for pattern bindings, loops
 // and match arms. Receiver updates still use the contract checks below.
 fn native_method_block(code: &str) -> Result<Node, GrammarError> {
+    native_expression(code, &["RattleBlock"])?
+        .node("body")
+        .cloned()
+        .ok_or_else(|| invalid("missing method block"))
+}
+
+fn native_expression(code: &str, kinds: &[&str]) -> Result<Node, GrammarError> {
     use crate::formal::{
         languages::language_syntax,
         lexer::{TokenType, tokenize},
@@ -797,13 +804,30 @@ fn native_method_block(code: &str) -> Result<Node, GrammarError> {
     let mut parser = Parser::new(tokens, syntax);
     let value = parser.expression()?;
     parser.skip_newlines();
-    if !value.is("RattleBlock") || parser.kind(0) != TokenType::End {
-        return Err(invalid("expected a complete method block"));
+    if !kinds.contains(&value.kind.as_str()) || parser.kind(0) != TokenType::End {
+        return Err(invalid("expected a complete native expression"));
     }
-    value
-        .node("body")
-        .cloned()
-        .ok_or_else(|| invalid("missing method block"))
+    Ok(value)
+}
+
+// A semicolon in an array repeat does not terminate its declaration.
+fn array_end(tokens: &[Token<'_>], start: usize) -> Result<Option<usize>, GrammarError> {
+    let mut nested = 0;
+    let mut has_block = false;
+    for (i, t) in tokens.iter().enumerate().skip(start) {
+        match t.word {
+            "[" => nested += 1,
+            "]" => {
+                nested -= 1;
+                if nested == 0 {
+                    return Ok(has_block.then_some(i + 1));
+                }
+            }
+            "{" => has_block = true,
+            _ => (),
+        }
+    }
+    Err(invalid("unterminated array"))
 }
 
 pub(super) fn constant_value(
@@ -817,6 +841,15 @@ pub(super) fn constant_value(
         let body = native_method_block(&source[block.start..block.end])?;
         return Ok(Node::new("RattleBlock").with("body", body));
     }
+    if token(tokens, *pos) == "["
+        && let Some(end) = array_end(tokens, *pos)?
+    {
+        let code = &source[tokens[*pos].start..tokens[end - 1].end];
+        *pos = end;
+        return Ok(
+            native_expression(code, &["ArrayLiteral", "NewArray"])?.with("rattleNative", true)
+        );
+    }
     if allow_constructor {
         result_value(source, tokens, pos, &HashSet::new())
     } else {
@@ -829,7 +862,10 @@ pub(super) fn write_constant(
     depth: usize,
     output: &mut String,
 ) -> Result<(), GrammarError> {
-    if value.is("RattleBlock") && value.flag("unsafe") != Some(true) {
+    if (value.is("RattleBlock") && value.flag("unsafe") != Some(true))
+        || (value.flag("rattleNative") == Some(true)
+            && matches!(value.kind.as_str(), "ArrayLiteral" | "NewArray"))
+    {
         use crate::formal::{emitter::Emitter, languages::language_syntax};
         let mut emitter = Emitter::new(language_syntax("rattle")?);
         emitter.depth = depth;
@@ -865,11 +901,13 @@ fn method_body(
     }
     if tokens
         .iter()
-        .any(|token| matches!(token.word, "for" | "match"))
+        .any(|token| matches!(token.word, "for" | "match" | "fn"))
         || tokens.windows(2).any(|p| {
             matches!(
                 (p[0].word, p[1].word),
-                ("|" | "=" | "+" | "-" | "*" | "/" | "%" | "&" | "^", "{") | ("?", ";")
+                ("|" | "=" | "+" | "-" | "*" | "/" | "%" | "&" | "^", "{")
+                    | ("?", ";")
+                    | ("<", "dyn")
             )
         })
         || tokens.windows(3).any(|p| {
