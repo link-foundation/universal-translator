@@ -1935,7 +1935,16 @@ pub(super) fn read_storage(
         .with("fieldType", read_type(tokens, pos, 0)?);
     if (!is_trait && mode == "const") || token(tokens, *pos) == "=" {
         expect(tokens, pos, "=")?;
-        let value = constant_value(source, tokens, pos, true)?;
+        let function = item
+            .node("fieldType")
+            .is_some_and(|ty| ty.is("RattleCallableType") && ty.str("name") == Some("fn"));
+        let value = if function && token(tokens, *pos + 1) == ";" {
+            let name = identifier(token(tokens, *pos))?;
+            *pos += 1;
+            Node::new("Name").with("name", name)
+        } else {
+            constant_value(source, tokens, pos, true)?
+        };
         item.set("value", value);
     }
     expect(tokens, pos, ";")?;

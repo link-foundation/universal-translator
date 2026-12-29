@@ -24,7 +24,8 @@ import {
   invalid,
   closureWrites,
   closureSignature,
-  projectedValue,
+  readType,
+  typeTokens,
   patternText,
   identifier as rattleIdentifier,
 } from './rattle-types.js';
@@ -269,6 +270,33 @@ function typedNumber(expression) {
 // The trailing comma distinguishes a singleton from a grouped expression.
 function tupleText(items) {
   return `(${items.join(', ')}${items.length === 1 ? ',' : ''})`;
+}
+
+function readProjection(parser) {
+  const tokens = typeTokens(parser, '::');
+  parser.expect('::');
+  tokens.push({ word: ':' }, { word: ':' }, { word: parser.expectName() });
+  const cursor = { pos: 0 };
+  const projection = readType(tokens, cursor);
+  if (
+    projection.kind !== 'RattleProjectedType' ||
+    cursor.pos !== tokens.length
+  ) {
+    invalid('expected qualified value');
+  }
+  return projection;
+}
+
+function projectedValue(parser) {
+  const absolute = parser.accept('::');
+  const root = absolute ? { absolute } : { projection: readProjection(parser) };
+  const members = absolute ? [parser.expectName()] : [];
+  while (parser.is('::') && parser.peek(1).type === 'name') {
+    parser.next();
+    members.push(parser.expectName());
+  }
+  const args = parser.accept('(') ? { arguments: parser.elementList(')') } : {};
+  return { kind: 'RattleQualifiedValue', ...root, members, ...args };
 }
 
 function projectedText(emitter, value) {

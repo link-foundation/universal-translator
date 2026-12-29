@@ -445,8 +445,21 @@ pub(super) fn read_type(
     let lifetimes = read_binder(tokens, pos)?;
     let unsafe_fn = token(tokens, *pos) == "unsafe";
     *pos += usize::from(unsafe_fn);
+    let foreign = token(tokens, *pos) == "extern";
+    *pos += usize::from(foreign);
+    let abi = if foreign && token(tokens, *pos).starts_with('"') {
+        let literal = &tokens[*pos];
+        *pos += 1;
+        Some(
+            literal
+                .group
+                .unwrap_or_else(|| literal.word.trim_matches('"')),
+        )
+    } else {
+        None
+    };
     let name = qualified_name(tokens, pos)?;
-    if (unsafe_fn || lifetimes.is_some()) && name != "fn" {
+    if (foreign || unsafe_fn || lifetimes.is_some()) && name != "fn" {
         return Err(invalid("expected function type"));
     }
     let arguments = type_list(tokens, pos, |i| {
@@ -474,6 +487,12 @@ pub(super) fn read_type(
             callable_type(tokens, pos, name, depth + 1)?.with_opt("lifetimes", lifetimes);
         if unsafe_fn {
             callable.set("unsafe", true);
+        }
+        if foreign {
+            callable.set("foreign", true);
+            if let Some(abi) = abi {
+                callable.set("abi", abi);
+            }
         }
         if !arguments.is_empty() {
             callable.set("levels", arguments);
@@ -569,7 +588,21 @@ pub(crate) fn type_text(node: &Node) -> Result<String, GrammarError> {
                 _ => "",
             };
             let name = applied_name(node, name)?;
-            let mut output = format!("{}{qualifier}{name}({arguments})", write_binder(node)?);
+            let mut output = format!("{}{qualifier}", write_binder(node)?);
+            if node.flag("foreign") == Some(true) {
+                output.push_str("extern ");
+                if let Some(abi) = node.str("abi") {
+                    if abi.is_empty()
+                        || !abi
+                            .bytes()
+                            .all(|b| b.is_ascii_alphanumeric() || matches!(b, b'_' | b'-'))
+                    {
+                        return Err(invalid("invalid function ABI"));
+                    }
+                    write!(output, "\"{abi}\" ").unwrap();
+                }
+            }
+            write!(output, "{name}({arguments})").unwrap();
             if let Some(result) = node.node("result") {
                 output.push_str(" -> ");
                 output.push_str(&type_text(result)?);
@@ -1078,6 +1111,21 @@ fn type_tokens<'a>(
                     word: "''",
                     integer_suffix: None,
                     character: Some(character),
+                    start: 0,
+                    end: 0,
+                    leading: Vec::new(),
+                });
+                continue;
+            }
+            TokenType::Text
+                if token.quote == Some('"')
+                    && tokens.last().is_some_and(|t| t.word == "extern") =>
+            {
+                tokens.push(Token {
+                    group: Some(token.value.as_str()),
+                    word: "\"\"",
+                    integer_suffix: None,
+                    character: None,
                     start: 0,
                     end: 0,
                     leading: Vec::new(),

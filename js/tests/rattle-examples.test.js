@@ -705,3 +705,21 @@ fn keep<'x>(f: Callback<'x>) -> for<'a, 'b> fn(&'a &'x u8, &'b u8) -> &'a u8 {
     ]
   );
 });
+
+it('retain calling conventions on foreign function pointer types', () => {
+  stable(
+    `extern "C" fn double(x: u64) -> u64 { x + x }
+pub static DOUBLE: extern "C" fn(u64) -> u64 = double;
+type Release = unsafe extern "C-unwind" fn(*mut u8);
+fn call(f: extern fn(u64) -> u64) -> u64 {
+    let also: extern "C" fn(u64) -> u64 = f;
+    also(1)
+}`,
+    [
+      'extern "C" fn(u64) -> u64 = double',
+      'unsafe extern "C-unwind" fn(*mut u8)',
+      'f: extern fn(u64) -> u64',
+      'also: extern "C" fn(u64) -> u64 = f',
+    ]
+  );
+});

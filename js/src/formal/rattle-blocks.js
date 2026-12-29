@@ -649,7 +649,17 @@ export function readStorage(
   const item = { kind: 'RattleStorage', attributes, mode, name, fieldType };
   if ((!trait && mode === 'const') || tokens[cursor.pos]?.word === '=') {
     expectToken(tokens, cursor, '=');
-    item.value = constantValue(source, tokens, cursor, constructorFields);
+    // A bare function item coerces to the declared pointer. It can also
+    // come from an import outside the local expression scope.
+    if (
+      fieldType.kind === 'RattleCallableType' &&
+      fieldType.name === 'fn' &&
+      tokens[cursor.pos + 1]?.word === ';'
+    ) {
+      item.value = { kind: 'Name', name: identifier(tokens[cursor.pos++]) };
+    } else {
+      item.value = constantValue(source, tokens, cursor, constructorFields);
+    }
   }
   expectToken(tokens, cursor, ';');
   return item;

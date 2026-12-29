@@ -688,14 +688,28 @@ export function readType(tokens, cursor, depth = 0) {
   return readNamedType(tokens, cursor, nested, depth);
 }
 
+function foreignType(tokens, cursor) {
+  if (tokens[cursor.pos]?.word !== 'extern') {
+    return {};
+  }
+  cursor.pos++;
+  const word = tokens[cursor.pos]?.word;
+  if (!word?.startsWith('"')) {
+    return { foreign: true };
+  }
+  cursor.pos++;
+  return { foreign: true, abi: word.slice(1, -1) };
+}
+
 function readNamedType(tokens, cursor, nested, depth) {
   const lifetimes = readBinder(tokens, cursor);
   const unsafe = tokens[cursor.pos]?.word === 'unsafe';
   if (unsafe) {
     cursor.pos++;
   }
+  const foreign = foreignType(tokens, cursor);
   const name = qualifiedName(tokens, cursor);
-  if ((unsafe || lifetimes.length) && name !== 'fn') {
+  if ((foreign.foreign || unsafe || lifetimes.length) && name !== 'fn') {
     invalid('expected function type');
   }
   const args = typeList(tokens, cursor, () =>
@@ -704,6 +718,7 @@ function readNamedType(tokens, cursor, nested, depth) {
   if (callableName(name) && tokens[cursor.pos]?.word === '(') {
     return {
       ...callableType(name, tokens, cursor, nested),
+      ...foreign,
       ...(lifetimes.length && { lifetimes }),
       ...(unsafe && { unsafe }),
       ...(args.length && { levels: args }),
@@ -741,7 +756,12 @@ function callableText(type) {
   }
   const args = type.arguments.map(typeText).join(', ');
   const result = type.result ? ` -> ${typeText(type.result)}` : '';
-  return `${writeBinder(type)}${type.unsafe ? 'unsafe ' : ''}${type.name}${angles(type.levels?.map(typeText))}(${args})${result}`;
+  if (type.abi !== undefined && !/^[A-Za-z0-9_-]+$/u.test(type.abi)) {
+    invalid('invalid function ABI');
+  }
+  const abi = type.abi ? `"${type.abi}" ` : '';
+  const foreign = type.foreign ? `extern ${abi}` : '';
+  return `${writeBinder(type)}${type.unsafe ? 'unsafe ' : ''}${foreign}${type.name}${angles(type.levels?.map(typeText))}(${args})${result}`;
 }
 
 function associatedTypeText(type) {
@@ -1143,6 +1163,10 @@ function typeEnd(parser, end, tokens) {
 }
 
 function typeLiteral({ type, value, rustSuffix, quote }, tokens) {
+  if (type === 'text' && quote === '"' && tokens.at(-1)?.word === 'extern') {
+    tokens.push({ word: JSON.stringify(value) });
+    return true;
+  }
   if (type === 'text' && quote === "'") {
     tokens.push({ word: characterText(value) });
     return true;
@@ -1166,7 +1190,7 @@ function typeLiteral({ type, value, rustSuffix, quote }, tokens) {
 
 // The expression lexer combines shifts and paths. Split those operators
 // only inside explicit type lists and closure signatures.
-function typeTokens(parser, end) {
+export function typeTokens(parser, end) {
   const tokens = [];
   let depth = 0;
   // A turbofish ends at its own closing bracket, even for a function
@@ -1194,33 +1218,6 @@ function typeTokens(parser, end) {
     }
   }
   return tokens;
-}
-
-function readProjection(parser) {
-  const tokens = typeTokens(parser, '::');
-  parser.expect('::');
-  tokens.push({ word: ':' }, { word: ':' }, { word: parser.expectName() });
-  const cursor = { pos: 0 };
-  const projection = readType(tokens, cursor);
-  if (
-    projection.kind !== 'RattleProjectedType' ||
-    cursor.pos !== tokens.length
-  ) {
-    invalid('expected qualified value');
-  }
-  return projection;
-}
-
-export function projectedValue(parser) {
-  const absolute = parser.accept('::');
-  const root = absolute ? { absolute } : { projection: readProjection(parser) };
-  const members = absolute ? [parser.expectName()] : [];
-  while (parser.is('::') && parser.peek(1).type === 'name') {
-    parser.next();
-    members.push(parser.expectName());
-  }
-  const args = parser.accept('(') ? { arguments: parser.elementList(')') } : {};
-  return { kind: 'RattleQualifiedValue', ...root, members, ...args };
 }
 
 export function methodTypes(tokens, cursor) {
