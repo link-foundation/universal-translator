@@ -104,6 +104,29 @@ describe('Rattle project translation', () => {
 });
 
 describe('Rust-dialect crate roots', () => {
+  it('translates a flat binary and sibling modules without pulling in other projects', () => {
+    fixture(({ root, file, run, steps }) => {
+      file('flat/main.rs', 'mod count; fn main() { count::value(); }');
+      file('flat/count.rt', 'pub fn value() -> u8 { 3 }');
+      file('flat/other/src/main.rs', 'fn invalid(');
+      file('flat/output.txt', 'expected');
+      const output = join(root, 'output');
+      const source = join(root, 'flat');
+      translateRattleProject(source, output);
+      expect(readFileSync(join(output, 'count.rt'), 'utf8')).toContain(
+        'return 3;'
+      );
+      expect(existsSync(join(output, 'other'))).toBe(false);
+      expect(existsSync(join(output, 'output.txt'))).toBe(false);
+      checkRattleProject(output, 'flat', false, run);
+      expect(steps.mir.at(-1)).toBe(join(output, 'main.rs'));
+      file('flat/src/lib.rt');
+      expect(() => translateRattleProject(source, join(root, 'new'))).toThrow(
+        'exactly one'
+      );
+    });
+  });
+
   for (const entry of ['main.rs', 'lib.rs']) {
     it(`translates and checks a Rust-dialect root with a native module in ${entry}`, () => {
       fixture(({ root, file, run, steps }) => {

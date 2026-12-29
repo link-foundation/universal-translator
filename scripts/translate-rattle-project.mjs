@@ -13,7 +13,10 @@ import { basename, dirname, isAbsolute, join, relative, sep } from 'node:path';
 import { createTranslator } from '../js/src/index.js';
 import { crateRoot } from './rattle-crate.mjs';
 
+const isModule = (name) => /\.(?:rt|rs)$/u.test(name);
+
 function crateInputs(root) {
+  const flat = dirname(crateRoot(root).source) === root;
   const folders = [''];
   const inputs = [];
   for (const folder of folders) {
@@ -23,6 +26,7 @@ function crateInputs(root) {
       const path = join(folder, entry.name);
       if (
         !folder &&
+        !(flat && isModule(entry.name)) &&
         !['src', 'proofs', 'specs', 'lemmas', 'BUILD.bazel'].includes(
           entry.name
         )
@@ -40,7 +44,6 @@ function crateInputs(root) {
       }
     }
   }
-  crateRoot(root);
   return inputs;
 }
 
@@ -63,7 +66,10 @@ export function translateRattleProject(source, destination) {
       const input = join(root, file);
       const target = join(output, file);
       mkdirSync(dirname(target), { recursive: true });
-      if (file.startsWith(`src${sep}`) && /\.(?:rt|rs)$/u.test(file)) {
+      if (
+        isModule(file) &&
+        (dirname(file) === '.' || file.startsWith(`src${sep}`))
+      ) {
         const code = readFileSync(input, 'utf8');
         try {
           writeFileSync(target, translator.translate(code, 'rattle', 'rattle'));
