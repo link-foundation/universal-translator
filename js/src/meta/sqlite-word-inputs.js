@@ -356,6 +356,43 @@ function wordScan(body, matches) {
   }
 }
 
+// The same immutable list can be scanned several times under different
+// guards. Give each cursor its own buffer, loaded inside the loop that
+// owns it. Only count uses of the cursor within that loop's body.
+function wordLoops(body, matches) {
+  const loops = [];
+  walk(body, (item) => {
+    if (
+      item.kind === 'CountingLoop' &&
+      item.start.kind === 'Number' &&
+      item.start.value === 0 &&
+      item.end.kind === 'Length' &&
+      matches(item.end.array)
+    ) {
+      loops.push(item);
+    }
+  });
+  return loops;
+}
+
+function additionalPasses(loops, matches, variables, parameters, names) {
+  const buffers = new Map();
+  for (const loop of loops) {
+    const reads = wordReads(loop, matches);
+    if (!reads.size) {
+      continue;
+    }
+    const id = `utwordpass${buffers.size + 1}`;
+    buffers.set(loop.variable, id);
+    variables.set(parameters.length, loop.variable);
+    parameters.push({ name: id, type: 'text' });
+    for (const read of reads) {
+      names.add(read);
+    }
+  }
+  return buffers;
+}
+
 // A counted traversal may use the current word as an ordinary text
 // argument. Copy it into a fresh scalar buffer at the start of each
 // iteration so reading its end cannot return part of the following word.
@@ -366,14 +403,8 @@ export function wordTraversal(fn, rows, check, cursor) {
   }
   const key = fn.parameters[index].name;
   const matches = (v) => v?.kind === 'Name' && v.name === key;
-  const target = fn.body.statements.find(
-    (item) =>
-      item.kind === 'CountingLoop' &&
-      item.start.kind === 'Number' &&
-      item.start.value === 0 &&
-      item.end.kind === 'Length' &&
-      matches(item.end.array)
-  );
+  const loops = wordLoops(fn.body, matches);
+  const target = loops.shift();
   const pair = target && wordPair(target, matches);
   const scan = target ? undefined : check(wordScan(fn.body, matches));
   const variable = scan?.variable ?? target.variable;
@@ -383,6 +414,13 @@ export function wordTraversal(fn, rows, check, cursor) {
   check(names.size);
   const variables = new Map([[index, variable]]);
   const parameters = fn.parameters.slice();
+  const buffers = additionalPasses(
+    pair ? [] : loops,
+    matches,
+    variables,
+    parameters,
+    names
+  );
   if (scan) {
     parameters[index] = { name: scan.first.name, type: 'text' };
   }
@@ -399,7 +437,8 @@ export function wordTraversal(fn, rows, check, cursor) {
       check(
         v.name !== key &&
           (v.name !== variable || v === scan?.step) &&
-          v.name !== pair?.variable
+          v.name !== pair?.variable &&
+          !buffers.has(v.name)
       );
     }
     check(v.kind !== 'IndexAssignment' || v.name !== key);
@@ -433,7 +472,7 @@ export function wordTraversal(fn, rows, check, cursor) {
       return { ...v, body: block(v.body.statements.slice(2)) };
     }
     if (v.kind === 'Index' && matches(v.array)) {
-      return name(key);
+      return name(buffers.get(v.index.name) ?? key);
     }
     if (v.kind === 'Length' && matches(v.array)) {
       return at('utinputcounts', name(cursor));

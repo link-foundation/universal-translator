@@ -4,11 +4,11 @@ modules:
     files
       javascript
         js/src/meta/sqlite-word-inputs.js
-          sha256 fc403577fe7754282f6867cacba7c8731783f68584a43d9c67e196aae3938a8e
+          sha256 cab134ebe8d0592e632bf92e5e8033f00c1f4376315b70af28a5234c62a69783
           reexports
       rust
         rust/src/meta/sqlite_word_inputs.rs
-          sha256 777a0e22c36a608b222cc80d825510e1d65b4a38599a2254d5eca5f64b93888b
+          sha256 3a9e77fdbd62ed2c3ed59c3947d87e3e12436d7d4c820b360bbd0bf90cb55f30
           reexports
     api
       encodebatch
@@ -26,7 +26,7 @@ modules:
       parse
         implementations
           rust
-            rust/src/meta/sqlite_word_inputs.rs function parse 515
+            rust/src/meta/sqlite_word_inputs.rs function parse 549
       project
         implementations
           rust
@@ -46,7 +46,7 @@ modules:
       wordtraversal
         implementations
           javascript
-            js/src/meta/sqlite-word-inputs.js function wordTraversal 362
+            js/src/meta/sqlite-word-inputs.js function wordTraversal 399
   'module:js/src/meta/text-repetition.js'
     kind module
     files

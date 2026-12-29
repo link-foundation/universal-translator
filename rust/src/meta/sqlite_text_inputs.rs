@@ -140,6 +140,44 @@ struct Info {
     lookup: Option<(String, f64)>,
 }
 
+// Rank zero is also the initial value of a selection. Infer it only for
+// variables whose later writes all come from proven scalar reads or copies.
+fn optional_letters(body: &Node, letters: &mut BTreeSet<String>) {
+    let mut writes: BTreeMap<String, Vec<Node>> = BTreeMap::new();
+    walk(body, |v| {
+        if let (Some(id), Some(value)) = (v.str("name"), v.node("value")) {
+            if v.is("Declaration")
+                && v.flag("mutable") == Some(true)
+                && text_value(value) == Some("")
+            {
+                writes.insert(id.to_owned(), Vec::new());
+            } else if v.is("Assignment")
+                && let Some(values) = writes.get_mut(id)
+            {
+                values.push(value.clone());
+            }
+        }
+    });
+    loop {
+        let before = writes.len();
+        writes.retain(|key, values| {
+            if !values.is_empty()
+                && values.iter().all(|v| {
+                    v.is("TextItem")
+                        || (v.is("Name") && v.str("name").is_some_and(|id| letters.contains(id)))
+                })
+            {
+                letters.insert(key.clone());
+                return false;
+            }
+            true
+        });
+        if before == writes.len() {
+            break;
+        }
+    }
+}
+
 impl Info {
     fn inspect(body: &Node, params: &[&str], integer_result: bool) -> Option<Self> {
         let mut names: BTreeSet<String> = params.iter().map(|p| p.to_string()).collect();
@@ -253,6 +291,7 @@ impl Info {
         if names.iter().any(|key| key.starts_with("utinput")) {
             return None;
         }
+        optional_letters(body, &mut info.letters);
         info.plain.retain(|key| !info.inputs.contains(key));
         Some(info)
     }
@@ -1408,6 +1447,9 @@ pub(super) fn specialize(program: &Node) -> Option<Vec<Node>> {
     } else {
         None
     };
+    if let Some(passes) = &words {
+        names.extend(passes.extra.iter().map(String::as_str));
+    }
     let body = words.as_ref().map_or(body, |w| &w.body);
     let pairs = super::sqlite_scalar_lookup::pairs(body);
     let body = pairs.as_ref().unwrap_or(body);

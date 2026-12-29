@@ -502,7 +502,41 @@ fn word_scan<'a>(body: &'a Node, key: &str) -> Option<Scan<'a>> {
 // In a counted traversal every subscript must select the current word.
 // The scalar buffer is initialized inside the loop, including its own
 // end sentinel. The packed data and list boundaries stay outside it.
+// Collect counted passes in postorder, matching the scalar planner's walk.
+// A read can only use a cursor owned by an enclosing pass.
+fn word_loops<'a>(item: &'a Node, key: &str, loops: &mut Vec<&'a Node>) {
+    for child in item.nodes("statements").into_iter().chain(
+        ["body", "then", "otherwise"]
+            .into_iter()
+            .filter_map(|field| item.node(field)),
+    ) {
+        word_loops(child, key, loops);
+    }
+    if item.is("CountingLoop")
+        && item.node("start").is_some_and(|v| v.is_number(0.0))
+        && item
+            .node("end")
+            .is_some_and(|v| v.is("Length") && v.node("array").is_some_and(|a| a.is_name(key)))
+    {
+        loops.push(item);
+    }
+}
+
+fn word_reads(item: &Node, key: &str, variable: &str) -> Option<usize> {
+    let mut reads = 0;
+    walk(item.node("body")?, |v| {
+        if v.is("Index")
+            && v.node("array").is_some_and(|a| a.is_name(key))
+            && v.node("index").is_some_and(|a| a.is_name(variable))
+        {
+            reads += 1;
+        }
+    });
+    Some(reads)
+}
+
 pub(super) struct WordTraversal<'a> {
+    pub(super) extra: Vec<String>,
     pub(super) index: usize,
     pub(super) variables: BTreeMap<usize, &'a str>,
     pub(super) body: Node,
@@ -520,13 +554,9 @@ impl<'a> WordTraversal<'a> {
         cursor: &str,
     ) -> Option<Self> {
         let key = names[index];
-        let target = body.nodes("statements").into_iter().find(|item| {
-            item.is("CountingLoop")
-                && item.node("start").is_some_and(|v| v.is_number(0.0))
-                && item.node("end").is_some_and(|v| {
-                    v.is("Length") && v.node("array").is_some_and(|a| a.is_name(key))
-                })
-        });
+        let mut loops = Vec::new();
+        word_loops(body, key, &mut loops);
+        let target = loops.first().copied();
         let pair = target.and_then(|item| pair_in(item, key));
         let scan = target.is_none().then(|| word_scan(body, key)).flatten();
         let variable = if let Some(s) = &scan {
@@ -542,7 +572,27 @@ impl<'a> WordTraversal<'a> {
             names.push(p.earlier);
         }
         let mut lengths_used = 0;
-        let mut reads = 0;
+        let mut extra = Vec::new();
+        let mut buffers = BTreeMap::new();
+        let mut reads = if pair.is_some() { 2 } else { 1 };
+        if pair.is_none()
+            && let Some(item) = target
+        {
+            reads = word_reads(item, key, variable)?;
+            if reads == 0 {
+                return None;
+            }
+            for pass in loops.into_iter().skip(1) {
+                let counter = pass.str("variable")?;
+                let n = word_reads(pass, key, counter)?;
+                if n > 0 {
+                    reads += n;
+                    variables.insert(names.len() + extra.len(), counter);
+                    buffers.insert(counter, extra.len());
+                    extra.push(format!("utwordpass{}", extra.len() + 1));
+                }
+            }
+        }
         let mut uses = 0;
         let mut mutations = 0;
         walk(body, |v| {
@@ -556,23 +606,8 @@ impl<'a> WordTraversal<'a> {
                     }),
             );
         });
-        if let Some(item) = target {
-            walk(item.node("body")?, |v| {
-                if v.is("Index")
-                    && v.node("array").is_some_and(|a| a.is_name(key))
-                    && v.node("index").is_some_and(|a| a.is_name(variable))
-                {
-                    reads += 1;
-                }
-            });
-        } else {
-            reads = 1;
-        }
-        if pair.is_some() {
-            reads = 2;
-        }
         // Only the validated unit step may write a scan cursor.
-        if reads == 0 || uses != reads + lengths_used || mutations != usize::from(scan.is_some()) {
+        if uses != reads + lengths_used || mutations != usize::from(scan.is_some()) {
             return None;
         }
         let mut starts = BTreeMap::new();
@@ -621,7 +656,12 @@ impl<'a> WordTraversal<'a> {
             }
             if v.node("array").is_some_and(|a| a.is_name(key)) {
                 if v.is("Index") {
-                    return name(key);
+                    let buffer = v
+                        .node("index")
+                        .and_then(|i| i.str("name"))
+                        .and_then(|id| buffers.get(id))
+                        .and_then(|&i| extra.get(i));
+                    return name(buffer.map_or(key, String::as_str));
                 }
                 if v.is("Length") {
                     return at("utinputcounts", name(cursor));
@@ -630,6 +670,7 @@ impl<'a> WordTraversal<'a> {
             v
         });
         Some(Self {
+            extra,
             index,
             variables,
             body,

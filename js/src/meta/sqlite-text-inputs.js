@@ -99,6 +99,39 @@ function argumentsOf(input, fn) {
   });
 }
 
+// An empty-initialized variable can hold rank zero if every subsequent
+// write is a scalar. Iterate so that a selection can feed another one
+// regardless of the order in which their declarations appear.
+function optionalLetters(body, letters) {
+  const writes = new Map();
+  walk(body, (v) => {
+    if (
+      v.kind === 'Declaration' &&
+      v.mutable &&
+      v.value.kind === 'Text' &&
+      v.value.value === ''
+    ) {
+      writes.set(v.name, []);
+    }
+    if (v.kind === 'Assignment') {
+      writes.get(v.name)?.push(v.value);
+    }
+  });
+  const scalar = (v) =>
+    v.kind === 'TextItem' || (v.kind === 'Name' && letters.has(v.name));
+  let changed;
+  do {
+    changed = false;
+    for (const [id, values] of writes) {
+      if (values.length && values.every(scalar)) {
+        letters.add(id);
+        writes.delete(id);
+        changed = true;
+      }
+    }
+  } while (changed);
+}
+
 function inspect(fn) {
   const names = new Set(fn.parameters.map((p) => p.name));
   check(names.size === fn.parameters.length);
@@ -204,6 +237,7 @@ function inspect(fn) {
     inspectComparison(v);
     inspectTextSource(v);
   });
+  optionalLetters(fn.body, letters);
   for (const key of names) {
     check(!key.startsWith('utinput'));
   }
@@ -713,7 +747,9 @@ function writeLetter(v, letter) {
   // Keep a rank only when each write also represents one scalar.
   check(
     v.value.kind === 'ScalarRank' ||
-      (v.value.kind === 'Text' && [...v.value.value].length === 1)
+      (v.value.kind === 'Text' &&
+        ([...v.value.value].length === 1 ||
+          (v.kind === 'Declaration' && v.value.value === '')))
   );
   if (v.kind === 'Assignment') {
     check(v.operator === '=');

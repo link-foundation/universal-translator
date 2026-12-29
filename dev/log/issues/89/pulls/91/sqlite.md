@@ -343,3 +343,20 @@ large query must preserve those character tables.
 SQLite output and JavaScript readback. The translation-only survey passed
 for all 234 reviewed SQL recipes. Regenerating the inventory changed only
 the two corresponding digests.
+
+In the translators, the input planner previously selected one top-level
+traversal. It now finds nested passes and creates a separate word buffer
+per cursor. The loop that owns the cursor loads that buffer. A variable
+initialized with empty text becomes rank zero only if every later write
+is a proven scalar. The paired tests reject shifted reads, inclusive
+endpoints and writes from a full string.
+
+```sh
+bun experiments/issue-89/sqlite-scalar-inputs.mjs 13607 13614
+UT_TRANSLATION_ONLY=1 bun experiments/issue-89/priority-page.mjs --readback 13607 13614
+```
+
+The JavaScript engine passed SQLite execution from both JavaScript and
+Rust source and read back generated and independent inputs across 131
+profiles for each task. The Rust engine has matching tests in
+`rust/tests/sqlite_text_inputs.rs`.
