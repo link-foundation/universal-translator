@@ -4,6 +4,44 @@ use super::sql_values::{text_value, writes_unescaped};
 use super::{Node, binary, block, name, number, rewrite, rewrite_opt, text, walk};
 use std::collections::{BTreeMap, BTreeSet};
 
+// Rank zero is also the initial value of a selection. Infer it only for
+// variables whose later writes all come from proven scalar reads or copies.
+pub(super) fn optional_letters(body: &Node, letters: &mut BTreeSet<String>) {
+    let mut writes: BTreeMap<String, Vec<Node>> = BTreeMap::new();
+    walk(body, |v| {
+        if let (Some(id), Some(value)) = (v.str("name"), v.node("value")) {
+            if v.is("Declaration")
+                && v.flag("mutable") == Some(true)
+                && text_value(value) == Some("")
+            {
+                writes.insert(id.to_owned(), Vec::new());
+            } else if v.is("Assignment")
+                && let Some(values) = writes.get_mut(id)
+            {
+                values.push(value.clone());
+            }
+        }
+    });
+    loop {
+        let before = writes.len();
+        writes.retain(|key, values| {
+            if !values.is_empty()
+                && values.iter().all(|v| {
+                    v.is("TextItem")
+                        || (v.is("Name") && v.str("name").is_some_and(|id| letters.contains(id)))
+                })
+            {
+                letters.insert(key.clone());
+                return false;
+            }
+            true
+        });
+        if before == writes.len() {
+            break;
+        }
+    }
+}
+
 const WORDS: &str = "utarraywords";
 const LENGTHS: &str = "utarraylengths";
 
@@ -499,24 +537,85 @@ fn word_scan<'a>(body: &'a Node, key: &str) -> Option<Scan<'a>> {
         })
 }
 
+// Immutable aliases can refer directly to a packed input size in the
+// same pass. Both the caller and the generated counters have unique names.
+pub(super) fn reuse_input_sizes(items: Vec<Node>, sizes: &BTreeSet<&str>) -> Vec<Node> {
+    let body = block(items);
+    let mut aliases = BTreeMap::new();
+    walk(&body, |v| {
+        if v.is("Declaration")
+            && v.flag("mutable") != Some(true)
+            && let Some(id) = v.str("name")
+            && let Some(value) = v.node("value")
+            && value.is("Name")
+            && value.str("name").is_some_and(|n| sizes.contains(n))
+        {
+            aliases.insert(id.to_owned(), value.clone());
+        }
+    });
+    rewrite(body, |v| {
+        if v.is("Name")
+            && let Some(value) = v.str("name").and_then(|id| aliases.get(id))
+        {
+            return value.clone();
+        }
+        if v.is("Block") {
+            let mut items = v.node_list("statements");
+            items.retain(|stmt| {
+                !stmt.is("Declaration")
+                    || !stmt.str("name").is_some_and(|id| aliases.contains_key(id))
+            });
+            return v.with("statements", items);
+        }
+        v
+    })
+    .node_list("statements")
+}
+
+fn list_length(item: &Node, key: &str) -> bool {
+    item.is("Length") && item.node("array").is_some_and(|a| a.is_name(key))
+}
+
+fn word_counts(body: &Node, key: &str) -> BTreeSet<String> {
+    let mut counts: BTreeSet<_> = body
+        .nodes("statements")
+        .into_iter()
+        .filter(|v| {
+            v.is("Declaration")
+                && v.flag("mutable") != Some(true)
+                && v.node("value").is_some_and(|n| list_length(n, key))
+        })
+        .filter_map(|v| v.str("name").map(str::to_owned))
+        .collect();
+    walk(body, |v| {
+        if v.is("Assignment")
+            && let Some(id) = v.str("name")
+        {
+            counts.remove(id);
+        }
+    });
+    counts
+}
+
 // In a counted traversal every subscript must select the current word.
 // The scalar buffer is initialized inside the loop, including its own
 // end sentinel. The packed data and list boundaries stay outside it.
 // Collect counted passes in postorder, matching the scalar planner's walk.
 // A read can only use a cursor owned by an enclosing pass.
-fn word_loops<'a>(item: &'a Node, key: &str, loops: &mut Vec<&'a Node>) {
+fn word_loops<'a>(item: &'a Node, key: &str, counts: &BTreeSet<String>, loops: &mut Vec<&'a Node>) {
     for child in item.nodes("statements").into_iter().chain(
         ["body", "then", "otherwise"]
             .into_iter()
             .filter_map(|field| item.node(field)),
     ) {
-        word_loops(child, key, loops);
+        word_loops(child, key, counts, loops);
     }
     if item.is("CountingLoop")
         && item.node("start").is_some_and(|v| v.is_number(0.0))
-        && item
-            .node("end")
-            .is_some_and(|v| v.is("Length") && v.node("array").is_some_and(|a| a.is_name(key)))
+        && item.node("end").is_some_and(|v| {
+            list_length(v, key)
+                || (v.is("Name") && v.str("name").is_some_and(|id| counts.contains(id)))
+        })
     {
         loops.push(item);
     }
@@ -555,7 +654,7 @@ impl<'a> WordTraversal<'a> {
     ) -> Option<Self> {
         let key = names[index];
         let mut loops = Vec::new();
-        word_loops(body, key, &mut loops);
+        word_loops(body, key, &word_counts(body, key), &mut loops);
         let target = loops.first().copied();
         let pair = target.and_then(|item| pair_in(item, key));
         let scan = target.is_none().then(|| word_scan(body, key)).flatten();

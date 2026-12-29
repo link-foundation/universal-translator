@@ -17,8 +17,8 @@ function sourceFor(id) {
 for (const id of [
   117, 401, 402, 424, 1304, 1454, 1952, 6120, 6124, 6183, 6436, 6730, 6821,
   6990, 7241, 7293, 9670, 9740, 9861, 10038, 10065, 10271, 10608, 11753, 11937,
-  12579, 12615, 12617, 12639, 12643, 13607, 13614, 13641, 13823, 14162, 14298,
-  14323, 20278, 20283,
+  12579, 12615, 12617, 12639, 12643, 12990, 13607, 13614, 13641, 13823, 14162,
+  14298, 14323, 20278, 20283,
 ]) {
   it(`preserves closed Unicode inputs in SQLite for Rosetta ${id}`, () => {
     const source = sourceFor(id);
@@ -49,6 +49,23 @@ it('requires a pure first-match helper and full pairs for SQLite lookup', () => 
     source
       .replace('const key =', 'let key =')
       .replace('j++) {', 'j++) { key = "th";'),
+  ]) {
+    assert.throws(
+      () => translator.translate(input, 'javascript', 'sql'),
+      /non-query-program/u
+    );
+  }
+});
+
+it('requires a stable word count and distinguishes presence from measured length', () => {
+  const source = sourceFor(12990);
+  for (const input of [
+    source.replace('words.length;', 'words.length + 1;'),
+    source.replace(
+      'const count = words.length;',
+      'let count = words.length; count++;'
+    ),
+    source.replace('if (out !== "")', 'if (ut_scalar_length(out) > 1)'),
   ]) {
     assert.throws(
       () => translator.translate(input, 'javascript', 'sql'),

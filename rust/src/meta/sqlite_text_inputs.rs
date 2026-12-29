@@ -2,7 +2,7 @@
 //! Scalar ranks preserve Unicode order. Rank zero is the empty character
 //! returned by indexing at the end of an input.
 use super::sql_values::{text_value, writes_unescaped};
-use super::sqlite_word_inputs::WordTraversal;
+use super::sqlite_word_inputs::{WordTraversal, optional_letters, reuse_input_sizes};
 use super::{
     Node, Value, binary, block, name, number, rewrite, text, tree::MAX_SAFE_INTEGER, walk,
 };
@@ -128,6 +128,7 @@ fn arguments<'a>(item: &'a Node, function: &Node, params: &[&Node]) -> Option<Ve
 
 #[derive(Default)]
 struct Info {
+    emptiness: BTreeSet<String>,
     aliases: BTreeMap<String, Node>,
     lengths: BTreeMap<String, String>,
     indexed: Vec<String>,
@@ -138,44 +139,6 @@ struct Info {
     compared: BTreeSet<String>,
     comparisons: BTreeSet<char>,
     lookup: Option<(String, f64)>,
-}
-
-// Rank zero is also the initial value of a selection. Infer it only for
-// variables whose later writes all come from proven scalar reads or copies.
-fn optional_letters(body: &Node, letters: &mut BTreeSet<String>) {
-    let mut writes: BTreeMap<String, Vec<Node>> = BTreeMap::new();
-    walk(body, |v| {
-        if let (Some(id), Some(value)) = (v.str("name"), v.node("value")) {
-            if v.is("Declaration")
-                && v.flag("mutable") == Some(true)
-                && text_value(value) == Some("")
-            {
-                writes.insert(id.to_owned(), Vec::new());
-            } else if v.is("Assignment")
-                && let Some(values) = writes.get_mut(id)
-            {
-                values.push(value.clone());
-            }
-        }
-    });
-    loop {
-        let before = writes.len();
-        writes.retain(|key, values| {
-            if !values.is_empty()
-                && values.iter().all(|v| {
-                    v.is("TextItem")
-                        || (v.is("Name") && v.str("name").is_some_and(|id| letters.contains(id)))
-                })
-            {
-                letters.insert(key.clone());
-                return false;
-            }
-            true
-        });
-        if before == writes.len() {
-            break;
-        }
-    }
 }
 
 impl Info {
@@ -235,6 +198,14 @@ impl Info {
                         info.lookup = Some((v.str("symbols")?.to_owned(), v.number("missing")?));
                     }
                     "TextCompare" => {
+                        let args = v.nodes("arguments");
+                        if let [left, right] = args.as_slice()
+                            && let Some(key) = left.str("name")
+                            && accumulators.contains(key)
+                            && text_value(right) == Some("")
+                        {
+                            info.emptiness.insert(key.to_owned());
+                        }
                         for arg in v.nodes("arguments") {
                             if arg.is("Text")
                                 && let Some(s) = literal(arg, 2)
@@ -292,6 +263,12 @@ impl Info {
             return None;
         }
         optional_letters(body, &mut info.letters);
+        info.emptiness
+            .retain(|key| !info.lengths.contains_key(key) && !info.letters.contains(key));
+        for key in &info.emptiness {
+            info.lengths
+                .insert(key.clone(), format!("utinputlength{}", info.lengths.len()));
+        }
         info.plain.retain(|key| !info.inputs.contains(key));
         Some(info)
     }
@@ -304,6 +281,7 @@ struct Source {
 
 #[derive(Default)]
 struct Tables {
+    emptiness: BTreeSet<String>,
     word_setup: BTreeMap<String, Vec<Node>>,
     predicate: bool,
     lengths: BTreeMap<String, String>,
@@ -957,7 +935,16 @@ impl Tables {
                     continue;
                 }
                 if indexed || !self.appends_slice(&item) {
-                    let counter = Self::track(&item, key, indexed)?;
+                    // An integer contributes at least one digit. Never substitute a
+                    // presence flag for a measured length or an indexed buffer.
+                    let counter = if self.emptiness.contains(local)
+                        && append_part(&item)
+                            .is_some_and(|part| part.str("type") == Some("integer"))
+                    {
+                        assign(key, number(1.0))
+                    } else {
+                        Self::track(&item, key, indexed)?
+                    };
                     statements.extend([item, counter]);
                     continue;
                 }
@@ -1110,6 +1097,14 @@ impl Tables {
         if self.lookup {
             let elements = self.chars.into_iter().map(text).collect();
             self.outer.push(vector(ALPHABET, "array<text>", elements));
+        }
+        if !self.emptiness.is_empty() {
+            let sizes = self
+                .inputs
+                .values()
+                .filter_map(|s| s.size.str("name"))
+                .collect();
+            self.inner = reuse_input_sizes(self.inner, &sizes);
         }
         self.outer.push(counted(
             CURSOR,
@@ -1478,5 +1473,6 @@ pub(super) fn specialize(program: &Node) -> Option<Vec<Node>> {
     let mut tables = Tables::build(&names, &rows, &info, words.as_ref())?;
     tables.predicate = function.str("returnType")? == "boolean";
     tables.lengths = info.lengths.clone();
+    tables.emptiness = info.emptiness.clone();
     tables.specialize(body, &info, rows.len())
 }

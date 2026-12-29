@@ -137,6 +137,7 @@ function inspect(fn) {
   check(names.size === fn.parameters.length);
   const aliases = new Map();
   const accumulators = new Set();
+  const emptiness = new Set();
   const lengths = new Map();
   const indexed = new Set();
   walk(fn.body, (item) => {
@@ -156,6 +157,15 @@ function inspect(fn) {
   const comparisons = new Set();
   const parameters = new Set(names);
   let lookup;
+  function inspectEmpty([left, right]) {
+    if (
+      accumulators.has(left.name) &&
+      right.kind === 'Text' &&
+      right.value === ''
+    ) {
+      emptiness.add(left.name);
+    }
+  }
   function inspectComparison(v) {
     if (v.kind === 'ScalarLookup') {
       lookup = v;
@@ -170,6 +180,7 @@ function inspect(fn) {
       comparisons.add(v.value.value);
     }
     if (v.kind === 'TextCompare') {
+      inspectEmpty(v.arguments);
       for (const arg of v.arguments) {
         if (
           arg.kind === 'Text' &&
@@ -238,6 +249,13 @@ function inspect(fn) {
     inspectTextSource(v);
   });
   optionalLetters(fn.body, letters);
+  for (const key of [...emptiness].sort()) {
+    if (lengths.has(key) || letters.has(key)) {
+      emptiness.delete(key);
+    } else {
+      lengths.set(key, `utinputlength${lengths.size}`);
+    }
+  }
   for (const key of names) {
     check(!key.startsWith('utinput'));
   }
@@ -249,6 +267,7 @@ function inspect(fn) {
     lookup,
     sizes: 0,
     indexed,
+    emptiness,
     lengths,
     letters,
     inputs,
@@ -610,7 +629,7 @@ function appendsSlice(item, info) {
 
 // Rank zero appends the empty string. Update the counter after the
 // assignment so an index depending on the old length still sees it.
-function track(item, key, slot) {
+function track(item, key, slot, presenceOnly = false) {
   if (item.kind === 'Declaration') {
     return {
       ...declare(key, 'integer', number([...item.value.value].length)),
@@ -618,6 +637,11 @@ function track(item, key, slot) {
     };
   }
   const part = check(appendPart(item));
+  // An integer contributes at least one digit. Never use a presence
+  // flag for a measured length or an indexed buffer.
+  if (presenceOnly && part.type === 'integer') {
+    return assign(key, number(1));
+  }
   const increment = (n) => assign(key, bin('add', name(key), number(n)));
   if (!slot && part.kind === 'Text') {
     return increment([...part.value].length);
@@ -731,7 +755,7 @@ function localState(item, info, letter, setups, output, source) {
     return [item, track(item, key, `${key}slot`)];
   }
   if (key && !appendsSlice(item, info)) {
-    return [item, track(item, key)];
+    return [item, track(item, key, undefined, info.emptiness.has(item.name))];
   }
 }
 
@@ -991,7 +1015,32 @@ function specialize(fn, rows) {
   if (lookup) {
     outer.push(vector(alphabet, chars.map(text), 'array<text>'));
   }
-  return [...outer, loop(cursor, number(0), number(rows.length), inner)];
+  const body = info.emptiness.size ? reuseInputSizes(inner, refs) : inner;
+  return [...outer, loop(cursor, number(0), number(rows.length), body)];
+}
+
+// Immutable local copies of a packed input size within a pass would
+// otherwise consume a recursive column and a transition per binding.
+function reuseInputSizes(items, refs) {
+  const sizes = new Set([...refs.values()].map((v) => v.size?.name));
+  const aliases = new Map();
+  walk(items, (v) => {
+    if (
+      v.kind === 'Declaration' &&
+      !v.mutable &&
+      v.value.kind === 'Name' &&
+      sizes.has(v.value.name)
+    ) {
+      aliases.set(v.name, v.value);
+    }
+  });
+  const keep = (v) => v.kind !== 'Declaration' || !aliases.has(v.name);
+  return rewrite(items.filter(keep), (v) => {
+    if (v.kind === 'Block') {
+      return { ...v, statements: v.statements.filter(keep) };
+    }
+    return v.kind === 'Name' ? (aliases.get(v.name) ?? v) : v;
+  });
 }
 
 // Leave straight-line integer calls to the ordinary helper planner.

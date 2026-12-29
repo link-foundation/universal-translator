@@ -4,37 +4,45 @@ modules:
     files
       javascript
         js/src/meta/sqlite-word-inputs.js
-          sha256 cab134ebe8d0592e632bf92e5e8033f00c1f4376315b70af28a5234c62a69783
+          sha256 6b0650b485f2c36d6d1f1d39c95440e9560252811d0cbd1f45e0807feaf0de21
           reexports
       rust
         rust/src/meta/sqlite_word_inputs.rs
-          sha256 3a9e77fdbd62ed2c3ed59c3947d87e3e12436d7d4c820b360bbd0bf90cb55f30
+          sha256 e6d56259220938bf58f1d15d52bf2ceef8f4cf088b938eb5fb98c12942055305
           reexports
     api
       encodebatch
         implementations
           rust
-            rust/src/meta/sqlite_word_inputs.rs function encode_batch 161
+            rust/src/meta/sqlite_word_inputs.rs function encode_batch 199
       lookup
         implementations
           rust
-            rust/src/meta/sqlite_word_inputs.rs function lookup 347
+            rust/src/meta/sqlite_word_inputs.rs function lookup 385
       marknonempty
         implementations
           rust
-            rust/src/meta/sqlite_word_inputs.rs function mark_nonempty 216
+            rust/src/meta/sqlite_word_inputs.rs function mark_nonempty 254
+      optionalletters
+        implementations
+          rust
+            rust/src/meta/sqlite_word_inputs.rs function optional_letters 9
       parse
         implementations
           rust
-            rust/src/meta/sqlite_word_inputs.rs function parse 549
+            rust/src/meta/sqlite_word_inputs.rs function parse 648
       project
         implementations
           rust
-            rust/src/meta/sqlite_word_inputs.rs function project 222
+            rust/src/meta/sqlite_word_inputs.rs function project 260
+      reuseinputsizes
+        implementations
+          rust
+            rust/src/meta/sqlite_word_inputs.rs function reuse_input_sizes 542
       shareddelimiters
         implementations
           rust
-            rust/src/meta/sqlite_word_inputs.rs function shared_delimiters 268
+            rust/src/meta/sqlite_word_inputs.rs function shared_delimiters 306
       wordinputs
         implementations
           javascript
@@ -46,7 +54,7 @@ modules:
       wordtraversal
         implementations
           javascript
-            js/src/meta/sqlite-word-inputs.js function wordTraversal 399
+            js/src/meta/sqlite-word-inputs.js function wordTraversal 410
   'module:js/src/meta/text-repetition.js'
     kind module
     files

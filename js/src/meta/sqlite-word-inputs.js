@@ -360,14 +360,25 @@ function wordScan(body, matches) {
 // guards. Give each cursor its own buffer, loaded inside the loop that
 // owns it. Only count uses of the cursor within that loop's body.
 function wordLoops(body, matches) {
+  const length = (v) => v?.kind === 'Length' && matches(v.array);
+  const counts = new Set(
+    body.statements
+      .filter((v) => v.kind === 'Declaration' && !v.mutable && length(v.value))
+      .map((v) => v.name)
+  );
+  walk(body, (v) => {
+    if (v.kind === 'Assignment') {
+      counts.delete(v.name);
+    }
+  });
   const loops = [];
   walk(body, (item) => {
     if (
       item.kind === 'CountingLoop' &&
       item.start.kind === 'Number' &&
       item.start.value === 0 &&
-      item.end.kind === 'Length' &&
-      matches(item.end.array)
+      (length(item.end) ||
+        (item.end.kind === 'Name' && counts.has(item.end.name)))
     ) {
       loops.push(item);
     }
