@@ -63,7 +63,28 @@ function choice(tokens, cursor, scope, depth) {
   return { kind: 'RattleChoice', test, then, otherwise };
 }
 
-export function methodValue(tokens, cursor, scope, depth = 0, min = 0) {
+export function methodValue(tokens, cursor, scope, depth = 0) {
+  const read = () => methodBinary(tokens, cursor, scope, depth, 0);
+  const start = rangeStart(tokens, cursor) ? undefined : read();
+  if (!rangeStart(tokens, cursor)) {
+    return start;
+  }
+  cursor.pos += 2;
+  const range = { kind: 'RattleRange', ...(start && { start }) };
+  if (tokens[cursor.pos]?.word === '=') {
+    range.inclusive = true;
+    cursor.pos++;
+  }
+  if (
+    range.inclusive ||
+    ![']', ')', '}', ',', ';'].includes(tokens[cursor.pos]?.word)
+  ) {
+    range.end = read();
+  }
+  return range;
+}
+
+function methodBinary(tokens, cursor, scope, depth, min) {
   let left = operand(tokens, cursor, scope, depth);
   let previous;
   let level = depth;
@@ -76,7 +97,7 @@ export function methodValue(tokens, cursor, scope, depth = 0, min = 0) {
       invalid('chained comparison');
     }
     cursor.pos += op.symbol.length;
-    const right = methodValue(tokens, cursor, scope, ++level, op.rank + 1);
+    const right = methodBinary(tokens, cursor, scope, ++level, op.rank + 1);
     left = { kind: 'Binary', operator: op.operator, left, right };
     previous = op.rank;
   }
@@ -84,6 +105,9 @@ export function methodValue(tokens, cursor, scope, depth = 0, min = 0) {
 
 function childText(node, min) {
   const text = writeBody(node);
+  if (node.kind === 'RattleRange') {
+    return `(${text})`;
+  }
   const rank =
     node.kind === 'Binary'
       ? operators.get(node.operator).rank
@@ -268,23 +292,6 @@ function rangeStart(tokens, cursor) {
   );
 }
 
-function methodIndex(tokens, cursor, array, read) {
-  const start = rangeStart(tokens, cursor) ? undefined : read();
-  if (!rangeStart(tokens, cursor)) {
-    return { kind: 'Index', array, index: start };
-  }
-  cursor.pos += 2;
-  const slice = { kind: 'RattleSlice', array, ...(start && { start }) };
-  if (tokens[cursor.pos]?.word === '=') {
-    slice.inclusive = true;
-    cursor.pos++;
-  }
-  if (slice.inclusive || tokens[cursor.pos]?.word !== ']') {
-    slice.end = read();
-  }
-  return slice;
-}
-
 function methodPostfix(tokens, cursor, scope, depth) {
   let node = methodAtom(tokens, cursor, scope, depth);
   let level = depth;
@@ -306,7 +313,11 @@ function methodPostfix(tokens, cursor, scope, depth) {
       continue;
     }
     if (op === '[') {
-      node = methodIndex(tokens, cursor, node, nested);
+      const index = nested();
+      node =
+        index.kind === 'RattleRange'
+          ? { ...index, kind: 'RattleSlice', array: node }
+          : { kind: 'Index', array: node, index };
       expectToken(tokens, cursor, ']');
       continue;
     }
@@ -337,6 +348,9 @@ function writeInvocation(body) {
 }
 
 export function writeBody(body) {
+  if (body.kind === 'RattleRange') {
+    return writeSlice(body);
+  }
   if (body.kind === 'Binary') {
     return binaryText(body);
   }
@@ -375,7 +389,10 @@ function writeText(body) {
 function writeSlice(body) {
   const left = body.start ? writeBody(body.start) : '';
   const right = body.end ? writeBody(body.end) : '';
-  return `${childText(body.array, 12)}[${left}${body.inclusive ? '..=' : '..'}${right}]`;
+  const bounds = `${left}${body.inclusive ? '..=' : '..'}${right}`;
+  return body.kind === 'RattleRange'
+    ? bounds
+    : `${childText(body.array, 12)}[${bounds}]`;
 }
 
 function writeAtom(body) {

@@ -635,3 +635,20 @@ impl Chunks for [u8] {
   }
   assert.equal(translator.translate(out, 'rattle', 'rattle'), out);
 });
+
+it('round trips range bounds in Rattle method results', () => {
+  const code = `#![dialect(Rust)]
+impl Steps for u8 {
+    fn span(&self) -> (u8, impl Iterator<Item = u8>) {
+        (0, 0..*self)
+    }
+    fn backwards(&self) -> impl Iterator<Item = u8> {
+        (1..=*self).rev()
+    }
+}`;
+  const out = translator.translate(code, 'rattle', 'rattle');
+  for (const part of ['(0, 0..*self)', '(1..=*self).rev()']) {
+    assert.ok(out.includes(part), out);
+  }
+  assert.equal(translator.translate(out, 'rattle', 'rattle'), out);
+});

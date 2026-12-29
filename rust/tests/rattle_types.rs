@@ -1111,3 +1111,27 @@ impl Chunks for [u8] {
     }
     assert_eq!(translate(&out), out);
 }
+
+#[test]
+fn rattle_method_ranges() {
+    let t = Translator::new();
+    let translate = |s: &str| {
+        t.translate_with(s, "rattle", "rattle", Options::default())
+            .unwrap()
+    };
+    let out = translate(
+        r#"#![dialect(Rust)]
+impl Steps for u8 {
+    fn span(&self) -> (u8, impl Iterator<Item = u8>) {
+        (0, 0..*self)
+    }
+    fn backwards(&self) -> impl Iterator<Item = u8> {
+        (1..=*self).rev()
+    }
+}"#,
+    );
+    for part in ["(0, 0..*self)", "(1..=*self).rev()"] {
+        assert!(out.contains(part), "{part} in {out}");
+    }
+    assert_eq!(translate(&out), out);
+}

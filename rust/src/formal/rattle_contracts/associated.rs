@@ -155,7 +155,24 @@ fn method_value(
     scope: &HashSet<&str>,
     depth: usize,
 ) -> Result<Node, GrammarError> {
-    binary(tokens, pos, scope, depth, 0)
+    let mut range = Node::new("RattleRange");
+    if !range_start(tokens, *pos) {
+        let start = binary(tokens, pos, scope, depth, 0)?;
+        if !range_start(tokens, *pos) {
+            return Ok(start);
+        }
+        range.set("start", start);
+    }
+    *pos += 2;
+    let inclusive = token(tokens, *pos) == "=";
+    if inclusive {
+        *pos += 1;
+        range.set("inclusive", true);
+    }
+    if inclusive || !matches!(token(tokens, *pos), "]" | ")" | "}" | "," | ";") {
+        range.set("end", binary(tokens, pos, scope, depth, 0)?);
+    }
+    Ok(range)
 }
 
 fn binary(
@@ -215,33 +232,6 @@ fn choice(
 
 fn range_start(tokens: &[Token<'_>], pos: usize) -> bool {
     token(tokens, pos) == "." && token(tokens, pos + 1) == "."
-}
-
-fn method_index(
-    tokens: &[Token<'_>],
-    pos: &mut usize,
-    scope: &HashSet<&str>,
-    depth: usize,
-    array: Node,
-) -> Result<Node, GrammarError> {
-    let mut slice = Node::new("RattleSlice");
-    if !range_start(tokens, *pos) {
-        let index = method_value(tokens, pos, scope, depth)?;
-        if !range_start(tokens, *pos) {
-            return Ok(Node::new("Index").with("array", array).with("index", index));
-        }
-        slice.set("start", index);
-    }
-    *pos += 2;
-    let inclusive = token(tokens, *pos) == "=";
-    if inclusive {
-        *pos += 1;
-        slice.set("inclusive", true);
-    }
-    if inclusive || token(tokens, *pos) != "]" {
-        slice.set("end", method_value(tokens, pos, scope, depth)?);
-    }
-    Ok(slice.with("array", array))
 }
 
 fn operand(
@@ -342,7 +332,13 @@ fn operand(
         }
         *pos += 1;
         if token(tokens, *pos - 1) == "[" {
-            node = method_index(tokens, pos, scope, depth, node)?;
+            let mut index = method_value(tokens, pos, scope, depth)?;
+            node = if index.is("RattleRange") {
+                index.kind = "RattleSlice".into();
+                index.with("array", node)
+            } else {
+                Node::new("Index").with("array", node).with("index", index)
+            };
             expect(tokens, pos, "]")?;
             continue;
         }
@@ -657,6 +653,7 @@ fn operation(body: &Node) -> Result<Operation, GrammarError> {
 fn write_child(body: &Node, output: &mut String, min: usize) -> Result<(), GrammarError> {
     let rank = match body.kind.as_str() {
         "Binary" => operation(body)?.0,
+        "RattleRange" => 0,
         "RattleDeref" | "RattleBorrow" | "Unary" => 11,
         _ => 12,
     };
@@ -749,9 +746,11 @@ fn write_body(body: &Node, output: &mut String) -> Result<(), GrammarError> {
             output.push('"');
         }
         "RattleInteger" => output.push_str(body.str("value").unwrap_or_default()),
-        "Index" | "RattleSlice" => {
-            write_child(child(body, "array")?, output, 12)?;
-            output.push('[');
+        "Index" | "RattleSlice" | "RattleRange" => {
+            if !body.is("RattleRange") {
+                write_child(child(body, "array")?, output, 12)?;
+                output.push('[');
+            }
             if body.is("Index") {
                 write_body(child(body, "index")?, output)?;
             } else {
@@ -767,7 +766,9 @@ fn write_body(body: &Node, output: &mut String) -> Result<(), GrammarError> {
                     write_body(end, output)?;
                 }
             }
-            output.push(']');
+            if !body.is("RattleRange") {
+                output.push(']');
+            }
         }
         "RattleProjection" => {
             if let Some(base) = body.node("object") {
