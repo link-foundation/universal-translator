@@ -15,9 +15,12 @@ import { asciiLowercase } from '../meta/names.js';
 const column = (key) => `v_${key.replaceAll('-', '_')}`;
 const projection =
   'SELECT ut_row FROM ut_run WHERE ut_row IS NOT NULL ORDER BY ut_tick';
+const groupEnd =
+  'FROM ut_run WHERE ut_row IS NOT NULL GROUP BY ut_line ORDER BY ut_line';
+const groupedProjection = `SELECT group_concat(ut_row, '' ORDER BY ut_tick) ${groupEnd}`;
 const fields = ['ut_tick', 'ut_pc', 'ut_row'];
 
-export function writeIntegerFlow({ names, steps }, render, quote) {
+export function writeIntegerFlow({ names, steps, grouped }, render, quote) {
   const part = (item) => {
     if (item.kind === 'ArrayLiteral' && item.elements[0]?.kind === 'Text') {
       return `json_array(${item.elements.map((v) => quote(v.value)).join(', ')})`;
@@ -33,18 +36,26 @@ export function writeIntegerFlow({ names, steps }, render, quote) {
   const guard = (test) =>
     test.kind === 'Boolean' ? Number(test.value) : render(test, column);
   const columns = names.map(column);
+  if (grouped) {
+    columns.unshift('ut_line');
+  }
   const lines = [
     `WITH RECURSIVE ut_run(${[...fields, ...columns].join(', ')}) AS (`,
-    `  VALUES (0, 0, NULL${', 0'.repeat(names.length)})`,
+    `  VALUES (0, 0, NULL${', 0'.repeat(columns.length)})`,
   ];
   for (const [index, row] of steps.entries()) {
     const next = row.guard
       ? `CASE WHEN ${guard(row.guard)} THEN ${index + 1} ELSE ${row.next} END`
       : row.next;
-    const result = row.value && !row.key ? output(row.value) : 'NULL';
+    const append = grouped && row.value?.kind === 'Interpolation';
+    const result =
+      row.value && (!row.key || append) ? output(row.value) : 'NULL';
     const updates = names.map((key) =>
-      key === row.key ? output(row.value) : column(key)
+      key === row.key && !append ? output(row.value) : column(key)
     );
+    if (grouped) {
+      updates.unshift(row.value?.kind === 'Text' ? 'ut_line + 1' : 'ut_line');
+    }
     lines.push(
       '  UNION ALL',
       mappedText(
@@ -55,7 +66,7 @@ export function writeIntegerFlow({ names, steps }, render, quote) {
       `  FROM ut_run WHERE ut_pc = ${index}`
     );
   }
-  return [...lines, ')', `${projection};`];
+  return [...lines, ')', `${grouped ? groupedProjection : projection};`];
 }
 
 function consume(parser, words) {
@@ -99,7 +110,59 @@ function readUpdate(term, key, scope, fail) {
     : vectorUpdate(term, key, scope, fail, true);
 }
 
-function transition(parser, index, scope, fail) {
+function readProjection(parser, scope, fail, grouped, step) {
+  let result;
+  if (!parser.accept('null')) {
+    result = vectorTerm(parser.expression(), scope, fail, true, flowOutput);
+  }
+  let start = false;
+  if (grouped) {
+    consume(parser, ', ut_line');
+    start = Boolean(parser.accept('+'));
+    if (start) {
+      consume(parser, '1');
+    }
+    if (result?.kind === 'Interpolation') {
+      const prefix = result.parts[0];
+      if (prefix.kind !== 'Name' || !scope.has(column(prefix.name))) {
+        fail('expected a SQLite line accumulator');
+      }
+      step.key = prefix.name;
+    }
+  }
+  if (result) {
+    step.value = result;
+  }
+  return start;
+}
+
+function readUpdates(parser, scope, fail, grouped, step) {
+  const start = readProjection(parser, scope, fail, grouped, step);
+  for (const [id, key] of scope) {
+    parser.expect(',');
+    const term = parser.expression();
+    if (
+      term.kind === 'Name' &&
+      !term.parts &&
+      asciiLowercase(term.name) === id
+    ) {
+      continue;
+    }
+    if (step.value) {
+      fail('multiple updates in one transition');
+    }
+    step.key = key;
+    step.value = readUpdate(term, key, scope, fail);
+    if (grouped && step.value.kind === 'Interpolation') {
+      fail('unexpected stored SQLite fragment');
+    }
+  }
+  if (grouped && start !== (step.value?.kind === 'Text')) {
+    fail('expected line increment only at initialization');
+  }
+}
+
+function transition(parser, index, scope, fail, grouped) {
   consume(parser, 'ALL SELECT ut_tick + 1 ,');
   let guard;
   if (parser.accept('case')) {
@@ -119,25 +182,7 @@ function transition(parser, index, scope, fail) {
   if (guard) {
     step.guard = guard;
   }
-  if (!parser.accept('null')) {
-    step.value = vectorTerm(parser.expression(), scope, fail, true, flowOutput);
-  }
-  for (const [id, key] of scope) {
-    parser.expect(',');
-    const term = parser.expression();
-    if (
-      term.kind === 'Name' &&
-      !term.parts &&
-      asciiLowercase(term.name) === id
-    ) {
-      continue;
-    }
-    if (step.value) {
-      fail('multiple updates in one transition');
-    }
-    step.key = key;
-    step.value = readUpdate(term, key, scope, fail);
-  }
+  readUpdates(parser, scope, fail, grouped, step);
   if (guard && step.value) {
     fail('unexpected write at a guard');
   }
@@ -146,18 +191,23 @@ function transition(parser, index, scope, fail) {
 }
 
 export function readIntegerFlow(parser, columns, fail) {
+  const grouped = columns[fields.length] === 'ut_line';
+  const header = grouped ? [...fields, 'ut_line'] : fields;
   const names = columns
-    .slice(fields.length)
+    .slice(header.length)
     .map((id) => id.slice(2).replaceAll('_', '-'));
   if (
     columns.length < fields.length ||
     names.length > flowBindingLimit ||
-    [...fields, ...names.map(column)].some((id, i) => columns[i] !== id)
+    [...header, ...names.map(column)].some((id, i) => columns[i] !== id)
   ) {
     fail('invalid integer flow columns');
   }
   const scope = new Map(names.map((key) => [column(key), key]));
-  consume(parser, `VALUES ( 0 , 0 , NULL${' , 0'.repeat(names.length)} )`);
+  consume(
+    parser,
+    `VALUES ( 0 , 0 , NULL${' , 0'.repeat(names.length + Number(grouped))} )`
+  );
   const steps = [];
   const limit = flowStepLimit(names.length);
   for (;;) {
@@ -170,9 +220,18 @@ export function readIntegerFlow(parser, columns, fail) {
     if (steps.length === limit) {
       fail('too many integer transitions');
     }
-    steps.push(transition(parser, steps.length, scope, fail));
+    steps.push(transition(parser, steps.length, scope, fail, grouped));
   }
-  consume(parser, `) ${projection}`);
+  if (grouped) {
+    consume(parser, ') SELECT group_concat ( ut_row ,');
+    const separator = parser.expression();
+    if (separator.kind !== 'Text' || separator.value !== '') {
+      fail('expected an empty fragment separator');
+    }
+    consume(parser, `ORDER BY ut_tick ) ${groupEnd}`);
+  } else {
+    consume(parser, `) ${projection}`);
+  }
   parser.endStatement();
-  return liftIntegerFlow({ names, steps }, fail);
+  return liftIntegerFlow({ names, steps, grouped }, fail);
 }

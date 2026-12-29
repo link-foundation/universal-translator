@@ -182,6 +182,30 @@ function textColumns(steps) {
   return keys;
 }
 
+// An append-only string can be emitted in fragments. The generated query
+// keeps its accumulator empty and groups the fragments by initialization.
+// Check all use sites, then prove one print per initialization on the
+// actual closed path, including empty lines and exits from nested loops.
+function appendOnly(steps, columns) {
+  if (columns.size !== 1) {
+    return false;
+  }
+  const [key] = columns;
+  const self = (term) => term?.kind === 'Name' && term.name === key;
+  return steps.every((row) => {
+    const { value } = row;
+    if (row.key === key) {
+      return (
+        (value.kind === 'Text' && value.value === '') ||
+        (value.kind === 'Interpolation' &&
+          self(value.parts[0]) &&
+          !value.parts.slice(1).some(self))
+      );
+    }
+    return row.key || !value || self(value);
+  });
+}
+
 function textMemory(steps, evaluate, memory) {
   // A rejected range can reach this more general planner. Retain the
   // projection limits for queries that can emit text.
@@ -195,6 +219,9 @@ function textMemory(steps, evaluate, memory) {
   // without building potentially exponential intermediate strings.
   let carried = 0;
   let storage = 64_000_000;
+  let groupedStorage = storage;
+  let eligible = appendOnly(steps, columns);
+  let open = false;
   function width(expr) {
     let length = 0;
     for (const part of expr.parts ?? [expr]) {
@@ -224,16 +251,35 @@ function textMemory(steps, evaluate, memory) {
   return {
     columns,
     advance() {
-      storage -= carried + (memory?.carried() ?? 0);
-      requireFlow(storage >= 0);
+      const tables = memory?.carried() ?? 0;
+      storage -= carried + tables;
+      groupedStorage -= tables;
+      if (storage < 0 && (!eligible || groupedStorage < 0)) {
+        fail('SQLite text exceeds the recursive storage budget');
+      }
     },
     write(key, value) {
       const length = width(value);
+      if (eligible) {
+        const start = value.kind === 'Text';
+        eligible = start !== open;
+        open = true;
+        groupedStorage -= start ? 0 : length - sizes.get(key);
+      }
       carried += length - (sizes.get(key) ?? 0);
       requireFlow(carried <= 8_000_000);
       sizes.set(key, length);
     },
+    grouped(requested) {
+      const grouped = requested ?? storage < 0;
+      requireFlow(
+        grouped ? eligible && !open && groupedStorage >= 0 : storage >= 0
+      );
+      return grouped;
+    },
     output(value) {
+      eligible &&= open;
+      open = false;
       requireFlow(!mixed || --lines >= 0);
       remaining -= 1 + width(value);
       requireFlow(!mixed || remaining >= 0);
@@ -261,10 +307,11 @@ function rowBudget(memory, width) {
         `SQLite flow exceeds ${rowLimit} rows at statement ${pc}`
       );
     }
+    return rowLimit - rows;
   };
 }
 
-function bounded(steps, width) {
+function bounded(steps, width, grouped) {
   const values = new Map();
   const memory = vectorMemory(steps, values, fail);
   const evaluate = (expr) =>
@@ -276,9 +323,10 @@ function bounded(steps, width) {
   let transitions = 600_000;
   const chargeRow = rowBudget(memory, width);
   const strings = textMemory(steps, evaluate, memory);
+  let rows = 0;
   while (pc < steps.length) {
     const row = steps[pc];
-    chargeRow(pc);
+    rows = chargeRow(pc);
     if ((!row.key || row.next !== pc + 1) && --transitions < 0) {
       throw new RangeError(
         `SQLite flow exceeds 600000 transitions at statement ${pc}`
@@ -300,6 +348,15 @@ function bounded(steps, width) {
       pc = row.next;
     }
   }
+  if (!strings.grouped(grouped)) {
+    return false;
+  }
+  // Include the group counter in both plan and execution limits.
+  requireFlow(
+    width < flowBindingLimit && steps.length <= flowStepLimit(width + 1)
+  );
+  requireFlow(rows <= rowAllowance(2_400_000, width + 1));
+  return true;
 }
 
 // A counting loop evaluates its end once, while a recursive query
@@ -412,7 +469,7 @@ function scalar(item, scope, counters, declare, strings) {
   return { key, value };
 }
 
-function compile(statements) {
+function compile(statements, requested) {
   const names = new Set();
   const strings = new Set();
   const steps = [];
@@ -558,8 +615,8 @@ function compile(statements) {
       `SQLite flow exceeds the plan budget with ${steps.length} steps and ${names.size} columns`
     );
   }
-  bounded(steps, names.size);
-  return { names: [...names], steps };
+  const grouped = bounded(steps, names.size, requested);
+  return { names: [...names], steps, grouped };
 }
 
 export function planIntegerFlow(program, { onRejection } = {}) {
@@ -688,7 +745,7 @@ export function liftIntegerFlow(plan, invalid) {
       [...textColumns(plan.steps)].map((key) => [key, 'text'])
     );
     const statements = liftEach(readFlowBlock(plan, types).statements);
-    const checked = compile(statements);
+    const checked = compile(statements, plan.grouped);
     requireFlow(JSON.stringify(checked) === JSON.stringify(plan));
     // After checking every allocation, expose only the portable array.
     walk(statements, (v) => {

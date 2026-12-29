@@ -11,6 +11,7 @@ use crate::meta::{Node, sqlite_vector as vector};
 use std::collections::BTreeMap;
 
 const PROJECTION: &str = "SELECT ut_row FROM ut_run WHERE ut_row IS NOT NULL ORDER BY ut_tick";
+const GROUP_END: &str = "FROM ut_run WHERE ut_row IS NOT NULL GROUP BY ut_line ORDER BY ut_line";
 fn column(key: &str) -> String {
     format!("v_{}", key.replace('-', "_"))
 }
@@ -45,9 +46,15 @@ pub(super) fn write(flow: &Flow, quote: impl Fn(&str) -> String) -> SourceLines 
         .collect::<Vec<_>>()
         .join(", ");
     let separator = if columns.is_empty() { "" } else { ", " };
+    let line_column = if flow.grouped { ", ut_line" } else { "" };
     let mut lines = SourceLines::from(vec![
-        format!("WITH RECURSIVE ut_run(ut_tick, ut_pc, ut_row{separator}{columns}) AS ("),
-        format!("  VALUES (0, 0, NULL{})", ", 0".repeat(flow.names.len())),
+        format!(
+            "WITH RECURSIVE ut_run(ut_tick, ut_pc, ut_row{line_column}{separator}{columns}) AS ("
+        ),
+        format!(
+            "  VALUES (0, 0, NULL{})",
+            ", 0".repeat(flow.names.len() + usize::from(flow.grouped))
+        ),
     ]);
     for (index, step) in flow.steps.iter().enumerate() {
         let next = if let Some(test) = &step.guard {
@@ -76,7 +83,15 @@ pub(super) fn write(flow: &Flow, quote: impl Fn(&str) -> String) -> SourceLines 
                 }
             })
             .unwrap_or_else(|| "NULL".to_owned());
-        let result = if step.key.is_some() {
+        let append = flow.grouped && step.value.as_ref().is_some_and(|v| v.is("Interpolation"));
+        let line = if !flow.grouped {
+            ""
+        } else if step.value.as_ref().is_some_and(|v| v.is("Text")) {
+            ", ut_line + 1"
+        } else {
+            ", ut_line"
+        };
+        let result = if !append && step.key.is_some() {
             "NULL"
         } else {
             value.as_str()
@@ -85,7 +100,7 @@ pub(super) fn write(flow: &Flow, quote: impl Fn(&str) -> String) -> SourceLines 
             .names
             .iter()
             .map(|key| {
-                if Some(key) == step.key.as_ref() {
+                if !append && Some(key) == step.key.as_ref() {
                     value.clone()
                 } else {
                     column(key)
@@ -97,13 +112,17 @@ pub(super) fn write(flow: &Flow, quote: impl Fn(&str) -> String) -> SourceLines 
         {
             let _origin = step.value.as_ref().or(step.guard.as_ref()).map(active);
             lines.push(format!(
-                "  SELECT ut_tick + 1, {next}, {result}{separator}{updates}"
+                "  SELECT ut_tick + 1, {next}, {result}{line}{separator}{updates}"
             ));
         }
         lines.push(format!("  FROM ut_run WHERE ut_pc = {index}"));
     }
     lines.push(")".to_owned());
-    lines.push(format!("{PROJECTION};"));
+    lines.push(if flow.grouped {
+        format!("SELECT group_concat(ut_row, '' ORDER BY ut_tick) {GROUP_END};")
+    } else {
+        format!("{PROJECTION};")
+    });
     lines
 }
 
@@ -171,12 +190,14 @@ fn transition(
 
 pub(super) fn read(parser: &mut Parser, columns: &[String], fail: Diagnostic) -> Parsed {
     let invalid = || fail("invalid integer flow columns");
-    if !(3..=3 + FLOW_BINDING_LIMIT).contains(&columns.len())
+    let grouped = columns.get(3).is_some_and(|name| name == "ut_line");
+    let header = 3 + usize::from(grouped);
+    if !(header..=header + FLOW_BINDING_LIMIT).contains(&columns.len())
         || columns[..3] != ["ut_tick", "ut_pc", "ut_row"]
     {
         return Err(invalid());
     }
-    let names = columns[3..]
+    let names = columns[header..]
         .iter()
         .map(|id| {
             id.strip_prefix("v_")
@@ -184,14 +205,17 @@ pub(super) fn read(parser: &mut Parser, columns: &[String], fail: Diagnostic) ->
                 .ok_or_else(invalid)
         })
         .collect::<Parsed<Vec<_>>>()?;
-    let scope = columns[3..]
+    let scope = columns[header..]
         .iter()
         .zip(&names)
         .map(|(id, key)| (id.as_str(), key.as_str()))
         .collect::<BTreeMap<_, _>>();
     consume(
         parser,
-        &format!("VALUES ( 0 , 0 , NULL{} )", " , 0".repeat(names.len())),
+        &format!(
+            "VALUES ( 0 , 0 , NULL{} )",
+            " , 0".repeat(names.len() + usize::from(grouped))
+        ),
     )?;
     let mut steps = Vec::new();
     let limit = flow_step_limit(names.len());
@@ -205,7 +229,28 @@ pub(super) fn read(parser: &mut Parser, columns: &[String], fail: Diagnostic) ->
             return Err(fail("too many integer transitions"));
         }
         let mut step = transition(parser, index, &scope, fail)?;
-        for (id, key) in columns[3..].iter().zip(&names) {
+        let mut start = false;
+        if grouped {
+            consume(parser, ", ut_line")?;
+            start = parser.accept("+");
+            if start {
+                consume(parser, "1")?;
+            }
+            if let Some(value) = &step.value
+                && value.is("Interpolation")
+            {
+                let key = value
+                    .nodes("parts")
+                    .into_iter()
+                    .next()
+                    .filter(|v| v.is("Name"))
+                    .and_then(|v| v.str("name"))
+                    .filter(|key| scope.contains_key(column(key).as_str()))
+                    .ok_or_else(|| fail("expected a SQLite line accumulator"))?;
+                step.key = Some(key.to_owned());
+            }
+        }
+        for (id, key) in columns[header..].iter().zip(&names) {
             parser.expect(",")?;
             let term = parser.expression()?;
             if term.is("Name")
@@ -236,6 +281,12 @@ pub(super) fn read(parser: &mut Parser, columns: &[String], fail: Diagnostic) ->
                 vector::update(&term, key, &scope, fail, true)
                     .ok_or_else(|| fail("invalid SQLite update"))?
             });
+            if grouped && step.value.as_ref().is_some_and(|v| v.is("Interpolation")) {
+                return Err(fail("unexpected stored SQLite fragment"));
+            }
+        }
+        if grouped && start != step.value.as_ref().is_some_and(|v| v.is("Text")) {
+            return Err(fail("expected line increment only at initialization"));
         }
         if step.guard.is_some() && step.value.is_some() {
             return Err(fail("unexpected write at a guard"));
@@ -243,9 +294,22 @@ pub(super) fn read(parser: &mut Parser, columns: &[String], fail: Diagnostic) ->
         consume(parser, &format!("FROM ut_run WHERE ut_pc = {index}"))?;
         steps.push(step);
     }
-    consume(parser, &format!(") {PROJECTION}"))?;
+    if grouped {
+        consume(parser, ") SELECT group_concat ( ut_row ,")?;
+        let separator = parser.expression()?;
+        if !separator.is("Text") || separator.str("value") != Some("") {
+            return Err(fail("expected an empty fragment separator"));
+        }
+        consume(parser, &format!("ORDER BY ut_tick ) {GROUP_END}"))?;
+    } else {
+        consume(parser, &format!(") {PROJECTION}"))?;
+    }
     parser.end_statement()?;
-    Flow { names, steps }
-        .lift()
-        .ok_or_else(|| fail("invalid or unbounded integer control flow"))
+    Flow {
+        names,
+        steps,
+        grouped,
+    }
+    .lift()
+    .ok_or_else(|| fail("invalid or unbounded integer control flow"))
 }

@@ -24,6 +24,7 @@ pub(crate) fn flow_step_limit(width: usize) -> usize {
 
 #[derive(Default, PartialEq)]
 pub(crate) struct Flow {
+    pub(crate) grouped: bool,
     pub(crate) names: Vec<String>,
     pub(crate) steps: Vec<Step>,
 }
@@ -189,7 +190,29 @@ fn text_columns(steps: &[Step]) -> Option<BTreeSet<&str>> {
     Some(columns)
 }
 
-fn bounded(steps: &[Step], width: usize) -> Option<()> {
+// With one append-only text column the query can project fragments
+// instead of carrying the prefix. No other expression may observe it.
+// bounded also checks the actual sequence of initializations and prints.
+fn append_only(steps: &[Step], columns: &BTreeSet<&str>) -> bool {
+    if columns.len() != 1 {
+        return false;
+    }
+    let key = columns.first().copied();
+    let is_prefix = |v: &Node| v.is("Name") && v.str("name") == key;
+    steps.iter().all(|row| {
+        let Some(value) = &row.value else { return true };
+        if row.key.as_deref() != key {
+            return row.key.is_some() || is_prefix(value);
+        }
+        if value.is("Text") {
+            return value.str("value") == Some("");
+        }
+        let mut parts = value.nodes("parts").into_iter();
+        value.is("Interpolation") && parts.next().is_some_and(is_prefix) && !parts.any(is_prefix)
+    })
+}
+
+fn bounded(steps: &[Step], width: usize, requested: Option<bool>) -> Option<bool> {
     let mut memory = vector::Memory::new(steps)?;
     let mut values = BTreeMap::new();
     let mut pc = 0;
@@ -213,9 +236,13 @@ fn bounded(steps: &[Step], width: usize) -> Option<()> {
     // Track the UTF-16 width copied through recursive rows without
     // allocating the potentially exponential intermediate strings.
     let mut carried = 0_usize;
-    let mut storage = 64_000_000_usize;
+    let mut storage = Some(64_000_000_usize);
+    let mut grouped_storage = storage.filter(|_| append_only(steps, &columns));
+    let mut open = false;
     while let Some(step) = steps.get(pc) {
-        storage = storage.checked_sub(carried)?.checked_sub(memory.carried)?;
+        storage = storage.and_then(|left| left.checked_sub(carried)?.checked_sub(memory.carried));
+        grouped_storage = grouped_storage.and_then(|left| left.checked_sub(memory.carried));
+        storage.or(grouped_storage)?;
         bytes = bytes.checked_add(memory.bytes)?;
         if bytes > 20_000 * 1024 * vector::MAX_INTEGER_BYTES && row_limit - rows >= 20_000 {
             return None;
@@ -284,12 +311,25 @@ fn bounded(steps: &[Step], width: usize) -> Option<()> {
                         width(expr)?
                     };
                     if let Some(key) = step.key.as_deref() {
-                        carried -= sizes.insert(key, length).unwrap_or_default();
+                        let previous = sizes.insert(key, length).unwrap_or_default();
+                        let start = expr.is("Text");
+                        grouped_storage =
+                            grouped_storage.filter(|_| start != open).and_then(|left| {
+                                left.checked_sub(if start {
+                                    0
+                                } else {
+                                    length.checked_sub(previous)?
+                                })
+                            });
+                        open = true;
+                        carried -= previous;
                         carried = carried.checked_add(length)?;
                         if carried > 8_000_000 {
                             return None;
                         }
                     } else if mixed {
+                        grouped_storage = grouped_storage.filter(|_| open);
+                        open = false;
                         lines = lines.checked_sub(1)?;
                         remaining = remaining.checked_sub(1)?.checked_sub(length)?;
                     }
@@ -298,7 +338,19 @@ fn bounded(steps: &[Step], width: usize) -> Option<()> {
             pc = step.next;
         }
     }
-    Some(())
+    let grouped = requested.unwrap_or(storage.is_none());
+    if grouped {
+        grouped_storage.filter(|_| !open)?;
+        if width >= FLOW_BINDING_LIMIT
+            || steps.len() > flow_step_limit(width + 1)
+            || row_limit - rows > row_allowance(2_400_000, width + 1)
+        {
+            return None;
+        }
+    } else {
+        storage?;
+    }
+    Some(grouped)
 }
 
 fn is_loop(node: &Node) -> bool {
@@ -631,11 +683,11 @@ impl<'a> Builder<'a> {
     }
 }
 
-fn compile(main: &Node) -> Option<Flow> {
+fn compile(main: &Node, requested: Option<bool>) -> Option<Flow> {
     let main = vector::lower_each(main)?;
     let mut builder = Builder::default();
     builder.visit(&main, BTreeMap::new(), 0)?;
-    let plan = builder.plan;
+    let mut plan = builder.plan;
     if (plan.names.is_empty() && !plan.steps.iter().any(|step| step.guard.is_some()))
         || plan.steps.len() > flow_step_limit(plan.names.len())
         || !plan
@@ -645,12 +697,12 @@ fn compile(main: &Node) -> Option<Flow> {
     {
         return None;
     }
-    bounded(&plan.steps, plan.names.len())?;
+    plan.grouped = bounded(&plan.steps, plan.names.len(), requested)?;
     Some(plan)
 }
 
 pub(crate) fn plan(program: &Node) -> Option<Flow> {
-    compile(closed_main(program)?)
+    compile(closed_main(program)?, None)
 }
 
 #[derive(Clone, Default)]
@@ -835,7 +887,7 @@ impl Flow {
             .map(|key| (key.to_owned(), "text".to_owned()))
             .collect();
         let main = vector::lift_each(&self.read_block(Some(&types), false)?);
-        if compile(&main)? != *self {
+        if compile(&main, Some(self.grouped))? != *self {
             return None;
         }
         // After checking every allocation, expose only the portable array.

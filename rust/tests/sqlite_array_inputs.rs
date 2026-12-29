@@ -588,3 +588,48 @@ fn sqlite_scopes_repeated_text_formatters_over_numeric_columns() {
             .is_err()
     );
 }
+
+#[test]
+fn sqlite_groups_append_only_lines_including_empty_lines_in_statement_order() {
+    let translator = Translator::new();
+    let source = r#"for (let row = 0; row < 3; row++) {
+  let out = "";
+  for (let i = 0; i < row * 4000; i++) {
+    if (i % 2 === 0) out += "ω";
+    else out += ".";
+  }
+  console.log(out);
+}"#;
+    let checked = check_equivalence(
+        &translator,
+        (source, "javascript"),
+        (None, "sql"),
+        Options::default(),
+    )
+    .unwrap();
+    assert!(checked.equivalent);
+    let sql = checked.translation;
+    assert!(sql.contains("group_concat(ut_row, '' ORDER BY ut_tick)"));
+    for (before, after) in [
+        ("ut_line + 1", "ut_line"),
+        ("ORDER BY ut_tick", "ORDER BY ut_pc"),
+        ("GROUP BY ut_line", "GROUP BY ut_tick"),
+        ("ut_row, ''", "ut_row, ':'"),
+        ("v_out, 'ω'", "v_out, v_out"),
+    ] {
+        let changed = sql.replacen(before, after, 1);
+        assert_ne!(changed, sql);
+        assert!(translator.to_meta(&changed, "sql").is_err());
+    }
+    for extra in ["console.log(out);", "out = \"\";", "out += out;"] {
+        let changed = source.replace(
+            "  console.log(out);",
+            &format!("  {extra}\n  console.log(out);"),
+        );
+        assert!(
+            translator
+                .translate(&changed, "javascript", "sql", Mode::default())
+                .is_err()
+        );
+    }
+}
