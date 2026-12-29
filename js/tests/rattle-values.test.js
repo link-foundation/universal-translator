@@ -669,3 +669,13 @@ it('keeps universe parameters, level bounds and logic predicates', () => {
   assert.ok(out.includes('result ≡ x'), out);
   assert.equal(translator.translate(out, 'rattle', 'rattle'), out);
 });
+
+it('reads tuple and variant bindings inside Rattle methods', () => {
+  const code =
+    'struct Pair(u8, u8); impl Pair { fn first(self) -> u8 { let Pair(a, b) = self; let (x, _) = (a, b); x } }';
+  const out = translator.translate(code, 'rattle', 'rattle');
+  assert.ok(out.includes('Pair(a, b)'), out);
+  assert.ok(out.includes('(x, _)'), out);
+  assert.ok(out.includes('(a, b)'), out);
+  assert.equal(translator.translate(out, 'rattle', 'rattle'), out);
+});

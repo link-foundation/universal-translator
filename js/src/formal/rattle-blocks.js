@@ -23,14 +23,19 @@ export function nativeSequence(source, tokens, i) {
 }
 
 function nativeMethodSyntax(tokens, i) {
-  if (tokens[i].word === '<' && tokens[i + 1]?.word === 'dyn') {
+  const next = tokens[i + 1]?.word;
+  const after = tokens[i + 2]?.word;
+  if (tokens[i].word === 'let') {
+    return (
+      ['(', '[', '&', 'ref'].includes(next) ||
+      ['(', '{', '@'].includes(after) ||
+      (after === ':' && tokens[i + 3]?.word === ':')
+    );
+  }
+  if (tokens[i].word === '<' && next === 'dyn') {
     return true;
   }
-  return (
-    tokens[i].word === '(' &&
-    /^[A-Z]/u.test(tokens[i + 1]?.word) &&
-    tokens[i + 2]?.word === '{'
-  );
+  return tokens[i].word === '(' && /^[A-Z]/u.test(next) && after === '{';
 }
 
 // The statement reader already understands pattern bindings, loops and match

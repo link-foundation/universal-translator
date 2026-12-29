@@ -534,3 +534,19 @@ fn rattle_level_parameters() {
     assert!(out.contains("result ≡ x"), "{out}");
     assert_eq!(translate(&out), out);
 }
+
+#[test]
+fn rattle_pattern_method_locals() {
+    let t = Translator::new();
+    let translate = |s: &str| {
+        t.translate_with(s, "rattle", "rattle", Options::default())
+            .unwrap()
+    };
+    let out = translate(
+        r##"struct Pair(u8, u8); impl Pair { fn first(self) -> u8 { let Pair(a, b) = self; let (x, _) = (a, b); x } }"##,
+    );
+    assert!(out.contains("Pair(a, b)"), "{out}");
+    assert!(out.contains("(x, _)"), "{out}");
+    assert!(out.contains("(a, b)"), "{out}");
+    assert_eq!(translate(&out), out);
+}

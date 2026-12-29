@@ -902,6 +902,12 @@ fn method_body(
     if tokens
         .iter()
         .any(|token| matches!(token.word, "for" | "match" | "fn"))
+        || tokens.iter().enumerate().any(|(i, t)| {
+            t.word == "let"
+                && (matches!(token(&tokens, i + 1), "(" | "[" | "&" | "ref")
+                    || matches!(token(&tokens, i + 2), "(" | "{" | "@")
+                    || (token(&tokens, i + 2) == ":" && token(&tokens, i + 3) == ":"))
+        })
         || tokens.windows(2).any(|p| {
             matches!(
                 (p[0].word, p[1].word),
