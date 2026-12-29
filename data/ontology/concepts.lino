@@ -2396,6 +2396,11 @@ ontology:
     signatureParameters text
     yields 'array<text>'
     gloss 'read the UTF-8 lines at the given path in order, without LF or CRLF terminators; a final terminator adds no extra line'
+  WordCursor:
+    is node
+    carries variable
+    variable word
+    gloss 'an internal SQLite plan step that loads the current word and its length at the named loop index'
   sqlite-file-output:
     is node
     carries c k
