@@ -238,6 +238,17 @@ function encodedEntryName(syntax, role, spelled) {
   );
 }
 
+function preserveIdentifier(identifier, to, nativeRattle) {
+  // The wildcard binds no name. Escaping it as __ can shadow a real binding.
+  if (nativeRattle && identifier === '_') {
+    return true;
+  }
+  // Transliterating a mathematical letter could merge Δ with D or δ with d.
+  return (
+    ['c', 'cpp', 'perl'].includes(to) && /^[^\p{ASCII}]$/u.test(identifier)
+  );
+}
+
 // Spell every declared name in the target's naming convention.
 export function spellNames(program, { from, to, target }) {
   const syntax = languageSyntax(to);
@@ -245,12 +256,9 @@ export function spellNames(program, { from, to, target }) {
   if (foldedBindings.has(to)) {
     return spellFoldedBindings(scoped, syntax);
   }
+  const nativeRattle = to === 'rattle' && program.rattle;
   return renameDeclared(scoped, (identifier, role) => {
-    // Transliterating a mathematical letter could merge Δ with D or δ with d.
-    if (
-      ['c', 'cpp', 'perl'].includes(to) &&
-      /^[^\p{ASCII}]$/u.test(identifier)
-    ) {
+    if (preserveIdentifier(identifier, to, nativeRattle)) {
       return identifier;
     }
     const spelled = spellName(identifier, namingConvention(syntax, role));

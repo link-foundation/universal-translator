@@ -116,3 +116,18 @@ impl Job {
     }
     assert_eq!(translate(&out), out);
 }
+
+#[test]
+fn wildcard_args() {
+    let t = Translator::new();
+    let translate = |s: &str| {
+        t.translate_with(s, "rattle", "rattle", Options::default())
+            .unwrap()
+    };
+    let out =
+        translate(r#"pub const fn size<T>(_: &T, __: u8) -> usize { std::mem::size_of::<T>() }"#);
+    for part in ["fn size<T>(_: & T, __: u8)"] {
+        assert!(out.contains(part), "{part} in {out}");
+    }
+    assert_eq!(translate(&out), out);
+}

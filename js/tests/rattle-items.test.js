@@ -968,3 +968,12 @@ impl Job {
   }
   assert.equal(translator.translate(out, 'rattle', 'rattle'), out);
 });
+
+it('preserves discarded function arguments and identifiers starting with underscores', () => {
+  const code = `pub const fn size<T>(_: &T, __: u8) -> usize { std::mem::size_of::<T>() }`;
+  const out = translator.translate(code, 'rattle', 'rattle');
+  for (const part of ['fn size<T>(_: & T, __: u8)']) {
+    assert.ok(out.includes(part), out);
+  }
+  assert.equal(translator.translate(out, 'rattle', 'rattle'), out);
+});

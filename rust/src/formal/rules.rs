@@ -1944,7 +1944,12 @@ pub fn spell_names(program: Node, settings: &Settings) -> Node {
     if folded_bindings(syntax.id) {
         return spell_folded_bindings(program, &syntax);
     }
+    let native_rattle = syntax.id == "rattle" && program.node("rattle").is_some();
     rename_declared(program, |identifier, role| {
+        // The wildcard binds no name. Escaping it as __ can shadow a real binding.
+        if native_rattle && identifier == "_" {
+            return identifier.to_owned();
+        }
         // Transliterating a mathematical letter could merge Δ with D or δ with d.
         if matches!(syntax.id, "c" | "cpp" | "perl")
             && !identifier.is_ascii()
