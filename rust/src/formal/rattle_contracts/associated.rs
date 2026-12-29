@@ -1,5 +1,5 @@
 //! Trait declarations and implementations with associated ghost definitions.
-use super::places::{Permissions, integer, permissions, writable_place};
+use super::places::{Permissions, integer, local_permissions, permissions, writable_place};
 use super::types::{method_types, read_bounds, read_where, write_bounds, write_where};
 use super::{
     GrammarError, Node, Token, after_attributes, attach_leading, borrow_mode, borrow_prefix,
@@ -416,6 +416,7 @@ pub(super) fn value_block(
                 pos,
                 &mut inner,
                 &mut writable,
+                "",
                 depth + 1,
             )?);
             continue;
@@ -643,6 +644,7 @@ fn method_local<'a>(
     pos: &mut usize,
     scope: &mut HashSet<&'a str>,
     writable: &mut HashMap<&'a str, Permissions>,
+    receiver: &str,
     depth: usize,
 ) -> Result<Node, GrammarError> {
     expect(tokens, pos, "let")?;
@@ -664,13 +666,7 @@ fn method_local<'a>(
     expect(tokens, pos, ";")?;
     if name != "_" {
         scope.insert(name);
-        writable.insert(
-            name,
-            permissions(
-                mutable,
-                local.node("annotation").or_else(|| local.node("value")),
-            ),
-        );
+        writable.insert(name, local_permissions(&local, writable, receiver));
     }
     Ok(local)
 }
@@ -703,7 +699,7 @@ fn method_step<'a>(
 ) -> Result<Option<Node>, GrammarError> {
     let word = token(tokens, *pos);
     let kind = match word {
-        "let" => return method_local(tokens, pos, scope, writable, depth).map(Some),
+        "let" => return method_local(tokens, pos, scope, writable, receiver, depth).map(Some),
         "return" => {
             *pos += 1;
             if token(tokens, *pos) == ";" {

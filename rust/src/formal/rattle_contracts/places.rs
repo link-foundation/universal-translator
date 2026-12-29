@@ -22,8 +22,61 @@ pub(super) fn permissions(binding: bool, ty: Option<&Node>) -> Permissions {
     Permissions { binding, through }
 }
 
+// A mutable result from these library calls still requires writable storage.
+fn reference_root(value: &Node) -> Option<&Node> {
+    if !value.is("RattleInvocation") || value.flag("macro") == Some(true) {
+        return None;
+    }
+    let args = value.nodes("arguments");
+    match value.str("name")? {
+        "Arc::make_mut" | "Rc::make_mut" if args.len() == 1 => {
+            let borrow = args[0];
+            if borrow.is("RattleBorrow") && borrow.str("mode") == Some("&mut") {
+                return borrow.node("target");
+            }
+        }
+        "or_default" if args.is_empty() => {
+            let entry = value.node("object")?;
+            if entry.is("RattleInvocation")
+                && entry.str("name") == Some("entry")
+                && entry.nodes("arguments").len() == 1
+            {
+                return entry.node("object");
+            }
+        }
+        _ => {}
+    }
+    None
+}
+
+pub(super) fn local_permissions(
+    local: &Node,
+    writable: &HashMap<&str, Permissions>,
+    receiver: &str,
+) -> Permissions {
+    let mutable = local.flag("mutable").unwrap_or(false);
+    if let Some(annotation) = local.node("annotation") {
+        return permissions(mutable, Some(annotation));
+    }
+    let value = local.node("value");
+    if let Some(root) = value.and_then(reference_root) {
+        return Permissions {
+            binding: mutable,
+            through: place(root, writable, receiver, true, true),
+        };
+    }
+    permissions(mutable, value)
+}
+
+fn lock_guard(node: &Node) -> bool {
+    node.is("RattleInvocation")
+        && node.node("object").is_some()
+        && node.str("name") == Some("lock")
+        && node.nodes("arguments").is_empty()
+}
+
 pub(super) fn writable_place(
-    mut node: &Node,
+    node: &Node,
     writable: &HashMap<&str, Permissions>,
     receiver: &str,
     assignment: bool,
@@ -35,7 +88,16 @@ pub(super) fn writable_place(
                 .iter()
                 .all(|element| writable_place(element, writable, receiver, true));
     }
-    let mut projected = false;
+    place(node, writable, receiver, assignment, false)
+}
+
+fn place(
+    mut node: &Node,
+    writable: &HashMap<&str, Permissions>,
+    receiver: &str,
+    assignment: bool,
+    mut projected: bool,
+) -> bool {
     let mut reference_projection = false;
     let mut call_root = false;
     loop {
@@ -61,7 +123,12 @@ pub(super) fn writable_place(
             "RattleBorrow" if call_root && permissions(false, Some(node)).through => {
                 node.node("target")
             }
-            "RattleDeref" => node.node("operand"),
+            "RattleDeref" => {
+                if assignment && node.node("operand").is_some_and(lock_guard) {
+                    return true;
+                }
+                node.node("operand")
+            }
             "Index"
                 if receiver == "self"
                     && node.node("array").is_some_and(|base| {
@@ -73,13 +140,7 @@ pub(super) fn writable_place(
             "Index" => node.node("array"),
             "RattleProjection" => match node.node("object") {
                 // Mutex::lock(&self) returns a writable guard, even for a shared receiver.
-                Some(guard)
-                    if assignment
-                        && guard.is("RattleInvocation")
-                        && guard.node("object").is_some()
-                        && guard.str("name") == Some("lock")
-                        && guard.nodes("arguments").is_empty() =>
-                {
+                Some(guard) if assignment && lock_guard(guard) => {
                     return true;
                 }
                 None => return receiver.ends_with("mut self"),

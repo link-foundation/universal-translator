@@ -328,10 +328,10 @@ function referenceProjection(parent) {
 
 // Mutex::lock(&self) returns a writable guard, even for a shared receiver.
 function guardStore(place, assignment) {
-  const node = place.object;
+  const node = place.kind === 'RattleDeref' ? place.operand : place.object;
   return (
     assignment &&
-    place.kind === 'RattleProjection' &&
+    ['RattleProjection', 'RattleDeref'].includes(place.kind) &&
     node?.kind === 'RattleInvocation' &&
     node.object &&
     node.name === 'lock' &&
@@ -426,7 +426,52 @@ export function methodStatement(
   return { kind: 'RattleUpdate', target, operator, value };
 }
 
-function methodLocal(tokens, cursor, { scope, writable }, depth = 0) {
+// These library calls return a mutable reference into their input. They
+// grant writes through the local only when the input itself is writable.
+function referenceRoot(value) {
+  if (value.kind !== 'RattleInvocation' || value.macro) {
+    return undefined;
+  }
+  const [argument] = value.arguments;
+  if (
+    ['Arc::make_mut', 'Rc::make_mut'].includes(value.name) &&
+    value.arguments.length === 1 &&
+    argument.kind === 'RattleBorrow' &&
+    argument.mode === '&mut'
+  ) {
+    return argument.target;
+  }
+  const entry = value.object;
+  if (
+    value.name === 'or_default' &&
+    !value.arguments.length &&
+    entry?.kind === 'RattleInvocation' &&
+    entry.name === 'entry' &&
+    entry.arguments.length === 1
+  ) {
+    return entry.object;
+  }
+  return undefined;
+}
+
+function localPermissions(local, writable, receiver) {
+  const { mutable, annotation, value } = local;
+  const access = permissions(mutable, annotation ?? value);
+  const root = !annotation && referenceRoot(value);
+  if (root) {
+    access.through = Boolean(
+      writablePlace(root, writable, receiver, true, value)
+    );
+  }
+  return access;
+}
+
+function methodLocal(
+  tokens,
+  cursor,
+  { scope, writable, receiver = '' },
+  depth = 0
+) {
   expectToken(tokens, cursor, 'let');
   const mutable = tokens[cursor.pos]?.word === 'mut';
   if (mutable) {
@@ -444,7 +489,7 @@ function methodLocal(tokens, cursor, { scope, writable }, depth = 0) {
   // A shadowing initializer must resolve against the previous scope.
   if (name !== '_') {
     scope.add(name);
-    writable.set(name, permissions(mutable, local.annotation ?? local.value));
+    writable.set(name, localPermissions(local, writable, receiver));
   }
   return local;
 }

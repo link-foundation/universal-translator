@@ -272,6 +272,12 @@ fn mutable_call_storage() {
         "fn store(&self) { self.0.as_mut_array()[0] = 0; }",
         "fn store(&self) { *chunk_at_mut(&mut self.tokens, 0) = 0; }",
         "fn store(&mut self) { *chunk_at_mut(&self.tokens, 0) = 0; }",
+        "fn store(&self) { let own = Arc::make_mut(&mut self.shared); own.header.value = 1; }",
+        "fn store(&mut self) { let own = Arc::make_mut(&self.shared); own.header.value = 1; }",
+        "fn store(&self) { let item = self.map.entry(1).or_default(); *item = 1; }",
+        "fn store(&self) { *self.latest.lock(1) = 1; }",
+        "fn store(&self, Path(a): Path, a: u8) {}",
+        "fn store(&mut self) { let item = self.map.entry(1).or_default(); item = 1; }",
         "fn store(&self, a: u8, a: u8) {}",
         "fn store(&self, (a, a): (u8, u8)) {}",
         "fn store(&self, (a, b): (u8, u8), b: u8) {}",
@@ -749,5 +755,24 @@ fn retain_pattern_guards_inside_method_record_initializers() {
     }
 }"##,
         &["matches!", "Some(it) if it.ready()"],
+    );
+}
+
+#[test]
+fn trace_mutable_results_through_map_entries_and_shared_pointer_copies() {
+    stable(
+        r##"impl Map {
+    fn note(&mut self, key: usize, value: usize) { let place = self.counts.entry(key).or_default(); *place = value.max(*place); }
+    fn replace(&mut self, value: usize) { let own = Arc::make_mut(&mut self.shared); own.header.value = value; }
+}"##,
+        &["*place = value.max(*place);", "own.header.value = value;"],
+    );
+}
+
+#[test]
+fn allow_stores_through_a_freshly_locked_guard() {
+    stable(
+        r##"impl Log { fn mark(&self, value: usize) { *self.latest.kept.lock() = value; } }"##,
+        &["*self.latest.kept.lock() = value;"],
     );
 }
