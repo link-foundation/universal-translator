@@ -34,3 +34,23 @@ impl Job {
   }
   assert.equal(translator.translate(out, 'rattle', 'rattle'), out);
 });
+
+it('keeps a native Rattle loop counter in its original scope', () => {
+  const code = `struct Step(u8);
+fn main() {
+    let mut rounds: u8 = 0;
+    while rounds < 5 {
+        tick(Step(rounds));
+        rounds += 1;
+    }
+}`;
+  const out = translator.translate(code, 'rattle', 'rattle');
+  for (const part of [
+    'let mut rounds: u8 = 0;',
+    'while rounds < 5',
+    'tick(Step(rounds))',
+  ]) {
+    assert.ok(out.includes(part), out);
+  }
+  assert.equal(translator.translate(out, 'rattle', 'rattle'), out);
+});

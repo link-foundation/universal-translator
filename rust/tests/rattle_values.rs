@@ -860,3 +860,30 @@ impl Job {
     }
     assert_eq!(translate(&out), out);
 }
+
+#[test]
+fn typed_loop_counter_scope() {
+    let t = Translator::new();
+    let translate = |s: &str| {
+        t.translate_with(s, "rattle", "rattle", Options::default())
+            .unwrap()
+    };
+    let out = translate(
+        r#"struct Step(u8);
+fn main() {
+    let mut rounds: u8 = 0;
+    while rounds < 5 {
+        tick(Step(rounds));
+        rounds += 1;
+    }
+}"#,
+    );
+    for part in [
+        "let mut rounds: u8 = 0;",
+        "while rounds < 5",
+        "tick(Step(rounds))",
+    ] {
+        assert!(out.contains(part), "{part} in {out}");
+    }
+    assert_eq!(translate(&out), out);
+}

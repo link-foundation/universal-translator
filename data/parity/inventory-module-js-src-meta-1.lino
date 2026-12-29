@@ -499,19 +499,19 @@ modules:
     files
       javascript
         js/src/meta/counting-loops.js
-          sha256 f6c45e093fdc3f61f124513d142c6d41a06d849371e539a86b7ba78253ca3479
+          sha256 578a0a9f460c661a97d7f3910ae90e71d1506b357e3f85801d7eb81889b176ca
           reexports
       rust
         rust/src/meta/counting_loops.rs
-          sha256 3d0018714fef3a49371ebb561ddfe887f9fb9428b72f18afd006476bdc353504
+          sha256 62ff45913a05c73a28b1e25d98dc5143236e18be1dc017b85e0e5ab740155fca
           reexports
     api
       capturerangebounds
         implementations
           javascript
-            js/src/meta/counting-loops.js function captureRangeBounds 183
+            js/src/meta/counting-loops.js function captureRangeBounds 188
           rust
-            rust/src/meta/counting_loops.rs function capture_range_bounds 252
+            rust/src/meta/counting_loops.rs function capture_range_bounds 256
       countingloops
         implementations
           javascript

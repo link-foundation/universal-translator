@@ -195,6 +195,10 @@ pub(crate) fn counting_loops(mut statements: Vec<Node>) -> Vec<Node> {
 /// computed range (R, for example) spell it. Raising it lets every language
 /// write its own counting loop again.
 pub fn raise_counting_loops(program: Node) -> Node {
+    // Native Rattle types and proof positions refer to the original let binding.
+    if program.flag("nativeRattle") == Some(true) {
+        return program;
+    }
     rewrite(program, |mut current| {
         if current.is("Block") {
             let statements = counting_loops(current.node_list("statements"));

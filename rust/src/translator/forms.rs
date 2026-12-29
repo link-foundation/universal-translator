@@ -156,6 +156,9 @@ impl Translator {
         let syntax = languages::language_syntax(from)?;
         // Runtime bindings use the base grammar. The settings retain the edition.
         source_tree.set("language", syntax.id);
+        if contracts.is_some() {
+            source_tree.set("nativeRattle", true);
+        }
         let meta = apply_rules(source_tree, &self.understanding, &settings);
         self.report("understood", &meta);
         let meta = meta

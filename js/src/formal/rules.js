@@ -372,6 +372,9 @@ export function findEntryPoint(source, { from } = {}) {
     unqualifyClassCalls(collectItems(flattenClasses(items)), items),
     id
   );
+  if (source.rattle) {
+    program.nativeRattle = true;
+  }
   if (source.pointerBindings) {
     program.pointerBindings = source.pointerBindings;
   }

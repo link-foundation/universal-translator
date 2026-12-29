@@ -156,6 +156,11 @@ export function countingLoops(statements) {
 // computed range (R, for example) spell it. Raising it lets every language
 // write its own counting loop again.
 export function raiseCountingLoops(program) {
+  // Native Rattle types and proof positions refer to the actual let binding.
+  // Replacing it with a range would remove that declaration from its scope.
+  if (program.nativeRattle) {
+    return program;
+  }
   return rewrite(program, (current) =>
     current.kind === 'Block'
       ? { ...current, statements: countingLoops(current.statements) }

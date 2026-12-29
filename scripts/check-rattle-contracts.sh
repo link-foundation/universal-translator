@@ -82,7 +82,7 @@ dialect_crates=(
   lent_text dyn_ids locations/below locations nested_readers objects/calls
   type_names type_names/constants handlers opened_boxes bounds/of_methods own_supertraits
   accepted/unused_contents same_room awaited pinned_captures constants
-  written_futures/timers written_futures async_blocks polls
+  written_futures/timers written_futures async_blocks polls executor
 )
 # Upstream has both handlers and exports/handlers. Keep the crate's
 # original basename and put every project in a separate parent directory.
