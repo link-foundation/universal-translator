@@ -1353,3 +1353,30 @@ fn rattle_integer_widths_without_attributes() {
     }
     assert_eq!(translate(&output), output);
 }
+
+#[test]
+fn rattle_lifetimes_and_tuples() {
+    let t = Translator::new();
+    let code = "struct Window<'a, 'b: 'a, T: Copy + 'b>(&'a mut (T, &'b T), (T,), ());\nimpl<'a, T: Copy + 'a> Window<'a, 'a, T> {\n}\n";
+    let tree = t.to_meta(code, "rattle").unwrap();
+    let window = tree.node("rattle").unwrap().nodes("structures")[0];
+    assert_eq!(
+        window.nodes("parameters")[1].nodes("bounds")[0].kind,
+        "RattleLifetime"
+    );
+    let reference = window.nodes("fields")[0].node("fieldType").unwrap();
+    assert_eq!(reference.node("lifetime").unwrap().str("name"), Some("a"));
+    assert_eq!(
+        reference.node("element").unwrap().nodes("elements")[1]
+            .node("lifetime")
+            .unwrap()
+            .str("name"),
+        Some("b")
+    );
+    assert_eq!(
+        t.translate_with(code, "rattle", "rattle", Options::default())
+            .unwrap(),
+        code
+    );
+    assert!(t.to_meta("struct A<'b, 'b>(&'b (u8,));", "rattle").is_err());
+}

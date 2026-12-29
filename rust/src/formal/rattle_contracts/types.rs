@@ -35,6 +35,10 @@ pub(super) fn borrow_mode(
     pos: &mut usize,
 ) -> Result<&'static str, GrammarError> {
     *pos += 1; // &
+    read_mode(tokens, pos)
+}
+
+fn read_mode(tokens: &[Token<'_>], pos: &mut usize) -> Result<&'static str, GrammarError> {
     match token(tokens, *pos) {
         "pin" => {
             *pos += 2;
@@ -62,6 +66,32 @@ pub(super) fn borrow_prefix(mode: &str) -> Result<&'static str, GrammarError> {
     }
 }
 
+fn lifetime(tokens: &[Token<'_>], pos: &mut usize) -> Result<Node, GrammarError> {
+    let name = identifier(token(tokens, *pos + 1))?;
+    *pos += 2;
+    Ok(Node::new("RattleLifetime").with("name", name))
+}
+
+fn tuple_type(tokens: &[Token<'_>], pos: &mut usize, depth: usize) -> Result<Node, GrammarError> {
+    *pos += 1;
+    let mut elements = Vec::new();
+    while token(tokens, *pos) != ")" {
+        let element = read_type(tokens, pos, depth + 1)?;
+        if token(tokens, *pos) == ")" && elements.is_empty() {
+            *pos += 1;
+            return Ok(element);
+        }
+        elements.push(element);
+        match token(tokens, *pos) {
+            ")" => break,
+            "," => *pos += 1,
+            _ => return Err(invalid("expected comma in tuple type")),
+        }
+    }
+    *pos += 1;
+    Ok(Node::new("RattleTupleType").with("elements", elements))
+}
+
 pub(super) fn read_type(
     tokens: &[Token<'_>],
     pos: &mut usize,
@@ -71,10 +101,20 @@ pub(super) fn read_type(
         return Err(invalid("type nesting limit"));
     }
     if token(tokens, *pos) == "&" {
-        let mode = borrow_mode(tokens, pos)?;
+        *pos += 1;
+        let region = if token(tokens, *pos) == "'" {
+            Some(lifetime(tokens, pos)?)
+        } else {
+            None
+        };
+        let mode = read_mode(tokens, pos)?;
         return Ok(Node::new("RattleReferenceType")
+            .with_opt("lifetime", region)
             .with("mode", mode)
             .with("element", read_type(tokens, pos, depth + 1)?));
+    }
+    if token(tokens, *pos) == "(" {
+        return tuple_type(tokens, pos, depth);
     }
     if token(tokens, *pos) == "[" {
         *pos += 1;
@@ -98,6 +138,9 @@ pub(super) fn read_type(
     }
     let name = qualified_name(tokens, pos)?;
     let arguments = type_list(tokens, pos, |i| {
+        if token(tokens, *i) == "'" {
+            return lifetime(tokens, i);
+        }
         if token(tokens, *i + 1) != "=" {
             return read_type(tokens, i, depth + 1);
         }
@@ -129,18 +172,42 @@ pub(super) fn qualified_name(
     Ok(name)
 }
 
+fn lifetime_text(node: &Node) -> Result<String, GrammarError> {
+    if !node.is("RattleLifetime") {
+        return Err(invalid("expected lifetime"));
+    }
+    Ok(format!(
+        "'{}",
+        identifier(node.str("name").unwrap_or_default())?
+    ))
+}
+
 pub(crate) fn type_text(node: &Node) -> Result<String, GrammarError> {
     match node.kind.as_str() {
+        "RattleLifetime" => lifetime_text(node),
+        "RattleTupleType" => {
+            let elements = node
+                .nodes("elements")
+                .into_iter()
+                .map(type_text)
+                .collect::<Result<Vec<_>, _>>()?;
+            let comma = if elements.len() == 1 { "," } else { "" };
+            Ok(format!("({}{comma})", elements.join(", ")))
+        }
         "RattleArrayType" | "RattleSliceType" | "RattleReferenceType" => {
             let element = type_text(
                 node.node("element")
                     .ok_or_else(|| invalid("missing element type"))?,
             )?;
             Ok(match node.kind.as_str() {
-                "RattleReferenceType" => format!(
-                    "{}{element}",
-                    borrow_prefix(node.str("mode").unwrap_or_default())?
-                ),
+                "RattleReferenceType" => {
+                    let prefix = borrow_prefix(node.str("mode").unwrap_or_default())?;
+                    if let Some(region) = node.node("lifetime") {
+                        format!("&{} {}{element}", lifetime_text(region)?, &prefix[1..])
+                    } else {
+                        format!("{prefix}{element}")
+                    }
+                }
                 "RattleSliceType" => format!("[{element}]"),
                 _ => format!("[{element}; {}]", node.str("size").unwrap_or_default()),
             })
@@ -181,6 +248,13 @@ pub(super) fn read_bounds(
         let mut bounds = Vec::new();
         loop {
             *i += 1;
+            if token(tokens, *i) == "'" {
+                bounds.push(lifetime(tokens, i)?);
+                if token(tokens, *i) != "+" {
+                    break;
+                }
+                continue;
+            }
             let mode = if token(tokens, *i) == "?" {
                 *i += 1;
                 "relaxed"
@@ -211,18 +285,26 @@ pub(super) fn type_parameters(
 ) -> Result<Vec<Node>, GrammarError> {
     let mut seen = HashSet::new();
     type_list(tokens, index, |i| {
-        let name = identifier(token(tokens, *i))?;
-        if !seen.insert(name) {
+        let region = token(tokens, *i) == "'";
+        let mut parameter = if region {
+            lifetime(tokens, i)?
+        } else {
+            let name = identifier(token(tokens, *i))?;
+            *i += 1;
+            Node::new("RattleTypeParameter").with("name", name)
+        };
+        if !seen.insert((region, token(tokens, *i - 1))) {
             return Err(invalid("duplicate type parameter"));
         }
-        *i += 1;
-        let mut parameter = Node::new("RattleTypeParameter").with("name", name);
         read_bounds(tokens, i, &mut parameter)?;
         Ok(parameter)
     })
 }
 
 fn write_bound(bound: &Node) -> Result<String, GrammarError> {
+    if bound.is("RattleLifetime") {
+        return lifetime_text(bound);
+    }
     let ty = bound
         .node("traitType")
         .filter(|t| t.is("RattleNamedType"))
@@ -256,7 +338,11 @@ pub(super) fn write_parameters(node: &Node, output: &mut String) -> Result<(), G
     };
     let mut params = Vec::new();
     for param in node.nodes(key) {
-        let name = param.str("name").unwrap_or_default();
+        let name = if param.is("RattleLifetime") {
+            lifetime_text(param)?
+        } else {
+            param.str("name").unwrap_or_default().to_owned()
+        };
         params.push(format!("{name}{}", write_bounds(param)?));
     }
     if !params.is_empty() {

@@ -1133,3 +1133,21 @@ it('keeps Rattle integer widths and exact values without a dialect attribute', (
   }
   assert.equal(translator.translate(output, 'rattle', 'rattle'), output);
 });
+
+it('distinguishes Rattle lifetimes from type names and tuple elements', () => {
+  const code = `struct Window<'a, 'b: 'a, T: Copy + 'b>(&'a mut (T, &'b T), (T,), ());
+impl<'a, T: Copy + 'a> Window<'a, 'a, T> {
+}
+`;
+  const tree = translator.toMeta(code, 'rattle');
+  const [window] = tree.rattle.structures;
+  assert.equal(window.parameters[1].bounds[0].kind, 'RattleLifetime');
+  const reference = window.fields[0].fieldType;
+  assert.equal(reference.lifetime.name, 'a');
+  assert.equal(reference.element.elements[1].lifetime.name, 'b');
+  assert.equal(translator.fromMeta(tree, 'rattle'), code);
+  assert.throws(
+    () => translator.toMeta("struct A<'b, 'b>(&'b (u8,));", 'rattle'),
+    /duplicate type parameter/u
+  );
+});

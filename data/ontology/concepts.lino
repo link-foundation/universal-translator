@@ -3555,10 +3555,20 @@ ontology:
     carries mode traitType
     mode word
     traitType node
+  RattleLifetime:
+    is node
+    carries name bounds
+    name word
+    bounds nodes
+  RattleTupleType:
+    is node
+    carries elements
+    elements nodes
   RattleReferenceType:
     is node
-    carries mode element
+    carries mode lifetime element
     mode word
+    lifetime node
     element node
   RattleSliceType:
     is node

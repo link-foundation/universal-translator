@@ -1475,6 +1475,10 @@ catalog-mappings:
       means RattleField
     type_parameters
       syntax declaration
+    lifetime
+      means RattleLifetime
+    tuple_type
+      means RattleTupleType
     type_parameter
       means RattleTypeParameter
     trait_bound
