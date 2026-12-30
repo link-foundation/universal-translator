@@ -33,6 +33,38 @@ console.log(
 );
 ```
 
+### Nix / NixOS
+
+With Nix flakes and the `nix-command` feature enabled on Linux or macOS
+(x86-64 or ARM64), run the JavaScript CLI directly or install it in your profile.
+
+```sh
+echo 'console.log("Hello");' | nix run github:link-foundation/universal-translator -- translate javascript python -
+nix profile install github:link-foundation/universal-translator
+universal-translator languages
+```
+
+For NixOS or Home Manager, add this input to your configuration flake.
+
+```nix
+inputs.translator.url = "github:link-foundation/universal-translator";
+```
+
+Bind `translator` in your flake's `outputs` arguments. In an inline NixOS
+module with `pkgs` in scope, add the package as follows. For Home Manager,
+use `home.packages` instead of `environment.systemPackages`.
+
+```nix
+environment.systemPackages = [
+  translator.packages.${pkgs.stdenv.hostPlatform.system}.default
+];
+```
+
+From a checkout, `nix build` creates `./result/bin/universal-translator`.
+Nix fetches pinned inputs before the offline build. The executable includes
+its Node.js runtime. Run `nix develop` for Git, Node.js 24, npm and the Rust
+toolchain, then follow the checkout instructions below starting at `npm ci`.
+
 ### Manual installation and testing
 
 For a source checkout, use Git, Node.js 24 and npm 10.9 or newer.

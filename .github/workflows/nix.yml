@@ -1,0 +1,28 @@
+name: Nix
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    types: [opened, reopened, synchronize, ready_for_review]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  nix:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: cachix/install-nix-action@v32.1.1
+      - name: Check flake outputs and build the CLI
+        run: |
+          nix flake check --all-systems --no-build --no-update-lock-file
+          nix build --no-update-lock-file
+          nix run . -- languages | grep -F python
+      - name: Check contributor tools
+        run: nix develop --command bash -ec 'node --version && npm --version && cargo --version && rustc --version && git --version'
