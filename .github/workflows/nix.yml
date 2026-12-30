@@ -23,6 +23,6 @@ jobs:
         run: |
           nix flake check --all-systems --no-build --no-update-lock-file
           nix build --no-update-lock-file
-          nix run -- languages | grep -F python
+          nix run . -- languages | grep -F python
       - name: Check contributor tools
         run: nix develop --command bash -ec 'node --version && npm --version && cargo --version && rustc --version && git --version'
