@@ -1,3 +1,4 @@
+import { translationOnly } from './translation-only.js';
 import { it } from 'test-anywhere';
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
@@ -37,6 +38,9 @@ it('translates the Rust storage benchmark and its imported module together', () 
       translator.translate(module, 'rust', 'python')
     );
     writeFileSync(join(dir, 'main.py'), result.text);
+    if (translationOnly) {
+      return;
+    }
     // Use a tiny graph with the original query, edit and repetition counts.
     const output = execFileSync('python3', ['main.py'], {
       cwd: dir,
@@ -118,6 +122,9 @@ it('links imported methods through multiple translated providers', () => {
         join(dir, `${id}.py`),
         translator.translate(source, 'rust', 'python')
       );
+    }
+    if (translationOnly) {
+      return;
     }
     assert.equal(
       execFileSync('python3', ['main.py'], {

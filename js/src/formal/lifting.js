@@ -14,7 +14,9 @@
 // "and", for example). The condition is rebuilt from the last comparison
 // back to the first.
 
+import { ioOperations } from '../meta/io.js';
 import { isLiteralEmptyArray, walk } from '../meta/tree.js';
+import { foldPowers } from './machine-power.js';
 import { readMachineSymbol } from './names.js';
 import { raiseTruthFunctions } from '../meta/truth.js';
 import {
@@ -125,6 +127,21 @@ function negate(condition) {
   return { kind: 'Unary', operator: 'not', operand: condition };
 }
 
+// Fold the backwards jump sequence in source order to match the parser.
+function logicalChain(value) {
+  const { operator } = value;
+  if (value.kind !== 'Binary' || !['and', 'or'].includes(operator)) {
+    return value;
+  }
+  let result = logicalChain(value.left);
+  let rest = value.right;
+  while (rest.kind === 'Binary' && rest.operator === operator) {
+    result = binary(operator, result, logicalChain(rest.left));
+    rest = rest.right;
+  }
+  return inheritOrigin(binary(operator, result, logicalChain(rest)), value);
+}
+
 const both = (left, right) =>
   right === ALWAYS ? left : binary('and', left, right);
 const either = (left, right) =>
@@ -160,6 +177,31 @@ function fallThrough(test, whenTarget, next) {
     return both(either(test, next.left), whenTarget);
   }
   return either(both(test, whenTarget), both(negate(test), next));
+}
+
+// Each literal owns a fresh combined origin while it is being built.
+// Append disjoint locations in source order without re-sorting the prefix.
+function extendLiteralOrigin(literal, origins) {
+  const previous = sourceOrigin(literal);
+  const next = combineOrigins(origins);
+  if (!next) {
+    return;
+  }
+  // Machine readers record line numbers alone. Use the full merge for
+  // origins with byte ranges or overlapping lines.
+  if (
+    previous &&
+    previous.source === next.source &&
+    !previous.spans &&
+    !next.spans &&
+    !previous.covered.length &&
+    !next.covered.length &&
+    previous.lines.at(-1) < next.lines[0]
+  ) {
+    previous.lines.push(...next.lines);
+  } else {
+    withOrigin(literal, combineOrigins([previous, ...origins]));
+  }
 }
 
 // The statements of one block while they are lifted: the symbolic stack,
@@ -270,15 +312,17 @@ class BlockLifting {
     const top = this.stack.at(-1);
     const built = this.building.get(top);
     if (built && top.elements.length < built) {
-      withOrigin(top, combineOrigins([sourceOrigin(top), this.origin]));
+      extendLiteralOrigin(top, [this.origin]);
       this.stack.push({ kind: 'Building', literal: top });
       return;
     }
     if (
       top?.kind !== 'NewArray' ||
       top.length.kind !== 'Number' ||
-      top.fill.kind !== 'Number' ||
-      top.fill.value !== 0
+      !(
+        (top.fill.kind === 'Number' && top.fill.value === 0) ||
+        (top.fill.kind === 'Text' && top.fill.value === '')
+      )
     ) {
       throw liftError('a dup that does not build an array literal');
     }
@@ -305,14 +349,7 @@ class BlockLifting {
         throw liftError('array literal elements out of order');
       }
       elements.push(value);
-      withOrigin(
-        array.literal,
-        combineOrigins([
-          sourceOrigin(array.literal),
-          sourceOrigin(index),
-          this.origin,
-        ])
-      );
+      extendLiteralOrigin(array.literal, [sourceOrigin(index), this.origin]);
       return;
     }
     if (array.kind !== 'Name') {
@@ -409,12 +446,37 @@ class BlockLifting {
   }
 }
 
+// Only inline private Boolean constants written once at entry. Numeric
+// comparisons and slots with subsequent assignments retain their operands.
+function branchLiterals({ code, slotSpans, slotTypes, item }) {
+  const literals = new Map();
+  for (let i = 0; i + 1 < code.length; i += 2) {
+    const [op, value] = code[i];
+    const [store, slot] = code[i + 1];
+    const span = slotSpans.get(slot);
+    if (
+      op !== 'push' ||
+      ![0, 1].includes(value) ||
+      store !== 'store' ||
+      slot < item.parameterCount ||
+      slotTypes[slot] !== 'boolean' ||
+      !/^utid_bool\d+$/u.test(item.slotNames[slot]) ||
+      span?.writes !== 1 ||
+      span.count < 2
+    ) {
+      break;
+    }
+    literals.set(slot, value === 1);
+  }
+  return literals;
+}
+
 class FunctionLifting {
   constructor(item, functions, booleanFunctions = new Set()) {
-    this.item = item;
+    this.item = foldPowers(item);
     this.functions = functions;
     this.booleanFunctions = booleanFunctions;
-    this.code = item.code;
+    this.code = this.item.code;
     this.slotSpans = slotSpans(this.code);
     this.names = item.slotNames.map(readMachineSymbol);
     this.labels = new Map();
@@ -425,6 +487,7 @@ class FunctionLifting {
     });
     this.booleans = new Set();
     this.slotTypes = [...(item.slotTypes ?? [])];
+    this.branchLiterals = branchLiterals(this);
     this.savedStackCount = 0;
   }
 
@@ -534,7 +597,9 @@ class FunctionLifting {
 
   isBoolean(expression) {
     if (expression.kind === 'Name') {
-      return this.booleans.has(expression.name);
+      return (
+        expression.type === 'boolean' || this.booleans.has(expression.name)
+      );
     }
     return isTruthValue(expression, this.booleanFunctions);
   }
@@ -606,7 +671,7 @@ class FunctionLifting {
     if (next === ALWAYS) {
       throw liftError('a condition that is always true');
     }
-    return next;
+    return logicalChain(next);
   }
 
   expression(stack, operation, operands, origin) {
@@ -621,6 +686,9 @@ class FunctionLifting {
     const count = machineIoParameters(name);
     if (stack.length < count) {
       throw liftError(`"${name}" needs ${count} values on the stack`);
+    }
+    if (name === 'show_boolean') {
+      return slotValue(stack.pop(), 'boolean');
     }
     return liftMachineIo(name, stack.splice(stack.length - count, count));
   }
@@ -652,6 +720,10 @@ class FunctionLifting {
       }
       case 'load': {
         const [slot] = operands;
+        if (this.branchLiterals.has(slot)) {
+          stack.push({ kind: 'Boolean', value: this.branchLiterals.get(slot) });
+          return;
+        }
         const type = this.slotTypes[slot];
         stack.push({
           kind: 'Name',
@@ -955,7 +1027,11 @@ class FunctionLifting {
 
   lift() {
     const parameters = this.names.slice(0, this.item.parameterCount);
-    const body = this.block(0, this.code.length, parameters);
+    const body = this.block(
+      this.branchLiterals.size * 2,
+      this.code.length,
+      parameters
+    );
     const last = body.statements.at(-1);
     if (last?.kind === 'Return' && !last.value) {
       body.statements.pop();
@@ -976,6 +1052,10 @@ function isTruthValue(expression, booleanFunctions) {
   switch (expression.kind) {
     case 'Boolean':
       return true;
+    case 'Name':
+      return expression.type === 'boolean';
+    case 'CollectionCall':
+      return expression.operation === 'map-has';
     case 'Unary':
       return expression.operator === 'not';
     case 'Call':
@@ -986,7 +1066,7 @@ function isTruthValue(expression, booleanFunctions) {
         ['and', 'or'].includes(expression.operator)
       );
     default:
-      return false;
+      return ioOperations.get(expression.kind)?.result === 'boolean';
   }
 }
 

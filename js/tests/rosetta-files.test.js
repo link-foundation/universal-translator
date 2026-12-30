@@ -1,13 +1,56 @@
+import { itNative as test } from './translation-only.js';
+import { runJava } from '../../examples/programs/java-source.mjs';
+import { createTranslator } from '../src/index.js';
+import { meaningDifference } from '../src/meta/tree.js';
+import { effectInputs } from '../../examples/rosetta/priority/classic-effects.mjs';
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { delimiter, join } from 'node:path';
 import { describe, expect, it } from 'test-anywhere';
-import { observeProgram } from '../../examples/programs/verify-native.mjs';
+import {
+  observeProgram,
+  observePrograms,
+} from '../../examples/programs/verify-native.mjs';
 import { caseProblems } from '../../scripts/check-rosetta.mjs';
 
-const javaOptions = 'set -eu\n[ "$1" = -XX:+PerfDisableSharedMem ]\nshift\n';
+const javaOptions =
+  'set -eu\n[ "$1" = -XX:+PerfDisableSharedMem ]\n[ "$2" = -XX:ActiveProcessorCount=2 ]\nshift 2\n';
 
-it('launches Java file-byte programs and their library as compiled classes', () => {
+test('compiles Crystal once and runs each input in a clean fixture directory', () => {
+  const directory = mkdtempSync(join(tmpdir(), 'rosetta-crystal-'));
+  const priorPath = process.env.PATH;
+  try {
+    writeFileSync(
+      join(directory, 'crystal'),
+      `#!/bin/sh
+set -eu
+[ "$1" = build ]
+[ "$(basename "$2")" = program.cr ]
+[ "$(cat "$2")" = 'puts gets' ]
+[ "$3" = -o ]
+mkdir "$(dirname "$0")/compiled"
+cat > "$4" <<'EOF'
+#!/bin/sh
+set -eu
+[ ! -e program.cr ]
+mkdir seen
+cat
+EOF
+chmod +x "$4"
+`,
+      { mode: 0o755 }
+    );
+    process.env.PATH = `${directory}${delimiter}${priorPath}`;
+    const fixtures = [{ input: 'one\n' }, { input: 'two\n' }];
+    const results = observePrograms('puts gets', 'crystal', fixtures);
+    expect(results.map(({ stdout }) => stdout)).toEqual(['one\n', 'two\n']);
+  } finally {
+    process.env.PATH = priorPath;
+    rmSync(directory, { recursive: true, force: true });
+  }
+});
+
+test('launches Java file-byte programs and their library as compiled classes', () => {
   const directory = mkdtempSync(join(tmpdir(), 'rosetta-java-library-'));
   const priorPath = process.env.PATH;
   try {
@@ -47,7 +90,7 @@ printf 'compiled\\n'
   }
 });
 
-it('redirects a declared regular file to stdin and preserves all bytes', () => {
+test('redirects a declared regular file to stdin and preserves all bytes', () => {
   const text = 'a\0\r\n\n🦊';
   const fixture = { stdinFile: 'in/data', files: { 'in/data': text } };
   const source = `import { fstatSync, readFileSync } from 'node:fs';
@@ -70,7 +113,7 @@ if (fstatSync(0).isFile()) process.stdout.write(readFileSync(0));`;
 });
 
 describe('Rosetta Code execution files', () => {
-  it('launches a named JVM class from its declared package', () => {
+  test('launches a named JVM class from its declared package', () => {
     const directory = mkdtempSync(join(tmpdir(), 'rosetta-jvm-'));
     const priorPath = process.env.PATH;
     const source = readFileSync(
@@ -123,7 +166,7 @@ printf 'native %s\\n' "$4"
     ['cpp', 'g++', 'compiler'],
     ['go', 'go', 'go build'],
   ]) {
-    it(`passes stdin, arguments and files to native ${target}`, () => {
+    test(`passes stdin, arguments and files to native ${target}`, () => {
       const directory = mkdtempSync(join(tmpdir(), 'rosetta-io-'));
       const priorPath = process.env.PATH;
       try {
@@ -173,7 +216,7 @@ chmod +x "$2"
     });
   }
 
-  it('uses the same working directory to prepare and observe nested files', () => {
+  test('uses the same working directory to prepare and observe nested files', () => {
     const result = observeProgram(
       "require('node:fs').copyFileSync('nested/input.txt', 'nested/output.txt');",
       'javascript',
@@ -187,7 +230,7 @@ chmod +x "$2"
     ]);
   });
 
-  it('resolves the common library beside the program and copies file contents unchanged', () => {
+  test('resolves the common library beside the program and copies file contents unchanged', () => {
     const result = observeProgram(
       'import { readFile, writeFile } from "./common-library.mjs";\n' +
         'const contents = readFile("input.txt");\n' +
@@ -208,7 +251,7 @@ chmod +x "$2"
     });
   });
 
-  it('keeps test files with the same name as the program separate from its source', () => {
+  test('keeps test files with the same name as the program separate from its source', () => {
     const result = observeProgram(
       "console.log(require('node:fs').readFileSync('program.js', 'utf8'));",
       'javascript',
@@ -216,4 +259,71 @@ chmod +x "$2"
     );
     expect(result.stdout).toBe('input data\n');
   });
+});
+
+it('passes Kova file capabilities after the path and data', () => {
+  const { kova } = effectInputs(16);
+  expect(kova).toContain('ut_read_file_bytes("input.txt", io)');
+  expect(kova).toContain('ut_write_file_bytes("output.txt", buffer, io)');
+});
+
+it('uses Ada character names for terminal controls and preserves their bytes', () => {
+  const translator = createTranslator();
+  for (const page of [5908, 5909, 5994, 6076, 6078, 6803, 7396, 7753]) {
+    const fixture = JSON.parse(
+      readFileSync(
+        new URL(`../../examples/rosetta/${page}.json`, import.meta.url),
+        'utf8'
+      )
+    );
+    const { ada } = fixture.sources;
+    expect(ada).toContain('Ada.Characters.Latin_1.');
+    expect(ada).not.toContain(String.fromCharCode(7));
+    expect(ada).not.toContain(String.fromCharCode(27));
+    const meta = translator.toMeta(ada, 'ada');
+    expect(
+      meaningDifference(meta, translator.toMeta(fixture.source, 'javascript'))
+    ).toBe(undefined);
+  }
+});
+
+it('transports supplementary arguments when reusing a Java 1.4 compilation', () => {
+  let compiled;
+  const launches = [];
+  runJava(
+    'java-1.4',
+    '/code/Main.java',
+    [],
+    {
+      args: [],
+      onCompiled: (launch) => {
+        compiled = launch;
+      },
+    },
+    {
+      run(compiler, args) {
+        expect(compiler).toBe('javac-1.4');
+        expect(args.at(-1).endsWith('/LegacyJavaArguments.java')).toBe(true);
+      },
+      execute(command, args, execution) {
+        expect(command).toBe('java-1.4');
+        launches.push([...args, ...execution.args]);
+      },
+    }
+  );
+  compiled({ args: ['one two', '', '🦊'] });
+  compiled({ args: ['a', 'é'] });
+  expect(launches).toEqual([
+    ['-classpath', '/code', 'Main'],
+    [
+      '-classpath',
+      '/code',
+      'LegacyJavaArguments',
+      'Main',
+      '006f006e0065002000740077006f',
+      '',
+      'd83edd8a',
+    ],
+    ['-classpath', '/code', 'Main', 'a', 'é'],
+  ]);
 });

@@ -2,8 +2,8 @@
 
 List<Long> numbers = [5, 3, 8, 1, 9, 2, 7]
 long count = numbers.size()
-for (pass in 0..<count - 1) {
-    for (index in 0..<count - 1 - pass) {
+for (pass in ({ it[0]..<it.max() })([0, count - 1])) {
+    for (index in ({ it[0]..<it.max() })([0, count - 1 - pass])) {
         if (numbers[index] > numbers[index + 1]) {
             long swap = numbers[index]
             numbers[index] = numbers[index + 1]
@@ -11,6 +11,6 @@ for (pass in 0..<count - 1) {
         }
     }
 }
-for (position in 0..<count) {
+for (position in ({ it[0]..<it.max() })([0, count])) {
     println(numbers[position])
 }

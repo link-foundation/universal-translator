@@ -10,8 +10,8 @@ program main
 
 contains
 
-    recursive integer(8) function fibonacci(count) result(fibonacci_result)
-        integer(8), value :: count
+    recursive integer(8) function fibonacci(count_) result(fibonacci_result)
+        integer(8), value :: count_
         integer(8) :: previous
         integer(8) :: current
         integer(8) :: step
@@ -19,7 +19,7 @@ contains
 
         previous = 0
         current = 1
-        do step = 0, count - 1
+        do step = 0, count_ - 1
             next = previous + current
             previous = current
             current = next

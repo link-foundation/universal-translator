@@ -59,6 +59,26 @@ pub fn is_array_value(value: Option<&Node>) -> bool {
     value.is_some_and(|value| value.is("ArrayLiteral") || value.is("NewArray"))
 }
 
+// Int64.new widens integer array elements but truncates real arguments.
+pub(crate) fn check_crystal_conversions(program: Node) -> Result<Node, GrammarError> {
+    let mut invalid = false;
+    let checked = rewrite(program, |item| {
+        if item.is("Call") && item.str("callee") == Some("Int64.new") {
+            if let [operand] = item.nodes("arguments").as_slice()
+                && operand.str("type") == Some("integer")
+            {
+                return (**operand).clone();
+            }
+            invalid = true;
+        }
+        item
+    });
+    if invalid {
+        return Err(GrammarError::new("Int64.new needs one integer operand"));
+    }
+    Ok(checked)
+}
+
 /// A nonnumeric argument is the initial element of a one-element JS
 /// array. A complete fill replaces it, but must preserve side effects.
 pub(crate) fn check_filled_array_lengths(program: Node) -> Result<Node, GrammarError> {
@@ -157,6 +177,9 @@ fn construct(language: &str, expression: &Node) -> Option<Node> {
                 })
                 .flatten()
         }
+        "blood" => filled("Vec.filled", 0, 1),
+        "kova" => filled("List.filled", 0, 1),
+        "elixir" => filled("List.duplicate", 1, 0),
         "ruby" => filled("Array.new", 0, 1),
         // PHP 5 writes the literal [1, 2] as array(1, 2).
         "php" if call(expression, "array", None) => {
@@ -170,6 +193,7 @@ fn construct(language: &str, expression: &Node) -> Option<Node> {
         }),
         "kotlin" => (call(expression, "arrayOf", None)
             || call(expression, "intArrayOf", None)
+            || call(expression, "longArrayOf", None)
             || call(expression, "doubleArrayOf", None))
         .then(|| array_literal(expression.node_list("arguments"))),
         "dart" if call(expression, "List.filled", None) => {
@@ -228,8 +252,20 @@ fn construct(language: &str, expression: &Node) -> Option<Node> {
                     )
             })
         }
-        "matlab" => (call(expression, "repmat", Some(3)) && arguments[1].is_number(1.0))
-            .then(|| new_array(argument(expression, 2), argument(expression, 0))),
+        "matlab" if call(expression, "repmat", Some(3)) && arguments[1].is_number(1.0) => {
+            let fill = &arguments[0];
+            if fill.is("ArrayLiteral") && fill.str("type") == Some("array<text>") {
+                let elements = fill.nodes("elements");
+                let [element] = elements.as_slice() else {
+                    return None;
+                };
+                return Some(
+                    new_array(argument(expression, 2), (*element).clone())
+                        .with("type", "array<text>"),
+                );
+            }
+            Some(new_array(argument(expression, 2), argument(expression, 0)))
+        }
         // GameMaker Language: array_create(n, fill).
         "gml" => filled("array_create", 0, 1),
         _ => None,
@@ -445,6 +481,65 @@ fn real_array_operand(value: &Node, language: &str) -> Option<Node> {
     None
 }
 
+// Python lists retain each literal's numeric kind even when a later call
+// infers a homogeneous real array for static targets.
+fn preserve_list_literals(current: &mut Node) {
+    use crate::meta::Value;
+    fn mark(item: &mut Value) {
+        if let Value::Node(value) = item
+            && value.is("Number")
+            && value.str("type") != Some("real")
+            && let Some(origin) = &mut value.origin
+        {
+            std::sync::Arc::make_mut(origin).python_integer = true;
+        }
+    }
+    let field = match current.kind.as_str() {
+        "ArrayLiteral" => "elements",
+        "NewArray" => "fill",
+        "IndexAssignment" => "value",
+        _ => return,
+    };
+    match current.fields.get_mut(field) {
+        Some(Value::List(items)) => items.iter_mut().for_each(mark),
+        Some(value) => mark(value),
+        None => {}
+    }
+}
+
+// MATLAB uses a(i) for both calls and subscripts. Only assume a parameter
+// is an array if every direct caller supplies a known array in that slot.
+fn matlab_parameters(program: &Node, returning: &HashSet<String>) -> HashMap<String, Vec<bool>> {
+    let mut slots: HashMap<String, Vec<bool>> = HashMap::new();
+    for scope in program
+        .nodes("functions")
+        .into_iter()
+        .chain(program.node("main"))
+    {
+        let arrays = array_names(scope, &mut HashSet::new(), returning);
+        walk(scope, |item| {
+            if let Some(callee) = item.str("callee").filter(|_| item.is("Call")) {
+                let prior = slots.get(callee);
+                let incoming = item
+                    .nodes("arguments")
+                    .into_iter()
+                    .enumerate()
+                    .map(|(i, arg)| {
+                        prior.is_none_or(|known| known.get(i) == Some(&true))
+                            && (is_array_value(Some(arg))
+                                || (arg.is("Name")
+                                    && arg
+                                        .str("name")
+                                        .is_some_and(|name| arrays.known.contains(name))))
+                    })
+                    .collect();
+                slots.insert(callee.to_owned(), incoming);
+            }
+        });
+    }
+    slots
+}
+
 pub fn recognize_arrays(program: Node, settings: &Settings) -> Node {
     let Ok(syntax) = language_syntax(&settings.from) else {
         return program;
@@ -512,10 +607,24 @@ pub fn recognize_arrays(program: Node, settings: &Settings) -> Node {
         })
         .filter_map(|item| item.str("name").map(str::to_owned))
         .collect();
+    let slots = (syntax.id == "matlab").then(|| matlab_parameters(&constructed, &returning_arrays));
     let scan = |scope: Node| {
         let mut fixed_arrays = HashSet::new();
-        let arrays = array_names(&scope, &mut fixed_arrays, &returning_arrays);
+        let mut arrays = array_names(&scope, &mut fixed_arrays, &returning_arrays);
+        if let Some(incoming) = slots
+            .as_ref()
+            .and_then(|slots| slots.get(scope.str("name")?))
+        {
+            for (param, known) in scope.nodes("parameters").into_iter().zip(incoming) {
+                if *known {
+                    arrays.known.extend(param.str("name").map(str::to_owned));
+                }
+            }
+        }
         rewrite(scope, |mut current| {
+            if language == "python" {
+                preserve_list_literals(&mut current);
+            }
             if current.is("ArrayLiteral") {
                 let mut real = false;
                 let values = current
@@ -588,7 +697,7 @@ pub fn recognize_arrays(program: Node, settings: &Settings) -> Node {
             current
         })
     };
-    if !matches!(syntax.id, "scala" | "vb" | "ada") {
+    if !matches!(syntax.id, "scala" | "vb" | "ada" | "pascal" | "matlab") {
         return scan(constructed);
     }
     // A callback in one function may share a name with an array
@@ -616,6 +725,11 @@ fn zero_value(kind: Option<&str>) -> Node {
         Some("array<real>") => number(0.0).with("type", "real"),
         _ => number(0.0),
     }
+}
+
+// The lambda's implicit 'it' shadows any outer variable with that name.
+pub(super) fn kotlin_text_fill(fill: &Node) -> bool {
+    fill.is("Text") || (fill.is("Name") && fill.str("name") != Some("it"))
 }
 
 fn empty_text(fill: &Node) -> bool {
@@ -978,4 +1092,22 @@ pub fn expand_array_fills(mut program: Node, settings: &Settings) -> Node {
     }
     program.set("functions", functions);
     program
+}
+
+/// A tuple field's name cannot stand in for the whole subscript receiver.
+pub(super) fn computed_array(kind: &str) -> bool {
+    matches!(
+        kind,
+        "Call"
+            | "Index"
+            | "ArrayLiteral"
+            | "RattleSlice"
+            | "RattleRepeat"
+            | "RattleBytes"
+            | "RattleGenericCall"
+            | "RattleMethodCall"
+            | "RattleProjection"
+            | "RattleDeref"
+            | "RustBorrow"
+    )
 }

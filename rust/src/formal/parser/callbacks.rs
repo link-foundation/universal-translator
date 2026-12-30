@@ -4,6 +4,12 @@ use super::{Parsed, Parser, TokenType};
 use crate::meta::{GrammarError, Node, callables::function_type, name, rewrite, walk};
 use std::collections::{HashMap, HashSet};
 
+struct CrystalReference {
+    target: String,
+    types: Vec<String>,
+    line: usize,
+}
+
 struct DReference {
     target: String,
     params: Vec<Node>,
@@ -83,6 +89,9 @@ impl Parser {
 
     pub(super) fn callback_primary(&mut self) -> Parsed<Option<Node>> {
         match self.syntax.id {
+            "crystal" if self.is("->") && self.kind(1) == TokenType::Name => {
+                self.crystal_reference().map(Some)
+            }
             "d" if self.is("delegate") => self.d_delegate().map(Some),
             "java" => self.java_reference(),
             "kotlin" if self.is("::") && self.kind(1) == TokenType::Name => {
@@ -429,10 +438,54 @@ fn raise_invocations(
     })
 }
 
+// R uses the same assigned function syntax for named functions and local lambdas.
+// Keep a single returned expression consistent with an inline callback.
+fn r_callback(mut item: Node) -> Node {
+    if item.is("Block") && item.nodes("statements").iter().any(|n| n.is("Function")) {
+        let mut statements = item.node_list("statements");
+        for function in statements.iter_mut().filter(|f| f.is("Function")) {
+            if let Some(body) = function.node("body")
+                && let [only] = body.nodes("statements").as_slice()
+                && only.is("Return")
+                && only.node("value").is_some()
+            {
+                function.set("arrow", "expression");
+            }
+        }
+        item.set("statements", statements);
+    }
+    item
+}
+
+fn matlab_callback(item: Node) -> Node {
+    if item.is("Call")
+        && item.str("callee") == Some("feval")
+        && item
+            .nodes("arguments")
+            .first()
+            .is_some_and(|target| !target.is("Text"))
+    {
+        let mut args = item.node_list("arguments");
+        return Node::new("Invoke")
+            .with("target", args.remove(0))
+            .with("arguments", args);
+    }
+    item
+}
+
 pub(crate) fn read_callbacks(program: Node, language: Option<&str>) -> Node {
     let suffix = match language {
+        Some("r") => return rewrite(program, r_callback),
+        Some("matlab")
+            if !program
+                .nodes("functions")
+                .iter()
+                .any(|f| f.str("name") == Some("feval")) =>
+        {
+            return rewrite(program, matlab_callback);
+        }
         Some("php") => return php_callbacks(program),
-        Some("ruby" | "groovy") => ".call",
+        Some("ruby" | "groovy" | "crystal") => ".call",
         Some("java") => ".invoke",
         Some("vb") => ".Invoke",
         _ => return program,
@@ -588,6 +641,65 @@ impl Parser {
 
     // The leading dot selects a module function, even if a parameter
     // shadows it. Leave calls to captured or local values in the lambda.
+    fn crystal_reference(&mut self) -> Parsed {
+        let line = self.current().line;
+        self.expect("->")?;
+        let target = self.expect_name()?;
+        let mut types = Vec::new();
+        if self.accept("(") {
+            loop {
+                let spelling = self.expect_name()?;
+                let ty = if spelling == "Int64" {
+                    "integer".to_owned()
+                } else {
+                    super::source_type(&spelling)
+                        .ok_or_else(|| GrammarError::syntax("Expected Crystal proc type", line))?
+                };
+                types.push(ty);
+                if !self.accept(",") {
+                    break;
+                }
+            }
+            self.expect(")")?;
+        }
+        self.state::<Vec<CrystalReference>>()
+            .push(CrystalReference {
+                target: target.clone(),
+                types,
+                line,
+            });
+        Ok(Node::new("FunctionReference").with("name", target))
+    }
+
+    // Method references can precede the declarations that they specialize.
+    pub(super) fn bind_crystal_references(&self, tree: &mut Node) -> Parsed<()> {
+        let Some(references) = self.state.get::<Vec<CrystalReference>>() else {
+            return Ok(());
+        };
+        let mut items = tree.node_list("items");
+        for reference in references {
+            let mismatch =
+                || GrammarError::syntax("Mismatched Crystal proc target", reference.line);
+            let mut methods = items
+                .iter_mut()
+                .filter(|f| f.is("Function") && f.str("name") == Some(reference.target.as_str()));
+            let method = methods.next().ok_or_else(mismatch)?;
+            let mut params = method.node_list("parameters");
+            if methods.next().is_some() || params.len() != reference.types.len() {
+                return Err(mismatch());
+            }
+            for (param, ty) in params.iter_mut().zip(&reference.types) {
+                if param.str("type").is_some_and(|given| given != ty) {
+                    return Err(mismatch());
+                }
+                param.set("type", ty.clone());
+            }
+            method.set("parameters", params);
+        }
+        tree.set("items", items);
+        Ok(())
+    }
+
     fn d_delegate(&mut self) -> Parsed {
         self.expect("delegate")?;
         let line = self.current().line;
@@ -638,7 +750,11 @@ impl Parser {
     }
 
     fn java_reference(&mut self) -> Parsed<Option<Node>> {
-        if self.class_depth == 0 || !self.is("new") || !generated_name(self.value(1), "Callable$") {
+        if self.class_depth == 0
+            || !self.is("new")
+            || (!generated_name(self.value(1), "Callable$")
+                && !matches!(self.value(1), "UtWorker" | "UtWideWorker"))
+        {
             return Ok(None);
         }
         self.position += 1;
@@ -767,7 +883,18 @@ impl JavaClass<'_> {
             .filter_map(|p| Some((p.str("name")?.to_owned(), p.str("type")?.to_owned())))
             .collect();
         let body = rewrite(item.clone(), |mut part| {
-            if part.is("Call")
+            if part.is("Call") && part.str("callee") == Some("CommonLibrary.threadStart") {
+                let mut args = part.node_list("arguments");
+                if let [value] = args.as_mut_slice()
+                    && matches!(
+                        value.str("type"),
+                        Some("source:UtWorker" | "source:UtWideWorker")
+                    )
+                {
+                    *value = self.value(value, value.str("type"), &scope);
+                }
+                part.set("arguments", args);
+            } else if part.is("Call")
                 && let Some(method) = part
                     .str("callee")
                     .and_then(|id| self.methods.get(id))
@@ -830,8 +957,8 @@ pub(super) fn java_class_items(items: Vec<Node>, owner: &str) -> Parsed<Vec<Node
             return Err(GrammarError::new("Duplicate Java factory"));
         }
     }
-    if class.interfaces.is_empty() && class.factories.is_empty() {
-        return checked_items(items);
+    for worker in ["source:UtWorker", "source:UtWideWorker"] {
+        class.interfaces.insert(worker, "function<;integer>");
     }
     let result = items
         .iter()

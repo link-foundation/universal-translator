@@ -598,8 +598,31 @@ fn has_file_scope_references(program: &Node) -> bool {
         })
 }
 
+fn is_numeric_array(ty: Option<&str>) -> bool {
+    matches!(ty, Some("array" | "array<real>"))
+}
+
 fn is_numeric_array_parameter(node: &Node) -> bool {
-    matches!(node.str("type"), Some("array" | "array<real>"))
+    is_numeric_array(node.str("type"))
+}
+
+fn mutates_array_parameter(function: &Node, p: &Node) -> bool {
+    let mut mutated = p.str("passing") == Some("mutable-reference");
+    if let Some(body) = function.node("body") {
+        walk(body, |item| {
+            mutated |= (item.is("IndexAssignment") && item.str("name") == p.str("name"))
+                || (item.is("ArrayAppend")
+                    && item.node("array").and_then(|a| a.str("name")) == p.str("name"));
+        });
+    }
+    mutated
+}
+
+fn has_mutated_array_parameter(function: &Node) -> bool {
+    function
+        .nodes("parameters")
+        .iter()
+        .any(|p| is_numeric_array_parameter(p) && mutates_array_parameter(function, p))
 }
 
 fn has_numeric_array_parameter_length(function: &Node) -> bool {
@@ -624,7 +647,25 @@ fn has_numeric_array_parameter_length(function: &Node) -> bool {
     found
 }
 
-fn beyond_scalar(node: &Node) -> bool {
+fn numeric_slice(ty: &str) -> bool {
+    ty.strip_prefix("source:&")
+        .map(str::trim_start)
+        .map(|s| s.strip_prefix("mut").unwrap_or(s).trim_start())
+        .and_then(|s| s.strip_prefix('['))
+        .and_then(|s| s.strip_suffix(']'))
+        .map(str::trim)
+        .is_some_and(|ty| {
+            matches!(ty, "f32" | "f64")
+                || ty
+                    .strip_prefix(['u', 'i'])
+                    .is_some_and(|size| matches!(size, "8" | "16" | "32" | "64" | "128" | "size"))
+        })
+}
+
+fn beyond_scalar(node: &Node, arrays: bool, contracts: Option<&Node>) -> bool {
+    if arrays && node.is("ArrayAppend") {
+        return false;
+    }
     let terms = ontology();
     if !terms.member("scalar-nodes", &node.kind) {
         return true;
@@ -633,27 +674,85 @@ fn beyond_scalar(node: &Node) -> bool {
         return node.node("value").is_none();
     }
     if node.is("Function") {
-        return !terms.member(
-            "scalar-result-types",
-            node.str("returnType").unwrap_or_default(),
-        ) || node
-            .nodes("parameters")
-            .iter()
-            .any(|p| !terms.member("scalar-input-types", p.str("type").unwrap_or_default()));
+        let params = contracts
+            .and_then(|c| {
+                c.nodes("routines")
+                    .into_iter()
+                    .find(|r| r.str("name") == node.str("name"))
+            })
+            .map(|r| r.nodes("typeParameters"))
+            .unwrap_or_default();
+        let generic = |ty: &str| {
+            ty.strip_prefix("source:")
+                .is_some_and(|name| params.iter().any(|p| p.str("name") == Some(name)))
+        };
+        let result = node.str("returnType");
+        let supported = terms.member("scalar-result-types", result.unwrap_or_default())
+            || (arrays && is_numeric_array(result))
+            || (contracts.is_some() && result.is_some_and(|ty| numeric_slice(ty) || generic(ty)));
+        return !supported
+            || node.nodes("parameters").iter().any(|p| {
+                let ty = p.str("type").unwrap_or_default();
+                if generic(ty) || (arrays && is_numeric_array_parameter(p)) {
+                    return false;
+                }
+                if arrays && (ty == "array<text>" || (contracts.is_some() && numeric_slice(ty))) {
+                    return mutates_array_parameter(node, p);
+                }
+                if ty == "array" {
+                    let mut written = false;
+                    walk(node, |item| {
+                        written |= item.is("IndexAssignment") && item.str("name") == p.str("name")
+                    });
+                    return written;
+                }
+                !terms.member("scalar-input-types", ty)
+                    && !matches!(
+                        ty,
+                        "source:&common_library::TcpStream" | "source:&common_library::TcpListener"
+                    )
+            });
     }
-    node.str("type") == Some("real")
+    false
 }
+fn single_action(block: &Node) -> bool {
+    block.is("If")
+        || (block.is("Block")
+            && matches!(block.nodes("statements").as_slice(), [s] if matches!(s.kind.as_str(), "Print" | "If" | "CountingLoop")))
+}
+
 fn beyond_equations(node: &Node) -> bool {
-    if ontology().member("non-equational-nodes", &node.kind) {
+    if node.str("type") == Some("real")
+        || node.str("returnType") == Some("real")
+        || ontology().member("non-equational-nodes", &node.kind)
+    {
         return true;
     }
     match node.kind.as_str() {
-        "Declaration" => node.flag("mutable") == Some(true),
         "Number" => node.number("value").is_some_and(|x| x < 0.0),
-        "Binary" => !ontology().member(
-            "natural-equation-operators",
-            node.str("operator").unwrap_or_default(),
-        ),
+        "Binary" => {
+            let op = node.str("operator").unwrap_or_default();
+            let expected = if matches!(op, "and" | "or") {
+                "boolean"
+            } else {
+                "integer"
+            };
+            !ontology().member("natural-equation-operators", op)
+                || (matches!(op, "divide" | "remainder")
+                    && !node.node("right").is_some_and(|r| {
+                        r.is("Number") && r.number("value").is_some_and(|v| v > 0.0)
+                    }))
+                || ["left", "right"]
+                    .iter()
+                    .any(|side| node.node(side).and_then(|n| n.str("type")) != Some(expected))
+        }
+        "If" => {
+            !node.node("then").is_some_and(single_action)
+                || !node.node("otherwise").is_some_and(single_action)
+        }
+        "CountingLoop" => {
+            node.node("step").is_some() || !node.node("body").is_some_and(single_action)
+        }
         "Function" => node.node("body").is_none_or(|body| {
             let mut statements = body
                 .nodes("statements")
@@ -664,7 +763,7 @@ fn beyond_equations(node: &Node) -> bool {
         _ => false,
     }
 }
-fn contains_node(program: &Node, test: fn(&Node) -> bool) -> bool {
+fn contains_node(program: &Node, test: impl Fn(&Node) -> bool) -> bool {
     let mut found = false;
     walk(program, |node| found = found || test(node));
     found
@@ -672,8 +771,25 @@ fn contains_node(program: &Node, test: fn(&Node) -> bool) -> bool {
 
 fn has_node_shape(shape: &str, node: &Node) -> bool {
     match shape {
+        "incompatible-array-append" => !matches!(
+            (
+                node.node("array").and_then(|a| a.str("type")),
+                node.node("value").and_then(|v| v.str("type"))
+            ),
+            (Some("array" | "array<real>"), Some("integer"))
+                | (Some("array<real>"), Some("real"))
+                | (Some("array<text>"), Some("text"))
+        ),
+        "has-mutated-array-parameter" => has_mutated_array_parameter(node),
         "has-numeric-array-parameter-length" => has_numeric_array_parameter_length(node),
-        "beyond-scalar-functions" => contains_node(node, beyond_scalar),
+        "beyond-array-functions" => {
+            let contracts = node.node("rattle");
+            contains_node(node, |item| beyond_scalar(item, true, contracts))
+        }
+        "beyond-scalar-functions" => contains_node(node, |item| beyond_scalar(item, false, None)),
+        "nonlocal-branch-effect" => node
+            .node("main")
+            .is_some_and(|main| contains_node(main, |item| item.is("Return"))),
         "beyond-natural-equations" => contains_node(node, beyond_equations),
         "non-selection-program" => {
             !node.nodes("functions").is_empty()
@@ -1091,14 +1207,41 @@ pub fn unsupported_concepts(
     route: Route,
 ) -> Vec<(String, String)> {
     let (present, member_spellings) = evidence_of(meta);
+    // The native writer can preserve std:: calls without a source hint.
+    // Keep rejecting explicit binding failures and mixed receivers.
+    let native_namespace = target == "cpp"
+        && member_spellings.get("unknown-member").is_some_and(|words| {
+            !words.is_empty() && words.iter().all(|word| word.starts_with("std::"))
+        })
+        && !contains_node(meta, |n| n.str("unresolvedMember").is_some());
+    let scalar_selection =
+        present.contains("query") && super::scalar_selections::plan(meta, target).is_some();
+    let agda_io =
+        target == "agda" && route.ways.is_empty() && super::agda_equations::plan(meta).is_some();
     let sqlite_script =
         target == "sql" && route.ways.is_empty() && present.contains("non-query-program");
     let reduction = matches!(target, "bash" | "sql")
         && route.ways.is_empty()
-        && super::real_reductions::plan(meta).is_some();
+        && (super::real_reductions::plan(meta).is_some()
+            || (target == "bash" && super::real_reductions::bash_arithmetic(meta)));
     let sqlite_stream = sqlite_script
-        && present.contains("standard-input")
+        && [
+            "standard-input",
+            "file-io",
+            "file-lines",
+            "filesystem",
+            "process-arguments",
+        ]
+        .iter()
+        .any(|term| present.contains(*term))
         && super::sqlite_stream::plan(meta).is_some();
+    let recursive = if sqlite_script {
+        super::sqlite_recursions::plan(meta)
+    } else {
+        None
+    };
+    let regex_sql = sqlite_script && super::sqlite_regex::plan(meta).is_some();
+    let sqlite_actions = sqlite_script && super::sqlite_actions::plan(meta).is_some();
     let sqlite_files = sqlite_script && super::sqlite_files::plan(meta).is_some();
     let sqlite_draw_loop = sqlite_script
         && (super::sqlite_draw_loop::plan(meta).is_some()
@@ -1115,19 +1258,37 @@ pub fn unsupported_concepts(
     present
         .into_iter()
         .filter_map(|term| {
-            if (target == "python"
-                && term == "statement-closure"
-                && super::callables::only_conditional_closures(meta))
+            if (agda_io && super::agda_equations::supports(&term))
+                || (scalar_selection
+                    && matches!(
+                        term.as_str(),
+                        "query"
+                            | "deferred-query"
+                            | "non-scalar-program"
+                            | "non-scalar-or-array-program"
+                    ))
+                || (matches!(term.as_str(), "query" | "deferred-query")
+                    && super::map_selections::map_selections(meta, target))
+                || (native_namespace && term == "unknown-member")
+                || (target == "python"
+                    && term == "statement-closure"
+                    && super::callables::only_conditional_closures(meta))
                 || (term == "function-value"
                     && ((matches!(target, "c" | "objc")
                         && super::callables::only_conditional_values(meta))
-                        || (matches!(target, "c" | "ada" | "pascal" | "zig")
-                            && super::callables::only_function_arguments(meta))))
+                        || (matches!(
+                            target,
+                            "c" | "objc" | "ada" | "pascal" | "zig" | "bash" | "gml" | "fortran"
+                        ) && super::callables::only_function_arguments(
+                            meta,
+                            matches!(target, "objc" | "fortran" | "bash" | "gml"),
+                        ))))
                 || (reduction
                     && matches!(
                         (target, term.as_str()),
                         ("bash", "real-number") | ("sql", "non-query-program")
                     ))
+                || (regex_sql && term == "non-query-program")
                 || (sqlite_recurrence
                     && matches!(term.as_str(), "non-query-program" | "absolute-value"))
                 || (sqlite_stream
@@ -1135,8 +1296,30 @@ pub fn unsupported_concepts(
                         term.as_str(),
                         "non-query-program"
                             | "standard-input"
+                            | "filesystem"
+                            | "process-arguments"
+                            | "file-io"
+                            | "file-lines"
                             | "text-comparison"
                             | "text-indexing"
+                            | "text-substring"
+                            | "text-utf16-length"
+                    ))
+                || recursive
+                    .as_ref()
+                    .is_some_and(|script| script.capabilities.contains(&term))
+                || (sqlite_actions
+                    && matches!(
+                        term.as_str(),
+                        "non-query-program"
+                            | "common-collections"
+                            | "file-io"
+                            | "file-lines"
+                            | "text-character-iteration"
+                            | "absolute-value"
+                            | "text-comparison"
+                            | "text-substring"
+                            | "text-length"
                             | "text-utf16-length"
                     ))
                 || (sqlite_files && matches!(term.as_str(), "non-query-program" | "file-bytes"))
@@ -1144,6 +1327,23 @@ pub fn unsupported_concepts(
                     && matches!(term.as_str(), "non-query-program" | "random-below"))
             {
                 return None;
+            }
+            if term == "object-methods"
+                && target.split('@').next() == Some("csharp")
+                && meta.nodes("definitions").into_iter().any(|class| {
+                    class.is("ClassDefinition")
+                        && class
+                            .nodes("fields")
+                            .into_iter()
+                            .chain(class.nodes("methods"))
+                            .any(|member| member.str("name") == class.str("name"))
+                })
+            {
+                return Some((
+                    term,
+                    "C# fields and methods cannot share the name of their enclosing class"
+                        .to_owned(),
+                ));
             }
             let reason = unsupported_reason(&term, target, groups, route)?;
             let reason = if let Some(spellings) = member_spellings.get(&term) {

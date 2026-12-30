@@ -9,14 +9,40 @@ const comparisons = new Map([
 
 const label = (section) => `wasm_dispatch${section}`;
 
+// Some acyclic functions start with a stack of blocks and use br_if
+// to skip multiple arms of a short-circuit expression. Only switch to
+// direct labels for a nonlocal exit. Keep ordinary structured blocks
+// (including those with loops) on the general control path.
+function hasOuterExit(cursor, limit) {
+  for (let step = 0; step < limit; step++) {
+    const opcode = cursor.byte();
+    if (opcode === 0x20) {
+      cursor.uint();
+    } else if (opcode === 0x42) {
+      cursor.leb(64, true);
+    } else if (opcode === 0x0d) {
+      if (cursor.uint() > 0) {
+        return true;
+      }
+    } else if (
+      !comparisons.has(opcode) &&
+      ![0x7c, 0x7d, 0x7e, 0x7f, 0x81].includes(opcode)
+    ) {
+      return false;
+    }
+  }
+  return false;
+}
+
 // The writer numbers its nested empty blocks from the inside out. The table
 // jumps to the end of one of those blocks, with zero and the default entering
 // the first section. Stores to the selector and branches back to this table
 // can be replaced with direct jumps when no other instruction uses the slot.
 export class WasmDispatch {
-  static open(reader, values, code, i32, maxDepth) {
+  static open(reader, values, code, i32, maxDepth, limit) {
     const header = reader.fork();
-    if (!header.takeIf(0x03) || !header.takeIf(0x40)) {
+    const loop = header.takeIf(0x03);
+    if (loop && !header.takeIf(0x40)) {
       return undefined;
     }
     let blocks = 0;
@@ -26,7 +52,18 @@ export class WasmDispatch {
         return undefined;
       }
     }
-    if (blocks < 2 || !header.takeIf(0x20)) {
+    if (!loop && blocks >= 2 && hasOuterExit(header.fork(), limit)) {
+      reader.offset = header.offset;
+      return new WasmDispatch(
+        reader,
+        values.stack,
+        code,
+        undefined,
+        i32,
+        blocks
+      );
+    }
+    if (!loop || blocks < 2 || !header.takeIf(0x20)) {
       return undefined;
     }
     const pc = values.localIndex(header.uint());
@@ -65,6 +102,10 @@ export class WasmDispatch {
     this.sections = sections;
     this.section = 0;
     this.closed = false;
+  }
+
+  get loop() {
+    return this.pc !== undefined;
   }
 
   get remaining() {
@@ -186,13 +227,37 @@ export class WasmDispatch {
     return true;
   }
 
+  // A temporary store between two tests of the same exit breaks the
+  // short-circuit expression. Only inline an observation when its result
+  // immediately feeds the branch, retaining the usual live-operand checks.
+  testsPath([operation, name]) {
+    if (
+      operation !== 'host-io' ||
+      !['is_file', 'is_directory', 'is_symlink'].includes(name)
+    ) {
+      return false;
+    }
+    const cursor = this.reader.fork();
+    return (
+      cursor.takeIf(0x42) &&
+      cursor.leb(64, true) === 0n &&
+      (cursor.takeIf(0x51) || cursor.takeIf(0x52)) &&
+      this.conditional(cursor) !== undefined
+    );
+  }
+
   isDeferred([operation, operand]) {
     return (
       operation === 'load' ||
-      (operation === 'arithmetic' &&
-        ['add', 'subtract', 'multiply'].includes(operand)) ||
+      operation === 'arithmetic' ||
+      operation === 'negate' ||
+      // Keep a private call in its original expression and argument order.
+      // A store or host effect still cannot cross a live operand.
+      operation === 'call' ||
       (operation === 'host-io' &&
         [
+          'show_integer',
+          'join_text',
           'text_scalar_at',
           'text_scalar_slice',
           'text_scalar_length',
@@ -235,6 +300,7 @@ export class WasmDispatch {
     if (this.remaining > 0) {
       this.section += 1;
       this.code.push(['label', label(this.section)]);
+      this.closed = !this.loop && this.remaining === 0;
     } else {
       if (result && this.reader.source[this.reader.offset] !== 0x00) {
         throw this.reader.error('invalid result dispatcher epilogue');
@@ -296,7 +362,7 @@ export class WasmDispatch {
       this.jump(label(this.section + depth + 1), this.reader);
       return true;
     }
-    if (opcode === 0x41) {
+    if (this.loop && opcode === 0x41) {
       const cursor = this.reader.fork();
       const target = this.backward(cursor, 0);
       if (target) {

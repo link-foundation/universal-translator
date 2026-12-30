@@ -431,3 +431,31 @@ it('reads independent Hebrew greetings and preserves quoted text', () => {
     );
   }
 });
+
+it('preserves nested powers and unary minus in every natural profile', () => {
+  const source =
+    'const base = 2; console.log((base ** 3) ** 4); console.log(base ** (3 ** 4)); console.log(-(base ** 3)); console.log((-base) ** 3);';
+  const meta = translator.toMeta(source, 'javascript');
+  for (const id of naturalLanguageIds()) {
+    const output = translator.fromMeta(meta, id);
+    expect(
+      meaningDifference(meta, translator.toMeta(output, id))
+    ).toBeUndefined();
+  }
+});
+
+it('keeps true division of integers distinct from truncation in every natural profile', () => {
+  const source =
+    'const base = 7; console.log(base / 2); console.log(Math.trunc(base / 2));';
+  const meta = translator.toMeta(source, 'javascript');
+  expect(
+    meta.main.statements.slice(1).map((node) => node.value.operator)
+  ).toEqual(['realDivide', 'divide']);
+  for (const id of naturalLanguageIds()) {
+    const output = translator.fromMeta(meta, id);
+    expect([
+      id,
+      meaningDifference(meta, translator.toMeta(output, id)),
+    ]).toEqual([id, undefined]);
+  }
+});

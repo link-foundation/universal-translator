@@ -1,0 +1,205 @@
+#!/usr/bin/env bash
+# Run with scripts/with-rattle.sh on a machine with room for the logic checker.
+set -euo pipefail
+ulimit -c 0
+ulimit -s 65536
+work=$(mktemp -d)
+trap 'rm -rf "$work"' EXIT
+
+# Only freestanding crates can be checked without a compiled core library.
+# Translate every source file. Verify the result against the original AnTT proof.
+for crate in block claims counter even limit metrics model pair relay score source status identity; do
+  source_dir="examples/rattle/$crate"
+  node scripts/rattle-project.mjs translate "$source_dir" "$work/$crate"
+  if [[ $crate == claims ]]; then
+    node scripts/rattle-project.mjs verify "$work/$crate"
+  elif [[ $crate != identity && $crate != limit ]]; then
+    node scripts/rattle-project.mjs check "$work/$crate"
+  fi
+done
+# Build and prove both providers before checking their public re-exports.
+node scripts/rattle-project.mjs translate examples/rattle/api "$work/api"
+node scripts/rattle-project.mjs verify "$work/api" --dependency "$work/identity" --dependency "$work/limit"
+
+# The Rust dialect relies on core for checked arithmetic. Build the same
+# interface as //library/core once. These panic fixtures must never be run.
+compiler=("${RATTLE:-rattle}")
+if [[ -n ${RATTLE_QEMU:-} ]]; then
+  compiler=("$RATTLE_QEMU" -s 67108864 -cpu max "${compiler[@]}")
+fi
+# Match the pinned bazel/rules.bzl interface step. Only direct dependencies
+# supply signatures and layouts. The compiler adds no implicit core here.
+library_interface() {
+  local crate=$1 dep
+  local -a sources=()
+  shift
+  for dep in "$@"; do
+    sources+=(--interface "$work/$dep.rti" --codegen-interface "$work/$dep.rtc")
+  done
+  "${compiler[@]}" interface --crate-name "$crate" --library-crates "$crate" --threads 1 \
+    --output "$work/$crate.rti" --codegen-output "$work/$crate.rtc" \
+    "${sources[@]}" "$RATTLE_LIBRARY/$crate/src/lib.rt"
+}
+library_interface core
+for name in add divide divide_by_literal from_macro generic index index_by_path index_mut_by_path late_poll multiply range remainder shift signed_add signed_subtract subtract wide_shift wide_shift_back word_shift; do
+  mkdir -p "$work/$name/src"
+  node bin/universal-translator.js translate rattle rattle \
+    "$RATTLE_LIBRARY/../tests/dialect/panics/$name.rt" --all-or-nothing >"$work/$name/src/main.rt"
+  node scripts/rattle-project.mjs check "$work/$name" --interface "$work/core.rti"
+done
+
+# Exercise exported macros across crate and dialect boundaries. The upstream
+# program has no proofs. Check both crates through MIR without running them.
+fixture="$RATTLE_LIBRARY/../tests/dialect/macros"
+node scripts/rattle-project.mjs translate "$fixture/writers" "$work/writers"
+node scripts/rattle-project.mjs translate "$fixture" "$work/macros"
+node scripts/rattle-project.mjs check "$work/writers" --interface "$work/core.rti"
+"${compiler[@]}" interface --crate-name writers --threads 1 --interface "$work/core.rti" \
+  --output "$work/writers.rti" "$work/writers/src/lib.rt"
+library_interface global core
+library_interface os core
+library_interface access core os
+library_interface alloc core global
+library_interface heap core access os
+library_interface std core access alloc global heap os
+node scripts/rattle-project.mjs check "$work/macros" --interface "$work/core.rti" \
+  --interface "$work/std.rti" --interface "$work/writers.rti"
+
+# Exercise explicit type arguments in a library with checked postconditions.
+mkdir -p "$work/sure/src"
+node bin/universal-translator.js translate rattle rattle \
+  "$RATTLE_LIBRARY/../tests/dialect/unwrapping/src/sure.rt" --all-or-nothing >"$work/sure/src/lib.rt"
+node scripts/rattle-project.mjs check "$work/sure" --interface "$work/core.rti" --interface "$work/std.rti"
+
+# Check array storage, borrows, associated types and method bodies with the pinned compiler.
+dialect_crates=(
+  long_arrays boxed_lookup borrowed_cow empty_slices open_number mixed
+  shared_witness own_index default_methods two_step_projection inner_bounds
+  repeated_parts generic_threads threads local_structs projected_members
+  function_names once closure_bounds sizes shared_statics bounded_defaults
+  pointers resetting_patterns moves function_addresses boxes boxes/indexed kept_temporaries
+  locals patterns clones returned bounds trait_results rules function_pointers
+  raw_reads raw_writes corners real_types/makers real_types/users field_order/held
+  field_order numbers varint iterators dyn_bindings early_return rs_files
+  module_paths conditions/modules exports/handlers renaming loose lent_results
+  lent_text dyn_ids locations/below locations nested_readers objects/calls
+  type_names type_names/constants handlers opened_boxes bounds/of_methods own_supertraits
+  accepted/slice_callbacks accepted/invariant_recursion accepted/unused_contents accepted/static_supertraits accepted/associated_lengths
+  views joins messages same_room awaited pinned_captures constants conditions/gauges conditions/assertions/released
+  elements late_temporaries tree_model dyn_impls/shapes dyn_impls scopes/shelf scopes
+  inferred_operands erased_attributes conditions skipped constants/text upcasts/in_numbers upcasts/lengths shadowed_impls gen_name statement_calls macro_signs implicit_bounds unsized_paths late_casts compound_assignments kept_across_loops labeled_tails printing_closures unwrapping queries
+  written_futures/timers written_futures async_blocks polls visible_in executor patterns/taken_apart
+  accepted/borrowed_calls accepted/compared_arrays accepted/idle_parts accepted/initializer_projections
+  accepted/older_patterns accepted/shared_recursion accepted/tuple_keys
+  boxed_number by_less chained_arguments cloned_closures compared_pointers conditions/assertions
+  downcasts dyn_aliases earliest expected_closures exports
+  inferred_homes/declares inferred_homes/implements inferred_homes inherent_impls inner_drops
+  kept_handles key_ranges last_semicolon lasting_cells loose_library objects objects/writers
+  own_bounds own_queries promised_items shown_pins sorted_by_table upcasts upcasts/narrowed
+)
+# Upstream has both handlers and exports/handlers. Keep the crate's
+# original basename and put every project in a separate parent directory.
+dialect_output() {
+  printf '%s/dialect-%s/%s' "$work" "${1//\//-}" "${1##*/}"
+}
+# Four modules in the pinned corpus refer to third-party examples. Resolve
+# only these exact links into a temporary copy. General project translation
+# rejects symlinks, and the source checkout stays unchanged.
+prepare_dialect_source() {
+  local root="$RATTLE_LIBRARY/../tests/dialect" target file vendor=rust stage
+  source_dir="$root/$1"
+  case "$1" in
+    scopes) file=src/bodies.rs ;;
+    elements) file=src/main.rt ;;
+    late_temporaries) file=src/main.rs ;;
+    dyn_impls) file=src/main.rs; vendor=downcast-rs ;;
+    *) return ;;
+  esac
+  if [[ ! -L "$root/$1/$file" ]]; then
+    return
+  fi
+  target=$(realpath -e "$root/$1/$file")
+  test "$target" = "$(realpath -e "$RATTLE_LIBRARY/../third_party")/$vendor/tests/dialect/$1/$file"
+  stage="$work/input-$1"
+  mkdir "$stage"
+  cp -R -P "$root/$1/src" "$root/$1/BUILD.bazel" "$stage/"
+  cp --remove-destination "$target" "$stage/$file"
+  source_dir="$stage"
+}
+for name in "${dialect_crates[@]}"; do
+  output=$(dialect_output "$name")
+  mkdir -p "${output%/*}"
+  prepare_dialect_source "$name"
+  node scripts/rattle-project.mjs translate "$source_dir" "$output"
+  dependencies=(--interface "$work/core.rti" --interface "$work/std.rti")
+  # Use each producer's translated interface and layouts in all consumers.
+  imports=()
+  case "$name" in
+    written_futures) imports=(timers) ;;
+    scopes) imports=(shelf) ;;
+    dyn_impls) imports=(shapes) ;;
+    conditions) imports=(gauges) ;;
+    conditions/assertions) imports=(released) ;;
+    locations) imports=(below) ;;
+    real_types/users) imports=(makers) ;;
+    field_order) imports=(held) ;;
+    exports) imports=(handlers) ;;
+    inferred_homes/implements) imports=(declares) ;;
+    inferred_homes) imports=(declares implements) ;;
+    local_structs) imports=(access) ;;
+  esac
+  library=
+  case "$name" in
+    real_types/makers|field_order/held) library=lib.rt ;;
+    written_futures/timers|scopes/shelf|dyn_impls/shapes|conditions/gauges|conditions/assertions/released|locations/below|exports/handlers|inferred_homes/declares|inferred_homes/implements)
+      library=lib.rs ;;
+  esac
+  # A translated producer needs layouts for its own imports as well.
+  if [[ -n "$library" || ${#imports[@]} -gt 0 ]] ||
+    grep -Eq '^[[:space:]]*const_eval[[:space:]]*=[[:space:]]*True' "$RATTLE_LIBRARY/../tests/dialect/$name/BUILD.bazel"; then
+    dependencies+=(--codegen-interface "$work/core.rtc" --codegen-interface "$work/std.rtc")
+  fi
+  for producer in "${imports[@]}"; do
+    dependencies+=(--interface "$work/$producer.rti" --codegen-interface "$work/$producer.rtc")
+  done
+  # Match the pinned dialect targets' non-default crate settings.
+  settings=()
+  case "$name" in
+    late_temporaries) settings+=(--edition 2021) ;;
+    conditions) settings+=(--feature loud) ;;
+    conditions/assertions/released) settings+=(--no-debug-assertions) ;;
+  esac
+  node scripts/rattle-project.mjs check "$output" "${dependencies[@]}" "${settings[@]}"
+  if [[ -n "$library" ]]; then
+    producer=${name##*/}
+    # The compiler flag takes the crate name, unlike the project CLI switch.
+    if [[ "$name" == conditions/assertions/released ]]; then
+      settings+=(released)
+    fi
+    "${compiler[@]}" interface --crate-name "$producer" --threads 1 "${dependencies[@]}" "${settings[@]}" \
+      --output "$work/$producer.rti" --codegen-output "$work/$producer.rtc" "$output/src/$library"
+  fi
+done
+
+bash scripts/check-rattle-diagnostics.sh "$work" "${compiler[@]}"
+
+# Check the translated standard libraries independently. Use only translated
+# dependency signatures and layouts, keeping the original interfaces above as
+# a control for the dialect tests. No library or fixture is executed.
+(
+  work="$work/translated"
+  mkdir "$work"
+  for crate in core access global os alloc heap std arena bump; do
+    node scripts/rattle-project.mjs translate-library "$RATTLE_LIBRARY/$crate" "$work/$crate"
+  done
+  RATTLE_LIBRARY="$work"
+  library_interface core
+  library_interface global core
+  library_interface os core
+  library_interface access core os
+  library_interface alloc core global
+  library_interface heap core access os
+  library_interface std core access alloc global heap os
+  library_interface arena core
+  library_interface bump core
+)

@@ -105,3 +105,25 @@ fn annotation_arguments_remain_expressions() {
         .unwrap();
     assert!(python.contains("@PostMapping(\"/users\")"), "{python}");
 }
+
+#[test]
+fn inline_python_metadata_keeps_string_arguments() {
+    let translator = Translator::new();
+    let source = "def lookup(users: Annotated[Map[String, List[User]], Tag(\"a-b\"), Valid], count: int):\n    return users\n";
+    let java = translator
+        .translate(source, "python", "java", Mode::default())
+        .unwrap();
+    assert!(
+        java.contains("@Tag(\"a-b\") @Valid Map<String,List<User>> users, int count"),
+        "{java}"
+    );
+    let python = translator
+        .translate(&java, "java", "python", Mode::default())
+        .unwrap();
+    assert_eq!(
+        translator
+            .translate(&python, "python", "java", Mode::default())
+            .unwrap(),
+        java
+    );
+}

@@ -1,3 +1,4 @@
+import { translationOnly } from './translation-only.js';
 import { describe, expect, it } from 'test-anywhere';
 import { spawnSync } from 'node:child_process';
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
@@ -82,6 +83,24 @@ console.log(\`count \${count}, \${Math.trunc(count / 2)}, \${count % 3}\`);
 `;
 
 describe('reading machine code', () => {
+  it('preserves the concrete record for an active machine trace', () => {
+    const records = [];
+    const traced = createGrammarTranslator({
+      trace(stage, tree) {
+        if (stage === 'parsed') {
+          records.push(tree);
+        }
+      },
+    });
+    const source = golden('factorial', '.asm');
+    expect(traced.translate(source, 'nasm', 'python')).toBe(
+      translator.translate(source, 'nasm', 'python')
+    );
+    expect(records.length).toBe(1);
+    expect(records[0].language).toBe('nasm');
+    expect(records[0].syntax.children.length > 0).toBe(true);
+  });
+
   it('reads procedures, slots, comments and text', () => {
     const nasm = readNasm(golden('greatest-common-divisor', '.asm'));
     expect(nasm.comments.length).toBe(1);
@@ -112,9 +131,10 @@ describe('reading machine code', () => {
     const source = 'console.log("Привет, мир! ✓ \\"quoted\\"");\n';
     for (const target of machineTargetIds) {
       const machine = translator.translate(source, 'javascript', target);
-      expect(run(translator.translate(machine, target, 'javascript'))).toBe(
-        'Привет, мир! ✓ "quoted"\n'
-      );
+      const lifted = translator.translate(machine, target, 'javascript');
+      if (!translationOnly) {
+        expect(run(lifted)).toBe('Привет, мир! ✓ "quoted"\n');
+      }
     }
   });
 
@@ -133,7 +153,7 @@ describe('lifting machine code into the meta language', () => {
   for (const task of tasks) {
     it(`translates ${task} between every machine target`, () => {
       const original = readFileSync(join(folder, `${task}.js`), 'utf8');
-      const expected = run(original);
+      const expected = translationOnly ? undefined : run(original);
       for (const from of machineTargetIds) {
         const source = golden(task, extensions[from]);
         for (const to of machineTargetIds) {
@@ -141,22 +161,29 @@ describe('lifting machine code into the meta language', () => {
             golden(task, extensions[to])
           );
         }
-        expect(run(translator.translate(source, from, 'javascript'))).toBe(
-          expected
-        );
+        const lifted = translator.translate(source, from, 'javascript');
+        if (!translationOnly) {
+          expect(run(lifted)).toBe(expected);
+        }
       }
     });
   }
 
   it('rebuilds nested conditions, loops and boolean values', () => {
     // Machine code divides integers, like Math.trunc(count / 2).
-    const expected = run(
-      translator.translate(conditions, 'javascript', 'javascript')
+    const original = translator.translate(
+      conditions,
+      'javascript',
+      'javascript'
     );
+    const expected = translationOnly ? undefined : run(original);
+
     for (const target of machineTargetIds) {
       const machine = translator.translate(conditions, 'javascript', target);
       const lifted = translator.translate(machine, target, 'javascript');
-      expect(run(lifted)).toBe(expected);
+      if (!translationOnly) {
+        expect(run(lifted)).toBe(expected);
+      }
       expect(translator.translate(lifted, 'javascript', target)).toBe(machine);
       expect(lifted).toContain('while (index < 4 &&');
       expect(lifted).toContain('for (let step = 0; step < 3; step++)');
@@ -225,7 +252,9 @@ console.log(Δ(1, 2));`;
     expect(lifted).toContain('function Δ(d, δ)');
     expect(lifted).toContain('dog + Dog + DOG');
     expect(lifted).toContain('Δ(1, 2)');
-    expect(run(lifted)).toBe('15\n');
+    if (!translationOnly) {
+      expect(run(lifted)).toBe('15\n');
+    }
   }
 });
 
@@ -237,7 +266,9 @@ it('lifts LLVM array literals in call argument order', () => {
   const machine = translator.translate(input, 'javascript', 'llvm');
   const lifted = translator.translate(machine, 'llvm', 'javascript');
   expect(lifted).toContain('total(20, [3, 5], 4, [7])');
-  expect(run(lifted)).toBe('36\n');
+  if (!translationOnly) {
+    expect(run(lifted)).toBe('36\n');
+  }
   expect(translator.translate(lifted, 'javascript', 'llvm')).toBe(machine);
 });
 
@@ -251,25 +282,51 @@ console.log(n);`;
     const machine = translator.translate(input, 'javascript', target);
     const lifted = translator.translate(machine, target, 'javascript');
     expect(lifted.split('for (').length).toBe(3);
-    expect(run(lifted)).toBe('10\n');
+    if (!translationOnly) {
+      expect(run(lifted)).toBe('10\n');
+    }
+  }
+});
+
+it('recovers a reused slot when a fresh loop is nested inside a branch', () => {
+  const input = `let n = 0;
+for (let i = 0; i < 2; i++) { n += i; }
+for (let j = 1; j < 3; j++) {
+  if (j === 0) { n += 7; } else if (j > 0) {
+    for (let i = j; i < 4; i++) { n += i; }
+  }
+}
+console.log(n);`;
+  for (const target of machineTargetIds) {
+    const machine = translator.translate(input, 'javascript', target);
+    const lifted = translator.translate(machine, target, 'javascript');
+    expect(lifted.split('for (').length).toBe(4);
+    if (!translationOnly) {
+      expect(run(lifted)).toBe('12\n');
+    }
   }
 });
 
 it('keeps the counter when its previous or final value is read', () => {
-  for (const [restart, output] of [
-    ['i + 1', 'n'],
-    ['0', 'i'],
+  for (const [restart, output, condition] of [
+    ['i + 1', 'n', ''],
+    ['0', 'i', ''],
+    ['i + 1', 'n', 'n'],
+    ['0', 'i', 'n'],
+    ['0', 'i', 'i'],
   ]) {
+    const repeat = `i = ${restart}; while (i < 4) { n += i; i++; }`;
     const input = `let n = 0;
 let i = 0;
 while (i < 2) { n += i; i++; }
-i = ${restart};
-while (i < 4) { n += i; i++; }
+${condition ? `if (${condition} > 0) { ${repeat} }` : repeat}
 console.log(${output});`;
     const machine = translator.translate(input, 'javascript', 'wat');
     const lifted = translator.translate(machine, 'wat', 'javascript');
     expect(lifted.split('while (').length).toBe(3);
-    expect(run(lifted)).toBe('4\n');
+    if (!translationOnly) {
+      expect(run(lifted)).toBe('4\n');
+    }
   }
 });
 
@@ -292,7 +349,9 @@ console.log(test([3]));`;
   for (const target of machineTargetIds) {
     const machine = translator.translate(input, 'javascript', target);
     const lifted = translator.translate(machine, target, 'javascript');
-    expect(run(lifted)).toBe('19\n');
+    if (!translationOnly) {
+      expect(run(lifted)).toBe('19\n');
+    }
     expect(translator.translate(lifted, 'javascript', target)).toBe(machine);
   }
 });

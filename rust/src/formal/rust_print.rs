@@ -52,7 +52,7 @@ pub(super) fn parts(mut format: &str, values: &[Node], named: &[Node]) -> Option
     let mut parts = Vec::new();
     let mut used = Vec::new();
     let mut automatic = 0;
-    let mut captured = false;
+    let mut early_capture = false;
     while !format.is_empty() {
         let field = match next_piece(&mut format)? {
             Piece::Literal(literal) => {
@@ -79,7 +79,8 @@ pub(super) fn parts(mut format: &str, values: &[Node], named: &[Node]) -> Option
             used.push(values.len() + position);
         } else if identifier(field) {
             parts.push(name(field));
-            captured = true;
+            // Implicit captures are evaluated after the supplied arguments.
+            early_capture |= used.len() < values.len() + named.len();
         } else {
             return None;
         }
@@ -89,7 +90,7 @@ pub(super) fn parts(mut format: &str, values: &[Node], named: &[Node]) -> Option
         .chain(named.iter().filter_map(|argument| argument.node("value")));
     let argument_count = values.len() + named.len();
     let ordered =
-        !captured && used.len() == argument_count && used.iter().copied().eq(0..used.len());
+        !early_capture && used.len() == argument_count && used.iter().copied().eq(0..used.len());
     // A different field order must not move or duplicate side effects.
     (used.into_iter().collect::<HashSet<_>>().len() == argument_count
         && (ordered || arguments.all(simple)))

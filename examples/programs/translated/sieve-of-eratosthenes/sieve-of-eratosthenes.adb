@@ -8,6 +8,8 @@ procedure Main is
 
     type Integer_Array is array (Long_Long_Integer range <>) of Long_Long_Integer;
 
+    function Ut_Input_integer (Item : Long_Long_Integer) return Long_Long_Integer is (Item);
+
     Limit : Long_Long_Integer;
     Multiple : Long_Long_Integer;
 
@@ -24,7 +26,7 @@ begin
         for Number in Long_Long_Integer range 2 .. Limit loop
             if Is_Prime (Number) = 1 then
                 Put (Number, 0); New_Line;
-                Multiple := Number * Number;
+                Multiple := Ut_Input_integer (Number * Number);
                 while Multiple <= Limit loop
                     Is_Prime (Multiple) := 0;
                     Multiple := Multiple + Number;

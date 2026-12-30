@@ -590,11 +590,17 @@ fn recover_lines(
     }
     let mut text = HOLE.replace_all(&open, "").into_owned();
     errors.sort_by_key(|error| error.line);
+    let mut diagnostics = Vec::new();
     for error in &errors {
         let marker = format!("utuntranslatedline{}end", error.line);
-        if text.matches(&marker).count() != 1 || !text.contains(&format!("{target} {marker}")) {
+        let (prefix, suffix) = text.split_once(&marker)?;
+        if suffix.contains(&marker) || !text.contains(&format!("{target} {marker}")) {
             return None;
         }
+        // The validated marker owns this output line even if the writer
+        // emitted a comment without an origin.
+        let row = prefix.bytes().filter(|byte| *byte == b'\n').count();
+        diagnostics.push((error.line - 1, row));
         text = text.replace(
             &marker,
             &format!(
@@ -604,7 +610,11 @@ fn recover_lines(
         );
     }
     let language = crate::formal::versions::split_version(to).0;
-    let line_map = crate::emission_map::emitted_map(&emissions, &input, &result, language);
+    let line_map = crate::emission_map::merge(
+        diagnostics,
+        crate::emission_map::emitted_map(&emissions, &input, &result, language),
+        &errors,
+    );
     crate::emission_map::record_mapping(source, &text, language, &line_map);
     let read_lines = lines - errors.len();
     Some(PartialTranslation {

@@ -580,6 +580,22 @@ export function conditionalValue(parser, start, branch) {
   });
 }
 
+// Names such as import and package can be ordinary Rust receivers.
+export function importKeyword(language, name) {
+  if (['rust', 'rattle'].includes(language)) {
+    return name === 'use';
+  }
+  return [
+    'import',
+    'using',
+    'package',
+    'use',
+    'require',
+    'require_once',
+    'require_relative',
+  ].includes(name);
+}
+
 // Keep absolute dotted imports in the same metadata as single modules.
 // Validate the whole statement before letting the generic import reader
 // collect it, since that reader treats everything up to the newline as text.
@@ -922,6 +938,28 @@ function groovyLambda(parser) {
   return parser.lambdaBlock(parameters, undefined, body);
 }
 
+function procLiteral(parser) {
+  const crystal = parser.syntax.id === 'crystal';
+  if (
+    (parser.syntax.id === 'ruby' ||
+      (crystal && (parser.is('(', 1) || parser.is('{', 1)))) &&
+    parser.accept('->')
+  ) {
+    const params = crystal && parser.is('{') ? [] : parser.parameterList();
+    if (crystal && params.some((p) => !p.type)) {
+      throw new SyntaxError(
+        'Expected typed Crystal proc parameters',
+        parser.peek().line
+      );
+    }
+    parser.expect('{');
+    const body = parser.expression();
+    parser.expect('}');
+    return lambda('Lambda', params, body);
+  }
+  return undefined;
+}
+
 function scriptLambda(parser) {
   if (parser.syntax.id === 'groovy' && parser.is('{')) {
     return groovyLambda(parser);
@@ -935,12 +973,8 @@ function scriptLambda(parser) {
     parser.expect('}');
     return parser.lambdaBlock(parameters, result, body);
   }
-  if (parser.syntax.id === 'ruby' && parser.accept('->')) {
-    const params = parser.parameterList();
-    parser.expect('{');
-    const body = parser.expression();
-    parser.expect('}');
-    return lambda('Lambda', params, body);
+  if (['ruby', 'crystal'].includes(parser.syntax.id)) {
+    return procLiteral(parser);
   }
   if (
     parser.syntax.id === 'php' &&
@@ -1055,6 +1089,19 @@ function prefixLambda(parser) {
   if (parser.syntax.id === 'python' && parser.accept('lambda')) {
     return pythonLambda(parser);
   }
+  return closureExpression(parser);
+}
+
+function closureExpression(parser) {
+  if (
+    parser.syntax.id === 'rattle' &&
+    !parser.syntax.preserveBorrows &&
+    parser.is('move') &&
+    (parser.is('|', 1) || parser.is('||', 1))
+  ) {
+    parser.next();
+    return rustLambda(parser);
+  }
   if (parser.syntax.id !== 'rust') {
     return scriptLambda(parser);
   }
@@ -1140,6 +1187,7 @@ function rustClosureBlock(parser, parameters, result) {
 const callbackScalars = {
   go: ['int', 'float64', 'bool'],
   rust: ['i64', 'f64', 'bool'],
+  rattle: ['i64', 'f64', 'bool'],
   swift: ['Int', 'Double', 'Bool', 'String'],
   scala: ['Long', 'Int', 'Double', 'Boolean', 'String'],
   kotlin: ['Long', 'Int', 'Double', 'Boolean', 'String'],
@@ -1147,6 +1195,11 @@ const callbackScalars = {
 
 function callbackPrefix(parser) {
   switch (parser.syntax.id) {
+    case 'rattle':
+      if (parser.syntax.preserveBorrows) {
+        return undefined;
+      }
+      return parser.is('fn') ? ['fn', '('] : ['impl', 'Fn', '('];
     case 'rust':
       return ['std', '::', 'rc', '::', 'Rc', '<', 'dyn', 'Fn', '('];
     case 'go':
@@ -1198,12 +1251,19 @@ function callbackType(parser) {
   if (!parser.is(')', index++)) {
     return undefined;
   }
+  // Go and Rattle both permit a procedure signature with no result.
+  if (
+    ['go', 'rattle'].includes(parser.syntax.id) &&
+    [',', ')', '{', '='].some((token) => parser.is(token, index))
+  ) {
+    parser.position += index;
+    return functionType(args, 'nothing');
+  }
   return callbackResult(parser, args, index, scalar);
 }
 
 const callbackUnits = { swift: 'Void', scala: 'Unit', kotlin: 'Unit' };
 
-// Go omits the result of a procedure, Rust writes the unit type.
 function callbackResult(parser, args, position, scalar) {
   const { id } = parser.syntax;
   const rust = id === 'rust';
@@ -1217,14 +1277,13 @@ function callbackResult(parser, args, position, scalar) {
     (callbackUnits[id] && parser.is(callbackUnits[id], index))
   ) {
     result = sourceType(parser.peek(index++).value);
-  } else if (rust && parser.is('(', index) && parser.is(')', index + 1)) {
-    result = 'nothing';
-    index += 2;
   } else if (
-    id === 'go' &&
-    [',', ')', '{', '='].some((token) => parser.is(token, index))
+    (rust || id === 'rattle') &&
+    parser.is('(', index) &&
+    parser.is(')', index + 1)
   ) {
     result = 'nothing';
+    index += 2;
   } else {
     return undefined;
   }

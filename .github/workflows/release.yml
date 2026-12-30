@@ -14,6 +14,8 @@ on:
       - '!dev/log/**'
       - '!docs/**'
       - 'js/tests/fixtures/lychee-report.md'
+      - 'docs/REQUIREMENTS.md'
+      - 'docs/requirements-archive/*.md'
       - 'docs/case-studies/issue-1/requirements.lino'
       - 'docs/case-studies/issue-1/data/corpus-coverage.lino'
       - 'docs/case-studies/issue-6/requirements.lino'
@@ -24,17 +26,19 @@ on:
       - '.changeset/**'
       - '!.changeset/README.md'
   pull_request:
-    types: [synchronize, ready_for_review]
+    types: [opened, reopened, synchronize, ready_for_review]
     paths: *release-paths
   workflow_dispatch:
     inputs:
       release_mode:
-        description: 'Manual release mode'
+        description: 'Manual mode (native compiles and runs examples, rattle checks translated crates and a proof)'
         required: true
         type: choice
         default: 'checks'
         options:
           - checks
+          - native
+          - rattle
           - docs
           - instant
           - changeset-pr
@@ -51,8 +55,7 @@ on:
         required: false
         type: string
 
-# Only draft synchronization runs replace each other. Ready revisions and
-# every publishing run have independent workflow groups.
+# Only draft synchronization runs replace each other.
 concurrency:
   group: ${{ github.event_name == 'pull_request' && github.event.action == 'synchronize' && github.event.pull_request.draft && format('commit-{0}', github.ref) || format('run-{0}', github.run_id) }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' && github.event.action == 'synchronize' && github.event.pull_request.draft }}
@@ -60,14 +63,15 @@ concurrency:
 permissions:
   contents: read
 
-# Provide Git config to actions/checkout itself; checkout runs git init before
-# any workflow step can configure Git.
+# Apply Git settings before actions/checkout initializes the repository.
 env:
   GIT_CONFIG_COUNT: '1'
   GIT_CONFIG_KEY_0: init.defaultBranch
   GIT_CONFIG_VALUE_0: main
   GIT_HTTP_LOW_SPEED_LIMIT: '100'
   GIT_HTTP_LOW_SPEED_TIME: '30'
+  # Reusable workflows receive the same opt-in through their native input.
+  UT_TRANSLATION_ONLY: ${{ (github.event_name != 'workflow_dispatch' || inputs.release_mode != 'native') && '1' || '' }}
 
 jobs:
   detect-changes:
@@ -93,7 +97,9 @@ jobs:
     steps:
       - &read-history
         uses: actions/checkout@v7
-        with: { fetch-depth: 0, persist-credentials: false }
+        # Keep history for comparisons and fetch file contents on demand.
+        with:
+          { fetch-depth: 0, filter: 'blob:none', persist-credentials: false }
       - name: Detect changes
         id: changes
         env:
@@ -123,7 +129,7 @@ jobs:
     needs: [detect-changes]
     if: |
       !cancelled() && (needs.detect-changes.outputs.js-changed == 'true' ||
-        (github.event_name == 'workflow_dispatch' && inputs.release_mode == 'checks'))
+        (github.event_name == 'workflow_dispatch' && (inputs.release_mode == 'checks' || inputs.release_mode == 'native')))
     steps:
       - &read-source
         uses: actions/checkout@v7
@@ -139,9 +145,21 @@ jobs:
     if: |
       !cancelled() && (needs.detect-changes.outputs.any-code-changed == 'true' ||
         needs.detect-changes.outputs.release-metadata-changed == 'true' ||
-        (github.event_name == 'workflow_dispatch' && (inputs.release_mode == 'checks' || inputs.release_mode == 'docs')))
+        (github.event_name == 'workflow_dispatch' && (inputs.release_mode == 'checks' || inputs.release_mode == 'native' || inputs.release_mode == 'docs')))
     steps:
-      - *read-history
+      - &read-preview
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+          # Keep merge parents and Rosetta audit inputs. Skip archived diagnostics.
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /*
+            !/docs/case-studies/**/*.gz
+            !/dev/log/**/*.gz
+            /docs/case-studies/issue-57/data/*/*.jsonl.gz
+            /docs/case-studies/issue-57/data/*/*.wikitext.gz
       - &fresh-merge
         name: Simulate fresh merge with base branch (PR only)
         if: github.event_name == 'pull_request'
@@ -159,7 +177,18 @@ jobs:
     needs: [detect-changes]
     if: github.event_name == 'pull_request' && needs.detect-changes.outputs.package-metadata-changed == 'true'
     steps:
-      - *read-history
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /scripts/check-version.mjs
+            /scripts/js-paths.mjs
+            /scripts/package-info.mjs
+            /scripts/pr-comparison.mjs
+            /package.json
+            /js/package.json
+          persist-credentials: false
       - name: Check for version changes in package.json
         env:
           GITHUB_HEAD_REF: ${{ github.head_ref }}
@@ -179,7 +208,8 @@ jobs:
       needs.detect-changes.outputs.any-code-changed == 'true'
     steps:
       - *read-history
-      - name: Setup Node.js
+      - &node-24
+        name: Setup Node.js
         uses: actions/setup-node@v7
         with: { node-version: '24.x' }
       - &restore-grammar
@@ -197,9 +227,7 @@ jobs:
           GITHUB_HEAD_REF: ${{ github.head_ref }}
           GITHUB_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
           RELEASE_PR_ACTOR: ${{ vars.RELEASE_PR_ACTOR }}
-        run: |
-          # Require one new changeset relative to the base branch.
-          node scripts/validate-changeset.mjs
+        run: node scripts/validate-changeset.mjs
 
   # Keep lint independent of changeset-check (https://github.com/link-assistant/hive-mind/pull/1024).
   # See docs/case-studies/issue-23 for the fresh merge simulation.
@@ -219,18 +247,18 @@ jobs:
     steps:
       - *read-history
       - *fresh-merge
-      - name: Setup Node.js
-        uses: actions/setup-node@v7
-        with: { node-version: '24.x' }
+      - *node-24
       - uses: actions/cache@v6
         with: *grammar-cache
       - name: Install dependencies
         run: npm ci --no-audit --no-fund
+      - name: Check cross-language regressions
+        if: github.event_name == 'pull_request'
+        env: { BASE_SHA: '${{ github.event.pull_request.base.sha }}' }
+        run: node scripts/check-language-parity.mjs
       - name: Dry-run release versioning (PR only)
         if: github.event_name == 'pull_request'
-        env:
-          npm_config_offline: 'true'
-          npm_config_ignore_scripts: 'true'
+        env: { npm_config_offline: 'true', npm_config_ignore_scripts: 'true' }
         run: bash scripts/dry-run-versioning.sh
       - name: Run ESLint
         env:
@@ -241,14 +269,17 @@ jobs:
       - name: Check code duplication
         run: npm run check:duplication
       - name: Check for secrets
-        # The recommended rules are bundled with secretlint 14.
         run: npx --yes -p secretlint@15.3.0 secretlint "**/*"
 
   test:
-    name: Test (bun)
+    name: ${{ matrix.partition == '2/2' && 'Test (bun) second partition' || 'Test (bun)' }}
+    strategy:
+      fail-fast: false
+      matrix:
+        partition: ${{ fromJSON(github.event_name == 'pull_request' && github.event.action != 'ready_for_review' && '["1/2","2/2"]' || '["1/1"]') }}
     runs-on: ubuntu-24.04
     timeout-minutes: 20
-    needs:
+    needs: &test-checks
       - detect-changes
       - changeset-check
       - test-compilation
@@ -261,7 +292,7 @@ jobs:
         needs.detect-changes.outputs.should-release == 'true' ||
         (
           github.event_name == 'workflow_dispatch' &&
-          (inputs.release_mode == 'instant' || inputs.release_mode == 'checks')
+          (inputs.release_mode == 'instant' || inputs.release_mode == 'checks' || inputs.release_mode == 'native')
         )
       ) &&
       (needs.changeset-check.result == 'success' || needs.changeset-check.result == 'skipped') &&
@@ -269,11 +300,13 @@ jobs:
       (needs.lint.result == 'success' || needs.lint.result == 'skipped') &&
       (needs.check-file-line-limits.result == 'success' || needs.check-file-line-limits.result == 'skipped')
     steps:
-      - *read-history
+      - *read-preview
       - *fresh-merge
-      - uses: actions/setup-node@v7
+      - &node-cached
+        uses: actions/setup-node@v7
         with: { node-version: '24.x', cache: npm }
-      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+      - &install-bun
+        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
         with: { bun-version: '1.x' }
       - *restore-grammar
       - name: Install locked dependencies and materialize the grammar
@@ -282,13 +315,49 @@ jobs:
         # The flag is a per-test bound and does not bound the suite.
         env:
           VERIFY_GRAMMAR_SOURCES: '1'
+          BUN_TEST_PARTITION: ${{ matrix.partition }}
           COLLECT_COVERAGE: ${{ github.event_name != 'pull_request' || github.event.action == 'ready_for_review' }}
         run: bash scripts/run-with-budget-warning.sh 600 "Bun test suite" bash scripts/test-bun.sh
 
+  language-parity:
+    name: Language parity and open requirements (${{ matrix.shard }})
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [programs, validators, 1/4, 2/4, 3/4, 4/4]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - *read-source
+      - *node-cached
+      - *restore-grammar
+      - *install-bun
+      - name: Install parity dependencies
+        run: bash scripts/run-with-budget-warning.sh 120 "Parity dependencies" npm ci --no-audit --no-fund
+      - name: Check every whole program against every registered profile
+        if: matrix.shard == 'programs'
+        run: bash scripts/run-with-budget-warning.sh 360 "Program parity" node scripts/check-program-parity.mjs
+      - name: Check every typed operator from each source edition to all target editions
+        if: matrix.shard != 'programs' && matrix.shard != 'validators'
+        env:
+          UT_OPERATOR_SHARD: ${{ matrix.shard }}
+        run: bash scripts/run-with-budget-warning.sh 450 "Typed operators" node scripts/parity/operators.mjs --directions --summary
+      - name: Check source regions through every registered profile
+        if: ${{ !cancelled() && matrix.shard == 'programs' }}
+        run: bun experiments/issue-89/regions.mjs
+      - name: Check concrete comment tokens and layout in every registered profile
+        if: ${{ !cancelled() && matrix.shard == 'programs' }}
+        run: bun experiments/issue-89/trivia.mjs
+      - name: Check regex predicates in every profile
+        if: matrix.shard == 'validators'
+        run: bash scripts/check-native-examples.sh regex
+      - name: Check active parity requirements and their archive
+        if: ${{ !cancelled() && matrix.shard == 'programs' }}
+        run: node scripts/check-active-requirements.mjs --parity
+
   rosetta-inventory:
     name: Rosetta Code task inventory (directions ${{ matrix.shard }})
-    # Both jobs compute identical full inventory outputs. Split only the
-    # comparisons and contact the live catalog once.
+    # Split only comparisons and contact the live catalog once.
     strategy:
       fail-fast: false
       matrix:
@@ -297,21 +366,20 @@ jobs:
     timeout-minutes: 9
     outputs:
       shards: ${{ steps.plan.outputs.shards }}
-      incomplete: ${{ steps.contracts.outputs.incomplete }}
     steps:
       - *read-source
-      - uses: actions/setup-node@v7
-        with: { node-version: '24.x', cache: npm }
-      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
-        with: { bun-version: '1.x' }
+      - *node-cached
+      - *install-bun
       - *restore-grammar
       - name: Install inventory dependencies
         run: bash scripts/run-with-budget-warning.sh 90 "Rosetta Code inventory dependencies" npm ci --no-audit --no-fund
+      - name: Check compile-time folding and exact Code Golf bytes
+        if: ${{ github.event_name == 'workflow_dispatch' && inputs.release_mode == 'native' && matrix.shard == '1/2' }}
+        run: bun --smol experiments/issue-89/compile-and-golf.mjs
       - name: Check behavioral contract coverage for every Rosetta Code task
-        id: contracts
+        if: ${{ !cancelled() }}
         env:
-          # Temporary until the pinned inventory is complete.
-          ROSETTA_WARN_INCOMPLETE: 'true'
+          ROSETTA_DIRECTION_SHARD: ${{ matrix.shard }}
         run: bash scripts/run-with-budget-warning.sh 20 "Rosetta Code contract inventory" bun scripts/check-rosetta.mjs inventory
       - name: Check direct Python, JavaScript, Rust and Go translations
         if: ${{ !cancelled() }}
@@ -321,9 +389,10 @@ jobs:
       - name: Check both upstream task categories for inventory drift
         if: ${{ !cancelled() && matrix.shard == '1/2' }}
         env:
-          ROSETTA_ALLOW_CLOUDFLARE_CHALLENGE: ${{ steps.contracts.outputs.incomplete == 'true' || github.event_name == 'pull_request' || (github.event_name == 'workflow_dispatch' && inputs.release_mode == 'checks' && github.ref_type == 'branch' && github.ref_name != github.event.repository.default_branch) }}
+          ROSETTA_ALLOW_CLOUDFLARE_CHALLENGE: ${{ github.event_name == 'pull_request' || (github.event_name == 'workflow_dispatch' && inputs.release_mode == 'checks' && github.ref_type == 'branch' && github.ref_name != github.event.repository.default_branch) }}
         run: bash scripts/run-with-budget-warning.sh 90 "Rosetta Code live task inventory" bun scripts/rosetta-catalog.mjs check
       - name: Plan verification shards
+        if: ${{ !cancelled() }}
         id: plan
         env: { ROSETTA_SHARD_COUNT: '64' }
         run: |
@@ -336,22 +405,17 @@ jobs:
   translation:
     name: Rust translation and parity
     runs-on: ubuntu-24.04
-    timeout-minutes: 35
-    needs:
-      - detect-changes
-      - changeset-check
-      - test-compilation
-      - lint
-      - check-file-line-limits
+    # The Rosetta translation shards reuse the tested CLI on all code changes.
+    timeout-minutes: 45
+    needs: *test-checks
     if: |
       !cancelled() &&
-      (github.event_name != 'pull_request' || github.event.action == 'ready_for_review') &&
       (
-        needs.detect-changes.outputs.rust-changed == 'true' ||
+        github.event_name == 'push' || github.event_name == 'pull_request' ||
         needs.detect-changes.outputs.should-release == 'true' ||
         (
           github.event_name == 'workflow_dispatch' &&
-          (inputs.release_mode == 'instant' || inputs.release_mode == 'checks')
+          (inputs.release_mode == 'instant' || inputs.release_mode == 'checks' || inputs.release_mode == 'native')
         )
       ) &&
       (needs.changeset-check.result == 'success' || needs.changeset-check.result == 'skipped') &&
@@ -361,25 +425,23 @@ jobs:
     outputs:
       artifact-name: ${{ steps.cross-binary.outputs.artifact-name }}
       source-tree: ${{ steps.cross-binary.outputs.source-tree }}
-    env:
+    env: &rust-build
       UT_JS_RUNTIME: bun
       CARGO_BUILD_JOBS: '1'
       CARGO_INCREMENTAL: '0'
       CARGO_PROFILE_DEV_DEBUG: '0'
       CARGO_PROFILE_TEST_DEBUG: '0'
     steps:
-      - *read-history
+      - *read-preview
       - *fresh-merge
-      - uses: actions/setup-node@v7
-        with: { node-version: '24.x', cache: npm }
+      - *node-cached
       - uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31
         with:
           toolchain: stable
           components: rustfmt, clippy
           targets: wasm32-unknown-unknown
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
-      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
-        with: { bun-version: '1.x' }
+      - *install-bun
       - *restore-grammar
       - run: bash scripts/run-with-budget-warning.sh 240 "Rust parity dependencies" npm ci --no-audit --no-fund
       - name: Check the shared golden translations
@@ -401,14 +463,12 @@ jobs:
         run: |
           bun experiments/issue-32/self-translate.mjs --check-derived
           bun experiments/issue-57-session/self-translation-rust.mjs
-      # Require evidence or a documented blocker for each issue 1 requirement.
       - name: Check the requirements of issue 1
         run: bun scripts/check-requirements.mjs
       - name: Validate the active requirements and completed archive
         run: bun scripts/check-active-requirements.mjs
       - name: Check Rust formatting
         run: cargo fmt --check
-      # Check Cargo warnings as well as clippy and rustc diagnostics.
       - name: Lint Rust
         run: bash scripts/check-cargo-warnings.sh cargo clippy --locked --all-targets -- -D warnings
       - name: Check packaged Rust test inputs
@@ -416,16 +476,42 @@ jobs:
       - name: Check Rust documentation
         env: { RUSTDOCFLAGS: -D warnings }
         run: cargo doc --locked --no-deps
-      # Budget the cold dependency build separately from test execution.
       - name: Build Rust test executables and the CLI
         run: bash scripts/run-with-budget-warning.sh 480 "Rust compilation" bash -c 'cargo test --locked --no-run && cargo build --locked --bin universal-translator'
+      - name: Verify both translators without target toolchains
+        run: |
+          docker run --rm --network none -v "$PWD:/work:ro" -w /work \
+            -v "$(command -v bun):/usr/local/bin/bun:ro" \
+            -e UT_TRANSLATION_ONLY=1 ubuntu:24.04 bash scripts/check-translation-only.sh
+      - name: Translate published Python sources with both translators
+        run: bun experiments/issue-89/original-mirror.mjs --current --python target/debug/universal-translator
       - name: Test Rust
-        run: bash scripts/run-with-budget-warning.sh 720 "Rust test suite" cargo test --locked
+        run: bash scripts/run-with-budget-warning.sh 720 "Rust test suite" cargo test --locked --no-fail-fast
+      - run: WASM_RUST_TRANSLATOR=target/debug/universal-translator bun experiments/issue-89/wasm-readback.mjs
+      # Paired binary tests also run native tools in the optional mode.
+      - run: printf '%s\n' {1..4}/4 | WASM_RUST_TRANSLATOR=target/debug/universal-translator xargs -P4 -I{} env UT_BINARY_SHARD={} node --test js/tests/rosetta-wasm.test.js
+      - run: printf '%s\n' {1..4}/4 | JVM_RUST_TRANSLATOR=target/debug/universal-translator xargs -P4 -I{} env UT_BINARY_SHARD={} node --test js/tests/rosetta-jvm.test.js
+      - run: echo --shard={1..4}/4 | UT_RUST=target/debug/universal-translator xargs -n1 -P4 bun experiments/issue-89/typed-recipes.mjs --paired
       - name: Identify the translator for the CLI checks
         id: cross-binary
         run: |
           printf 'artifact-name=cross-language-translator-%s\n' "$GITHUB_RUN_ATTEMPT" >> "$GITHUB_OUTPUT"
           printf 'source-tree=%s\n' "$(git rev-parse 'HEAD^{tree}')" >> "$GITHUB_OUTPUT"
+      - name: Locate the compiled operator test for exhaustive comparisons
+        if: github.event_name != 'pull_request' || github.event.action == 'ready_for_review'
+        run: |
+          executable=$(cargo test --locked --test integer_arithmetic --no-run --message-format=json |
+            jq -er 'select(.target.name == "integer_arithmetic" and .executable != null) | .executable')
+          cp "$executable" target/debug/operator-inventory
+          target/debug/operator-inventory --list | grep -Fx 'operator_inventory::typed_operators_across_registered_profiles: test'
+      - name: Share the operator test with the source shards
+        if: github.event_name != 'pull_request' || github.event.action == 'ready_for_review'
+        uses: actions/upload-artifact@v7
+        with:
+          name: ${{ steps.cross-binary.outputs.artifact-name }}-operators
+          path: target/debug/operator-inventory
+          if-no-files-found: error
+          retention-days: 7
       - name: Upload the tested translator
         uses: actions/upload-artifact@v7
         with:
@@ -434,15 +520,42 @@ jobs:
           if-no-files-found: error
           retention-days: 7
 
-  cross-language:
+  priority-inputs:
     needs: [translation]
-    if: ${{ !cancelled() && needs.translation.result == 'success' }}
-    uses: ./.github/workflows/cross-language.yml
+    if: "!cancelled() && needs.translation.result == 'success'"
+    uses: ./.github/workflows/priority-inputs.yml
     with:
+      native: ${{ github.event_name == 'workflow_dispatch' && inputs.release_mode == 'native' }}
       artifact-name: ${{ needs.translation.outputs.artifact-name }}
       source-tree: ${{ needs.translation.outputs.source-tree }}
 
+  cross-language:
+    needs: [translation]
+    # Check both engines on each code change. Keep the CLI matrix on the ready tier.
+    if: >-
+      !cancelled() && needs.translation.result == 'success' &&
+      (github.event_name != 'pull_request' || github.event.action == 'ready_for_review')
+    uses: ./.github/workflows/cross-language.yml
+    with:
+      native: ${{ github.event_name == 'workflow_dispatch' && inputs.release_mode == 'native' }}
+      artifact-name: ${{ needs.translation.outputs.artifact-name }}
+      source-tree: ${{ needs.translation.outputs.source-tree }}
+
+  rattle-proof:
+    name: Check translated Rattle libraries and verify claims, identity and limit proofs
+    if: github.event_name == 'workflow_dispatch' && inputs.release_mode == 'rattle'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - *read-source
+      - *node-cached
+      - *restore-grammar
+      - run: npm ci --no-audit --no-fund
+      - run: bash scripts/with-rattle.sh bash scripts/check-rattle-contracts.sh
+
   native-translation:
+    outputs:
+      translator: ${{ steps.upload-translator.outputs.artifact-id }}
     name: Native translation (${{ matrix.target-group }})
     runs-on: ubuntu-24.04
     # Allow for a cold Rocq build alongside the language compilers.
@@ -450,9 +563,9 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        # Five targets account for two thirds of compiler time (issue #34).
+        # Scala and Kotlin each compile 55 common library programs (issue #89).
         # The runner derives "other" from its complete target inventory.
-        target-group: [scala-kotlin, groovy-dotnet, other]
+        target-group: [scala, kotlin, groovy-dotnet, other]
     needs:
       - detect-changes
       - changeset-check
@@ -460,42 +573,16 @@ jobs:
       - lint
       - check-file-line-limits
       - rosetta-inventory
-    env:
-      UT_JS_RUNTIME: bun
+    env: { UT_JS_RUNTIME: bun }
     if: |
       !cancelled() &&
-      (
-        (
-          github.event_name == 'workflow_dispatch' &&
-          (inputs.release_mode == 'instant' || inputs.release_mode == 'checks') &&
-          needs.detect-changes.result == 'skipped'
-        ) ||
-        (
-          needs.detect-changes.result == 'success' &&
-          (
-            (needs.rosetta-inventory.result == 'success' && needs.rosetta-inventory.outputs.incomplete != 'true') ||
-            (
-              (github.event_name != 'pull_request' || github.event.action == 'ready_for_review') &&
-              (
-                needs.detect-changes.outputs.native-changed == 'true' ||
-                needs.detect-changes.outputs.should-release == 'true'
-              )
-            )
-          )
-        )
-      ) &&
-      (needs.changeset-check.result == 'success' || needs.changeset-check.result == 'skipped') &&
-      (needs.test-compilation.result == 'success' || needs.test-compilation.result == 'skipped') &&
-      (needs.lint.result == 'success' || needs.lint.result == 'skipped') &&
-      (needs.check-file-line-limits.result == 'success' || needs.check-file-line-limits.result == 'skipped')
+      github.event_name == 'workflow_dispatch' && inputs.release_mode == 'native' &&
+      needs.detect-changes.result == 'skipped' &&
+      needs.lint.result == 'success' &&
+      needs.test-compilation.result == 'success' &&
+      needs.check-file-line-limits.result == 'success'
     steps:
-      - *read-history
-      - name: Simulate fresh merge with base branch (PR only)
-        # Full Rosetta shards use the same event SHA as the compiler artifact.
-        if: github.event_name == 'pull_request' && (needs.rosetta-inventory.result != 'success' || needs.rosetta-inventory.outputs.incomplete == 'true')
-        env:
-          BASE_REF: ${{ github.base_ref }}
-        run: bash scripts/simulate-fresh-merge.sh
+      - *read-preview
       - name: Set up native translation toolchains
         uses: ./.github/actions/setup-native-toolchains
         with:
@@ -505,7 +592,7 @@ jobs:
           INSTALL_OPENGML: ${{ matrix.target-group == 'other' }}
           INSTALL_ROSETTA_LEGACY: ${{ matrix.target-group == 'other' }}
       - name: Run every translation with its native toolchain
-        env:
+        env: &native-group
           LUA: lua5.4
           OGM: ${{ runner.temp }}/opengml-bin/ogm
           NATIVE_TARGET_GROUP: ${{ matrix.target-group }}
@@ -514,30 +601,13 @@ jobs:
             bun examples/programs/verify-native.mjs --require-all --target-group="$NATIVE_TARGET_GROUP"
       - name: Verify native Rosetta Code greeting, empty programs and file I/O
         if: matrix.target-group == 'other'
-        env:
+        env: &native-tools
           LUA: lua5.4
           OGM: ${{ runner.temp }}/opengml-bin/ogm
-        run: |
-          bun scripts/check-rosetta.mjs probe 19 cil,gml,lean,lua,rocq
-          bun scripts/check-rosetta.mjs probe 96 cil,gml,lean,lua,rocq
-          export PATH="$RUNNER_TEMP/rosetta-legacy/bin:$PATH"
-          bun scripts/check-rosetta.mjs probe 19 java@1.4
-          bun scripts/check-rosetta.mjs probe 96 java@1.4
-          bun experiments/issue-57-session/java-14-native.mjs
-          bun experiments/issue-57-session/string-length.mjs - java@1.4
-          LUA=lua5.3 bun experiments/issue-57-session/greatest-common-divisor.mjs
-          bun experiments/issue-57-session/rocq-literal-output.mjs
-          bun experiments/issue-57-session/opengml-headless.mjs
-          export LUA=lua5.3
-          bash scripts/run-with-budget-warning.sh 300 "Rosetta Code file input/output sources" bun experiments/issue-57-session/verify-file-input-output.mjs - sources
-          ROSETTA_FILE_IO_GROUP=managed bash scripts/run-with-budget-warning.sh 300 "Rosetta Code file input/output managed pinned binaries" bun experiments/issue-57-session/verify-file-input-output.mjs - pinned
-          ROSETTA_FILE_IO_GROUP=managed bash scripts/run-with-budget-warning.sh 300 "Rosetta Code file input/output managed independent binaries" bun experiments/issue-57-session/verify-file-input-output.mjs - independent
-          ROSETTA_FILE_IO_GROUP=other bash scripts/run-with-budget-warning.sh 300 "Rosetta Code file input/output other binaries" bun experiments/issue-57-session/verify-file-input-output.mjs - binaries
+        run: bash scripts/check-native-rosetta.sh
       - name: Run native verification for focused examples and experiments
         if: matrix.target-group == 'other'
-        env:
-          LUA: lua5.4
-          OGM: ${{ runner.temp }}/opengml-bin/ogm
+        env: *native-tools
         run: |
           bash scripts/run-with-budget-warning.sh 240 "Native examples and experiments" \
             bash scripts/check-native-examples.sh sources
@@ -550,68 +620,112 @@ jobs:
         if: matrix.target-group == 'groovy-dotnet'
         run: bash scripts/check-native-examples.sh managed
       - name: Verify independent 100 doors square calculations
-        if: matrix.target-group != 'groovy-dotnet'
-        env:
-          NATIVE_TARGET_GROUP: ${{ matrix.target-group }}
+        if: matrix.target-group == 'kotlin' || matrix.target-group == 'other'
+        env: *native-group
         run: bun experiments/issue-57-session/100-doors-squares.mjs
       - name: Verify the Rosetta Code greeting and empty program
-        # Both managed groups install the same tools. Run the combined probes once.
-        if: matrix.target-group != 'scala-kotlin'
+        # One managed runner covers all JVM and .NET greetings.
+        if: matrix.target-group == 'groovy-dotnet' || matrix.target-group == 'other'
         env:
           NATIVE_TARGET_GROUP: ${{ matrix.target-group == 'other' && 'other' || 'jvm-dotnet' }}
         run: bash scripts/check-native-examples.sh greetings
       - name: Run every common library translation with its native toolchain
-        env:
-          LUA: lua5.4
-          NATIVE_TARGET_GROUP: ${{ matrix.target-group }}
+        env: *native-group
         run: |
           bash scripts/run-with-budget-warning.sh 540 "Common library translations" \
             bun examples/programs/verify-native.mjs --require-all --common-library --target-group="$NATIVE_TARGET_GROUP"
       - name: Build the shared Rosetta Code translator
+        id: build-translator
         if: matrix.target-group == 'other'
-        env:
-          CARGO_BUILD_JOBS: '1'
-          CARGO_INCREMENTAL: '0'
-          CARGO_PROFILE_DEV_DEBUG: '0'
+        env: *rust-build
         run: cargo build --locked --bin universal-translator
       - name: Verify native SQLite stream and file input with both engines
         if: matrix.target-group == 'other'
-        env:
-          LUA: lua5.4
-          ROSETTA_FILE_IO_TARGET: sql
-        run: |
-          cli=target/debug/universal-translator
-          bun experiments/issue-57-session/verify-file-input-output.mjs "$cli"
-          bun experiments/issue-57-session/standard-input.mjs "$cli" sql
-          bun scripts/check-rosetta.mjs probe-text 469 sql "$cli"
-          bun scripts/check-rosetta.mjs probe-text 1541 sql "$cli"
+        env: { LUA: lua5.4, ROSETTA_FILE_IO_TARGET: sql }
+        run: bash scripts/check-native-examples.sh sqlite
       - name: Verify native Ada, Bash, C, Lean, Objective-C, Octave, Rocq, SQLite and Zig string length
         if: matrix.target-group == 'other'
         run: bun experiments/issue-57-session/string-length.mjs target/debug/universal-translator ada,bash,c,lean,matlab,objc,rocq,sql,zig
       - name: Verify native GameMaker string length
         if: matrix.target-group == 'other'
-        env:
-          OGM: ${{ runner.temp }}/opengml-bin/ogm
+        env: *native-tools
         run: bun experiments/issue-57-session/string-length.mjs target/debug/universal-translator gml
       - name: Verify native machine string length
         if: matrix.target-group == 'other'
         run: bun experiments/issue-57-session/string-length-machine.mjs target/debug/universal-translator
       - name: Upload the Rosetta Code translator
-        if: matrix.target-group == 'other' && needs.rosetta-inventory.result == 'success' && needs.rosetta-inventory.outputs.incomplete != 'true'
+        id: upload-translator
+        if: matrix.target-group == 'other' && needs.rosetta-inventory.outputs.shards != ''
         uses: actions/upload-artifact@v7
         with:
           name: rosetta-translator
           path: target/debug/universal-translator
           if-no-files-found: error
           retention-days: 3
+      # Upload first so a missing edition cannot block independent shards.
+      - name: Execute the translated regex validator in every native target group
+        if: ${{ !cancelled() }}
+        env: *native-group
+        run: |
+          export PATH="$RUNNER_TEMP/rosetta-legacy/bin:$PATH"
+          bun experiments/issue-89/regex-native.mjs --target-group="$NATIVE_TARGET_GROUP"
+      - name: Execute the Rust translator's regex validator across native editions
+        if: ${{ !cancelled() && steps.build-translator.outcome == 'success' }}
+        env:
+          LUA: lua5.4
+          OGM: ${{ runner.temp }}/opengml-bin/ogm
+          UT_RUST: target/debug/universal-translator
+        run: |
+          export PATH="$RUNNER_TEMP/rosetta-legacy/bin:$PATH"
+          bun experiments/issue-89/regex-native.mjs --all
 
   rosetta-conformance:
-    name: Rosetta Code conformance (shard ${{ matrix.shard }})
+    name: Rosetta Code translation (shard ${{ matrix.shard }})
+    needs: [rosetta-inventory, translation]
+    if: |
+      !cancelled() &&
+      needs.rosetta-inventory.outputs.shards != '' &&
+      needs.translation.result == 'success'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: ${{ fromJSON(needs.rosetta-inventory.outputs.shards) }}
+    env:
+      UT_JS_RUNTIME: bun
+      UT_TRANSLATION_ONLY: '1'
+    steps:
+      - *read-preview
+      - *fresh-merge
+      - name: Check the translator source tree
+        env:
+          EXPECTED_TREE: ${{ needs.translation.outputs.source-tree }}
+        run: test "$(git rev-parse 'HEAD^{tree}')" = "$EXPECTED_TREE"
+      - *node-cached
+      - *install-bun
+      - *restore-grammar
+      - run: npm ci --no-audit --no-fund
+      - uses: actions/download-artifact@v8
+        env: { NODE_OPTIONS: --disable-warning=DEP0005 }
+        with:
+          name: ${{ needs.translation.outputs.artifact-name }}
+          path: target/debug
+      - name: Require both engines to translate and read back each example
+        env:
+          ROSETTA_SHARD: ${{ matrix.shard }}
+        run: |
+          chmod +x target/debug/universal-translator
+          bun scripts/check-rosetta.mjs verify target/debug/universal-translator "$ROSETTA_SHARD"
+
+  rosetta-native:
+    name: Native Rosetta Code conformance (shard ${{ matrix.shard }})
     needs: [rosetta-inventory, native-translation]
     if: |
-      needs.rosetta-inventory.result == 'success' &&
-      needs.rosetta-inventory.outputs.incomplete != 'true' &&
-      needs.native-translation.result == 'success'
+      !cancelled() &&
+      github.event_name == 'workflow_dispatch' && inputs.release_mode == 'native' &&
+      needs.rosetta-inventory.outputs.shards != '' &&
+      needs.native-translation.outputs.translator != ''
     runs-on: ubuntu-24.04
     timeout-minutes: 100
     strategy:
@@ -619,6 +733,7 @@ jobs:
       matrix:
         shard: ${{ fromJSON(needs.rosetta-inventory.outputs.shards) }}
     env:
+      INSTALL_ROSETTA_SCALARS: 'true'
       UT_JS_RUNTIME: bun
       LUA: lua5.4
     steps:
@@ -640,7 +755,7 @@ jobs:
         run: |
           chmod +x target/debug/universal-translator
           PATH="$RUNNER_TEMP/rosetta-legacy/bin:$PATH" bash scripts/run-with-budget-warning.sh 3600 "Rosetta Code conformance shard" \
-            bun scripts/check-rosetta.mjs verify target/debug/universal-translator "$ROSETTA_SHARD"
+            bash scripts/with-scalar-compilers.sh bun scripts/check-rosetta.mjs verify target/debug/universal-translator "$ROSETTA_SHARD"
 
   docker-build:
     name: Docker Image Build Check
@@ -651,7 +766,7 @@ jobs:
       !cancelled() &&
       ((needs.detect-changes.outputs.docker-changed == 'true' &&
         (github.event_name == 'push' || github.event.action == 'ready_for_review')) ||
-       (github.event_name == 'workflow_dispatch' && inputs.release_mode == 'checks'))
+       (github.event_name == 'workflow_dispatch' && (inputs.release_mode == 'checks' || inputs.release_mode == 'native')))
     permissions:
       contents: read
     env:
@@ -723,8 +838,7 @@ jobs:
       # Match the publish job permissions to probe npm provenance.
       id-token: write
     steps:
-      - uses: actions/checkout@v7
-        with: { persist-credentials: false }
+      - *read-source
       - name: Probe every release credential
         env:
           # Report credential issues on PRs and fail closed for publication.
@@ -744,7 +858,7 @@ jobs:
   release:
     name: Release
     needs:
-      [
+      &publish-checks [
         detect-changes,
         test-compilation,
         check-file-line-limits,
@@ -752,10 +866,11 @@ jobs:
         changeset-check,
         lint,
         test,
+        language-parity,
         rosetta-inventory,
         translation,
+        priority-inputs,
         cross-language,
-        native-translation,
         rosetta-conformance,
         docker-build,
         validate-docs,
@@ -776,12 +891,12 @@ jobs:
       needs.release-preflight.result == 'success' &&
       needs.lint.result == 'success' &&
       needs.test.result == 'success' &&
+      needs.language-parity.result == 'success' &&
       needs.rosetta-inventory.result == 'success' &&
       needs.translation.result == 'success' &&
+      needs.priority-inputs.result == 'success' &&
       needs.cross-language.result == 'success' &&
-      needs.native-translation.result == 'success' &&
-      (needs.rosetta-conformance.result == 'success' ||
-        (needs.rosetta-inventory.outputs.incomplete == 'true' && needs.rosetta-conformance.result == 'skipped')) &&
+      needs.rosetta-conformance.result == 'success' &&
       !contains(needs.*.result, 'failure') &&
       !contains(needs.*.result, 'cancelled')
     runs-on: ubuntu-24.04
@@ -799,8 +914,7 @@ jobs:
       - name: Setup Node.js
         uses: actions/setup-node@v7
         with:
-          node-version: '24.x'
-          registry-url: 'https://registry.npmjs.org'
+          { node-version: '24.x', registry-url: 'https://registry.npmjs.org' }
       - name: Remove deprecated npm auth config
         run: node scripts/sanitize-npm-userconfig.mjs
       - name: Check package manager declaration and lockfiles
@@ -838,20 +952,23 @@ jobs:
         env:
           NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
         run: bash scripts/run-with-budget-warning.sh 1800 "npm publish and registry verification" node scripts/publish-to-npm.mjs
-      - name: Smoke-test published npm package
+      - &smoke-package
+        name: Smoke-test published npm package
         if: steps.publish.outputs.published == 'true'
         env:
           PACKAGE_VERSION: ${{ steps.publish.outputs.published_version }}
           SMOKE_TEST_CLI_ARGS: '["--version"]'
         run: bash scripts/run-with-budget-warning.sh 600 "npm package smoke test" node scripts/smoke-test-package.mjs --package-version "$PACKAGE_VERSION"
-      - name: Create GitHub Release
+      - &create-release
+        name: Create GitHub Release
         if: steps.publish.outputs.published == 'true'
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           PACKAGE_VERSION: ${{ steps.publish.outputs.published_version }}
           REPOSITORY: ${{ github.repository }}
         run: node scripts/create-github-release.mjs --release-version "$PACKAGE_VERSION" --repository "$REPOSITORY"
-      - name: Format GitHub release notes
+      - &format-release
+        name: Format GitHub release notes
         if: steps.publish.outputs.published == 'true'
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -862,24 +979,7 @@ jobs:
 
   instant-release:
     name: Instant Release
-    needs:
-      [
-        detect-changes,
-        test-compilation,
-        check-file-line-limits,
-        version-check,
-        changeset-check,
-        lint,
-        test,
-        rosetta-inventory,
-        translation,
-        cross-language,
-        native-translation,
-        rosetta-conformance,
-        docker-build,
-        validate-docs,
-        release-preflight,
-      ]
+    needs: *publish-checks
     if: |
       !cancelled() &&
       github.event_name == 'workflow_dispatch' &&
@@ -887,12 +987,12 @@ jobs:
       needs.release-preflight.result == 'success' &&
       needs.lint.result == 'success' &&
       needs.test.result == 'success' &&
+      needs.language-parity.result == 'success' &&
       needs.rosetta-inventory.result == 'success' &&
       needs.translation.result == 'success' &&
+      needs.priority-inputs.result == 'success' &&
       needs.cross-language.result == 'success' &&
-      needs.native-translation.result == 'success' &&
-      (needs.rosetta-conformance.result == 'success' ||
-        (needs.rosetta-inventory.outputs.incomplete == 'true' && needs.rosetta-conformance.result == 'skipped')) &&
+      needs.rosetta-conformance.result == 'success' &&
       !contains(needs.*.result, 'failure') &&
       !contains(needs.*.result, 'cancelled')
     runs-on: ubuntu-24.04
@@ -915,8 +1015,7 @@ jobs:
       - name: Setup Node.js
         uses: actions/setup-node@v7
         with:
-          node-version: '24.x'
-          registry-url: 'https://registry.npmjs.org'
+          { node-version: '24.x', registry-url: 'https://registry.npmjs.org' }
       - name: Remove deprecated npm auth config
         run: node scripts/sanitize-npm-userconfig.mjs
       - name: Install dependencies
@@ -940,27 +1039,9 @@ jobs:
         env:
           NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
         run: bash scripts/run-with-budget-warning.sh 1800 "npm publish and registry verification" node scripts/publish-to-npm.mjs
-      - name: Smoke-test published npm package
-        if: steps.publish.outputs.published == 'true'
-        env:
-          PACKAGE_VERSION: ${{ steps.publish.outputs.published_version }}
-          SMOKE_TEST_CLI_ARGS: '["--version"]'
-        run: bash scripts/run-with-budget-warning.sh 600 "npm package smoke test" node scripts/smoke-test-package.mjs --package-version "$PACKAGE_VERSION"
-      - name: Create GitHub Release
-        if: steps.publish.outputs.published == 'true'
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          PACKAGE_VERSION: ${{ steps.publish.outputs.published_version }}
-          REPOSITORY: ${{ github.repository }}
-        run: node scripts/create-github-release.mjs --release-version "$PACKAGE_VERSION" --repository "$REPOSITORY"
-      - name: Format GitHub release notes
-        if: steps.publish.outputs.published == 'true'
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          PACKAGE_VERSION: ${{ steps.publish.outputs.published_version }}
-          REPOSITORY: ${{ github.repository }}
-          COMMIT_SHA: ${{ github.sha }}
-        run: node scripts/format-github-release.mjs --release-version "$PACKAGE_VERSION" --repository "$REPOSITORY" --commit-sha "$COMMIT_SHA"
+      - *smoke-package
+      - *create-release
+      - *format-release
 
   # Version commits and release events made with GITHUB_TOKEN don't trigger
   # another push workflow. Build the actual tag, including for instant releases.
@@ -988,8 +1069,7 @@ jobs:
         with:
           ref: refs/tags/v${{ env.RELEASE_VERSION }}
           persist-credentials: false
-      - uses: actions/setup-node@v7
-        with: { node-version: '24.x' }
+      - *node-24
       - uses: actions/configure-pages@v6
         id: configure-pages
       - name: Explain GitHub Pages configuration failure
@@ -1032,8 +1112,7 @@ jobs:
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - *read-source
-      - uses: actions/setup-node@v7
-        with: { node-version: '24.x' }
+      - *node-24
       - name: Deploy tagged Pages artifact
         id: deployment
         env:
@@ -1082,13 +1161,11 @@ jobs:
         run: node scripts/check-docker-publish.mjs
       - name: Export release version
         id: release_version
-        env:
-          VERSION: ${{ env.RELEASE_VERSION }}
+        env: { VERSION: '${{ env.RELEASE_VERSION }}' }
         run: echo "version=${VERSION}" >> "$GITHUB_OUTPUT"
       - name: Wait for npm package availability before Docker publish
         if: steps.docker_config.outputs.enabled == 'true'
-        env:
-          VERSION: ${{ env.RELEASE_VERSION }}
+        env: { VERSION: '${{ env.RELEASE_VERSION }}' }
         run: bash scripts/run-with-budget-warning.sh 1800 "Docker npm availability wait" node scripts/wait-for-npm.mjs --release-version "${VERSION}"
 
   docker-publish-build:
@@ -1122,8 +1199,7 @@ jobs:
           username: ${{ vars.DOCKERHUB_USERNAME }}
           version: ${{ needs.docker-publish-config.outputs.version }}
       - name: Export image digest
-        env:
-          DIGEST: ${{ steps.build.outputs.digest }}
+        env: { DIGEST: '${{ steps.build.outputs.digest }}' }
         run: |
           mkdir -p /tmp/digests
           touch "/tmp/digests/${DIGEST#sha256:}"
@@ -1149,53 +1225,12 @@ jobs:
       contents: read
     steps:
       - *read-source
-      - name: Set up Docker Buildx (resilient)
-        uses: ./.github/actions/setup-buildx-resilient
-      - name: Log in to Docker Hub
-        uses: docker/login-action@v4
+      - uses: ./.github/actions/publish-docker-manifest
         with:
+          image: ${{ needs.docker-publish-config.outputs.image }}
+          version: ${{ needs.docker-publish-config.outputs.version }}
           username: ${{ vars.DOCKERHUB_USERNAME }}
-          password: ${{ secrets.DOCKERHUB_TOKEN }}
-      - name: Download image digests
-        uses: actions/download-artifact@v8
-        env: { NODE_OPTIONS: --disable-warning=DEP0005 }
-        with:
-          path: /tmp/digests
-          pattern: docker-digest-*
-          merge-multiple: true
-      - name: Create multi-architecture manifest
-        working-directory: /tmp/digests
-        env:
-          IMAGE: ${{ needs.docker-publish-config.outputs.image }}
-          VERSION: ${{ needs.docker-publish-config.outputs.version }}
-        run: |
-          # Expand each digest as a separate argument.
-          mapfile -t digests < <(printf "${IMAGE}@sha256:%s\n" *)
-          if [[ "${#digests[@]}" -ne 2 ]]; then
-            echo "Expected 2 platform digests, found ${#digests[@]}." >&2
-            exit 1
-          fi
-          docker buildx imagetools create \
-            --tag "${IMAGE}:latest" \
-            --tag "${IMAGE}:${VERSION}" \
-            "${digests[@]}"
-      - name: Verify published multi-architecture manifests
-        env:
-          IMAGE: ${{ needs.docker-publish-config.outputs.image }}
-          VERSION: ${{ needs.docker-publish-config.outputs.version }}
-        run: |
-          for tag in latest "${VERSION}"; do
-            if ! manifest="$(docker buildx imagetools inspect "${IMAGE}:${tag}")"; then
-              echo "Unable to read back published manifest ${IMAGE}:${tag}" >&2
-              exit 1
-            fi
-            for platform in linux/amd64 linux/arm64; do
-              if ! grep -Eq "Platform:[[:space:]]+${platform}" <<<"${manifest}"; then
-                echo "Published manifest ${IMAGE}:${tag} is missing ${platform}" >&2
-                exit 1
-              fi
-            done
-          done
+          token: ${{ secrets.DOCKERHUB_TOKEN }}
 
   changeset-pr:
     name: Create Changeset PR
@@ -1226,9 +1261,7 @@ jobs:
             echo "::error::RELEASE_PR_TOKEN is required to create a changeset pull request."
             exit 1
           fi
-      - name: Setup Node.js
-        uses: actions/setup-node@v7
-        with: { node-version: '24.x' }
+      - *node-24
       - name: Install dependencies
         run: npm ci --no-audit --no-fund
       - name: Create changeset file
@@ -1281,10 +1314,14 @@ jobs:
       - changeset-check
       - lint
       - test
+      - language-parity
       - rosetta-inventory
       - translation
+      - priority-inputs
       - cross-language
+      - rattle-proof
       - native-translation
+      - rosetta-native
       - rosetta-conformance
       - docker-build
       - docker-publish-config
@@ -1316,10 +1353,36 @@ jobs:
         uses: actions/setup-node@v7
         with: { node-version: '24.x' }
 
+      - name: Reject missing parity verification
+        if: >-
+          (needs.translation.result == 'success' && needs.priority-inputs.result != 'success') ||
+          needs.language-parity.result != 'success' ||
+          needs.rosetta-inventory.result != 'success' ||
+          ((github.event_name != 'workflow_dispatch' || inputs.release_mode == 'checks' || inputs.release_mode == 'instant' || inputs.release_mode == 'native') &&
+          needs.rosetta-conformance.result != 'success')
+        run: |
+          echo "::error::Language parity, paired priority inputs, Rosetta inventory and required conformance must succeed."
+          exit 1
+
+      - name: Require the requested Rattle proof
+        if: >-
+          github.event_name == 'workflow_dispatch' && inputs.release_mode == 'rattle' &&
+          needs.rattle-proof.result != 'success'
+        run: |
+          echo "::error::The requested Rattle proof did not succeed."
+          exit 1
+
+      - name: Require requested native checks
+        if: >-
+          github.event_name == 'workflow_dispatch' && inputs.release_mode == 'native' &&
+          (needs.native-translation.result != 'success' || needs.rosetta-native.result != 'success')
+        run: |
+          echo "::error::The requested native execution checks did not succeed."
+          exit 1
+
       - name: Require verified Pages delivery after publication
         if: needs.release.outputs.published == 'true' || needs.instant-release.outputs.published == 'true'
-        env:
-          DELIVERY: ${{ needs.release-pages.result }}
+        env: { DELIVERY: '${{ needs.release-pages.result }}' }
         run: |
           if [ "$DELIVERY" != success ]; then
             echo "::error::Released Pages deployment was $DELIVERY. Check Settings > Pages and rerun the failed jobs."

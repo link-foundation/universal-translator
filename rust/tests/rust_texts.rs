@@ -932,3 +932,71 @@ print(len(rows))
         .unwrap_err();
     assert!(error.to_string().contains("unknown-member"), "{error}");
 }
+
+#[test]
+fn explicit_meta_concatenation_preserves_the_joined_binding() {
+    use universal_translator::meta::{binary, rewrite};
+
+    let translator = Translator::new();
+    let source = r#"const base = "alpha"; const joined = `${base}beta`; console.log(joined);"#;
+    let expected = translator.to_meta(source, "javascript").unwrap();
+    let input = rewrite(expected.clone(), |node| {
+        if node.is("Interpolation") {
+            let parts = node.node_list("parts");
+            return binary("concatenate", parts[0].clone(), parts[1].clone());
+        }
+        node
+    });
+    assert!(meaning_difference(&input, &expected).is_some());
+    for target in ["javascript", "lua", "rust"] {
+        let written = translator
+            .from_meta(&input, target, None, Mode::default())
+            .unwrap();
+        let actual = translator.to_meta(&written, target).unwrap();
+        assert!(
+            meaning_difference(&expected, &actual).is_none(),
+            "{written}"
+        );
+    }
+}
+
+#[test]
+fn carries_text_array_lengths_through_c_and_objc_calls() {
+    let source = r#"function last(words) { return words[words.length - 1]; } console.log(last(["a", "b c"]));"#;
+    let translator = Translator::new();
+    let input = translator.to_meta(source, "javascript").unwrap();
+    for target in ["c", "objc"] {
+        let written = translator
+            .translate(source, "javascript", target, Mode::default())
+            .unwrap();
+        assert!(written.contains("ut_array_length"));
+        let reread = translator.to_meta(&written, target).unwrap();
+        assert_eq!(meaning_difference(&input, &reread), None, "{written}");
+        assert!(
+            translator
+                .to_meta(&written.replace("}, 2)", "}, 1)"), target)
+                .is_err()
+        );
+    }
+}
+
+#[test]
+fn pascal_preserves_non_ascii_array_literals_and_direct_output() {
+    let translator = Translator::new();
+    let source = r#"const names = ["Sotz’", "😀"];
+console.log(names[0]);
+console.log("l'été");
+console.log("東京😀");"#;
+    let report = universal_translator::check_equivalence(
+        &translator,
+        (source, "javascript"),
+        (None, "pascal"),
+        Options::default(),
+    )
+    .unwrap();
+    assert!(report.equivalent, "{:?}", report.differences);
+    assert!(report.translation.contains("{$codepage utf8}"));
+    assert!(report.translation.contains("System.UTF8String('Sotz’')"));
+    assert!(report.translation.contains("System.UTF8String('l''été')"));
+    assert!(report.translation.contains("System.UTF8String('東京😀')"));
+}

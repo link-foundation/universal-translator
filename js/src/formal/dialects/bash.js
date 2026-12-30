@@ -1,15 +1,37 @@
+import {
+  reply,
+  byteReply,
+  arrayBinding,
+  bracedValue,
+  commandArgument,
+  positionalLocal,
+  readTextParameter,
+} from './bash-arguments.js';
+import { readGroup, writeTest } from './bash-conditions.js';
+import { bashRealHelper, bashOperators } from '../../meta/real-reductions.js';
 // Bash: functions read their arguments into local variables and leave
 // their value in REPLY; integers are computed inside (( )) and $(( )).
 // A call inside a value runs first as a command of its own, so `f(g(x))`
 // becomes `g "$x"` and then `f "$REPLY"`. A value is a word: a number,
 // literal text, "$name" or $((arithmetic)).
 
-import { block, node, number, text, walk } from '../../meta/tree.js';
-import { runtimeOperation } from '../../meta/runtime-operations.js';
+import { block, node, number, text, rewrite, walk } from '../../meta/tree.js';
 import { SyntaxError, bashDelimiterEnd, tokenize } from '../lexer.js';
 import { countingLoop } from '../loop-parser.js';
+import { ioOperations } from '../../meta/io.js';
 import { bashLibrary } from '../io.js';
+import {
+  adjacent,
+  atCommandEnd,
+  bashNumber,
+  commandWord,
+  numericArray,
+  readOutput,
+  readCommandSubstitution,
+  variableWord,
+} from './bash-output.js';
 import { keywordParser } from './shared.js';
+import { nestedParser } from '../../translation/concrete-syntax.js';
 import { inheritOrigin } from '../../translation/source-origins.js';
 import { mappedLine } from '../../translation/emission-map.js';
 
@@ -27,11 +49,6 @@ function ansiQuoted(value) {
   );
   return `$'${escaped}'`;
 }
-// The variable a function leaves its value in, and the variables that keep
-// a value while the next call runs.
-const reply = 'REPLY';
-const byteReply = 'REPLY_BYTES';
-const arrayBinding = (name) => (name === byteReply ? reply : name);
 const isKept = (name) => /^REPLY_\d+$/.test(name);
 // REPLY_1=$REPLY keeps the value of the call before it.
 const keeps = ({ name, value }) =>
@@ -43,6 +60,7 @@ const statementKinds = new Set([
   'Declaration',
   'Assignment',
   'IndexAssignment',
+  'ArrayAppend',
   'Evaluate',
   'If',
   'While',
@@ -56,28 +74,39 @@ const valueFields = [
   'start',
   'end',
 ];
-const lengthForLocale = new Map([
-  ['C', 'TextUtf8Length'],
-  ['C.UTF-8', 'TextLength'],
-]);
 const shellUpdates = new Set([
   'Declaration',
   'Assignment',
   'IndexAssignment',
   'CountingLoop',
 ]);
-const numericTextOperations = new Set([
+const numericCommands = new Set([
+  'AbsoluteValue',
   'TextLength',
   'TextUtf8Length',
   'TextUtf16Length',
   'TextCompare',
 ]);
 const commands = new Set([
+  'WriteByte',
+  'ThreadStart',
+  'ThreadJoin',
+  'TcpListen',
+  'TcpLocalPort',
+  'TcpConnect',
+  'TcpAccept',
+  'TcpSend',
+  'TcpReceive',
+  'TcpClose',
   'Call',
-  'ReadLine',
-  'ReadFileBytes',
-  'WriteFileBytes',
+  'TextCharacters',
+  'ProcessArguments',
 ]);
+for (const [kind, spec] of ioOperations) {
+  if (spec.stream || spec.filesystem) {
+    commands.add(kind);
+  }
+}
 
 const lazyDrawError =
   'Bash arithmetic expands a bounded draw before evaluating a short-circuit operand';
@@ -93,64 +122,14 @@ function hasLazyDraw(term, isDraw) {
   return found;
 }
 
-// The locale change and output are contained in the command substitution.
-function readScopedLength(parser) {
-  const locale = parser.peek(2);
-  const format = parser.peek(6);
-  const expansion = parser.peek(7);
-  const measure = locale.type === 'text' && lengthForLocale.get(locale.value);
-  if (
-    !measure ||
-    !parser.is('LC_ALL') ||
-    !parser.is('=', 1) ||
-    !parser.is(';', 3) ||
-    !parser.is('builtin', 4) ||
-    !parser.is('printf', 5) ||
-    format.type !== 'text' ||
-    format.value !== '%s' ||
-    expansion.quote !== '"' ||
-    !parser.is(')', 8)
-  ) {
-    return undefined;
-  }
-  const match = /^\$\{#([A-Za-z_][A-Za-z0-9_]*)\}$/u.exec(expansion.value);
-  if (!match || !parser.scalarParameters?.has(match[1])) {
-    return undefined;
-  }
-  parser.position += 9;
-  return runtimeOperation(measure, [node('Name', { name: match[1] })]);
-}
-
-function readCommandSubstitution(parser) {
-  const measure = readScopedLength(parser);
-  if (measure) {
-    return measure;
-  }
-  const call = parser.command();
-  let output;
-  if (parser.accept(';')) {
-    parser.expect('echo');
-    output = parser.word();
-  }
-  if (
-    parser.randomDrawBindings?.has(call.callee) &&
-    (output?.kind !== 'Name' || output.name !== reply)
-  ) {
-    throw new SyntaxError(
-      'Bash bounded draws must return REPLY from command substitution',
-      parser.peek().line
-    );
-  }
-  parser.expect(')');
-  return call;
-}
-
 function validateLengthBindings(body, line) {
   const updated = new Set();
   const measured = new Set();
   walk(body, (term) => {
     if (shellUpdates.has(term.kind)) {
       updated.add(term.name ?? term.variable);
+    } else if (term.kind === 'ArrayAppend') {
+      updated.add(term.array.name);
     } else if (term.kind === 'TextLength' || term.kind === 'TextUtf8Length') {
       measured.add(term.arguments[0].name);
     }
@@ -201,6 +180,14 @@ function restore(expression, values) {
         },
         expression
       );
+    case 'ArrayLiteral':
+      return inheritOrigin(
+        {
+          ...expression,
+          elements: expression.elements.map((part) => restore(part, values)),
+        },
+        expression
+      );
     case 'Interpolation':
       return inheritOrigin(
         {
@@ -243,6 +230,11 @@ export function joinReplies(statements) {
     }
     values.used = false;
     const restored = inheritOrigin({ ...statement }, statement);
+    // Joining REPLY replaces the name with the producing call. Remember
+    // whether the assignment copied the whole array or read a scalar.
+    if (statement.value?.bashArrayCopy) {
+      restored.bashArrayCopy = true;
+    }
     for (const field of valueFields) {
       if (statement[field]?.kind) {
         restored[field] = restore(statement[field], values);
@@ -262,38 +254,34 @@ export function joinReplies(statements) {
   return joined;
 }
 
-// Integer vectors travel as one space-separated word. Only a positional
-// array binding may unpack that word, so ordinary text stays text.
-function integerVector(parser) {
-  const token = parser.next();
-  if (token.type === 'text' && token.quote === '"') {
-    const match = /^\$\{([a-zA-Z_]\w*)\[\*\]\}$/u.exec(token.value);
-    if (match) {
-      return node('Name', { name: arrayBinding(match[1]) });
+function booleanWord(parser) {
+  // Double negation records the Boolean sort without retyping bare 0 and 1.
+  if (
+    ['$', '(', '(', '!', '!'].every((t, i) => parser.is(t, i)) &&
+    Object.values(parser.syntax.words).includes(parser.peek(5).value) &&
+    parser.is(')', 6) &&
+    parser.is(')', 7)
+  ) {
+    const value = parser.peek(5).value === parser.syntax.words.true;
+    for (let i = 0; i < 8; i++) {
+      parser.next();
     }
+    return node('Boolean', { value });
   }
-  if (token.type === 'text' && token.quote === "'") {
-    const words = token.value === '' ? [] : token.value.split(' ');
-    if (
-      words.every(
-        (word) =>
-          String(Number(word)) === word && Number.isSafeInteger(Number(word))
-      )
-    ) {
-      return node('ArrayLiteral', {
-        elements: words.map((word) => number(Number(word))),
-      });
-    }
-  }
-  throw new SyntaxError('Expected a packed Bash integer array', token.line);
 }
 
-function positionalLocal(parser) {
-  if (!parser.is('local')) {
-    return false;
+function quotedWord(parser, token) {
+  const part = parser.quoted(token);
+  const suffix = parser.peek();
+  // An adjacent empty literal forces a text word even for one field.
+  // A space before the literal starts a separate argument.
+  if (suffix.quote === "'" && suffix.value === '' && adjacent(token, suffix)) {
+    parser.next();
+    return part.kind === 'Interpolation'
+      ? part
+      : node('Interpolation', { parts: [part] });
   }
-  const start = parser.is('(', 3) ? 4 : 3;
-  return parser.is('$', start) && parser.peek(start + 1).type === 'number';
+  return part;
 }
 
 // Words: what a command receives as arguments and what $(( )) computes
@@ -301,15 +289,18 @@ function positionalLocal(parser) {
 const words = (Base) =>
   class BashWords extends Base {
     // A parser for code embedded in text.
-    inner(code) {
+    inner(token, start, end) {
+      const code = token.value.slice(start, end);
       const parser = new this.constructor(
         tokenize(code, this.syntax),
         this.syntax
       );
       parser.scalarParameters = this.scalarParameters;
       parser.vectorPositions = this.vectorPositions;
+      parser.textVectors = this.textVectors;
       parser.randomDrawBindings = this.randomDrawBindings;
-      return parser;
+      const base = token.rawSpan && token.rawSpan[0] + 1 + start;
+      return nestedParser(this, parser, base);
     }
 
     primary() {
@@ -319,7 +310,10 @@ const words = (Base) =>
       const token = this.peek();
       if (token.type === 'text') {
         this.next();
-        return token.quote === "'" ? text(token.value) : this.quoted(token);
+        if (token.quote === "'") {
+          return text(token.value);
+        }
+        return quotedWord(this, token);
       }
       return super.primary();
     }
@@ -335,20 +329,10 @@ const words = (Base) =>
         return value;
       }
       if (this.accept('(')) {
-        return readCommandSubstitution(this);
+        return readCommandSubstitution(this, reply);
       }
       if (this.accept('{')) {
-        // ${#a[@]}: the length of the array a.
-        if (this.accept('#')) {
-          const array = node('Name', { name: this.expectName() });
-          for (const symbol of ['[', '@', ']', '}']) {
-            this.expect(symbol);
-          }
-          return node('Length', { array });
-        }
-        const name = node('Name', { name: this.expectName() });
-        this.expect('}');
-        return name;
+        return bracedValue(this);
       }
       const token = this.next();
       if (token.type === 'name') {
@@ -364,6 +348,10 @@ const words = (Base) =>
 
     // One argument; a minus sign before a number belongs to it.
     word() {
+      const boolean = booleanWord(this);
+      if (boolean) {
+        return boolean;
+      }
       // (a b c): an array of the words.
       if (this.accept('(')) {
         const token = this.peek();
@@ -374,7 +362,10 @@ const words = (Base) =>
         if (copy && this.is(')', 1)) {
           this.next();
           this.next();
-          return node('Name', { name: arrayBinding(copy[1]) });
+          return node('Name', {
+            name: arrayBinding(copy[1]),
+            bashArrayCopy: true,
+          });
         }
         const elements = [];
         while (!this.accept(')')) {
@@ -396,11 +387,8 @@ const words = (Base) =>
     command() {
       const callee = this.expectName();
       const values = [];
-      const positions = this.vectorPositions?.get(callee);
       while (!this.is(')') && !atCommandEnd(this)) {
-        values.push(
-          positions?.has(values.length) ? integerVector(this) : this.word()
-        );
+        values.push(commandArgument(this, callee, values.length));
       }
       return node('Call', { callee, arguments: values });
     }
@@ -424,26 +412,28 @@ const words = (Base) =>
             ? rest[1]
             : rest.slice(0, 2);
           index += 2;
-        } else if (rest.startsWith('${#')) {
-          const end = rest.indexOf('}');
-          if (end < 0) {
+        } else if (rest.startsWith('${')) {
+          const end = bashDelimiterEnd(value, index + 2, '}');
+          if (end === undefined) {
             throw new SyntaxError('Unclosed Bash array length', token.line);
           }
           flush();
-          parts.push(this.inner(rest.slice(0, end + 1)).substitution());
-          index += end + 1;
+          parts.push(this.inner(token, index, end).substitution());
+          index = end;
         } else if (rest.startsWith('$(')) {
           const end = bashDelimiterEnd(value, index + 2, ')');
           if (end === undefined) {
             throw new SyntaxError('Unclosed "(" in Bash text', token.line);
           }
           flush();
-          parts.push(this.inner(value.slice(index, end)).substitution());
+          parts.push(this.inner(token, index, end).substitution());
           index = end;
-        } else if (/^\$\{?[A-Za-z_]/.test(rest)) {
-          const [found, braced, plain] = /^\$(?:\{(\w+)\}|(\w+))/.exec(rest);
+        } else if (/^\$[A-Za-z_]/.test(rest)) {
+          const [found] = /^\$\w+/.exec(rest);
           flush();
-          parts.push(node('Name', { name: braced ?? plain }));
+          parts.push(
+            this.inner(token, index, index + found.length).substitution()
+          );
           index += found.length;
         } else {
           literal += rest[0];
@@ -457,18 +447,6 @@ const words = (Base) =>
       return node('Interpolation', { parts });
     }
   };
-
-function atCommandEnd(parser) {
-  return (
-    parser.is(';') || ['newline', 'end', 'comment'].includes(parser.peek().type)
-  );
-}
-
-function adjacent(left, right) {
-  return Boolean(
-    left.rawSpan && right.rawSpan && left.rawSpan[1] === right.rawSpan[0]
-  );
-}
 
 function readLoopTransfer(parser) {
   const qualified = parser.is('builtin');
@@ -532,97 +510,8 @@ function readCondition(parser) {
   return node('Binary', { operator, left, right });
 }
 
-function echoFormat(parser) {
-  if (
-    parser.is('-') &&
-    parser.is('n', 1) &&
-    adjacent(parser.peek(), parser.peek(1))
-  ) {
-    parser.position += 2;
-    return '%s';
-  }
-  return '';
-}
-
-function stderrRedirect(parser) {
-  return (
-    parser.is('>') &&
-    parser.is('&', 1) &&
-    adjacent(parser.peek(), parser.peek(1)) &&
-    parser.peek(2).type === 'number' &&
-    parser.peek(2).value === '2'
-  );
-}
-
-function literalOutputWord(parser) {
-  const first = parser.peek();
-  const ansi = parser.is('$') && adjacent(first, parser.peek(1));
-  const literal = ansi ? parser.peek(1) : first;
-  return (
-    literal.type === 'text' &&
-    literal.quote === "'" &&
-    (!ansi || !literal.value.replace(/\\[ntr\\']/g, '').includes('\\'))
-  );
-}
-
-function printfFormat(parser) {
-  const format = parser.next();
-  if (
-    format.type !== 'text' ||
-    !['%s', '%s\\n', '\\n'].includes(format.value)
-  ) {
-    throw new SyntaxError(
-      `Unsupported printf format "${format.value}"`,
-      format.line
-    );
-  }
-  return format.value;
-}
-
-function readRedirectedOutput(parser, value, newline, literal, qualified) {
-  parser.position += 3;
-  if (
-    !literal ||
-    value.kind !== 'Text' ||
-    value.value.includes('\0') ||
-    !atCommandEnd(parser) ||
-    parser.hasBuiltinOverride(qualified ? 'builtin' : 'printf')
-  ) {
-    throw new SyntaxError(
-      'Bash standard error requires literal builtin printf',
-      parser.peek().line
-    );
-  }
-  return node('PrintError', { value, newline });
-}
-
-// echo word, or printf with a single string conversion or line break.
-function readOutput(parser) {
-  if (parser.is('builtin') && parser.is('printf', 1)) {
-    parser.next();
-    return readOutputCommand(parser, true);
-  }
-  return parser.is('echo') || parser.is('printf')
-    ? readOutputCommand(parser, false)
-    : undefined;
-}
-
-function readOutputCommand(parser, qualified) {
-  const printf = parser.next().value === 'printf';
-  const format = printf ? printfFormat(parser) : echoFormat(parser);
-  const ends = atCommandEnd(parser) || (printf && stderrRedirect(parser));
-  if (format === '\\n' && !ends) {
-    throw new SyntaxError(
-      'Unexpected argument to a newline-only printf',
-      parser.peek().line
-    );
-  }
-  const newline = !format || format.endsWith('\\n');
-  const literal = ends || literalOutputWord(parser);
-  const value = ends ? text('') : parser.word();
-  return printf && stderrRedirect(parser)
-    ? readRedirectedOutput(parser, value, newline, literal, qualified)
-    : node('Print', { value, newline });
+function readTest(p) {
+  return p.is('{') ? readGroup(p, joinReplies) : readCondition(p);
 }
 
 function readCommandStatement(parser) {
@@ -634,14 +523,74 @@ function readCommandStatement(parser) {
 }
 
 // Statements: assignments, local declarations, loops, if, output and commands.
+// Only direct initializers establish an array on every path to an append.
+function stripArrayCopy(term) {
+  delete term.bashArrayCopy;
+  return term;
+}
+
+function validateAppends(items, line) {
+  const arrays = new Set();
+  for (const item of items) {
+    if (item.kind === 'Function') {
+      validateAppends(item.body.statements, line);
+      continue;
+    }
+    walk(item, (term) => {
+      if (shellUpdates.has(term.kind) && term.kind !== 'IndexAssignment') {
+        arrays.delete(term.name ?? term.variable);
+      } else if (term.kind === 'ArrayAppend' && !arrays.has(term.array.name)) {
+        throw new SyntaxError('Expected Bash array binding', line);
+      }
+    });
+    if (
+      ['Declaration', 'Assignment'].includes(item.kind) &&
+      (item.value?.kind === 'ArrayLiteral' || item.bashArrayCopy)
+    ) {
+      arrays.add(item.name);
+    }
+  }
+}
+
 const statements = (Base) =>
   class BashStatements extends Base {
+    isArrayAppend() {
+      // Parentheses distinguish indexed array growth from scalar concatenation.
+      return (
+        this.peek().type === 'name' &&
+        this.is('+=', 1) &&
+        this.is('(', 2) &&
+        adjacent(this.peek(), this.peek(1)) &&
+        adjacent(this.peek(1), this.peek(2))
+      );
+    }
+
+    readAppend() {
+      const array = node('Name', { name: this.expectName() });
+      this.next();
+      const splits =
+        this.is('$', 1) &&
+        !this.peek(1).quote &&
+        !(this.is('(', 2) && this.is('(', 3));
+      const words = this.word();
+      if (
+        splits ||
+        words.kind !== 'ArrayLiteral' ||
+        words.elements.length !== 1 ||
+        words.elements[0].kind === 'ArrayLiteral' ||
+        !atCommandEnd(this)
+      ) {
+        throw new SyntaxError('Expected one Bash element', this.peek().line);
+      }
+      return node('ArrayAppend', { array, value: words.elements[0] });
+    }
+
     statement() {
       if (this.accept('if')) {
         return this.bashIf();
       }
       if (this.accept('while')) {
-        const condition = readCondition(this);
+        const condition = readTest(this);
         return node('While', { condition, body: this.doBlock() });
       }
       if (this.accept('for')) {
@@ -668,6 +617,9 @@ const statements = (Base) =>
         this.expect(']');
         this.expect('=');
         return node('IndexAssignment', { name, index, value: this.word() });
+      }
+      if (this.isArrayAppend()) {
+        return this.readAppend();
       }
       if (this.peek().type === 'name' && this.is('=', 1)) {
         const name = this.next().value;
@@ -721,7 +673,7 @@ const statements = (Base) =>
 
     // if condition; then ... elif condition; then ... else ... fi
     bashIf() {
-      const condition = readCondition(this);
+      const condition = readTest(this);
       this.skipLines();
       this.expect('then');
       const then = this.upTo('elif', 'else', 'fi');
@@ -773,6 +725,7 @@ const parser = (Base) =>
     program() {
       const items = [];
       this.vectorPositions = new Map();
+      this.textVectors = new Map();
       while (this.peek().type !== 'end') {
         this.gatherComments(items);
         if (this.peek().type === 'end') {
@@ -818,7 +771,10 @@ const parser = (Base) =>
           }
         });
       }
-      return source;
+      if (this.tokens.some((token) => token.value === '+=')) {
+        validateAppends(program, this.peek().line);
+      }
+      return rewrite(source, stripArrayCopy);
     }
 
     // The leading local commands bind the function's positional arguments.
@@ -833,6 +789,8 @@ const parser = (Base) =>
       this.gatherComments(statements);
       this.scalarParameters = new Set();
       const vectors = new Set();
+      const texts = new Set();
+      let position = 0;
       const names = new Set();
       while (positionalLocal(this)) {
         this.next();
@@ -840,9 +798,23 @@ const parser = (Base) =>
           const parameter = this.next().value;
           this.expect('=');
           const vector = this.accept('(');
+          const expected = ++position;
+          if (
+            vector &&
+            readTextParameter(
+              this,
+              expected,
+              parameter,
+              names,
+              texts,
+              parameters
+            )
+          ) {
+            position = 0;
+            break;
+          }
           this.expect('$');
           const argument = this.next();
-          const expected = parameters.length + 1;
           if (
             expected > 9 ||
             argument.type !== 'number' ||
@@ -882,6 +854,7 @@ const parser = (Base) =>
         this.gatherComments(statements);
       }
       this.vectorPositions.set(name, vectors);
+      this.textVectors.set(name, texts);
       statements.push(...this.statementsUntil(() => this.is('}')));
       const body = block(joinReplies(statements));
       validateLengthBindings(body, this.peek().line);
@@ -902,30 +875,6 @@ function holds(tree, target) {
   return Object.values(tree).some((value) => holds(value, target));
 }
 
-function commandWord(emitter, value, nested) {
-  if (value.kind === 'Name' && value.type === 'array') {
-    return `"\${${value.name}[*]}"`;
-  }
-  if (
-    value.kind === 'ArrayLiteral' &&
-    value.elements.every(
-      (item) => item.kind === 'Number' && Number.isSafeInteger(item.value)
-    )
-  ) {
-    return `'${value.elements.map((item) => item.value).join(' ')}'`;
-  }
-  return emitter.word(value, nested);
-}
-
-function variableWord(value, nested) {
-  if (nested && value.type === 'array') {
-    return `("\${${value.name}[@]}")`;
-  }
-  return nested ? `$${value.name}` : `"$${value.name}"`;
-}
-
-// Words: how a value is written as an argument, inside text, and inside
-// arithmetic.
 const wordEmitter = (Base) =>
   class BashWordEmitter extends Base {
     terminator() {
@@ -955,13 +904,31 @@ const wordEmitter = (Base) =>
       ) {
         throw new Error(lazyDrawError);
       }
-      if (numericTextOperations.has(expression.kind)) {
-        const callee = this.runtimeOperations?.get(expression.kind);
+      if (numericCommands.has(expression.kind)) {
+        const callee = this.runtimeOperations?.get(
+          expression.kind === 'AbsoluteValue'
+            ? expression.type === 'real'
+              ? 'RealAbs'
+              : 'IntegerAbs'
+            : expression.kind
+        );
         if (callee) {
-          return `$(${this.command({ callee, arguments: expression.arguments })})`;
+          const cmd = this.command({ callee, arguments: expression.arguments });
+          return expression.kind === 'TextCompare'
+            ? `$(${cmd}; echo $${reply})`
+            : `$(${cmd})`;
         }
       }
+      if (
+        ['IsFile', 'IsDirectory', 'IsSymlink', 'FileSize'].includes(
+          expression.kind
+        )
+      ) {
+        return `$(${this.command(expression)}; echo $${reply})`;
+      }
       switch (expression.kind) {
+        case 'Boolean':
+          return `(!!${this.syntax.words[String(expression.value)]})`;
         case 'RandomBelow':
           return this.expression(this.randomCall(expression), parent);
         case 'Call':
@@ -993,14 +960,14 @@ const wordEmitter = (Base) =>
     // A value as one word.
     word(value, nested = false) {
       const quoted = (inner) => (nested ? inner : `"${inner}"`);
-      if (numericTextOperations.has(value.kind)) {
+      if (numericCommands.has(value.kind)) {
         return quoted(this.expression(value));
       }
       switch (value.kind) {
         case 'Number':
-          return String(value.value);
+          return bashNumber(value);
         case 'Boolean':
-          return this.syntax.words[String(value.value)];
+          return `$((!!${this.syntax.words[String(value.value)]}))`;
         case 'Text':
           return this.quote(value.value);
         case 'Name':
@@ -1012,6 +979,11 @@ const wordEmitter = (Base) =>
           return this.interpolation(value.parts);
         case 'ArrayLiteral':
           return `(${value.elements.map((element) => this.word(element)).join(' ')})`;
+        case 'Index':
+          if (['text', 'real'].includes(value.type)) {
+            return quoted(`\${${this.expression(value)}}`);
+          }
+          return `$((${this.expression(value)}))`;
         case 'Length':
           return quoted(this.expression(value));
         default: {
@@ -1028,6 +1000,15 @@ const wordEmitter = (Base) =>
         if (part.kind === 'Text') {
           return part.value.replace(/[$"\\`]/g, '\\$&');
         }
+        // A bare digit after $name would become part of the variable name.
+        // Arithmetic expansion preserves the field on read-back as well.
+        if (
+          part.kind === 'Number' &&
+          part.type === 'integer' &&
+          Number.isSafeInteger(part.value)
+        ) {
+          return `$((${bashNumber(part)}))`;
+        }
         if (part.kind === 'Name') {
           const following = parts[index + 1];
           const joined =
@@ -1039,7 +1020,8 @@ const wordEmitter = (Base) =>
         }
         return this.word(part, true);
       });
-      return `"${pieces.join('')}"`;
+      const suffix = parts.length === 1 && parts[0].kind !== 'Text' ? "''" : '';
+      return `"${pieces.join('')}"${suffix}`;
     }
   };
 
@@ -1048,7 +1030,29 @@ const commandEmitter = (Base) =>
     // Calls inside a value run first, innermost first; each leaves its
     // value in REPLY, which the next call or the statement reads.
     lift(expression) {
-      if (['TextItem', 'TextSlice'].includes(expression?.kind)) {
+      const helper = expression && bashRealHelper(expression);
+      if (helper) {
+        const code = bashOperators[helper].indexOf(expression.operator) + 1;
+        const args =
+          expression.kind === 'Unary'
+            ? [expression.operand]
+            : [expression.left, expression.right];
+        return this.liftCall(
+          node('Call', {
+            callee: this.runtimeOperations.get(helper),
+            arguments: [number(code), ...args],
+          })
+        );
+      }
+      if (
+        [
+          'TextItem',
+          'TextSlice',
+          'TextCompare',
+          'ReadByte',
+          'WriteByte',
+        ].includes(expression?.kind)
+      ) {
         return this.lift(
           node('Call', {
             callee: this.runtimeOperations.get(expression.kind),
@@ -1056,19 +1060,16 @@ const commandEmitter = (Base) =>
           })
         );
       }
-      if (numericTextOperations.has(expression?.kind)) {
+      if (numericCommands.has(expression?.kind)) {
         return {
           ...expression,
           arguments: expression.arguments.map((part) => this.lift(part)),
         };
       }
+      if (commands.has(expression?.kind)) {
+        return this.liftCall(expression);
+      }
       switch (expression?.kind) {
-        case 'ReadLine':
-        case 'ReadFileBytes':
-        case 'WriteFileBytes':
-        case 'Call': {
-          return this.liftCall(expression);
-        }
         case 'Binary':
           return {
             ...expression,
@@ -1090,12 +1091,45 @@ const commandEmitter = (Base) =>
     }
 
     liftCall(expression) {
+      if (expression.kind === 'ThreadStart') {
+        const [worker] = expression.arguments;
+        if (worker.kind !== 'FunctionReference') {
+          throw new Error('Bash needs a named worker');
+        }
+        expression = { ...expression, arguments: [text(worker.name)] };
+      }
+      if (expression.kind === 'TcpReceive') {
+        this.uses.add('input-lines');
+      }
+      if (expression.kind === 'TextCharacters') {
+        expression = {
+          ...expression,
+          callee: this.runtimeOperations.get(expression.kind),
+        };
+      }
+      if (expression.kind === 'ProcessArguments') {
+        this.uses.add('input-lines');
+        expression = {
+          ...expression,
+          arguments: [number(expression.includeProgram ? 1 : 0)],
+        };
+      }
       const values = expression.arguments.map((part) => this.lift(part));
       this.run({ ...expression, arguments: values });
-      const bytes = expression.kind === 'ReadFileBytes';
+      const bytes =
+        [
+          'ReadFileBytes',
+          'ProcessArguments',
+          'ReadFileLines',
+          'ListDirectory',
+          'TextCharacters',
+        ].includes(expression.kind) || expression.operation === 'map-keys';
       this.pending = node('Name', {
         name: bytes ? byteReply : reply,
-        ...(bytes ? { type: 'array' } : {}),
+        ...(bytes ||
+        (expression.kind === 'Call' && numericArray(expression.type))
+          ? { type: 'array' }
+          : {}),
       });
       return this.pending;
     }
@@ -1191,7 +1225,7 @@ const statementEmitter = (Base) =>
       }
       const empty = value.kind === 'Text' && value.value === '';
       if (newline) {
-        if (numericTextOperations.has(value.kind)) {
+        if (numericCommands.has(value.kind)) {
           return `printf '%s\\n' ${this.word(value)}`;
         }
         return empty ? 'echo' : `echo ${this.word(value)}`;
@@ -1217,7 +1251,10 @@ const statementEmitter = (Base) =>
       return `${this.inFunction ? 'local ' : ''}${name}=${written}`;
     }
 
-    assignment({ name, value }) {
+    assignment({ name, value, operator }) {
+      if (operator === '+=') {
+        return `${name}+=(${this.word(value)})`;
+      }
       return `${name}=${this.word(value, true)}`;
     }
 
@@ -1242,7 +1279,7 @@ const statementEmitter = (Base) =>
       this.indented(current.then);
       while (current.otherwise?.kind === 'If') {
         current = current.otherwise;
-        this.line(`elif (( ${this.expression(current.condition)} )); then`);
+        writeTest(this, 'elif', current.condition, 'then');
         this.indented(current.then);
       }
       if (current.otherwise) {
@@ -1253,7 +1290,7 @@ const statementEmitter = (Base) =>
     }
 
     whileStatement({ condition, body }) {
-      this.line(`while (( ${this.expression(condition)} )); do`);
+      writeTest(this, 'while', condition, 'do');
       this.indented(body);
       this.line('done');
     }
@@ -1285,10 +1322,24 @@ const emitter = (Base) =>
       this.comments(item, 'comments');
       this.line(`${item.name}() {`);
       if (item.parameters.length) {
-        const locals = item.parameters.map(({ name, type }, index) =>
-          type === 'array' ? `${name}=($${index + 1})` : `${name}=$${index + 1}`
-        );
-        this.line(`${this.unit}local ${locals.join(' ')}`);
+        const locals = [];
+        for (const { name, type } of item.parameters) {
+          const index = locals.length + 1;
+          if (type === 'array<text>') {
+            locals.push(`${name}=("\${@:${index + 1}:$${index}}")`);
+            this.line(
+              `${this.unit}local ${locals.join(' ')}; builtin shift "$(($${index}+${index}))"`
+            );
+            locals.length = 0;
+          } else {
+            locals.push(
+              numericArray(type) ? `${name}=($${index})` : `${name}=$${index}`
+            );
+          }
+        }
+        if (locals.length) {
+          this.line(`${this.unit}local ${locals.join(' ')}`);
+        }
       }
       this.inFunction = true;
       this.indented(item.body);
@@ -1297,7 +1348,10 @@ const emitter = (Base) =>
     }
 
     program(program) {
-      return `#!/usr/bin/env bash\n${super.program(program)}`;
+      const commands = rewrite(program, (item) =>
+        item.kind === 'CollectionCall' ? { ...item, kind: 'Call' } : item
+      );
+      return `#!/usr/bin/env bash\n${super.program(commands)}`;
     }
   };
 

@@ -52,30 +52,30 @@ definitions:
   meaning-terms:
     include all-types all-nodes all-operators
   scalar-input-types:
-    terms integer text boolean
+    terms integer real text boolean map thread-handle tcp-listener tcp-stream
   scalar-result-types:
     union
       include scalar-input-types
       terms nothing
   scalar-literals:
-    terms Number Text Boolean
+    terms Number Text Boolean RegexLiteral
   scalar-expressions:
     union
       include scalar-literals
-      terms Name Call Binary Unary Interpolation
+      terms Name Call Binary Unary Interpolation RegexTest TextLength TextItem TextSlice TextCharacters TextCompare TextUtf8Length TextUtf16Length
   value-statements:
-    terms Declaration Assignment Return
+    terms Declaration Assignment
   trivia:
     terms Comment Blank
   scalar-statements:
     union
       include value-statements trivia
-      terms Print Evaluate
+      terms Return Print PrintError Evaluate If While LoopControl CountingLoop
   scalar-nodes:
     union
       include scalar-expressions scalar-statements
-      terms Program Block Function Parameter
+      terms Program Block Function Parameter RattleDeref RattleBytes RattleUnitLiteral RattleTuple RattleLet RattleMatches RattleMatch RattleLocalItem RattleAttributed RattleArm RattlePattern RattlePatternTypes RattlePatternMember RattleBlock RattleIfValue RattleYield RattleClosure RattleClosureParameter RattleFor RattleJump RattleTupleBinding RattlePatternBinding RattlePatternStore RattlePatternName RattleDiscard RattleMethodCall RattleGenericCall RattleQualifiedValue RattleSliceCall RattleStore RattleTry RattleRange RattleSlice RattleInferredCast RattleNumericCast RattleNamedCast RattleArrayCast RattleFunctionCast RattlePointerCast RattlePointerType RattleContracts RattleMacro RattleMacroItem RattleMacroRule RattleModule RattleCrateAttribute RattleImport RattleRoutine RattleBinding RattleProof RattleClause RattleExtern RattleForeignType RattleTrait RattleImpl RattleAssociatedType RattleAssociatedGhost RattleMethod RattleParameter RattleLoop RattleUnit RattleLocal RattleUpdate RattleChoice RattleFloat RattleInteger RattleConfiguration RattleInvocation RattleConstruction RattleRepeat RattleRecord RattleRecordField RattleProjection RattleInitializer RattleStorage RattleTypeAlias RattleEnum RattleVariant RattleStruct RattleLevelParameter RattleLogic RattleLevelBound RattleTypeParameter RattleLifetime RattleCallableType RattleBoundedType RattleNeverType RattleTupleType RattleTypeBinding RattleTypeConstraint RattlePredicate RattleProjectedType RattleCaptureBound RattleTraitBound RattleReferenceType RattleSliceType RattleBorrow RattleNamedType RattleArrayType RattleField RattleGhostField CollectionCall AbsoluteValue ArrayLiteral NewArray Length Index ForEach IndexAssignment ParseIntegerRadix FormatIntegerRadix ReadCharacter AppendFile IsFile IsDirectory IsSymlink ListDirectory RealPath FileSize MakeDirectory RemoveFile RemoveDirectory RenamePath TryTruncateFile ReadLine ReadFile ReadFileLines WriteFile ReadFileBytes WriteFileBytes ReadByte WriteByte RandomBelow ProcessArguments RustBorrow FunctionReference ThreadStart ThreadJoin TcpListen TcpLocalPort TcpConnect TcpAccept TcpSend TcpReceive TcpClose
   natural-equation-operators:
-    terms add multiply
+    terms add multiply divide remainder less lessOrEqual equal and or
   non-equational-nodes:
-    terms Assignment Unary Interpolation
+    terms Unary Interpolation While LoopControl

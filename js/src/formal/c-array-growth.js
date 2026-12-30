@@ -17,9 +17,20 @@ import { SyntaxError } from '../translation/source-syntax.js';
 import { sourceOrigin } from '../translation/source-origins.js';
 
 export const usesFixedAppendStorage = (language) =>
-  ['c', 'java', 'csharp', 'vb', 'kotlin', 'scala', 'groovy', 'd'].includes(
-    language
-  );
+  [
+    'c',
+    'objc',
+    'fortran',
+    'matlab',
+    'gml',
+    'java',
+    'csharp',
+    'vb',
+    'kotlin',
+    'scala',
+    'groovy',
+    'd',
+  ].includes(language);
 
 const integer = (value) => ({ ...value, type: 'integer' });
 const literal = (n) => integer(number(n));
@@ -328,8 +339,8 @@ export function boundedGrowth(program, reading, { untyped = false } = {}) {
 
 // A resize can move the backing store. Only grow a local that owns its
 // storage. An argument or alias may still point at the old allocation.
-function ownedResult(fn) {
-  if (fn.returnType !== 'array' || !fn.body) {
+export function ownedResult(fn, untyped = false) {
+  if ((!untyped && fn.returnType !== 'array') || !fn.body) {
     return false;
   }
   const fresh = new Set();
@@ -387,17 +398,86 @@ function excludeReferences(n, excluded, producers) {
 const elementTypes = new Map([
   ['array', 'integer'],
   ['array<text>', 'text'],
+  ['array<ut-key>', 'text'],
   ['array<real>', 'real'],
 ]);
 const elementType = (type) => elementTypes.get(type);
 
+const freshArray = (value, target) =>
+  value?.kind === 'ArrayLiteral' ||
+  (['fortran', 'zig'].includes(target) && value?.kind === 'NewArray') ||
+  (target === 'fortran' &&
+    [
+      'ReadFileLines',
+      'ProcessArguments',
+      'ListDirectory',
+      'TextCharacters',
+    ].includes(value?.kind));
+
 const ownsArray = (n, producers, reading, target) =>
   ((elementType(n.type) || (reading && !n.type)) &&
-    (n.value?.kind === 'ArrayLiteral' ||
-      (target === 'zig' && n.value?.kind === 'NewArray'))) ||
+    freshArray(n.value, target)) ||
   ((n.type === 'array' || (reading && !n.type)) &&
     n.value?.kind === 'Call' &&
     producers.has(n.value.callee));
+
+// Both sides of a Fortran integer(8) array constructor must be
+// unambiguous before inference, which runs after syntax recovery.
+export function integerAppendValue(value, typeOf) {
+  switch (value.kind) {
+    case 'Name':
+      return typeOf(value) === 'integer';
+    case 'Number':
+      return value.type !== 'real' && Number.isInteger(value.value);
+    case 'Index':
+      return typeOf(value.array) === 'array';
+    case 'Call':
+      return (
+        typeOf(value) === 'integer' &&
+        value.arguments.every((arg) => integerAppendValue(arg, typeOf))
+      );
+    case 'Binary':
+      return (
+        ['add', 'subtract', 'multiply', 'divide', 'remainder'].includes(
+          value.operator
+        ) &&
+        integerAppendValue(value.left, typeOf) &&
+        integerAppendValue(value.right, typeOf)
+      );
+    default:
+      return false;
+  }
+}
+
+// A constructor that was not lifted to an owned append makes a new
+// array. Never expose the parser's private marker as a user function.
+export function checkFortranAppends(program) {
+  walk(program, (n) => {
+    if (n.kind === 'Call' && n.callee === linkedAppend.get('fortran')) {
+      throw new SyntaxError(
+        'Fortran append requires an owned local array',
+        sourceOrigin(n)?.lines[0]
+      );
+    }
+  });
+  return program;
+}
+
+function writableAppend(n, target) {
+  if (target === 'fortran' && n.array.type !== 'array') {
+    return n.array.type === 'array<text>' && n.value.type === 'text';
+  }
+  if (
+    target === 'fortran' &&
+    !integerAppendValue(
+      n.value,
+      (v) => ['Name', 'Call'].includes(v.kind) && v.type
+    )
+  ) {
+    return false;
+  }
+  return elementType(n.array.type) === n.value.type;
+}
 
 function growableLocals(body, parameters, producers, reading, target) {
   const declared = new Set(parameters.map((p) => p.name));
@@ -422,7 +502,7 @@ function growableLocals(body, parameters, producers, reading, target) {
       const id = n.array.name;
       appended.add(id);
       if (
-        (!reading && elementType(n.array.type) !== n.value.type) ||
+        (!reading && !writableAppend(n, target)) ||
         (!['ada', 'pascal', 'd', 'zig'].includes(target) &&
           namesOf(n.value, (s) => s).has(id))
       ) {
@@ -442,7 +522,9 @@ export function validateDAppends(tree, language, tokens) {
     return;
   }
   const functions = tree.items.filter((item) => item.kind === 'Function');
-  const producers = new Set(functions.filter(ownedResult).map((fn) => fn.name));
+  const producers = new Set(
+    functions.filter((fn) => ownedResult(fn)).map((fn) => fn.name)
+  );
   const fragment = block(tree.items.filter((item) => item.kind !== 'Function'));
   for (const { body, parameters = [] } of [...functions, { body: fragment }]) {
     if (!body) {
@@ -463,11 +545,17 @@ export function validateDAppends(tree, language, tokens) {
 // Only the statement a = appendValue(a, item) may change the logical
 // length. Other uses return an independent array and must stay as calls.
 export const linkedAppend = new Map([
+  ['lean', 'Array.push'],
+  ['gml', 'array_length'],
+  ['matlab', 'numel'],
+  ['fortran', '$fortranAppend'],
   ['pascal', 'System.Insert'],
   ['zig', 'common_library.appendValue'],
   ['csharp', 'global::UniversalTranslator.CommonLibrary.Arrays.AppendValue'],
   ['vb', 'CommonLibrary.AppendValue'],
   ['kotlin', 'utAppendValue'],
+  ['java@1.4', 'CommonLibrary.appendValue'],
+  ['java@5', 'CommonLibrary.appendValue'],
   ['scala', 'CommonLibrary.appendValue'],
   ['groovy', 'CommonLibrary.appendValue'],
 ]);
@@ -492,7 +580,32 @@ function readPascalInsert(n) {
     : n;
 }
 
+// IndexAssignment uses a zero-based offset, also after lifting Octave's
+// one-based subscripts. Only a store exactly at the current end can grow.
+const indexedAppend = (helper) =>
+  helper === 'array_length' || helper === 'numel';
+function endStore(n, helper) {
+  if (n.kind !== 'IndexAssignment') {
+    return;
+  }
+  const index = n.index;
+  const receiver =
+    index.kind === 'Length'
+      ? index.array
+      : index.kind === 'Call' &&
+        index.callee === helper &&
+        index.arguments.length === 1 &&
+        index.arguments[0];
+  return named(receiver, n.name) ? receiver : undefined;
+}
+
 function readGrowth(body, helper) {
+  if (indexedAppend(helper)) {
+    return rewrite(body, (n) => {
+      const array = endStore(n, helper);
+      return array ? node('ArrayAppend', { array, value: n.value }) : n;
+    });
+  }
   if (helper === 'System.Insert') {
     return rewrite(body, readPascalInsert);
   }
@@ -522,11 +635,30 @@ function writeLinkedGrowth(body, locals, helper) {
       return { ...n, mutable: true };
     }
     if (n.kind === 'ArrayAppend' && locals.has(n.array.name)) {
-      if (helper === '~=') {
+      if (indexedAppend(helper)) {
+        return node('IndexAssignment', {
+          name: n.array.name,
+          index: node('Length', { array: n.array, type: 'integer' }),
+          value: n.value,
+        });
+      }
+      if (helper === '~=' || helper === '+=') {
         return node('Assignment', {
           name: n.array.name,
           operator: helper,
           value: n.value,
+        });
+      }
+      if (
+        helper === linkedAppend.get('fortran') &&
+        n.array.type === 'array<text>'
+      ) {
+        return node('Evaluate', {
+          expression: node('Call', {
+            callee: 'ut_append_text',
+            library: 'standard',
+            arguments: [n.array, n.value],
+          }),
         });
       }
       if (helper === 'System.Insert') {
@@ -549,6 +681,7 @@ function writeLinkedGrowth(body, locals, helper) {
         operator: '=',
         value: node('Call', {
           callee: helper,
+          ...(helper === 'Array.push' ? { library: 'standard' } : {}),
           arguments: [n.array, n.value],
           type: n.array.type,
         }),
@@ -580,18 +713,29 @@ function shadowsAppend(program, target, helper) {
 }
 
 export function localGrowth(program, target, reading = false) {
-  const helper = linkedAppend.get(target);
+  let helper = linkedAppend.get(target);
   if (
     !helper &&
     target !== 'java' &&
-    (reading || !['c', 'ada', 'd'].includes(target))
+    (reading || !['c', 'objc', 'ada', 'd', 'bash'].includes(target))
   ) {
     return program;
   }
   let needed = false;
   walk(program, (n) => {
+    // All Java editions use a common reader. Before Java 6 there was
+    // no Arrays.copyOf, so an append uses the linked overload instead.
+    if (
+      reading &&
+      target === 'java' &&
+      n.callee === linkedAppend.get('java@5')
+    ) {
+      helper = n.callee;
+    }
     needed ||= reading
-      ? n.callee === (helper ?? javaCopy)
+      ? indexedAppend(helper)
+        ? endStore(n, helper)
+        : n.callee === (helper ?? javaCopy)
       : n.kind === 'ArrayAppend';
   });
   if (!needed || (helper && shadowsAppend(program, target, helper))) {
@@ -601,7 +745,8 @@ export function localGrowth(program, target, reading = false) {
     program.functions
       .filter((f) =>
         ownedResult(
-          reading && f.body ? { ...f, body: readGrowth(f.body, helper) } : f
+          reading && f.body ? { ...f, body: readGrowth(f.body, helper) } : f,
+          reading && indexedAppend(helper) && !f.returnType
         )
       )
       .map((f) => f.name)
@@ -624,17 +769,21 @@ export function localGrowth(program, target, reading = false) {
       });
       return valid ? candidate : body;
     }
-    if (target === 'ada' && locals.size) {
-      return writeVectors(body, locals);
-    }
-    if ((helper || target === 'd') && locals.size) {
-      return writeLinkedGrowth(body, locals, helper ?? '~=');
-    }
-    if (target === 'java' && locals.size) {
-      return writeJavaGrowth(body, locals);
-    }
     if (!locals.size) {
       return body;
+    }
+    if (target === 'ada') {
+      return writeVectors(body, locals);
+    }
+    if (helper || target === 'd' || target === 'bash') {
+      return writeLinkedGrowth(
+        body,
+        locals,
+        helper ?? (target === 'bash' ? '+=' : '~=')
+      );
+    }
+    if (target === 'java') {
+      return writeJavaGrowth(body, locals);
     }
     return rewrite(body, (n) => {
       if (n.kind === 'Declaration' && locals.has(n.name)) {
@@ -680,6 +829,7 @@ function writeJavaGrowth(body, locals) {
       const length = node('Length', { array, type: 'integer' });
       const copy = node('Call', {
         callee: javaCopy,
+        library: 'standard',
         arguments: [array, integer(add(length, literal(1)))],
         type: array.type,
       });

@@ -195,7 +195,19 @@ impl Parser {
         if self.syntax.id != "cpp" || !self.is_at("(", head) {
             return false;
         }
-        let argument = self.after_cpp_newlines(head);
+        // A default argument such as int n = -1 still belongs to a
+        // prototype. Inspect only the first token after any grouping.
+        let mut argument = self.after_cpp_newlines(head);
+        while self.is_at("(", argument) {
+            argument = self.after_cpp_newlines(argument);
+        }
+        if matches!(self.value(argument), "-" | "+" | "!" | "not")
+            || (self.is_at("std", argument)
+                && self.is_at("::", argument + 1)
+                && self.is_at("nullopt", argument + 2))
+        {
+            return true;
+        }
         match self.kind(argument) {
             TokenType::Number | TokenType::Text => true,
             TokenType::Name => {
@@ -227,6 +239,10 @@ impl Parser {
     }
 
     fn cpp_direct_argument(&mut self) -> Parsed {
+        // Unary plus preserves the type and value of numeric literals.
+        if self.is("+") && self.kind(1) == TokenType::Number {
+            self.next()?;
+        }
         let after = self.after_cpp_newlines(0);
         if self.current().quote == Some('"')
             && matches!(self.value(after), "," | ")")
@@ -279,6 +295,28 @@ impl Parser {
                 .with("callee", "std::string")
                 .with("arguments", self.element_list(")")?));
         }
+        let value = self.read_pointer_literal()?;
+        self.skip_newlines();
+        self.expect(")")?;
+        Ok(value)
+    }
+
+    pub(super) fn copy_initializer(&mut self, spelling: &str) -> Parsed {
+        if self.syntax.id == "cpp"
+            && matches!(
+                spelling,
+                "std :: string" | "string" | "const std :: string" | "const string"
+            )
+            && self.current().quote == Some('"')
+            && self.is_at(";", self.after_cpp_newlines(0))
+        {
+            return self.read_pointer_literal();
+        }
+        self.expression()
+    }
+
+    fn read_pointer_literal(&mut self) -> Parsed {
+        let literal = self.current();
         if !cpp_string_characters(&literal.value) {
             return Err(GrammarError::syntax(
                 "Unsupported C++ string initializer escape",
@@ -290,8 +328,6 @@ impl Parser {
         if let Some((prefix, _)) = value.str("value").and_then(|text| text.split_once('\0')) {
             value.set("value", prefix.to_owned());
         }
-        self.skip_newlines();
-        self.expect(")")?;
         Ok(value)
     }
 

@@ -1,0 +1,15 @@
+{
+  "revision": 411793,
+  "scope": "priority",
+  "source": "process.stdout.write('Code Golf')",
+  "sources": {
+    "python": "print('Code Golf',end='')",
+    "rust": "fn main(){print!(\"Code Golf\");}",
+    "go": "package main;import \"fmt\";func main(){fmt.Print(\"Code Golf\")}"
+  },
+  "runs": [
+    {
+      "stdout": "Code Golf"
+    }
+  ]
+}

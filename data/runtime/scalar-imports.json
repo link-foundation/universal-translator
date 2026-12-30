@@ -1,0 +1,55 @@
+{
+  "nodes": [
+    "Binary",
+    "Blank",
+    "Block",
+    "Boolean",
+    "Comment",
+    "Declaration",
+    "Interpolation",
+    "Name",
+    "Number",
+    "Print",
+    "Program",
+    "Text",
+    "TextCompare",
+    "Unary"
+  ],
+  "imports": {
+    "ada": [
+      "with ada.characters.handling",
+      "with ada.numerics.big_numbers.big_integers",
+      "with ada.strings.fixed",
+      "with ada.strings.unbounded",
+      "with ada.text_io"
+    ],
+    "c": [
+      "#include <math.h>",
+      "#include <stdbool.h>",
+      "#include <stdio.h>",
+      "#include <stdlib.h>",
+      "#include <string.h>"
+    ],
+    "cpp": [
+      "#include <charconv>",
+      "#include <cmath>",
+      "#include <iostream>",
+      "#include <string>"
+    ],
+    "d": ["import std.stdio"],
+    "dart": ["import \"dart:math\""],
+    "go": ["import \"fmt\"", "import \"math\"", "package main"],
+    "nim": ["import std / math"],
+    "objc": [
+      "#ifdef __PORTABLE_OBJC__\n#include <objcrt.h>\n#else\n#import <objc/objc.h>\n#endif",
+      "#import <math.h>",
+      "#import <stdio.h>",
+      "#import <stdlib.h>",
+      "#import <string.h>"
+    ],
+    "pascal": ["uses Math"],
+    "perl": ["use strict", "use warnings"],
+    "swift": ["import Darwin", "import Foundation"],
+    "zig": ["const std = @ import ( std ) ;"]
+  }
+}

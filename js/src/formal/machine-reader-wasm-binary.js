@@ -1,4 +1,6 @@
 // The version-1 binary encoding described by the WebAssembly core spec.
+import { machineFileEffect } from './machine-io.js';
+import { readWorkerDispatch } from './machine-reader-wasm-workers.js';
 import {
   i32AddProcedure,
   i32SubtractProcedure,
@@ -16,13 +18,29 @@ import {
   i32Procedure,
 } from './machine-reader-i32.js';
 import {
+  arrayAllocator,
+  arrayInstruction,
   readWasmData,
   validateWasmMemory,
   WasmMemoryAccess,
 } from './machine-reader-wasm-memory.js';
-import { machineTextLengths } from './machine-io.js';
+import {
+  integerValue,
+  i32Value,
+  realValue,
+  textValue,
+  isHandle,
+  readNumericType,
+  readType,
+  signature,
+  readImport,
+} from './machine-reader-wasm-imports.js';
 import { wasmLoopAcrossIfs } from './machine-reader-wasm-control.js';
 import { WasmDispatch } from './machine-reader-wasm-dispatch.js';
+import {
+  wasmHandleKinds,
+  wasmHandleSignatureMarker,
+} from './machine-wasm-handles.js';
 import { wasmTextSignatureMarker } from './machine-wasm-abi.js';
 import {
   maxItems,
@@ -31,7 +49,9 @@ import {
   readVector,
 } from './machine-reader-wasm-sections.js';
 
+// Bound an expression separately from flat runs of statements and stores.
 const maxInstructions = 512;
+const maxLinearInstructions = 16384;
 const maxControlDepth = 64;
 const maxBytes = 4 * 1024 * 1024;
 const maxMemoryPages = 65_536;
@@ -42,189 +62,6 @@ const arithmetic = new Map([
   [0x7f, 'divide'],
   [0x81, 'remainder'],
 ]);
-const i64 = 0x7e;
-const i32 = 0x7f;
-const f64 = 0x7c;
-const integerValue = 'integer';
-const i32Value = 'i32 integer';
-const realValue = 'real';
-const textValue = 'text';
-const fileBytesValue = 'file bytes';
-
-const isHandle = (kind) => kind === textValue || kind === fileBytesValue;
-
-const hostImports = new Map([
-  ['print_integer', { instruction: ['print-integer'], params: [integerValue] }],
-  [
-    'print_real',
-    { instruction: ['print-real'], params: [realValue], expects: realValue },
-  ],
-  ['print_newline', { instruction: ['print-newline'], params: [] }],
-  ['print_text', { instruction: ['print-text'], params: [i32Value, i32Value] }],
-  [
-    'print_error_text',
-    { instruction: ['print-error-text'], params: [i32Value, i32Value] },
-  ],
-  [
-    'text_value',
-    {
-      instruction: ['text-value'],
-      params: [i32Value, i32Value],
-      result: textValue,
-    },
-  ],
-  [
-    'print_text_value',
-    {
-      instruction: ['print-text-value'],
-      params: [integerValue],
-      expects: textValue,
-    },
-  ],
-  ...['read_character', 'read_line'].map((name) => [
-    name,
-    { instruction: ['host-io', name], params: [], result: textValue },
-  ]),
-  [
-    'read_file',
-    {
-      instruction: ['host-io', 'read_file'],
-      params: [integerValue],
-      expects: textValue,
-      result: textValue,
-    },
-  ],
-  [
-    'write_file',
-    {
-      instruction: ['host-io', 'write_file'],
-      params: [integerValue, integerValue],
-      expects: textValue,
-      result: integerValue,
-    },
-  ],
-  [
-    'read_file_bytes',
-    {
-      instruction: ['host-io', 'read_file_bytes'],
-      params: [integerValue],
-      expects: textValue,
-      result: fileBytesValue,
-    },
-  ],
-  [
-    'write_file_bytes',
-    {
-      instruction: ['host-io', 'write_file_bytes'],
-      params: [integerValue, integerValue],
-      expects: [textValue, fileBytesValue],
-      result: integerValue,
-    },
-  ],
-  [
-    'join_text',
-    {
-      instruction: ['host-io', 'join_text'],
-      params: [integerValue, integerValue],
-      expects: textValue,
-      result: textValue,
-    },
-  ],
-  ...[
-    ['text_scalar_at', [textValue, integerValue], textValue],
-    ['text_scalar_slice', [textValue, integerValue, integerValue], textValue],
-    ['show_integer', integerValue, textValue],
-    ['random_below', integerValue, integerValue],
-    ...[...machineTextLengths.keys()].map((name) => [
-      name,
-      textValue,
-      integerValue,
-    ]),
-  ].map(([name, expects, result]) => [
-    name,
-    {
-      instruction: ['host-io', name],
-      params: Array(Array.isArray(expects) ? expects.length : 1).fill(
-        integerValue
-      ),
-      expects,
-      result,
-    },
-  ]),
-  [
-    'text_scalar_compare',
-    {
-      instruction: ['host-io', 'text_scalar_compare'],
-      params: [integerValue, integerValue],
-      expects: textValue,
-      result: integerValue,
-    },
-  ],
-]);
-const narrowPrint = {
-  instruction: ['print-integer'],
-  params: [i32Value],
-  expects: i32Value,
-};
-
-function readNumericType(reader, message, allowReal = true) {
-  switch (reader.byte()) {
-    case i32:
-      return i32Value;
-    case i64:
-      return integerValue;
-    case f64:
-      if (allowReal) {
-        return realValue;
-      }
-      break;
-  }
-  throw reader.error(message);
-}
-
-function readType(reader) {
-  reader.expect(0x60, 'expected a function type');
-  const params = reader.vector(() =>
-    readNumericType(reader, 'unsupported function parameter types')
-  );
-  const results = reader.vector(() =>
-    readNumericType(reader, 'only i32, i64 and f64 results are supported')
-  );
-  if (results.length > 1) {
-    throw reader.error('multiple function results are unsupported');
-  }
-  return { params, result: results[0] };
-}
-
-function signature(reader, types) {
-  const type = types[reader.uint()];
-  if (!type) {
-    throw reader.error('unknown function type');
-  }
-  return type;
-}
-
-function readImport(reader, types) {
-  const module = reader.name();
-  const field = reader.name();
-  reader.expect(0, 'only function imports are supported');
-  const type = signature(reader, types);
-  const host =
-    field === 'print_integer' && type.params[0] === i32Value
-      ? narrowPrint
-      : hostImports.get(field);
-  if (
-    module !== 'env' ||
-    !host ||
-    type.result !== (host.result ? integerValue : undefined) ||
-    type.params.length !== host.params.length ||
-    !type.params.every((parameter, index) => parameter === host.params[index])
-  ) {
-    throw reader.error(`unsupported function import ${module}.${field}`);
-  }
-  return host;
-}
-
 function readTable(reader) {
   reader.expect(0x70, 'only funcref tables are supported');
   const limits = reader.byte();
@@ -381,6 +218,20 @@ function freshName(base, used) {
   return name;
 }
 
+function exportStorage(entry, kind, name, index, seen, memory) {
+  const isMemory = kind === 2;
+  const valid = isMemory
+    ? name === 'memory' && memory.size !== undefined
+    : name === 'array_heap';
+  if (!valid || index !== 0 || seen.has(name)) {
+    throw entry.error(
+      `unsupported or duplicate ${isMemory ? 'memory' : 'global'} export ${name}`
+    );
+  }
+  seen.add(name);
+  memory[isMemory ? 'exported' : 'arrayHeap'] = true;
+}
+
 function exportNames(reader, imports, functions, memory) {
   const names = new Map();
   const seen = new Set();
@@ -388,17 +239,8 @@ function exportNames(reader, imports, functions, memory) {
     const name = entry.name();
     const kind = entry.byte();
     const exportedIndex = entry.uint();
-    if (kind === 2) {
-      if (
-        name !== 'memory' ||
-        exportedIndex !== 0 ||
-        memory.size === undefined ||
-        seen.has(name)
-      ) {
-        throw entry.error(`unsupported or duplicate memory export ${name}`);
-      }
-      seen.add(name);
-      memory.exported = true;
+    if (kind === 2 || kind === 3) {
+      exportStorage(entry, kind, name, exportedIndex, seen, memory);
       return;
     }
     if (kind !== 0) {
@@ -488,7 +330,18 @@ function readOperation(reader, opcode, values, context, memoryAccess, newSlot) {
     );
   }
   if (opcode === 0x42) {
-    return [['push', integer(reader.leb(64, true))], 0, integerValue];
+    const value = reader.leb(64, true);
+    // A bitwise complement followed by adding one is the writer's
+    // two's-complement negation. Never treat a bare xor as negation.
+    const next = reader.fork();
+    if (
+      value === -1n &&
+      [0x85, 0x42, 1, 0x7c].every((byte) => next.takeIf(byte))
+    ) {
+      reader.offset = next.offset;
+      return [['negate'], 1, integerValue, integerValue];
+    }
+    return [['push', integer(value)], 0, integerValue];
   }
   if ([0x20, 0x21, 0x22].includes(opcode)) {
     const index = values.localIndex(reader.uint());
@@ -595,8 +448,8 @@ function readArithmeticOperation(
   if (opcode === 0x9a) {
     return [['real-negate'], 1, realValue, realValue];
   }
-  if (opcode >= 0xa0 && opcode <= 0xa2) {
-    const operator = ['add', 'subtract', 'multiply'][opcode - 0xa0];
+  if (opcode >= 0xa0 && opcode <= 0xa3) {
+    const operator = ['add', 'subtract', 'multiply', 'divide'][opcode - 0xa0];
     return [['real-arithmetic', operator], 2, realValue, realValue];
   }
   const integerOperation =
@@ -721,6 +574,18 @@ class BodyValues {
     return index >= this.params ? index + this.stateSlots.length : index;
   }
 
+  // The writer carries f64 values through i64 slots without changing their bits.
+  // Never allow an integer operation on the encoded representation.
+  reinterpretReal(reader, opcode) {
+    const encode = opcode === 0xbd;
+    if (this.stack.at(-1) !== (encode ? realValue : 'real bits')) {
+      throw reader.error(
+        'expected a matching WebAssembly real reinterpretation'
+      );
+    }
+    this.stack[this.stack.length - 1] = encode ? 'real bits' : realValue;
+  }
+
   widenSigned(reader) {
     if (this.stack.at(-1) !== i32Value) {
       throw reader.error('i64.extend_i32_s requires an i32 operand');
@@ -777,6 +642,9 @@ class BodyValues {
     const code = [];
     for (let slot = firstLocal; slot < this.locals.length; slot += 1) {
       const kind = this.locals[slot];
+      if (kind === 'scratch') {
+        continue;
+      }
       if (isHandle(kind)) {
         if (needsZero?.(slot)) {
           throw reader.error('a dispatcher path reads an uninitialized handle');
@@ -808,6 +676,20 @@ class StructuredControl {
         'structured control requires an empty operand stack'
       );
     }
+  }
+
+  guardedReturn() {
+    const frame = this.frames.at(-1);
+    if (!frame?.otherwise && !frame?.exits?.length) {
+      return false;
+    }
+    // A generated guard may branch past the enclosing block ends. The
+    // regular branch reader still checks that target on the next step.
+    const { offset, end, source } = this.reader;
+    if (offset >= end || ![0x05, 0x0b, 0x0c].includes(source[offset])) {
+      throw this.reader.error('unsupported instructions after return');
+    }
+    return true;
   }
 
   open(opcode, step) {
@@ -991,9 +873,13 @@ class StructuredControl {
     this.depth += 1;
   }
 
-  read(opcode, step) {
+  read(opcode, step, result) {
     const frame = this.frames.at(-1);
-    if (opcode >= 0x02 && opcode <= 0x04) {
+    if (opcode === 0xac) {
+      this.values.widenSigned(this.reader);
+    } else if (opcode === 0xbd || opcode === 0xbf) {
+      this.values.reinterpretReal(this.reader, opcode);
+    } else if (opcode >= 0x02 && opcode <= 0x04) {
       this.open(opcode, step);
     } else if (opcode === 0x05) {
       this.alternate(frame);
@@ -1003,6 +889,8 @@ class StructuredControl {
       this.branch(frame, step);
     } else if (opcode === 0x0b && frame) {
       this.close(frame);
+    } else if (opcode === 0x0f && this.guardedReturn()) {
+      emitReturn(this.reader, this.values, result, this.code);
     } else {
       return false;
     }
@@ -1043,16 +931,42 @@ function signatureInteger(reader) {
   return value;
 }
 
-function discoverTextSignature(body, type) {
+// A private unary routine can consume a packed real and return another.
+// Validate every call, use and return against this candidate signature.
+function packedRealSignature(prefix, type) {
+  const bytes = prefix.source;
+  const start = prefix.offset;
+  return (
+    !type.exported &&
+    type.params.length === 1 &&
+    type.params[0] === integerValue &&
+    type.result === integerValue &&
+    prefix.end - start >= 15 &&
+    bytes[start] === 0x20 &&
+    bytes[start + 1] === 0 &&
+    bytes[start + 2] === 0x44 &&
+    bytes[start + 11] === 0xbd &&
+    bytes[prefix.end - 3] === 0xbd &&
+    bytes[prefix.end - 2] === 0x0f &&
+    bytes[prefix.end - 1] === 0x0b
+  );
+}
+
+function discoverSignature(body, type) {
   const prefix = body.fork();
   prefix.vector(() => {
     prefix.uint();
     prefix.byte();
   });
-  if (
-    !prefix.takeIf(0x42) ||
-    prefix.leb(64, true) !== wasmTextSignatureMarker
-  ) {
+  if (packedRealSignature(prefix, type)) {
+    return { ...type, params: ['real bits'], result: 'real bits' };
+  }
+  if (!prefix.takeIf(0x42)) {
+    return type;
+  }
+  const marker = prefix.leb(64, true);
+  const tagged = marker === wasmHandleSignatureMarker;
+  if (!tagged && marker !== wasmTextSignatureMarker) {
     return type;
   }
   prefix.expect(0x1a, 'invalid text signature marker');
@@ -1069,7 +983,13 @@ function discoverTextSignature(body, type) {
       throw prefix.error('invalid text signature slot');
     }
     previous = slot;
-    kinds[slot] = textValue;
+    const kind = tagged
+      ? wasmHandleKinds[signatureInteger(prefix) - 1]
+      : textValue;
+    if (!kind) {
+      throw prefix.error('invalid private handle kind');
+    }
+    kinds[slot] = kind;
   }
   return {
     ...type,
@@ -1079,10 +999,36 @@ function discoverTextSignature(body, type) {
   };
 }
 
+function emitReturn(reader, values, result, code) {
+  if (values.stack.length > 1 || values.stack[0] !== result) {
+    throw reader.error('unexpected values on the function stack');
+  }
+  values.stack.length = 0;
+  code.push([result ? 'return' : 'return-nothing']);
+}
+
+function machineType(kind) {
+  switch (kind) {
+    case 'integer array':
+      return 'array';
+    case 'text array':
+      return 'array<text>';
+    case 'real array':
+      return 'array<real>';
+    case 'real bits':
+    case realValue:
+      return realValue;
+    case textValue:
+      return textValue;
+    default:
+      return undefined;
+  }
+}
+
 function finishBody(reader, opcode, type, context, body) {
   const { name, params, result } = type;
   const { values, control, code, slotNames, memoryAccess, dispatch } = body;
-  if (dispatch && result) {
+  if (dispatch?.loop && result) {
     dispatch.finishResult(opcode);
   } else {
     if (opcode === 0x0f) {
@@ -1091,10 +1037,7 @@ function finishBody(reader, opcode, type, context, body) {
       }
       reader.expect(0x0b, 'unsupported instructions after return');
     }
-    if (values.stack.length > 1 || values.stack[0] !== result) {
-      throw reader.error('unexpected values on the function stack');
-    }
-    code.push([result ? 'return' : 'return-nothing']);
+    emitReturn(reader, values, result, code);
   }
   reader.finish();
   context.memoryProcedures.push(...memoryAccess.helpers());
@@ -1102,8 +1045,9 @@ function finishBody(reader, opcode, type, context, body) {
   const stateSlots = values.stateSlots.length;
   const slotTypes = memoryAccess.slotTypes();
   values.locals.forEach((kind, slot) => {
-    if (kind === realValue || kind === textValue) {
-      slotTypes[slot] = kind;
+    const typeName = machineType(kind);
+    if (typeName) {
+      slotTypes[slot] = typeName;
     }
   });
   if (globalSlot !== undefined) {
@@ -1114,7 +1058,7 @@ function finishBody(reader, opcode, type, context, body) {
     parameterCount: params.length + (name === 'main' ? 0 : stateSlots),
     slotNames,
     slotTypes,
-    returnType: [realValue, textValue].includes(result) ? result : undefined,
+    returnType: machineType(result),
     returns: !!result,
     comments: [],
     code: [
@@ -1148,14 +1092,35 @@ function endsFunction(opcode, dispatch, result) {
   return (
     opcode === 0x0f ||
     opcode === 0x0b ||
-    (opcode === 0x00 && dispatch && result)
+    (opcode === 0x00 && dispatch?.loop && result)
+  );
+}
+
+function isWorkerDispatch(type, context) {
+  return (
+    type.name === 'ut_worker_dispatch' &&
+    context.callable.some((op) => op.instruction?.[1] === 'thread_start')
   );
 }
 
 function readBody(reader, type, context) {
+  if (isWorkerDispatch(type, context)) {
+    return readWorkerDispatch(
+      reader,
+      type,
+      context,
+      integerValue,
+      maxControlDepth
+    );
+  }
   const { params, name, result } = type;
-  if (name === 'main' && (params.length !== 0 || result)) {
-    throw reader.error('main must have no parameters or results');
+  if (
+    name === 'main' &&
+    (params.length !== 0 || ![undefined, integerValue].includes(result))
+  ) {
+    throw reader.error(
+      'main takes no parameters and returns only an optional i64 status'
+    );
   }
   const globalSlot = context.shareGlobals ? params.length : undefined;
   const memorySlot = context.shareMemory
@@ -1182,7 +1147,8 @@ function readBody(reader, type, context) {
     values,
     code,
     i32Value,
-    maxControlDepth
+    maxItems,
+    maxInstructions
   );
   const newSlot = (base) => slotNames.push(freshName(base, used)) - 1;
   const memoryAccess = new WasmMemoryAccess(context.memory, {
@@ -1203,10 +1169,7 @@ function readBody(reader, type, context) {
       dispatch.checkOperation(instruction, produced);
     }
     code.push(...prefix, instruction);
-    if (
-      instruction[0] === 'host-io' &&
-      ['write_file', 'write_file_bytes'].includes(instruction[1])
-    ) {
+    if (instruction[0] === 'host-io' && machineFileEffect(instruction[1])) {
       // Emit the effect here. The native host returns the numeric constant zero.
       code.push(['pop']);
       if (reader.offset < reader.end && reader.source[reader.offset] === 0x1a) {
@@ -1218,18 +1181,39 @@ function readBody(reader, type, context) {
     } else if (
       produced &&
       !['push', 'push-real', 'text-value'].includes(instruction[0]) &&
-      !dispatch?.isDeferred(instruction)
+      !dispatch?.isDeferred(instruction) &&
+      !dispatch?.testsPath(instruction)
     ) {
       // Materialize values that can change, call another function or trap.
       const slot = newSlot(`wasm_value${step}`);
       code.push(['store', slot], ['load', slot]);
     }
   };
-  for (let step = 0; step < maxInstructions; step += 1) {
+  let expressionStart = 0;
+  function nextOperation(step) {
+    if (!values.stack.length) {
+      expressionStart = step;
+    } else if (step - expressionStart >= maxInstructions) {
+      throw reader.error('too many instructions in an expression');
+    }
     const opcode = reader.byte();
+    if (arrayInstruction(reader, opcode, values, context.allocator, code)) {
+      // Completed literal elements may sit above earlier function arguments.
+      if (opcode === 0x21 && values.stack.length <= maxItems) {
+        expressionStart = step;
+      }
+      return undefined;
+    }
+    return opcode;
+  }
+  for (let step = 0; step < maxLinearInstructions; step += 1) {
+    const opcode = nextOperation(step);
+    if (opcode === undefined) {
+      continue;
+    }
     if (
       dispatch?.read(opcode, integerValue, result) ||
-      control.read(opcode, step)
+      control.read(opcode, step, result)
     ) {
       continue;
     }
@@ -1242,10 +1226,6 @@ function readBody(reader, type, context) {
         memoryAccess,
         dispatch,
       });
-    }
-    if (opcode === 0xac) {
-      values.widenSigned(reader);
-      continue;
     }
     const operation = readOperation(
       reader,
@@ -1319,11 +1299,24 @@ export function readWasmBinary(source) {
     throw reader.error('function and code counts differ');
   }
   const named = declarations.map((type, index) =>
-    discoverTextSignature(bodies[index], type)
+    discoverSignature(bodies[index], type)
   );
+  const allocator = arrayAllocator(
+    reader,
+    bodies,
+    named,
+    imports,
+    globals,
+    memory
+  );
+  if (allocator !== undefined) {
+    bodies.pop();
+    named.pop();
+  }
   const functionNames = named.map(({ name }) => name);
   const mainOnly = named.filter(({ exported }) => exported).length === 1;
   const context = {
+    allocator,
     callable: [...imports, ...named],
     functionNames,
     memory,

@@ -3,6 +3,7 @@
 // how their operands bind:
 //
 //   left      left-associative binary: {left} at this level, {right} above
+//   right     right-associative binary: {right} at this level, {left} above
 //   none      non-associative binary: both operands one level above
 //   prefix    unary: {operand} at this same level
 
@@ -26,10 +27,11 @@ export const levels = [
   { name: 'additive', templates: ['add', 'subtract'], associativity: 'left' },
   {
     name: 'multiplicative',
-    templates: ['multiply', 'divide', 'remainder'],
+    templates: ['multiply', 'divide', 'real-divide', 'remainder'],
     associativity: 'left',
   },
   { name: 'negate', templates: ['negate'], associativity: 'prefix' },
+  { name: 'power', templates: ['power'], associativity: 'right' },
   { name: 'primary', templates: [], associativity: 'none' },
 ];
 
@@ -50,8 +52,8 @@ export const binaryTemplates = {
   add: 'add',
   subtract: 'subtract',
   multiply: 'multiply',
-  // Prose has one division; it reads back as the meta "divide".
-  realDivide: 'divide',
+  power: 'power',
+  realDivide: 'real-divide',
   divide: 'divide',
   remainder: 'remainder',
 };

@@ -851,3 +851,22 @@ if (allowed(scalar(@{$args}))) { print(1 . "\n"); }
     assert!(check.translation.contains("process.argv.slice(2)"));
     assert!(!read("my $n = 0; my $b = !(!$n);", "perl").contains("b = false;"));
 }
+
+#[test]
+fn infers_text_or_numeric_addition_before_flattening_a_join() {
+    let translator = Translator::new();
+    for (literal, field) in [(r#""12""#, "${x}${y}"), ("12", "${x + y}")] {
+        let source = format!(
+            r#"var x = {literal}; var y = {literal}; show_debug_message(x + y + " " + string(4));"#
+        );
+        let result = check_equivalence(
+            &translator,
+            (&source, "gml"),
+            (None, "javascript"),
+            Options::default(),
+        )
+        .unwrap();
+        assert!(result.equivalent, "{:?}", result.differences);
+        assert!(result.translation.contains(field));
+    }
+}

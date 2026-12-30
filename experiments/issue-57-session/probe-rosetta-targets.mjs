@@ -26,6 +26,9 @@ const engines = [
 
 function run(page, target, stage, verify) {
   const name = pages.includes(',') ? `${page}\t${target}` : target;
+  if (process.env.ROSETTA_VERBOSE === '1') {
+    console.error(`START\t${page}\t${target}\t${stage}`);
+  }
   try {
     verify();
     console.log(`PASS\t${name}\t${stage}`);

@@ -2,6 +2,8 @@
 // language description only decides which comment markers, quotes and
 // layout rules (indentation, line ends) apply.
 
+import { closureClause, macroValues } from './rattle-macros.js';
+import { powerSymbol } from './power.js';
 import { asciiLowercase } from '../meta/names.js';
 import { rocqReals } from './rocq-runtime.js';
 import { objectiveCRuntimeHeader } from './dialects/objc.js';
@@ -9,16 +11,26 @@ import { blockCommentEnd } from '../translation/comment-syntax.js';
 import { SyntaxError } from '../translation/source-syntax.js';
 import { bracedDelimiterEnd, hasNestedQuotes } from './lexer/interpolation.js';
 import { goHexReal } from './lexer/hex-real.js';
+import { zigText } from './lexer/zig.js';
 import { pythonLiteral } from './lexer/python.js';
+import { regexLiteral } from './lexer/regex.js';
 import { sourceLocator, withOrigin } from '../translation/source-origins.js';
 
 export { SyntaxError };
+
+function interpolationScanner(language, style) {
+  return language === 'lean' && style === 'braces' ? 'lean' : style;
+}
 
 export function rubyDelimiterEnd(source, start, delimiter) {
   return bracedDelimiterEnd(source, start, delimiter, 'hash-braces');
 }
 
-// Bash command substitution inside double quotes has its own quoting context.
+// Parameter expansions can nest, for example a length inside an array index.
+const bashClosers = new Map([
+  ['(', ')'],
+  ['{', '}'],
+]);
 export function bashDelimiterEnd(source, start, delimiter) {
   const pending = [delimiter];
   for (let index = start; index < source.length; index += 1) {
@@ -31,10 +43,10 @@ export function bashDelimiterEnd(source, start, delimiter) {
       if (!pending.length) {
         return index + 1;
       }
-    } else if (')"'.includes(context)) {
+    } else if (')}"'.includes(context)) {
       const next = source[index + 1];
-      if (character === '$' && next === '(') {
-        pending.push(')');
+      if (character === '$' && bashClosers.has(next)) {
+        pending.push(bashClosers.get(next));
         index += 1;
       } else if (context === ')') {
         if (character === '$' && next === "'") {
@@ -122,7 +134,7 @@ const escapes = {
 
 // Rust char literals contain exactly one Unicode scalar. A hex byte
 // escape is restricted to ASCII, while braced Unicode permits separators.
-function rustCharacter(raw) {
+export function rustCharacter(raw) {
   if (/^[^\\\r\n\t]$/u.test(raw)) {
     return /^[\uD800-\uDFFF]$/u.test(raw) ? undefined : raw;
   }
@@ -146,16 +158,44 @@ function rustCharacter(raw) {
   return undefined;
 }
 
+// C strings mix UTF-8 scalars with literal octets written as \xNN.
+// Keep one code unit per octet, like the byte literal reader.
+function utf8Bytes(text) {
+  return Array.from(new globalThis.TextEncoder().encode(text), (byte) =>
+    String.fromCharCode(byte)
+  ).join('');
+}
+
+function cString(raw, verbatim, line) {
+  const value = verbatim
+    ? utf8Bytes(raw)
+    : raw.replace(
+        /\\(?:\n[ \t\n]*|x[\da-fA-F]{2}|u\{[\da-fA-F_]*\}|.)|[^\\]+/gsu,
+        (part) =>
+          part.startsWith('\\x')
+            ? rustString(part, line, true)
+            : utf8Bytes(rustString(part, line))
+      );
+  if (value.includes('\0')) {
+    throw new SyntaxError('NUL in Rattle C string', line);
+  }
+  return value;
+}
+
 // A Rust line continuation drops the following ASCII indentation, including
 // blank lines. Consume escapes in order so an escaped backslash stays literal.
-function rustString(raw, line) {
+export function rustString(raw, line, bytes = false) {
   return raw.replace(
     /\\(?:\n[ \t\n]*|x[\da-fA-F]{2}|u\{[\da-fA-F_]*\}|.)/gsu,
     (escape) => {
       if (escape[1] === '\n') {
         return '';
       }
-      const value = rustCharacter(escape);
+      if (bytes && escape[1] === 'x' && escape.length === 4) {
+        return String.fromCharCode(parseInt(escape.slice(2), 16));
+      }
+      const value =
+        bytes && escape[1] === 'u' ? undefined : rustCharacter(escape);
       if (value === undefined) {
         throw new SyntaxError('Invalid Rust text escape', line);
       }
@@ -226,7 +266,7 @@ function readQuoted(
   return { raw, end: index + delimiter.length };
 }
 
-export function decodeEscapes(raw, language) {
+export function decodeEscapes(raw, language, record) {
   let pattern = /\\(u\{[0-9a-fA-F]+\}|u0000|x00|.)/g;
   if (language === 'javascript' || language === 'typescript') {
     // Normalize source line endings before decoding escaped CR. Consume a
@@ -236,21 +276,27 @@ export function decodeEscapes(raw, language) {
   } else if (language === 'lua' || language === 'cpp') {
     pattern = /\\(000|u\{[0-9a-fA-F]+\}|u0000|x00|.)/g;
   }
-  return raw.replace(pattern, (_, code) => {
-    if (/[\n\u2028\u2029]/u.test(code)) {
-      return '';
-    }
-    if (code.startsWith('u{')) {
-      return String.fromCodePoint(parseInt(code.slice(2, -1), 16));
-    }
-    if (
-      (code.startsWith('u') && code.length === 5) ||
-      (code.startsWith('x') && code.length === 3)
-    ) {
-      return String.fromCharCode(parseInt(code.slice(1), 16));
-    }
-    return escapes[code === '000' ? '0' : code] ?? code;
+  return raw.replace(pattern, (match, code, at) => {
+    const decoded = decodeEscape(code);
+    record?.(at, match.length, decoded.length);
+    return decoded;
   });
+}
+
+function decodeEscape(code) {
+  if (/[\n\u2028\u2029]/u.test(code)) {
+    return '';
+  }
+  if (code.startsWith('u{')) {
+    return String.fromCodePoint(parseInt(code.slice(2, -1), 16));
+  }
+  if (
+    (code.startsWith('u') && code.length === 5) ||
+    (code.startsWith('x') && code.length === 3)
+  ) {
+    return String.fromCharCode(parseInt(code.slice(1), 16));
+  }
+  return escapes[code === '000' ? '0' : code] ?? code;
 }
 
 // Concrete syntax: the text of a comment keeps its inner whitespace. Only
@@ -274,6 +320,9 @@ export function blockCommentText(raw, column) {
 
 export function tokenize(source, syntax) {
   const tokens = new Lexer(source, syntax).run();
+  if (syntax.id === 'rattle' && syntax.preserveBorrows) {
+    return macroValues(tokens, source);
+  }
   if (
     syntax.id !== 'rocq' ||
     !syntax.header ||
@@ -335,15 +384,28 @@ class Lexer {
     this.indentation = [0];
     this.blockDepths = [];
     this.depth = 0; // open brackets; newlines inside them are not significant
-    this.symbols = [...(syntax.symbols ?? []), ...symbols];
+    const power = powerSymbol(syntax.id);
+    this.symbols = [
+      ...(syntax.preserveBorrows
+        ? ['<<=', '>>=', '&=', '|=', '^=', '~', '@', '$']
+        : []),
+      ...(syntax.symbols ?? []),
+      ...(power ? [power] : []),
+      ...(['rust', 'rattle'].includes(syntax.id) ? ['^'] : []),
+      ...symbols,
+    ];
     this.readers = [
       () => this.newline(),
       () => this.space(),
       () => this.blockComment(),
       () => this.lineComment(),
+      () => regexLiteral(this),
       () => this.directive(),
       () => this.goLiteral(),
+      () => this.rattleLifetime(),
+      () => this.rawName(),
       () => this.rustLiteral(),
+      () => this.zigIdentifier(),
       () => this.text(),
       () => this.number(),
       () => this.name(),
@@ -562,14 +624,16 @@ class Lexer {
     const marker = this.commentMarker();
     if (
       !this.source.startsWith(marker, this.index) ||
-      (this.syntax.id === 'lua' &&
-        this.source.startsWith('--[[', this.index)) ||
       // Bash: ${#a[@]} is the length of a, not a comment.
       (this.syntax.id === 'bash' && this.source[this.index - 1] === '{')
     ) {
       return false;
     }
     let stop = this.untilLineEnd();
+    // Leave both bytes of CRLF outside the comment's concrete range.
+    if (this.source[stop - 1] === '\r') {
+      stop--;
+    }
     if (this.syntax.id === 'php') {
       const closing = this.source.indexOf('?>', this.index);
       if (closing >= 0 && closing < stop) {
@@ -605,7 +669,15 @@ class Lexer {
   }
 
   blockComment() {
-    const [open, close] = this.syntax.blockComment ?? [];
+    let [open, close] = this.syntax.blockComment ?? [];
+    // Lua long brackets must close with the same number of equals signs.
+    if (this.syntax.id === 'lua' && this.source.startsWith('--[', this.index)) {
+      const bracket = /^--\[(=*)\[/u.exec(this.rest());
+      if (bracket) {
+        open = bracket[0];
+        close = `]${bracket[1]}]`;
+      }
+    }
     if (!open || !this.source.startsWith(open, this.index)) {
       return false;
     }
@@ -704,10 +776,52 @@ class Lexer {
     return true;
   }
 
+  rattleLifetime() {
+    if (!this.syntax.preserveBorrows || this.source[this.index] !== "'") {
+      return false;
+    }
+    const lifetime = /^'[A-Za-z_]\w*(?![\w'])/u.exec(this.rest())?.[0];
+    if (!lifetime) {
+      return false;
+    }
+    this.push('name', lifetime);
+    this.index += lifetime.length;
+    return true;
+  }
+
+  rawName() {
+    if (
+      this.syntax.id !== 'rattle' ||
+      !this.source.startsWith('r#', this.index)
+    ) {
+      return false;
+    }
+    const name = /^r#[\p{Alphabetic}_][\p{Alphabetic}\p{N}_]*(?:!(?!=))?/u.exec(
+      this.rest()
+    );
+    if (!name) {
+      return false;
+    }
+    const value = name[0];
+    this.push('name', value, { span: [this.index, this.index + value.length] });
+    this.index += value.length;
+    return true;
+  }
+
   rustLiteral() {
     const character = this.source[this.index];
-    if (this.syntax.id !== 'rust') {
+    if (!['rust', 'rattle'].includes(this.syntax.id)) {
       return false;
+    }
+    if (
+      this.syntax.id === 'rattle' &&
+      /^[bc](?:r#*)?"|^b'/u.test(this.rest())
+    ) {
+      this.index++;
+      return this.rustText(
+        this.source[this.index] === 'r',
+        character === 'c' ? 'cString' : 'bytes'
+      );
     }
     if (character === 'r' || character === '"') {
       return this.rustText(character === 'r');
@@ -739,7 +853,9 @@ class Lexer {
     return true;
   }
 
-  rustText(verbatim) {
+  rustText(verbatim, kind = 'text') {
+    const bytes = kind === 'bytes';
+    const quote = verbatim ? '"' : this.source[this.index];
     let raw;
     let end;
     if (verbatim) {
@@ -759,17 +875,57 @@ class Lexer {
       raw = this.source.slice(start, stop);
       end = stop + closing.length;
     } else {
-      ({ raw, end } = readQuoted(this.source, this.index, '"', this.line, {
-        multiline: true,
+      ({ raw, end } = readQuoted(this.source, this.index, quote, this.line, {
+        multiline: quote === '"',
       }));
     }
     raw = raw.replaceAll('\r\n', '\n');
     if (raw.includes('\r')) {
       throw new SyntaxError('Bare carriage return in Rust text', this.line);
     }
-    const value = verbatim ? raw : rustString(raw, this.line);
-    this.push('text', value, { quote: '"', decoded: true });
+    if (bytes && /\P{ASCII}/u.test(raw)) {
+      throw new SyntaxError('Non-ASCII Rust byte literal', this.line);
+    }
+    const value =
+      kind === 'cString'
+        ? cString(raw, verbatim, this.line)
+        : verbatim
+          ? raw
+          : rustString(raw, this.line, bytes);
+    if (quote === "'" && (value.length !== 1 || /[\n\t]/u.test(raw))) {
+      throw new SyntaxError('Invalid Rust byte literal', this.line);
+    }
+    this.push(kind, value, { quote, decoded: true });
     this.line += raw.split('\n').length - 1;
+    this.index = end;
+    return true;
+  }
+
+  zigIdentifier() {
+    if (this.syntax.id !== 'zig' || !this.source.startsWith('@"', this.index)) {
+      return false;
+    }
+    const { raw, end } = readQuoted(
+      this.source,
+      this.index + 1,
+      '"',
+      this.line,
+      {}
+    );
+    let value;
+    try {
+      value = zigText(raw);
+    } catch {
+      throw new SyntaxError('Invalid Zig identifier', this.line);
+    }
+    if (!value || value.includes('\0')) {
+      throw new SyntaxError('Invalid Zig identifier', this.line);
+    }
+    this.push('name', value, {
+      quote: '"',
+      decoded: true,
+      span: [this.index + 2, end - 1],
+    });
     this.index = end;
     return true;
   }
@@ -808,8 +964,9 @@ class Lexer {
       style
     );
     // Doubled quotes are already read, so the text has no escapes left.
-    const identifier = this.syntax.id === 'sql' && quote === '"';
-    this.push(identifier ? 'name' : 'text', raw, {
+    const identifier = this.syntax.id === 'sql' && quote !== "'";
+    const value = this.literalValue(raw);
+    this.push(identifier ? 'name' : 'text', value, {
       quote,
       style,
       decoded: doubled || rawGml,
@@ -819,16 +976,35 @@ class Lexer {
     return true;
   }
 
+  literalValue(raw) {
+    if (this.syntax.id !== 'fortran' || !raw.includes('\n')) {
+      return raw;
+    }
+    const value = raw.replace(/&[ \t]*\r?\n[ \t]*&/gu, '');
+    if (value.includes('\n')) {
+      throw new SyntaxError('Unterminated text literal', this.line);
+    }
+    return value;
+  }
+
   quotedText(start, quote, doubled, triple, rawGml, style) {
-    if (rawGml) {
-      const end = this.source.indexOf(quote, start + 1);
+    // SQLite bracketed names end at the first closing bracket.
+    const bracket = this.syntax.id === 'sql' && quote === '[';
+    if (rawGml || bracket) {
+      const end = this.source.indexOf(bracket ? ']' : quote, start + 1);
       if (end < 0) {
-        throw new SyntaxError('Unterminated GameMaker text literal', this.line);
+        throw new SyntaxError(
+          bracket
+            ? 'Unterminated SQL identifier'
+            : 'Unterminated GameMaker text literal',
+          this.line
+        );
       }
       return { raw: this.source.slice(start + 1, end), end: end + 1 };
     }
-    if (hasNestedQuotes(style)) {
-      const end = bracedDelimiterEnd(this.source, start + 1, quote, style);
+    const scanner = interpolationScanner(this.syntax.id, style);
+    if (hasNestedQuotes(scanner)) {
+      const end = bracedDelimiterEnd(this.source, start + 1, quote, scanner);
       if (end === undefined) {
         throw new SyntaxError(
           `Unterminated ${this.syntax.label} text literal`,
@@ -851,13 +1027,43 @@ class Lexer {
       multiline:
         triple ||
         quote === '`' ||
-        ['rocq', 'sql', 'vb'].includes(this.syntax.id),
+        ['fortran', 'rocq', 'sql', 'vb'].includes(this.syntax.id),
     });
+  }
+
+  numericSyntax() {
+    return this.syntax.preserveBorrows ? 'rust' : this.syntax.id;
+  }
+
+  basedWidth(body) {
+    // In Rust, underscores may also precede a suffix or another underscore.
+    return this.syntax.preserveBorrows
+      ? /[iu](?:8|16|32|64|128|size)$/u.exec(body)?.[0]
+      : this.syntax.id === 'rust'
+        ? /(?:i64|usize)$/u.exec(body)?.[0]
+        : undefined;
+  }
+
+  basedValue(prefix, digits) {
+    const normalized = `0${prefix}${digits.replaceAll('_', '')}`;
+    if (this.syntax.preserveBorrows) {
+      try {
+        const exact = BigInt(normalized);
+        if (exact < 1n << 128n) {
+          return String(exact);
+        }
+      } catch {
+        // Report malformed digits with their source line below.
+      }
+    } else if (Number.isSafeInteger(Number(normalized))) {
+      return String(Number(normalized));
+    }
+    throw new SyntaxError('Unsupported integer literal', this.line);
   }
 
   // Keep the original token span even when the decimal form is shorter.
   basedInteger() {
-    const id = this.syntax.id;
+    const id = this.numericSyntax();
     if (!['javascript', 'typescript', 'go', 'python', 'rust'].includes(id)) {
       return false;
     }
@@ -866,21 +1072,17 @@ class Lexer {
       return false;
     }
     const [spelling, prefix, body] = match;
-    // In Rust, underscores may also precede a suffix or another underscore.
-    const rustSuffix =
-      id === 'rust' ? /(?:i64|usize)$/u.exec(body)?.[0] : undefined;
+    const rustSuffix = this.basedWidth(body);
     const digits = rustSuffix ? body.slice(0, -rustSuffix.length) : body;
-    const value = Number(`0${prefix}${digits.replaceAll('_', '')}`);
     if (
       (id === 'rust' && /[BOX]/u.test(prefix)) ||
       (['javascript', 'typescript'].includes(id) && digits.startsWith('_')) ||
-      (id !== 'rust' && (digits.endsWith('_') || digits.includes('__'))) ||
-      !Number.isSafeInteger(value)
+      (id !== 'rust' && (digits.endsWith('_') || digits.includes('__')))
     ) {
       throw new SyntaxError('Unsupported integer literal', this.line);
     }
     this.index += spelling.length;
-    this.push('number', String(value), { rustSuffix });
+    this.push('number', this.basedValue(prefix, digits), { rustSuffix });
     return true;
   }
 
@@ -888,7 +1090,16 @@ class Lexer {
   // A dot before a member or another dot belongs to the next token.
   decimal() {
     const source = this.rest();
-    const id = this.syntax.id;
+    const id = this.numericSyntax();
+    if (id === 'crystal') {
+      const match = /^\d(?:_?\d)*(?:\.\d+)?(?:[eE][+-]?\d+)?/u.exec(
+        source
+      )?.[0];
+      if (match?.includes('_')) {
+        this.checkSeparatedDigits(match.replaceAll('_', ''));
+      }
+      return match;
+    }
     if (!['javascript', 'typescript', 'go', 'python', 'rust'].includes(id)) {
       const pattern =
         id === 'fortran'
@@ -896,17 +1107,21 @@ class Lexer {
           : /^\d+(\.\d+)?([eE][+-]?\d+)?/;
       return pattern.exec(source)?.[0];
     }
-    if (source.startsWith('.') && id === 'rust') {
-      return undefined;
+    // Rust permits repeated separators and a separator before a width.
+    if (id === 'rust') {
+      const match =
+        /^\d[\d_]*(?:\.(?:\d[\d_]*|(?![.\p{Alphabetic}_])))?(?:[eE][+-]?_*\d[\d_]*)?/u.exec(
+          source
+        )?.[0];
+      if (match?.includes('_')) {
+        this.checkSeparatedDigits(match.replaceAll('_', ''));
+      }
+      return match;
     }
     const match =
       /^(?:\d(?:_?\d)*(?:\.(?:\d(?:_?\d)*|(?=[eE][+-]?\d)|(?![.\p{Alphabetic}_])))?|\.\d(?:_?\d)*)(?:[eE][+-]?\d(?:_?\d)*)?/u.exec(
         source
       )?.[0];
-    // Rust tokenizes 125.e2 as integer, dot and member name.
-    if (id === 'rust' && /\.[eE]/.test(match)) {
-      return match.split('.')[0];
-    }
     if (!match?.includes('_')) {
       return match;
     }
@@ -915,6 +1130,9 @@ class Lexer {
   }
 
   checkSeparatedDigits(normalized) {
+    if (this.syntax.preserveBorrows) {
+      return;
+    }
     const id = this.syntax.id;
     if (
       (!['rust', 'go'].includes(id) && /^0\d/u.test(normalized)) ||
@@ -931,10 +1149,16 @@ class Lexer {
     if (!/^\d+$/u.test(number)) {
       return;
     }
-    if (this.syntax.id === 'kotlin') {
+    if (this.syntax.id === 'blood') {
+      return /^i64(?![\p{Alphabetic}\p{N}_])/u.exec(this.rest())?.[0];
+    }
+    if (this.syntax.id === 'crystal') {
+      return /^_i64(?![\p{Alphabetic}\p{N}_])/u.exec(this.rest())?.[0];
+    }
+    if (['kotlin', 'd'].includes(this.syntax.id)) {
       return /^L(?![\p{Alphabetic}\p{N}_])/u.exec(this.rest())?.[0];
     }
-    if (['java', 'csharp'].includes(this.syntax.id)) {
+    if (['java', 'csharp', 'groovy'].includes(this.syntax.id)) {
       return /^[Ll](?![\p{Alphabetic}\p{N}_])/u.exec(this.rest())?.[0];
     }
     if (['c', 'cpp', 'objc'].includes(this.syntax.id)) {
@@ -959,17 +1183,41 @@ class Lexer {
   }
 
   // A type suffix alone makes an otherwise integral spelling real.
-  rustReal(number) {
-    if (this.syntax.id !== 'rust' || number.endsWith('.')) {
+  suffixedReal(number) {
+    if (
+      !['rust', 'blood'].includes(this.numericSyntax()) ||
+      number.endsWith('.')
+    ) {
       return false;
     }
-    const suffix = /^_*f64(?![\p{Alphabetic}\p{N}_])/u.exec(this.rest())?.[0];
-    if (!suffix) {
+    const [suffix, width] =
+      /^_*(f32|f64)(?![\p{Alphabetic}\p{N}_])/u.exec(this.rest()) ?? [];
+    if (
+      !suffix ||
+      (this.syntax.id === 'blood' && suffix !== 'f64') ||
+      (width === 'f32' && !this.syntax.preserveBorrows)
+    ) {
       return false;
     }
     this.index += suffix.length;
-    this.push('number', /[.eE]/.test(number) ? number : `${number}.0`);
+    this.push('number', /[.eE]/.test(number) ? number : `${number}.0`, {
+      rustSuffix: this.syntax.preserveBorrows ? width : undefined,
+    });
     return true;
+  }
+
+  integerWidth(number) {
+    if (!/^\d+$/u.test(number)) {
+      return undefined;
+    }
+    if (this.syntax.preserveBorrows) {
+      return /^[iu](?:8|16|32|64|128|size)(?![\p{Alphabetic}\p{N}_])/u.exec(
+        this.rest()
+      )?.[0];
+    }
+    return this.syntax.id === 'rust'
+      ? /^(?:i64|usize)(?![\p{Alphabetic}\p{N}_])/u.exec(this.rest())?.[0]
+      : undefined;
   }
 
   number() {
@@ -991,13 +1239,10 @@ class Lexer {
       }
       number = String(value);
     }
-    if (this.rustReal(number)) {
+    if (this.suffixedReal(number)) {
       return true;
     }
-    const rustSuffix =
-      this.syntax.id === 'rust' && /^\d+$/.test(number)
-        ? /^(i64|usize)(?![\p{Alphabetic}\p{N}_])/u.exec(this.rest())?.[0]
-        : undefined;
+    const rustSuffix = this.integerWidth(number);
     this.push('number', number, { rustSuffix });
     // R writes integers as 1L and Scala long ones.
     const suffix =
@@ -1030,6 +1275,15 @@ class Lexer {
       name[0].endsWith('!') && this.source[this.index + name[0].length] === '='
         ? name[0].slice(0, -1)
         : name[0];
+    if (this.syntax.id === 'rattle' && this.syntax.preserveBorrows) {
+      const clause = closureClause(value, this.tokens, this.rest());
+      if (clause) {
+        this.push('rattleClause', clause);
+        this.index += clause.length;
+        this.line += clause.split('\n').length - 1;
+        return true;
+      }
+    }
     this.push(
       'name',
       this.syntax.id === 'sql' ? asciiLowercase(value) : value,
@@ -1054,8 +1308,11 @@ class Lexer {
   }
 
   symbol() {
-    const symbol = this.symbols.find((candidate) =>
-      this.source.startsWith(candidate, this.index)
+    // Consecutive stars in a native Rattle expression each dereference one pointer.
+    const symbol = this.symbols.find(
+      (candidate) =>
+        !(this.syntax.preserveBorrows && candidate === '**') &&
+        this.source.startsWith(candidate, this.index)
     );
     if (!symbol) {
       const character = String.fromCodePoint(

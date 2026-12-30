@@ -120,7 +120,8 @@ pub(crate) fn integer_expression(
         if !sql && value == 0.0 && value.is_sign_negative() {
             return Err(fail("SQLite cannot preserve a negative zero literal"));
         }
-        return Ok(number(if sql { value + 0.0 } else { value }));
+        let literal = number(if sql { value + 0.0 } else { value });
+        return Ok(crate::source_origins::inherit(literal, expression));
     }
     let operator = expression.str("operator").unwrap_or_default();
     match expression.kind.as_str() {
@@ -135,7 +136,7 @@ pub(crate) fn integer_expression(
             };
             columns
                 .get(column)
-                .map(|binding| name(*binding))
+                .map(|binding| crate::source_origins::inherit(name(*binding), expression))
                 .ok_or_else(unsupported)
         }
         "SqlBinary" | "Binary"

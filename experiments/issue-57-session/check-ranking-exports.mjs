@@ -175,27 +175,32 @@ fn main(){
     }
 }
 `;
-const directory = mkdtempSync(join(tmpdir(), 'ranking-exports-'));
-try {
-  const binary = join(directory, 'probe');
-  execFileSync(
-    'rustc',
-    [
-      '--edition=2021',
-      '-Dwarnings',
-      '-Cpanic=abort',
-      '-Ccodegen-units=1',
-      '-',
-      '-o',
-      binary,
-    ],
-    { input, timeout: 30000 }
-  );
-  const result = execFileSync(binary, [], { encoding: 'utf8', timeout: 30000 });
-  assert.equal(result, `${cases.map(expected).join('\n')}\n`);
-  console.log(
-    `Matched ${cases.length} ranking, validation, alias and confidence cases against JavaScript.`
-  );
-} finally {
-  rmSync(directory, { recursive: true, force: true });
+if (process.env.UT_TRANSLATION_ONLY !== '1') {
+  const directory = mkdtempSync(join(tmpdir(), 'ranking-exports-'));
+  try {
+    const binary = join(directory, 'probe');
+    execFileSync(
+      'rustc',
+      [
+        '--edition=2021',
+        '-Dwarnings',
+        '-Cpanic=abort',
+        '-Ccodegen-units=1',
+        '-',
+        '-o',
+        binary,
+      ],
+      { input, timeout: 30000 }
+    );
+    const result = execFileSync(binary, [], {
+      encoding: 'utf8',
+      timeout: 30000,
+    });
+    assert.equal(result, `${cases.map(expected).join('\n')}\n`);
+    console.log(
+      `Matched ${cases.length} ranking, validation, alias and confidence cases against JavaScript.`
+    );
+  } finally {
+    rmSync(directory, { recursive: true, force: true });
+  }
 }

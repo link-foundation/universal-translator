@@ -8,7 +8,12 @@ import { block, name, node, number, text, walk } from '../meta/tree.js';
 import { sigiled } from './callbacks.js';
 import { conditionalValue } from './function-forms.js';
 import { sourceType } from './type-metadata.js';
-import { cRealElements, offset, parenthesesIndex } from './arrays.js';
+import {
+  cRealElements,
+  kotlinTextFill,
+  offset,
+  parenthesesIndex,
+} from './arrays.js';
 import { isCppStringVector } from './cpp-library.js';
 
 // Languages whose array literals are written between braces.
@@ -128,8 +133,9 @@ const compoundMeanings = {
 const constructorReaders = {
   new: 'newConstructor',
   'vec!': 'vecMacro',
-  IntArray: 'kotlinIntArray',
-  DoubleArray: 'kotlinIntArray',
+  IntArray: 'kotlinArray',
+  LongArray: 'kotlinArray',
+  DoubleArray: 'kotlinArray',
   Array: 'scalaArrayFill',
   sizeof: 'sizeOf',
   cast: 'namedCast',
@@ -324,6 +330,26 @@ function namedObject(parser) {
   return undefined;
 }
 
+// Kotlin primitive arrays and Array<String>(n) { v }.
+function readKotlinArray(parser, strings) {
+  if (!parser.is('(', 1)) {
+    return undefined;
+  }
+  parser.position += 2;
+  const length = parser.expression();
+  parser.expect(')');
+  parser.expect('{');
+  const fill = parser.expression();
+  parser.expect('}');
+  if (strings && !kotlinTextFill(fill)) {
+    throw new SyntaxError(
+      'Expected a constant string initializer',
+      parser.peek().line
+    );
+  }
+  return node('NewArray', { length, fill });
+}
+
 // Arrays built by a named constructor, a cast or a Perl list.
 const withArrayConstructors = (Base) =>
   class ArrayConstructorParser extends Base {
@@ -381,23 +407,24 @@ const withArrayConstructors = (Base) =>
       return this.rustArray(true);
     }
 
-    // Kotlin: IntArray(n) { v }.
-    kotlinIntArray() {
-      if (!this.is('(', 1)) {
-        return undefined;
-      }
-      this.next();
-      this.next();
-      const length = this.expression();
-      this.expect(')');
-      this.expect('{');
-      const fill = this.expression();
-      this.expect('}');
-      return node('NewArray', { length, fill });
+    kotlinArray() {
+      return this.syntax.id === 'kotlin'
+        ? readKotlinArray(this, false)
+        : undefined;
     }
 
-    // Scala: Array.fill(n)(v).
+    // Array is shared with the Scala Array.fill(n)(v) constructor.
     scalaArrayFill() {
+      if (
+        this.syntax.id === 'kotlin' &&
+        this.is('<', 1) &&
+        this.is('String', 2) &&
+        this.is('>', 3) &&
+        this.is('(', 4)
+      ) {
+        this.position += 3;
+        return readKotlinArray(this, true);
+      }
       if (!this.is('.', 1) || !this.is('fill', 2)) {
         return undefined;
       }
@@ -432,8 +459,10 @@ const withArrayConstructors = (Base) =>
       if (!this.is('(', 1) || !this.is(')', 3)) {
         return undefined;
       }
+      const real = this.is('double', 2) && this.syntax.id === 'd';
       this.position += 4;
-      return this.unary();
+      const operand = this.unary();
+      return real ? node('ToReal', { operand, type: 'real' }) : operand;
     }
 
     // C and C++: (int) value.
@@ -444,6 +473,15 @@ const withArrayConstructors = (Base) =>
       const compound = compoundCast(this, family);
       if (compound) {
         return compound;
+      }
+      if (
+        this.is('(') &&
+        castType === 'double' &&
+        this.is(')', 2) &&
+        ['c', 'objc', 'cpp', 'java', 'csharp'].includes(this.syntax.id)
+      ) {
+        this.position += 3;
+        return node('ToReal', { operand: this.unary(), type: 'real' });
       }
       if (
         this.is('(') &&
@@ -561,6 +599,24 @@ function perlIndexArrow(parser, expression) {
   );
 }
 
+export function rattleIndex(parser, array) {
+  const range = () => parser.is('..') || parser.is('..=');
+  const start = range() ? undefined : parser.binary(0);
+  if (!range()) {
+    parser.expect(']');
+    return node('Index', { array, index: start, rattleIndex: true });
+  }
+  const inclusive = parser.next().value === '..=';
+  const end = !inclusive && parser.is(']') ? undefined : parser.expression();
+  parser.expect(']');
+  return node('RattleSlice', {
+    array,
+    ...(start && { start }),
+    ...(end && { end }),
+    ...(inclusive && { inclusive }),
+  });
+}
+
 // Read the brackets that follow an array name, including Perl references.
 function indexAfterName(parser, expression) {
   if (perlIndexArrow(parser, expression)) {
@@ -577,6 +633,9 @@ function indexAfterName(parser, expression) {
       parser.position += 3;
       continue;
     }
+    if (parser.syntax.preserveBorrows) {
+      return rattleIndex(parser, expression);
+    }
     const scalar = parser.syntax.id === 'r' && parser.accept('[');
     const atSlice = () => python && (parser.is(':') || parser.is('::'));
     const index = atSlice() ? number(0) : parser.expression();
@@ -589,7 +648,7 @@ function indexAfterName(parser, expression) {
     }
     expression = node('Index', {
       array: expression,
-      index: offset(index, -(parser.syntax.arrayBase ?? 0)),
+      index: offset(arrayOperand(index), -(parser.syntax.arrayBase ?? 0)),
     });
   }
   return expression;
@@ -674,6 +733,76 @@ function swiftArray(parser) {
   return undefined;
 }
 
+function crystalArray(parser) {
+  if (!parser.is(']') || parser.peek(1).value !== 'of') {
+    return parser.literal(']');
+  }
+  parser.next();
+  parser.next();
+  let type = 'array';
+  if (parser.accept('Float64')) {
+    type = 'array<real>';
+  } else if (parser.accept('String')) {
+    type = 'array<text>';
+  } else {
+    parser.expect('Int64');
+  }
+  return node('ArrayLiteral', { elements: [], type });
+}
+
+// The portable array adapters reinsert their own usize conversion.
+// A fixed repeat, slice or native read needs the original cast in the tree.
+function arrayOperand(value) {
+  return value.kind === 'RattleNumericCast' && value.castType === 'usize'
+    ? value.operand
+    : value;
+}
+
+function rustRepeat(parser, growable, first, length, options) {
+  // A numeric literal is also safe in emitters that use a fill loop.
+  const validFixedOperands = first.kind === 'Number' && isLiteralLength(length);
+  if (!growable && parser.syntax.preserveBorrows && !validFixedOperands) {
+    // The native expression evaluates its operand once, even for zero elements.
+    return node('RattleRepeat', { length, fill: first });
+  }
+  if (!growable && !validFixedOperands) {
+    throw new SyntaxError(
+      'Rust array repetition requires a numeric literal and a nonnegative literal length',
+      parser.peek().line
+    );
+  }
+  return node('NewArray', {
+    length: growable ? arrayOperand(length) : length,
+    fill: first,
+    ...options,
+  });
+}
+
+export function operatorComments(parser, key) {
+  if (parser.syntax.id === 'rust' || parser.syntax.id === 'rattle') {
+    parser.skipNewlines();
+  }
+  if (parser.syntax.preserveBorrows && parser.peek().type === 'comment') {
+    return { [key]: rustComments(parser) };
+  }
+}
+
+export function rustComments(parser) {
+  const leadingComments = [];
+  while (parser.syntax.preserveBorrows && parser.peek().type === 'comment') {
+    leadingComments.push(parser.item());
+    parser.skipNewlines();
+  }
+  return leadingComments;
+}
+
+function rustArrayOptions(syntax, growable) {
+  if (growable) {
+    return { growable: true };
+  }
+  return syntax.preserveBorrows ? { rattleFixed: true } : {};
+}
+
 // Array expressions: literals, indexing and the length operator.
 const withArrayExpressions = (Base) =>
   class ArrayExpressionParser extends Base {
@@ -704,37 +833,37 @@ const withArrayExpressions = (Base) =>
     }
 
     rustArray(growable) {
-      const options = growable ? { growable: true } : {};
+      const options = rustArrayOptions(this.syntax, growable);
       this.skipLineEnds();
-      if (this.accept(']')) {
-        return node('ArrayLiteral', { elements: [], ...options });
-      }
-      const first = this.expression();
-      this.skipLineEnds();
-      if (this.accept(';')) {
-        this.skipLineEnds();
-        const length = this.expression();
-        this.skipLineEnds();
-        this.expect(']');
-        // A numeric literal is also safe in emitters that use a fill loop.
-        const validFixedOperands =
-          first.kind === 'Number' && isLiteralLength(length);
-        if (!growable && !validFixedOperands) {
-          throw new SyntaxError(
-            'Rust array repetition requires a numeric literal and a nonnegative literal length',
-            this.peek().line
-          );
+      const elements = [];
+      for (;;) {
+        const comments = rustComments(this);
+        if (this.accept(']')) {
+          if (comments.length) {
+            options.closingComments = comments;
+          }
+          break;
         }
-        return node('NewArray', { length, fill: first, ...options });
+        const value = this.expression();
+        if (comments.length) {
+          value.leadingComments = comments;
+        }
+        this.skipLineEnds();
+        if (!elements.length && this.accept(';')) {
+          this.skipLineEnds();
+          const length = this.expression();
+          this.skipLineEnds();
+          this.expect(']');
+          return rustRepeat(this, growable, value, length, options);
+        }
+        elements.push(value);
+        if (!this.accept(',')) {
+          this.expect(']');
+          break;
+        }
+        this.skipLineEnds();
       }
-      if (this.accept(',')) {
-        return node('ArrayLiteral', {
-          elements: [first, ...this.elementList(']')],
-          ...options,
-        });
-      }
-      this.expect(']');
-      return node('ArrayLiteral', { elements: [first], ...options });
+      return node('ArrayLiteral', { elements, ...options });
     }
 
     primary() {
@@ -789,11 +918,14 @@ const withArrayExpressions = (Base) =>
       ) {
         return spreadIndices(this);
       }
-      if (this.syntax.id === 'rust') {
+      if ((this.syntax.family ?? this.syntax.id) === 'rust') {
         return this.rustArray(false);
       }
       if (this.syntax.id === 'perl') {
         return perlBracket(this);
+      }
+      if (this.syntax.id === 'crystal') {
+        return crystalArray(this);
       }
       if (this.is(']') && this.peek(1).type === 'name') {
         this.next();
@@ -813,7 +945,7 @@ const withArrayExpressions = (Base) =>
         return node('Length', { array: this.unary() });
       }
       const value = super.unary();
-      if (this.syntax.id === 'rust' && this.accept('as')) {
+      if (rustUnaryCast(this.syntax, value) && this.accept('as')) {
         const type = this.expectName();
         if (value.rustCharacter) {
           return rustCharacterCast(value.value, type, this.peek().line);
@@ -835,6 +967,13 @@ const withArrayExpressions = (Base) =>
       return value;
     }
   };
+
+function rustUnaryCast(syntax, value) {
+  return (
+    (syntax.family ?? syntax.id) === 'rust' &&
+    (syntax.id !== 'rattle' || value.rustCharacter)
+  );
+}
 
 function cArrayStart(parser) {
   if (!['c', 'objc'].includes(parser.syntax.family ?? parser.syntax.id)) {
@@ -988,8 +1127,12 @@ const withArrayStatements = (Base) =>
     // name[index] = value, or name(index) = value where parentheses index.
     // Returns the closing symbol of the index.
     isElementAssignment() {
-      if (this.peek().type !== 'name') {
+      // Native updates evaluate their target once and retain the written operator.
+      if (this.syntax.preserveBorrows || this.peek().type !== 'name') {
         return undefined;
+      }
+      if (this.syntax.id === 'matlab' && this.is('{', 1)) {
+        return matchingStore(this, 1, '{', '}');
       }
       const [open, close] = parenthesesIndex.has(this.syntax.id)
         ? ['(', ')']
@@ -1011,7 +1154,7 @@ const withArrayStatements = (Base) =>
         this.accept('->');
       }
       this.next();
-      const written = this.expression();
+      const written = arrayOperand(this.expression());
       this.expect(close);
       const index = offset(written, -(this.syntax.arrayBase ?? 0));
       const symbol = this.next().value;

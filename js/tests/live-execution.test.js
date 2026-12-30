@@ -1,3 +1,4 @@
+import { itNative, translationOnly } from './translation-only.js';
 import { describe, expect, it } from 'test-anywhere';
 import { EventEmitter } from 'node:events';
 import { createGrammarTranslator } from '../src/translator.js';
@@ -13,6 +14,9 @@ describe('headless execution', () => {
       source,
       language
     );
+    if (translationOnly) {
+      return;
+    }
     const input = { program, source, language };
     const wasm = await runProgram(input);
     expect(wasm.backend).toBe('wasm');
@@ -26,7 +30,7 @@ describe('headless execution', () => {
     expect(js.output).toBe(wasm.output);
   });
 
-  it('falls back to isolated JavaScript and captures a PNG', async () => {
+  itNative('falls back to isolated JavaScript and captures a PNG', async () => {
     const result = await runProgram({
       language: 'javascript',
       source: `
@@ -44,11 +48,13 @@ describe('headless execution', () => {
   });
 
   it('limits console output and rejects invalid settings', async () => {
-    const result = await runProgram({
-      ...javascript,
-      source: 'console.log("a".repeat(262145));',
-    });
-    expect(result.error).toContain('Output limit exceeded');
+    if (!translationOnly) {
+      const result = await runProgram({
+        ...javascript,
+        source: 'console.log("a".repeat(262145));',
+      });
+      expect(result.error).toContain('Output limit exceeded');
+    }
     expect((await runProgram({ timeoutMs: 0 })).error).toContain('timeout');
     expect((await runProgram({ mode: 'missing' })).error).toContain('mode');
   });

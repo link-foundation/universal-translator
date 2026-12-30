@@ -25,7 +25,12 @@
 //    marked, and is listed in `prose`.
 
 import { sourceSyntax } from './source-syntax.js';
-import { captureEmission, emittedMap, recordMapping } from './emission-map.js';
+import {
+  captureEmission,
+  emittedMap,
+  mergeLineMaps,
+  recordMapping,
+} from './emission-map.js';
 import { languageSyntax } from '../formal/languages.js';
 import { splitVersion } from '../formal/versions.js';
 import { isNaturalLanguage } from '../natural/catalog.js';
@@ -354,13 +359,18 @@ function recoverLines(
   }
   text = text.replace(/[$@]?utmissingoperand/gu, '');
   const comments = new Map();
-  for (const { marker, source: original } of errors) {
+  const diagnostics = [];
+  for (const { marker, source: original, line } of errors) {
+    const pieces = text.split(marker);
     if (
-      text.split(marker).length !== 2 ||
+      pieces.length !== 2 ||
       !text.includes(`${target.lineComment} ${marker}`)
     ) {
       return undefined;
     }
+    // The validated marker owns this output line even if the writer
+    // emitted a comment without an origin.
+    diagnostics.push([line - 1, pieces[0].split('\n').length - 1]);
     comments.set(marker, `UNTRANSLATED ${original.slice(0, -1)}`);
     text = text.replace(
       marker,
@@ -368,7 +378,11 @@ function recoverLines(
     );
   }
   const language = splitVersion(to).id;
-  const lineMap = emittedMap(emissions, input, result, language, target);
+  const lineMap = mergeLineMaps(
+    diagnostics,
+    emittedMap(emissions, input, result, language, target),
+    errors
+  );
   recordMapping(source, text, language, lineMap);
   return {
     recoveredProgram: diagnosticTree(fragment.program, comments),

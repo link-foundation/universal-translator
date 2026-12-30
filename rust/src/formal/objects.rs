@@ -1,4 +1,5 @@
-use std::collections::HashSet;
+use std::collections::{BTreeMap, HashSet};
+use std::sync::LazyLock;
 
 use super::emitter::{Emitter, Result, field};
 use super::names::{avoid_reserved, declared_names};
@@ -7,12 +8,48 @@ use super::versions::split_version;
 use crate::meta::{GrammarError, Node, Settings, rewrite, walk};
 use crate::source_origins::{attach_comments, inherit};
 
-pub(crate) fn supports(target: &str) -> bool {
-    let (id, version) = split_version(target);
-    (id == "javascript" && version != Some("es5")) || (id == "python" && version != Some("2"))
+#[derive(serde::Deserialize, Default)]
+#[serde(default)]
+pub(crate) struct ObjectSyntax {
+    pub handle: Option<String>,
+    pub closures: bool,
+    exclude: Option<String>,
+    pub field: Option<String>,
+    pub constructor: String,
+    pub method: String,
+    pub procedure: Option<String>,
+    pub parameter: String,
+    pub suffix: String,
+    member: Option<String>,
+    #[serde(rename = "type")]
+    pub instance: Option<String>,
 }
 
-fn portable_member(name: &str) -> bool {
+static TARGETS: LazyLock<BTreeMap<String, ObjectSyntax>> = LazyLock::new(|| {
+    serde_json::from_str(include_str!("../../../data/object-targets.json"))
+        .expect("valid object syntax")
+});
+
+pub(crate) fn syntax(id: &str) -> &'static ObjectSyntax {
+    static EMPTY: LazyLock<ObjectSyntax> = LazyLock::new(ObjectSyntax::default);
+    TARGETS
+        .get(id)
+        .or_else(|| TARGETS.get(split_version(id).0))
+        .unwrap_or(&EMPTY)
+}
+
+pub(super) fn member_separator(id: &str) -> &'static str {
+    syntax(id).member.as_deref().unwrap_or(".")
+}
+
+pub(crate) fn supports(target: &str) -> bool {
+    let (id, version) = split_version(target);
+    TARGETS
+        .get(id)
+        .is_some_and(|entry| version.is_none() || entry.exclude.as_deref() != version)
+}
+
+pub(crate) fn portable_member(name: &str) -> bool {
     (name == "self" || portable_name(name))
         && avoid_reserved(name.to_owned(), "python") == name
         && !name.starts_with("__")
@@ -229,11 +266,11 @@ pub(super) fn recognize(program: Node, settings: &Settings) -> Node {
         return program;
     }
     let declared = declared_names(&program);
-    let javascript = split_version(&settings.from).0 == "javascript";
+    let uses_new = split_version(&settings.from).0 != "python";
     rewrite(program, |mut current| {
         if current.is("Call") {
             let callee = current.str("callee").unwrap_or_default();
-            let class_name = if javascript {
+            let class_name = if uses_new {
                 callee.strip_prefix("new ")
             } else {
                 Some(callee)
@@ -287,20 +324,46 @@ fn python_receiver(occupied: impl Fn(&str) -> bool) -> String {
 pub(super) fn write_class(emitter: &mut Emitter, definition: &Node) -> Result<()> {
     let _origin = crate::emission_map::active(definition);
     let python = emitter.id() == "python";
+    let syntax = syntax(emitter.id());
+    let member = member_separator(emitter.id());
+    let parameter = |emitter: &Emitter, name: &str| {
+        format!(
+            "{}{}{}",
+            syntax.parameter,
+            emitter.variable(name),
+            syntax.suffix
+        )
+    };
+
     let name = definition.str("name").unwrap_or_default();
     let methods = definition.nodes("methods");
     let has_constructor = definition.flag("hasConstructor") == Some(true);
     emitter.comments(definition, "comments");
     emitter.open_block(&format!("class {name}"));
+    if let Some(prefix) = &syntax.field {
+        for field in definition.nodes("fields") {
+            let field_name = emitter.variable(field.str("name").unwrap_or_default());
+            emitter.line(&format!("{prefix}{field_name}{};", syntax.suffix));
+        }
+    }
     if has_constructor {
         emitter.comments(definition, "constructorComments");
         let mut parameters = definition.texts("parameters");
         let (init, receiver) = if python {
             let receiver = python_receiver(|name| parameters.iter().any(|entry| entry == name));
             parameters.insert(0, receiver.clone());
-            ("def __init__", receiver)
+            ("def __init__".to_owned(), receiver)
         } else {
-            ("constructor", "this".into())
+            parameters = parameters
+                .iter()
+                .map(|value| parameter(emitter, value))
+                .collect();
+            let init = if syntax.field.is_some() {
+                syntax.constructor.replace("{name}", name)
+            } else {
+                "constructor".into()
+            };
+            (init, emitter.variable("this"))
         };
         emitter.open_block(&format!("{init}({})", parameters.join(", ")));
         let fields = definition.nodes("fields");
@@ -310,11 +373,11 @@ pub(super) fn write_class(emitter: &mut Emitter, definition: &Node) -> Result<()
         }
         for field in fields {
             let name = field.str("name").unwrap_or_default();
-            let parameter = field.str("parameter").unwrap_or_default();
+            let parameter = emitter.variable(field.str("parameter").unwrap_or_default());
             field_line(
                 emitter,
                 field,
-                &format!("{receiver}.{name} = {parameter}{end}"),
+                &format!("{receiver}{member}{name} = {parameter}{end}"),
             );
         }
         emitter.close_block();
@@ -330,7 +393,7 @@ pub(super) fn write_class(emitter: &mut Emitter, definition: &Node) -> Result<()
             .nodes("parameters")
             .into_iter()
             .filter_map(|parameter| parameter.str("name"))
-            .map(|name| emitter.variable(name))
+            .map(|name| parameter(emitter, name))
             .collect::<Vec<_>>();
         let mut occupied: HashSet<_> = parameters.iter().cloned().collect();
         walk(body, |current| {
@@ -347,7 +410,15 @@ pub(super) fn write_class(emitter: &mut Emitter, definition: &Node) -> Result<()
         } else {
             "this".into()
         };
-        let prefix = if python { "def " } else { "" };
+        let mut prefix: &str = if python { "def " } else { &syntax.method };
+        if let Some(procedure) = syntax.procedure.as_deref() {
+            prefix = procedure;
+            walk(body, |item| {
+                if item.is("Return") && item.node("value").is_some() {
+                    prefix = &syntax.method;
+                }
+            });
+        }
         emitter.comments(method, "comments");
         emitter.open_block(&format!("{prefix}{name}({})", parameters.join(", ")));
         emitter.body(&rewrite(body.clone(), |current| {
@@ -380,10 +451,11 @@ pub(super) fn write_expression(emitter: &mut Emitter, expression: &Node) -> Resu
     }
     let receiver = emitter.expression_in(field(expression, "object")?, 100.0)?;
     let property = expression.str("property").unwrap_or_default();
+    let separator = member_separator(emitter.id());
     if expression.is("MethodCall") {
         let arguments = arguments(emitter)?;
-        Ok(format!("{receiver}.{property}({arguments})"))
+        Ok(format!("{receiver}{separator}{property}({arguments})"))
     } else {
-        Ok(format!("{receiver}.{property}"))
+        Ok(format!("{receiver}{separator}{property}"))
     }
 }

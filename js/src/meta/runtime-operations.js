@@ -25,6 +25,8 @@ export const runtimeOperations = {
     2,
     'text'
   ),
+  ReadByte: define('byte-input', 'read-byte', 'ut_read_byte', 0, 'integer'),
+  WriteByte: define('byte-output', 'write-byte', 'ut_write_byte', 1, 'nothing'),
   RandomBelow: define(
     'random-below',
     'random-below',

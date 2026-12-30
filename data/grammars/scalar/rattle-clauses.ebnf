@@ -1,0 +1,1 @@
+clause = ( "requires" | "ensures" ) [ "*" ] [ name ] | "ghost" name ":" | "for" string | ( "always" | "canceled" | "panics_only_if" | "spec" | "total_if" ) [ name ] ;

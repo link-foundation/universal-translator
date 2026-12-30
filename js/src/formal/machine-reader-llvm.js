@@ -97,6 +97,17 @@ const drawUse = new RegExp(
     `|call i32 \\(ptr, \\.\\.\\.\\) @printf\\(ptr @${globalName}, i64 (${localName})\\))$`
 );
 
+const drawMath = new RegExp(
+  `^(${localName}) = (?:add|sub|mul) i64 (\\S+), (\\S+)$`
+);
+const drawAddress = new RegExp(
+  `^(${localName}) = getelementptr i64, ptr (${localName}), i64 (\\S+)$`
+);
+function directDrawUse(line, name) {
+  const match = line?.match(drawUse);
+  return (match?.[1] ?? match?.[2]) === name;
+}
+
 function llvmStringBytes(body) {
   const bytes = [];
   for (let index = 0; index < body.length; index += 1) {
@@ -233,7 +244,8 @@ function branchLayout(lines) {
 }
 
 class LlvmBody {
-  constructor(lines, constants, slots, parameters) {
+  constructor(lines, constants, slots, parameters, main) {
+    this.main = main;
     this.lines = lines;
     this.constants = constants;
     this.slots = slots;
@@ -402,6 +414,58 @@ class LlvmBody {
     }
   }
 
+  // For a nonliteral left operand, retrace an uninterrupted sequence
+  // of integer offsets/scales down to its local load before the draw.
+  drawLeft(value) {
+    for (let i = this.index - 1; i >= 0; i -= 1) {
+      const line = this.lines[i];
+      if (line.startsWith(`${value} = load i64, ptr `)) {
+        return this.defs.get(value)?.kind === 'load';
+      }
+      const parts = line.match(drawMath);
+      if (!parts || parts[1] !== value || !/^-?\d+$/u.test(parts[3])) {
+        return false;
+      }
+      value = parts[2];
+    }
+    return false;
+  }
+
+  // Only cross a single pure instruction. Follow the result to a single
+  // immediate consumer as well, so a later branch cannot skip or replay it.
+  consumesDraw(name) {
+    const next = this.lines[this.index + 1];
+    if (directDrawUse(next, name)) {
+      return true;
+    }
+    const last = this.lines[this.index + 2];
+    const math = next?.match(drawMath);
+    if (math) {
+      const [, result, left, right] = math;
+      const other = left === name ? right : right === name ? left : '';
+      return (
+        (/^-?\d+$/u.test(other) || (right === name && this.drawLeft(left))) &&
+        this.uses.get(result) === 1 &&
+        directDrawUse(last, result)
+      );
+    }
+    return this.drawStore(next, last, name);
+  }
+
+  drawStore(next, last, name) {
+    const address = next?.match(drawAddress);
+    if (!address) {
+      return false;
+    }
+    const [, pointer, array, index] = address;
+    return (
+      this.defs.get(array)?.kind === 'load' &&
+      (this.defs.get(index)?.kind === 'load' || /^-?\d+$/u.test(index)) &&
+      this.uses.get(pointer) === 1 &&
+      last === `store i64 ${name}, ptr ${pointer}`
+    );
+  }
+
   callValue(name, type, callee, args) {
     if (callee === byteReader || callee === byteWriter) {
       this.checkByteCall(name, type, callee, args);
@@ -419,10 +483,9 @@ class LlvmBody {
       }
       // The stack reader otherwise evaluates SSA values at their use, which
       // can move a draw across another effect or into a different branch.
-      const next = this.lines[this.index + 1]?.match(drawUse);
       if (
         this.uses.get(name) &&
-        (this.uses.get(name) !== 1 || (next?.[1] ?? next?.[2]) !== name)
+        (this.uses.get(name) !== 1 || !this.consumesDraw(name))
       ) {
         throw readError(
           'llvm',
@@ -463,6 +526,12 @@ class LlvmBody {
   }
 
   callNode(name, args) {
+    if (
+      name === 'ut_host_thread_start' &&
+      args.pop() !== 'ptr @ut_worker_dispatch'
+    ) {
+      throw readError('llvm', name, 'invalid worker dispatcher');
+    }
     if (name === 'ut_host_text_value') {
       const label = argumentValue(args[0] ?? '').replace(/^@/, '');
       const text = this.constants.texts.get(label);
@@ -676,6 +745,34 @@ class LlvmBody {
     this.code.push(['print-text', text], ['print-newline']);
   }
 
+  returnRules(named) {
+    return [
+      [
+        named('trunc i64 (\\S+) to i32'),
+        ([line, result, operand]) => {
+          if (
+            !this.main ||
+            this.lines[this.index + 1] !== `ret i32 ${result}`
+          ) {
+            throw readError('llvm', line, 'expected a main status return');
+          }
+          this.pendingOrigins.push(linesOrigin(this.lines, this.index));
+          this.index++;
+          this.emit(this.operand(operand));
+          this.code.push(['return']);
+        },
+      ],
+      [/^ret (?:void|i32 0)$/, () => this.code.push(['return-nothing'])],
+      [
+        /^ret (?:i64|double|ptr) (\S+)$/,
+        ([, returned]) => {
+          this.emit(this.operand(returned));
+          this.code.push(['return']);
+        },
+      ],
+    ];
+  }
+
   rules() {
     const value = '(\\S+)';
     const named = (pattern) => new RegExp(`^(${localName}) = ${pattern}$`);
@@ -796,14 +893,7 @@ class LlvmBody {
       [putsCall, ([line, name]) => this.printPuts(line, name)],
       [jump, () => this.branch()],
       [conditionalJump, ([, condition]) => this.conditionalBranch(condition)],
-      [/^ret (?:void|i32 0)$/, () => this.code.push(['return-nothing'])],
-      [
-        /^ret (?:i64|double|ptr) (\S+)$/,
-        ([, returned]) => {
-          this.emit(this.operand(returned));
-          this.code.push(['return']);
-        },
-      ],
+      ...this.returnRules(named),
       [/^unreachable$/, () => {}],
       [
         blockLabel,
@@ -883,7 +973,13 @@ function readLlvmFunction(header, comments, lines, constants) {
       !(hostEntry && line === 'call void @ut_host_start(i32 %argc, ptr %argv)')
     );
   });
-  const code = new LlvmBody(body, constants, slots, parameters).read();
+  const code = new LlvmBody(
+    body,
+    constants,
+    slots,
+    parameters,
+    name === 'main' && result === 'i32'
+  ).read();
   return {
     name,
     parameterCount: declarations.length,

@@ -137,9 +137,11 @@ describe('Bun coverage verification', () => {
         (name) => timings.files[`js/tests/${name}`]
       );
       expect(measured.length).toBeGreaterThan(suites.length / 2);
-      expect(
-        timings.files['js/tests/rosetta-integer-search.test.js']
-      ).toBeGreaterThan(0);
+      for (const suite of ['integer-search', 'wasm', 'jvm']) {
+        expect(
+          timings.files[`js/tests/rosetta-${suite}.test.js`]
+        ).toBeGreaterThan(0);
+      }
       expect(
         timings.files['js/tests/rosetta-progress.test.js']
       ).toBeGreaterThan(timings.files['js/tests/grammar-catalog.test.js']);
@@ -147,6 +149,38 @@ describe('Bun coverage verification', () => {
         expect(ms).toBeGreaterThan(0);
         expect(readFileSync(file, 'utf8')).toBeTruthy();
       }
+    }
+  );
+
+  itUnless(sandboxed, noPosixShell)(
+    'runs both timed Bun partitions on pull requests and refuses partial coverage',
+    () => {
+      const workflow = readFileSync('.github/workflows/release.yml', 'utf8');
+      expect(workflow).toContain(
+        `github.event_name == 'pull_request' && github.event.action != 'ready_for_review' && '["1/2","2/2"]' || '["1/1"]'`
+      );
+      expect(workflow).toContain('BUN_TEST_PARTITION: ${{ matrix.partition }}');
+      const script = readFileSync('scripts/test-bun.sh', 'utf8');
+      const run = (partition, coverage) =>
+        spawnSync('bash', ['-s'], {
+          env: {
+            ...process.env,
+            BUN_TEST_PARTITION: partition,
+            COLLECT_COVERAGE: String(coverage),
+          },
+          input: `bun() { echo "$*"; }\n${script}`,
+          encoding: 'utf8',
+        });
+      for (const partition of ['1/2', '2/2']) {
+        const result = run(partition, false);
+        expect(result.status).toBe(0);
+        expect(result.stdout).toContain(`--shard=${partition}`);
+        expect(run(partition, true).status).toBe(1);
+      }
+      const full = run('1/1', true);
+      expect(full.status).toBe(0);
+      expect(full.stdout).toContain('--coverage');
+      expect(full.stdout).not.toContain('--shard');
     }
   );
 

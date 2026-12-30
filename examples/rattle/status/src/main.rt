@@ -1,0 +1,8 @@
+#![dialect(Rust)]
+fn status() -> u8 {
+    return 0;
+}
+
+fn main() -> u8 {
+    status()
+}

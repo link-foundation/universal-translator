@@ -149,6 +149,8 @@ ${monthStart}  const back = (first + length - 1 + ${7 - target}) % 7;
   console.log(year * 10000 + month * 100 + length - back);
 }`,
     // Track the first occurrence in each month, then advance by full weeks.
+    // The change in Gregorian leap-day counts since the prior year
+    // gives February's extra day without branching on a fixed year.
     python: `year = ${year}
 prior = year - 1
 fourths = prior // 4
@@ -158,7 +160,14 @@ first = year + fourths
 first = first - centuries
 first = first + cycles
 first = first % 7
-${leaps}
+extra = year // 4
+extra = extra - fourths
+extra = extra + centuries
+extra = extra - cycles
+centuries = year // 100
+cycles = year // 400
+extra = extra - centuries
+extra = extra + cycles
 month = 1
 while month <= 12:
     parity = month

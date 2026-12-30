@@ -4,17 +4,26 @@ modules:
     files
       javascript
         common-library/common-library.cjs
-          sha256 ae8ee50a8b0029578864acc035c7680c4030f3c479a502b5e678d6364fd9d130
+          sha256 2cc84bb2d858829390a95c587c20323f921df8b06d1c8d782a6163157ed8343e
           reexports
         common-library/common-library.d.mts
-          sha256 9065324a7f3992223403e2f59005f1d59eae30647ff0fdc18261cdffdbceab35
+          sha256 e7cd0df989d10d11690ac1c238c9373566da69322063f4dda280eb367606c8eb
           reexports
         common-library/common-library.mjs
-          sha256 844cdfa9220fb998c588be5b925e83644e5a620196f096e43bb0b3191e273d5b
+          sha256 aac132ce798965f510e64b21e40a1c229fbe348c1c207c1c6d987b634437de0c
           reexports
         common-library/common-library.ts
-          sha256 7ca56c09f9e43db0560dbbd1f3673d5373ee813a86306fe9778e2c505680d1af
+          sha256 9378ac08c3fe7870958f532d0e3a6f7a4cd6ab31beeb249ddf52f6ffa89bc0d1
           reexports
+            threadStart
+            threadJoin
+            tcpListen
+            tcpConnect
+            tcpLocalPort
+            tcpAccept
+            tcpSend
+            tcpReceive
+            tcpClose
             mapCreate
             mapSet
             mapGet
@@ -51,23 +60,33 @@ modules:
             readFileBytes
             writeFileBytes
             processArguments
+        common-library/system-legacy.cjs
+          sha256 46927c939b2e7d3f277371b63e4be9435fcfa2d69488edff6853978c4b7f5160
+          reexports
+        common-library/system.cjs
+          sha256 273310ba3b640a7a7ec078ef267742bfea36446746888db60557c7b3a310c60a
+          reexports
         js/src/common-library.mjs
           sha256 e90364912a1f28e98e78c5dd4dca266a8605abb15764b109da0a58a842f196ac
           reexports
             '* from ../../common-library/common-library.mjs'
       rust
         common-library/common_library.rs
-          sha256 4fdbadf4d68673c94e4d11e2ee7ddc389d421c5c3df641c5c5ae25a225158cf8
+          sha256 7b901f5b4e10a6675f264d62cadc78aba845773c3accfef2297a0104d02235d1
           reexports
     api
       appendfile
         implementations
           javascript
-            common-library/common-library.cjs function appendFile 52
-            common-library/common-library.d.mts function appendFile 30
-            common-library/common-library.mjs function appendFile 169
+            common-library/common-library.cjs function appendFile 57
+            common-library/common-library.d.mts function appendFile 32
+            common-library/common-library.mjs function appendFile 180
           rust
-            common-library/common_library.rs function append_file 141
+            common-library/common_library.rs function append_file 157
+      compute
+        implementations
+          javascript
+            common-library/system.cjs function compute 142
       endline
         implementations
           javascript
@@ -79,98 +98,111 @@ modules:
       filesize
         implementations
           javascript
-            common-library/common-library.cjs function fileSize 121
-            common-library/common-library.d.mts function fileSize 36
-            common-library/common-library.mjs function fileSize 207
+            common-library/common-library.cjs function fileSize 126
+            common-library/common-library.d.mts function fileSize 38
+            common-library/common-library.mjs function fileSize 218
           rust
-            common-library/common_library.rs function file_size 186
+            common-library/common_library.rs function file_size 202
       from
         implementations
           rust
-            common-library/common_library.rs trait-method from 315
-            common-library/common_library.rs trait-method from 321
+            common-library/common_library.rs trait-method from 335
+            common-library/common_library.rs trait-method from 341
       isdirectory
         implementations
           javascript
-            common-library/common-library.cjs function isDirectory 93
-            common-library/common-library.d.mts function isDirectory 32
-            common-library/common-library.mjs function isDirectory 177
+            common-library/common-library.cjs function isDirectory 98
+            common-library/common-library.d.mts function isDirectory 34
+            common-library/common-library.mjs function isDirectory 188
           rust
-            common-library/common_library.rs function is_directory 155
+            common-library/common_library.rs function is_directory 171
       isfile
         implementations
           javascript
-            common-library/common-library.cjs function isFile 89
-            common-library/common-library.d.mts function isFile 31
-            common-library/common-library.mjs function isFile 173
+            common-library/common-library.cjs function isFile 94
+            common-library/common-library.d.mts function isFile 33
+            common-library/common-library.mjs function isFile 184
           rust
-            common-library/common_library.rs function is_file 151
+            common-library/common_library.rs function is_file 167
       issymlink
         implementations
           javascript
-            common-library/common-library.cjs function isSymlink 97
-            common-library/common-library.d.mts function isSymlink 33
-            common-library/common-library.mjs function isSymlink 181
+            common-library/common-library.cjs function isSymlink 102
+            common-library/common-library.d.mts function isSymlink 35
+            common-library/common-library.mjs function isSymlink 192
           rust
-            common-library/common_library.rs function is_symlink 159
+            common-library/common_library.rs function is_symlink 175
       listdirectory
         implementations
           javascript
-            common-library/common-library.cjs function listDirectory 113
-            common-library/common-library.d.mts function listDirectory 34
-            common-library/common-library.mjs function listDirectory 195
+            common-library/common-library.cjs function listDirectory 118
+            common-library/common-library.d.mts function listDirectory 36
+            common-library/common-library.mjs function listDirectory 206
           rust
-            common-library/common_library.rs function list_directory 163
+            common-library/common_library.rs function list_directory 179
       makedirectory
         implementations
           javascript
-            common-library/common-library.cjs function makeDirectory 125
-            common-library/common-library.d.mts function makeDirectory 37
-            common-library/common-library.mjs function makeDirectory 211
+            common-library/common-library.cjs function makeDirectory 130
+            common-library/common-library.d.mts function makeDirectory 39
+            common-library/common-library.mjs function makeDirectory 222
           rust
-            common-library/common_library.rs function make_directory 190
+            common-library/common_library.rs function make_directory 206
       mapcreate
         implementations
           javascript
             common-library/common-library.d.mts function mapCreate 6
             common-library/common-library.mjs function mapCreate 27
           rust
-            common-library/common_library.rs function map_create 27
+            common-library/common_library.rs function map_create 43
       mapget
         implementations
           javascript
             common-library/common-library.d.mts function mapGet 8
             common-library/common-library.mjs function mapGet 35
           rust
-            common-library/common_library.rs function map_get 35
+            common-library/common_library.rs function map_get 51
       maphas
         implementations
           javascript
+            common-library/common-library.cjs function mapHas 176
             common-library/common-library.d.mts function mapHas 9
             common-library/common-library.mjs function mapHas 42
           rust
-            common-library/common_library.rs function map_has 39
+            common-library/common_library.rs function map_has 55
       mapkeys
         implementations
           javascript
             common-library/common-library.d.mts function mapKeys 10
             common-library/common-library.mjs function mapKeys 58
           rust
-            common-library/common_library.rs function map_keys 43
+            common-library/common_library.rs function map_keys 59
       mapset
         implementations
           javascript
             common-library/common-library.d.mts function mapSet 7
             common-library/common-library.mjs function mapSet 31
           rust
-            common-library/common_library.rs function map_set 31
+            common-library/common_library.rs function map_set 47
       mapsize
         implementations
           javascript
             common-library/common-library.d.mts function mapSize 11
             common-library/common-library.mjs function mapSize 43
           rust
-            common-library/common_library.rs function map_size 47
+            common-library/common_library.rs function map_size 63
+      objectmapcreate
+        implementations
+          rust
+            common-library/common_library.rs function object_map_create 31
+      objectmapget
+        implementations
+          rust
+            common-library/common_library.rs function object_map_get 39
+      objectmapset
+        implementations
+          rust
+            common-library/common_library.rs function object_map_set 35
       printline
         implementations
           javascript
@@ -182,212 +214,251 @@ modules:
       processarguments
         implementations
           javascript
-            common-library/common-library.d.mts function processArguments 44
-            common-library/common-library.mjs function processArguments 267
+            common-library/common-library.d.mts function processArguments 46
+            common-library/common-library.mjs function processArguments 278
           rust
-            common-library/common_library.rs function process_arguments 239
+            common-library/common_library.rs function process_arguments 255
       queuecreate
         implementations
           javascript
             common-library/common-library.d.mts function queueCreate 19
             common-library/common-library.mjs function queueCreate 80
           rust
-            common-library/common_library.rs function queue_create 71
+            common-library/common_library.rs function queue_create 87
       queuedequeue
         implementations
           javascript
             common-library/common-library.d.mts function queueDequeue 21
             common-library/common-library.mjs function queueDequeue 82
           rust
-            common-library/common_library.rs function queue_dequeue 79
+            common-library/common_library.rs function queue_dequeue 95
       queueenqueue
         implementations
           javascript
             common-library/common-library.d.mts function queueEnqueue 20
             common-library/common-library.mjs VariableDeclarator queueEnqueue 81
           rust
-            common-library/common_library.rs function queue_enqueue 75
+            common-library/common_library.rs function queue_enqueue 91
       queuepeek
         implementations
           javascript
             common-library/common-library.d.mts function queuePeek 22
             common-library/common-library.mjs function queuePeek 86
           rust
-            common-library/common_library.rs function queue_peek 83
+            common-library/common_library.rs function queue_peek 99
       queuesize
         implementations
           javascript
             common-library/common-library.d.mts function queueSize 23
             common-library/common-library.mjs VariableDeclarator queueSize 90
           rust
-            common-library/common_library.rs function queue_size 87
+            common-library/common_library.rs function queue_size 103
+      readbyte
+        implementations
+          javascript
+            common-library/common-library.cjs function readByte 11
+            common-library/common-library.d.mts function readByte 26
+            common-library/common-library.mjs function readByte 152
       readcharacter
         implementations
           javascript
-            common-library/common-library.cjs function readCharacter 11
-            common-library/common-library.d.mts function readCharacter 25
-            common-library/common-library.mjs function readCharacter 145
+            common-library/common-library.cjs function readCharacter 16
+            common-library/common-library.d.mts function readCharacter 27
+            common-library/common-library.mjs function readCharacter 156
           rust
-            common-library/common_library.rs function read_character 91
+            common-library/common_library.rs function read_character 107
       readfile
         implementations
           javascript
-            common-library/common-library.cjs function readFile 40
-            common-library/common-library.d.mts function readFile 27
-            common-library/common-library.mjs function readFile 153
+            common-library/common-library.cjs function readFile 45
+            common-library/common-library.d.mts function readFile 29
+            common-library/common-library.mjs function readFile 164
           rust
-            common-library/common_library.rs function read_file 125
+            common-library/common_library.rs function read_file 141
       readfilebytes
         implementations
           javascript
-            common-library/common-library.cjs function readFileBytes 56
-            common-library/common-library.d.mts function readFileBytes 42
-            common-library/common-library.mjs function readFileBytes 254
+            common-library/common-library.cjs function readFileBytes 61
+            common-library/common-library.d.mts function readFileBytes 44
+            common-library/common-library.mjs function readFileBytes 265
           rust
-            common-library/common_library.rs function read_file_bytes 223
+            common-library/common_library.rs function read_file_bytes 239
       readfilelines
         implementations
           javascript
-            common-library/common-library.cjs function readFileLines 44
-            common-library/common-library.d.mts function readFileLines 28
-            common-library/common-library.mjs function readFileLines 157
+            common-library/common-library.cjs function readFileLines 49
+            common-library/common-library.d.mts function readFileLines 30
+            common-library/common-library.mjs function readFileLines 168
           rust
-            common-library/common_library.rs function read_file_lines 129
+            common-library/common_library.rs function read_file_lines 145
       readline
         implementations
           javascript
-            common-library/common-library.cjs function readLine 25
-            common-library/common-library.d.mts function readLine 26
-            common-library/common-library.mjs function readLine 149
+            common-library/common-library.cjs function readLine 30
+            common-library/common-library.d.mts function readLine 28
+            common-library/common-library.mjs function readLine 160
           rust
-            common-library/common_library.rs function read_line 111
+            common-library/common_library.rs function read_line 127
       realpath
         implementations
           javascript
-            common-library/common-library.cjs function realPath 117
-            common-library/common-library.d.mts function realPath 35
-            common-library/common-library.mjs function realPath 203
+            common-library/common-library.cjs function realPath 122
+            common-library/common-library.d.mts function realPath 37
+            common-library/common-library.mjs function realPath 214
           rust
-            common-library/common_library.rs function real_path 178
+            common-library/common_library.rs function real_path 194
       removedirectory
         implementations
           javascript
-            common-library/common-library.cjs function removeDirectory 139
-            common-library/common-library.d.mts function removeDirectory 39
-            common-library/common-library.mjs function removeDirectory 225
+            common-library/common-library.cjs function removeDirectory 144
+            common-library/common-library.d.mts function removeDirectory 41
+            common-library/common-library.mjs function removeDirectory 236
           rust
-            common-library/common_library.rs function remove_directory 202
+            common-library/common_library.rs function remove_directory 218
       removefile
         implementations
           javascript
-            common-library/common-library.cjs function removeFile 135
-            common-library/common-library.d.mts function removeFile 38
-            common-library/common-library.mjs function removeFile 221
+            common-library/common-library.cjs function removeFile 140
+            common-library/common-library.d.mts function removeFile 40
+            common-library/common-library.mjs function removeFile 232
           rust
-            common-library/common_library.rs function remove_file 198
+            common-library/common_library.rs function remove_file 214
       renamepath
         implementations
           javascript
-            common-library/common-library.cjs function renamePath 143
-            common-library/common-library.d.mts function renamePath 40
-            common-library/common-library.mjs function renamePath 229
+            common-library/common-library.cjs function renamePath 148
+            common-library/common-library.d.mts function renamePath 42
+            common-library/common-library.mjs function renamePath 240
           rust
-            common-library/common_library.rs function rename_path 206
+            common-library/common_library.rs function rename_path 222
+      serve
+        implementations
+          javascript
+            common-library/system.cjs function serve 13
       stackcreate
         implementations
           javascript
             common-library/common-library.d.mts function stackCreate 13
             common-library/common-library.mjs function stackCreate 66
           rust
-            common-library/common_library.rs function stack_create 51
+            common-library/common_library.rs function stack_create 67
       stackpeek
         implementations
           javascript
             common-library/common-library.d.mts function stackPeek 16
             common-library/common-library.mjs function stackPeek 74
           rust
-            common-library/common_library.rs function stack_peek 63
+            common-library/common_library.rs function stack_peek 79
       stackpop
         implementations
           javascript
             common-library/common-library.d.mts function stackPop 15
             common-library/common-library.mjs function stackPop 70
           rust
-            common-library/common_library.rs function stack_pop 59
+            common-library/common_library.rs function stack_pop 75
       stackpush
         implementations
           javascript
             common-library/common-library.d.mts function stackPush 14
             common-library/common-library.mjs function stackPush 67
           rust
-            common-library/common_library.rs function stack_push 55
+            common-library/common_library.rs function stack_push 71
       stacksize
         implementations
           javascript
             common-library/common-library.d.mts function stackSize 17
             common-library/common-library.mjs function stackSize 78
           rust
-            common-library/common_library.rs function stack_size 67
+            common-library/common_library.rs function stack_size 83
       tcpaccept
         implementations
+          javascript
+            common-library/common-library.d.mts function tcpAccept 53
+            common-library/common-library.mjs function tcpAccept 299
           rust
-            common-library/common_library.rs function tcp_accept 277
+            common-library/common_library.rs function tcp_accept 297
       tcpclose
         implementations
+          javascript
+            common-library/common-library.d.mts function tcpClose 56
+            common-library/common-library.mjs function tcpClose 308
           rust
-            common-library/common_library.rs function tcp_close 305
+            common-library/common_library.rs function tcp_close 325
       tcpconnect
         implementations
+          javascript
+            common-library/common-library.d.mts function tcpConnect 51
+            common-library/common-library.mjs function tcpConnect 293
           rust
-            common-library/common_library.rs function tcp_connect 272
+            common-library/common_library.rs function tcp_connect 292
       tcplisten
         implementations
+          javascript
+            common-library/common-library.d.mts function tcpListen 50
+            common-library/common-library.mjs function tcpListen 290
           rust
-            common-library/common_library.rs function tcp_listen 258
+            common-library/common_library.rs function tcp_listen 278
       tcplocalport
         implementations
+          javascript
+            common-library/common-library.d.mts function tcpLocalPort 52
+            common-library/common-library.mjs function tcpLocalPort 296
           rust
-            common-library/common_library.rs function tcp_local_port 263
+            common-library/common_library.rs function tcp_local_port 283
       tcpreceive
         implementations
+          javascript
+            common-library/common-library.d.mts function tcpReceive 55
+            common-library/common-library.mjs function tcpReceive 305
           rust
-            common-library/common_library.rs function tcp_receive 290
+            common-library/common_library.rs function tcp_receive 310
       tcpsend
         implementations
+          javascript
+            common-library/common-library.d.mts function tcpSend 54
+            common-library/common-library.mjs function tcpSend 302
           rust
-            common-library/common_library.rs function tcp_send 284
+            common-library/common_library.rs function tcp_send 304
       threadjoin
         implementations
+          javascript
+            common-library/common-library.d.mts function threadJoin 49
+            common-library/common-library.mjs function threadJoin 287
+            common-library/system.cjs function threadJoin 245
           rust
-            common-library/common_library.rs function thread_join 251
+            common-library/common_library.rs function thread_join 267
       threadstart
         implementations
+          javascript
+            common-library/common-library.d.mts function threadStart 48
+            common-library/common-library.mjs function threadStart 284
+            common-library/system.cjs function threadStart 239
           rust
-            common-library/common_library.rs function thread_start 247
+            common-library/common_library.rs function thread_start 263
       trytruncatefile
         implementations
           javascript
-            common-library/common-library.cjs function tryTruncateFile 147
-            common-library/common-library.d.mts function tryTruncateFile 41
-            common-library/common-library.mjs function tryTruncateFile 233
+            common-library/common-library.cjs function tryTruncateFile 152
+            common-library/common-library.d.mts function tryTruncateFile 43
+            common-library/common-library.mjs function tryTruncateFile 244
           rust
-            common-library/common_library.rs function try_truncate_file 210
+            common-library/common_library.rs function try_truncate_file 226
       writefile
         implementations
           javascript
-            common-library/common-library.cjs function writeFile 60
-            common-library/common-library.d.mts function writeFile 29
-            common-library/common-library.mjs function writeFile 165
+            common-library/common-library.cjs function writeFile 65
+            common-library/common-library.d.mts function writeFile 31
+            common-library/common-library.mjs function writeFile 176
           rust
-            common-library/common_library.rs function write_file 137
+            common-library/common_library.rs function write_file 153
       writefilebytes
         implementations
           javascript
-            common-library/common-library.cjs function writeFileBytes 64
-            common-library/common-library.d.mts function writeFileBytes 43
-            common-library/common-library.mjs function writeFileBytes 258
+            common-library/common-library.cjs function writeFileBytes 69
+            common-library/common-library.d.mts function writeFileBytes 45
+            common-library/common-library.mjs function writeFileBytes 269
           rust
-            common-library/common_library.rs function write_file_bytes 231
+            common-library/common_library.rs function write_file_bytes 247
       writeinteger
         implementations
           javascript

@@ -5,8 +5,19 @@ use std::collections::{HashMap, HashSet};
 use std::sync::LazyLock;
 
 static DATA: LazyLock<Json> = LazyLock::new(|| {
-    serde_json::from_str(include_str!("../../../data/integer-arithmetic.json"))
-        .expect("integer arithmetic data")
+    let mut data: Json =
+        serde_json::from_str(include_str!("../../../data/integer-arithmetic.json"))
+            .expect("integer arithmetic data");
+    let radix: Json =
+        serde_json::from_str(include_str!("../../../data/runtime/integer-radix.json"))
+            .expect("integer radix helpers");
+    if let Json::Object(helpers) = radix {
+        data["helpers"]
+            .as_object_mut()
+            .expect("helpers")
+            .extend(helpers);
+    }
+    data
 });
 
 static HELPER_BODIES: LazyLock<Vec<(String, Node, Node)>> = LazyLock::new(|| {
@@ -27,6 +38,10 @@ static HELPER_BODIES: LazyLock<Vec<(String, Node, Node)>> = LazyLock::new(|| {
         })
         .collect()
 });
+
+pub(super) fn radix_parser() -> Node {
+    json_node(&DATA["helpers"]["ParseIntegerRadix"])
+}
 
 fn profile(key: &str, id: &str) -> bool {
     DATA[key]
@@ -112,8 +127,16 @@ pub(crate) fn normalize_source_integer_zero(program: Node, from: &str, to: &str)
     }
 }
 
-fn native(operator: &str, id: &str) -> bool {
+fn radix_return_type(kind: &str) -> Option<&'static str> {
+    match kind {
+        "FormatIntegerRadix" | "ParseIntegerRadix" => DATA["helpers"][kind]["returnType"].as_str(),
+        _ => None,
+    }
+}
+
+fn native(operator: &str, id: &str, kind: Option<&str>) -> bool {
     match operator {
+        "power" => kind != Some("integer") || !profile("integerPower", id),
         "divide" => !floor_division(id),
         "floorDivide" => floor_division(id),
         "remainder" => !floor_modulo(id),
@@ -155,18 +178,32 @@ impl Lower<'_> {
 
     fn lower(&mut self, program: Node, normalize_zero: bool) -> Node {
         rewrite(program, |current| {
+            if let Some(result) = radix_return_type(&current.kind)
+                && profile("radixTargets", self.language)
+            {
+                return Node::new("Call")
+                    .with("callee", self.helper(&current.kind))
+                    .with("arguments", current.node_list("arguments"))
+                    .with("type", result);
+            }
             let operator = current.str("operator").unwrap_or_default();
             if normalize_zero && current.is("Binary") && C_ZERO_OPERATORS.contains(&operator) {
                 return normalize_integer_zero(current);
             }
-            if !current.is("Binary") || native(operator, self.language) {
+            if !current.is("Binary") || native(operator, self.language, current.str("type")) {
                 return current;
             }
             if current.str("type") == Some("real") {
+                if operator == "remainder" {
+                    return current;
+                }
                 self.error = Some(GrammarError::new(format!(
                     "Real {operator} has no verified lowering for {}",
                     self.target
                 )));
+                return current;
+            }
+            if self.language == "sql" && matches!(operator, "modulo" | "floorDivide") {
                 return current;
             }
             let callee = self.helper(operator);
@@ -185,6 +222,12 @@ impl Lower<'_> {
 }
 
 pub(crate) fn lower(program: Node, settings: &Settings) -> Result<Node, GrammarError> {
+    if settings.to == "sql"
+        && super::sqlite_actions::plan(&program)
+            .is_some_and(|plan| plan.iter().any(|row| row.is("scalar-floorDivide")))
+    {
+        return Ok(program);
+    }
     let mut used = HashSet::new();
     walk(&program, |current| {
         for key in ["name", "variable", "callee"] {
@@ -239,13 +282,19 @@ pub(crate) fn raise(mut program: Node, _: &Settings) -> Node {
                     .iter()
                     .zip(["first", "second"])
                     .any(|(p, n)| p.str("name") != Some(n))
-                || item.str("returnType") != Some("integer")
             {
                 continue;
             }
             if let Some(candidate) = item.node("body") {
                 for (operator, body, legacy) in HELPER_BODIES.iter() {
-                    if same_meaning(candidate, body) || same_meaning(candidate, legacy) {
+                    let expected = &DATA["helpers"][operator];
+                    if item.str("returnType") == expected["returnType"].as_str()
+                        && (radix_return_type(operator).is_none()
+                            || params.iter().enumerate().all(|(i, p)| {
+                                p.str("type") == expected["parameters"][i]["type"].as_str()
+                            }))
+                        && (same_meaning(candidate, body) || same_meaning(candidate, legacy))
+                    {
                         candidates.insert(name.to_owned(), operator.clone());
                     }
                 }
@@ -270,8 +319,20 @@ pub(crate) fn raise(mut program: Node, _: &Settings) -> Node {
                     candidates.remove(&parameter);
                 }
             }
-            if current.is("Call") && current.node_list("arguments").len() != 2 {
-                candidates.remove(current.str("callee").unwrap_or_default());
+            if current.is("Call") {
+                let callee = current.str("callee").unwrap_or_default();
+                let args = current.nodes("arguments");
+                // This helper agrees with power only for nonnegative integers.
+                if args.len() != 2
+                    || (candidates.get(callee).is_some_and(|op| op == "power")
+                        && !(args[1].is("Number")
+                            && args[1].str("type") != Some("real")
+                            && args[1].number("value").is_some_and(|n| {
+                                (0.0..=9_007_199_254_740_991.0).contains(&n) && n.fract() == 0.0
+                            })))
+                {
+                    candidates.remove(callee);
+                }
             }
         });
         if candidates.is_empty() {
@@ -291,6 +352,11 @@ pub(crate) fn raise(mut program: Node, _: &Settings) -> Node {
                 return current;
             };
             let args = current.node_list("arguments");
+            if let Some(result) = radix_return_type(operator) {
+                return Node::new(operator)
+                    .with("arguments", args)
+                    .with("type", result);
+            }
             binary(operator, args[0].clone(), args[1].clone()).with("type", "integer")
         });
     }

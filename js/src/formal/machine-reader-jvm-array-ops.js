@@ -1,7 +1,8 @@
-import { jvmArrayIndex } from './machine-reader-jvm-arrays.js';
+import { jvmArrayIndex, jvmArrayLength } from './machine-reader-jvm-arrays.js';
 
 const arrayElementOpcodes = new Map([
   [0x2e, ['[I', false]],
+  [0x2f, ['[J', false]],
   [0x31, ['[D', false]],
   [0x33, ['[Z', false]],
   [0x4f, ['[I', true]],
@@ -52,9 +53,12 @@ export class JvmArrayOperations {
       throw this.reader.error(`unsupported primitive array type ${tag}`);
     }
     const { value: length } = this.pop('int');
-    if (length === undefined || length < 0n) {
+    if (length === undefined) {
+      this.usesArrayLength = true;
+      this.code.push(['call', jvmArrayLength, 1]);
+    } else if (length < 0n) {
       throw this.reader.error(
-        'variable or negative array length is outside the supported subset'
+        'negative array length is outside the supported subset'
       );
     }
     const slot = this.slotNames.length;
@@ -112,6 +116,11 @@ export class JvmArrayOperations {
       } else {
         this.storeArrayElement(array, index, descriptor === '[Z', value);
       }
+    } else if (descriptor === '[J') {
+      // The only supported long arrays contain MachineHostIO text handles.
+      this.code.push(['load-element']);
+      this.push({ type: 'text-handle', width: 2 });
+      this.materialize('text');
     } else if (real) {
       this.pushDouble(['load-real-element'], true);
     } else {

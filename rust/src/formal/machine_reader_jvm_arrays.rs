@@ -4,6 +4,7 @@ use super::{Instruction, Kind, Local, MainBody, PrimitiveArray, Procedure, Resul
 use crate::formal::machine_reader_shared::procedure;
 use std::collections::BTreeMap;
 
+const ARRAY_LENGTH: &str = "jvm_array_length";
 pub(super) const ARRAY_INDEX: &str = "jvm_array_index";
 
 impl PrimitiveArray {
@@ -61,17 +62,20 @@ impl MainBody<'_, '_, '_> {
                     .error(format!("unsupported primitive array type {tag}")));
             }
         };
-        let length = self
-            .number(Kind::Int)?
-            .filter(|length| *length >= 0)
-            .ok_or_else(|| {
-                self.reader
-                    .error("variable or negative array length is outside the supported subset")
-            })?;
+        let length = self.number(Kind::Int)?;
+        if let Some(length) = length {
+            self.reader.expect(
+                length >= 0,
+                "negative array length is outside the supported subset",
+            )?;
+        } else {
+            self.array_checks.length = true;
+            self.code.push(Instruction::Call(ARRAY_LENGTH.into(), 1));
+        }
         let slot = self.slot_names.len();
         let id = self.arrays.len();
         self.arrays
-            .push(PrimitiveArray::new(descriptor, slot, Some(length)));
+            .push(PrimitiveArray::new(descriptor, slot, length));
         self.slot_names.push(format!("jvm_array{slot}"));
         if descriptor == "[D" {
             self.set_slot_type(slot, "array<real>");
@@ -89,6 +93,7 @@ impl MainBody<'_, '_, '_> {
     pub(super) fn array_element(&mut self, opcode: u8) -> Result<()> {
         let (descriptor, write) = match opcode {
             0x2e => ("[I", false),
+            0x2f => ("[J", false),
             0x31 => ("[D", false),
             0x33 => ("[Z", false),
             0x4f => ("[I", true),
@@ -122,6 +127,13 @@ impl MainBody<'_, '_, '_> {
             )?;
         } else {
             self.check_array_index(id, write, real);
+        }
+        if descriptor == "[J" {
+            // The only supported long arrays contain MachineHostIO text handles.
+            self.code.push(Instruction::LoadElement);
+            self.push(Value::Number(Kind::TextHandle, None))?;
+            self.materialize(Some("text"));
+            return Ok(());
         }
         if real {
             return if write {
@@ -163,7 +175,7 @@ impl MainBody<'_, '_, '_> {
     }
 
     fn check_array_index(&mut self, id: usize, write: bool, real: bool) {
-        self.uses_array_index = true;
+        self.array_checks.index = true;
         let temporary = self.slot_names.len();
         if write {
             self.slot_names.push(format!("jvm_array_write{temporary}"));
@@ -186,22 +198,39 @@ impl MainBody<'_, '_, '_> {
     }
 }
 
-pub(super) fn array_index_procedure() -> Procedure {
+#[derive(Default)]
+pub(super) struct ArrayChecks {
+    length: bool,
+    index: bool,
+}
+
+impl ArrayChecks {
+    pub(super) fn append(&self, functions: &mut Vec<Procedure>) {
+        if self.length {
+            functions.push(array_check(ARRAY_LENGTH, vec!["length".into()]));
+        }
+        if self.index {
+            functions.push(array_check(
+                ARRAY_INDEX,
+                vec!["index".into(), "length".into()],
+            ));
+        }
+    }
+}
+
+fn array_check(name: &str, slots: Vec<String>) -> Procedure {
     use Instruction::{CompareJump, Jump, Label, Load, Push, Return, Trap};
-    procedure(
-        ARRAY_INDEX.into(),
-        2,
-        vec!["index".into(), "length".into()],
-        true,
-        Vec::new(),
-        vec![
-            Load(0),
-            Push(0.0),
-            CompareJump("greaterOrEqual", "nonnegative".into()),
-            Trap,
-            Jump("lower_done".into()),
-            Label("nonnegative".into()),
-            Label("lower_done".into()),
+    let mut code = vec![
+        Load(0),
+        Push(0.0),
+        CompareJump("greaterOrEqual", "nonnegative".into()),
+        Trap,
+        Jump("lower_done".into()),
+        Label("nonnegative".into()),
+        Label("lower_done".into()),
+    ];
+    if name == ARRAY_INDEX {
+        code.extend([
             Load(0),
             Load(1),
             CompareJump("less", "valid".into()),
@@ -209,8 +238,8 @@ pub(super) fn array_index_procedure() -> Procedure {
             Jump("upper_done".into()),
             Label("valid".into()),
             Label("upper_done".into()),
-            Load(0),
-            Return,
-        ],
-    )
+        ]);
+    }
+    code.extend([Load(0), Return]);
+    procedure(name.into(), slots.len(), slots, true, Vec::new(), code)
 }

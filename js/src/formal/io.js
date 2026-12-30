@@ -1,9 +1,13 @@
+import systemTargets from '../../../data/system-targets.json' with { type: 'json' };
 import { ioOperations, systemRustTypes } from '../meta/io.js';
 import { readTruthBinding } from '../meta/truth.js';
 import { functionSignature } from '../meta/callables.js';
 import { commonLibraryMember } from '../meta/ontology.js';
 import { node, rewrite, walk } from '../meta/tree.js';
-import { writeRuntimeOperation } from './runtime-operations.js';
+import {
+  supportsRuntimeOperation,
+  writeRuntimeOperation,
+} from './runtime-operations.js';
 import { machineTargetIds } from './machine-targets.js';
 import { spellName } from './names.js';
 import { splitVersion } from './versions.js';
@@ -32,6 +36,9 @@ const linkedArguments = new Map([
   ],
 ]);
 const argumentTargets = new Set([
+  'bash',
+  'matlab',
+  'fortran',
   ...linkedArguments.keys(),
   'r',
   'lua',
@@ -53,6 +60,12 @@ const operationsByName = new Map(
   [...ioOperations].map(([kind, spec]) => [spec.name, { ...spec, kind }])
 );
 
+const systemNames = (style) =>
+  [...operationsByName.values()]
+    .filter(({ kind }) => /^(Thread|Tcp)/u.test(kind))
+    .map(({ name }) => spellName(name, style));
+const systemSnake = systemNames('snake');
+const systemCamel = systemNames('camel');
 const paths = [...operationsByName.values()].filter((spec) => spec.filesystem);
 export const pathOperations = new Map(
   paths.map((spec) => [spellName(spec.name, 'camel'), spec])
@@ -70,6 +83,9 @@ export const csharpInputPrefix = `${csharpIoPrefix}StandardInput.`;
 
 function linkedName(kind, id) {
   if (id === 'csharp') {
+    if (/^(Thread|Tcp)/u.test(kind)) {
+      return `${csharpIoPrefix}Network.${kind}`;
+    }
     if (kind === 'ReadLine' || kind === 'ReadCharacter') {
       return csharpInputPrefix + kind;
     }
@@ -118,6 +134,13 @@ export function linkedIoName(kind, id) {
     return linkedArguments.get(id);
   }
   const operation = ioOperations.get(kind);
+  if (
+    /^(Tcp|Thread)/u.test(kind) &&
+    supportsStreams(id) &&
+    supportsSystemLibrary(id)
+  ) {
+    return linkedName(kind, id);
+  }
   if ((operation?.stream || operation?.filesystem) && supportsStreams(id)) {
     return linkedName(kind, id);
   }
@@ -140,11 +163,17 @@ export const goLinkedIo = new Set(linkedIoNames('go'));
 export function supportsCharacterInput(target) {
   const { id } = splitVersion(target);
   return (
+    supportsRuntimeOperation('ReadCharacter', target) ||
+    id === 'sql' ||
     supportsStreams(id) ||
     [
       ...machineTargetIds,
+      'bash',
+      'lean',
+      'matlab',
       'r',
       'lua',
+      'fortran',
       'ada',
       'd',
       'nim',
@@ -157,6 +186,7 @@ export function supportsCharacterInput(target) {
       'python',
       'rust',
       'ruby',
+      'objc',
       'c',
       'cpp',
       'java',
@@ -169,6 +199,7 @@ export function supportsCharacterInput(target) {
 export function supportsStandardInput(target) {
   return (
     supportsIo(target) ||
+    supportsRuntimeOperation('ReadLine', target) ||
     target === 'javascript@es5' ||
     supportsLinkedIo(target) ||
     [
@@ -198,6 +229,8 @@ export function supportsTextFiles(target) {
   const { id } = splitVersion(target);
   return (
     supportsIo(target) ||
+    supportsRuntimeOperation('ReadFile', target) ||
+    ['bash', 'fortran', 'matlab', 'objc'].includes(id) ||
     target === 'javascript@es5' ||
     supportsStreams(id) ||
     [
@@ -220,14 +253,26 @@ export function supportsTextFiles(target) {
 
 export function supportsFileAppend(target) {
   const { id } = splitVersion(target);
-  return supportsStreams(id) || supportsFilesystem(target);
+  return id === 'fortran' || supportsStreams(id) || supportsFilesystem(target);
 }
 
 export function supportsFilesystem(target) {
   const { id } = splitVersion(target);
   return (
+    machineTargetIds.includes(id) ||
     supportsStreams(id) ||
     [
+      'agda',
+      'bash',
+      'rattle',
+      'blood',
+      'kova',
+      'lean',
+      'elixir',
+      'crystal',
+      'rocq',
+      'matlab',
+      'gml',
       'r',
       'lua',
       'ada',
@@ -236,12 +281,14 @@ export function supportsFilesystem(target) {
       'julia',
       'dart',
       'zig',
+      'fortran',
       'pascal',
       'javascript',
       'typescript',
       'python',
       'rust',
       'ruby',
+      'objc',
       'c',
       'cpp',
       'php',
@@ -255,6 +302,7 @@ export function supportsFileBytes(target) {
   const { id } = splitVersion(target);
   return (
     supportsLinkedIo(target) ||
+    supportsRuntimeOperation('ReadFileBytes', target) ||
     [
       'javascript',
       'typescript',
@@ -288,17 +336,22 @@ export function supportsFileBytes(target) {
 }
 
 export function supportsProcessArguments(target) {
-  return argumentTargets.has(splitVersion(target).id);
+  return (
+    argumentTargets.has(splitVersion(target).id) ||
+    supportsRuntimeOperation('ProcessArguments', target)
+  );
 }
 
 export function supportsSystemLibrary(target) {
-  const { id, version } = splitVersion(target);
-  return id === 'rust' || (id === 'python' && version !== '2');
+  return Object.hasOwn(systemTargets, splitVersion(target).id);
 }
 
 export const libraryArguments = (id, includeProgram = false) =>
   linkedArguments.has(id) ||
   [
+    'bash',
+    'matlab',
+    'fortran',
     'r',
     'lua',
     'typescript',
@@ -317,11 +370,14 @@ export const libraryArguments = (id, includeProgram = false) =>
   ].includes(id) ||
   (!includeProgram && ['python', 'rust'].includes(id));
 
+const rustBindings =
+  /^use\s+common_library::(?:\{([^}]*)\}|([a-z][\w]*)\s*;?$)/u;
 const bindings = {
   javascript:
     /^import\s*\{([^}]*)\}\s*from\s*['"][^'"]*\/common-library\.(?:mjs|ts)['"]/u,
   python: /^from\s+common_library\s+import\s+(.+)/u,
-  rust: /^use\s+common_library::(?:\{([^}]*)\}|([a-z][\w]*)\s*;?$)/u,
+  rust: rustBindings,
+  rattle: rustBindings,
 };
 
 export const bashLibrary = 'source "$(dirname "$0")/common_library.sh"';
@@ -332,6 +388,7 @@ function commonImport(id) {
   return {
     names: [
       'processArguments',
+      ...(supportsSystemLibrary(id) ? systemCamel : []),
       ...[...operationsByName.values()]
         .filter((spec) => spec.stream || spec.filesystem)
         .map(
@@ -341,6 +398,15 @@ function commonImport(id) {
     pattern: /^import common_library$/u,
   };
 }
+
+const byteIoNames = ['read_line', 'read_file_bytes', 'write_file_bytes'];
+const textIoNames = [
+  ...byteIoNames,
+  'read_file',
+  'read_file_lines',
+  'write_file',
+  'process_arguments',
+];
 
 const libraryBindings = {
   zig: {
@@ -352,6 +418,7 @@ const libraryBindings = {
   },
   ada: {
     names: [
+      ...systemNames('ada'),
       'Read_File_Bytes',
       'Write_File_Bytes',
       'Common_Library.Read_File',
@@ -377,15 +444,32 @@ const libraryBindings = {
     pattern: /^#\s*include\s+"common_library\.h"$/u,
   },
   objc: {
-    names: ['readLine', 'readFileBytes', 'writeFileBytes'],
+    names: [
+      ...paths.map(({ name }) => spellName(name, 'camel')),
+      'readCharacter',
+      'appendFile',
+      'readLine',
+      'readFileBytes',
+      'writeFileBytes',
+      'readFile',
+      'readFileLines',
+      'writeFile',
+    ],
     pattern: /^#\s*import\s+"CommonLibrary\.h"$/u,
   },
   fortran: {
-    names: ['read_line', 'read_file_bytes', 'write_file_bytes'],
+    names: [
+      ...pathFunctions,
+      ...textIoNames,
+      'read_character',
+      'append_file',
+      ...systemSnake,
+    ],
     pattern: /^use common_library$/iu,
   },
   pascal: {
     names: [
+      ...systemNames('pascal'),
       'ReadCharacter',
       'ReadLine',
       'ReadFile',
@@ -401,6 +485,7 @@ const libraryBindings = {
   },
   perl: {
     names: [
+      ...systemSnake,
       'process_arguments',
       'read_file',
       'read_file_lines',
@@ -416,6 +501,7 @@ const libraryBindings = {
   },
   php: {
     names: [
+      ...systemCamel,
       'processArguments',
       'readFileBytes',
       'writeFileBytes',
@@ -454,11 +540,17 @@ const libraryBindings = {
 };
 
 function importsOperation(program, language, callee) {
-  if (language === 'bash' || language === 'matlab') {
+  if (language === 'matlab') {
+    return program.imports.includes(matlabLibrary) && isIoFunction(callee);
+  }
+  if (language === 'bash') {
     return (
-      program.imports.includes(
-        language === 'bash' ? bashLibrary : matlabLibrary
-      ) && ['read_line', 'read_file_bytes', 'write_file_bytes'].includes(callee)
+      program.imports.includes(bashLibrary) &&
+      (callee === 'read_character' ||
+        callee === 'append_file' ||
+        pathFunctions.includes(callee) ||
+        textIoNames.includes(callee) ||
+        systemSnake.includes(callee))
     );
   }
   const binding = libraryBindings[language];
@@ -488,6 +580,20 @@ function importsOperation(program, language, callee) {
 }
 
 function importedOperation(program, id, callee, callLoadedLibrary, kind) {
+  if (['c', 'cpp', 'objc'].includes(id) && /^(Tcp|Thread)/u.test(kind)) {
+    return (
+      program.imports.includes(
+        id === 'objc'
+          ? '#import "common_library_system.h"'
+          : '#include "common_library_system.h"'
+      ) &&
+      callee ===
+        spellName(
+          ioOperations.get(kind).name,
+          id === 'objc' ? 'camel' : 'snake'
+        )
+    );
+  }
   if (callLoadedLibrary) {
     return loadedOperation(id, callee);
   }
@@ -655,6 +761,7 @@ export function raiseArgumentCalls(source, id) {
 
 export function isIoFunction(name) {
   return (
+    systemSnake.includes(name) ||
     pathFunctions.includes(name) ||
     /^(read_character|process_arguments|read_line|read_file|read_file_lines|write_file|append_file|read_file_bytes|write_file_bytes)$/u.test(
       name
@@ -666,7 +773,8 @@ function loadedOperation(id, callee) {
   if (id === 'javascript') {
     return (
       (callee.startsWith('utCommon.') &&
-        pathOperations.has(callee.slice('utCommon.'.length))) ||
+        (pathOperations.has(callee.slice('utCommon.'.length)) ||
+          systemCamel.includes(callee.slice('utCommon.'.length)))) ||
       /^utCommon\.(?:readCharacter|readLine|readFile|readFileLines|writeFile|appendFile|readFileBytes|writeFileBytes)$/u.test(
         callee
       )
@@ -687,7 +795,11 @@ function loadedOperation(id, callee) {
 function recognizeBuffer(current, program, id) {
   if (
     !['c', 'objc'].includes(id) ||
-    !program.imports.some((line) => libraryBindings[id].pattern.test(line))
+    !program.imports.some(
+      (line) =>
+        libraryBindings[id].pattern.test(line) ||
+        (id === 'objc' && line === '#import "common_library.h"')
+    )
   ) {
     return undefined;
   }
@@ -760,12 +872,23 @@ export function recognizeIo(
     return undefined;
   }
   if (spec?.parameters.length === values.length) {
-    return node(spec.kind, { arguments: values, sourceMember: current.callee });
+    const args = ioArguments(id, spec.kind, values);
+    return node(spec.kind, { arguments: args, sourceMember: current.callee });
   }
   if (argumentsCall && values.length === 1) {
     return processArgumentFlag(values[0], id, current.callee);
   }
   return undefined;
+}
+
+function ioArguments(id, kind, values) {
+  const worker =
+    ['php', 'bash'].includes(id) &&
+    kind === 'ThreadStart' &&
+    values[0]?.kind === 'Text';
+  return worker
+    ? [node('FunctionReference', { name: values[0].value })]
+    : values;
 }
 
 function processArgumentFlag(argument, id, sourceMember) {
@@ -778,7 +901,7 @@ function processArgumentFlag(argument, id, sourceMember) {
     });
   }
   if (
-    id === 'perl' &&
+    ['perl', 'bash'].includes(id) &&
     value.kind === 'Number' &&
     [0, 1].includes(value.value)
   ) {
@@ -790,7 +913,29 @@ function processArgumentFlag(argument, id, sourceMember) {
   return undefined;
 }
 
+function writeWorker(emitter, value) {
+  const signature = functionSignature(value.type);
+  if (
+    value.kind !== 'FunctionReference' ||
+    signature?.parameters.length !== 0 ||
+    signature.result !== 'integer'
+  ) {
+    throw new Error(
+      'thread-start requires a named zero-argument integer function'
+    );
+  }
+  if (emitter.id === 'java') {
+    const result = emitter.type('integer');
+    const worker = result === 'long' ? 'UtWideWorker' : 'UtWorker';
+    return `new ${worker}() { public ${result} invoke() { return Main.${value.name}(); } }`;
+  }
+  return emitter.id === 'rust' ? value.name : emitter.expression(value);
+}
+
 export function writeIo(emitter, expression) {
+  if (emitter.runtimeOperations?.has(expression.kind)) {
+    return writeRuntimeOperation(emitter, expression);
+  }
   const spec = ioOperations.get(expression.kind);
   if (
     !expression.callee ||
@@ -811,17 +956,7 @@ export function writeIo(emitter, expression) {
   }
   const values = expression.arguments.map((value, index) => {
     if (expression.kind === 'ThreadStart') {
-      const signature = functionSignature(value.type);
-      if (
-        value.kind !== 'FunctionReference' ||
-        signature?.parameters.length !== 0 ||
-        signature.result !== 'integer'
-      ) {
-        throw new Error(
-          'thread-start requires a named zero-argument integer function'
-        );
-      }
-      return value.name;
+      return writeWorker(emitter, value);
     }
     if (
       emitter.id === 'zig' &&
@@ -841,6 +976,13 @@ export function writeIo(emitter, expression) {
 }
 
 function ioCallee(syntax, expression) {
+  if (
+    expression.kind === 'ThreadJoin' &&
+    syntax.id === 'java' &&
+    syntax.types.integer === 'long'
+  ) {
+    return 'CommonLibrary.threadJoinWide';
+  }
   if (expression.kind === 'ReadFileBytes') {
     if (syntax.id === 'java' && syntax.types.integer === 'long') {
       return 'CommonLibrary.readWideFileBytes';
@@ -904,7 +1046,7 @@ function socketBorrows(functions) {
 }
 
 export function lowerSocketParameters(program, { to }) {
-  if (splitVersion(to).id !== 'rust') {
+  if (!['rust', 'rattle'].includes(splitVersion(to).id)) {
     return program;
   }
   const functions = program.functions.filter(({ kind }) => kind === 'Function');

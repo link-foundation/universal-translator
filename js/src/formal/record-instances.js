@@ -2,6 +2,7 @@ import { node } from '../meta/tree.js';
 import { inheritOrigin, sourceOrigin } from '../translation/source-origins.js';
 import { languageSyntax } from './languages.js';
 import { tokenize } from './lexer.js';
+import { dynamicRecords } from './record-model.js';
 import { neutralName } from './names.js';
 
 export function recordLiteralType(value) {
@@ -26,16 +27,21 @@ export function recordLiteralType(value) {
     : undefined;
 }
 
-function constructorNames(definitions, rust) {
+function constructorNames(definitions, language) {
   return new Map(
     definitions.map((definition) => [
-      rust ? `${definition.name}::new` : `new ${definition.name}`,
+      language === 'python'
+        ? definition.name
+        : language === 'rust'
+          ? `${definition.name}::new`
+          : `new ${definition.name}`,
       definition,
     ])
   );
 }
 
-function checkSource(statements, rust) {
+function checkSource(statements, language) {
+  const rust = language === 'rust';
   const origin = statements.map(sourceOrigin).find(Boolean);
   if (!origin) {
     return () => false;
@@ -43,7 +49,7 @@ function checkSource(statements, rust) {
   const bytes = new globalThis.TextEncoder().encode(origin.source);
   const mayFormat = !rust && /%|\\[xu]/u.test(origin.source);
   const decoder = new globalThis.TextDecoder();
-  const syntax = languageSyntax(rust ? 'rust' : 'javascript');
+  const syntax = languageSyntax(language);
   return (statement) => {
     if (['Comment', 'Blank'].includes(statement.kind)) {
       return true;
@@ -66,16 +72,35 @@ function checkSource(statements, rust) {
     ) {
       return false;
     }
-    return (
-      statement.kind !== 'Print' ||
-      statement.fromLibrary ||
-      supportsPrint(tokens, rust, mayFormat)
-    );
+    if (statement.kind !== 'Print' || statement.fromLibrary) {
+      return true;
+    }
+    return supportsPrint(tokens, language, mayFormat);
   };
 }
 
-function supportsPrint(tokens, rust, mayFormat) {
-  if (!rust) {
+function supportsPrint(tokens, language, mayFormat) {
+  if (language === 'csharp') {
+    return (
+      ['System.Console.WriteLine(', 'System.Console.Write('].includes(
+        tokens
+          .slice(0, 6)
+          .map((token) => token.value)
+          .join('')
+      ) && !hasMultipleArguments(tokens.slice(6))
+    );
+  }
+  if (dynamicRecords.includes(language)) {
+    return (
+      tokens[0]?.value === (language === 'dart' ? 'print' : 'println') &&
+      tokens[1]?.value === '(' &&
+      !hasMultipleArguments(tokens.slice(2))
+    );
+  }
+  if (language === 'python') {
+    return tokens[0]?.value === 'print';
+  }
+  if (language !== 'rust') {
     return (
       tokens
         .slice(0, 4)
@@ -84,6 +109,10 @@ function supportsPrint(tokens, rust, mayFormat) {
       (!mayFormat || !hasMultipleArguments(tokens.slice(4)))
     );
   }
+  return supportsRustPrint(tokens);
+}
+
+function supportsRustPrint(tokens) {
   const [macro, open, format] = tokens;
   return (
     ['print!', 'println!'].includes(macro?.value) &&
@@ -122,16 +151,26 @@ function preservesRustCasts(tokens) {
   );
 }
 
+// TypeScript number covers integer and real literals. Rust f64 does not.
+function matchesField(type, actual, rust) {
+  return (
+    type === undefined ||
+    type === actual ||
+    (!rust && type === 'real' && actual === 'integer')
+  );
+}
+
 // Track scalar fields and their assignments within the same linear scope.
 class RecordScope {
-  constructor(definitions, rust) {
-    this.constructors = constructorNames(definitions, rust);
+  constructor(definitions, language) {
+    this.constructors = constructorNames(definitions, language);
     this.names = new Set(['console']);
     this.types = new Set(definitions.map(({ name }) => name));
     this.records = new Map();
     this.scalars = new Map();
     this.observed = new Map();
-    this.rust = rust;
+    this.rust = language === 'rust';
+    this.language = language;
   }
 
   scalarType(value) {
@@ -202,7 +241,7 @@ class RecordScope {
     const fields = new Map();
     for (const { name, parameter, type } of definition.fields) {
       const actual = types[definition.parameters.indexOf(parameter)];
-      if (type !== undefined && type !== actual) {
+      if (!matchesField(type, actual, this.rust)) {
         return undefined;
       }
       fields.set(name, actual);
@@ -217,6 +256,80 @@ class RecordScope {
     return fields;
   }
 
+  // Older Python and C# versions join explicitly converted parts with +.
+  // Preserve the tree until inference can group text and arithmetic.
+  printedText(value) {
+    if (value.kind === 'Text' || value.kind === 'Interpolation') {
+      return this.printed(value);
+    }
+    if (value.kind !== 'Binary' || value.operator !== 'add') {
+      return undefined;
+    }
+    const left = this.printedText(value.left);
+    const right = this.printedText(value.right);
+    return left && right && inheritOrigin({ ...value, left, right }, value);
+  }
+
+  printed(value) {
+    if (value.kind === 'Binary') {
+      return this.printedText(value) ?? this.scalar(value);
+    }
+    if (value.kind === 'Interpolation') {
+      const parts = value.parts.map((part) => this.printed(part));
+      return parts.every(Boolean)
+        ? inheritOrigin({ ...value, parts }, value)
+        : undefined;
+    }
+    if (value.kind === 'Call') {
+      return this.convertedBoolean(value) ?? this.convertedNumber(value);
+    }
+    const scalar = this.scalar(value);
+    return scalar?.kind === 'RecordFieldRead' &&
+      (scalar.type === 'boolean' ||
+        (this.language === 'csharp' && scalar.type !== 'text'))
+      ? undefined
+      : scalar;
+  }
+
+  convertedBoolean(value) {
+    if (
+      value.callee ===
+        (this.language === 'python' ? '.lower' : '.ToLowerInvariant') &&
+      value.arguments.length === 1
+    ) {
+      const [text] = value.arguments;
+      if (text.kind === 'Interpolation' && text.parts.length === 1) {
+        const field = this.scalar(text.parts[0]);
+        if (field?.kind === 'RecordFieldRead' && field.type === 'boolean') {
+          return field;
+        }
+      }
+    }
+    return undefined;
+  }
+
+  convertedNumber(value) {
+    if (
+      this.language === 'csharp' &&
+      value.callee === 'System.Convert.ToString'
+    ) {
+      const [input, culture] = value.arguments;
+      if (
+        value.arguments.length !== 2 ||
+        culture.kind !== 'Name' ||
+        culture.name !== 'System.Globalization.CultureInfo.InvariantCulture'
+      ) {
+        return undefined;
+      }
+      const field = this.scalar(input);
+      return field?.kind === 'RecordFieldRead' &&
+        ['integer', 'real'].includes(field.type)
+        ? field
+        : undefined;
+    }
+    return undefined;
+  }
+
   statement(statement) {
     if (statement.kind === 'Comment' || statement.kind === 'Blank') {
       return statement;
@@ -225,7 +338,9 @@ class RecordScope {
       return undefined;
     }
     if (statement.kind === 'Print') {
-      const value = this.scalar(statement.value);
+      const value = ['python', 'csharp'].includes(this.language)
+        ? this.printed(statement.value)
+        : this.scalar(statement.value);
       return value && inheritOrigin({ ...statement, value }, statement);
     }
     if (
@@ -291,7 +406,7 @@ class RecordScope {
       return definition;
     }
     const fields = definition.fields.map((field) => {
-      const type = field.type ?? observed.get(field.name);
+      const type = observed.get(field.name) ?? field.type;
       return type ? inheritOrigin({ ...field, type }, field) : field;
     });
     return inheritOrigin({ ...definition, fields }, definition);
@@ -305,16 +420,17 @@ export function recognizeRecordInstances(program, { from } = {}) {
   if (!definitions.length || !from) {
     return program;
   }
-  const rust = languageSyntax(from).id === 'rust';
+  const language = languageSyntax(from).id;
+  const rust = language === 'rust';
   if (
     program.definitions.some(({ name }) => !rust && name === 'console') ||
     program.imports.length ||
     program.functions.length ||
-    (!rust && program.mainComments)
+    (!rust && !['csharp', 'dart'].includes(language) && program.mainComments)
   ) {
     return program;
   }
-  const scope = new RecordScope(definitions, rust);
+  const scope = new RecordScope(definitions, language);
   const original = program.main.statements;
   if (
     !original.some(
@@ -324,7 +440,7 @@ export function recognizeRecordInstances(program, { from } = {}) {
   ) {
     return program;
   }
-  const sourceAllowed = checkSource(original, rust);
+  const sourceAllowed = checkSource(original, language);
   const statements = [];
   for (const statement of original) {
     const next = sourceAllowed(statement) && scope.statement(statement);

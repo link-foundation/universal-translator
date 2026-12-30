@@ -23,6 +23,7 @@ fn interpolation_openers(
         | InterpolationStyle::CSharp
         | InterpolationStyle::VisualBasic => &[("{", '}', "")],
         InterpolationStyle::DollarBraces
+        | InterpolationStyle::QuotedDollarBraces
         | InterpolationStyle::Kotlin
         | InterpolationStyle::Groovy
         | InterpolationStyle::Dart => &[("${", '}', "")],
@@ -50,21 +51,35 @@ pub fn split_interpolation(
     style: InterpolationStyle,
     nim: bool,
 ) -> Parsed<Vec<Piece>> {
+    Ok(positioned_pieces(value, style, nim)?
+        .into_iter()
+        .map(|(piece, _)| piece)
+        .collect())
+}
+
+// Character offsets in the original literal, before decoding its escapes.
+pub(super) fn positioned_pieces(
+    value: &str,
+    style: InterpolationStyle,
+    nim: bool,
+) -> Parsed<Vec<(Piece, usize)>> {
     let characters: Vec<char> = value.chars().collect();
     let mut pieces = Vec::new();
     let mut literal = String::new();
     let mut index = 0;
+    let mut literal_start = 0;
     while index < characters.len() {
         if nim && characters[index] == '\\' {
             literal.push('\\');
             index += 1;
             continue;
         }
-        if let Some((code, end)) = embedded_code(&characters, index, style)? {
+        if let Some((code, start, end)) = embedded_code(&characters, index, style)? {
             if !literal.is_empty() {
-                pieces.push(Piece::Literal(std::mem::take(&mut literal)));
+                pieces.push((Piece::Literal(std::mem::take(&mut literal)), literal_start));
             }
-            pieces.push(Piece::Code(code));
+            pieces.push((Piece::Code(code), start));
+            literal_start = end;
             index = end;
             continue;
         }
@@ -78,7 +93,7 @@ pub fn split_interpolation(
         index += length;
     }
     if !literal.is_empty() {
-        pieces.push(Piece::Literal(literal));
+        pieces.push((Piece::Literal(literal), literal_start));
     }
     Ok(pieces)
 }
@@ -121,7 +136,7 @@ fn embedded_code(
     value: &[char],
     index: usize,
     style: InterpolationStyle,
-) -> Parsed<Option<(String, usize)>> {
+) -> Parsed<Option<(String, usize, usize)>> {
     if literal_length(value, index, style) == 2 {
         return Ok(None);
     }
@@ -149,7 +164,7 @@ fn embedded_code(
                 .take_while(|c| c.is_ascii_alphanumeric() || **c == '_')
                 .count();
             let code = value[index + 1..index + 1 + length].iter().collect();
-            return Ok(Some((code, index + 1 + length)));
+            return Ok(Some((code, index + 1, index + 1 + length)));
         }
         return Ok(None);
     };
@@ -169,7 +184,11 @@ fn embedded_code(
         closing_index(value, start, *close)?
     };
     let code: String = value[start..end - 1].iter().collect();
-    Ok(Some((format!("{keep}{code}"), end)))
+    Ok(Some((
+        format!("{keep}{code}"),
+        start - keep.chars().count(),
+        end,
+    )))
 }
 
 /// The index just after the bracket that closes one already opened.
@@ -204,6 +223,28 @@ fn closing_index(value: &[char], start: usize, close: char) -> Parsed<usize> {
     Ok(end)
 }
 
+// These quoting conventions consume one or two source characters for
+// each decoded character. Retain the boundary after each character.
+pub(super) fn collapse_pairs(
+    raw: &str,
+    pair: impl Fn(char, Option<char>) -> Option<(char, usize)>,
+) -> (String, Vec<usize>) {
+    let mut chars = raw.chars().peekable();
+    let mut output = String::new();
+    let mut offsets = vec![0];
+    let mut consumed = 0;
+    while let Some(c) = chars.next() {
+        let (value, width) = pair(c, chars.peek().copied()).unwrap_or((c, 1));
+        if width == 2 {
+            chars.next();
+        }
+        consumed += width;
+        offsets.push(consumed);
+        output.push(value);
+    }
+    (output, offsets)
+}
+
 // An inline comment separates tokens in a field without introducing
 // a statement. Its delimiters were skipped by the scanner.
 pub(super) fn field_tokens(
@@ -211,14 +252,18 @@ pub(super) fn field_tokens(
     syntax: &Syntax,
     style: InterpolationStyle,
 ) -> Parsed<Vec<Token>> {
-    let mut tokens = if syntax.id == "nim" {
-        tokenize(
-            &code
-                .replace("\\}", "}")
-                .replace("\\{", "{")
-                .replace("\\:", ":"),
-            syntax,
-        )?
+    let mut tokens = if syntax.id == "nim" && code.contains('\\') {
+        let (value, offsets) = collapse_pairs(code, |ch, next| match (ch, next) {
+            ('\\', Some(c @ ('}' | '{' | ':'))) => Some((c, 2)),
+            _ => None,
+        });
+        let mut items = tokenize(&value, syntax)?;
+        for token in &mut items {
+            token.raw_span = token
+                .raw_span
+                .and_then(|(a, b)| Some((*offsets.get(a)?, *offsets.get(b)?)));
+        }
+        items
     } else {
         tokenize(code, syntax)?
     };
@@ -233,6 +278,7 @@ pub(super) fn has_nested_quotes(style: InterpolationStyle) -> bool {
         style,
         InterpolationStyle::HashBraces
             | InterpolationStyle::DollarBraces
+            | InterpolationStyle::QuotedDollarBraces
             | InterpolationStyle::CSharp
             | InterpolationStyle::VisualBasic
             | InterpolationStyle::BackslashParentheses
@@ -244,7 +290,7 @@ pub(super) fn has_nested_quotes(style: InterpolationStyle) -> bool {
     )
 }
 
-// A quoted argument inside a field opens its own context. In C#, VB and Scala only
+// A quoted argument inside a field opens its own context. In C#, VB, Lean and Scala only
 // a prefixed string interpolates. Plain strings can contain unmatched braces.
 pub(super) fn braced_delimiter_end(
     source: &[char],
@@ -261,7 +307,8 @@ pub(super) fn braced_delimiter_end(
     let scala = style == InterpolationStyle::DollarDoubled;
     let dart = style == InterpolationStyle::Dart;
     let julia = style == InterpolationStyle::DollarParentheses;
-    let slash_comments = !ruby && !vb && !julia;
+    let lean = style == InterpolationStyle::Braces;
+    let slash_comments = !ruby && !vb && !julia && !lean;
     let nested_comments = matches!(
         style,
         InterpolationStyle::Kotlin
@@ -326,6 +373,8 @@ pub(super) fn braced_delimiter_end(
                 let prefix = source.get(index.wrapping_sub(1));
                 let interpolates = if dollar_prefix {
                     prefix == Some(&'$')
+                } else if lean {
+                    source[..index].ends_with(&['s', '!'])
                 } else if scala {
                     prefix == Some(&'s')
                 } else {

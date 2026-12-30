@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'test-anywhere';
+import { parse } from 'yaml';
 import { spawn } from 'node:child_process';
 import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -110,7 +111,8 @@ describe('release-preflight workflow wiring', () => {
     const dockerConfigBlock = getJobBlock(WORKFLOW, 'docker-publish-config');
 
     expect(releaseBlock).toContain('        release-preflight,');
-    expect(instantBlock).toContain('        release-preflight,');
+    expect(releaseBlock).toContain('&publish-checks [');
+    expect(instantBlock).toContain('needs: *publish-checks');
     expect(dockerConfigBlock).toContain(
       'needs: [release, instant-release, release-preflight]'
     );
@@ -148,12 +150,15 @@ describe('release-preflight workflow wiring', () => {
   });
 
   it('keeps the preflight checkout credential-free and observes the job', () => {
-    const preflightBlock = getJobBlock(WORKFLOW, 'release-preflight');
-
-    expect(preflightBlock).toContain('persist-credentials: false');
-
-    const statusBlock = getJobBlock(WORKFLOW, 'pipeline-status');
-    expect(statusBlock).toContain('- release-preflight');
+    const { jobs } = parse(WORKFLOW);
+    const checkouts = jobs['release-preflight'].steps.filter(({ uses }) =>
+      /^actions\/checkout@/iu.test(uses)
+    );
+    expect(checkouts.length).toBeGreaterThan(0);
+    for (const step of checkouts) {
+      expect(step.with?.['persist-credentials']).toBe(false);
+    }
+    expect(jobs['pipeline-status'].needs).toContain('release-preflight');
   });
 });
 

@@ -1,0 +1,70 @@
+{
+  "blood": {
+    "eager": [
+      "fn ut_select($input: i64) -> Vec<i64> {",
+      "    let ut_result: Vec<i64> = []",
+      "    for ut_index in 0..ut_count($input) {",
+      "        let $row = ut_row($input, ut_index)",
+      "        ut_result.push(ut_lookup($row, \"$key\"))",
+      "    }",
+      "    return ut_result",
+      "}"
+    ],
+    "deferred": [
+      "struct UtSelection {",
+      "    table: i64",
+      "}",
+      "fn ut_select($input: i64) -> UtSelection {",
+      "    return UtSelection{ table: $input }",
+      "}",
+      "fn ut_len(ut_view: UtSelection) -> u64 {",
+      "    return ut_count(ut_view.table)",
+      "}",
+      "fn ut_at(ut_view: UtSelection, ut_index: u64) -> i64 {",
+      "    let $row = ut_row(ut_view.table, ut_index)",
+      "    return ut_lookup($row, \"$key\")",
+      "}"
+    ]
+  },
+  "kova": {
+    "eager": [
+      "fn ut_select($input: i64) List<i64> {",
+      "    var ut_result = List<i64>.new()",
+      "    for ut_index in 0..<ut_count($input) {",
+      "        let $row = ut_row($input, ut_index)",
+      "        ut_result->push(ut_lookup($row, \"$key\"))",
+      "    }",
+      "    return ut_result",
+      "}"
+    ],
+    "deferred": [
+      "struct UtSelection {",
+      "    table: i64,",
+      "}",
+      "fn ut_select($input: i64) UtSelection {",
+      "    return UtSelection{ table: $input }",
+      "}",
+      "fn ut_len(ut_view: UtSelection) usize {",
+      "    return ut_count(ut_view.table)",
+      "}",
+      "fn ut_at(ut_view: UtSelection, ut_index: usize) i64 {",
+      "    let $row = ut_row(ut_view.table, ut_index)",
+      "    return ut_lookup($row, \"$key\")",
+      "}"
+    ]
+  },
+  "crystal": {
+    "eager": ["$input.map { |$row| $row[\"$key\"] }"],
+    "deferred": ["$input.each.map { |$row| $row[\"$key\"] }"]
+  },
+  "elixir": {
+    "eager": ["Enum.map($input, fn $row -> $row[\"$key\"] end)"],
+    "deferred": ["Stream.map($input, fn $row -> $row[\"$key\"] end)"]
+  },
+  "rattle": {
+    "eager": [
+      "$input.iter().map(|$row| $row[\"$key\"].clone()).collect::<Vec<_>>()"
+    ],
+    "deferred": ["$input.iter().map(|$row| $row[\"$key\"].clone())"]
+  }
+}

@@ -1,0 +1,10 @@
+{
+  "number": 88,
+  "html_url": "https://github.com/link-foundation/universal-translator/issues/88",
+  "state": "open",
+  "title": "Our translator must be production ready, not fake",
+  "user": "konard",
+  "created_at": "2026-12-26T20:35:43Z",
+  "merged_at": null,
+  "body": "<img width=\"669\" height=\"439\" alt=\"telegram-cloud-photo-size-2-5296256939186660658-x\" src=\"https://github.com/user-attachments/assets/a2e56029-9a7b-4443-a08a-627bf54357cb\" />\n\nWe need to have full rattle support, so we don't get feedback like that ever.\n\nAdd https://github.com/ever-guild/rattle as dependency (we should use it as source for our meta language for rattle + checks/tests and so on, where relevant)."
+}

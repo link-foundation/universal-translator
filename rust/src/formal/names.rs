@@ -167,30 +167,17 @@ pub(super) fn rename_declared_with_member_spelling(
 /// Words each language reserves. A declared name spelled as one of them gets
 /// a trailing underscore, which `name_words` drops again when reading it back.
 const RESERVED_WORDS: &[(&str, &str)] = &[
-    (
-        "javascript",
-        "arguments break case catch class const continue debugger default delete do else eval export extends false finally for function if import in instanceof let new null return super switch this throw true try typeof var void while with yield await",
-    ),
-    (
-        "typescript",
-        "arguments break case catch class const continue debugger default delete do else eval export extends false finally for function if import in instanceof let new null return super switch this throw true try typeof var void while with yield await enum",
-    ),
+    // Kova's command-line entry point requires this exact parameter name.
+    ("kova", "args"),
+    ("javascript", crate::meta::names::JAVASCRIPT_KEYWORDS),
+    ("typescript", crate::meta::names::TYPESCRIPT_KEYWORDS),
     (
         "python",
         "and as assert async await break class continue def del elif else except false finally for from global if import in is lambda none nonlocal not or pass raise return true try while with yield print",
     ),
-    (
-        "ruby",
-        "alias and begin break case class def defined do else elsif end ensure false for if in module next nil not or redo rescue retry return self super then true undef unless until when while yield",
-    ),
-    (
-        "lua",
-        "and break do else elseif end false for function goto if in local nil not or repeat return then true until while",
-    ),
-    (
-        "php",
-        "abstract and array as break callable case catch class clone const continue declare default do echo else elseif empty enddeclare endfor endforeach endif endswitch endwhile eval exit extends final finally fn for foreach function global goto if implements include instanceof insteadof interface isset list match namespace new or print private protected public readonly require return static switch throw trait try unset use var while xor yield",
-    ),
+    ("ruby", crate::meta::names::RUBY_KEYWORDS),
+    ("lua", crate::meta::names::LUA_KEYWORDS),
+    ("php", crate::meta::names::PHP_KEYWORDS),
     (
         "c",
         "auto break case char const continue default do double else enum extern float for goto if inline int long register restrict return short signed sizeof static struct switch typedef union unsigned void volatile while bool true false main",
@@ -207,42 +194,15 @@ const RESERVED_WORDS: &[(&str, &str)] = &[
         "java",
         "abstract assert boolean break byte case catch char class const continue default do double else enum extends final finally float for goto if implements import instanceof int interface long native new package private protected public return short static super switch synchronized this throw throws transient try void volatile while true false null var",
     ),
-    (
-        "go",
-        "break case chan const continue default defer else fallthrough for func go goto if import interface map package range return select struct switch type var true false nil main",
-    ),
-    (
-        "rust",
-        "abstract as async await become box break const continue crate do dyn else enum extern false final fn for gen if impl in let loop macro match mod move mut override priv pub ref return self static struct super trait true try type typeof unsafe unsized use virtual where while yield main",
-    ),
-    (
-        "kotlin",
-        "as break class continue do else false for fun if in interface is null object package return super this throw true try typealias typeof val var when while",
-    ),
-    (
-        "swift",
-        "associatedtype class deinit enum extension fileprivate func import init inout internal let open operator private protocol public rethrows static struct subscript typealias var break case continue default defer do else fallthrough for guard if in repeat return switch where while as catch false is nil super self throw throws true try",
-    ),
-    (
-        "perl",
-        "if elsif else unless while until for foreach last next redo return my our local sub package use no require and or not xor eq ne lt gt le ge cmp print",
-    ),
-    (
-        "dart",
-        "abstract as assert async await break case catch class const continue covariant default deferred do dynamic else enum export extends extension external factory false final finally for function get hide if implements import in interface is late library mixin new null on operator part required rethrow return set show static super switch sync this throw true try typedef var void while with yield main",
-    ),
-    (
-        "scala",
-        "abstract case catch class def do else extends false final finally for forsome if implicit import lazy match new null object override package private protected return sealed super this throw trait try true type val var while with yield",
-    ),
-    (
-        "julia",
-        "baremodule begin break catch const continue do else elseif end export false finally for function global if import let local macro module quote return struct true try using while length",
-    ),
-    (
-        "r",
-        "if else repeat while function for next break true false null inf nan na in",
-    ),
+    ("go", crate::meta::names::GO_KEYWORDS),
+    ("rust", crate::meta::names::RUST_KEYWORDS),
+    ("kotlin", crate::meta::names::KOTLIN_KEYWORDS),
+    ("swift", crate::meta::names::SWIFT_KEYWORDS),
+    ("perl", crate::meta::names::PERL_KEYWORDS),
+    ("dart", crate::meta::names::DART_KEYWORDS),
+    ("scala", crate::meta::names::SCALA_KEYWORDS),
+    ("julia", crate::meta::names::JULIA_KEYWORDS),
+    ("r", crate::meta::names::R_KEYWORDS),
     (
         "objc",
         "auto break case char const continue default do double else enum extern float for goto if inline int long register restrict return short signed sizeof static struct switch typedef union unsigned void volatile while bool id self super nil yes no in out inout bycopy byref oneway main",
@@ -261,7 +221,7 @@ const RESERVED_WORDS: &[(&str, &str)] = &[
     ),
     (
         "fortran",
-        "allocatable call character contains do else end exit function if implicit integer intent logical mod module none parity print product program recursive repeat result return stop subroutine then use value while write main",
+        "allocatable call character contains count do else end exit function if implicit integer intent logical mod module none parity print product program rank recursive repeat result return scale sign size stop subroutine then use value while write main",
     ),
     (
         "ada",
@@ -281,31 +241,28 @@ const RESERVED_WORDS: &[(&str, &str)] = &[
     ),
     (
         "lean",
-        "abbrev at axiom break by calc class continue deriving do else end example export extends false for from fun have if import in inductive instance let local macro match mut mutual namespace notation open partial private protected pure repeat return section show structure syntax then theorem this true universe variable where while with default main commonlibrary",
+        "abbrev at axiom break by calc class continue deriving do else end example export extends false for from fun have if import in inductive instance let local macro match matches mut mutual namespace notation open partial prefix private protected pure repeat return section show structure syntax then theorem this true universe variable where while with default main commonlibrary",
     ),
     (
         "rocq",
-        "as at cofix definition else end eval exists fix fixpoint for forall fun if in let load match mod module return set struct then type where with pure stop bind loop_while for_range print print_line line_end digits show value call run item with_item with_item_at filled size default outcome going returned action tt unit negb andb orb list nil cons string bool true false nat length commonlibrary common_library main no_arguments real_of_integer real_gt real_ge real_scale real_scaled real_remainder real_ratio real_magnitude real_nearest real_shortest real_zeros real_trim real_format real_render show_real default_real default_real_array real_item real_with_item_at real_with_item real_filled real_size ut_struct ut_struct_zero",
+        "as at by cofix definition else end eval exists fix fixpoint for forall fun if in let load match mod module return set struct then type where with pure stop bind loop_while for_range print print_line line_end digits show value call run item with_item with_item_at filled size default outcome going returned action tt unit negb andb orb list nil cons string bool true false nat length commonlibrary common_library main no_arguments real_of_integer real_gt real_ge real_scale real_scaled real_remainder real_ratio real_magnitude real_nearest real_shortest real_zeros real_trim real_format real_render show_real default_real default_real_array real_item real_with_item_at real_with_item real_filled real_size ut_struct ut_struct_zero",
     ),
-    ("nasm", "ut_print_real ut_real_remainder"),
+    (
+        "nasm",
+        "absolute align alignb bits common cpu default endstruc extern global incbin section segment struc times ut_print_real ut_real_remainder",
+    ),
     ("gas", "ut_print_real ut_real_remainder"),
     ("arm64", "ut_print_real ut_real_remainder"),
     ("llvm", "ut_print_real ut_real_remainder"),
     ("wat", "print_real real_remainder"),
     ("cil", "printreal newrealarray"),
     ("jvm", "printreal newrealarray"),
-    (
-        "gml",
-        "all and array_create array_length begin break case catch constructor continue default delete depth direction div do else end enum exit false finally for friction function global globalvar gravity health hspeed id if image_index lives local mod new noone not or other persistent repeat return score self show_debug_message solid speed sprite_index static string switch then throw true try until var visible vspeed while with x xor y",
-    ),
+    ("gml", crate::meta::names::GML_KEYWORDS),
     (
         "bash",
         "case coproc dirname do done echo elif else esac fi for function if in local printf return select then time until while",
     ),
-    (
-        "groovy",
-        "abstract as assert boolean break byte case catch char class const continue def default do double else enum extends false final finally float for goto if implements import in instanceof int interface long native new null package private protected public return short static super switch synchronized this threadsafe throw throws transient true try var void volatile while",
-    ),
+    ("groovy", crate::meta::names::GROOVY_KEYWORDS),
 ];
 
 /// A spelled name that does not collide with a reserved word of the language.
@@ -321,8 +278,10 @@ pub fn avoid_reserved(spelled: String, language: &str) -> String {
 /// procedures and types the writer avoids, which a programmer may also
 /// shadow. A name read with the suffix and such a stem (Nim's `intValue`)
 /// is the programmer's own and is kept as spelled.
-const DECLARABLE_RESERVED: [(&str, &str); 8] = [
+const DECLARABLE_RESERVED: [(&str, &str); 10] = [
     ("bash", "echo printf dirname"),
+    ("dart", "print"),
+    ("groovy", "print println"),
     ("fortran", "print write"),
     ("matlab", "builtin disp fix fprintf rem sprintf"),
     ("nim", "echo stdout int string bool"),
@@ -355,16 +314,24 @@ fn is_declarable(spelled: &str, language: &str) -> bool {
 
 pub(super) fn is_reserved(spelled: &str, language: &str) -> bool {
     let lower = spelled.to_lowercase();
-    RESERVED_WORDS
-        .iter()
-        .any(|(id, words)| *id == language && words.split(' ').any(|word| word == lower))
+    crate::meta::scalar_keywords::is_reserved(&lower, language)
+        || (language == "zig"
+            && lower
+                .strip_prefix(['i', 'u'])
+                .is_some_and(|bits| !bits.is_empty() && bits.bytes().all(|b| b.is_ascii_digit())))
+        || RESERVED_WORDS.iter().any(|(id, words)| {
+            *id == language
+                && words
+                    .split_whitespace()
+                    .any(|word| word.eq_ignore_ascii_case(&lower))
+        })
 }
 
-/// Ada and Nim names cannot end with an underscore.
+/// Ada and Nim forbid trailing underscores. Agda interprets them as argument slots.
 fn reserved_suffix(language: &str) -> &'static str {
     match language {
         "ada" => "_Value",
-        "nim" => "Value",
+        "agda" | "nim" => "Value",
         _ => "_",
     }
 }
@@ -506,4 +473,11 @@ pub(super) fn for_each_name_part(program: &Node, mut visit: impl FnMut(&str)) {
             value.split('.').for_each(&mut visit);
         }
     });
+}
+
+#[test]
+fn rocq_escapes_and_restores_by() {
+    let escaped = avoid_reserved("by".to_owned(), "rocq");
+    assert_eq!(escaped, "by_");
+    assert_eq!(restore_reserved(&escaped, "rocq"), "by");
 }

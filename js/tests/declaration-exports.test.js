@@ -64,11 +64,20 @@ describe('resolved TypeScript declaration surfaces through Links', () => {
 describe('linked declaration signatures', () => {
   const coverage = paths[3];
   const syntax = paths[4];
-  it('models both properties in a structural union and retains insertion order', () => {
+  it('models every overlap in a three-way structural union and retains insertion order', () => {
     const source = read(coverage);
     const rust = translateDeclarations(source, 'typescript', coverage);
     expect(rust.output).toContain('Both { concept: String, surface: String }');
+    for (const label of [
+      'SyntaxRole',
+      'ConceptAndSyntaxRole',
+      'SurfaceAndSyntaxRole',
+      'ConceptAndSurfaceAndSyntaxRole',
+    ]) {
+      expect(rust.output).toContain(`    ${label} {`);
+    }
     for (const changed of [
+      rust.output.replace('ConceptAndSyntaxRole {', 'ConceptAndSurface {'),
       rust.output.replace(
         'Both { concept: String, surface: String }',
         'Both { concept: String }'

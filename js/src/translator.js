@@ -1,8 +1,9 @@
-import {
-  dictionaryMeta,
-  retainLayout,
-  materializeMeta,
-} from './meta/source-layout.js';
+import { readSelectionBinary } from './formal/machine-reader-wasm-selection.js';
+import { readScalarSelection } from './meta/scalar-selections.js';
+import { lowerRegex } from './formal/regex-lowering.js';
+import { lowerNamedActions } from './meta/named-actions.js';
+import { lowerLocalRecords } from './formal/record-scalars.js';
+import { dictionaryMeta, retainLayout } from './meta/source-layout.js';
 import {
   readLookup,
   writeLookup,
@@ -14,10 +15,23 @@ import {
   supportsModule,
   withModuleFallback,
 } from './rust-python.js';
+import { lowerWorkers, readWorkers } from './formal/machine-workers.js';
 import { lowerCClosures } from './formal/c-closures.js';
-import { checkFilledArrayLengths } from './formal/arrays.js';
+import {
+  lowerMachineClosures,
+  readMachineClosures,
+} from './formal/machine-closures.js';
+import {
+  lowerMachineObjects,
+  readMachineObjects,
+} from './formal/machine-objects.js';
+import {
+  checkCrystalConversions,
+  checkFilledArrayLengths,
+} from './formal/arrays.js';
 import {
   boundedGrowth,
+  checkFortranAppends,
   localGrowth,
   usesFixedAppendStorage,
 } from './formal/c-array-growth.js';
@@ -37,6 +51,7 @@ import {
 } from './meta/runtime-operations.js';
 import {
   checkPythonSlices,
+  recognizeAbstractTextComparisons,
   supportsRuntimeOperation,
 } from './formal/runtime-operations.js';
 // Grammar-based translation pipeline:
@@ -68,6 +83,7 @@ import {
   lowerConditionalRestarts,
   usesConditionalRestart,
 } from './meta/loop-control.js';
+import { lowerScalarImports } from './meta/scalar-imports.js';
 import { lowerSqlOutput } from './meta/sql-values.js';
 import {
   lowerIntegerArithmetic,
@@ -79,7 +95,11 @@ import {
 } from './meta/evaluation-order.js';
 import { emitProgram } from './formal/emitter.js';
 import { checkCasts } from './formal/wide-accumulators.js';
-import { supportsObjects } from './formal/objects.js';
+import { objectSyntax, supportsObjects } from './formal/objects.js';
+import {
+  lowerMachineGrowth,
+  readMachineGrowth,
+} from './formal/machine-growth.js';
 import { supportsArrayGrowth } from './formal/array-growth.js';
 import { supportsCollections } from './formal/collection-writer.js';
 import {
@@ -98,7 +118,16 @@ import { readWasmBinary } from './formal/machine-reader-wasm-binary.js';
 import { liftProgram } from './formal/lifting.js';
 import { raiseForEach } from './meta/for-each.js';
 import { useCommonLibrary } from './formal/common-library.js';
-import { adaptNativeCProgram } from './formal/cpp-library.js';
+import { lowerCEntry } from './formal/c-entry.js';
+import { checkCommentLanguages } from './translator/options.js';
+import {
+  hasContracts,
+  readContracts,
+  writeContracts,
+  requireContracts,
+} from './formal/rattle-contracts.js';
+import { readMacros, writeMacros } from './formal/c-macros.js';
+import { adaptNativeCProgram, lowerCppProgram } from './formal/cpp-library.js';
 import {
   pythonUtf8Declaration,
   splitVersion,
@@ -129,12 +158,14 @@ import { createLanguageDetector } from './translation/detect.js';
 import { compileCustomRules } from './translation/custom-rules.js';
 import { transferLayout } from './translation/layout.js';
 import { applyStyle, checkStyle, hasStyle } from './translation/style.js';
+import { metaForms, writeTyped } from './translator/forms.js';
 import { specialize } from './meta/library.js';
 import { absoluteValueSpelling } from './meta/library-members.js';
 import {
   captureEmission,
   emittedMap,
   mergeLineMaps,
+  runtimeRows,
 } from './translation/emission-map.js';
 import { markImprecision } from './meta/imprecision.js';
 import { sourceTree as concreteSourceTree } from './translation/source-syntax.js';
@@ -170,10 +201,16 @@ const buildStages = (settings) =>
 
 // Keep layout rereads private while preserving the public stage trace.
 function scopedTrace(reportTrace) {
-  let tracing = true;
+  let tracing = reportTrace !== undefined;
   const trace = (...args) => {
     if (tracing) {
       reportTrace(...args);
+    }
+  };
+  // Materialize the extra concrete record only for an active trace.
+  trace.source = (source, language, tree) => {
+    if (tracing) {
+      reportTrace('parsed', concreteSourceTree(source, language, tree));
     }
   };
   const withoutTrace = (read) => {
@@ -222,31 +259,6 @@ function inIdentifierLanguage(
 }
 
 // A mode, a target and the common library must go together.
-// A comment or identifier language that does not exist is a wrong option,
-// not a part of the text that could not be read. A translator of one's own
-// may know more.
-function checkCommentLanguages({
-  commentLanguage,
-  commentFrom,
-  identifierLanguage,
-  identifierFrom,
-  translateComment,
-}) {
-  if (translateComment) {
-    return;
-  }
-  for (const id of [
-    commentLanguage,
-    commentFrom,
-    identifierLanguage,
-    identifierFrom,
-  ]) {
-    if (id) {
-      naturalLanguage(id);
-    }
-  }
-}
-
 function checkTarget(to, mode, commonLibrary) {
   if (!modes.includes(mode)) {
     throw new Error(`Unsupported mode "${mode}"`);
@@ -339,19 +351,30 @@ defineSupportGroup(
 );
 defineSupportGroup(
   'writer-collections',
-  (target) => !supportsCollections(target)
+  (target) =>
+    !isNaturalLanguage(target) &&
+    !machineTargetIds.includes(target) &&
+    !supportsCollections(target)
 );
 defineSupportGroup(
   'writer-system-library',
-  (target) => !supportsSystemLibrary(target)
+  (target) => !isNaturalLanguage(target) && !supportsSystemLibrary(target)
 );
-defineSupportGroup('writer-objects', (target) => !supportsObjects(target));
+defineSupportGroup(
+  'writer-objects',
+  (target) =>
+    !isNaturalLanguage(target) &&
+    !machineTargetIds.includes(target) &&
+    !supportsObjects(target)
+);
 
 defineSupportGroup(
   'writer-absolute-value',
   (target) =>
     !isNaturalLanguage(target) &&
-    !absoluteValueSpelling(splitVersion(target).id)
+    !machineTargetIds.includes(target) &&
+    !absoluteValueSpelling(splitVersion(target).id) &&
+    !supportsRuntimeOperation('IntegerAbs', target)
 );
 defineSupportGroup(
   'writer-documentation',
@@ -460,11 +483,13 @@ function withLayout(result, source, from, to, options) {
   if (!programming(from) || !programming(to)) {
     return result;
   }
-  const { text, lines } = transferLayout(
+  const fromSyntax = languageSyntax(from);
+  const toSyntax = languageSyntax(to);
+  const { text, lines: aligned } = transferLayout(
     source,
     result.text,
-    languageSyntax(from),
-    languageSyntax(to),
+    fromSyntax,
+    toSyntax,
     {
       respace:
         options.layout !== 'target' &&
@@ -477,12 +502,20 @@ function withLayout(result, source, from, to, options) {
       language: splitVersion(to).id,
     }
   );
+  // Helper punctuation must not attach to unrelated statements. Only
+  // constrain lexical fallback here, leaving explicit emission origins intact.
+  const before = runtimeRows(source, source, fromSyntax);
+  const after = runtimeRows(result.text, text, toSyntax);
+  const lines =
+    before.size || after.size
+      ? aligned.filter(([a, b]) => before.get(a) === after.get(b))
+      : aligned;
   if (!hasStyle(options)) {
     return { ...result, text, lineMap: lines };
   }
   // A style lays the target out anew: each line of the map (from 0) moves
   // to the line it starts at (from 1).
-  const styled = applyStyle(text, languageSyntax(to), options);
+  const styled = applyStyle(text, toSyntax, options);
   return {
     ...result,
     text: styled.text,
@@ -557,7 +590,12 @@ function partialTranslator(translate, fragments, partial, withoutTrace) {
       return completeResult(whole(source, from, to, options), source);
     } catch (error) {
       // Strict editor requests still need mappings for a successful read.
-      if (options.allOrNothing || requiresWholeProgram(from, to)) {
+      if (
+        options.allOrNothing ||
+        requiresWholeProgram(from, to) ||
+        hasContracts(source, splitVersion(from).id) ||
+        readMacros(source, splitVersion(from).id)
+      ) {
         throw error;
       }
       return recoverModule(
@@ -591,7 +629,7 @@ function partialTranslator(translate, fragments, partial, withoutTrace) {
     const { text, lineMap } = python2Output(
       placed.text,
       to,
-      mergeLineMaps(semantic, placed.lineMap ?? []),
+      mergeLineMaps(semantic, placed.lineMap ?? [], placed.errors),
       semantic
     );
     const translation = {
@@ -660,15 +698,26 @@ function sequenceProgram(program, settings) {
 
 function adaptProgram(program, settings) {
   const original = adaptNativeCProgram(program, settings);
-  const native = ['c', 'ada', 'pascal', 'zig'].includes(settings.to)
-    ? lowerCClosures(original, settings.to)
+  if (machineTargetIds.includes(settings.to)) {
+    return lowerMachineGrowth(
+      lowerMachineClosures(lowerMachineObjects(lowerWorkers(original)))
+    );
+  }
+  const native = ['c', 'objc', 'ada', 'pascal', 'zig'].includes(settings.to)
+    ? lowerCClosures(original, settings.to === 'objc' ? 'c' : settings.to)
     : original;
-  if (['ada', 'pascal', 'zig'].includes(settings.to)) {
+  if (['ada', 'bash', 'lean', 'pascal', 'zig'].includes(settings.to)) {
     return localGrowth(native, settings.to);
   }
   return usesFixedAppendStorage(settings.to)
-    ? localGrowth(boundedGrowth(native, false), settings.to)
-    : lowerSqlOutput(native, settings.to);
+    ? localGrowth(
+        boundedGrowth(native, false),
+        settings.to === 'java' ? settings.target : settings.to
+      )
+    : lowerSqlOutput(
+        settings.to === 'sql' ? boundedGrowth(native, false) : native,
+        settings.to
+      );
 }
 
 const listNaturalLanguages = () =>
@@ -677,21 +726,36 @@ const listNaturalLanguages = () =>
     return { id, label, ...(base ? { base } : {}) };
   });
 
-function createMachineTyper({ lift, infer }, meaning, trace) {
-  return (machine, from, source) => {
+function createMachineTyper({ lift, infer }, meaning, trace, custom) {
+  const typeMachine = (machine, from, source, stopAfterLift = false) => {
     // Lifted instructions have no declaration annotations before inference.
-    const raw = boundedGrowth(raiseForEach(lift(machine)), true, {
-      untyped: true,
-    });
-    const lifted = inferMutability(raw);
+    const raw = boundedGrowth(
+      raiseForEach(
+        readWorkers(readMachineObjects(readMachineClosures(lift(machine))))
+      ),
+      true,
+      {
+        untyped: true,
+      }
+    );
+    const lifted = inferMutability(readMachineGrowth(raw));
+    return typeLifted(lifted, from, source, stopAfterLift);
+  };
+  function typeLifted(lifted, from, source, stopAfterLift) {
     if (source !== undefined) {
-      trace('parsed', concreteSourceTree(source, from, lifted));
+      trace.source(source, from, lifted);
     }
     trace('lifted', lifted);
-    const typed = applyRules(infer(lifted), meaning, { from });
+    if (stopAfterLift) {
+      return lifted;
+    }
+    const typed = applyRules(infer(custom.parsed(lifted, from)), meaning, {
+      from,
+    });
     trace('typed', typed);
-    return typed;
-  };
+    return custom.generalized(typed, from);
+  }
+  return { typeMachine, typeLifted };
 }
 
 function createBinaryTranslator(toMeta, from, writeMeta) {
@@ -705,12 +769,21 @@ function createBinaryTranslator(toMeta, from, writeMeta) {
   return (bytes, to, options) => styled(bytes, from, to, options);
 }
 
-function binaryMethods(typeMachine, writeMeta) {
-  const toMetaWasm = (bytes) =>
-    markImprecision(typeMachine(readWasmBinary(bytes), 'wat'));
+function binaryMethods(typeMachine, typeLifted, writeMeta) {
+  const toMetaWasm = (bytes) => {
+    const selection = readSelectionBinary(bytes);
+    return markImprecision(
+      selection
+        ? typeLifted(selection, 'wat')
+        : typeMachine(readWasmBinary(bytes), 'wat')
+    );
+  };
   const toMetaJvmClass = (bytes) =>
     markImprecision(typeMachine(readJvmClass(bytes), 'jvm'));
   return {
+    [writeTyped]: styledText((meta, from, to, options) =>
+      writeMeta(meta, to, { ...options, from })
+    ),
     toMetaWasm,
     toMetaJvmClass,
     translateWasm: createBinaryTranslator(toMetaWasm, 'wat', writeMeta),
@@ -745,10 +818,20 @@ function requireRouteSupport(transformed, to) {
   return transformed;
 }
 
-function writeTarget(stages, adapted, to, from, api) {
+function adaptContracts(meta, to, options, adapt) {
+  requireContracts(meta, splitVersion(to).id);
+  const output = adapt(meta, to, options);
+  return meta.rattle ? { ...output, rattle: meta.rattle } : output;
+}
+
+function writeTarget(stages, adapted, to, from, options) {
+  requireContracts(adapted, splitVersion(to).id);
+  if (adapted.kind === 'CDefinitions') {
+    return writeMacros(adapted, splitVersion(to).id, options.cppMacros);
+  }
   const lookup = lookupOf(adapted);
   if (lookup) {
-    return writeLookup(lookup, to, api);
+    return writeLookup(lookup, to, options.questionApi);
   }
   const natural = isNaturalLanguage(to);
   const machine = machineTargetIds.includes(to);
@@ -756,9 +839,13 @@ function writeTarget(stages, adapted, to, from, api) {
   if (natural) {
     return stages.writeNatural(adapted, to);
   }
-  return machine
-    ? stages.emitMachineCode(adapted, to)
-    : stages.emit(adapted, to);
+  if (machine) {
+    return stages.emitMachineCode(adapted, to);
+  }
+  const text = stages.emit(adapted, to);
+  return splitVersion(to).id === 'rattle'
+    ? writeContracts(text, adapted, !from || splitVersion(from).id === 'rattle')
+    : text;
 }
 
 // The settings of the rules for a target: the rules adapt to the language;
@@ -790,21 +877,34 @@ const routeFirst = (route, own) => [
   ),
 ];
 
+function validateInferredArrays(program, language, from) {
+  switch (language) {
+    case 'python':
+      return checkPythonSlices(program, from);
+    case 'javascript':
+    case 'typescript':
+      return checkFilledArrayLengths(program);
+    case 'fortran':
+      return checkFortranAppends(program);
+    case 'crystal':
+      return checkCrystalConversions(program);
+    default:
+      return program;
+  }
+}
+
 function typeFormal(infer, meaning, program, from, reading = false) {
   const language = splitVersion(from).id;
   const input = usesNativeByteText(language)
     ? { ...program, nativeByteText: true }
     : program;
   const source = reading ? { ...input, memberLanguage: from } : input;
-  let inferred = infer(source);
-  if (reading && language === 'python') {
-    inferred = checkPythonSlices(inferred, from);
-  }
-  if (reading && ['javascript', 'typescript'].includes(language)) {
-    inferred = checkFilledArrayLengths(inferred);
-  }
+  const initial = infer(source);
+  const inferred = reading
+    ? validateInferredArrays(initial, language, from)
+    : initial;
   const typed =
-    reading && ['c', 'objc', 'java'].includes(language)
+    reading && ['c', 'objc', 'java', 'kotlin'].includes(language)
       ? checkCasts(inferred, language)
       : inferred;
   const result = applyRules(typed, meaning, { from });
@@ -843,6 +943,11 @@ function capabilityMethods(toMeta, transform, adapt) {
   // refusals come first. A program is read once and asked about every
   // target.
   const unsupportedConceptsOfMeta = (meta, to, options = {}) => {
+    requireContracts(meta, splitVersion(to).id);
+    if (meta.kind === 'CDefinitions') {
+      writeMacros(meta, splitVersion(to).id, options.cppMacros);
+      return [];
+    }
     const lookup = lookupOf(meta);
     if (lookup) {
       writeLookup(lookup, to, options.questionApi);
@@ -885,58 +990,164 @@ function sourceReader({
   meaning,
   infer,
 }) {
-  return function readMeta(text, from) {
+  // The parser's concrete record belongs to layout. Never feed tokens or
+  // trivia through an ontology rewrite as if they were executable nodes.
+  function parseMeta(text, from) {
     const source = custom.source(text, from);
-    const lookup = readLookup(source, from);
-    if (lookup) {
-      trace('parsed', concreteSourceTree(source, from, lookup));
-      trace(isNaturalLanguage(from) ? 'read' : 'understood', lookup);
-      trace('typed', lookup);
-      return { typed: lookup };
-    }
-    if (isNaturalLanguage(from)) {
-      // Sentence reading supplies semantic nodes alongside the concrete record.
-      const read = inferMutability(
-        stages.readNatural(source, from, custom.naturalLanguage(from))
-      );
-      trace('parsed', concreteSourceTree(source, from, read));
-      trace('read', read);
-      const typed = applyRules(infer(read), meaning, {});
-      trace('typed', typed);
-      return { typed };
-    }
-    const syntax = languageSyntax(from);
-    if (syntax.machine) {
-      // Instruction reading and lifting retain their concrete source record.
+    const lookup =
+      readLookup(source, from) ?? readMacros(source, splitVersion(from).id);
+    if (lookup || isNaturalLanguage(from)) {
+      const reading =
+        lookup ??
+        inferMutability(
+          stages.readNatural(source, from, custom.naturalLanguage(from))
+        );
+      trace.source(source, from, reading);
+      trace(isNaturalLanguage(from) ? 'read' : 'understood', reading);
       return {
-        typed: typeMachine(stages.readMachine(source, from), from, source),
+        kind: 'SourceProgram',
+        language: from,
+        program: custom.parsed(reading, from),
       };
     }
-    const sourceTree = parse(source, syntax);
-    trace('parsed', sourceTree);
-    const meta = applyRules(sourceTree, understanding, { from });
+    const syntax = languageSyntax(from);
+    const selection = syntax.machine
+      ? readScalarSelection(source, from)
+      : undefined;
+    if (syntax.machine && !selection) {
+      const reading = typeMachine(
+        stages.readMachine(source, from),
+        from,
+        source,
+        true
+      );
+      return {
+        kind: 'SourceProgram',
+        language: from,
+        program: custom.parsed(reading, from),
+      };
+    }
+    const native = readContracts(source, syntax);
+    const tree =
+      selection ??
+      (native
+        ? parse(native.code, {
+            ...syntax,
+            preserveBorrows: true,
+            rattleAliases: new Set([
+              ...native.imports,
+              ...native.contracts.structures
+                .filter((item) => item.kind === 'RattleTypeAlias')
+                .map(({ name }) => name),
+            ]),
+          })
+        : parse(source, syntax));
+    trace('parsed', tree);
+    const { syntax: concrete, ...parsed } = tree;
+    return {
+      ...custom.parsed(parsed, from),
+      language: from,
+      ...(native && { rattle: native.contracts }),
+      syntax: !native && source === text ? concrete : undefined,
+    };
+  }
+
+  function understand(sourceTree) {
+    const { language: from, program: reading } = sourceTree;
+    if (reading) {
+      const typed =
+        lookupOf(reading) || reading.kind === 'CDefinitions'
+          ? reading
+          : applyRules(
+              infer(reading),
+              meaning,
+              isNaturalLanguage(from) ? {} : { from }
+            );
+      trace('typed', typed);
+      return typed;
+    }
+    // Keep the edition in the reading settings and the base grammar on the
+    // internal tree, as emitted by the parser before serialization.
+    const language = splitVersion(from).id;
+    const meta = applyRules(
+      language === from ? sourceTree : { ...sourceTree, language },
+      understanding,
+      { from }
+    );
     trace('understood', meta);
-    const typed = typeFormal(infer, meaning, meta, from, true);
+    const native = sourceTree.rattle ? { ...meta, nativeRattle: true } : meta;
+    const formal = typeFormal(infer, meaning, native, from, true);
+    const decoded = objectSyntax(from).closures
+      ? readMachineClosures(formal)
+      : formal;
+    const inferred = decoded === formal ? formal : infer(decoded);
+    const typed = objectSyntax(from).handle
+      ? readMachineObjects(inferred)
+      : inferred;
     trace('typed', typed);
-    return { typed, syntax: source === text ? sourceTree.syntax : undefined };
+    return sourceTree.rattle ? { ...typed, rattle: sourceTree.rattle } : typed;
+  }
+
+  return {
+    parseMeta,
+    understand: (tree) => custom.generalized(understand(tree), tree.language),
   };
 }
 
-function metaWriter({ infer, meaning, writeFragment, writeMeta }) {
-  // A meta program given from outside may be written in its general form
-  // (calls to the standard library) and leave out empty lists and types.
-  return function fromMeta(meta, to, options = {}) {
-    const from = options.from ?? to;
+function metaCompletion(infer, meaning) {
+  return (meta, to, from) => {
     const typed = typeFormal(
       infer,
       meaning,
       completed(dictionaryMeta(meta)),
-      from
+      from ?? to
     );
+    // A native target alone does not give abstract text pointer semantics.
+    return !from &&
+      usesNativeByteText(splitVersion(to).id) &&
+      !meta.layout?.syntax
+      ? recognizeAbstractTextComparisons(typed)
+      : typed;
+  };
+}
+
+function metaWriter({ complete, writeFragment, writeMeta }) {
+  // A meta program given from outside may be written in its general form
+  // (calls to the standard library) and leave out empty lists and types.
+  return function fromMeta(meta, to, options = {}) {
+    const typed =
+      meta.kind === 'CDefinitions' ? meta : complete(meta, to, options.from);
     return options.fragment
       ? writeFragment(typed, to, options)
       : writeMeta(typed, to, options);
   };
+}
+
+// Transform before route and target support checks, so the writer and
+// the capability report see the same scalar locals.
+function metaTransform(layers) {
+  return (meta, settings) => {
+    const transformed = layers.reduce(
+      (current, layer) => applyRules(current, layer, settings),
+      meta
+    );
+    return lowerLocalRecords(transformed, settings.target);
+  };
+}
+
+function lowerValues(program, target) {
+  return lowerNamedActions(lowerRegex(program, target), target);
+}
+
+function lowerObjects(program, settings, meta) {
+  const { handle, closures } = objectSyntax(settings.target);
+  const objects = handle
+    ? lowerMachineObjects(program, handle, settings.to)
+    : program;
+  // Native Rattle function items coerce to pointers at the binding or call site.
+  return closures && !meta.rattle
+    ? lowerMachineClosures(objects, handle, settings.to)
+    : objects;
 }
 
 function buildTranslator(settings, wrapReader = (read) => read) {
@@ -945,24 +1156,34 @@ function buildTranslator(settings, wrapReader = (read) => read) {
     meaning = meaningRules,
     context = contextRules,
     layers = [],
-    trace: reportTrace = () => {},
+    trace: reportTrace,
     rules = {},
   } = settings;
   const { trace, withoutTrace } = scopedTrace(reportTrace);
   const stages = buildStages(settings);
   const { parse, infer, emit } = stages;
-  const typeMachine = createMachineTyper(stages, meaning, trace);
   // Rules given as data (see translation/custom-rules.js).
   const custom = compileCustomRules(rules);
-  const metaLayers = [...layers, ...custom.layers];
+  const { typeMachine, typeLifted } = createMachineTyper(
+    stages,
+    meaning,
+    trace,
+    custom
+  );
+  const transform = metaTransform([...layers, ...custom.layers]);
 
   // The typed meta program of a text, with what its reading lost marked.
   const toMeta = wrapReader((text, from) => {
-    const { typed, syntax } = readMeta(text, from);
-    return retainLayout(markImprecision(typed), text, from, syntax);
+    const tree = parseMeta(text, from);
+    return retainLayout(
+      markImprecision(understand(tree)),
+      text,
+      from,
+      tree.syntax
+    );
   });
 
-  const readMeta = sourceReader({
+  const { parseMeta, understand } = sourceReader({
     understanding,
     custom,
     stages,
@@ -973,31 +1194,33 @@ function buildTranslator(settings, wrapReader = (read) => read) {
     infer,
   });
 
-  // The program after the custom layers and the meta layers: meta -> meta
-  // transformations, which see the target independent program before the
-  // context rules adapt it to the target.
-  const transform = (meta, settings) =>
-    metaLayers.reduce(
-      (current, layer) => applyRules(current, layer, settings),
-      meta
-    );
-
   // Run the custom layers and the context rules for a target. A natural
   // target receives the transformed program, since it has no syntax to
   // adapt to.
-  function adapt(meta, to, options = {}) {
+  const adapt = (meta, to, options) =>
+    custom.adapted(adaptContracts(meta, to, options, adaptToTarget), to);
+  function adaptToTarget(meta, to, options = {}) {
     const { commonLibrary = false } = options;
     if (lookupDialect(to) && (!lookupOf(meta) || commonLibrary)) {
       throw new Error(`Expected one lookup question for ${to}`);
     }
     const settings = settingsOf(to, options);
+    if (meta.kind === 'CDefinitions') {
+      return meta;
+    }
     const natural = isNaturalLanguage(to);
     // The common library route is one more meta layer, run last; the
     // declarations naming the route refuse the program before it is taken.
+    const specialized = lowerValues(transform(meta, settings), settings.to);
     const routed = commonLibrary
-      ? useCommonLibrary(requireRouteSupport(transform(meta, settings), to))
-      : transform(meta, settings);
-    const transformed = inIdentifierLanguage(routed, options);
+      ? useCommonLibrary(requireRouteSupport(specialized, to))
+      : specialized;
+    const transformed = inIdentifierLanguage(
+      lowerCEntry(lowerCppProgram(routed, settings.to), settings.to, {
+        writing: true,
+      }),
+      options
+    );
     trace('transformed', transformed);
     if (lookupOf(transformed)) {
       return transformed;
@@ -1005,11 +1228,15 @@ function buildTranslator(settings, wrapReader = (read) => read) {
     const ordered = ['python', 'javascript', 'typescript'].includes(settings.to)
       ? raiseEvaluationOrder(transformed)
       : transformed;
-    const rounded = lowerIntegerArithmetic(ordered, settings);
+    const scalar = lowerScalarImports(ordered, settings);
+    const rounded = lowerIntegerArithmetic(scalar, settings);
     if (natural) {
       return inCommentLanguage(rounded, options);
     }
-    const sequenced = sequenceProgram(rounded, settings);
+    const sequenced = sequenceProgram(
+      lowerObjects(rounded, settings, meta),
+      settings
+    );
     const adapted = lowerConditionalRestarts(
       adaptProgram(applyRules(sequenced, context, settings), settings),
       usesConditionalRestart(settings.to)
@@ -1028,10 +1255,7 @@ function buildTranslator(settings, wrapReader = (read) => read) {
 
   // Write an adapted program in a language, a machine target or words.
   const write = (adapted, to, from, options = {}) =>
-    custom.output(
-      writeTarget(stages, adapted, to, from, options.questionApi),
-      to
-    );
+    custom.output(writeTarget(stages, adapted, to, from, options), to);
 
   function writeMeta(meta, to, options = {}) {
     return write(adapt(meta, to, options), to, options.from, options);
@@ -1044,9 +1268,9 @@ function buildTranslator(settings, wrapReader = (read) => read) {
     emit: (adapted, to) => custom.output(emit(adapted, to), to),
     requireSupport,
   });
+  const complete = metaCompletion(infer, meaning);
   const fromMeta = metaWriter({
-    infer,
-    meaning,
+    complete,
     writeFragment: fragments.writeFragment,
     writeMeta,
   });
@@ -1062,11 +1286,8 @@ function buildTranslator(settings, wrapReader = (read) => read) {
   return {
     languages: listLanguages,
     naturalLanguages: listNaturalLanguages,
-    toMeta(text, from, options) {
-      const program = toMeta(text, from);
-      return options ? materializeMeta(program, options) : program;
-    },
-    ...binaryMethods(typeMachine, writeMeta),
+    ...metaForms({ toMeta, parseMeta, understand, adapt, write, complete }),
+    ...binaryMethods(typeMachine, typeLifted, writeMeta),
     fromMeta,
     translate: styledText(translate),
     ...capabilityMethods(toMeta, transform, adapt),

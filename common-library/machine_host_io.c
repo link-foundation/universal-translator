@@ -1,6 +1,8 @@
 #define _POSIX_C_SOURCE 200809L
+#include "common_library.h"
 #include <errno.h>
 #include <inttypes.h>
+#include <math.h>
 #include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -199,6 +201,18 @@ int64_t ut_host_text_scalar_compare(value left, value right) {
     return (a->length > b->length) - (a->length < b->length);
 }
 
+int64_t ut_host_read_byte(void) {
+    if (fflush(stdout) == EOF) fail("flush standard output");
+    int byte = fgetc(stdin);
+    if (byte == EOF && ferror(stdin)) fail("read standard input");
+    return byte == EOF ? -1 : byte;
+}
+
+value ut_host_write_byte(value byte) {
+    if (fputc((unsigned char)byte, stdout) == EOF) fail("write standard output");
+    return 0;
+}
+
 value ut_host_read_character(void) {
     if (fflush(stdout) == EOF) fail("flush standard output");
     int lead = fgetc(stdin);
@@ -271,6 +285,22 @@ static value *make_array(size_t count) {
     return words + 1;
 }
 
+value *ut_host_text_scalar_characters(value handle) {
+    const text *input = as_text(handle);
+    value *items = make_array(ut_host_text_scalar_length(handle));
+    size_t index = 0;
+    for (size_t start = 0; start < input->length; ++start) {
+        if (((unsigned char)input->bytes[start] & 0xc0) == 0x80) continue;
+        size_t end = start + 1;
+        while (end < input->length &&
+               ((unsigned char)input->bytes[end] & 0xc0) == 0x80) {
+            ++end;
+        }
+        items[index++] = ut_host_text_value(input->bytes + start, end - start);
+    }
+    return items;
+}
+
 value *ut_host_read_file_bytes(value path) {
     /* The host read retains the raw bytes and their explicit length. */
     const text *file = as_text(ut_host_read_file(path));
@@ -319,14 +349,78 @@ value *ut_host_read_file_lines(value path) {
     return items;
 }
 
-value ut_host_write_file(value path, value contents) {
+/* Machine text carries its length, including embedded zero bytes. */
+static value store_file(value path, value contents, const char *mode, const char *operation) {
     const text *data = as_text(contents);
-    FILE *file = fopen(as_path(path), "wb");
+    FILE *file = fopen(as_path(path), mode);
     if (!file || fwrite(data->bytes, 1, data->length, file) != data->length ||
         fclose(file) == EOF) {
-        fail("write file");
+        fail(operation);
     }
     return 0;
+}
+
+value ut_host_write_file(value path, value contents) {
+    return store_file(path, contents, "wb", "write file");
+}
+
+value ut_host_append_file(value path, value contents) {
+    return store_file(path, contents, "ab", "append file");
+}
+
+value ut_host_is_file(value path) {
+    return is_file(as_path(path));
+}
+
+value ut_host_is_directory(value path) {
+    return is_directory(as_path(path));
+}
+
+value ut_host_is_symlink(value path) {
+    return is_symlink(as_path(path));
+}
+
+value *ut_host_list_directory(value path) {
+    ut_file_lines entries = list_directory(as_path(path));
+    size_t count = (size_t)ut_file_length(entries);
+    value *items = make_array(count);
+    for (size_t i = 0; i < count; ++i) {
+        items[i] = ut_host_text_value(entries[i], strlen(entries[i]));
+    }
+    return items;
+}
+
+value ut_host_real_path(value path) {
+    const char *resolved = real_path(as_path(path));
+    return ut_host_text_value(resolved, strlen(resolved));
+}
+
+value ut_host_file_size(value path) {
+    return file_size(as_path(path));
+}
+
+value ut_host_make_directory(value path) {
+    make_directory(as_path(path));
+    return 0;
+}
+
+value ut_host_remove_file(value path) {
+    remove_file(as_path(path));
+    return 0;
+}
+
+value ut_host_remove_directory(value path) {
+    remove_directory(as_path(path));
+    return 0;
+}
+
+value ut_host_rename_path(value path, value destination) {
+    rename_path(as_path(path), as_path(destination));
+    return 0;
+}
+
+value ut_host_try_truncate_file(value path, int64_t size) {
+    return try_truncate_file(as_path(path), size);
 }
 
 void ut_host_start(int argc, char **argv) {
@@ -343,4 +437,296 @@ value *ut_host_process_arguments(value include_program) {
         items[i] = ut_host_text_value(argument, strlen(argument));
     }
     return items;
+}
+
+value ut_host_show_boolean(value flag) {
+    return flag ? ut_host_text_value("true", 4) : ut_host_text_value("false", 5);
+}
+
+value ut_host_absolute_integer(value input) {
+    return input >> 63 ? 0 - input : input;
+}
+
+value ut_host_absolute_real(value bits) {
+    return bits & UINT64_C(0x7fffffffffffffff);
+}
+
+/* Stack and queue operations both remove from the head. Map entries are
+   kept in scalar key order so map_keys always returns a sorted snapshot. */
+typedef struct entry {
+    struct entry *next;
+    value key, item;
+} entry;
+
+typedef struct {
+    entry *head, *tail;
+    size_t count;
+} collection;
+
+static value new_collection(void) {
+    collection *items = allocate(sizeof(collection));
+    *items = (collection){0};
+    return (value)(uintptr_t)items;
+}
+
+static collection *items_of(value handle) {
+    return (collection *)(uintptr_t)handle;
+}
+
+static void insert_item(collection *items, entry **slot, value key, value item) {
+    entry *added = allocate(sizeof(entry));
+    *added = (entry){*slot, key, item};
+    *slot = added;
+    if (!added->next) items->tail = added;
+    items->count++;
+}
+
+static value first_item(value handle, int remove) {
+    collection *items = items_of(handle);
+    entry *first = items->head;
+    if (!first) {
+        errno = ENOENT;
+        fail("collection is empty");
+    }
+    value item = first->item;
+    if (remove) {
+        items->head = first->next;
+        if (--items->count == 0) items->tail = NULL;
+        free(first);
+    }
+    return item;
+}
+
+value ut_host_stack_create(void) { return new_collection(); }
+value ut_host_stack_size(value handle) { return items_of(handle)->count; }
+value ut_host_stack_peek(value handle) { return first_item(handle, 0); }
+value ut_host_stack_pop(value handle) { return first_item(handle, 1); }
+value ut_host_stack_push(value handle, value item) {
+    collection *items = items_of(handle);
+    insert_item(items, &items->head, 0, item);
+    return 0;
+}
+
+value ut_host_queue_create(void) { return new_collection(); }
+value ut_host_queue_size(value handle) { return items_of(handle)->count; }
+value ut_host_queue_peek(value handle) { return first_item(handle, 0); }
+value ut_host_queue_dequeue(value handle) { return first_item(handle, 1); }
+value ut_host_queue_enqueue(value handle, value item) {
+    collection *items = items_of(handle);
+    insert_item(items, items->tail ? &items->tail->next : &items->head, 0, item);
+    return 0;
+}
+
+static entry **map_slot(collection *items, value key) {
+    entry **slot = &items->head;
+    while (*slot && ut_host_text_scalar_compare((*slot)->key, key) < 0) {
+        slot = &(*slot)->next;
+    }
+    return slot;
+}
+
+value ut_host_map_create(void) { return new_collection(); }
+value ut_host_map_size(value handle) { return items_of(handle)->count; }
+value ut_host_map_has(value handle, value key) {
+    entry *found = *map_slot(items_of(handle), key);
+    return found && found->key == key;
+}
+
+value ut_host_map_get(value handle, value key) {
+    entry *found = *map_slot(items_of(handle), key);
+    if (!found || found->key != key) {
+        errno = ENOENT;
+        fail("map key is absent");
+    }
+    return found->item;
+}
+
+value ut_host_map_set(value handle, value key, value item) {
+    collection *items = items_of(handle);
+    entry **slot = map_slot(items, key);
+    if (*slot && (*slot)->key == key) (*slot)->item = item;
+    else insert_item(items, slot, key, item);
+    return 0;
+}
+
+value *ut_host_map_keys(value handle) {
+    collection *items = items_of(handle);
+    value *keys = make_array(items->count);
+    size_t i = 0;
+    for (entry *e = items->head; e; e = e->next) keys[i++] = e->key;
+    return keys;
+}
+
+/* LLVM passes doubles in floating-point registers. */
+static value as_bits(double number) {
+    value bits;
+    memcpy(&bits, &number, sizeof(bits));
+    return bits;
+}
+
+static double as_double(value bits) {
+    double number;
+    memcpy(&number, &bits, sizeof(bits));
+    return number;
+}
+
+double ut_host_power_integer_real_f64(int64_t base, double exponent) {
+    return pow((double)base, exponent);
+}
+double ut_host_power_real_f64(double base, double exponent) {
+    return pow(base, exponent);
+}
+value ut_host_power_integer_real(int64_t base, value exponent) {
+    return as_bits(ut_host_power_integer_real_f64(base, as_double(exponent)));
+}
+value ut_host_power_real(value base, value exponent) {
+    return as_bits(ut_host_power_real_f64(as_double(base), as_double(exponent)));
+}
+
+double ut_host_absolute_real_f64(double x) { return as_double(ut_host_absolute_real(as_bits(x))); }
+value ut_host_stack_push_f64(value h, double x) { return ut_host_stack_push(h, as_bits(x)); }
+double ut_host_stack_pop_f64(value h) { return as_double(ut_host_stack_pop(h)); }
+double ut_host_stack_peek_f64(value h) { return as_double(ut_host_stack_peek(h)); }
+value ut_host_queue_enqueue_f64(value h, double x) { return ut_host_queue_enqueue(h, as_bits(x)); }
+double ut_host_queue_dequeue_f64(value h) { return as_double(ut_host_queue_dequeue(h)); }
+double ut_host_queue_peek_f64(value h) { return as_double(ut_host_queue_peek(h)); }
+value ut_host_map_set_f64(value h, value key, double x) { return ut_host_map_set(h, key, as_bits(x)); }
+double ut_host_map_get_f64(value h, value key) { return as_double(ut_host_map_get(h, key)); }
+
+/* Keep descriptors private. An arbitrary machine integer must never allow
+   a close operation on stdin, stdout or another host resource. */
+#define UT_SYSTEM_RAW
+#include "common_library_system.h"
+
+typedef struct machine_socket {
+    struct machine_socket *next;
+    int fd;
+    value handle;
+} machine_socket;
+
+static machine_socket *sockets;
+static value last_socket;
+
+static value store_socket(int fd) {
+    if (fd < 0) fail("open TCP socket");
+    machine_socket *entry = allocate(sizeof(*entry));
+    entry->fd = fd;
+    entry->handle = ++last_socket;
+    entry->next = sockets;
+    sockets = entry;
+    return entry->handle;
+}
+
+static machine_socket **find_socket(value handle) {
+    machine_socket **entry = &sockets;
+    while (*entry && (*entry)->handle != handle) entry = &(*entry)->next;
+    if (!*entry) {
+        errno = EBADF;
+        fail("invalid TCP handle");
+    }
+    return entry;
+}
+
+static int socket_fd(value handle) {
+    return (*find_socket(handle))->fd;
+}
+
+static value open_socket(value host, value port, int listening) {
+    if (port > 65535) {
+        errno = EINVAL;
+        fail("invalid TCP port");
+    }
+    return store_socket(ut_tcp_open(as_path(host), (int)port, listening));
+}
+
+value ut_host_tcp_listen(value host, value port) { return open_socket(host, port, 1); }
+value ut_host_tcp_connect(value host, value port) { return open_socket(host, port, 0); }
+
+value ut_host_tcp_local_port(value handle) {
+    int port = ut_tcp_port(socket_fd(handle));
+    if (port < 0) fail("read TCP port");
+    return (value)port;
+}
+
+value ut_host_tcp_accept(value handle) {
+    int fd;
+    do { fd = accept(socket_fd(handle), NULL, NULL); } while (fd < 0 && errno == EINTR);
+    return store_socket(fd);
+}
+
+value ut_host_tcp_send(value handle, value message) {
+    const text *data = as_text(message);
+    if (ut_tcp_send_bytes(socket_fd(handle), data->bytes, data->length)) fail("send TCP data");
+    return 0;
+}
+
+value ut_host_tcp_receive(value handle, value count) {
+    if (count > INT64_MAX) {
+        errno = EINVAL;
+        fail("invalid TCP length");
+    }
+    char *bytes = allocate(count ? count : 1);
+    if (ut_tcp_recv_bytes(socket_fd(handle), bytes, count)) fail("receive TCP data");
+    value result = ut_host_text_value(bytes, count);
+    free(bytes);
+    return result;
+}
+
+value ut_host_tcp_close(value handle) {
+    machine_socket **link = find_socket(handle);
+    machine_socket *entry = *link;
+    if (close(entry->fd)) fail("close TCP socket");
+    *link = entry->next;
+    free(entry);
+    return 0;
+}
+
+typedef struct machine_worker {
+    struct machine_worker *next;
+    pthread_t thread;
+    value (*dispatch)(value);
+    value handle, tag, result;
+} machine_worker;
+
+static machine_worker *workers;
+static value last_worker;
+
+static void *run_worker(void *arg) {
+    machine_worker *job = arg;
+    job->result = job->dispatch(job->tag);
+    return NULL;
+}
+
+value ut_host_thread_start(value tag, value (*dispatch)(value)) {
+    machine_worker *job = allocate(sizeof(*job));
+    job->tag = tag;
+    job->dispatch = dispatch;
+    job->handle = ++last_worker;
+    job->next = workers;
+    workers = job;
+    int error = pthread_create(&job->thread, NULL, run_worker, job);
+    if (error) {
+        errno = error;
+        fail("start worker");
+    }
+    return job->handle;
+}
+
+value ut_host_thread_join(value handle) {
+    machine_worker **link = &workers;
+    while (*link && (*link)->handle != handle) link = &(*link)->next;
+    machine_worker *job = *link;
+    if (!job) {
+        errno = EINVAL;
+        fail("invalid worker handle");
+    }
+    int error = pthread_join(job->thread, NULL);
+    if (error) {
+        errno = error;
+        fail("join worker");
+    }
+    value result = job->result;
+    *link = job->next;
+    free(job);
+    return result;
 }

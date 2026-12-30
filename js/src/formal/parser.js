@@ -1,3 +1,5 @@
+import { recordBinary } from '../translation/concrete-syntax.js';
+import { regexLiteral } from './regex-operations.js';
 import {
   bodyParameters,
   callbackPrimary,
@@ -10,14 +12,11 @@ import {
   resultValue,
   resultType,
 } from './function-results.js';
-import { checkRestBody, restArguments, restParameter } from './variadic.js';
-import { readLookup } from './sqlite-lookup.js';
-import { readReduction } from './real-reductions.js';
+import { checkRestBody, restParameter } from './variadic.js';
 import { SyntaxError } from './lexer.js';
 import { block, name, node, number, text } from '../meta/tree.js';
-import { inheritOrigin } from '../translation/source-origins.js';
 import { dialects } from './dialects/index.js';
-import { withArrays } from './array-parser.js';
+import { operatorComments, rattleIndex, withArrays } from './array-parser.js';
 import {
   assignmentSymbols,
   controlBody,
@@ -28,14 +27,24 @@ import {
   withLoops,
 } from './loop-parser.js';
 import { readLoopControl } from './loop-control.js';
-import { isFromImport, withFunctionForms } from './function-forms.js';
+import {
+  importKeyword,
+  isFromImport,
+  withFunctionForms,
+} from './function-forms.js';
 import {
   arithmeticOperator,
   binaryLevels,
   negateLiteral,
   numberLiteral,
 } from './numbers.js';
-import { powerSymbol } from './power.js';
+import {
+  castExpression,
+  operatorOffset,
+  rustPower,
+  rattlePostfix,
+} from './rust-power-parser.js';
+import { leftPower, powerSymbol } from './power.js';
 import { withEvaluationParser } from './evaluation-parser.js';
 import {
   rejectCArrayParameterSize,
@@ -44,16 +53,19 @@ import {
   withAnnotations,
 } from './annotations.js';
 import { javaThrowsEnd, withExceptionParser } from './exception-parser.js';
-import { questionSuffix, propertyAssignment } from './question-parser.js';
+import {
+  questionSuffix,
+  propertyAssignment,
+  nativeUpdate,
+} from './question-parser.js';
 import { withObjpakParser } from './objpak-reader.js';
 import { withQueryParser } from './query-parser.js';
-import { parseSource } from './source-parser.js';
+import { readProgram } from './source-parser.js';
 import { builtinTemplate, parseTextLiteral } from './parse-text-literal.js';
 import { prefixType, sourceType } from './type-metadata.js';
 import {
   cppDirectInitializer,
   cppListInitializer,
-  cppStringPointerArgument,
   cppStringInitializer,
   cppTemplateArguments,
   declarationTypeFields,
@@ -62,10 +74,13 @@ import {
   isCppTemplateDeclaration,
   readCppDirectInitializer,
   readCppInitializerList,
+  readCppStringCopy,
   readCppStringInitializer,
   recordCppBinding,
   withCppValueScope,
 } from './cpp-library.js';
+import { computedArray } from './arrays.js';
+import { callTypes, parameterBinding, labelled } from './rattle-types.js';
 import {
   isNamespaceOrClass,
   readClass,
@@ -75,6 +90,8 @@ import {
   arrowLanguages,
   modifiers,
   FunctionParser,
+  calleeName,
+  postfixCall,
 } from './function-parser.js';
 
 // Recursive-descent parser driven by the language descriptions in
@@ -109,17 +126,18 @@ const doWhileLanguages = new Set([
   'javascript',
   'typescript',
 ]);
+function negateOperand(operand) {
+  return operand.kind === 'Number'
+    ? { ...operand, value: negateLiteral(operand.value) }
+    : node('Unary', { operator: 'negate', operand });
+}
 export function parseProgram(source, syntax) {
-  return (
-    readReduction(source, syntax.id) ??
-    readLookup(source, syntax.id) ??
-    parseSource(source, syntax, parserFor(syntax))
-  );
+  return readProgram(source, syntax, parserFor);
 }
 
 // Dialects extend the shared parser and retain its expression and token helpers.
 const dialectParsers = new Map();
-function parserFor(syntax) {
+export function parserFor(syntax) {
   const extend = dialects[syntax.id]?.parser;
   if (!extend) {
     return Parser;
@@ -130,8 +148,13 @@ function parserFor(syntax) {
   return dialectParsers.get(syntax.id);
 }
 
-const keyword = (token) =>
-  token.type === 'name' && !sigiled(token) ? token.value : '';
+const quotedZigName = (syntax, token) =>
+  syntax.id === 'zig' && token.type === 'name' && token.quote;
+
+const keyword = (syntax, token) =>
+  token.type === 'name' && !sigiled(token) && !quotedZigName(syntax, token)
+    ? token.value
+    : '';
 
 class BaseParser extends FunctionParser {
   constructor(tokens, syntax) {
@@ -185,7 +208,11 @@ class BaseParser extends FunctionParser {
   }
   is(value, offset = 0) {
     const token = this.peek(offset);
-    if (sigiled(token) || (this.syntax.id === 'sql' && token.quote)) {
+    if (
+      sigiled(token) ||
+      quotedZigName(this.syntax, token) ||
+      (this.syntax.id === 'sql' && token.quote)
+    ) {
       return false;
     }
     if (token.type === 'name' && this.syntax.caseInsensitive) {
@@ -221,6 +248,11 @@ class BaseParser extends FunctionParser {
       );
     }
     return token.value;
+  }
+  skipNewlines() {
+    while (this.peek().type === 'newline') {
+      this.next();
+    }
   }
   skipSeparators() {
     while (this.peek().type === 'newline' || this.is(';')) {
@@ -365,15 +397,7 @@ class BaseParser extends FunctionParser {
       return this.peek(1).type === 'name' && this.is(';', 2);
     }
     return (
-      [
-        'import',
-        'using',
-        'package',
-        'use',
-        'require',
-        'require_once',
-        'require_relative',
-      ].includes(token.value) &&
+      importKeyword(this.syntax.id, token.value) &&
       !this.assignmentFollows() &&
       ![':=', ',', '['].some((symbol) => this.is(symbol, 1))
     );
@@ -462,14 +486,15 @@ class BaseParser extends FunctionParser {
         : undefined,
     };
   }
-
   functionDefinition() {
     while (modifiers.has(this.peek().value)) {
       this.next();
     }
-    const head = this.functionHead();
-    const { functionName } = head;
-    let { returnType } = head;
+    const { functionName, returnType: declared } = this.functionHead();
+    let returnType = declared;
+    if (this.syntax.preserveBorrows) {
+      this.skipNewlines();
+    }
     // Ruby and Perl may leave out the parentheses of a parameter list.
     const rest = restParameter(this, functionName);
     const parameters = rest ?? (this.is('(') ? this.parameterList() : []);
@@ -478,7 +503,7 @@ class BaseParser extends FunctionParser {
       this.accept('->') ||
       (this.syntax.returnArrow && this.accept(this.syntax.returnArrow))
     ) {
-      returnType = resultType(this);
+      returnType = resultType(this, functionName);
     } else if (this.syntax.typed === 'suffix' && !this.is('{')) {
       returnType = resultType(this);
     }
@@ -530,22 +555,38 @@ class BaseParser extends FunctionParser {
     return false;
   }
 
-  annotatedParameter() {
-    const legacyInout = this.syntax.id === 'swift' && this.is('inout');
+  parameterPrefix() {
+    if (this.syntax.preserveBorrows) {
+      return this.accept('mut');
+    }
     if (this.syntax.id === 'swift' && this.peek(1).type === 'name') {
       this.next(); // argument label such as "_"
     } else if (this.syntax.id === 'rust') {
       this.accept('mut');
     }
+    return false;
+  }
+
+  annotatedParameter() {
+    const legacyInout = this.syntax.id === 'swift' && this.is('inout');
+    const mutable = this.parameterPrefix();
     const phpReference = this.syntax.id === 'php' && this.accept('&');
-    const parameterName = this.expectName();
+    const binding = parameterBinding(this);
     const annotated = this.accept(':');
+    if (annotated && this.syntax.id === 'python') {
+      return this.finishParameter(this.pythonParameter(binding.name));
+    }
     const byReference =
       legacyInout || phpReference || (annotated && this.referenceAnnotation());
-    const type = annotated ? this.typeExpression() : undefined;
+    const annotation = annotated ? this.typeExpression() : undefined;
+    const type =
+      this.syntax.id === 'crystal' && annotation === 'source:Int64'
+        ? 'integer'
+        : annotation;
     return this.finishParameter({
-      name: parameterName,
+      ...binding,
       type,
+      ...(mutable && { mutable }),
       ...(byReference ? { passing: 'mutable-reference' } : {}),
     });
   }
@@ -584,14 +625,25 @@ class BaseParser extends FunctionParser {
     return parameters;
   }
 
+  preserveType(words) {
+    return (
+      words.some((word) => ['(', 'mut', '*'].includes(word)) ||
+      words.includes("'static") ||
+      (words.length === 1 && words[0] === 'String') ||
+      (words[0] === '&' && words.some((w) => w === '[' || w === 'Vec'))
+    );
+  }
+
   typeExpression() {
     const words = [];
+    let parens = 0;
     let depth = 0;
     while (true) {
       const token = this.peek();
       depth += typeDepth(token.value);
       if (
         depth === 0 &&
+        parens === 0 &&
         (token.type === 'newline' ||
           ['{', '=', '=>', ',', ')', ';'].includes(token.value))
       ) {
@@ -600,7 +652,30 @@ class BaseParser extends FunctionParser {
       if (token.type === 'end') {
         break;
       }
+      if (this.syntax.preserveBorrows) {
+        if (token.value === '(') {
+          parens++;
+        }
+        if (token.value === ')') {
+          parens--;
+        }
+      }
       words.push(this.next().value);
+    }
+    return this.declaredType(words);
+  }
+
+  declaredType(words) {
+    if (
+      this.syntax.id === 'rattle' &&
+      words.length === 1 &&
+      words[0] !== 'String' &&
+      /^[A-Z]/u.test(words[0])
+    ) {
+      return `source:${words[0]}`;
+    }
+    if (this.syntax.preserveBorrows && this.preserveType(words)) {
+      return `source:${words.join(' ')}`;
     }
     return sourceType(words.join(' '));
   }
@@ -608,9 +683,7 @@ class BaseParser extends FunctionParser {
   // ---- blocks ----
   block() {
     if (this.syntax.blocks === 'braces') {
-      while (this.peek().type === 'newline') {
-        this.next();
-      }
+      this.skipNewlines();
       this.expect('{');
       const statements = this.items(() => this.is('}'));
       this.expect('}');
@@ -670,7 +743,7 @@ class BaseParser extends FunctionParser {
       this.next();
       return node('Print', { value: text(token.value), newline: false });
     }
-    const word = keyword(token);
+    const word = keyword(this.syntax, token);
     const action = readLoopControl(this, word);
     if (action) {
       return node('LoopControl', { action });
@@ -699,7 +772,7 @@ class BaseParser extends FunctionParser {
     if (word === 'foreach' && this.syntax.forEach?.startsWith('foreach')) {
       return this.foreachStatement();
     }
-    const rubyLoop = this.syntax.id === 'ruby' && rubyLoopMethod(this);
+    const rubyLoop = rubyLoopMethod(this);
     if (rubyLoop) {
       return this.rubyLoop(rubyLoop);
     }
@@ -787,7 +860,7 @@ class BaseParser extends FunctionParser {
       value =
         isCppTemplateDeclaration(this.syntax, words) && this.is('{')
           ? readCppInitializerList(this)
-          : this.expression();
+          : (readCppStringCopy(this, words) ?? this.expression());
     }
     this.endStatement();
     return node('Declaration', {
@@ -808,22 +881,17 @@ class BaseParser extends FunctionParser {
     const mutable = this.accept('mut')
       ? true
       : !['const', 'val', 'let'].includes(keyword) ||
-        this.syntax.id === 'javascript' ||
-        this.syntax.id === 'typescript';
+        arrowLanguages.has(this.syntax.id);
     const writable = keyword !== 'const' && mutable;
     const first = this.declarator(writable);
     if (!arrowLanguages.has(this.syntax.id) || !this.is(',')) {
       this.endStatement();
-      // A single declaration owns the keyword and statement terminator.
-      // Return a fresh node so the concrete parser records the entire rule.
       return { ...first };
     }
     const statements = [first];
     const names = new Set([first.name]);
     while (this.accept(',')) {
-      while (this.peek().type === 'newline') {
-        this.next();
-      }
+      this.skipNewlines();
       const next = this.declarator(writable);
       if (keyword !== 'var' && names.has(next.name)) {
         throw new SyntaxError(
@@ -847,12 +915,16 @@ class BaseParser extends FunctionParser {
   declarator(mutable) {
     const variable = this.expectName();
     let type;
-    if (this.accept(':')) {
-      type = this.typeExpression();
-    } else if (this.syntax.typed === 'suffix' && !this.is('=')) {
+    if (this.accept(':') || (this.syntax.typed === 'suffix' && !this.is('='))) {
       type = this.typeExpression();
     }
-    const value = this.accept('=') ? this.expression() : undefined;
+    let value;
+    if (this.accept('=')) {
+      if (this.syntax.preserveBorrows || arrowLanguages.has(this.syntax.id)) {
+        this.skipNewlines();
+      }
+      value = this.expression();
+    }
     return node('Declaration', { name: variable, type, value, mutable });
   }
 
@@ -886,16 +958,32 @@ class BaseParser extends FunctionParser {
     if (command) {
       return command;
     }
-    const expression = questionSuffix(this, this.expression());
+    const block = labelled(this);
+    const operand = block ? this.postfix() : this.expression();
+    const expression = questionSuffix(this, operand);
+    if (expression.kind === 'RattleUpdate') {
+      this.endStatement();
+      return { ...expression, kind: 'RattleStore' };
+    }
     if (this.accept('=')) {
       return propertyAssignment(this, expression);
     }
-    const terminated = this.is(';');
-    this.endStatement();
+    const terminated = this.endExpressionStatement(expression);
     if (this.syntax.id === 'rust' && !terminated && this.is('}')) {
       return node('Return', { value: expression, implicit: true });
     }
     return node('Evaluate', { expression });
+  }
+
+  endExpressionStatement(expression) {
+    const terminated = this.is(';');
+    if (
+      terminated ||
+      !['RattleBlock', 'RattleMatch'].includes(expression.kind)
+    ) {
+      this.endStatement();
+    }
+    return terminated;
   }
 
   // Go: name := value
@@ -919,10 +1007,7 @@ class BaseParser extends FunctionParser {
   assignment() {
     const variable = this.next().value;
     const written = this.next().value;
-    const operator =
-      stepOperators[written] ??
-      (written === this.syntax.assignment ? '=' : written);
-    const value = stepOperators[written] ? number(1) : this.expression();
+    const { operator, value } = this.assignmentValue(written);
     this.endStatement();
     if (this.syntax.id === 'd' && written === '~=') {
       if (value.kind !== 'ArrayLiteral' || value.elements.length !== 1) {
@@ -938,8 +1023,10 @@ class BaseParser extends FunctionParser {
     }
     return node('Assignment', { name: variable, operator, value });
   }
-
   echoStatement() {
+    if (this.syntax.id === 'rattle') {
+      return this.simpleStatement();
+    }
     this.next();
     const values = [this.expression()];
     while (this.accept(',')) {
@@ -952,8 +1039,7 @@ class BaseParser extends FunctionParser {
   }
 
   condition() {
-    // In Dart the outer parentheses belong to if/while. Only a nested
-    // expression can begin an anonymous function with a block body.
+    // A Dart closure inside a condition needs nested parentheses.
     if (this.syntax.id === 'dart') {
       this.expect('(');
       const test = this.expression();
@@ -985,6 +1071,14 @@ class BaseParser extends FunctionParser {
         return node('If', { condition, then, otherwise });
       }
       otherwise = controlBody(this);
+      // Elixir nests an if inside else in place of an else-if keyword.
+      if (
+        this.syntax.id === 'elixir' &&
+        otherwise.statements?.length === 1 &&
+        otherwise.statements[0].kind === 'If'
+      ) {
+        [otherwise] = otherwise.statements;
+      }
     }
     this.closeKeywordBlock();
     return node('If', { condition, then, otherwise });
@@ -1006,25 +1100,46 @@ class BaseParser extends FunctionParser {
 
   // ---- expressions ----
   expression() {
-    return this.binary(0);
+    if (!this.syntax.preserveBorrows) {
+      return this.binary(0);
+    }
+    const start = this.is('..') || this.is('..=') ? undefined : this.binary(0);
+    const inclusive = Boolean(this.accept('..='));
+    if (!inclusive && !this.accept('..')) {
+      return nativeUpdate(this, start);
+    }
+    const open =
+      !inclusive && [')', ']', '}', ';', ','].some((token) => this.is(token));
+    return node('RattleRange', {
+      ...(start && { start }),
+      inclusive,
+      ...(!open && { end: this.binary(0) }),
+    });
   }
 
   additive() {
     return this.binary(this.syntax.id === 'cpp' ? 5 : 4);
   }
 
+  binaryOperator(level) {
+    const token = this.peek(operatorOffset(this));
+    return Object.entries(this.levels[level]).find(
+      ([, surfaces]) =>
+        !quotedZigName(this.syntax, token) &&
+        surfaces.includes(token.value) &&
+        (token.type === 'symbol' || token.type === 'name')
+    );
+  }
+
   binary(level) {
     if (level === this.levels.length) {
-      return this.unary();
+      return castExpression(this);
     }
+    const start = this.position;
     let left = this.binary(level + 1);
     while (true) {
-      const token = this.peek();
-      const operator = Object.entries(this.levels[level]).find(
-        ([, surfaces]) =>
-          surfaces.includes(token.value) &&
-          (token.type === 'symbol' || token.type === 'name')
-      );
+      recordBinary(this, start, left);
+      const operator = this.binaryOperator(level);
       if (!operator) {
         // Text joins, such as PHP's "." and a custom standard's words.
         const concatenate = this.syntax.operators.concatenate;
@@ -1036,7 +1151,11 @@ class BaseParser extends FunctionParser {
           });
           continue;
         }
-        if (level === 4 && token.value === '<<' && this.syntax.id !== 'cpp') {
+        if (
+          level === 4 &&
+          this.peek().value === '<<' &&
+          this.syntax.id !== 'cpp'
+        ) {
           this.next();
           const right = this.binary(level + 1);
           left = node('Binary', { operator: 'stream', left, right });
@@ -1044,10 +1163,13 @@ class BaseParser extends FunctionParser {
         }
         return left;
       }
+      const before = operatorComments(this, 'beforeOperator');
+      const token = this.peek();
       if (token.value === '..' && this.syntax.id !== 'lua') {
         return left;
       }
       this.next();
+      const after = operatorComments(this, 'afterOperator');
       if (token.value === '..') {
         // Lua's ".." joins text, numbers included. It binds looser than +
         // and -, to the right: "a" .. 1 + 2 is "a3".
@@ -1059,6 +1181,8 @@ class BaseParser extends FunctionParser {
       const meaning = arithmeticOperator(this.syntax, token.value, operator[0]);
       left = node('Binary', {
         operator: meaning,
+        ...before,
+        ...after,
         left,
         right,
         ...(meaning === 'floorDivide' && token.value === '/'
@@ -1070,10 +1194,7 @@ class BaseParser extends FunctionParser {
 
   unary() {
     if (this.accept('-')) {
-      const operand = this.unary();
-      return operand.kind === 'Number'
-        ? { ...operand, value: negateLiteral(operand.value) }
-        : node('Unary', { operator: 'negate', operand });
+      return negateOperand(this.unary());
     }
     if (
       this.accept('!') ||
@@ -1087,16 +1208,108 @@ class BaseParser extends FunctionParser {
       this.position += 2;
       return node('Call', { callee: '~~', arguments: [this.unary()] });
     }
-    const left = this.postfix();
-    const power = powerSymbol(this.syntax.id);
-    return power && this.accept(power)
-      ? node('Binary', { operator: 'power', left, right: this.unary() })
-      : left;
+    return this.powerExpression();
+  }
+
+  powerExpression() {
+    const id = this.syntax.id;
+    let left = this.postfix();
+    const power = powerSymbol(id);
+    if (!power) {
+      return left;
+    }
+    if (power !== '**' && id !== 'r' && this.is('**')) {
+      throw new SyntaxError(
+        `Expected "${power}" for exponentiation in ${id}`,
+        this.peek().line
+      );
+    }
+    while (this.accept(power) || (id === 'r' && this.accept('**'))) {
+      const right = this.exponent(id);
+      left = node('Binary', { operator: 'power', left, right });
+      if (!leftPower(id)) {
+        break;
+      }
+    }
+    return left;
+  }
+
+  exponent(id) {
+    if (leftPower(id)) {
+      return this.accept('-') ? negateOperand(this.postfix()) : this.postfix();
+    }
+    if (id !== 'ada') {
+      return this.unary();
+    }
+    const right = this.postfix();
+    if (this.is('**')) {
+      throw new SyntaxError(
+        'Parenthesize chained powers in ada',
+        this.peek().line
+      );
+    }
+    return right;
+  }
+
+  genericItem(target, start) {
+    const typeArguments = callTypes(this);
+    const item = node('RattleGenericCall', { target, typeArguments });
+    while (this.is('::') && this.peek(1).type === 'name') {
+      this.next();
+      (item.members ??= []).push(this.expectName());
+    }
+    const before = this.tokens[start - 1]?.value;
+    if (
+      this.is('{') &&
+      target.kind === 'Name' &&
+      !['if', 'while', 'match', 'in'].includes(before)
+    ) {
+      return this.recordFields({ genericPath: item });
+    }
+    if (this.is('(')) {
+      item.arguments = this.callArguments();
+    }
+    return item;
+  }
+
+  genericCallFollows() {
+    const open = this.is('<', 1) || this.is('<<', 1);
+    return this.syntax.preserveBorrows && this.is('::') && open;
+  }
+
+  memberFollows() {
+    return (
+      ((this.is('.') && this.syntax.operators.concatenate !== '.') ||
+        this.is('::') ||
+        (this.syntax.id === 'php' && this.is('->'))) &&
+      this.peek(1).type === 'name'
+    );
+  }
+
+  computedIndex(array) {
+    if (this.syntax.preserveBorrows) {
+      return rattleIndex(this, array);
+    }
+    const index = this.expression();
+    this.expect(']');
+    return node('Index', { array, index });
+  }
+
+  indexFollows(kind) {
+    if (this.syntax.preserveBorrows) {
+      return (
+        ['Name', 'Method', 'RattleInvocation'].includes(kind) ||
+        computedArray(kind)
+      );
+    }
+    return this.syntax.id === 'cpp' && ['Call', 'Index'].includes(kind);
   }
 
   postfix() {
+    const start = this.position;
     let expression = this.primary();
     while (true) {
+      const end = this.position;
       let offset = 0;
       while (this.peek(offset).type === 'newline') {
         offset += 1;
@@ -1104,22 +1317,17 @@ class BaseParser extends FunctionParser {
       if (this.syntax.blocks === 'braces' && this.is('.', offset)) {
         this.position += offset;
       }
-      if (
-        ((this.is('.') && this.syntax.operators.concatenate !== '.') ||
-          this.is('::')) &&
-        this.peek(1).type === 'name'
-      ) {
-        const separator = this.next().value;
-        if (expression.kind !== 'Name') {
-          expression = node('Method', {
-            receiver: expression,
-            name: this.next().value,
-          });
-          continue;
-        }
-        expression = name(
-          `${calleeName(expression)}${separator}${this.next().value}`
-        );
+      if (this.indexFollows(expression.kind) && this.accept('[')) {
+        expression = this.computedIndex(expression);
+        continue;
+      }
+      const postfix = rattlePostfix(this, expression);
+      if (postfix) {
+        expression = postfix;
+        continue;
+      }
+      if (this.memberFollows()) {
+        expression = this.postfixMember(start, end, expression);
         continue;
       }
       if (
@@ -1128,6 +1336,10 @@ class BaseParser extends FunctionParser {
         this.is('(', 1)
       ) {
         this.accept('->');
+      }
+      if (this.genericCallFollows()) {
+        expression = this.genericItem(expression, start);
+        continue;
       }
       const typeArguments = cppTemplateArguments(this, expression);
       if (this.is('(')) {
@@ -1143,6 +1355,35 @@ class BaseParser extends FunctionParser {
       }
       return expression;
     }
+  }
+
+  postfixMember(start, end, expression) {
+    const power = rustPower(this, start, end, expression);
+    if (power) {
+      return power;
+    }
+    const separator = this.next().value.replace('->', '.');
+    const member = this.next().value;
+    // Preserve the receiver and borrow in native method calls.
+    if (
+      this.syntax.preserveBorrows &&
+      separator === '.' &&
+      this.is('(') &&
+      (['clone', 'len'].includes(member) || this.is('&', 1))
+    ) {
+      return node('RattleMethodCall', {
+        receiver: expression,
+        method: member,
+        arguments: this.callArguments(),
+      });
+    }
+    if (
+      expression.kind !== 'Name' ||
+      (separator === '.' && this.genericCallFollows())
+    ) {
+      return node('Method', { receiver: expression, name: member });
+    }
+    return name(`${calleeName(expression)}${separator}${member}`);
   }
 
   // The arguments of a call, from its "(" to its ")".
@@ -1196,11 +1437,13 @@ class BaseParser extends FunctionParser {
     const token = this.next();
     switch (token.type) {
       case 'number':
-        return numberLiteral(token.value, this.syntax.id);
+        return numberLiteral(token.value, this.syntax.id, token.rustSuffix);
+      case 'regex':
+        return regexLiteral(token);
       case 'text':
         return this.textLiteral(token);
       case 'name':
-        if (sigiled(token)) {
+        if (sigiled(token) || quotedZigName(this.syntax, token)) {
           return name(token.value);
         }
         {
@@ -1233,39 +1476,8 @@ class BaseParser extends FunctionParser {
   }
 
   textLiteral(token) {
-    return parseTextLiteral(token, this.syntax, this.constructor);
+    return parseTextLiteral(token, this);
   }
-}
-
-// Constructing the node outside the parser leaves the entire postfix
-// expression, including its callee, as the observed concrete production.
-function postfixCall(parser, expression, typeArguments) {
-  const pointerArgument = typeArguments
-    ? undefined
-    : cppStringPointerArgument(parser, expression);
-  const values = restArguments(parser, expression) ?? parser.callArguments();
-  if (pointerArgument?.kind === 'Text') {
-    return pointerArgument;
-  }
-  if (pointerArgument) {
-    values[0] = inheritOrigin(pointerArgument, values[0]);
-  }
-  const member = expression.kind === 'Method';
-  if (!member && expression.kind !== 'Name') {
-    return node('Invoke', { target: expression, arguments: values });
-  }
-  return node(typeArguments ? 'CppTemplateCall' : 'Call', {
-    callee: member ? `.${expression.name}` : calleeName(expression),
-    arguments: member ? [expression.receiver, ...values] : values,
-    ...(typeArguments ? { typeArguments } : {}),
-  });
-}
-
-function calleeName(expression) {
-  if (expression.kind !== 'Name') {
-    throw new SyntaxError('Only named functions can be called', 0);
-  }
-  return expression.name;
 }
 
 // Language dialects inherit the shared statement and expression rules.

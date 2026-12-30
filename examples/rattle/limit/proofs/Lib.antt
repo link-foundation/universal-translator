@@ -1,0 +1,7 @@
+from RattleGenerated.Prelude use ThisTarget
+mod proofs ⦃this_target : ThisTarget⦄ where
+
+use Rattle.limit.crate.needs as needs
+
+pub below {𝓁} : (ghosts : _) → needs.below-needs {𝓁} ghosts
+below _ = record { returns = λ known. known.requires.input }

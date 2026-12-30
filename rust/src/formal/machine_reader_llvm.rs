@@ -231,6 +231,7 @@ enum Line {
     Puts,
     Branch,
     ConditionalBranch,
+    MainStatus,
     ReturnNothing,
     ReturnValue,
     Unreachable,
@@ -282,6 +283,7 @@ fn line_rules() -> Vec<(Line, Regex)> {
         ),
         (Line::Branch, pattern_regex(JUMP)),
         (Line::ConditionalBranch, pattern_regex(CONDITIONAL_JUMP)),
+        (Line::MainStatus, named(r"trunc i64 (\S+) to i32")),
         (Line::ReturnNothing, pattern_regex(r"^ret (?:void|i32 0)$")),
         (
             Line::ReturnValue,
@@ -356,6 +358,7 @@ struct Initializer {
 }
 
 struct LlvmBody<'a> {
+    main: bool,
     lines: &'a [String],
     constants: &'a LlvmConstants,
     slots: &'a HashMap<String, usize>,
@@ -381,8 +384,10 @@ impl<'a> LlvmBody<'a> {
         constants: &'a LlvmConstants,
         slots: &'a HashMap<String, usize>,
         parameters: &'a HashSet<String>,
+        main: bool,
     ) -> Result<Self> {
         Ok(LlvmBody {
+            main,
             lines,
             constants,
             slots,
@@ -455,7 +460,6 @@ impl<'a> LlvmBody<'a> {
                 self.store_element(&entry)?;
             }
         }
-        let enclosing = current();
         let _origin = active_origins(self.def_origins.get(name).cloned().unwrap_or_default());
         let node = self
             .defs
@@ -464,9 +468,9 @@ impl<'a> LlvmBody<'a> {
             .ok_or_else(|| read_error("llvm", name, "unknown value"))?;
         let total = self.uses.get(name).copied().unwrap_or(0);
         if total <= 1 {
-            self.emit(&node)?;
-            self.attach_last(enclosing);
-            return Ok(());
+            // The consuming instruction records its own origin. Attaching
+            // that line to each operand would merge distinct argument loads.
+            return self.emit(&node);
         }
         if !self.emitted.contains(name) {
             self.emit(&node)?;
@@ -607,6 +611,77 @@ impl<'a> LlvmBody<'a> {
         Ok(())
     }
 
+    // Follow an uninterrupted chain of offsets/scales back to the
+    // local load. This operand must still evaluate before the draw.
+    fn draw_left(&self, value: &str) -> bool {
+        let math = pattern_regex(&format!(
+            r"^({LOCAL_NAME}) = (?:add|sub|mul) i64 (\S+), -?\d+$"
+        ));
+        let mut expected = value;
+        for line in self.lines[..self.index].iter().rev() {
+            if line.starts_with(&format!("{expected} = load i64, ptr ")) {
+                return matches!(self.defs.get(expected), Some(Node::Load(_)));
+            }
+            let Some(parts) = math.captures(line) else {
+                return false;
+            };
+            if &parts[1] != expected {
+                return false;
+            }
+            expected = parts.get(2).unwrap().as_str();
+        }
+        false
+    }
+
+    // Follow at most one pure instruction. Its result must also have
+    // exactly one immediate consumer, before any branch or other effect.
+    fn consumes_draw(&self, name: &str) -> bool {
+        let Some(next) = self.lines.get(self.index + 1) else {
+            return false;
+        };
+        let consumer = pattern_regex(&format!(
+            r"^(?:store i64 ({LOCAL_NAME}), ptr {LOCAL_NAME}\.addr|call i32 \(ptr, \.\.\.\) @printf\(ptr @{GLOBAL_NAME}, i64 ({LOCAL_NAME})\))$"
+        ));
+        let consumes = |line: &str, value: &str| {
+            consumer
+                .captures(line)
+                .and_then(|found| found.get(1).or_else(|| found.get(2)))
+                .is_some_and(|m| m.as_str() == value)
+        };
+        if consumes(next, name) {
+            return true;
+        }
+        let Some(last) = self.lines.get(self.index + 2) else {
+            return false;
+        };
+        let literal = pattern_regex(r"^-?\d+$");
+        let math = pattern_regex(&format!(
+            r"^({LOCAL_NAME}) = (?:add|sub|mul) i64 (\S+), (\S+)$"
+        ));
+        if let Some(parts) = math.captures(next) {
+            let other = if &parts[2] == name {
+                &parts[3]
+            } else if &parts[3] == name {
+                &parts[2]
+            } else {
+                return false;
+            };
+            return (literal.is_match(other) || (&parts[3] == name && self.draw_left(&parts[2])))
+                && self.uses.get(&parts[1]) == Some(&1)
+                && consumes(last, &parts[1]);
+        }
+        let address = pattern_regex(&format!(
+            r"^({LOCAL_NAME}) = getelementptr i64, ptr ({LOCAL_NAME}), i64 (\S+)$"
+        ));
+        address.captures(next).is_some_and(|parts| {
+            matches!(self.defs.get(&parts[2]), Some(Node::Load(_)))
+                && (matches!(self.defs.get(&parts[3]), Some(Node::Load(_)))
+                    || literal.is_match(&parts[3]))
+                && self.uses.get(&parts[1]) == Some(&1)
+                && last == &format!("store i64 {name}, ptr {}", &parts[1])
+        })
+    }
+
     fn call_value(&mut self, name: &str, ty: &str, callee: &str, args: &str) -> Result<()> {
         if matches!(callee, BYTE_READER | BYTE_WRITER) {
             self.check_byte_call(name, ty, callee, args)?;
@@ -624,22 +699,16 @@ impl<'a> LlvmBody<'a> {
             }
             // Delaying the SSA value to its use must not move this draw
             // across effects or control flow.
-            if let Some(&uses) = self.uses.get(name).filter(|&&uses| uses != 0) {
-                let consumer = pattern_regex(&format!(
-                    r"^(?:store i64 ({LOCAL_NAME}), ptr {LOCAL_NAME}\.addr|call i32 \(ptr, \.\.\.\) @printf\(ptr @{GLOBAL_NAME}, i64 ({LOCAL_NAME})\))$"
+            if self
+                .uses
+                .get(name)
+                .is_some_and(|&uses| uses != 0 && (uses != 1 || !self.consumes_draw(name)))
+            {
+                return Err(read_error(
+                    "llvm",
+                    name,
+                    "random draw needs an immediate consumer",
                 ));
-                let consumed = self
-                    .lines
-                    .get(self.index + 1)
-                    .and_then(|line| consumer.captures(line))
-                    .and_then(|found| found.get(1).or_else(|| found.get(2)));
-                if uses != 1 || consumed.map(|found| found.as_str()) != Some(name) {
-                    return Err(read_error(
-                        "llvm",
-                        name,
-                        "random draw needs an immediate consumer",
-                    ));
-                }
             }
         }
         let node = self.call_node(callee, args)?;
@@ -654,7 +723,10 @@ impl<'a> LlvmBody<'a> {
                 "standard error host call returns void",
             ));
         }
-        let args = argument_list(arguments);
+        let mut args = argument_list(arguments);
+        if name == "ut_host_thread_start" && args.pop() != Some("ptr @ut_worker_dispatch") {
+            return Err(read_error("llvm", arguments, "invalid worker dispatcher"));
+        }
         if name == "ut_host_text_value" {
             let constant = match args.as_slice() {
                 [address, length] => {
@@ -976,6 +1048,19 @@ impl<'a> LlvmBody<'a> {
             }
             Line::Branch => self.branch()?,
             Line::ConditionalBranch => self.conditional_branch(at(1))?,
+            Line::MainStatus => {
+                let expected = format!("ret i32 {}", at(1));
+                if !self.main || self.lines.get(self.index + 1) != Some(&expected) {
+                    return Err(read_error("llvm", at(0), "expected a main status return"));
+                }
+                self.index += 1;
+                let mut origins = current();
+                origins.extend(line_origins(&self.lines[self.index]));
+                let _origin = active_origins(origins);
+                let operand = self.operand(at(2))?;
+                self.emit_operand(&operand)?;
+                self.push(Instruction::Return);
+            }
             Line::ReturnNothing => self.push(Instruction::ReturnNothing),
             Line::ReturnValue => {
                 let operand = self.operand(at(1))?;
@@ -1075,7 +1160,14 @@ fn read_llvm_function(
             _ => String::new(),
         };
     }
-    let code = LlvmBody::new(&body, constants, &slots, &parameters)?.read()?;
+    let code = LlvmBody::new(
+        &body,
+        constants,
+        &slots,
+        &parameters,
+        name == "main" && result == "i32",
+    )?
+    .read()?;
     Ok(typed_procedure(
         procedure(
             name.to_owned(),

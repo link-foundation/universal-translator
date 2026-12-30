@@ -16,6 +16,7 @@ const codes = edges.map(([a, b, w]) => 100 * w + 10 * a + b);
 const initial = pack([0, 31, 31, 31, 31, 31], 32);
 export const shortestPath = {
   pageid: 8223,
+  narrowRocqState: true,
   revision: 418839,
   expected: [12, 13, 36, 34, 45, 1345, 136],
   // Store six tentative distances as base-32 digits, with 31 for

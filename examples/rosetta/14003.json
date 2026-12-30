@@ -30,7 +30,7 @@
     "swift": "var index: Int = 0\nvar gap: Int = 0\nindex = 1\ngap = 1\nwhile gap <= 1000 {\n    index = index + 1\n    gap = gap + 2\n}\nprint(index)\n",
     "php": "<?php\n$index = 1;\n$gap = 1;\nwhile ($gap <= 1000) {\n    $index = $index + 1;\n    $gap = $gap + 2;\n}\necho $index, \"\\n\";\n",
     "perl": "use strict;\nuse warnings;\nmy $index = 0;\nmy $gap = 0;\n$index = 1;\n$gap = 1;\nwhile ($gap <= 1000) {\n    $index = $index + 1;\n    $gap = $gap + 2;\n}\nprint \"$index\\n\";\n",
-    "r": "index <- 1\ngap <- 1\nwhile (gap <= 1000) {\n    index <- index + 1\n    gap <- gap + 2\n}\ncat(index, \"\\n\", sep = \"\")\n",
+    "r": "# Universal Translator I/O operation: ut_integer_text\nut_integer_text <- function(value) {\n    if (value == 0) return(\"0\")\n    base::sprintf(\"%.0f\", value)\n}\nindex <- 1\ngap <- 1\nwhile (gap <= 1000) {\n    index <- index + 1\n    gap <- gap + 2\n}\ncat(ut_integer_text(index), \"\\n\", sep = \"\")\n",
     "julia": "function report()\n    index = 1\n    gap = 1\n    while gap <= 1000\n        index = index + 1\n        gap = gap + 2\n    end\n    println(index)\nend\n\nreport()\n",
     "ruby": "index = 1\ngap = 1\nwhile gap <= 1000\n    index = index + 1\n    gap = gap + 2\nend\nputs index\n",
     "lua": "local index = 0\nlocal gap = 0\nindex = 1\ngap = 1\nwhile gap <= 1000 do\n    index = index + 1\n    gap = gap + 2\nend\nprint(index)\n",

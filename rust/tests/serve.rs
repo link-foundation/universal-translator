@@ -1,6 +1,8 @@
 //! The `serve` command: the Rust server answers the same JSON as the
 //! JavaScript one (js/src/server.js) for the same requests.
 
+mod support;
+
 use std::collections::HashMap;
 use std::io::{BufRead, BufReader, Read, Write};
 use std::net::TcpStream;
@@ -372,23 +374,25 @@ fn live_commands_and_routes_share_the_installed_runtime() {
                 .contains("missing")
         );
     }
-    for response in [
-        post("/execute", &json!({"from":"python","source":"print(42)"})),
-        parsed(&live_command(
-            &[
-                "execute",
-                "python",
-                "-",
-                "--backend",
-                "wasm",
-                "--timeout-ms",
-                "10000",
-            ],
-            "print(42)",
-        )),
-    ] {
-        assert_eq!(response["backend"], "wasm");
-        assert_eq!(response["output"], "42\n");
+    if !support::translation_only() {
+        for response in [
+            post("/execute", &json!({"from":"python","source":"print(42)"})),
+            parsed(&live_command(
+                &[
+                    "execute",
+                    "python",
+                    "-",
+                    "--backend",
+                    "wasm",
+                    "--timeout-ms",
+                    "10000",
+                ],
+                "print(42)",
+            )),
+        ] {
+            assert_eq!(response["backend"], "wasm");
+            assert_eq!(response["output"], "42\n");
+        }
     }
     let sql = "WHERE ok AND true";
     let simple = json!({"language":"sql","source":sql});

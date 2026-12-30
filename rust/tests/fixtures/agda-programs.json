@@ -1,0 +1,17 @@
+{
+  "hand-written/fizz-buzz.pl": "perl",
+  "hand-written/fizz-buzz.rb": "ruby",
+  "hand-written/greatest-common-divisor.py": "python",
+  "hand-written/sum-of-squares.go": "go",
+  "library/cpp-bound-initializer.cpp": "cpp",
+  "library/cpp-characters.cpp": "cpp",
+  "library/cpp-container-initialization.cpp": "cpp",
+  "library/cpp-direct-initialization.cpp": "cpp",
+  "library/cpp-file-scope.cpp": "cpp",
+  "library/cpp-fixed-array.cpp": "cpp",
+  "library/cpp-scoped-library.cpp": "cpp",
+  "library/c-stdio-stream.c": "c",
+  "library/cpp-stream-extraction.cpp": "cpp",
+  "library/cpp-string-length.cpp": "cpp",
+  "library/cpp-template.cpp": "cpp"
+}

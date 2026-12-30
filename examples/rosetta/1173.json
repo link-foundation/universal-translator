@@ -108,7 +108,7 @@
     "lean": "def main : IO Unit := do\n    let samples : Array Int := #[7, -4, 7, 0]\n    for pos in (0 : Int)...<Int.ofNat samples.size do\n        let sample : Int := samples[Int.toNat pos]!\n        IO.println sample\n",
     "gml": "var samples = [7, -4, 7, 0];\nfor (var pos = 0; pos < array_length(samples); pos++) {\n    var sample = samples[pos];\n    show_debug_message(sample);\n}\n",
     "javascript@es5": "var samples = [7, -4, 7, 0];\nfor (var pos = 0; pos < samples.length; pos++) {\n    var sample = samples[pos];\n    console.log(sample);\n}\n",
-    "php@5": "<?php\n$samples = [7, -4, 7, 0];\nforeach ($samples as $sample) {\n    echo sample, \"\\n\";\n}\n",
+    "php@5": "<?php\n$samples = [7, -4, 7, 0];\nforeach ($samples as $sample) {\n    echo $sample, \"\\n\";\n}\n",
     "csharp@5": "using System;\n\npublic static class Program {\n    public static void Main() {\n        int[] samples = {7, -4, 7, 0};\n        foreach (int sample in samples) {\n            Console.WriteLine(sample);\n        }\n    }\n}\n",
     "scala@2.9": "object Main {\n  def main(args: Array[String]): Unit = {\n        val samples: Array[Long] = Array(7, -4, 7, 0)\n        for (sample <- samples) {\n            println(sample)\n        }\n  }\n}\n",
     "java@1.4": "public final class Main {\n    public static void main(String[] args) {\n        int[] samples = {7, -4, 7, 0};\n        for (int pos = 0; pos < samples.length; pos++) {\n            int sample = samples[pos];\n            System.out.println(sample);\n        }\n    }\n}\n",

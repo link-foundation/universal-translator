@@ -1,0 +1,12 @@
+from RattleGenerated.Prelude use ThisTarget
+mod proofs ⦃this_target : ThisTarget⦄ where
+
+from Rattle.claims.crate.needs use checked-needs
+
+pub checked {𝓁} : checked-needs {𝓁}
+checked = record {
+  prove = λ known. omega;
+  prove-then-y-gt0 = λ known. omega;
+  returns-then-y-gt0 = λ known. omega;
+  returns = λ known. omega;
+}

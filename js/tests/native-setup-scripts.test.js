@@ -53,8 +53,15 @@ itUnless(sandboxed, noPosixShell)(
         JAVA_TOOL_OPTIONS: '-Xmx64m',
         JAVA_OPTS: '-Xms16m',
       };
-      const flag = '-XX:+PerfDisableSharedMem';
-      for (const tool of ['java', 'scala', 'groovy', 'java-1.4']) {
+      const flag = '-XX:+PerfDisableSharedMem -XX:ActiveProcessorCount=2';
+      for (const tool of [
+        'java',
+        'scala',
+        'scalac',
+        'groovy',
+        'java-1.4',
+        'scala-2.9',
+      ]) {
         writeStub(
           join(root, tool),
           'echo "$*|$JAVA_TOOL_OPTIONS|$JAVA_OPTS"\necho "[warning] program output"'
@@ -63,9 +70,11 @@ itUnless(sandboxed, noPosixShell)(
       const launch = (tool) => run(tool, ['Main'], { env });
       const output = '\n[warning] program output\n';
       expect(launch('scala')).toBe(`Main|-Xmx64m ${flag}|-Xms16m${output}`);
+      expect(launch('scalac')).toBe(launch('scala'));
       expect(launch('java')).toBe(`${flag} Main|-Xmx64m|-Xms16m${output}`);
       expect(launch('groovy')).toBe(`Main|-Xmx64m|-Xms16m ${flag}${output}`);
       expect(launch('java-1.4')).toBe(`Main|-Xmx64m|-Xms16m${output}`);
+      expect(launch('scala-2.9')).toBe(launch('java-1.4'));
     } finally {
       rmSync(root, { recursive: true, force: true });
     }
@@ -114,6 +123,58 @@ function runWithStubs(script, stubs, { args = [], env = {}, home = {} } = {}) {
     rmSync(root, { recursive: true, force: true });
   }
 }
+
+itUnless(sandboxed, noPosixShell)(
+  'provides the scalar compilers inside the Rosetta conformance command',
+  () => {
+    const shard = workflow
+      .split('  rosetta-native:')[1]
+      .split('  docker-build:')[0];
+    expect(shard).toContain("INSTALL_ROSETTA_SCALARS: 'true'");
+    expect(shard).toContain('bash scripts/with-scalar-compilers.sh');
+    const apt = runWithStubs(
+      'scripts/install-native-tools.sh',
+      {
+        sudo: 'case " $* " in *" install "*) echo "$*" >> "$CALLS"; exit 42;; esac',
+      },
+      { env: { INSTALL_ROSETTA_SCALARS: 'true' } }
+    );
+    expect(apt.status).toBe(42);
+    for (const dependency of [
+      'elixir',
+      'agda-bin',
+      'agda-stdlib',
+      'libghc-network-dev',
+      'libghc-random-dev',
+      'ghc',
+      'crystal',
+    ]) {
+      expect(apt.calls.split(/\s+/u)).toContain(dependency);
+    }
+    const result = runWithStubs(
+      'scripts/with-scalar-compilers.sh',
+      {
+        kova: 'echo kova',
+        blood: 'echo blood',
+        rattle: 'echo "rattle $RATTLE_LIBRARY"',
+        curl: 'exit 93',
+        git: 'exit 94',
+      },
+      {
+        env: { RATTLE_LIBRARY: '/path with spaces' },
+        args: [
+          'bash',
+          '-c',
+          'kova && blood && rattle && echo "$1" && exit 17',
+          'sh',
+          '3/64',
+        ],
+      }
+    );
+    expect(result.status).toBe(17);
+    expect(result.stdout).toBe('kova\nblood\nrattle /path with spaces\n3/64\n');
+  }
+);
 
 describe('native translation setup scripts', () => {
   it('runs the scripts from the workflow steps', () => {
@@ -345,6 +406,7 @@ describe('proof assistant setup', () => {
 describe('Docker image smoke test', () => {
   const responses = String.raw`
     case "$*" in
+      *reverse*execute*false*) echo '{"left":"console.log(42);","right":"print(42)","views":[{"meta":"program"}],"results":[]}' ;;
       *reverse*) echo '{"left":"console.log(42);","right":"print(42)","views":[{"meta":"program"}],"results":[{"backend":"wasm","output":"42\n"},{"backend":"wasm","output":"42\n"}]}' ;;
       *rules*) echo '{"output":"names:"}' ;;
       *standards*) echo '{"vocabulary":[{"concept":"functionKeyword"}]}' ;;
@@ -363,6 +425,7 @@ describe('Docker image smoke test', () => {
     case "$1 $2" in
       "run --rm")
         set -- "$@" "$(cat)"
+        echo "request $*" >> "$CALLS"
         case "$*" in
           *translate*) echo 'print("Hi")' ;;
           *) ${responses} ;;
@@ -380,6 +443,23 @@ describe('Docker image smoke test', () => {
   `;
 
   itUnless(sandboxed, noPosixShell)(
+    'requires both live translations without executing either Docker entry point',
+    () => {
+      const result = runWithStubs(
+        'scripts/smoke-test-docker-image.sh',
+        { docker: dockerStub, curl: curlStub },
+        { args: ['pr-check:abc'], env: { UT_TRANSLATION_ONLY: '1' } }
+      );
+      expect(result.status).toBe(0);
+      expect(result.calls).not.toContain('pr-check:abc execute');
+      expect(result.calls).not.toContain('8080/execute');
+      expect(result.calls.match(/"execute":false/g).length).toBe(4);
+      expect(result.calls.match(/"reverse":true/g).length).toBe(2);
+      expect(result.calls).toContain('8080/simplify');
+    }
+  );
+
+  itUnless(sandboxed, noPosixShell)(
     'passes an image that translates over its CLI and HTTP',
     () => {
       const result = runWithStubs(
@@ -388,7 +468,7 @@ describe('Docker image smoke test', () => {
           docker: dockerStub,
           curl: curlStub,
         },
-        { args: ['pr-check:abc'] }
+        { args: ['pr-check:abc'], env: { UT_TRANSLATION_ONLY: '' } }
       );
       expect(result.status).toBe(0);
       for (const command of [
@@ -417,7 +497,7 @@ describe('Docker image smoke test', () => {
           docker: dockerStub,
           curl: curlStub.replace(/"results":\[\{[^}]+\},/, '"results":['),
         },
-        { args: ['pr-check:abc'] }
+        { args: ['pr-check:abc'], env: { UT_TRANSLATION_ONLY: '' } }
       );
       expect(result.status).toBe(1);
       expect(result.calls).toContain('http://localhost:8080/live');
@@ -553,5 +633,178 @@ itUnless(sandboxed, notLinux)(
       expect(calls[1]).toContain('qemu-user');
       expect(calls[1]).not.toMatch(/python3\.12|octave|opam|scons/u);
     }
+  }
+);
+
+itUnless(sandboxed, noPosixShell)(
+  'requires Rattle to reject the translated source with the original errors',
+  () => {
+    const root = mkdtempSync(join(tmpdir(), 'rattle-diagnostics-'));
+    try {
+      const check = (message, status) =>
+        runWithStubs(
+          'scripts/check-rattle-diagnostics.sh',
+          {
+            node: 'echo translated',
+            rattle: `
+          echo "$*" >> "$CALLS"
+          grep -q translated "\${!#}" || exit 42
+          echo 'error: ${message}' >&2
+          exit ${status}`,
+          },
+          {
+            args: [root, 'rattle'],
+            home: {
+              'library/place': '',
+              'tests/dialect/dyn_impls/shapes/bare.rs': '',
+              'tests/dialect/dyn_impls/shapes/bare.stderr': 'error: invalid',
+            },
+            env: (home) => ({ RATTLE_LIBRARY: join(home, 'library') }),
+          }
+        );
+      const result = check('invalid', 1);
+      expect(result.status).toBe(0);
+      expect(result.calls).toContain('/shapes.rtc');
+      expect(check('invalid', 0).status).not.toBe(0);
+      expect(check('different', 1).status).not.toBe(0);
+      expect(check('invalid', 2).status).not.toBe(0);
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
+  }
+);
+
+itUnless(sandboxed, noPosixShell)(
+  'passes Rattle codegen layouts as .rtc files to dependent libraries',
+  () => {
+    const result = runWithStubs(
+      'scripts/check-rattle-contracts.sh',
+      {
+        node: 'echo "$*" >>"$CALLS"',
+        rattle: `set -eu
+echo "$*" >>"$CALLS"
+if [[ "$1" == object ]]; then echo "error: invalid" >&2; exit 1; fi
+while (( $# )); do
+  case "$1" in
+    --codegen-output) [[ "$2" == *.rtc ]] || exit 21; touch "$2" ;;
+    --codegen-interface) [[ "$2" == *.rtc && -f "$2" ]] || exit 22 ;;
+    --output) touch "$2" ;;
+    --interface) [[ -f "$2" ]] || exit 23 ;;
+  esac
+  shift
+done`,
+      },
+      {
+        home: {
+          'library/place': '',
+          'tests/dialect/printed_address/refused.rt': '',
+          'tests/dialect/printed_address/refused.stderr': 'error: invalid',
+        },
+        env: (home) => ({
+          RATTLE: 'rattle',
+          RATTLE_QEMU: '',
+          RATTLE_LIBRARY: join(home, 'library'),
+        }),
+      }
+    );
+    expect(result.status).toBe(0);
+    expect(result.calls).toMatch(/--codegen-interface .*\/core\.rtc/u);
+    expect(result.calls).toMatch(/--codegen-output .*\/std\.rtc/u);
+    expect(result.calls).toMatch(/verify .*\/identity/u);
+    for (const crate of [
+      'core',
+      'access',
+      'global',
+      'alloc',
+      'arena',
+      'bump',
+      'os',
+      'heap',
+      'std',
+    ]) {
+      expect(result.calls).toContain(
+        `translate-library ${result.root}/library/${crate} `
+      );
+      expect(result.calls).toContain(`/translated/${crate}/src/lib.rt`);
+    }
+    expect(result.calls).toMatch(
+      /check .*\/late_temporaries .*--edition 2021/u
+    );
+    expect(result.calls).toMatch(/check .*\/conditions .*--feature loud/u);
+    expect(result.calls).toMatch(/check .*\/released .*--no-debug-assertions/u);
+    expect(result.calls).toMatch(/interface .*\/below\/src\/lib\.rs/u);
+    for (const call of result.calls.split('\n')) {
+      if (call.includes('--codegen-')) {
+        const interfaces = [...call.matchAll(/--interface (\S+)\.rti/gu)];
+        for (const [, path] of interfaces) {
+          expect(call).toContain(`--codegen-interface ${path}.rtc`);
+        }
+      }
+    }
+    const handlers = result.calls
+      .split('\n')
+      .filter(
+        (line) => line.includes('translate ') && line.endsWith('/handlers')
+      )
+      .map((line) => line.split(' ').at(-1));
+    expect(new Set(handlers).size).toBe(2);
+    expect(result.calls).toMatch(
+      /interface --crate-name released .*--no-debug-assertions released/u
+    );
+    for (const project of [
+      'borrowed_calls',
+      'inherent_impls',
+      'narrowed',
+      'tuple_keys',
+    ]) {
+      expect(result.calls).toContain(`/${project} --interface`);
+    }
+    for (const [consumer, producer] of [
+      ['users', 'makers'],
+      ['assertions', 'released'],
+      ['exports', 'handlers'],
+      ['implements', 'declares'],
+      ['inferred_homes', 'declares'],
+      ['inferred_homes', 'implements'],
+      ['field_order', 'held'],
+      ['locations', 'below'],
+      ['scopes', 'shelf'],
+      ['dyn_impls', 'shapes'],
+      ['written_futures', 'timers'],
+    ]) {
+      const check = result.calls
+        .split('\n')
+        .find(
+          (line) => line.includes('check ') && line.includes(`/${consumer} `)
+        );
+      expect(check).toContain(`/${producer}.rti`);
+      expect(check).toContain(`/${producer}.rtc`);
+    }
+  }
+);
+
+itUnless(sandboxed, noPosixShell)(
+  'checks out the Rattle dialect projects before running compiler checks',
+  () => {
+    const setup = runWithStubs(
+      'scripts/with-rattle.sh',
+      {
+        rattle: 'exit 0',
+        jq: 'echo pinned',
+        git: `echo "$*" >>"$CALLS"
+if [[ $1 == init ]]; then
+  mkdir -p "$3"/{antt/lib,antt/port,rattle/logic}
+fi`,
+      },
+      { args: ['true'], env: { RATTLE_LIBRARY: '' } }
+    );
+    expect(setup.status).toBe(0);
+    expect(setup.calls).toContain('rattle/third_party/rust/tests/dialect');
+    expect(setup.calls).toContain(
+      'rattle/third_party/downcast-rs/tests/dialect'
+    );
+    expect(setup.calls).toMatch(
+      /sparse-checkout set .* rattle\/tests\/dialect(?:\s|$)/u
+    );
   }
 );

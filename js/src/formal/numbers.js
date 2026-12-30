@@ -6,10 +6,62 @@
 import { floorDivision, floorModulo } from '../meta/integer-arithmetic.js';
 import { decimalIntegerValue, number, numberType } from '../meta/tree.js';
 
+// Compare exact decimals without expanding an exponent. Fractional padding
+// and a shift of the point do not change the value that the writer emits.
+function decimalKey(text) {
+  const [mantissa, exponent = '0'] = text.split(/[eE]/u);
+  const [whole, fraction = ''] = mantissa.split('.');
+  const digits = whole + fraction;
+  const first = digits.search(/[1-9]/u);
+  if (first < 0) {
+    return '0';
+  }
+  let end = digits.length;
+  while (digits[end - 1] === '0') {
+    end--;
+  }
+  return [
+    digits.slice(first, end),
+    whole.length - first + Number(exponent),
+  ].join('e');
+}
+
 // A number as written: 1.5, 2.0 and 1e3 are reals, 7 is an integer.
-export function numberLiteral(written, language) {
+export function numberLiteral(written, language, suffix) {
+  if (language === 'rattle') {
+    const width = suffix ? { rattleSuffix: suffix } : {};
+    if (suffix === 'f32' || suffix === 'f64' || /[.eE]/u.test(written)) {
+      // An f64 approximation can cross an f32 rounding boundary, including
+      // for unsuffixed literals whose width comes from the surrounding type.
+      const value = Number(written);
+      const digits = written.split(/[eE]/u, 1)[0].replace('.', '');
+      return {
+        ...number(value),
+        type: 'real',
+        ...width,
+        ...(digits.length > 15 &&
+          decimalKey(written) !== decimalKey(String(value)) && {
+            rattleDecimal: written,
+          }),
+      };
+    }
+    return { ...number(decimalIntegerValue(written)), ...width };
+  }
   if (/[.eE]/.test(written)) {
     return { ...number(Number(written)), type: 'real' };
+  }
+  // Keep the token spelling for source-sensitive rules such as C++
+  // throw typing. Convert only after excluding real literals.
+  if (['c', 'cpp', 'objc'].includes(language) && /^0\d+$/u.test(written)) {
+    const digits = written.replace(/^0+/u, '') || '0';
+    if (!/^[0-7]{1,22}$/u.test(digits)) {
+      throw new SyntaxError('Unsupported C octal integer');
+    }
+    const value = BigInt(`0o${digits}`);
+    if (value > 0xffff_ffff_ffff_ffffn) {
+      throw new SyntaxError('Unsupported C octal integer');
+    }
+    return number(decimalIntegerValue(String(value)));
   }
   const exactIntegers = ['python', 'c', 'cpp', 'objc'].includes(language);
   return number(exactIntegers ? decimalIntegerValue(written) : Number(written));
@@ -55,13 +107,21 @@ export function binaryLevels(syntax) {
   if (syntax.id === 'gml') {
     return [...sharedBinaryLevels.slice(0, 4), ...gmlArithmetic];
   }
-  return syntax.id === 'cpp'
-    ? [
-        ...sharedBinaryLevels.slice(0, 4),
-        { stream: ['<<'], rightShift: ['>>'] },
-        ...sharedBinaryLevels.slice(4),
-      ]
-    : sharedBinaryLevels;
+  if (['cpp', 'rattle', 'rust'].includes(syntax.id)) {
+    const shifts =
+      syntax.id === 'cpp'
+        ? { stream: ['<<'], rightShift: ['>>'] }
+        : { bitShiftLeft: ['<<'], bitShiftRight: ['>>'] };
+    return [
+      ...sharedBinaryLevels.slice(0, 4),
+      ...(syntax.id === 'cpp'
+        ? []
+        : [{ bitOr: ['|'] }, { bitXor: ['^'] }, { bitAnd: ['&'] }]),
+      shifts,
+      ...sharedBinaryLevels.slice(4),
+    ];
+  }
+  return sharedBinaryLevels;
 }
 
 const trueDivision = new Set([
@@ -80,6 +140,8 @@ const trueDivision = new Set([
   'dart',
   'vb',
   'gml',
+  'crystal',
+  'elixir',
 ]);
 
 // Whether `/` of two integers gives a real (Python 2 divides integers).
@@ -123,6 +185,9 @@ const casts = {
   python: 'float({})',
   go: 'float64({})',
   rust: '{} as f64',
+  rattle: '{} as f64',
+  kova: 'f64({})',
+  blood: '{}.to_f64()',
   swift: 'Double({})',
   zig: '@as(f64, @floatFromInt({}))',
   ada: 'Long_Float ({})',
@@ -136,6 +201,9 @@ const casts = {
 const strict = new Set([
   'go',
   'rust',
+  'rattle',
+  'blood',
+  'kova',
   'swift',
   'zig',
   'ada',
@@ -160,6 +228,9 @@ export const realTypes = {
   java: 'double',
   go: 'float64',
   rust: 'f64',
+  rattle: 'f64',
+  kova: 'f64',
+  blood: 'f64',
   kotlin: 'Double',
   swift: 'Double',
   dart: 'double',
@@ -238,6 +309,15 @@ const asReal = (operand) =>
 function convertedSides(expression, syntax) {
   const { operator, left, right } = expression;
   const id = syntax.id;
+  // Native Rattle already expresses its own promotions. Portable inference
+  // can mistake a user-defined type or an indexed element for an integer.
+  if (
+    id === 'rattle' &&
+    (syntax.preserveBorrows ||
+      [left, right].some((n) => n?.rattleSuffix || n?.rattleIndex))
+  ) {
+    return [false, false];
+  }
   if (operator === 'realDivide' && !slashIsReal(syntax)) {
     if (strict.has(id)) {
       return [isInteger(left), isInteger(right)];

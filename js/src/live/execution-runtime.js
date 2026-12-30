@@ -1,12 +1,44 @@
 /* global WebAssembly, TextDecoder, TextEncoder */
+import {
+  wasmArray,
+  wasmOutput,
+  wasmValueOperations,
+  drawBelow,
+} from '../formal/wasm-host.js';
 import { createGrammarTranslator } from '../translator.js';
+import { demoImports } from './demo-input.js';
 import { runJavaScript } from './execution-javascript.js';
 
 const outputLimit = 256 * 1024;
 
+// The demo already runs in an isolated worker. Evaluate closed callbacks
+// eagerly there so joining never requires cross-origin shared memory.
+function wasmJobs(dispatch) {
+  const jobs = new Map();
+  let next = 0n;
+  return {
+    thread_start(tag) {
+      if (jobs.size >= outputLimit) {
+        throw new Error('Worker storage limit exceeded');
+      }
+      jobs.set(++next, dispatch(tag));
+      return next;
+    },
+    thread_join(handle) {
+      if (!jobs.has(handle)) {
+        throw new Error('Invalid worker handle');
+      }
+      const value = jobs.get(handle);
+      jobs.delete(handle);
+      return value;
+    },
+  };
+}
+
 // Mirror the console and text subset of examples/programs/run-wasm.mjs.
-// No filesystem, process, or network imports are provided.
-async function runWasm(code, write) {
+// Demo files and input are private to this run. The host remains inaccessible.
+async function runWasm(code, sink, fixture, written) {
+  const { write, writeByte, flush } = wasmOutput(sink);
   const { default: loadWabt } = await import('wabt');
   const wabt = await loadWabt();
   const module = wabt.parseWat('program.wat', code);
@@ -36,14 +68,16 @@ async function runWasm(code, write) {
     }
     return value;
   }
-  const decoder = new TextDecoder();
+  const decoder = new TextDecoder('utf-8', { ignoreBOM: true });
   const read = (offset, length) =>
     decoder.decode(
       new Uint8Array(instance.exports.memory.buffer, offset, length)
     );
   const print = (offset, length) => write(read(offset, length));
+  const array = (items) => wasmArray(instance.exports, items, intern);
   const { instance } = await WebAssembly.instantiate(bytes, {
     env: {
+      write_byte: writeByte,
       print_integer: (value) => write(String(value)),
       print_real: (value) => write(Object.is(value, -0) ? '-0' : String(value)),
       print_text: print,
@@ -56,10 +90,14 @@ async function runWasm(code, write) {
       text_utf16_length: (handle) => BigInt(text(handle).length),
       text_utf8_length: (handle) =>
         BigInt(new TextEncoder().encode(text(handle)).length),
-      text_scalar_length: (handle) => BigInt([...text(handle)].length),
+      ...wasmValueOperations(text, intern, array, outputLimit),
+      ...wasmJobs((tag) => instance.exports.ut_worker_dispatch(tag)),
+      ...demoImports(fixture, { text, intern, array, written }),
+      random_below: drawBelow,
     },
   });
   instance.exports.main();
+  flush();
 }
 
 // SVG stays in image context. Never insert console output into the DOM.
@@ -101,10 +139,14 @@ export async function execute(request, progress = () => {}, createCanvas) {
     try {
       result.code = compile(request, backend);
       progress(result);
+      const written = new Map();
       const image =
         backend === 'wasm'
-          ? await runWasm(result.code, write)
+          ? await runWasm(result.code, write, request.demoInput, written)
           : await runJavaScript(result.code, write, createCanvas);
+      if (written.size) {
+        result.files = Object.fromEntries(written);
+      }
       return { ...result, image: image ?? svgImage(result.output) };
     } catch (error) {
       errors.push(

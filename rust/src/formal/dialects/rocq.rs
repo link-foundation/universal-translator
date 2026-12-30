@@ -39,9 +39,22 @@ const KEYWORDS: [&str; 11] = [
 const UNIT_ARGUMENT: &str = "Unit";
 const INPUT_PREFIX: &str = "ut_io_value_";
 
+fn file_output(op: &crate::meta::io::Operation) -> bool {
+    (op.stream || op.filesystem) && op.result == "nothing"
+}
+
+fn direct_output(kind: &str) -> bool {
+    kind == "WriteByte"
+        || crate::meta::io::OPERATIONS
+            .get(kind)
+            .is_some_and(file_output)
+}
+
 fn io_spelling(kind: &str) -> Option<String> {
     match kind {
         "ProcessArguments" => return Some("HostIO.process_arguments".into()),
+        "ReadByte" => return Some("HostIO.read_byte".into()),
+        "WriteByte" => return Some("HostIO.write_byte".into()),
         "RandomBelow" => return Some("HostIO.random_below".into()),
         _ => {}
     }
@@ -79,6 +92,7 @@ fn breaks_while(tree: &Node) -> bool {
 fn eager_fields(tree: &Node) -> &[&str] {
     match tree.kind.as_str() {
         "ArrayLiteral" => &["elements"],
+        "ArrayAppend" => &["value"],
         "Assignment" | "Declaration" | "Print" | "PrintError" | "Return" => &["value"],
         "Binary" if matches!(tree.str("operator"), Some("and" | "or")) => &["left"],
         "Binary" => &["left", "right"],
@@ -189,11 +203,7 @@ fn meta_type(spelled: &str) -> String {
 
 /// The words of a type up to the symbol that ends it.
 fn type_until(p: &mut Parser, stop: &str) -> Parsed<String> {
-    let mut words = Vec::new();
-    while !p.is(stop) && p.kind(0) != TokenType::End {
-        words.push(p.next_value()?);
-    }
-    Ok(meta_type(&words.join(" ")))
+    super::proof_callbacks::proof_type(p, stop, "->", meta_type)
 }
 
 /// The words of a command up to the full stop that ends it.
@@ -468,6 +478,12 @@ fn stop_statement(p: &mut Parser, scope: &mut ActionScope) -> Parsed {
     }
     let value = p.expression()?;
     let mut value = consume_inputs(p, value, scope)?;
+    if value.is("Call") && value.str("callee") == Some("HostIO.exit_status") {
+        if !p.state::<Reading>().host_library_loaded || value.nodes("arguments").len() != 1 {
+            return Err(GrammarError::new("Invalid Rocq exit status"));
+        }
+        value = value.node_list("arguments").remove(0);
+    }
     for _ in 0..p.state::<Reading>().loop_exits.iter().flatten().count() {
         if !value.is("Call")
             || value.str("callee") != Some("HostIO.return_from_loop")
@@ -516,14 +532,34 @@ fn random_action(p: &mut Parser) -> Parsed {
     ))
 }
 
+fn byte_action(p: &mut Parser, kind: &str, call: &Node) -> Parsed {
+    if p.state::<Reading>().host_library_loaded
+        && let Some(action) = crate::meta::runtime_operations::operation(kind)
+            .and_then(|operation| operation.expression(call.node_list("arguments")))
+    {
+        return Ok(action);
+    }
+    Err(GrammarError::new("Invalid Rocq byte operation"))
+}
+
 fn input_binding(p: &mut Parser, scope: &mut ActionScope) -> Parsed<bool> {
     let member = p.value(4);
-    let known = matches!(
-        member,
-        "result" | "and_values" | "or_values" | "process_arguments" | "random_below"
-    ) || crate::meta::io::OPERATIONS
-        .values()
-        .any(|operation| operation.name.replace('-', "_") == member);
+    let collection = ["map_", "stack_", "queue_"]
+        .iter()
+        .any(|prefix| member.starts_with(prefix));
+    let known = collection
+        || matches!(
+            member,
+            "result"
+                | "and_values"
+                | "or_values"
+                | "process_arguments"
+                | "random_below"
+                | "read_byte"
+        )
+        || crate::meta::io::OPERATIONS
+            .values()
+            .any(|operation| operation.name.replace('-', "_") == member);
     if !p.value(0).starts_with(INPUT_PREFIX)
         || !p.is_at("<-", 1)
         || !p.is_at("HostIO", 2)
@@ -539,7 +575,7 @@ fn input_binding(p: &mut Parser, scope: &mut ActionScope) -> Parsed<bool> {
         "or_values" => Some("or"),
         _ => None,
     };
-    let action = if let Some(operation) = operation {
+    let mut action = if let Some(operation) = operation {
         p.position += 3;
         p.expect("(")?;
         let left = input_value(p)?;
@@ -553,6 +589,22 @@ fn input_binding(p: &mut Parser, scope: &mut ActionScope) -> Parsed<bool> {
     } else {
         p.expression()?
     };
+    if collection && action.is("Call") {
+        if !p.state::<Reading>().host_library_loaded {
+            return Err(GrammarError::new(
+                "Rocq collections require Load common_library_io.",
+            ));
+        }
+        let callee =
+            action
+                .str("callee")
+                .unwrap_or_default()
+                .replacen("HostIO.", "CommonLibrary.", 1);
+        action.set("callee", callee);
+    }
+    if action.is("Call") && action.str("callee") == Some("HostIO.read_byte") {
+        action = byte_action(p, "ReadByte", &action)?;
+    }
     scope.pending.push((variable.clone(), action.clone()));
     let resolved = resolve_inputs(action, &scope.inputs);
     scope.inputs.insert(variable, resolved);
@@ -644,7 +696,21 @@ fn let_statement(p: &mut Parser) -> Parsed {
     }
     let arguments = value.node_list("arguments");
     if value.is("Call")
-        && matches!(value.str("callee"), Some("with_item" | "real_with_item"))
+        && value.str("callee") == Some("List.app")
+        && let [array, tail] = arguments.as_slice()
+        && array.is_name(&variable)
+        && tail.is("ArrayLiteral")
+        && let [element] = tail.nodes("elements").as_slice()
+    {
+        return Ok(Node::new("ArrayAppend")
+            .with("array", array.clone())
+            .with("value", (*element).clone()));
+    }
+    if value.is("Call")
+        && matches!(
+            value.str("callee"),
+            Some("with_item" | "real_with_item" | "HostIO.text_with_item")
+        )
         && arguments
             .first()
             .and_then(|array| array.str("name"))
@@ -770,11 +836,32 @@ const REAL_OPERATIONS: &[(&str, &str)] = &[
     ("greaterOrEqual", "real_ge"),
 ];
 
+fn real_power(value: &Node) -> bool {
+    value.is("Binary") && value.str("operator") == Some("power") && is_real(value)
+}
+
+fn power_operand(value: &Node) -> Node {
+    if is_real(value) {
+        value.clone()
+    } else {
+        Node::new("ToReal")
+            .with("operand", value.clone())
+            .with("type", "real")
+    }
+}
+
 fn real_array(value: &Node) -> bool {
     value.str("type") == Some("array<real>")
 }
 
 fn application(callee: String, mut values: Vec<Node>) -> Node {
+    if callee == "String.append"
+        && let [prefix, value] = values.as_slice()
+        && prefix.is("Text")
+        && prefix.str("value") == Some("")
+    {
+        return Node::new("Interpolation").with("parts", vec![value.clone()]);
+    }
     if values.first().is_some_and(|value| {
         value.is("Name") && matches!(value.str("name"), Some("ut_struct" | "ut_struct_zero"))
     }) {
@@ -794,7 +881,15 @@ fn application(callee: String, mut values: Vec<Node>) -> Node {
     {
         return binary(operator, first, second());
     }
-    match callee.as_str() {
+    let operation = callee
+        .strip_prefix("ut_scalar_characters")
+        .and_then(|rest| {
+            rest.trim_start_matches(|c: char| c.is_ascii_digit())
+                .strip_prefix('_')
+        })
+        .filter(|op| matches!(*op, "item" | "size"))
+        .unwrap_or(&callee);
+    match operation {
         "real_of_integer" => first,
         "PrimFloat.opp" if first.is("Number") => first
             .clone()
@@ -811,11 +906,13 @@ fn application(callee: String, mut values: Vec<Node>) -> Node {
             .with("array", first)
             .with("index", second()),
         "size" | "real_size" | "HostIO.text_size" => Node::new("Length").with("array", first),
-        "filled" | "real_filled" => {
+        "filled" | "real_filled" | "HostIO.text_filled" => {
             let array = Node::new("NewArray")
                 .with("length", first)
                 .with("fill", second());
-            if callee == "real_filled" {
+            if callee == "HostIO.text_filled" {
+                array.with("type", "array<text>")
+            } else if callee == "real_filled" {
                 array.with("type", "array<real>")
             } else {
                 array
@@ -830,18 +927,20 @@ fn application(callee: String, mut values: Vec<Node>) -> Node {
 
 /// A literal, a parenthesized expression, a list [a; b] or a dotted name.
 fn atom(p: &mut Parser) -> Parsed {
+    // Juxtaposed arguments bypass expression(), so locate each atom independently.
+    p.concrete_rule("atom", read_atom)
+}
+
+fn read_atom(p: &mut Parser) -> Parsed {
+    if p.accept("fun") {
+        return super::proof_callbacks::proof_lambda(p, type_until);
+    }
     if p.accept("(") {
         let inner = p.expression()?;
         p.expect(")")?;
         return Ok(inner);
     }
-    if p.accept("fun") {
-        let parameter = p.expect_name()?;
-        p.expect("=>")?;
-        return Ok(Node::new("Lambda")
-            .with("parameters", vec![parameter])
-            .with("body", p.expression()?));
-    }
+
     if p.accept("[") {
         let mut elements = Vec::new();
         while !p.accept("]") {
@@ -981,9 +1080,15 @@ impl ParserDialect for Rocq {
         }
         if p.is("HostIO")
             && p.is_at(".", 1)
-            && (p.is_at("write_file", 2) || p.is_at("write_file_bytes", 2))
+            && (p.is_at("write_byte", 2)
+                || crate::meta::io::OPERATIONS
+                    .values()
+                    .any(|op| file_output(op) && op.name.replace('-', "_") == p.value(2)))
         {
-            let expression = p.expression()?;
+            let mut expression = p.expression()?;
+            if expression.str("callee") == Some("HostIO.write_byte") {
+                expression = byte_action(p, "WriteByte", &expression)?;
+            }
             p.expect(";;")?;
             return Ok(Node::new("Evaluate").with("expression", expression));
         }
@@ -996,17 +1101,51 @@ impl ParserDialect for Rocq {
     /// f a b: a name applied to the atoms after it.
     fn primary(&self, p: &mut Parser) -> Parsed {
         let head = atom(p)?;
-        if !head.is("Name") || !starts_atom(p) {
+        if !matches!(head.kind.as_str(), "Name" | "Call" | "Invoke" | "Lambda") || !starts_atom(p) {
             return Ok(head);
         }
         let mut values = Vec::new();
+        let mut has_unit = false;
         while starts_atom(p) {
             let value = atom(p)?;
             if !value.is(UNIT_ARGUMENT) {
                 values.push(value);
+            } else {
+                has_unit = true;
             }
         }
+        if !head.is("Name") {
+            return Ok(Node::new("Invoke")
+                .with("target", head)
+                .with("arguments", values));
+        }
         let callee = head.str("name").unwrap_or_default().to_owned();
+        if matches!(
+            callee.as_str(),
+            "HostIO.text_filled" | "HostIO.text_with_item"
+        ) {
+            let arity = if callee == "HostIO.text_filled" { 2 } else { 3 };
+            let structural = values
+                .first()
+                .is_some_and(|arg| arg.is_name("ut_struct") || arg.is_name("ut_struct_zero"));
+            if !p.state::<Reading>().host_library_loaded
+                || values.len() != arity
+                || has_unit
+                || structural
+            {
+                return Err(GrammarError::new(format!(
+                    "{callee} requires Load common_library_io and {arity} arguments"
+                )));
+            }
+        }
+        if callee == "HostIO.real_power" {
+            if !p.state::<Reading>().host_library_loaded || values.len() != 2 {
+                return Err(GrammarError::new(
+                    "HostIO.real_power requires Load common_library_io and two arguments",
+                ));
+            }
+            return Ok(binary("power", values.remove(0), values.remove(0)).with("type", "real"));
+        }
         if values.is_empty() {
             return Ok(Node::new("Call")
                 .with("callee", callee)
@@ -1035,8 +1174,10 @@ struct Writing {
 }
 
 fn host_primitive(node: &Node) -> bool {
-    matches!(node.kind.as_str(), "ProcessArguments" | "RandomBelow")
-        || crate::meta::io::OPERATIONS.contains_key(&node.kind)
+    matches!(
+        node.kind.as_str(),
+        "ProcessArguments" | "ReadByte" | "WriteByte" | "RandomBelow" | "CollectionCall"
+    ) || crate::meta::io::OPERATIONS.contains_key(&node.kind)
 }
 
 fn host_call(node: &Node, functions: &HashSet<String>) -> bool {
@@ -1054,13 +1195,22 @@ fn has_host_io(program: &Node, functions: &HashSet<String>) -> bool {
     found
 }
 
+// A pure value discards the output buffer. Procedures already return actions.
+fn prints_value_function(item: &Node) -> bool {
+    let mut prints = false;
+    if !is_procedure(item) {
+        walk(item, |part| prints |= part.is("Print"));
+    }
+    prints
+}
+
 fn host_functions(functions: &[Node]) -> HashSet<String> {
     let mut effects = HashSet::new();
     loop {
         let count = effects.len();
         for item in functions {
             if let Some(name) = item.str("name").filter(|name| !effects.contains(*name))
-                && has_host_io(item, &effects)
+                && (has_host_io(item, &effects) || prints_value_function(item))
             {
                 effects.insert(name.to_owned());
             }
@@ -1072,6 +1222,14 @@ fn host_functions(functions: &[Node]) -> HashSet<String> {
 }
 
 fn io_action(e: &mut Emitter, expression: &Node) -> Result<String> {
+    if expression.is("CollectionCall") {
+        let callee =
+            expression
+                .str("callee")
+                .unwrap_or_default()
+                .replacen("CommonLibrary.", "HostIO.", 1);
+        return call(e, &callee, &expression.nodes("arguments"), 0.0);
+    }
     if expression.is("Call") {
         return Ok(format!(
             "HostIO.result {}",
@@ -1153,9 +1311,7 @@ fn bind_expression(
                 .fields
                 .insert(field, bind_value(e, value, lines)?);
         }
-        if (host_primitive(&expression)
-            && (!direct_write
-                || !matches!(expression.kind.as_str(), "WriteFile" | "WriteFileBytes")))
+        if (host_primitive(&expression) && (!direct_write || !direct_output(&expression.kind)))
             || host_call(&expression, &e.state::<Writing>().io_functions)
         {
             io_action(e, &expression)?
@@ -1190,13 +1346,21 @@ fn assigned_variables(body: &Node) -> Vec<String> {
     let mut declared: Vec<String> = Vec::new();
     let mut assigned: Vec<String> = Vec::new();
     each_statement(body, &mut |statement| {
-        let variable = statement.str("name").unwrap_or_default().to_owned();
+        let variable = if statement.is("ArrayAppend") {
+            statement.node("array").and_then(|array| array.str("name"))
+        } else {
+            statement.str("name")
+        }
+        .unwrap_or_default()
+        .to_owned();
         if statement.is("Declaration") {
             declared.push(variable);
         } else if statement.is("CountingLoop") {
             declared.push(statement.str("variable").unwrap_or_default().to_owned());
-        } else if (statement.is("Assignment") || statement.is("IndexAssignment"))
-            && !declared.contains(&variable)
+        } else if matches!(
+            statement.kind.as_str(),
+            "Assignment" | "IndexAssignment" | "ArrayAppend"
+        ) && !declared.contains(&variable)
             && !assigned.contains(&variable)
         {
             assigned.push(variable);
@@ -1572,6 +1736,11 @@ impl EmitterDialect for Rocq {
     }
 
     fn expression_in(&self, e: &mut Emitter, expression: &Node, parent: f64) -> Result<String> {
+        if real_power(expression) {
+            let left = power_operand(field(expression, "left")?);
+            let right = power_operand(field(expression, "right")?);
+            return call(e, "HostIO.real_power", &[&left, &right], parent);
+        }
         match expression.kind.as_str() {
             "Interpolation" => {
                 let parts = expression.node_list("parts");
@@ -1640,7 +1809,9 @@ impl EmitterDialect for Rocq {
                 } else {
                     None
                 };
-                let operation = if real_array(expression) {
+                let operation = if expression.str("type") == Some("array<text>") {
+                    "HostIO.text_filled"
+                } else if real_array(expression) {
                     "real_filled"
                 } else {
                     "filled"
@@ -1658,6 +1829,13 @@ impl EmitterDialect for Rocq {
                 let callee =
                     if e.state::<Writing>().host_io && array.str("type") == Some("array<text>") {
                         "HostIO.text_item"
+                    } else if array.str("type") == Some("array<text>")
+                        && let Some((_, binding)) = e
+                            .runtime_operations
+                            .iter()
+                            .find(|(k, _)| *k == "TextCharacters")
+                    {
+                        return call(e, &format!("{binding}_item"), &[array, index], parent);
                     } else if real_array(array) {
                         "real_item"
                     } else {
@@ -1670,6 +1848,13 @@ impl EmitterDialect for Rocq {
                 let callee =
                     if e.state::<Writing>().host_io && array.str("type") == Some("array<text>") {
                         "HostIO.text_size"
+                    } else if array.str("type") == Some("array<text>")
+                        && let Some((_, binding)) = e
+                            .runtime_operations
+                            .iter()
+                            .find(|(k, _)| *k == "TextCharacters")
+                    {
+                        return call(e, &format!("{binding}_size"), &[array], parent);
                     } else if real_array(array) {
                         "real_size"
                     } else {
@@ -1726,6 +1911,15 @@ impl EmitterDialect for Rocq {
 
     /// "text " ++ show value: text joined with the shown values.
     fn interpolation(&self, e: &mut Emitter, parts: &[Node]) -> Result<String> {
+        // Bare show is also the print adapter and is unwrapped on input.
+        if let [part] = parts
+            && !part.is("Text")
+        {
+            return Ok(format!(
+                "String.append \"\" (show {})",
+                e.expression_in(part, 8.0)?
+            ));
+        }
         Ok(parts
             .iter()
             .map(|part| {
@@ -1765,7 +1959,7 @@ impl EmitterDialect for Rocq {
             "Evaluate" => {
                 // A value nobody reads is bound to _.
                 let expression = field(statement, "expression")?;
-                let line = if matches!(expression.kind.as_str(), "WriteFile" | "WriteFileBytes") {
+                let line = if direct_output(&expression.kind) {
                     format!("{} ;;", io_action(e, expression)?)
                 } else if expression.is("RocqBoundValue")
                     || expression.str("type").is_some_and(|kind| kind != "nothing")
@@ -1784,7 +1978,14 @@ impl EmitterDialect for Rocq {
                     }
                     None => "tt".to_owned(),
                 };
-                for _ in &e.state::<Writing>().loop_exits {
+                let writing = e.state::<Writing>();
+                if writing.host_io
+                    && writing.current.is_empty()
+                    && statement.node("value").is_some()
+                {
+                    value = format!("(HostIO.exit_status {value})");
+                }
+                for _ in &writing.loop_exits {
                     value = format!("(HostIO.return_from_loop {value})");
                 }
                 let more = if statement.flag("final") == Some(true) {
@@ -1821,21 +2022,37 @@ impl EmitterDialect for Rocq {
                 let value = argument(e, field(statement, "value")?, &kind, 0.0)?;
                 e.line(&format!("let {variable} := {value} in"));
             }
+            "ArrayAppend" => {
+                let array = field(statement, "array")?;
+                let value = field(statement, "value")?;
+                if !array.is("Name")
+                    || array.str("type") != Some("array")
+                    || value.str("type") != Some("integer")
+                {
+                    return Err(GrammarError::new(
+                        "Rocq append requires a named integer list",
+                    ));
+                }
+                let variable = array.str("name").unwrap_or_default();
+                let item = e.expression_in(value, 0.0)?;
+                e.line(&format!(
+                    "let {variable} := List.app {variable} [{item}] in"
+                ));
+            }
             "IndexAssignment" => {
                 let array = statement.str("name").unwrap_or_default();
                 let index = e.expression_in(field(statement, "index")?, 8.0)?;
-                let real = e
+                let (operation, kind) = match e
                     .state::<Writing>()
                     .variables
                     .get(array)
-                    .is_some_and(|kind| kind == "array<real>");
-                let value = argument(
-                    e,
-                    field(statement, "value")?,
-                    if real { "real" } else { "integer" },
-                    8.0,
-                )?;
-                let operation = if real { "real_with_item" } else { "with_item" };
+                    .map(String::as_str)
+                {
+                    Some("array<text>") => ("HostIO.text_with_item", "text"),
+                    Some("array<real>") => ("real_with_item", "real"),
+                    _ => ("with_item", "integer"),
+                };
+                let value = argument(e, field(statement, "value")?, kind, 8.0)?;
                 e.line(&format!(
                     "let {array} := {operation} {array} {index} {value} in"
                 ));
@@ -1890,11 +2107,21 @@ impl EmitterDialect for Rocq {
     fn program(&self, e: &mut Emitter, program: &Node) -> Result<String> {
         e.unit = "  ";
         let mut host_io = has_host_io(program, &HashSet::new());
-        walk(program, |part| host_io |= breaks_while(part));
+        walk(program, |part| {
+            host_io |= real_power(part)
+                || breaks_while(part)
+                || ((part.is("ArrayLiteral") || part.is("NewArray"))
+                    && part.str("type") == Some("array<text>"))
+                || (part.is("IndexAssignment")
+                    && part
+                        .node("value")
+                        .is_some_and(|v| v.str("type") == Some("text")))
+        });
         let functions = program.node_list("functions");
         let state = e.state::<Writing>();
-        state.host_io = host_io;
         state.io_functions = host_functions(&functions);
+        host_io |= !state.io_functions.is_empty();
+        state.host_io = host_io;
         if host_io {
             walk(program, |part| {
                 for field in ["name", "variable"] {
@@ -1948,7 +2175,7 @@ impl EmitterDialect for Rocq {
         let header = e.syntax.header.unwrap_or_default();
         if real {
             Ok(format!(
-                "{header}\n{library}{}\n\n{written}",
+                "{header}\n{}\n\n{library}{written}",
                 crate::formal::rocq_runtime::rocq_reals()
             ))
         } else {

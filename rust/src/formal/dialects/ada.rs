@@ -18,10 +18,43 @@ pub(crate) struct Ada;
 
 #[derive(Default)]
 struct AdaImports {
+    inputs: std::collections::HashSet<String>,
     gnat_io: bool,
     local_pool: bool,
     common_library: bool,
     vectors: std::collections::HashMap<String, &'static str>,
+}
+
+// Unwrap calls only after recognizing the complete expression function.
+fn read_input_function(p: &mut Parser) -> bool {
+    let name = p.value(1).to_ascii_lowercase();
+    let Some((prefix, suffix)) = name.rsplit_once('_') else {
+        return false;
+    };
+    if !prefix
+        .strip_prefix("ut_input")
+        .is_some_and(|digits| digits.bytes().all(|b| b.is_ascii_digit()))
+    {
+        return false;
+    }
+    let kind = match suffix {
+        "boolean" => "Boolean",
+        "integer" => "Long_Long_Integer",
+        _ => return false,
+    };
+    let tokens = [
+        "function", &name, "(", "Item", ":", kind, ")", "return", kind, "is", "(", "Item", ")", ";",
+    ];
+    if !tokens
+        .iter()
+        .enumerate()
+        .all(|(index, word)| p.is_at(word, index))
+    {
+        return false;
+    }
+    p.position += tokens.len();
+    p.state::<AdaImports>().inputs.insert(name);
+    true
 }
 
 fn accept_gnat_output(p: &mut Parser) -> Option<(&'static str, bool)> {
@@ -150,6 +183,9 @@ impl ParserDialect for Ada {
                     .vectors
                     .insert(owner.to_ascii_lowercase(), kind);
             } else if p.is("function") || p.is("procedure") {
+                if read_input_function(p) {
+                    continue;
+                }
                 if let Some(routine) = routine(p)? {
                     items.push(routine);
                 }
@@ -237,6 +273,15 @@ impl ParserDialect for Ada {
     }
 
     fn primary(&self, p: &mut Parser) -> Parsed {
+        if p.is_at("(", 1) {
+            let name = p.value(0).to_ascii_lowercase();
+            if p.state::<AdaImports>().inputs.contains(&name) {
+                p.position += 2;
+                let value = p.expression()?;
+                p.expect(")")?;
+                return Ok(value);
+            }
+        }
         if p.kind(0) == TokenType::Name && p.is_at(".", 1) && p.is_at("all", 2) {
             let callee = p.expect_name()?;
             p.position += 2;
@@ -294,6 +339,18 @@ impl ParserDialect for Ada {
             }
             p.expect("]")?;
             return Ok(Node::new("ArrayLiteral").with("elements", elements));
+        }
+        if value.is("Name")
+            && value
+                .str("name")
+                .is_some_and(|name| name.eq_ignore_ascii_case("long_long_integer"))
+            && p.is("'")
+            && p.is_at("(", 1)
+        {
+            p.position += 2;
+            let operand = p.expression()?;
+            p.expect(")")?;
+            return Ok(operand);
         }
         if value.is("Name")
             && value.str("name").is_some_and(|name| {
@@ -507,7 +564,19 @@ fn output(p: &mut Parser) -> Parsed {
             return Ok(print(parts, true));
         }
         p.expect("(")?;
-        parts.push(p.expression()?);
+        let value = p.expression()?;
+        if value.is("Call")
+            && value
+                .str("callee")
+                .is_some_and(|name| name.eq_ignore_ascii_case("ada.characters.handling.to_lower"))
+            && let [image] = value.nodes("arguments").as_slice()
+            && image.is("AdaTextImage")
+            && let Some(operand) = image.node("value")
+        {
+            parts.push(operand.clone());
+        } else {
+            parts.push(value);
+        }
         // The width of an integer, or the layout of a real.
         while p.accept(",") {
             p.expression()?;
@@ -775,6 +844,9 @@ fn as_string(value: &str) -> String {
     format!("Ada.Strings.Unbounded.To_String ({value})")
 }
 
+#[derive(Default)]
+struct LoopIndices(Vec<String>);
+
 impl EmitterDialect for Ada {
     fn quote(&self, _: &Emitter, value: &str) -> String {
         let mut literal = String::from("\"");
@@ -833,6 +905,38 @@ impl EmitterDialect for Ada {
     /// Ada writes a space between a subprogram and its arguments, and calls
     /// a subprogram without parameters by its name alone.
     fn expression_in(&self, e: &mut Emitter, expression: &Node, parent: f64) -> Result<String> {
+        if crate::formal::runtime_operations::needs_integer_power(expression) {
+            let call = Node::new("IntegerPower").with(
+                "arguments",
+                vec![
+                    field(expression, "left")?.clone(),
+                    field(expression, "right")?.clone(),
+                ],
+            );
+            return crate::formal::runtime_operations::write(e, &call);
+        }
+        // A loop index has a constrained subtype. Qualify it with the full
+        // integer type so GNAT accepts comparisons outside that range.
+        if expression.is("Binary") && expression.str("type") == Some("boolean") {
+            let mut qualified = None;
+            for side in ["left", "right"] {
+                let part = field(expression, side)?;
+                if part.is("Name")
+                    && let Some(name) = part.str("name")
+                    && e.state::<LoopIndices>().0.iter().any(|index| index == name)
+                {
+                    let operand = part
+                        .clone()
+                        .with("name", format!("Long_Long_Integer'({name})"));
+                    qualified
+                        .get_or_insert_with(|| expression.clone())
+                        .set(side, operand);
+                }
+            }
+            if let Some(binary) = qualified {
+                return e.base_expression_in(&binary, parent);
+            }
+        }
         if expression.is("ProcessArguments") {
             return crate::formal::runtime_operations::write(e, expression);
         }
@@ -902,7 +1006,7 @@ impl EmitterDialect for Ada {
             let value = expression.str("value").unwrap_or_default();
             return Ok(as_text(&e.quote(value)));
         }
-        if !expression.is("Call") {
+        if !expression.is("Call") && !expression.is("CollectionCall") {
             return e.base_expression_in(expression, parent);
         }
         let values = expression
@@ -912,7 +1016,8 @@ impl EmitterDialect for Ada {
                 let value = e.expression(part)?;
                 Ok(
                     if e.built_text
-                        && expression.str("library") == Some("common")
+                        && (expression.str("library") == Some("common")
+                            || expression.is("CollectionCall"))
                         && part.str("type") == Some("text")
                     {
                         as_string(&value)
@@ -923,11 +1028,21 @@ impl EmitterDialect for Ada {
             })
             .collect::<Result<Vec<_>>>()?;
         let callee = expression.str("callee").unwrap_or_default();
-        Ok(if values.is_empty() {
+        let written = if values.is_empty() {
             callee.to_owned()
         } else {
             format!("{callee} ({})", values.join(", "))
-        })
+        };
+        Ok(
+            if e.built_text
+                && expression.is("CollectionCall")
+                && expression.str("type") == Some("text")
+            {
+                as_text(&written)
+            } else {
+                written
+            },
+        )
     }
 
     fn print(&self, e: &mut Emitter, statement: &Node) -> Result<String> {
@@ -1017,6 +1132,20 @@ impl EmitterDialect for Ada {
             Some(value) => e.expression(value)?,
             None => e.expression(&number(0.0))?,
         };
+        let kind = statement.str("type").unwrap_or("integer");
+        // Stream reads are already dynamic. Keep each read at its assignment.
+        if !statement.node("value").is_some_and(|v| v.is("ReadByte"))
+            && matches!(kind, "integer" | "boolean")
+            && e.state::<Inputs>().tested.contains(name)
+        {
+            e.uses.insert(if kind == "integer" {
+                "ada-input-integer"
+            } else {
+                "ada-input-boolean"
+            });
+            let prefix = &e.state::<Inputs>().prefix;
+            return Ok(format!("{name} := {prefix}{kind} ({value});"));
+        }
         Ok(format!("{name} := {value};"))
     }
 
@@ -1078,7 +1207,9 @@ impl EmitterDialect for Ada {
         e.line(&format!(
             "for {variable} in {kind} range {start} .. {last} loop"
         ));
+        e.state::<LoopIndices>().0.push(variable.to_owned());
         indented(e, field(statement, "body")?)?;
+        e.state::<LoopIndices>().0.pop();
         e.line("end loop;");
         Ok(())
     }
@@ -1100,7 +1231,8 @@ impl EmitterDialect for Ada {
     /// The subprograms come first, announced by their specifications when
     /// an earlier one calls them, then the variables of the main procedure.
     fn program(&self, e: &mut Emitter, program: &Node) -> Result<String> {
-        e.state::<PoolPrefix>().0 = pool_prefix(program);
+        e.state::<PoolPrefix>().0 = fresh_prefix(program, "Ut_Heap");
+        e.state::<Inputs>().prefix = fresh_prefix(program, "Ut_Input");
         walk(program, |current| {
             if current.is("Text")
                 && current
@@ -1110,6 +1242,9 @@ impl EmitterDialect for Ada {
                 e.uses.insert("text-latin-1");
             }
             if current.is("ReadFileBytes")
+                || current.is("CollectionCall")
+                || current.kind.starts_with("Thread")
+                || current.kind.starts_with("Tcp")
                 || current.is("WriteFileBytes")
                 || current.str("library") == Some("common")
             {
@@ -1174,12 +1309,15 @@ fn put(e: &mut Emitter, part: &Node, last: bool) -> Result<String> {
         let call = if last { "Put_Line" } else { "Put" };
         return Ok(format!("{call} ({});", printed(e, part, 0.0)?));
     }
+    if part.str("type") == Some("boolean") {
+        e.uses.insert("text-handling");
+        let call = if last { "Put_Line" } else { "Put" };
+        return Ok(format!(
+            "{call} (Ada.Characters.Handling.To_Lower (Boolean'Image ({value})));"
+        ));
+    }
     e.uses.insert("integer_io");
-    let written = if part.str("type") == Some("boolean") {
-        format!("Put (Boolean'Image ({value}));")
-    } else {
-        format!("Put ({value}, 0);")
-    };
+    let written = format!("Put ({value}, 0);");
     Ok(if last {
         format!("{written} New_Line;")
     } else {
@@ -1227,7 +1365,7 @@ fn changes(statements: &[Node], name: &str) -> bool {
 #[derive(Default)]
 struct PoolPrefix(String);
 
-fn pool_prefix(program: &Node) -> String {
+fn fresh_prefix(program: &Node, base: &str) -> String {
     let mut names = std::collections::HashSet::new();
     walk(program, |node| {
         for field in ["name", "variable", "callee"] {
@@ -1236,13 +1374,13 @@ fn pool_prefix(program: &Node) -> String {
             }
         }
     });
-    let mut prefix = "Ut_Heap_".to_owned();
+    let mut prefix = format!("{base}_");
     let mut suffix = 2;
     while names
         .iter()
         .any(|name| name.starts_with(&prefix.to_ascii_lowercase()))
     {
-        prefix = format!("Ut_Heap{suffix}_");
+        prefix = format!("{base}{suffix}_");
         suffix += 1;
     }
     prefix
@@ -1325,8 +1463,37 @@ fn array_declaration(e: &mut Emitter, statement: &Node, constant: bool) -> Resul
     ))
 }
 
+#[derive(Default)]
+struct Inputs {
+    prefix: String,
+    tested: std::collections::HashSet<String>,
+}
+
+// GNAT diagnoses comparisons and negations of known locals as constant (-gnatwc).
+fn tested_locals(body: &Node) -> std::collections::HashSet<String> {
+    let mut names = std::collections::HashSet::new();
+    walk(body, |node| {
+        let operand = match node.str("operator") {
+            Some("not") => node.node("operand"),
+            Some("equal" | "notEqual" | "less" | "lessOrEqual" | "greater" | "greaterOrEqual") => {
+                match (node.node("left"), node.node("right")) {
+                    (Some(left), Some(right)) if left.is("Number") => Some(right),
+                    (left, Some(right)) if right.is("Name") || right.is("Number") => left,
+                    _ => None,
+                }
+            }
+            _ => node.node("condition"),
+        };
+        if let Some(name) = operand.filter(|v| v.is("Name")).and_then(|v| v.str("name")) {
+            names.insert(name.to_owned());
+        }
+    });
+    names
+}
+
 /// Name : Long_Long_Integer;
 fn variables(e: &mut Emitter, body: &Node) -> usize {
+    e.state::<Inputs>().tested = tested_locals(body);
     let variables: Vec<_> = declared_variables(body, false)
         .into_iter()
         .filter(|(_, kind)| !is_array_type(kind))
@@ -1471,6 +1638,19 @@ fn prelude(e: &mut Emitter, program: &Node) {
     if e.uses.contains("text_array") && !linked {
         e.line("    type Text_Array is array (Long_Long_Integer range <>) of Unbounded_String;");
         e.line("");
+    }
+    for (usage, kind) in [
+        ("ada-input-boolean", "boolean"),
+        ("ada-input-integer", "integer"),
+    ] {
+        if e.uses.contains(usage) {
+            let ty = e.type_name(kind);
+            let prefix = e.state::<Inputs>().prefix.clone();
+            e.line(&format!(
+                "    function {prefix}{kind} (Item : {ty}) return {ty} is (Item);"
+            ));
+            e.line("");
+        }
     }
     for (_, owner, item, array) in VECTORS {
         if e.uses.contains(owner) {

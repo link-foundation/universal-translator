@@ -1,0 +1,17 @@
+pub trait Score {
+    ghost value: { Self → ℕ };
+}
+pub struct Counter {
+    count: u8,
+    ghost bounded: { count ≤ 10 },
+}
+impl Score for Counter {
+    ghost value = { λ counter. counter.count };
+}
+impl Counter {
+    #[total] pub fn start() -> Counter
+        ensures { result.count ≡ 1 }
+    {
+        Counter { count: 1 }
+    }
+}

@@ -194,7 +194,7 @@ a test, network call, package install, or release step hangs:
 
 - Fast checks fail within 5-10 minutes instead of waiting for GitHub
   Actions' six-hour default.
-- Bun has a 20-minute job cap and the Rust and golden checks have 35 minutes.
+- Bun has a 20-minute job cap and the Rust and golden checks have 45 minutes.
 - Release jobs have 65 minutes for package registry and GitHub API
   retries without allowing an unbounded release run.
 - The broken link checker has 10 minutes for slow external hosts and
@@ -212,7 +212,7 @@ Current timeout bands:
 | `changeset-check`        | 10 min |
 | `lint`                   | 10 min |
 | `test` (Bun)             | 20 min |
-| `translation` (Rust)     | 35 min |
+| `translation` (Rust)     | 45 min |
 | `links.yml` link checker | 10 min |
 | `changeset-pr`           | 10 min |
 | `release`                | 65 min |

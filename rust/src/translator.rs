@@ -28,8 +28,9 @@ use crate::custom_rules::CustomRules;
 pub use crate::detect::Detection;
 use crate::formal::versions::{PYTHON_UTF8_DECLARATION, Version, split_version, versions_of};
 use crate::formal::{
-    lowering::LoweredProgram, machine_reader_jvm_class::read_jvm_class,
-    machine_reader_wasm_binary::read_wasm_binary,
+    lowering::LoweredProgram,
+    machine_reader_jvm_class::read_jvm_class,
+    machine_reader_wasm_binary::{read_selection_binary, read_wasm_binary},
 };
 use crate::fragments;
 pub use crate::fragments::{Fragment, FragmentKind};
@@ -39,38 +40,11 @@ use crate::stages::{
 };
 use crate::style::{Style, apply_style};
 
-/// How a translation is written.
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
-pub struct Options {
-    pub mode: Mode,
-    /// Print through the calls of the common library in `common-library/`.
-    pub common_library: bool,
-    /// The required binding for a lookup question. See [`Options::with_question_api`].
-    pub question_api: Option<&'static str>,
-    /// The natural language to translate the comments to. When the source
-    /// and the target are the same programming language, only the comments
-    /// change, in place. Set it with [`Options::with_comment_language`].
-    pub comment_language: Option<&'static str>,
-    /// The natural language the comments are written in (detected when
-    /// absent).
-    pub comment_from: Option<&'static str>,
-    /// The natural language to translate the declared names to. When the
-    /// source and the target are the same programming language, only the
-    /// names change, in place. Set it with
-    /// [`Options::with_identifier_language`].
-    pub identifier_language: Option<&'static str>,
-    /// The natural language the declared names are written in (detected
-    /// when absent).
-    pub identifier_from: Option<&'static str>,
-    /// Whose layout a partial translation between programming languages
-    /// keeps (see [`crate::layout`]).
-    pub layout: TextLayout,
-    /// The brace placement and indent width the target is written in (as
-    /// its emitter writes it when unset); see [`crate::style`].
-    pub style: Style,
-}
+mod forms;
 
+mod options;
 pub use crate::layout::TextLayout;
+pub use options::Options;
 
 /// Give a partial translation between programming languages the layout of
 /// its source and the map of its lines.
@@ -95,7 +69,7 @@ fn with_layout(
     if from_syntax.machine || to_syntax.machine {
         return Ok(result);
     }
-    let layout = crate::layout::transfer_layout(
+    let mut layout = crate::layout::transfer_layout(
         source,
         &result.text,
         &crate::layout::Marks::of(&from_syntax),
@@ -107,6 +81,13 @@ fn with_layout(
                 && options.identifier_language.is_none()),
         split_version(to).0,
     );
+    // Helper punctuation must not attach to unrelated statements. Only
+    // constrain lexical fallback here, leaving explicit emission origins intact.
+    let before = crate::emission_map::runtime_rows(source, source, &from_syntax);
+    let after = crate::emission_map::runtime_rows(&result.text, &layout.text, &to_syntax);
+    if !before.is_empty() || !after.is_empty() {
+        layout.lines.retain(|(a, b)| before.get(a) == after.get(b));
+    }
     if !options.style.is_set() {
         result.text = layout.text;
         result.line_map = layout.lines;
@@ -186,42 +167,6 @@ fn styled(mut text: String, to: &str, style: Style) -> Result<String, GrammarErr
     }
     python2_output(&mut text, to, &mut Vec::new(), &mut []);
     Ok(text)
-}
-
-impl Options {
-    /// The options that also translate the comments to the natural language
-    /// `to`, from `from` (detected when `None`).
-    pub fn with_comment_language(
-        mut self,
-        to: &str,
-        from: Option<&str>,
-    ) -> Result<Self, GrammarError> {
-        let known = |id: &str| {
-            natural::natural_language(id)
-                .map(|language| language.id.as_str())
-                .map_err(GrammarError::new)
-        };
-        self.comment_language = Some(known(to)?);
-        self.comment_from = from.map(known).transpose()?;
-        Ok(self)
-    }
-
-    /// The options that also translate the declared names to the natural
-    /// language `to`, from `from` (detected when `None`).
-    pub fn with_identifier_language(
-        mut self,
-        to: &str,
-        from: Option<&str>,
-    ) -> Result<Self, GrammarError> {
-        let known = |id: &str| {
-            natural::natural_language(id)
-                .map(|language| language.id.as_str())
-                .map_err(GrammarError::new)
-        };
-        self.identifier_language = Some(known(to)?);
-        self.identifier_from = from.map(known).transpose()?;
-        Ok(self)
-    }
 }
 
 /// The grammar translator with its rule layers.
@@ -456,117 +401,39 @@ impl Translator {
 
     /// Read the supported WebAssembly version 1 binary instructions.
     pub fn to_meta_wasm(&self, bytes: &[u8]) -> Result<Node, GrammarError> {
-        self.type_binary(&read_wasm_binary(bytes)?, "wat")
+        self.type_binary("wat", |settings| {
+            if let Some(program) = read_selection_binary(bytes)? {
+                self.report("lifted", &program);
+                return Ok(program);
+            }
+            self.lift_machine(&read_wasm_binary(bytes)?, None, settings)
+        })
     }
 
     /// Read the supported straight-line JVM class file instructions.
     pub fn to_meta_jvm_class(&self, bytes: &[u8]) -> Result<Node, GrammarError> {
-        self.type_binary(&read_jvm_class(bytes)?, "jvm")
+        self.type_binary("jvm", |settings| {
+            self.lift_machine(&read_jvm_class(bytes)?, None, settings)
+        })
     }
 
-    fn type_binary(&self, machine: &LoweredProgram, from: &str) -> Result<Node, GrammarError> {
-        let settings = Settings {
-            from: from.to_owned(),
-            to: from.to_owned(),
-            target: from.to_owned(),
-            mode: Mode::default(),
-        };
-        self.type_machine(machine, None, &settings)
-            .map(crate::meta::imprecision::mark_imprecision)
-    }
-
-    fn type_machine(
+    fn type_binary(
         &self,
-        machine: &LoweredProgram,
-        source: Option<&str>,
-        settings: &Settings,
+        from: &str,
+        lift: impl FnOnce(&Settings) -> Result<Node, GrammarError>,
     ) -> Result<Node, GrammarError> {
-        let raw = meta::for_each::raise_for_each((self.stages.lift)(machine)?);
-        let lifted = rules::infer_mutability(crate::formal::c_array_growth::raise_inferred(raw));
-        if let Some(source) = source {
-            self.report(
-                "parsed",
-                &crate::source_syntax::source_tree(source, &settings.from, &lifted),
-            );
-        }
-        self.report("lifted", &lifted);
-        let typed = apply_rules((self.stages.infer)(lifted), &self.meaning, settings);
-        self.report("typed", &typed);
-        Ok(typed)
-    }
-
-    fn read_source(&self, text: &str, from: &str) -> Result<Node, GrammarError> {
-        let source = &self.rules.source(text, from);
-        if let Some(lookup) =
-            crate::questions::read_source(source, from, |stage, tree| self.report(stage, tree))
-        {
-            return Ok(lookup);
-        }
-        if natural::is_natural_language(from) {
-            // Sentence reading supplies semantics alongside the concrete record.
-            let language = match self.rules.natural_language(from) {
-                Some(language) => language,
-                None => natural::natural_language(from).map_err(GrammarError::new)?,
-            };
-            let read = (self.stages.read_natural)(source, from, language)?;
-            let read = rules::infer_mutability(read);
-            self.report(
-                "parsed",
-                &crate::source_syntax::source_tree(source, from, &read),
-            );
-            self.report("read", &read);
-            let settings = Settings {
-                from: from.to_owned(),
-                to: from.to_owned(),
-                target: from.to_owned(),
-                mode: Mode::default(),
-            };
-            let typed = apply_rules((self.stages.infer)(read), &self.meaning, &settings);
-            self.report("typed", &typed);
-            return Ok(typed);
-        }
-        let syntax = languages::language_syntax(from)?;
-        // The reading rules see the version: `swift@1` reads `print` as
-        // output without a line end, like the JavaScript reader.
         let settings = Settings {
             from: from.to_owned(),
             to: from.to_owned(),
             target: from.to_owned(),
             mode: Mode::default(),
         };
-        if syntax.machine {
-            // Instruction reading and lifting retain the concrete source record.
-            let machine = (self.stages.read_machine)(source, from)?;
-            return self.type_machine(&machine, Some(source), &settings);
-        }
-        let source_tree = (self.stages.parse)(source, &syntax)?;
-        self.report("parsed", &source_tree);
-        let concrete = (source == text)
-            .then(|| source_tree.node("syntax").cloned())
-            .flatten();
-        let meta = apply_rules(source_tree, &self.understanding, &settings);
-        self.report("understood", &meta);
-        let meta = meta.with("memberLanguage", from);
-        let inferred = self.infer_formal(meta, from);
-        let inferred = if matches!(syntax.id, "c" | "objc" | "java") {
-            crate::formal::wide_accumulators::check_casts(inferred, syntax.id)?
-        } else if syntax.id == "python" {
-            crate::formal::runtime_operations::check_python_slices(inferred, from)?
-        } else if matches!(syntax.id, "javascript" | "typescript") {
-            crate::formal::arrays::check_filled_array_lengths(inferred)?
-        } else {
-            inferred
-        };
-        let typed = apply_rules(inferred, &self.meaning, &settings);
-        let typed = if matches!(syntax.id, "c" | "objc") {
-            crate::meta::evaluation_order::raise_arrays(typed)
-        } else {
-            typed
-        };
-        self.report("typed", &typed);
-        let mut typed = typed;
-        typed.syntax = concrete.map(Arc::new);
-        Ok(typed)
+        let lifted = lift(&settings)?;
+        let parsed = self.rules.change("parsed", lifted, from);
+        let typed = self.type_reading(parsed, &settings);
+        Ok(crate::meta::imprecision::mark_imprecision(
+            self.rules.change("generalized", typed, from),
+        ))
     }
 
     /// Write a meta program in a language or machine target. `from` names
@@ -593,8 +460,7 @@ impl Translator {
         from: Option<&str>,
         options: Options,
     ) -> Result<String, GrammarError> {
-        let complete = self.complete_meta(meta, to, from);
-        let adapted = self.adapt(&complete, to, from, options)?;
+        let adapted = self.specialize_meta(meta, to, from, options)?;
         self.write_with(&adapted, to, from, options)
     }
 
@@ -602,6 +468,9 @@ impl Translator {
     /// form (calls to the standard library), hold the readings of its
     /// nested texts and leave out empty lists and types.
     fn complete_meta(&self, meta: &Node, to: &str, from: Option<&str>) -> Node {
+        if meta.is("CDefinitions") {
+            return meta.clone();
+        }
         if meta.is("SequenceProgram") {
             return self.complete_meta(&meta.to_dictionary(), to, from);
         }
@@ -620,11 +489,20 @@ impl Translator {
             target: to.to_owned(),
             mode: Mode::default(),
         };
-        apply_rules(
+        let typed = apply_rules(
             self.infer_formal(special, &settings.from),
             &self.meaning,
             &settings,
-        )
+        );
+        // A native target alone does not give abstract text pointer semantics.
+        if from.is_none()
+            && meta::runtime_operations::uses_native_byte_text(&settings.to)
+            && meta.concrete().is_none()
+        {
+            crate::formal::runtime_operations::recognize_abstract_text_comparisons(typed)
+        } else {
+            typed
+        }
     }
 
     fn infer_formal(&self, mut program: Node, from: &str) -> Node {
@@ -687,12 +565,14 @@ impl Translator {
     /// transformations, which see the target independent program before the
     /// context rules adapt it to the target.
     fn transform(&self, meta: &Node, settings: &Settings) -> Node {
-        self.layers
+        let transformed = self
+            .layers
             .iter()
             .chain(&self.rules.layers())
             .fold(meta.clone(), |current, layer| {
                 apply_rules(current, layer, settings)
-            })
+            });
+        crate::formal::record_scalars::lower(transformed, &settings.target)
     }
 
     /// Refuse a program the common library route cannot write faithfully.
@@ -715,6 +595,17 @@ impl Translator {
         from: Option<&str>,
         options: Options,
     ) -> Result<Node, GrammarError> {
+        let tree = self.adapt_to_target(meta, to, from, options)?;
+        Ok(self.rules.change("adapted", tree, to))
+    }
+
+    fn adapt_to_target(
+        &self,
+        meta: &Node,
+        to: &str,
+        from: Option<&str>,
+        options: Options,
+    ) -> Result<Node, GrammarError> {
         let natural = natural::is_natural_language(to);
         if lookup_dialect(to)
             && (crate::questions::lookup(meta).is_none() || options.common_library)
@@ -724,7 +615,13 @@ impl Translator {
             )));
         }
         let settings = Self::settings_of(to, from, options)?;
+        crate::formal::rattle_contracts::require(meta, split_version(to).0)?;
+        if meta.is("CDefinitions") {
+            return Ok(meta.clone());
+        }
         let mut transformed = self.transform(meta, &settings);
+        transformed = crate::formal::regex_lowering::lower(transformed, &settings.to)?;
+        transformed = crate::meta::named_actions::lower(transformed, &settings.to);
         // The common library route is one more meta layer, run last; the
         // declarations naming the route refuse the program before it is
         // taken.
@@ -732,6 +629,8 @@ impl Translator {
             Self::require_route_support(&transformed, to)?;
             transformed = common_library::use_common_library(transformed)?;
         }
+        let transformed = crate::formal::cpp_library::lower_cpp_program(transformed, &settings.to);
+        let transformed = crate::formal::c_entry::lower(transformed, &settings.to, true);
         let transformed = self.in_identifier_language(transformed, options)?;
         self.report("transformed", &transformed);
         if crate::questions::lookup(&transformed).is_some() {
@@ -743,10 +642,23 @@ impl Translator {
         } else {
             transformed
         };
+        let transformed = crate::meta::scalar_imports::lower(transformed, &settings);
         let transformed = crate::meta::integer_arithmetic::lower(transformed, &settings)?;
         if natural {
             return self.in_comment_language(transformed, options);
         }
+        let object_syntax = crate::formal::objects::syntax(&settings.target);
+        let transformed = if let Some(handle) = object_syntax.handle.as_deref() {
+            let objects =
+                crate::formal::machine_objects::lower_for(transformed, handle, &settings.to)?;
+            if object_syntax.closures && meta.node("rattle").is_none() {
+                crate::formal::machine_closures::lower_formal(objects, handle, &settings.to)
+            } else {
+                objects
+            }
+        } else {
+            transformed
+        };
         let sequenced = crate::meta::evaluation_order::lower(transformed, &settings);
         // Encode the synthetic cursor with the other machine names.
         let sequenced = if languages::supports_machine_array_parameters(&settings.to) {
@@ -758,21 +670,46 @@ impl Translator {
             apply_rules(sequenced, &self.context, &settings),
             &settings,
         );
-        let adapted = if matches!(settings.to.as_str(), "c" | "ada" | "pascal" | "zig") {
-            crate::formal::c_closures::lower(adapted, &settings.to)
+        let adapted = if matches!(
+            settings.to.as_str(),
+            "c" | "objc" | "ada" | "pascal" | "zig"
+        ) {
+            crate::formal::c_closures::lower(
+                adapted,
+                if settings.to == "objc" {
+                    "c"
+                } else {
+                    &settings.to
+                },
+            )
+        } else if machine_target_ids().contains(&settings.to.as_str()) {
+            crate::formal::machine_growth::lower(crate::formal::machine_closures::lower(
+                crate::formal::machine_objects::lower(crate::formal::machine_workers::lower(
+                    adapted,
+                )?)?,
+            ))
         } else {
             adapted
         };
         let adapted = if crate::formal::c_array_growth::uses_fixed_append_storage(&settings.to) {
             crate::formal::c_array_growth::local_growth(
                 crate::formal::c_array_growth::bounded_growth(adapted, false),
-                &settings.to,
+                if settings.to == "java" {
+                    &settings.target
+                } else {
+                    &settings.to
+                },
                 false,
             )
-        } else if matches!(settings.to.as_str(), "ada" | "pascal" | "zig") {
+        } else if matches!(
+            settings.to.as_str(),
+            "ada" | "bash" | "lean" | "pascal" | "zig"
+        ) {
             crate::formal::c_array_growth::local_growth(adapted, &settings.to, false)
         } else if settings.to == "sql" {
-            crate::meta::sql_values::lower_output(adapted)
+            crate::meta::sql_values::lower_output(crate::formal::c_array_growth::bounded_growth(
+                adapted, false,
+            ))
         } else {
             adapted
         };
@@ -783,7 +720,10 @@ impl Translator {
             adapted
         };
         self.report("adapted", &adapted);
-        self.in_comment_language(adapted, options)
+        self.in_comment_language(
+            adapted.with_opt("rattle", meta.node("rattle").cloned()),
+            options,
+        )
     }
 
     /// Write an adapted program in a language, a machine target or words.
@@ -821,6 +761,11 @@ impl Translator {
         from: Option<&str>,
         options: Options,
     ) -> Result<Vec<(String, String)>, GrammarError> {
+        crate::formal::rattle_contracts::require(meta, split_version(to).0)?;
+        if meta.is("CDefinitions") {
+            crate::formal::c_macros::write(meta, split_version(to).0, options.cpp_macros)?;
+            return Ok(Vec::new());
+        }
         if let Some(lookup) = crate::questions::lookup(meta) {
             crate::questions::write(lookup, to, options.question_api)?;
             return Ok(Vec::new());
@@ -900,15 +845,27 @@ impl Translator {
         from: Option<&str>,
         options: Options,
     ) -> Result<String, GrammarError> {
+        if adapted.is("CDefinitions") {
+            let text =
+                crate::formal::c_macros::write(adapted, split_version(to).0, options.cpp_macros)?;
+            return Ok(self.rules.output(&text, to));
+        }
         if let Some(lookup) = crate::questions::lookup(adapted) {
             let text = crate::questions::write(lookup, to, options.question_api)?;
             return Ok(self.rules.output(&text, to));
         }
+        crate::formal::rattle_contracts::require(adapted, split_version(to).0)?;
         self.require_support(adapted, to, from)?;
         let written = if natural::is_natural_language(to) {
             (self.stages.write_natural)(adapted, to)?
         } else if languages::language_syntax(to)?.machine {
             (self.stages.emit_machine)(adapted, to)?
+        } else if split_version(to).0 == "rattle" {
+            crate::formal::rattle_contracts::write(
+                (self.stages.emit)(adapted, to)?,
+                adapted,
+                from.is_none_or(|id| split_version(id).0 == "rattle"),
+            )?
         } else {
             (self.stages.emit)(adapted, to)?
         };
@@ -974,7 +931,17 @@ impl Translator {
                         prose: Vec::new(),
                     }
                 }
-                Err(error) if whole_only => return Err(error),
+                Err(error)
+                    if whole_only
+                        || crate::formal::rattle_contracts::present(
+                            source,
+                            split_version(from).0,
+                        )
+                        || crate::formal::c_macros::read(source, split_version(from).0)
+                            .is_some() =>
+                {
+                    return Err(error);
+                }
                 Err(_) => {
                     let parts = crate::partial::translate_partial(self, source, from, to, options)?;
                     if module_enabled(from, to, options) && !parts.complete {
@@ -990,7 +957,7 @@ impl Translator {
         let mut semantic =
             crate::emission_map::emitted_map(&emissions, source, &result.text, split_version(to).0);
         python2_output(&mut result.text, to, &mut result.line_map, &mut semantic);
-        result.line_map = crate::emission_map::merge(semantic, result.line_map);
+        result.line_map = crate::emission_map::merge(semantic, result.line_map, &result.errors);
         result.region_map =
             crate::region_map::region_map(self, source, &result.text, from, to, &result.line_map);
         Ok(result)
@@ -1076,7 +1043,18 @@ impl Translator {
     ) -> Result<String, GrammarError> {
         let meta =
             meta::integer_arithmetic::normalize_machine_integer_zero(meta, split_version(to).0);
-        let adapted = self.adapt(&meta, to, Some(from), options)?;
+        self.write_typed(&meta, from, to, options)
+    }
+
+    /// Write a program already read by this translator, without repeating the lift.
+    pub(crate) fn write_typed(
+        &self,
+        meta: &Node,
+        from: &str,
+        to: &str,
+        options: Options,
+    ) -> Result<String, GrammarError> {
+        let adapted = self.adapt(meta, to, Some(from), options)?;
         styled(
             self.write_with(&adapted, to, Some(from), options)?,
             to,
@@ -1214,14 +1192,18 @@ pub fn support_groups() -> meta::ontology::Groups<'static> {
                 .filter(|id| !natural::is_natural_language(id) && !supports(id))
                 .collect::<Vec<_>>()
         };
-        let mut without_records = missing(|id| {
-            !natural::is_natural_language(id)
-                && languages::language_syntax(id)
-                    .is_ok_and(|syntax| crate::formal::records::supports_records(&syntax))
-        });
+        let (with_records, mut without_records): (Vec<_>, Vec<_>) =
+            all.iter().copied().partition(|id| {
+                !natural::is_natural_language(id)
+                    && languages::language_syntax(id)
+                        .is_ok_and(|syntax| crate::formal::records::supports_records(&syntax))
+            });
         without_records.push("javascript@es5");
-        let mut without_collections = missing(crate::formal::collection_writer::supports);
-        without_collections.push("javascript@es5");
+        let without_collections = missing(|id| {
+            natural::is_natural_language(id)
+                || machine_target_ids().contains(&id)
+                || crate::formal::collection_writer::supports(id)
+        });
         let mut without_stepped_range = missing(|id| {
             matches!(
                 id,
@@ -1287,6 +1269,10 @@ pub fn support_groups() -> meta::ontology::Groups<'static> {
                 "writer-without-c-expressions",
                 missing(|id| matches!(id, "c" | "cpp" | "objc")),
             ),
+            (
+                "writer-without-integer-shifts",
+                missing(|id| matches!(id, "rust" | "rattle")),
+            ),
             ("writer-without-cpp-expressions", missing(|id| id == "cpp")),
             (
                 "writer-without-cpp-template-types",
@@ -1306,7 +1292,7 @@ pub fn support_groups() -> meta::ontology::Groups<'static> {
                     )
                 }),
             ),
-            ("writer-record-definition", vec!["javascript", "rust"]),
+            ("writer-record-definition", with_records),
             ("writer-record", without_records),
             (
                 "writer-array-growth",
@@ -1328,17 +1314,18 @@ pub fn support_groups() -> meta::ontology::Groups<'static> {
             ),
             (
                 "writer-objects",
-                missing(crate::formal::objects::supports)
-                    .into_iter()
-                    .chain(["javascript@es5", "python@2"])
-                    .collect(),
+                missing(|id| {
+                    natural::is_natural_language(id)
+                        || machine_target_ids().contains(&id)
+                        || crate::formal::objects::supports(id)
+                }),
             ),
             (
                 "writer-system-library",
-                missing(crate::formal::io::supports_system_library)
-                    .into_iter()
-                    .chain(["python@2"])
-                    .collect(),
+                missing(|id| {
+                    natural::is_natural_language(id)
+                        || crate::formal::io::supports_system_library(id)
+                }),
             ),
             (
                 "writer-character-input",
@@ -1383,7 +1370,9 @@ pub fn support_groups() -> meta::ontology::Groups<'static> {
             "writer-absolute-value",
             missing(|id| {
                 natural::is_natural_language(id)
+                    || machine_target_ids().contains(&id)
                     || meta::library_members::absolute_value_spelling(id, None, false).is_some()
+                    || crate::formal::runtime_operations::supports("IntegerAbs", id)
             }),
         ));
         for operation in &meta::runtime_operations::OPERATIONS {

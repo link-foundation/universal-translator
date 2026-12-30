@@ -6,6 +6,9 @@ export interface TranslationOptions {
   /** Select a system or data-model binding for a lookup question. */
   questionApi?: import('./questions/lookup.js').QuestionApi;
   mode?: TranslationMode;
+  /** Representation of C macro definitions when targeting C++17. */
+  cppMacros?:
+    'preserve' | 'auto' | 'constexpr' | 'values' | 'visitor' | 'inline';
   /** Print through the operations of `common-library/` instead of the
    * target's own output statements. */
   commonLibrary?: boolean;
@@ -53,9 +56,21 @@ export interface TextRule {
   language?: string;
 }
 
+/** Replace an exact word field on every matching Meta concept. */
+export interface MetaRule {
+  concept: string;
+  field: string;
+  find: string;
+  replace: string;
+  language?: string;
+}
+
 /** Rules given as data, one list per stage of the pipeline. */
 export interface TranslationRules {
   source?: TextRule[];
+  parsed?: MetaRule[];
+  generalized?: MetaRule[];
+  adapted?: MetaRule[];
   /** More wordings a natural language reads: language -> key -> templates. */
   templates?: Record<string, Record<string, string | string[]>>;
   names?: { find: string; replace: string }[];
@@ -192,10 +207,31 @@ export interface GrammarTranslator {
     source: string,
     from: string,
     options?: {
+      form?: 'generalized' | 'specialized';
       representation?: 'dictionary' | 'sequence';
       syntax?: 'cst' | 'ast';
     }
   ): unknown;
+  /** Understand an editable SourceProgram without reading its text again. */
+  generalizeMeta(
+    parsed: unknown,
+    options?: {
+      representation?: 'dictionary' | 'sequence';
+      syntax?: 'cst' | 'ast';
+    }
+  ): unknown;
+  /** Adapt a general program to the target's concepts. */
+  specializeMeta(
+    meta: unknown,
+    to: string,
+    options?: TranslationOptions & { from?: string }
+  ): unknown;
+  /** Write an already adapted program. */
+  emitMeta(
+    meta: unknown,
+    to: string,
+    options?: TranslationOptions & { from?: string }
+  ): string;
   /** Read the supported WebAssembly version 1 binary instructions. */
   toMetaWasm(source: Uint8Array): unknown;
   /** Read the supported straight-line JVM class file instructions. */

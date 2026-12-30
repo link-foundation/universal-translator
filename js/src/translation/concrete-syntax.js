@@ -7,13 +7,62 @@ export { byteOffsets } from './source-spans.js';
 // Observe the grammar's existing methods, including dialect overrides. Only
 // nodes reachable from the accepted parse become productions in the CST.
 export function concreteParser(parser, source) {
-  const locate = sourceLocator(source);
+  return observeParser(parser, sourceLocator(source));
+}
+
+// Nested expression parsers share the source index of the enclosing parse.
+const observers = new WeakMap();
+
+// Iterative binary folds produce a node for each prefix, while the method
+// observer below only sees the last one.
+export function recordBinary(parser, start, node) {
+  if (node?.kind === 'Binary') {
+    observers.get(parser)?.record('binary', start, node);
+  }
+}
+
+export function nestedParser(parent, parser, base) {
+  const locate = observers.get(parent)?.locate;
+  if (!locate || base === undefined) {
+    return parser;
+  }
+  for (const item of parser.tokens) {
+    if (item.rawSpan) {
+      item.rawSpan = item.rawSpan.map((offset) => base + offset);
+    }
+  }
+  return observeParser(parser, locate).parser;
+}
+
+function observeParser(parser, locate) {
   for (const token of parser.tokens) {
     if (token.rawSpan) {
       withOrigin(token, locate(...token.rawSpan));
     }
   }
   const locations = new WeakMap();
+  function record(key, start, result) {
+    if (result?.kind && !locations.has(result)) {
+      let a = start;
+      let b = parser.position - 1;
+      while (a <= b && !parser.tokens[a]?.rawSpan) {
+        a++;
+      }
+      while (b >= a && !parser.tokens[b]?.rawSpan) {
+        b--;
+      }
+      const first = parser.tokens[a];
+      const last = parser.tokens[b];
+      if (a <= b) {
+        locations.set(result, {
+          rule: String(key),
+          start: first.rawSpan[0],
+          end: last.rawSpan[1],
+        });
+        withOrigin(result, locate(first.rawSpan[0], last.rawSpan[1]));
+      }
+    }
+  }
   const methods = new Map();
   const proxy = new Proxy(parser, {
     get(target, key, receiver) {
@@ -25,25 +74,14 @@ export function concreteParser(parser, source) {
         methods.set(key, (...args) => {
           const start = target.position;
           const result = value.apply(receiver, args);
-          if (result?.kind && !locations.has(result)) {
-            const consumed = target.tokens.slice(start, target.position);
-            const first = consumed.find((token) => token.rawSpan);
-            const last = consumed.findLast((token) => token.rawSpan);
-            if (first && last) {
-              locations.set(result, {
-                rule: String(key),
-                start: first.rawSpan[0],
-                end: last.rawSpan[1],
-              });
-              withOrigin(result, locate(first.rawSpan[0], last.rawSpan[1]));
-            }
-          }
+          record(key, start, result);
           return result;
         });
       }
       return methods.get(key);
     },
   });
+  observers.set(proxy, { locate, record });
   return { parser: proxy, locations };
 }
 
@@ -102,6 +140,23 @@ export function concreteSyntax(
     position = end;
   }
   append('Trivia', 'layout', position, source.length);
+  const views = productions(tree, locations, offsets);
+  // Some dialects store a comment as text on the following statement.
+  // Give its token a lexical view when there is no separate grammar node.
+  const covered = new Set(
+    views.filter((p) => p.concept === 'Comment').map((p) => p.start)
+  );
+  for (const { type, start, end } of children) {
+    if (type === 'comment' && !covered.has(start)) {
+      views.push({
+        kind: 'Production',
+        rule: 'lexical-comment',
+        concept: 'Comment',
+        start,
+        end,
+      });
+    }
+  }
   return {
     kind: 'ConcreteSyntax',
     language,
@@ -109,7 +164,7 @@ export function concreteSyntax(
     start: 0,
     end: offsets[source.length],
     children,
-    productions: productions(tree, locations, offsets),
+    productions: views,
     errors: [],
   };
 }

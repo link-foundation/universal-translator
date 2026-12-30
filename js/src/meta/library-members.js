@@ -1,8 +1,9 @@
 import { splitVersion } from './language-id.js';
-import { declaredNames, neutralName } from './names.js';
 import { librarySpellings } from './ontology.js';
 import { runtimeOperation } from './runtime-operations.js';
-import { name, node, text, walk } from './tree.js';
+import { name, node, text } from './tree.js';
+
+export { librarySource } from './names.js';
 
 const absMember = 'library-absolute-value';
 const scalarLength = 'library-scalar-length';
@@ -26,6 +27,11 @@ export function absoluteValue(callee, args) {
 }
 
 export function absoluteValueSpelling(language, type, shadowed = false) {
+  if (['c', 'objc'].includes(language) && type === 'real') {
+    return librarySpellings(absMember, 'call', language).find(
+      (word) => word === 'fabs'
+    );
+  }
   if (language === 'rust') {
     return librarySpellings(absMember, 'call', language).find((spelling) =>
       spelling.startsWith(type === 'real' ? 'f64::' : 'i64::')
@@ -85,56 +91,6 @@ const textLengthOperation = (kind, text, spelling) =>
   withSpelling(runtimeOperation(kind, [{ ...text, type: 'text' }]), spelling);
 const utf8Encoding = (encoding) =>
   encoding?.kind === 'Text' && /^utf-?8$/iu.test(encoding.value);
-
-function ecmaSourceBindings(program, language) {
-  if (
-    !language ||
-    !['javascript', 'typescript'].includes(splitVersion(language).id)
-  ) {
-    return new Set();
-  }
-  const bindings = declaredNames(program);
-  for (const line of program.imports ?? []) {
-    const clause = /^import (.+?) from ['"]/u.exec(line)?.[1];
-    for (const part of clause?.split(/[{},]/u) ?? []) {
-      const local = part
-        .trim()
-        .split(/\s+as\s+/u)
-        .at(-1);
-      if (local) {
-        bindings.add(neutralName(local));
-      }
-    }
-  }
-  return bindings;
-}
-
-function luaSourceBindings(program, language) {
-  if (!language || splitVersion(language).id !== 'lua') {
-    return new Set();
-  }
-  const bindings = declaredNames(program);
-  walk(program, (current) => {
-    if (
-      current.kind === 'PropertyAssignment' &&
-      current.object.kind === 'Name'
-    ) {
-      bindings.add(current.object.name);
-    }
-    if (current.kind === 'IndexAssignment') {
-      bindings.add(current.name);
-    }
-  });
-  return bindings;
-}
-
-export function librarySource(program, language) {
-  return {
-    ecmaBindings: ecmaSourceBindings(program, language),
-    luaBindings: luaSourceBindings(program, language),
-    imports: new Set(program.imports ?? []),
-  };
-}
 
 const surrogatePairs = String.raw`[\uD800-\uDBFF][\uDC00-\uDFFF]`;
 const utf8ReplacementWidths = [
@@ -602,7 +558,7 @@ function importedScalarCount(current, language, typeOf, shadowed, imports) {
     binding?.call === callee &&
     (language !== 'zig' || current.catchUnreachable) &&
     binding.imports.some((source) => imports.has(source)) &&
-    !shadowed(callee.split('.')[0]) &&
+    !shadowed(callee.split(/[.:]/u)[0]) &&
     args.length === 1 &&
     typeOf(value) === 'text'
   ) {
@@ -1061,7 +1017,6 @@ const configuredTextLengths = {
 const binaryMembers = {
   ada: adaTextLengths,
   csharp: dotnetScalarLength,
-  go: goMixedOperands,
   pascal: pascalScalarLength,
   python: python2ScalarLength,
   vb: dotnetScalarLength,
@@ -1084,6 +1039,15 @@ function parenthesizedArrayIndex(current, language, typeOf) {
   return undefined;
 }
 
+function isPowerCall(language, callee, args, shadowed) {
+  return (
+    args.length === 2 &&
+    hasSpelling('library-power', 'call', callee, language) &&
+    !shadowed(callee) &&
+    !shadowed(callee.split(/[.:]/u)[0])
+  );
+}
+
 function resolveCall(
   current,
   language,
@@ -1093,6 +1057,14 @@ function resolveCall(
   { imports, luaBindings }
 ) {
   const { callee, arguments: args } = current;
+  if (isPowerCall(language, callee, args, shadowed)) {
+    const binary = node('Binary', {
+      operator: 'power',
+      left: args[0],
+      right: args[1],
+    });
+    return mixedOperands(binary, { language, typeOf, shadowed }) ?? binary;
+  }
   if (isGoProductConversion(current, language, typeOf, shadowed)) {
     return args[0];
   }
@@ -1186,26 +1158,118 @@ function isGoProductConversion(current, id, typeOf, shadowed) {
   );
 }
 
-// Go spells a mixed numeric operation with an explicit conversion on the
-// integer side. Leave standalone conversions and shadowed names intact.
-function goMixedOperands(current, { typeOf, shadowed }) {
-  for (const [side, other] of [
-    ['left', 'right'],
-    ['right', 'left'],
-  ]) {
-    const cast = current[side];
-    if (
-      cast.kind === 'Call' &&
-      cast.callee === 'float64' &&
-      cast.arguments.length === 1 &&
-      typeOf(cast.arguments[0]) === 'integer' &&
-      typeOf(current[other]) === 'real' &&
-      !shadowed('float64')
-    ) {
-      return { ...current, [side]: cast.arguments[0] };
+// Remove a conversion only when the containing numeric operation supplies
+// that promotion itself. Standalone calls and shadowed conversions survive.
+const conversions = new Map(
+  Object.entries({
+    ada: 'long_float',
+    go: 'float64',
+    kova: 'f64',
+    lean: 'Float.ofInt',
+    nim: 'float',
+    swift: 'Double',
+    python: 'float',
+    fortran: 'real',
+  })
+);
+
+function promotedInteger(cast, language, shadowed) {
+  if (
+    cast.kind === 'ToReal' ||
+    (cast.kind === 'RattleNumericCast' &&
+      cast.castType === 'f64' &&
+      !cast.operand.rattleIndex &&
+      !cast.operand.rattleSuffix)
+  ) {
+    return cast.operand;
+  }
+  if (cast.kind === 'Name' && ['ruby', 'scala'].includes(language)) {
+    const suffix = language === 'ruby' ? '.to_f' : '.toDouble';
+    if (cast.name.endsWith(suffix)) {
+      return name(cast.name.slice(0, -suffix.length));
     }
   }
-  return current;
+  if (cast.kind !== 'Call') {
+    return;
+  }
+  if (language === 'blood' || language === 'kotlin') {
+    const args = methodCall(cast, language === 'blood' ? 'to_f64' : 'toDouble');
+    return args.length === 1 ? args[0] : undefined;
+  }
+  return conversionArgument(cast, language, shadowed);
+}
+
+function conversionArgument(cast, language, shadowed) {
+  const callee = ['ada', 'fortran'].includes(language)
+    ? cast.callee.toLowerCase()
+    : cast.callee;
+  if (callee !== conversions.get(language) || shadowed(cast.callee)) {
+    return;
+  }
+  const args = cast.arguments;
+  if (language === 'fortran') {
+    return args.length === 2 && args[1].kind === 'Number' && args[1].value === 8
+      ? args[0]
+      : undefined;
+  }
+  return args.length === 1 ? args[0] : undefined;
+}
+
+// A runtime exponent can be negative. Infer the operation again without
+// the casts so that a real power never becomes an integer power.
+function promotedPower(current, left, right, typeOf) {
+  const operands = {
+    left: left ?? current.left,
+    right: right ?? current.right,
+  };
+  if (typeOf(node('Binary', { operator: 'power', ...operands })) === 'real') {
+    return { ...current, ...operands };
+  }
+}
+
+function isDivision(current) {
+  return (
+    current.operator === 'divide' ||
+    current.operator === 'realDivide' ||
+    (current.operator === 'floorDivide' && current.slashDivision)
+  );
+}
+
+function mixedOperands(current, { language, typeOf, shadowed }) {
+  const division = isDivision(current);
+  const integer = (value) => {
+    const operand = promotedInteger(value, language, shadowed);
+    return operand && typeOf(operand) === 'integer'
+      ? { ...operand, type: 'integer' }
+      : undefined;
+  };
+  const left = integer(current.left);
+  const right = integer(current.right);
+  if (left && right && division) {
+    return { ...current, left, right, operator: 'realDivide' };
+  }
+  if (!left && !right) {
+    return;
+  }
+  if (current.operator === 'power') {
+    return promotedPower(current, left, right, typeOf);
+  }
+  const partner = typeOf(left ? current.right : current.left);
+  if (partner === 'real' || (division && partner === 'integer')) {
+    return {
+      ...current,
+      ...(division ? { operator: 'realDivide' } : {}),
+      ...(left ? { left } : { right }),
+    };
+  }
+}
+
+function resolveBinary(current, settings) {
+  return (
+    mixedOperands(current, settings) ??
+    binaryMembers[settings.language]?.(current, settings) ??
+    current
+  );
 }
 
 export function resolveLibraryExpression(
@@ -1230,15 +1294,13 @@ export function resolveLibraryExpression(
     }
   }
   if (current.kind === 'Binary') {
-    return (
-      binaryMembers[id]?.(current, {
-        language: id,
-        version,
-        typeOf,
-        imports: source.imports,
-        shadowed,
-      }) ?? current
-    );
+    return resolveBinary(current, {
+      language: id,
+      version,
+      typeOf,
+      imports: source.imports,
+      shadowed,
+    });
   }
   if (!['Name', 'Call', 'Method'].includes(current.kind)) {
     return current;

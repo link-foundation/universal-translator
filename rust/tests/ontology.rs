@@ -4,7 +4,6 @@
 
 use std::fs;
 use std::path::Path;
-use std::sync::Arc;
 
 use universal_translator::meta::Value;
 use universal_translator::meta::ontology::{
@@ -446,6 +445,16 @@ console.log(3 + (-8 % 3) * 2);"#;
 }
 
 #[test]
+fn avoids_the_opengml_choose_builtin_for_user_functions() {
+    let source = "function choose(n, k) { return n + k; }\nconsole.log(choose(4, 2));\n";
+    let written = Translator::new()
+        .translate(source, "javascript", "gml", Mode::default())
+        .unwrap();
+    assert!(written.contains("function choose_(n, k)"));
+    assert!(written.contains("show_debug_message(choose_(4, 2));"));
+}
+
+#[test]
 fn writes_gamemaker_templates_as_opengml_string_expressions() {
     let translator = Translator::new();
     let source = "const first = 12;\nconst second = 45;\nconsole.log(`${first} ${second}`);\n";
@@ -461,6 +470,22 @@ fn writes_gamemaker_templates_as_opengml_string_expressions() {
             .unwrap()
     };
     assert_eq!(read(&existing), read(&written));
+}
+
+#[test]
+fn keeps_literal_separators_between_gamemaker_integer_writes() {
+    let translator = Translator::new();
+    let page: serde_json::Value =
+        serde_json::from_str(include_str!("../../examples/rosetta/1180.json")).unwrap();
+    let result = universal_translator::check_equivalence(
+        &translator,
+        (page["source"].as_str().unwrap(), "javascript"),
+        (None, "gml"),
+        universal_translator::Options::default(),
+    )
+    .unwrap();
+    assert!(result.equivalent);
+    assert!(result.translation.contains(r#"ut_print_integer(", ");"#));
 }
 
 #[test]
@@ -910,6 +935,28 @@ fn round_trips_signed_scala_steps_in_both_editions_and_enforces_range_size() {
 }
 
 #[test]
+fn preserves_empty_and_dynamic_half_open_ranges_in_swift_and_groovy() {
+    let translator = Translator::new();
+    let source = "limit = 0\nfor term in range(1, limit):\n    print(term)\nfor term in range(3, 1):\n    print(term)\n";
+    for edition in ["swift", "swift@1", "groovy"] {
+        let result = check_equivalence(
+            &translator,
+            (source, "python"),
+            (None, edition),
+            Options::default(),
+        )
+        .unwrap();
+        assert!(result.equivalent, "{:?}", result.differences);
+        assert_eq!(result.translation.matches(".max").count(), 2);
+        assert!(
+            translator
+                .to_meta(&result.translation.replace(".max", ".min"), edition)
+                .is_err()
+        );
+    }
+}
+
+#[test]
 fn round_trips_swift_stride_calls_and_validates_the_integer_controls() {
     let translator = Translator::new();
     let swift = "for term in Swift.stride(from: 7, through: 0, by: -2) { print(term) }";
@@ -1148,7 +1195,12 @@ fn derives_whole_program_refusals_with_their_declared_reasons() {
             "non-query-program",
         ),
         ("(row for row in rows)", "python", "sql", "deferred-query"),
-        ("[row for row in rows]", "python", "javascript@es5", "query"),
+        (
+            "[row + 1 for row in rows]",
+            "python",
+            "javascript@es5",
+            "query",
+        ),
         (
             "[[row[\"age\"]] for row in rows]",
             "python",
@@ -1161,12 +1213,7 @@ fn derives_whole_program_refusals_with_their_declared_reasons() {
             "sql",
             "non-scalar-query-projection",
         ),
-        (
-            include_str!("../../examples/programs/collections/record-write.js"),
-            "javascript",
-            "python",
-            "record",
-        ),
+        (point, "javascript", "ruby", "record"),
         (
             &duplicate_record,
             "javascript",
@@ -1180,7 +1227,7 @@ fn derives_whole_program_refusals_with_their_declared_reasons() {
             "unresolved-record-reference",
         ),
         (
-            include_str!("../../examples/programs/library/c-command-line.c"),
+            "#include <stdio.h>\nint main(int n, char **v) { puts(v[0]); }",
             "c",
             "english",
             "native-entry",
@@ -1375,35 +1422,115 @@ fn reporting_matches_whole_example_translations() {
                 .map(str::to_owned),
         )
         .collect();
+    let contract: serde_json::Value =
+        serde_json::from_str(include_str!("../../data/conformance/reference.json")).unwrap();
+    let programs = contract["programs"].as_object().unwrap();
+    let mut remaining: std::collections::BTreeSet<_> = programs.keys().cloned().collect();
+    let mut expected: Vec<String> = serde_json::from_value(contract["profiles"].clone()).unwrap();
+    let mut actual = targets.clone();
+    actual.sort();
+    expected.sort();
+    assert_eq!(actual, expected);
+    let mut failures = Vec::new();
+    examples.sort_by(|a, b| a.0.cmp(&b.0));
     for (example, source, from) in examples {
-        // Reuse the default reader's typed program across targets. Both public
-        // calls still run their target adaptation and support checks.
+        let file = example.replace('\\', "/");
+        let reference = programs.get(&file);
+        if let Some(case) = reference {
+            assert_eq!(case["language"], from);
+            remaining.remove(&file);
+        }
+        // Ask about the original typed tree. Replaying it through a parser
+        // with inference disabled leaves memberLanguage in the program and
+        // breaks whole-program matches such as SQLite recursive queries.
         let meta = translator
             .to_meta(&source, from)
             .unwrap_or_else(|error| panic!("{example}: {error}"));
-        let mut typed = translator
-            .clone()
-            .decorate_parse(|_| Arc::new(move |_, _| Ok(meta.clone())))
-            .decorate_infer(|_| Arc::new(|program| program));
-        typed.understanding.clear();
-        typed.meaning.clear();
+        let before = failures.len();
         for to in &targets {
             let pair = format!("{example} ({from} → {to})");
-            let refusals = typed
-                .unsupported_concepts(&source, from, to, Options::default())
-                .unwrap_or_else(|error| panic!("{pair}: {error}"));
-            let translated = typed.translate(&source, from, to, Mode::default());
-            if let Some((concept, reason)) = refusals.first() {
-                assert_eq!(
-                    translated.unwrap_err().message,
-                    format!("{to} does not support {concept}: {reason}"),
-                    "{pair}"
-                );
+            // The Rust module reader can translate records directly to
+            // Python. Only the source API can consult that fallback.
+            let support = if from == "rust" && to == "python" {
+                translator.unsupported_concepts(&source, from, to, Options::default())
             } else {
-                assert!(translated.is_ok(), "{pair}: {translated:?}");
+                translator.unsupported_concepts_of_meta(&meta, to, Some(from), Options::default())
+            };
+            let refusals = match support {
+                Ok(value) => value,
+                Err(error) => {
+                    failures.push(format!("{pair} support check failed: {error}"));
+                    continue;
+                }
+            };
+            if let Some(case) = reference {
+                let expected =
+                    case["refusals"]
+                        .as_object()
+                        .unwrap()
+                        .iter()
+                        .find_map(|(concept, ids)| {
+                            ids.as_array()
+                                .unwrap()
+                                .iter()
+                                .any(|id| id.as_str() == Some(to.as_str()))
+                                .then_some(concept)
+                        });
+                let reported = refusals.first().map(|(name, _)| name);
+                if reported != expected {
+                    failures.push(format!(
+                        "{pair} reported {reported:?}, expected {expected:?}"
+                    ));
+                }
+            }
+            let translated = translator.translate(&source, from, to, Mode::default());
+            if let Some((concept, reason)) = refusals.first() {
+                let message = format!("{to} does not support {concept}: {reason}");
+                if translated.as_ref().err().map(|err| &err.message) != Some(&message) {
+                    failures.push(format!(
+                        "{pair} expected translation to refuse with {message}, got {translated:?}"
+                    ));
+                }
+                continue;
+            }
+            let translation = match translated {
+                Ok(value) => value,
+                Err(error) => {
+                    failures.push(format!("{pair} translation failed: {error}"));
+                    continue;
+                }
+            };
+            if reference.is_some() {
+                match check_equivalence(
+                    &translator,
+                    (&source, from),
+                    (Some(&translation), to),
+                    Options::default(),
+                ) {
+                    Ok(result) if result.equivalent => {}
+                    Ok(result) => {
+                        failures.push(format!("{pair} differences: {:?}", result.differences))
+                    }
+                    Err(error) => failures.push(format!("{pair} readback failed: {error}")),
+                }
             }
         }
+        // Keep the typed input for the first broken example. A mismatch in
+        // one target must not hide independent failures in later pairs.
+        if before == 0 && !failures.is_empty() {
+            eprintln!(
+                "{example} typed input: {}",
+                universal_translator::meta::to_json(Some(&Value::Node(meta)))
+            );
+        }
     }
+    assert!(
+        failures.is_empty(),
+        "{} conformance failures:\n{}",
+        failures.len(),
+        failures.join("\n")
+    );
+    assert!(remaining.is_empty(), "missing examples: {remaining:?}");
 }
 
 #[test]
@@ -1521,6 +1648,9 @@ fn rocq_round_trips_host_actions_across_branches_loops_and_calls() {
     for source in [
         include_str!("../../experiments/lean-io-short-circuit.js"),
         include_str!("../../experiments/rocq-io-flow.js"),
+        "function report(n) { console.log(n); return n; }
+function outer(n) { return report(n); }
+console.log(outer(2));",
     ] {
         let meta = translator.to_meta(source, "javascript").unwrap();
         let rocq = translator
@@ -1645,6 +1775,34 @@ fn reads_lean_unit_actions_outside_do_syntax() {
 }
 
 #[test]
+fn lean_propagates_output_effects_through_value_returning_calls() {
+    let translator = Translator::new();
+    for output in ["console.log(n)", r#"console.error("hello")"#] {
+        let source = format!(
+            "function report(n) {{ {output}; return n; }}
+function outer(n) {{ return report(n); }}
+console.log(outer(2));"
+        );
+        let meta = translator.to_meta(&source, "javascript").unwrap();
+        let lean = translator
+            .from_meta(&meta, "lean", Some("javascript"), Mode::default())
+            .unwrap();
+        assert!(
+            lean.contains("def report (n : Int) : IO Int := do"),
+            "{lean}"
+        );
+        assert!(
+            lean.contains("def outer (n : Int) : IO Int := do"),
+            "{lean}"
+        );
+        assert!(lean.contains("return (← report n)"), "{lean}");
+        assert!(lean.contains("IO.println (← outer 2)"), "{lean}");
+        let back = translator.to_meta(&lean, "lean").unwrap();
+        assert_eq!(meaning_difference(&meta, &back), None);
+    }
+}
+
+#[test]
 fn lean_keeps_the_right_side_of_boolean_operators_conditional() {
     let translator = Translator::new();
     let source = include_str!("../../experiments/lean-io-short-circuit.js");
@@ -1700,9 +1858,9 @@ fn declares_what_a_way_of_translating_cannot_write() {
 }
 
 #[test]
-fn refuses_a_real_number_for_a_target_without_real_arithmetic() {
+fn refuses_division_with_a_dynamic_denominator_in_bash() {
     let translator = Translator::new();
-    let source = "const half = 7 / 2;\nconsole.log(half);\n";
+    let source = "const denominator = 2;\nconst half = 7 / denominator;\nconsole.log(half);\n";
     assert!(
         unsupported_reason("real-number", "bash", support_groups(), Route::default())
             .is_some_and(|reason| reason.contains("integers"))
@@ -1724,7 +1882,7 @@ fn refuses_a_real_number_for_a_target_without_real_arithmetic() {
         translator
             .translate(source, "javascript", "python", Mode::default())
             .unwrap()
-            .contains("half = 7 / 2")
+            .contains("half = 7 / denominator")
     );
 }
 
@@ -1740,7 +1898,7 @@ fn refuses_a_fragment_as_it_refuses_a_program_by_the_first_name() {
             .collect::<Vec<_>>()
     };
     // A statement fragment: the same refusal as the whole program.
-    let real = "x = 3.75\nprint(x)\n";
+    let real = "x = 3.75\nprint(7 / x)\n";
     let error = translator
         .translate_fragment(real, "python", "bash", Options::default())
         .expect_err("declined");
@@ -1761,10 +1919,10 @@ fn refuses_a_fragment_as_it_refuses_a_program_by_the_first_name() {
     );
     // Several declined capabilities are listed by name, so both engines
     // refuse with the same first one.
-    let text = "word = \"abc\"\nprint(len(word))\nprint(word[0])\nprint(word.foo)\nfor letter in word:\n    print(letter)\n";
+    let text = "word = \"ab\\u0000c\"\nprint(len(word))\nprint(word[0])\nprint(word.foo)\nfor letter in word:\n    print(letter)\n";
     assert_eq!(
         declined(text, "python", "bash"),
-        ["text-character-iteration", "unknown-member"]
+        ["text-embedded-nul", "unknown-member"]
     );
     let error = translator
         .translate(text, "python", "bash", Mode::default())
@@ -1772,7 +1930,7 @@ fn refuses_a_fragment_as_it_refuses_a_program_by_the_first_name() {
     assert!(
         error
             .to_string()
-            .starts_with("bash does not support text-character-iteration: "),
+            .starts_with("bash does not support text-embedded-nul: "),
         "{error}"
     );
     // A language writes back what was read from it, and words describe
@@ -1862,7 +2020,13 @@ fn resolves_array_length_text_length_and_absolute_value_by_meaning() {
     let declined = translator
         .unsupported_concepts("print(abs(-4))", "python", "bash", Options::default())
         .unwrap();
-    assert!(declined[0].1.ends_with("\"abs\""), "{declined:?}");
+    assert!(declined.is_empty(), "{declined:?}");
+    assert!(
+        translator
+            .translate("print(abs(-4))", "python", "bash", Mode::default())
+            .unwrap()
+            .contains("ut_integer_abs")
+    );
 }
 
 #[test]
@@ -2168,15 +2332,19 @@ fn uses_the_same_array_growth_in_programs_and_fragments_with_declared_refusals()
                 .unwrap()
                 .contains("ut_heap_push(values, 3)")
         );
-        let reported = translator
-            .unsupported_concepts(program, language, "nasm", Options::default())
-            .unwrap();
-        let reason =
-            unsupported_reason("array-growth", "nasm", support_groups(), Route::default()).unwrap();
-        assert_eq!(
-            reported,
-            [("array-growth".to_owned(), format!("{reason}: \"{member}\""))]
+        assert!(
+            translator
+                .unsupported_concepts(program, language, "nasm", Options::default())
+                .unwrap()
+                .is_empty()
         );
+        let machine = translator
+            .translate(program, language, "nasm", Mode::default())
+            .unwrap();
+        assert!(universal_translator::meta::same_meaning(
+            &translator.to_meta(program, language).unwrap(),
+            &translator.to_meta(&machine, "nasm").unwrap()
+        ));
         for target in ["c", "nasm"] {
             let error = translator
                 .translate_fragment(fragment, language, target, Options::default())
@@ -2200,12 +2368,39 @@ fn reports_the_declared_collection_capability_on_the_common_library_route() {
     assert!(
         terms_of(&translator.to_meta(source, "javascript").unwrap()).contains("common-collections")
     );
+    assert!(
+        translator
+            .unsupported_concepts(source, "javascript", "c", options)
+            .unwrap()
+            .is_empty()
+    );
     let reported = translator
-        .unsupported_concepts(source, "javascript", "c", options)
+        .unsupported_concepts(source, "javascript", "javascript@es5", options)
         .unwrap();
+    assert!(reported.is_empty());
+    assert!(
+        translator
+            .unsupported_concepts(source, "javascript", "agda", Options::default())
+            .unwrap()
+            .is_empty()
+    );
+    let with_power = format!("{source}\nconsole.log(2 ** 3);");
+    assert!(
+        translator
+            .unsupported_concepts(&with_power, "javascript", "agda", Options::default())
+            .unwrap()
+            .is_empty()
+    );
+    let unsupported = format!("{source}\nconsole.log(-0.0);");
+    let reported = translator
+        .unsupported_concepts(&unsupported, "javascript", "agda", Options::default())
+        .unwrap()
+        .into_iter()
+        .filter(|(concept, _)| concept == "common-collections")
+        .collect::<Vec<_>>();
     let reason = unsupported_reason(
         "common-collections",
-        "c",
+        "agda",
         support_groups(),
         Route::default(),
     )
@@ -2301,7 +2496,7 @@ fn lists_what_a_translation_would_refuse_with_the_reason() {
             .map(|(concept, _)| concept)
             .collect::<Vec<_>>()
     };
-    assert_eq!(declined("bash"), ["real-number"]);
+    assert!(declined("bash").is_empty());
     // A target that prints a real through a routine of its own writes it.
     for target in [
         "fortran", "pascal", "ada", "lean", "rocq", "nasm", "gas", "arm64", "llvm", "wat", "cil",
@@ -2394,6 +2589,7 @@ fn scalar_operations_respect_target_text_storage() {
     for target in [
         "ada",
         "pascal",
+        "objc",
         "c",
         "d",
         "nim",
@@ -2405,6 +2601,13 @@ fn scalar_operations_respect_target_text_storage() {
         "scala@2.9",
         "groovy",
         "vb",
+        "arm64",
+        "nasm",
+        "gas",
+        "llvm",
+        "jvm",
+        "cil",
+        "wat",
     ] {
         let written = translator
             .translate(
@@ -2425,20 +2628,6 @@ fn scalar_operations_respect_target_text_storage() {
             .translate(&written, target, "javascript", Mode::default())
             .expect("return scalar sequence");
     }
-    let error = translator
-        .translate(
-            &example("reverse-a-string"),
-            "javascript",
-            "objc",
-            Mode::default(),
-        )
-        .expect_err("Objective-C cannot hold a scalar sequence");
-    assert!(
-        error
-            .to_string()
-            .contains("no array of owned one-scalar strings"),
-        "{error}"
-    );
     for target in [
         "c",
         "objc",
@@ -2505,6 +2694,13 @@ fn character_input_is_distinct_from_line_input() {
     assert!(terms_of(&meta).contains("character-input"));
     assert!(terms_of(&meta).contains("standard-input"));
     for target in [
+        "bash",
+        "lean",
+        "rocq",
+        "agda",
+        "matlab",
+        "fortran",
+        "gml",
         "r",
         "lua",
         "lua@5.1",
@@ -2524,6 +2720,7 @@ fn character_input_is_distinct_from_line_input() {
         "rust",
         "ruby",
         "c",
+        "objc",
         "cpp",
         "java",
         "java@1.4",
@@ -2553,11 +2750,17 @@ fn character_input_is_distinct_from_line_input() {
         let back = translator.to_meta(&written, target).unwrap();
         assert_eq!(meaning_difference(&meta, &back), None, "{target}");
     }
-    assert!(
-        translator
-            .from_meta(&meta, "bash", Some("javascript"), Mode::default())
-            .is_err()
-    );
+    let only = source
+        .replace("readCharacter, readLine", "readCharacter")
+        .replace("readLine()", "readCharacter()");
+    let written = translator
+        .translate(&only, "javascript", "bash", Mode::default())
+        .unwrap();
+    assert!(written.contains("common_library.sh"));
+    assert!(!written.contains("read_line"));
+    let original = translator.to_meta(&only, "javascript").unwrap();
+    let back = translator.to_meta(&written, "bash").unwrap();
+    assert_eq!(meaning_difference(&original, &back), None);
 }
 
 #[test]
@@ -2611,43 +2814,10 @@ fn standard_input_preserves_order_independently_of_file_support() {
         assert_eq!(meaning_difference(&meta, &back), None, "{target}");
         let file_result =
             translator.from_meta(&file_meta, target, Some("javascript"), Mode::default());
-        if matches!(
-            target,
-            "php"
-                | "r"
-                | "php@5"
-                | "python@2"
-                | "javascript@es5"
-                | "c"
-                | "cpp"
-                | "java"
-                | "java@1.4"
-                | "ada"
-                | "pascal"
-                | "d"
-                | "nim"
-                | "julia"
-                | "dart"
-                | "zig"
-                | "go"
-                | "perl"
-                | "csharp"
-                | "csharp@5"
-                | "kotlin"
-                | "scala"
-                | "scala@2.9"
-                | "groovy"
-                | "vb"
-                | "swift"
-                | "swift@1"
-        ) {
-            let recovered = translator.to_meta(&file_result.unwrap(), target).unwrap();
-            assert!(terms_of(&recovered).contains("file-io"), "{target}");
-            assert!(!terms_of(&recovered).contains("standard-input"), "{target}");
-            assert_eq!(meaning_difference(&file_meta, &recovered), None, "{target}");
-        } else {
-            assert!(file_result.is_err(), "{target}");
-        }
+        let recovered = translator.to_meta(&file_result.unwrap(), target).unwrap();
+        assert!(terms_of(&recovered).contains("file-io"), "{target}");
+        assert!(!terms_of(&recovered).contains("standard-input"), "{target}");
+        assert_eq!(meaning_difference(&file_meta, &recovered), None, "{target}");
     }
     for (target, program) in [
         ("r", "cat(read_line())"),
@@ -2909,6 +3079,16 @@ appendFile("history.txt", "last");
     let meta = translator.to_meta(source, "javascript").unwrap();
     assert!(terms_of(&meta).contains("file-append"));
     for language in [
+        "lean",
+        "rocq",
+        "agda",
+        "bash",
+        "blood",
+        "kova",
+        "rattle",
+        "matlab",
+        "fortran",
+        "gml",
         "python",
         "ada",
         "pascal",
@@ -2925,6 +3105,7 @@ appendFile("history.txt", "last");
         "r",
         "lua",
         "c",
+        "objc",
         "cpp",
         "php",
         "php@5",
@@ -2940,6 +3121,13 @@ appendFile("history.txt", "last");
         "vb",
         "swift",
         "swift@1",
+        "nasm",
+        "gas",
+        "arm64",
+        "wat",
+        "jvm",
+        "cil",
+        "llvm",
         "english",
     ] {
         let written = translator
@@ -2952,10 +3140,6 @@ appendFile("history.txt", "last");
             "{language} {written}"
         );
     }
-    let rejected = translator
-        .unsupported_concepts(source, "javascript", "wat", Options::default())
-        .unwrap();
-    assert!(rejected.iter().any(|(term, _)| term == "file-append"));
     let other = translator
         .to_meta(r#"appendFile("a", "b");"#, "javascript")
         .unwrap();
@@ -2981,17 +3165,28 @@ removeDirectory("docs");
     let meta = translator.to_meta(source, "javascript").unwrap();
     assert!(terms_of(&meta).contains("filesystem"));
     for language in [
+        "lean",
+        "rocq",
+        "agda",
+        "bash",
+        "blood",
+        "kova",
+        "rattle",
+        "matlab",
+        "gml",
         "r",
         "lua",
         "lua@5.1",
         "ada",
         "pascal",
+        "fortran",
         "d",
         "nim",
         "julia",
         "dart",
         "zig",
         "c",
+        "objc",
         "swift",
         "swift@1",
         "vb",
@@ -3012,6 +3207,13 @@ removeDirectory("docs");
         "python",
         "rust",
         "typescript",
+        "nasm",
+        "gas",
+        "arm64",
+        "wat",
+        "jvm",
+        "cil",
+        "llvm",
         "english",
     ] {
         let written = translator
@@ -3030,10 +3232,13 @@ removeDirectory("docs");
             "{language} {written}"
         );
     }
-    let rejected = translator
-        .unsupported_concepts(source, "javascript", "wat", Options::default())
+    let unrelated = translator
+        .to_meta(
+            "program main\n    call make_directory('docs')\nend program main\n",
+            "fortran",
+        )
         .unwrap();
-    assert!(rejected.iter().any(|(term, _)| term == "filesystem"));
+    assert!(!terms_of(&unrelated).contains("filesystem"));
 }
 
 #[test]
@@ -3138,6 +3343,9 @@ function make(n) { const data = new Array(n).fill(1); return data; } const a = m
             .from_meta(&meta, "c", Some("javascript"), Mode::default())
             .unwrap();
         assert!(written.contains(expected), "{written}");
+        if expected.starts_with("ut_heap_replace(") {
+            assert!(written.contains("ut_heap_element *ut_heap_adopt"));
+        }
         let back = translator.to_meta(&written, "c").unwrap();
         assert_eq!(meaning_difference(&meta, &back), None, "{written}");
         assert!(
@@ -3145,5 +3353,126 @@ function make(n) { const data = new Array(n).fill(1); return data; } const a = m
                 .to_meta(&written.replace(expected, invalid), "c")
                 .is_err()
         );
+    }
+}
+
+#[test]
+fn machine_targets_round_trip_boolean_output_typed_collections_and_filesystem_calls() {
+    let translator = Translator::new();
+    for source in [
+        r#"function main() { console.log("started"); } main();"#,
+        "const flag = true; console.log(7 < 9); console.log(false); console.log(flag); console.log(9.2 < 8.5);",
+        r#"
+import { mapCreate, mapSet, mapGet, mapHas } from '../../common-library/common-library.mjs';
+const items = mapCreate();
+mapSet(items, "key", -3.5);
+console.log(mapHas(items, "key"));
+console.log(Math.abs(mapGet(items, "key")));
+"#,
+        r#"
+import { appendFile, isFile, isDirectory, isSymlink, listDirectory, realPath, fileSize, makeDirectory, removeDirectory, removeFile, renamePath, tryTruncateFile } from './common-library.mjs';
+makeDirectory("docs");
+appendFile("docs/a", "abc");
+const entries = listDirectory("docs");
+console.log(entries[0]);
+console.log(isDirectory("docs"));
+console.log(isFile("docs/a"));
+console.log(isSymlink("docs/a"));
+console.log(realPath("docs/a"));
+console.log(tryTruncateFile("docs/a", fileSize("docs/a") - 1));
+renamePath("docs/a", "docs/b");
+removeFile("docs/b");
+removeDirectory("docs");
+"#,
+    ] {
+        let meta = translator.to_meta(source, "javascript").unwrap();
+        for target in ["wat", "nasm", "gas", "arm64", "llvm", "cil", "jvm"] {
+            let written = translator
+                .from_meta(&meta, target, Some("javascript"), Mode::default())
+                .unwrap_or_else(|error| panic!("{target}: {error}"));
+            let back = translator.to_meta(&written, target).unwrap();
+            assert_eq!(meaning_difference(&meta, &back), None, "{target}");
+        }
+    }
+}
+
+#[test]
+fn round_trips_bash_array_growth_and_rejects_unsafe_words_and_bindings() {
+    let translator = Translator::new();
+    for source in [
+        "const vals=[1,2]; let j=7; if(j>1) vals.push(j+1); console.log(vals[2]);",
+        "const vals=[1]; let j=7; if(j>1) vals[0]=j; else vals.push(j); console.log(vals[0]);",
+        r#"const vals=["seed"]; vals.push("two words"); console.log(vals[1]);"#,
+    ] {
+        let expected = translator.to_meta(source, "javascript").unwrap();
+        let output = translator
+            .from_meta(&expected, "bash", Some("javascript"), Mode::default())
+            .unwrap();
+        assert!(output.contains("vals+=("));
+        let read = translator.to_meta(&output, "bash").unwrap();
+        assert_eq!(meaning_difference(&expected, &read), None);
+    }
+    for bad in [
+        "v+=(3)",
+        "v=1\nv+=(3)",
+        "v[0]=1\nv+=(3)",
+        "v=(1)\nv+=(2 3)",
+        "v=(1)\nv+=($x)",
+        "v=(1)\nv+=((3))",
+    ] {
+        assert!(translator.to_meta(bad, "bash").is_err(), "{bad}");
+    }
+}
+
+#[test]
+fn recovers_bounded_array_growth_only_for_an_exact_capacity() {
+    let translator = Translator::new();
+    for target in ["objc", "fortran", "matlab", "gml"] {
+        for source in [
+            "const vals=[]; vals.push(5); vals.push(9); console.log(vals[1]);",
+            "const vals=[2,3]; for(let i=0;i<3;i+=1) { vals.push(vals[i]+1); } console.log(vals[4]);",
+        ] {
+            let meta = translator.to_meta(source, "javascript").unwrap();
+            let output = translator
+                .translate(source, "javascript", target, Mode::default())
+                .unwrap();
+            assert!(output.contains("ut_used_vals"));
+            let read = translator.to_meta(&output, target).unwrap();
+            assert_eq!(meaning_difference(&meta, &read), None, "{target}");
+            let changed = output.replace("ut_used_vals", "unrelated");
+            let ordinary = translator.to_meta(&changed, target).unwrap();
+            assert!(!terms_of(&ordinary).contains("array-growth"));
+        }
+        let observed = "const vals=[2]; vals.push(3); console.log(vals.length); vals.push(4);";
+        let written = translator
+            .translate(observed, "javascript", target, Mode::default())
+            .unwrap();
+        if target == "objc" {
+            assert!(written.contains("ut_heap_length(vals)"));
+        }
+        assert!(!written.contains("ut_used_vals"));
+        let meta = translator.to_meta(observed, "javascript").unwrap();
+        let read = translator.to_meta(&written, target).unwrap();
+        assert_eq!(meaning_difference(&meta, &read), None);
+    }
+}
+
+#[test]
+fn copies_characters_without_terminators_in_rattle_and_gamemaker() {
+    let translator = Translator::new();
+    let task: serde_json::Value =
+        serde_json::from_str(include_str!("../../examples/rosetta/12142.json")).unwrap();
+    let source = task["source"].as_str().unwrap();
+    for (target, writer) in [("rattle", "print!("), ("gml", "ut_print_integer(ch);")] {
+        let result = check_equivalence(
+            &translator,
+            (source, "javascript"),
+            (None, target),
+            Options::default(),
+        )
+        .unwrap();
+        assert!(result.equivalent, "{:?}", result.differences);
+        assert!(result.translation.contains("read_character()"));
+        assert!(result.translation.contains(writer));
     }
 }

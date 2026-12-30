@@ -15,6 +15,11 @@
 @@ -717 +722 @@
 -env.Decider(decide_if_changed)
 +env.Decider("timestamp-match")
+@@ -803 +808,3 @@
+-  sources("src", "interpreter") +
++  [env.Object(source, CCFLAGS=env["CCFLAGS"] + ["-O2"])
++   if opts.release and not msvc and source.name == "execute.cpp" else source
++   for source in sources("src", "interpreter")] +
 --- a/src/main/main.cpp
 +++ b/src/main/main.cpp
 @@ -81 +81 @@
@@ -84,3 +89,224 @@
 +++ b/src/interpreter/library/fn_buffer.cpp
 @@ -382 +381,0 @@
 -    frame.m_buffers.get_buffer(buffer_index).seek(0);
+--- a/src/interpreter/library/fn_external.cpp
++++ b/src/interpreter/library/fn_external.cpp
+@@ -125 +125 @@
+-        if (argc != strlen(argt) + 1)
++        if (static_cast<size_t>(argc) + 1 != strlen(argt))
+@@ -157 +157 @@
+-                    std::string s {argv[i].string_view()};
++                    std::string s {argv[i-1].string_view()};
+@@ -165 +165 @@
+-                    *d = argv[i].castCoerce<real_t>();
++                    *d = argv[i-1].castCoerce<real_t>();
+--- a/src/interpreter/library/ffi/shltype.cpp
++++ b/src/interpreter/library/ffi/shltype.cpp
+@@ -41 +41,2 @@
+-            if (shlheader[5] == 1)
++            // ELF EI_CLASS is byte 4. Byte 5 encodes endianness.
++            if (shlheader[4] == 1)
+@@ -45 +46 @@
+-            if (shlheader[5] == 2)
++            if (shlheader[4] == 2)
+--- a/include/ogm/sys/util_sys.hpp
++++ b/include/ogm/sys/util_sys.hpp
+@@ -270 +270 @@
+-    bool result = fread(io_buff,1,io_buflen,f);
++    size_t result = fread(io_buff, 1, size, f);
+--- a/src/interpreter/Variable.cpp
++++ b/src/interpreter/Variable.cpp
+@@ -385,9 +385,2 @@
+-                    if (other.m_real == std::floor(other.m_real))
+-                    {
+-                        m_int += static_cast<int32_t>(other.m_real);
+-                    }
+-                    else
+-                    {
+-                        m_tag = VT_REAL;
+-                        m_real = m_int + other.m_real;
+-                    }
++                    m_tag = VT_REAL;
++                    m_real = m_int + other.m_real;
+@@ -431,9 +424 @@
+-                    if (m_real == floor(m_real))
+-                    {
+-                        m_tag = VT_INT;
+-                        m_int = static_cast<int32_t>(m_real) + other.m_int;
+-                    }
+-                    else
+-                    {
+-                        m_real += other.m_int;
+-                    }
++                    m_real += other.m_int;
+@@ -495,9 +480,2 @@
+-                    if (other.m_real == std::floor(other.m_real))
+-                    {
+-                        m_int -= static_cast<int32_t>(other.m_real);
+-                    }
+-                    else
+-                    {
+-                        m_tag = VT_REAL;
+-                        m_real = m_int - other.m_real;
+-                    }
++                    m_tag = VT_REAL;
++                    m_real = m_int - other.m_real;
+@@ -557,9 +535 @@
+-                    if (m_real == floor(m_real))
+-                    {
+-                        m_tag = VT_INT;
+-                        m_int = static_cast<int32_t>(m_real) - other.m_int;
+-                    }
+-                    else
+-                    {
+-                        m_real -= other.m_int;
+-                    }
++                    m_real -= other.m_int;
+@@ -608,9 +578,2 @@
+-                    if (other.m_real == std::floor(other.m_real))
+-                    {
+-                        m_int *= static_cast<int32_t>(other.m_real);
+-                    }
+-                    else
+-                    {
+-                        m_tag = VT_REAL;
+-                        m_real = m_int * other.m_real;
+-                    }
++                    m_tag = VT_REAL;
++                    m_real = m_int * other.m_real;
+@@ -671,9 +634 @@
+-                    if (m_real == floor(m_real))
+-                    {
+-                        m_tag = VT_INT;
+-                        m_int = m_real * other.m_int;
+-                    }
+-                    else
+-                    {
+-                        m_real *= other.m_int;
+-                    }
++                    m_real *= other.m_int;
+@@ -912,3 +867,2 @@
+-                        m_tag = VT_INT;
+-                        m_int = m_real;
+-                        m_int %= other.m_int;
++                        // Keep real operands wide, including exact integers.
++                        m_real = std::fmod(m_real, other.m_int);
+@@ -938,3 +892,2 @@
+-                        m_int = m_real;
+-                        m_tag = VT_INT;
+-                        m_int %= static_cast<int32_t>(other.m_real);
++                        // Keep real operands wide, including exact integers.
++                        m_real = std::fmod(m_real, other.m_real);
+@@ -1598,7 +1551,3 @@
+-                    m_real = std::floor(m_real);
+-                    {
+-                        m_tag = VT_INT;
+-                        m_int = m_real;
+-                        m_int /= other.m_int;
+-                    }
+-                    break;;
++                    if (other.m_int == 0) throw DivideByZeroError();
++                    m_real = std::trunc(m_real / other.m_int);
++                    break;
+@@ -1616,4 +1565,2 @@
+-                        m_real = std::floor(m_real);
+-                        m_tag = VT_INT;
+-                        m_int = m_real;
+-                        m_int /= static_cast<int32_t>(other.m_real);
++                        if (other.m_real == 0) throw DivideByZeroError();
++                        m_real = std::trunc(m_real / other.m_real);
+--- a/src/bytecode/generate.cpp
++++ b/src/bytecode/generate.cpp
+@@ -9,0 +10 @@
++#include <cstdlib>
+@@ -312 +313 @@
+-                            if (char* p = strchr(s, '.'))
++                            if (strchr(s, '.'))
+@@ -314,13 +315,2 @@
+-                                double v = 0;
+-                                size_t mult = 1;
+-                                for (char* c = p - 1; c >= s; c--)
+-                                {
+-                                    v += mult * (*c - '0');
+-                                    mult *= 10;
+-                                }
+-                                double multf = 1;
+-                                for (size_t i = p - s + 1; s[i] != 0; i++)
+-                                {
+-                                    multf *= 0.1;
+-                                    v += multf * (s[i] - '0');
+-                                }
++                                // Round the entire decimal once, including subnormals.
++                                double v = std::strtod(s, nullptr);
+--- a/src/interpreter/execute.cpp
++++ b/src/interpreter/execute.cpp
+@@ -2396,0 +2397,21 @@
++                    #ifdef OGM_GARBAGE_COLLECTOR
++                    // Standalone scripts have no room loop to sweep expired arrays.
++                    // Keep live locals, arguments and operands of every active frame.
++                    static size_t next_collection = 8192;
++                    if (g_gc.get_heap_count() >= next_collection)
++                    {
++                        std::vector<GCNode*> temporary_roots;
++                        for (size_t slot = 1; slot <= staticExecutor.get_sp(); ++slot)
++                        {
++                            auto* node = staticExecutor.m_varStack[slot].get_gc_node();
++                            if (node && !node->m_root)
++                            {
++                                temporary_roots.push_back(node);
++                                node->m_root = true;
++                            }
++                        }
++                        g_gc.process();
++                        for (auto* node : temporary_roots) node->m_root = false;
++                        next_collection = g_gc.get_heap_count() + 8192;
++                    }
++                    #endif
+--- a/src/ast/Parser.cpp
++++ b/src/ast/Parser.cpp
+@@ -256,0 +257,6 @@
++      // A bare return exits the current script or function.
++      if (ts.peek() == CmpToken(ENX, ";")) {
++        p->kw = Token(p->kw.type, "exit");
++        p->m_end = ts.location();
++        return p;
++      }
+--- a/src/interpreter/Variable.cpp
++++ b/src/interpreter/Variable.cpp
+@@ -168,0 +169,4 @@
++    if (is_string() && other.is_string())
++    {
++        return string_view() >= other.string_view();
++    }
+@@ -221,0 +226,4 @@
++    if (is_string() && other.is_string())
++    {
++        return string_view() > other.string_view();
++    }
+@@ -270,0 +279,4 @@
++    if (is_string() && other.is_string())
++    {
++        return string_view() <= other.string_view();
++    }
+@@ -319,0 +332,4 @@
++    if (is_string() && other.is_string())
++    {
++        return string_view() < other.string_view();
++    }
+--- a/src/interpreter/library/fn_debug.cpp
++++ b/src/interpreter/library/fn_debug.cpp
+@@ -64,0 +65,6 @@
++void ogm::interpreter::fn::show_error(VO out, V msg, V fatal)
++{
++    if (fatal.cond()) throw MiscError(std::string(msg.string_view()));
++    std::cerr << msg << std::endl;
++}
++
+--- a/src/interpreter/library/fn_debug.h
++++ b/src/interpreter/library/fn_debug.h
+@@ -4,0 +5 @@
++FNDEF2(show_error, msg, fatal)
+--- a/src/interpreter/library/todo/all.h
++++ b/src/interpreter/library/todo/all.h
+@@ -60 +59,0 @@
+-IGNORE_WARN(show_error)

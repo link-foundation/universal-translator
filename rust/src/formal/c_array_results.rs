@@ -510,7 +510,7 @@ fn adapt(program: Node, reading: bool) -> Node {
 }
 
 pub(super) fn lower_results(program: Node, settings: &Settings) -> Node {
-    if settings.to == "c" {
+    if matches!(settings.to.as_str(), "c" | "objc") {
         adapt(program, false)
     } else {
         program
@@ -518,7 +518,7 @@ pub(super) fn lower_results(program: Node, settings: &Settings) -> Node {
 }
 
 pub(super) fn raise_results(program: Node, settings: &Settings) -> Node {
-    if split_version(&settings.from).0 == "c" {
+    if matches!(split_version(&settings.from).0, "c" | "objc") {
         adapt(program, true)
     } else {
         program

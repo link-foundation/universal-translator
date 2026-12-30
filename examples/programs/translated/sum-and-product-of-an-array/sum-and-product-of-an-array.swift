@@ -3,7 +3,7 @@
 let numbers = [1, 2, 3, 4, 5]
 var total = 0
 var product = 1
-for index in 0..<numbers.count {
+for index in ({ (lo: Int, hi: Int) in lo..<Swift.max(lo, hi) })(0, numbers.count) {
     total += numbers[index]
     product *= numbers[index]
 }

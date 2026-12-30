@@ -1,7 +1,7 @@
 // Repeat a text a given number of times
 func repeat_(_ text: String, _ count: Int) -> String {
     var result = ""
-    for index in 0..<count {
+    for index in ({ (lo: Int, hi: Int) in lo..<Swift.max(lo, hi) })(0, count) {
         result = "\(result)\(text)"
     }
     return result

@@ -72,7 +72,12 @@ it('preserves nested radix operations and checks the native adapter bodies', () 
   ].join('\n');
   const meta = translator.toMeta(source, 'javascript');
   for (const target of [
+    'elixir',
+    'crystal',
+    'matlab',
+    'gml',
     'ada',
+    'fortran',
     'pascal',
     'lua',
     'lua@5.1',
@@ -104,12 +109,38 @@ it('preserves nested radix operations and checks the native adapter bodies', () 
     'julia',
     'zig',
     'php',
+    'bash',
+    'lean',
+    'agda',
+    'rocq',
+    'arm64',
+    'nasm',
+    'gas',
+    'cil',
+    'jvm',
+    'llvm',
+    'wat',
   ]) {
     const written = translator.fromMeta(meta, target, { from: 'javascript' });
     expect(meaningDifference(meta, translator.toMeta(written, target))).toBe(
       undefined
     );
   }
+  const collision =
+    'function utIntegerParse(first, second) { return first + second; }';
+  const occupied = translator.toMeta(`${collision}\n${source}`, 'javascript');
+  const bash = translator.fromMeta(occupied, 'bash', { from: 'javascript' });
+  expect(meaningDifference(occupied, translator.toMeta(bash, 'bash'))).toBe(
+    undefined
+  );
+  const changedDigits = bash.replaceAll(
+    'abcdefghijklmnopqrstuvwxyz',
+    'bacdefghijklmnopqrstuvwxyz'
+  );
+  expect(
+    meaningDifference(occupied, translator.toMeta(changedDigits, 'bash')) !==
+      undefined
+  ).toBe(true);
   // Zig character constants in a later helper must not hide the text builder.
   const labelled = `${
     source
@@ -224,4 +255,47 @@ it('does not consume Rust member names as decimal exponents', () => {
     '.',
     'e2',
   ]);
+});
+
+it('uses integer(8) throughout Fortran constant arguments', () => {
+  const source =
+    'function echo(n) { return n; } console.log(echo(0 - 100), echo((14 * 25173 + 13849) % 65536));';
+  const written = translator.translate(source, 'javascript', 'fortran');
+  expect(written).toContain('echo(0_8 - 100_8)');
+  expect(written).toContain('echo(mod(14_8 * 25173_8 + 13849_8, 65536_8))');
+});
+
+it('uses octal for leading-zero C family integers only', () => {
+  for (const from of ['c', 'cpp', 'objc']) {
+    const parse = (digits) =>
+      translator.translate(
+        `int main(){int x=${digits}; double y=010.5;return 0;}`,
+        from,
+        'python'
+      );
+    expect(parse('010')).toBe('x = 8\ny = 10.5\n');
+    expect(parse('01777777777777777777777')).toContain('18446744073709551615');
+    expect(() => parse('018')).toThrow();
+    expect(() => parse('02000000000000000000000')).toThrow();
+  }
+});
+
+it('reads wide integer suffixes and Kotlin array indices without narrowing values', () => {
+  for (const [language, source] of [
+    ['groovy', 'println(4294967296L)'],
+    ['d', 'import std.stdio; void main() { writeln(4294967296L); }'],
+  ]) {
+    expect(translator.translate(source, language, 'python')).toBe(
+      'print(4294967296)\n'
+    );
+  }
+  const source = `fun main() {
+  val a = longArrayOf(4294967296L)
+  val b = LongArray(Math.toIntExact(1L)) { 0L }
+  b[Math.toIntExact(0L)] = a[Math.toIntExact(0L)]
+  println(b[Math.toIntExact(0L)])
+}`;
+  expect(translator.translate(source, 'kotlin', 'python')).toBe(
+    'a = [4294967296]\nb = [0] * 1\nb[0] = a[0]\nprint(b[0])\n'
+  );
 });

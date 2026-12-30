@@ -150,7 +150,11 @@ function readToken(source, index, context) {
   };
 }
 
-export function tokenize(source, language, { templates = false } = {}) {
+export function tokenize(
+  source,
+  language,
+  { templates = false, onToken } = {}
+) {
   const [opening, closing] = language.quotes ?? ['"', '"'];
   const context = {
     opening,
@@ -170,6 +174,7 @@ export function tokenize(source, language, { templates = false } = {}) {
       ...context,
       previous: tokens.at(-1),
     });
+    onToken?.(index, end);
     tokens.push(token);
     index = end;
   }

@@ -7,8 +7,27 @@ import {
 import { SyntaxError } from '../translation/source-syntax.js';
 import { block, rewrite, walk } from './tree.js';
 
-const loops = new Set(['While', 'CountingLoop', 'ForEach']);
-const scopes = new Set(['Function', 'Lambda', 'Method', 'Class']);
+const loops = new Set([
+  'While',
+  'CountingLoop',
+  'ForEach',
+  'RattleFor',
+  'RattleLoop',
+]);
+function isLoop(value) {
+  return (
+    loops.has(value.kind) ||
+    (value.kind === 'RattleBlock' && value.loop === true)
+  );
+}
+const scopes = new Set([
+  'Function',
+  'Lambda',
+  'Method',
+  'Class',
+  'RattleClosure',
+  'RattleMethod',
+]);
 
 // A range captures its end once. A classic loop retests the condition
 // after each update, so both the counter and the bound must be stable
@@ -80,7 +99,7 @@ function visitLoopScope(value, insideLoop, onControl) {
     onControl(value, insideLoop);
     return;
   }
-  const inBody = loops.has(value.kind);
+  const inBody = isLoop(value);
   const local = !scopes.has(value.kind) && insideLoop;
   for (const [field, child] of Object.entries(value)) {
     visitLoopScope(child, (inBody && field === 'body') || local, onControl);
@@ -115,7 +134,7 @@ export function currentLoopControl(value, action) {
   if (
     !value ||
     typeof value !== 'object' ||
-    loops.has(value.kind) ||
+    isLoop(value) ||
     scopes.has(value.kind)
   ) {
     return undefined;
@@ -265,7 +284,7 @@ export function lowerConditionalRestarts(program, enabled = true) {
     return program;
   }
   return rewrite(program, (statement) => {
-    if (loops.has(statement.kind) && currentLoopContinue(statement.body)) {
+    if (isLoop(statement) && currentLoopContinue(statement.body)) {
       statement.body = lowerIteration(statement.body);
     }
     return statement;

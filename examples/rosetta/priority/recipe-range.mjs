@@ -4,7 +4,12 @@ export function range(a, value, keyword) {
   const step = a.step ? value(a.step) : '1';
   // Variable strides here are positive sieve increments.
   const op = step.startsWith('-') ? '>' : '<';
-  if (a.last && (a.last[0] !== 'subtract' || value(a.last[1].right) !== '1')) {
+  if (
+    a.last &&
+    (a.last[0] !== 'subtract' ||
+      a.last[1].right[0] !== 'number' ||
+      a.last[1].right[1] !== '1')
+  ) {
     throw new Error('Unexpected inclusive range');
   }
   const end = a.end ?? a.last[1].left;
@@ -107,4 +112,20 @@ export function endLines(rows, v, heading, statement) {
   }
   close(0);
   return lines;
+}
+
+// Reconstruct nested blocks before emitting machine control flow.
+export function recipeTree(rows) {
+  const root = [];
+  const stack = [root];
+  for (const [level, kind, fields] of rows) {
+    if (!stack[level]) {
+      throw new Error('Invalid recipe block depth');
+    }
+    stack.length = level + 1;
+    const body = [];
+    stack[level].push({ kind, ...fields, body });
+    stack[level + 1] = body;
+  }
+  return root;
 }

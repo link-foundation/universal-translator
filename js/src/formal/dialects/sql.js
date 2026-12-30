@@ -1,9 +1,11 @@
 // SQL selects relations and SQLite scripts can render portable scalar output.
+import { deferredField } from '../../meta/map-selections.js';
 import { asciiLowercase } from '../../meta/names.js';
 import {
   isSqlOutput,
   isSqlText,
   sqlPrintedInteger,
+  sqlPrintedBoolean,
   sqlPrintedLength,
   sqlPrintedLiteral,
   sqliteWritesUnescaped,
@@ -18,6 +20,8 @@ import { planRepetitions } from '../../meta/text-repetition.js';
 import { planIntegerList } from '../../meta/sqlite-list.js';
 import { planStream } from '../../meta/sqlite-stream.js';
 import { readStream, writeStream } from '../sqlite-stream.js';
+import { planActions } from '../../meta/sqlite-actions.js';
+import { readActions, writeActions } from '../sqlite-actions.js';
 import { planFileOperations } from '../../meta/sqlite-files.js';
 import { readSqliteFiles, writeSqliteFiles } from '../sqlite-files.js';
 import { planIntegerFlow } from '../../meta/sqlite-flow.js';
@@ -26,9 +30,11 @@ import { planIndexedArray } from '../../meta/sqlite-indexed-array.js';
 import { planDrawLoop } from '../../meta/sqlite-draw-loop.js';
 import { name, node, rewrite, text } from '../../meta/tree.js';
 import { runtimeOperation } from '../../meta/runtime-operations.js';
+import { renderLines } from '../../translation/emission-map.js';
 import { inheritOrigin } from '../../translation/source-origins.js';
 import { SyntaxError } from '../lexer.js';
 import { query } from '../query-parser.js';
+import { checkAliasReferences, selectItem, tableAlias } from './sql-aliases.js';
 import { writeIndexedArray } from '../sqlite-indexed-array.js';
 import { writeDrawLoop } from '../sqlite-draw-loop.js';
 import {
@@ -198,6 +204,23 @@ const table = (value) => value.split('.').map(identifier).join('.');
 
 const identifierParts = (reference) => reference.parts ?? [reference.name];
 
+function checkQualifier(parts, qualifiers, line) {
+  const qualifier = parts.map(asciiLowercase);
+  if (
+    qualifier.length &&
+    !qualifiers.some(
+      (candidate) =>
+        candidate.length === qualifier.length &&
+        candidate.every((part, index) => part === qualifier[index])
+    )
+  ) {
+    throw new SyntaxError(
+      `Unknown SQL column qualifier ${parts.join('.')}`,
+      line
+    );
+  }
+}
+
 function bindColumns(expression, variable, qualifiers, line) {
   return rewrite(expression, (current) => {
     if (current.kind === 'SqlCast') {
@@ -207,20 +230,7 @@ function bindColumns(expression, variable, qualifiers, line) {
       return current;
     }
     const parts = identifierParts(current);
-    const qualifier = parts.slice(0, -1).map(asciiLowercase);
-    if (
-      qualifier.length &&
-      !qualifiers.some(
-        (candidate) =>
-          candidate.length === qualifier.length &&
-          candidate.every((part, index) => part === qualifier[index])
-      )
-    ) {
-      throw new SyntaxError(
-        `Unknown SQL column qualifier ${parts.slice(0, -1).join('.')}`,
-        line
-      );
-    }
+    checkQualifier(parts.slice(0, -1), qualifiers, line);
     return node('Index', { array: name(variable), index: text(parts.at(-1)) });
   });
 }
@@ -328,16 +338,22 @@ function writeTextLength(emitter, length) {
     : `length(${literal})`;
 }
 
+function writeSelectItem(emitter, value) {
+  return value.kind === 'SqlAlias'
+    ? `${emitter.expression(value.value)} AS ${identifier(value.alias)}`
+    : emitter.expression(value);
+}
+
 function writeProjection(emitter, projection, variable) {
   if (projection.kind === 'Name' && projection.name === variable) {
     return '*';
   }
   if (projection.kind === 'ArrayLiteral') {
     return projection.elements
-      .map((value) => emitter.expression(value))
+      .map((value) => writeSelectItem(emitter, value))
       .join(', ');
   }
-  return emitter.expression(projection);
+  return writeSelectItem(emitter, projection);
 }
 
 function writeSelection(emitter, expression) {
@@ -351,7 +367,10 @@ function writeSelection(emitter, expression) {
     condition.kind === 'Boolean' && condition.value
       ? ''
       : ` WHERE ${emitter.expression(condition.kind === 'SqlTruth' ? condition.operand : condition)}`;
-  return `SELECT ${selected} FROM ${relation} AS ${identifier(variable)}${filtered}`;
+  const select = `SELECT ${selected} FROM ${relation} AS ${identifier(variable)}${filtered}`;
+  return deferredField(expression)
+    ? `CREATE TEMP VIEW ut_deferred AS ${select} ORDER BY _rowid_`
+    : select;
 }
 
 function sqlValueText(emitter, expression, binary) {
@@ -416,6 +435,29 @@ function scriptProjection(projection) {
   );
 }
 
+function scriptOutput(parser, projection, line) {
+  // A bare SQLite predicate prints 0 or 1. Recover a boolean only
+  // from the exact text-rendering wrapper around a closed predicate.
+  const [test, yes, no] = callArguments(projection, 'iif', 3);
+  const wrapped =
+    yes?.kind === 'Text' &&
+    yes.value === 'true' &&
+    no?.kind === 'Text' &&
+    no.value === 'false';
+  const output = node(parser.redirectToStderr ? 'PrintError' : 'Print', {
+    value: scriptProjection(wrapped ? test : projection),
+    newline: !parser.fragmentRows,
+  });
+  if (
+    wrapped !== Boolean(sqlPrintedBoolean(output)) ||
+    !isSqlOutput(output) ||
+    !sqliteWritesUnescaped(sqlPrintedLiteral(output) ?? '')
+  ) {
+    throw new SyntaxError('Unsupported standalone SQL projection', line);
+  }
+  return output;
+}
+
 function reserveStateBindings(parser, count) {
   const offset = parser.recurrenceBindings;
   parser.recurrenceBindings += count;
@@ -475,6 +517,36 @@ function validateScriptDirectives(parser, items) {
   }
 }
 
+function readCreation(parser) {
+  if (!parser.is('temp', 1) || !parser.is('view', 2)) {
+    return readSqliteFiles(parser, fragmentSeparator, lineSeparator);
+  }
+  for (const word of ['create', 'temp', 'view', 'ut_deferred', 'as']) {
+    parser.expect(word);
+  }
+  const { line } = parser.expect('select');
+  const expression = parser.selection(parser.projectionList(), line);
+  expression.eager = false;
+  if (!deferredField(expression)) {
+    throw new SyntaxError('Expected a deferred field selection', line);
+  }
+  parser.expect('order');
+  parser.expect('by');
+  parser.expect('_rowid_');
+  parser.endStatement();
+  return node('Evaluate', { expression });
+}
+
+function validateView(items) {
+  if (
+    items.some((item) => deferredField(item.expression)) &&
+    items.filter(({ kind }) => !['Blank', 'Comment'].includes(kind)).length !==
+      1
+  ) {
+    throw new SyntaxError('A deferred SQLite view must be standalone', 1);
+  }
+}
+
 function validateScriptProgram(parser, program) {
   if (parser.fileItems) {
     if (
@@ -490,6 +562,7 @@ function validateScriptProgram(parser, program) {
     return program;
   }
   validateScriptDirectives(parser, program.items);
+  validateView(program.items);
   if (
     parser.flowItems &&
     (parser.directivesUsed ||
@@ -528,6 +601,7 @@ function validateScriptProgram(parser, program) {
     );
   }
   if (
+    !parser.flowItems &&
     program.items.some((item) => item.kind === 'Print') &&
     program.items.some((item) => item.kind === 'Evaluate')
   ) {
@@ -568,8 +642,7 @@ const parser = (Base) =>
       }
       if (
         this.peek().type === 'name' &&
-        !this.is('true') &&
-        !this.is('false')
+        (this.is('.', 1) || (!this.is('true') && !this.is('false')))
       ) {
         const parts = [this.expectName()];
         while (this.accept('.')) {
@@ -589,8 +662,11 @@ const parser = (Base) =>
       if (this.peek().type === 'directive') {
         return this.outputDirective();
       }
+      if (this.is('savepoint')) {
+        return readActions(this);
+      }
       if (this.is('create')) {
-        return readSqliteFiles(this, fragmentSeparator, lineSeparator);
+        return readCreation(this);
       }
       if (this.is('with') && this.is('ut_stream', 2)) {
         return readStream(this);
@@ -608,23 +684,20 @@ const parser = (Base) =>
         );
       }
       const { line } = this.expect('select');
+      // A qualified star selects the whole row. A quoted "*" is a column.
+      let wildcard;
+      if (this.peek().type === 'name' && this.is('.', 1) && this.is('*', 2)) {
+        wildcard = this.expectName();
+        this.expect('.');
+      }
       const projection = this.accept('*') ? undefined : this.projectionList();
       if (projection && !this.is('from')) {
-        const output = node(this.redirectToStderr ? 'PrintError' : 'Print', {
-          value: scriptProjection(projection),
-          newline: !this.fragmentRows,
-        });
-        if (
-          !isSqlOutput(output) ||
-          !sqliteWritesUnescaped(sqlPrintedLiteral(output) ?? '')
-        ) {
-          throw new SyntaxError('Unsupported standalone SQL projection', line);
-        }
+        const output = scriptOutput(this, projection, line);
         this.unterminatedScalar ||= !this.is(';');
         this.endStatement();
         return output;
       }
-      const expression = this.selection(projection, line);
+      const expression = this.selection(projection, line, wildcard);
       this.endStatement();
       return node('Evaluate', { expression });
     }
@@ -645,13 +718,13 @@ const parser = (Base) =>
       return node('Statements', { statements: [] });
     }
 
-    selection(projection, line) {
+    selection(projection, line, wildcard) {
       this.expect('from');
       const relation = super.postfix();
       if (relation.kind !== 'Name') {
         throw new SyntaxError('Expected a named SQL relation', line);
       }
-      const alias = this.accept('as') ? this.expectName() : undefined;
+      const alias = tableAlias(this);
       const variable =
         alias && /^[A-Za-z_][A-Za-z0-9_]*$/u.test(alias) ? alias : 'row';
       const parts = identifierParts(relation);
@@ -660,12 +733,18 @@ const parser = (Base) =>
         alias === undefined
           ? [folded, [folded.at(-1)]]
           : [[asciiLowercase(alias)]];
+      if (wildcard !== undefined) {
+        checkQualifier([wildcard], qualifiers, line);
+      }
       const bind = (expression) =>
         bindColumns(expression, variable, qualifiers, line);
       const source = relation.parts
         ? inheritOrigin(node('SqlRelation', { parts }), relation)
         : relation;
       const condition = this.accept('where') ? this.expression() : undefined;
+      if (condition && projection) {
+        checkAliasReferences(projection, condition, line);
+      }
       return query(
         source,
         variable,
@@ -675,18 +754,43 @@ const parser = (Base) =>
     }
 
     projectionList() {
-      const first = this.expression();
+      const first = selectItem(this);
       if (!this.accept(',')) {
         return first;
       }
       const elements = [first];
       do {
-        elements.push(this.expression());
+        elements.push(selectItem(this));
       } while (this.accept(','));
       return node('ArrayLiteral', { elements });
     }
   };
 
+function writeScriptScalar(emitter, scalar, predicate) {
+  const expression = rewrite(scalar, (part) =>
+    part.kind === 'Binary' || part.kind === 'Unary'
+      ? { ...part, kind: `Sql${part.kind}` }
+      : part
+  );
+  const sql = emitter.expression(expression);
+  return predicate ? `SELECT iif(${sql}, 'true', 'false');` : `SELECT ${sql};`;
+}
+
+function tableScript(program) {
+  // Whole-file actions materialize the read once and check the write status.
+  const actions = planActions(program);
+  if (actions) {
+    return writeActions(actions);
+  }
+  const stream = planStream(program);
+  if (stream) {
+    return writeStream(stream);
+  }
+  const files = planFileOperations(program);
+  if (files) {
+    return writeSqliteFiles(files, fragmentSeparator, lineSeparator);
+  }
+}
 const emitter = (Base) =>
   class SqlEmitter extends Base {
     print(statement) {
@@ -709,14 +813,10 @@ const emitter = (Base) =>
       if (length) {
         return `SELECT ${writeTextLength(this, length)};`;
       }
-      const integer = sqlPrintedInteger(statement);
-      if (integer) {
-        const expression = rewrite(integer, (part) =>
-          part.kind === 'Binary' || part.kind === 'Unary'
-            ? { ...part, kind: `Sql${part.kind}` }
-            : part
-        );
-        return `SELECT ${this.expression(expression)};`;
+      const predicate = sqlPrintedBoolean(statement);
+      const scalar = predicate ?? sqlPrintedInteger(statement);
+      if (scalar) {
+        return writeScriptScalar(this, scalar, predicate);
       }
       const literal = sqlPrintedLiteral(statement);
       if (literal === undefined) {
@@ -765,16 +865,9 @@ const emitter = (Base) =>
 
     program(program) {
       this.comments(program);
-      const stream = planStream(program);
-      if (stream) {
-        this.lines.push(writeStream(stream));
-        return `${this.lines.join('\n')}\n`;
-      }
-      const files = planFileOperations(program);
-      if (files) {
-        this.lines.push(
-          writeSqliteFiles(files, fragmentSeparator, lineSeparator)
-        );
+      const script = tableScript(program);
+      if (script) {
+        this.lines.push(script);
         return `${this.lines.join('\n')}\n`;
       }
       const drawLoop = planDrawLoop(program);
@@ -832,9 +925,13 @@ const emitter = (Base) =>
           const flow = planIntegerFlow(program);
           if (flow) {
             this.lines.push(
-              writeIntegerFlow(flow, writeIntegerValue, this.quote.bind(this))
+              ...writeIntegerFlow(
+                flow,
+                writeIntegerValue,
+                this.quote.bind(this)
+              )
             );
-            return `${this.lines.join('\n')}\n`;
+            return renderLines(this, this.lines);
           }
           for (const item of program.main.statements) {
             this.statement(item);

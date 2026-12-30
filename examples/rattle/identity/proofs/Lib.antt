@@ -1,0 +1,8 @@
+from RattleGenerated.Prelude use ThisTarget
+mod proofs ⦃this_target : ThisTarget⦄ where
+
+use Rattle.identity.crate.needs as needs
+from std.Path use refl
+
+pub identity {𝓁} : needs.identity-needs {𝓁}
+identity = record { returns = λ _. refl }

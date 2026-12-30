@@ -30,6 +30,7 @@ import {
 import { fixtureGroups } from '../../examples/rosetta/priority/fixtures.mjs';
 import { describe, expect, it } from 'test-anywhere';
 import { createDirectionTranslator } from '../src/translator.js';
+import { fixtureTranslator } from './helpers/fixture-translator.js';
 import {
   checkDirections,
   checkDirectionSources,
@@ -895,8 +896,8 @@ describe('independent programs and expected observations', () => {
   }
   // These independent programs are written directly in the contract files.
   const standalone = [
-    272, 403, 451, 552, 634, 1180, 1595, 2312, 2330, 2437, 5191, 5351, 6667,
-    7032, 7361, 7414, 8013, 10805, 10848, 12142,
+    272, 403, 451, 552, 634, 1180, 1595, 2312, 2330, 2437, 3157, 5191, 5351,
+    6667, 7032, 7361, 7414, 8013, 10805, 10848, 12142, 14052,
   ];
   const pages = [...generated.keys(), ...standalone];
   it('documents every four-language case once with the matching file', async () => {
@@ -928,7 +929,8 @@ describe('independent programs and expected observations', () => {
       }
       const observe = fixtureObserver();
       for (const id of priorityLanguages) {
-        verifySource(contract, id, engine, observe);
+        const reader = fixtureTranslator(id, 'javascript');
+        verifySource(contract, id, javascriptEngine(reader), observe);
       }
     });
   }
@@ -1158,6 +1160,27 @@ it('reports a failed CLI process for its entire chunk and still checks later tra
   expect(batch).toBe(4);
 });
 
+it('checks independent inputs without generating a replacement program', () => {
+  const calls = [];
+  const engine = {
+    translateBatch(requests) {
+      calls.push(...requests);
+      return requests.map(() => ({ translation: 'answer' }));
+    },
+  };
+  const test = { sources: { fortran: 'original' } };
+  const reader = prepareChecked(engine, test, [], false, ['fortran']);
+  expect(calls).toEqual([
+    { source: 'original', from: 'fortran', to: 'javascript' },
+  ]);
+  expect(reader.translateChecked('original', 'fortran', 'javascript')).toBe(
+    'answer'
+  );
+  expect(() =>
+    reader.translateChecked('other', 'fortran', 'javascript')
+  ).toThrow();
+});
+
 it('limits CLI batches and checks repeated text once in each direction per task', () => {
   const calls = [];
   const targets = Array.from({ length: 40 }, (_, i) => String(i));
@@ -1175,6 +1198,20 @@ it('limits CLI batches and checks repeated text once in each direction per task'
   expect(calls).toEqual([16, 16, 8, 16, 16, 8]);
   expect(checked.translateChecked('', 'javascript', '1')).toBe('');
   expect(() => checked.translateChecked('other', 'javascript', '1')).toThrow();
+});
+
+it('reuses only the current fixture input and always reads targets afresh', () => {
+  const py = 'print(1)\n';
+  const js = 'console.log(1);';
+  const reader = fixtureTranslator('python', 'javascript');
+  const input = reader.toMeta(py, 'python');
+  expect(fixtureTranslator('python', 'go').toMeta(py, 'python')).toBe(input);
+  const output = reader.toMeta(js, 'javascript');
+  expect(reader.toMeta(js, 'javascript')).not.toBe(output);
+  const same = fixtureTranslator('python', 'python');
+  expect(same.toMeta(py, 'python')).not.toBe(same.toMeta(py, 'python'));
+  fixtureTranslator('go', 'javascript');
+  expect(fixtureTranslator('python', 'javascript')).not.toBe(reader);
 });
 
 it('reads each current source once and independently checks every emitted program', () => {

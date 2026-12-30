@@ -5,12 +5,16 @@ use crate::formal::emitter::{Emitter, Result, field};
 use crate::formal::lexer::TokenType;
 use crate::formal::parser::{Parsed, Parser};
 use crate::formal::sqlite_recurrence::SqliteQueries;
+use crate::meta::map_selections::deferred_field;
 use crate::meta::queries::query;
 use crate::meta::runtime_operations::operation;
 use crate::meta::sql_values::{
-    is_output, printed_integer, printed_length, printed_literal, text_value, writes_unescaped,
+    is_output, printed_boolean, printed_integer, printed_length, printed_literal, text_value,
+    writes_unescaped,
 };
 use crate::meta::{GrammarError, Node, name, rewrite, text, walk};
+
+mod aliases;
 
 pub(super) struct Sql;
 
@@ -248,6 +252,16 @@ fn identifier_parts(reference: &Node) -> Vec<String> {
     }
 }
 
+fn known_qualifier(parts: &[String], qualifiers: &[Vec<String>]) -> bool {
+    qualifiers.iter().any(|candidate| {
+        candidate.len() == parts.len()
+            && candidate
+                .iter()
+                .zip(parts)
+                .all(|(part, other)| part.eq_ignore_ascii_case(other))
+    })
+}
+
 fn bind_columns(
     expression: Node,
     variable: &str,
@@ -269,15 +283,7 @@ fn bind_columns(
         }
         let mut parts = identifier_parts(&current);
         let field = parts.pop().unwrap_or_default();
-        if !parts.is_empty()
-            && !qualifiers.iter().any(|candidate| {
-                candidate.len() == parts.len()
-                    && candidate
-                        .iter()
-                        .zip(&parts)
-                        .all(|(part, other)| part.eq_ignore_ascii_case(other))
-            })
-        {
+        if !parts.is_empty() && !known_qualifier(&parts, qualifiers) {
             invalid.get_or_insert_with(|| parts.join("."));
         }
         Node::new("Index")
@@ -306,18 +312,29 @@ fn range_variable(alias: Option<&str>) -> &str {
 }
 
 fn projection_list(p: &mut Parser) -> Parsed {
-    let first = p.expression()?;
+    let first = aliases::select_item(p)?;
     if !p.accept(",") {
         return Ok(first);
     }
     let mut elements = vec![first];
     loop {
-        elements.push(p.expression()?);
+        elements.push(aliases::select_item(p)?);
         if !p.accept(",") {
             break;
         }
     }
     Ok(Node::new("ArrayLiteral").with("elements", elements))
+}
+
+fn write_select_item(e: &mut Emitter, projection: &Node) -> Result<String> {
+    if projection.is("SqlAlias") {
+        return Ok(format!(
+            "{} AS {}",
+            e.expression(field(projection, "value")?)?,
+            identifier(projection.str("alias").unwrap_or_default())
+        ));
+    }
+    e.expression(projection)
 }
 
 fn write_projection(e: &mut Emitter, projection: &Node, variable: &str) -> Result<String> {
@@ -328,11 +345,11 @@ fn write_projection(e: &mut Emitter, projection: &Node, variable: &str) -> Resul
         let elements = projection.nodes("elements");
         let values = elements
             .iter()
-            .map(|element| e.expression(element))
+            .map(|element| write_select_item(e, element))
             .collect::<Result<Vec<_>>>()?;
         return Ok(values.join(", "));
     }
-    e.expression(projection)
+    write_select_item(e, projection)
 }
 
 fn call_arguments<'a, const N: usize>(value: &'a Node, name: &str) -> Option<[&'a Node; N]> {
@@ -432,6 +449,20 @@ impl ParserDialect for Sql {
         let program = p.base_program()?;
         let items = program.nodes("items");
         let state = p.state::<SqliteQueries>();
+        if items
+            .iter()
+            .any(|n| n.node("expression").is_some_and(deferred_field))
+            && items
+                .iter()
+                .filter(|n| !matches!(n.kind.as_str(), "Blank" | "Comment"))
+                .count()
+                != 1
+        {
+            return Err(GrammarError::syntax(
+                "A deferred SQLite view must be standalone",
+                1,
+            ));
+        }
         if let Some(size) = state.file_items {
             if state.directives_used
                 || items
@@ -493,7 +524,9 @@ impl ParserDialect for Sql {
                 1,
             ));
         }
-        if items.iter().any(|item| item.is("Print")) && items.iter().any(|item| item.is("Evaluate"))
+        if state.flow_items.is_none()
+            && items.iter().any(|item| item.is("Print"))
+            && items.iter().any(|item| item.is("Evaluate"))
         {
             return Err(GrammarError::syntax(
                 "SQL mixes script output and relational queries",
@@ -534,23 +567,40 @@ impl ParserDialect for Sql {
             }
             return Ok(Node::new("Statements").with("statements", Vec::<Node>::new()));
         }
-        if p.is("create") {
+        if p.is("savepoint") {
+            return crate::formal::sqlite_actions::read(p);
+        }
+        let deferred = p.is("create") && p.is_at("temp", 1) && p.is_at("view", 2);
+        if deferred {
+            for word in ["create", "temp", "view", "ut_deferred", "as"] {
+                p.expect(word)?;
+            }
+        } else if p.is("create") {
             return crate::formal::sqlite_files::read(p, FRAGMENT_SEPARATOR, LINE_SEPARATOR);
         }
-        if p.is("with") && p.is_at("ut_stream", 2) {
+        if !deferred && p.is("with") && p.is_at("ut_stream", 2) {
             return crate::formal::sqlite_stream::read(p);
         }
-        if p.is("with") {
+        if !deferred && p.is("with") {
             return crate::formal::sqlite_recurrence::read(p);
         }
         let line = p.current().line;
         p.expect("select")?;
+        // A qualified star selects the whole row. A quoted "*" is a column.
+        let wildcard = if p.kind(0) == TokenType::Name && p.is_at(".", 1) && p.is_at("*", 2) {
+            let qualifier = p.expect_name()?;
+            p.expect(".")?;
+            Some(qualifier)
+        } else {
+            None
+        };
         let projection = if p.accept("*") {
             None
         } else {
             Some(projection_list(p)?)
         };
-        if !p.is("from")
+        if !deferred
+            && !p.is("from")
             && let Some(projection) = projection
         {
             let state = p.state::<SqliteQueries>();
@@ -559,10 +609,21 @@ impl ParserDialect for Sql {
             } else {
                 "Print"
             };
+            // Bare SQLite predicates produce 0 or 1. Require the exact
+            // text-rendering wrapper when lifting boolean output.
+            let wrapped = call_arguments(&projection, "iif").and_then(|[test, yes, no]| {
+                (text_value(yes) == Some("true") && text_value(no) == Some("false")).then_some(test)
+            });
+            let wrapped_boolean = wrapped.is_some();
             let output = Node::new(kind)
-                .with("value", script_projection(projection))
+                .with(
+                    "value",
+                    script_projection(wrapped.cloned().unwrap_or(projection)),
+                )
                 .with("newline", !state.fragment_rows);
-            if !is_output(&output) || printed_literal(&output).is_some_and(|s| !writes_unescaped(s))
+            if wrapped_boolean != printed_boolean(&output).is_some()
+                || !is_output(&output)
+                || printed_literal(&output).is_some_and(|s| !writes_unescaped(s))
             {
                 return Err(GrammarError::syntax(
                     "Unsupported standalone SQL projection",
@@ -579,11 +640,7 @@ impl ParserDialect for Sql {
         if !source.is("Name") {
             return Err(GrammarError::syntax("Expected a named SQL relation", line));
         }
-        let alias = if p.accept("as") {
-            Some(p.expect_name()?)
-        } else {
-            None
-        };
+        let alias = aliases::table_alias(p)?;
         let variable = range_variable(alias.as_deref());
         let parts = identifier_parts(&source);
         let qualifiers = alias.as_ref().map_or_else(
@@ -595,13 +652,25 @@ impl ParserDialect for Sql {
             },
             |alias| vec![vec![alias.clone()]],
         );
+        if let Some(qualifier) = wildcard
+            && !known_qualifier(std::slice::from_ref(&qualifier), &qualifiers)
+        {
+            return Err(GrammarError::syntax(
+                format!("Unknown SQL column qualifier {qualifier}"),
+                line,
+            ));
+        }
         if source.fields.contains_key("parts") {
             source.kind = "SqlRelation".into();
             source.remove("name");
         }
         let bind = |node| bind_columns(node, variable, &qualifiers, line);
         let condition = if p.accept("where") {
-            Some(Node::new("SqlTruth").with("operand", bind(p.expression()?)?))
+            let condition = p.expression()?;
+            if let Some(selected) = &projection {
+                aliases::check_references(selected, &condition, line)?;
+            }
+            Some(Node::new("SqlTruth").with("operand", bind(condition)?))
         } else {
             None
         };
@@ -609,11 +678,20 @@ impl ParserDialect for Sql {
             .map(bind)
             .transpose()?
             .unwrap_or_else(|| name(variable));
+        let selection = query(source, variable, projection, condition, !deferred);
+        if deferred {
+            if !deferred_field(&selection) {
+                return Err(GrammarError::syntax(
+                    "Expected a deferred field selection",
+                    line,
+                ));
+            }
+            p.expect("order")?;
+            p.expect("by")?;
+            p.expect("_rowid_")?;
+        }
         p.end_statement()?;
-        Ok(Node::new("Evaluate").with(
-            "expression",
-            query(source, variable, projection, condition, true),
-        ))
+        Ok(Node::new("Evaluate").with("expression", selection))
     }
 
     fn primary(&self, p: &mut Parser) -> Parsed {
@@ -630,7 +708,7 @@ impl ParserDialect for Sql {
                 .with("operand", operand)
                 .with("target", target));
         }
-        if p.kind(0) == TokenType::Name && !p.is("true") && !p.is("false") {
+        if p.kind(0) == TokenType::Name && (p.is_at(".", 1) || (!p.is("true") && !p.is("false"))) {
             let mut parts = vec![p.expect_name()?];
             while p.accept(".") {
                 parts.push(p.expect_name()?);
@@ -655,17 +733,23 @@ fn with_row_separator(statement: &Node, query: String) -> String {
 
 impl EmitterDialect for Sql {
     fn print(&self, e: &mut Emitter, statement: &Node) -> Result<String> {
+        let predicate = printed_boolean(statement);
         let query = if let Some((kind, value)) = printed_length(statement) {
             let expression = write_text_length(value, kind, |value| self.quote(e, value));
             format!("SELECT {expression};")
-        } else if let Some(integer) = printed_integer(statement) {
-            let expression = rewrite(integer.clone(), |mut part| {
+        } else if let Some(scalar) = predicate.or_else(|| printed_integer(statement)) {
+            let expression = rewrite(scalar.clone(), |mut part| {
                 if matches!(part.kind.as_str(), "Binary" | "Unary") {
                     part.kind.insert_str(0, "Sql");
                 }
                 part
             });
-            format!("SELECT {};", e.expression(&expression)?)
+            let sql = e.expression(&expression)?;
+            if predicate.is_some() {
+                format!("SELECT iif({sql}, 'true', 'false');")
+            } else {
+                format!("SELECT {sql};")
+            }
         } else {
             let literal = printed_literal(statement)
                 .ok_or_else(|| GrammarError::new("Unsupported SQLite script output"))?;
@@ -822,16 +906,26 @@ impl EmitterDialect for Sql {
                 })?
             )
         };
-        Ok(format!(
+        let select = format!(
             "SELECT {selected} FROM {relation} AS {}{filter}",
             identifier(variable)
-        ))
+        );
+        if deferred_field(expression) {
+            Ok(format!(
+                "CREATE TEMP VIEW ut_deferred AS {select} ORDER BY _rowid_"
+            ))
+        } else {
+            Ok(select)
+        }
     }
 
     fn program(&self, e: &mut Emitter, program: &Node) -> Result<String> {
         let main = field(program, "main")?;
         e.comments(program, "comments");
-        if let Some(stream) = crate::meta::sqlite_stream::plan(program) {
+        // Whole-file actions materialize the read once and check the write status.
+        if let Some(plan) = crate::meta::sqlite_actions::plan(program) {
+            e.lines.push(crate::formal::sqlite_actions::write(&plan));
+        } else if let Some(stream) = crate::meta::sqlite_stream::plan(program) {
             e.lines.push(crate::formal::sqlite_stream::write(&stream));
         } else if let Some(items) = crate::meta::sqlite_files::plan(program) {
             e.lines.push(crate::formal::sqlite_files::write(
@@ -878,10 +972,9 @@ impl EmitterDialect for Sql {
                 crate::formal::sqlite_recurrence::write_list(plan, |value| self.quote(e, value));
             e.lines.push(query);
         } else if let Some(plan) = crate::meta::sqlite_flow::plan(program) {
-            e.lines
-                .push(crate::formal::sqlite_flow::write(&plan, |value| {
-                    self.quote(e, value)
-                }));
+            let lines = crate::formal::sqlite_flow::write(&plan, |value| self.quote(e, value));
+            e.lines.extend(lines);
+            return Ok(e.lines.render(e.syntax.id));
         } else {
             for item in main.nodes("statements") {
                 e.statement(item)?;

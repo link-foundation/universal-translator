@@ -14,12 +14,19 @@ use super::numbers::{
 };
 use super::power::write_power;
 use super::stepped_range::{
-    JULIA_RANGE_ERROR, KOTLIN_RANGE_ERROR, LUA_RANGE_ERROR, R_DYNAMIC_RANGE, R_RANGE_ERROR,
-    RUBY_RANGE_ERROR, RUST_RANGE_ERROR, SCALA_RANGE_ERROR, SWIFT_RANGE_ERROR, kotlin_range_bound,
-    literal_range_bound, lua_range_bound, r_stepped_sequence, rust_stride, scala_range_end,
+    GROOVY_DYNAMIC_RANGE, JULIA_RANGE_ERROR, KOTLIN_RANGE_ERROR, LUA_RANGE_ERROR, R_DYNAMIC_RANGE,
+    R_RANGE_ERROR, RUBY_RANGE_ERROR, RUST_RANGE_ERROR, SCALA_RANGE_ERROR, SWIFT_DYNAMIC_RANGE,
+    SWIFT_RANGE_ERROR, kotlin_range_bound, literal_range_bound, lua_range_bound,
+    r_stepped_sequence, rust_stride, scala_range_end,
 };
 use crate::meta::GrammarError;
 use crate::meta::{Node, add, later_calls, layout, number, text};
+
+// Scala lexes a colon immediately after a trailing underscore as part of the name.
+fn scala_binding(name: &str, kind: &str) -> String {
+    let space = if name.ends_with('_') { " " } else { "" };
+    format!("{name}{space}: {kind}")
+}
 
 /// Binding strength of a meta operator; unknown operators have none, which
 /// compares as never tighter or looser (NaN).
@@ -29,7 +36,10 @@ pub(crate) fn precedence(operator: &str) -> f64 {
         "and" => 2.0,
         "equal" | "notEqual" => 3.0,
         "less" | "lessOrEqual" | "greater" | "greaterOrEqual" => 4.0,
-        "stream" | "rightShift" => 4.5,
+        "bitOr" => 4.125,
+        "bitXor" => 4.25,
+        "bitAnd" => 4.375,
+        "stream" | "rightShift" | "bitShiftLeft" | "bitShiftRight" => 4.5,
         "add" | "subtract" => 5.0,
         "multiply" | "divide" | "floorDivide" | "realDivide" | "remainder" | "modulo" => 6.0,
         _ => f64::NAN,
@@ -205,7 +215,7 @@ pub fn comment_lines(syntax: &Syntax, id: &str, text: &str, preferred: bool) -> 
             if !text.contains(close)
                 && (matches!(id, "c" | "csharp")
                     || php_closing_tag
-                    || (preferred && several)
+                    || (preferred && (several || syntax.id == "rattle"))
                     || line_comment == open
                     || (several && line_comment.is_empty())) =>
         {
@@ -318,10 +328,21 @@ impl Emitter {
     }
 
     pub(crate) fn type_name(&mut self, meta: &str) -> String {
+        if meta == "class-instance"
+            && let Some(ty) = &super::objects::syntax(self.id()).instance
+        {
+            return ty.clone();
+        }
         if self.id() == "rust"
             && let Some(written) = crate::meta::io::rust_type(meta)
         {
             return written.into();
+        }
+        if let Some(native) = crate::meta::io::SYSTEM_TARGETS
+            .get(self.syntax.id)
+            .and_then(|types| types.get(meta))
+        {
+            return native.clone();
         }
         if let Some(written) = super::callable_writer::type_name(self, meta) {
             return written;
@@ -330,6 +351,17 @@ impl Emitter {
             return written;
         }
         if let Some(name) = meta.strip_prefix("source:") {
+            if self.syntax.id == "rattle"
+                && (name.contains('(')
+                    || name.contains('*')
+                    || (name.contains('<') && name.contains(['[', '-']))
+                    || name.contains('\'')
+                    || name.split_whitespace().any(|word| word == "mut")
+                    || name.matches('&').nth(1).is_some())
+                && let Some(written) = super::rattle_contracts::annotation(name)
+            {
+                return written;
+            }
             return super::type_metadata::named_type(name, self.id());
         }
         if let Some(written) = self.array_type_name(meta) {
@@ -439,7 +471,22 @@ impl Emitter {
                     ""
                 };
                 let digits = number_text(expression);
-                let shown = format!("{digits}{suffix}");
+                let shown = if expression.flag("fieldLiteral") == Some(true)
+                    && matches!(self.id(), "blood" | "kova")
+                {
+                    let ty = if expression.str("type") == Some("real") {
+                        "f64"
+                    } else {
+                        "i64"
+                    };
+                    if self.id() == "kova" {
+                        format!("{ty}({digits})")
+                    } else {
+                        format!("{digits}{ty}")
+                    }
+                } else {
+                    format!("{digits}{suffix}")
+                };
                 Ok(if digits.starts_with('-') && parent > 6.0 {
                     format!("({shown})")
                 } else {
@@ -452,6 +499,7 @@ impl Emitter {
             "ObjectConstruction" | "ObjectFieldRead" | "MethodCall" => {
                 super::objects::write_expression(self, expression)
             }
+            "RegexLiteral" | "RegexTest" => super::regex_operations::write(self, expression),
             "CollectionCall" => super::collection_writer::write(self, expression),
             kind if crate::meta::io::OPERATIONS.contains_key(kind) => {
                 super::io::write(self, expression)
@@ -477,7 +525,7 @@ impl Emitter {
                 Ok(
                     if self.id() == "rust"
                         && expression.str("type").is_some_and(|kind| {
-                            kind == "set<text>"
+                            matches!(kind, "set<text>" | "source:UtObject")
                                 || crate::meta::callables::function_signature(kind).is_some()
                         })
                     {
@@ -545,15 +593,59 @@ impl Emitter {
                 Ok(format!("\"{}\"", expression.str("raw").unwrap_or_default()))
             }
             "AbsoluteValue" => {
+                if self
+                    .runtime_operations
+                    .iter()
+                    .any(|(kind, _)| *kind == super::runtime_operations::abs_helper(expression))
+                {
+                    return super::runtime_operations::write(self, expression);
+                }
                 let shadowed = self.python_names.contains("abs");
                 let callee = crate::meta::library_members::absolute_value_spelling(
-                    self.id(),
+                    self.syntax.id,
                     expression.str("type"),
                     shadowed,
                 )
                 .ok_or_else(|| {
                     GrammarError::new("No numeric absolute value binding for Math.abs")
                 })?;
+                let callee = if super::wide_accumulators::wide_argument(&self.syntax, expression) {
+                    "llabs"
+                } else {
+                    callee.as_str()
+                };
+                match self.syntax.id {
+                    "c" | "objc" => {
+                        self.uses.insert(if callee == "fabs" {
+                            "math.h"
+                        } else {
+                            "stdlib.h"
+                        });
+                    }
+                    "go" => {
+                        self.uses.insert("math");
+                    }
+                    "cpp" => {
+                        self.uses.insert("cmath");
+                    }
+                    "d" => {
+                        self.uses.insert("std.math");
+                    }
+                    _ => {}
+                }
+                if let [value] = expression.nodes("arguments").as_slice() {
+                    if self.syntax.id == "zig" {
+                        let call = format!("{callee}({})", self.expression(value)?);
+                        return Ok(if expression.str("type") == Some("real") {
+                            call
+                        } else {
+                            format!("@as(i64, @intCast({call}))")
+                        });
+                    }
+                    if self.syntax.id == "crystal" {
+                        return Ok(format!("(({}){callee}())", self.expression(value)?));
+                    }
+                }
                 if shadowed && let [value] = expression.nodes("arguments").as_slice() {
                     return Ok(format!("({}){callee}()", self.expression(value)?));
                 }
@@ -579,7 +671,18 @@ impl Emitter {
                 };
                 let callee = expression.str("callee").unwrap_or_default();
                 let values = expression.nodes("arguments");
-                if super::rust_print::is_print(callee) && self.id() != "rust" {
+                let native_format = super::rust_print::is_print(callee)
+                    || (self.id() == "rust"
+                        && matches!(
+                            callee,
+                            "format!"
+                                | "format_args!"
+                                | "write!"
+                                | "writeln!"
+                                | "eprint!"
+                                | "eprintln!"
+                        ));
+                if native_format && self.id() != "rust" {
                     return Err(GrammarError::new(format!(
                         "Rust format requires a native macro in {}",
                         self.id()
@@ -591,7 +694,7 @@ impl Emitter {
                         values
                             .first()
                             .ok_or_else(|| GrammarError::new("A method call needs a receiver"))?,
-                        9.0,
+                        10.0,
                     )?
                 } else {
                     String::new()
@@ -600,7 +703,7 @@ impl Emitter {
                     .into_iter()
                     .skip(usize::from(member))
                     .map(|argument| {
-                        if super::rust_print::is_print(callee) && argument.is("NamedArgument") {
+                        if native_format && argument.is("NamedArgument") {
                             let name = argument.str("name").unwrap_or_default();
                             let value = self.expression(field(argument, "value")?)?;
                             return Ok(format!("{name} = {value}"));
@@ -622,12 +725,40 @@ impl Emitter {
         }
     }
 
+    fn operator_comments(&self, expression: &Node, key: &str) -> String {
+        let mut output = String::new();
+        for comment in expression.nodes(key) {
+            for line in comment_lines(
+                &self.syntax,
+                self.id(),
+                comment.str("text").unwrap_or_default(),
+                comment.flag("block") == Some(true),
+            ) {
+                output.push_str(&line);
+                output.push('\n');
+            }
+        }
+        output
+    }
+
     pub(crate) fn binary(&mut self, expression: &Node, parent: f64) -> Result<String> {
         let dialect = self.dialect;
         dialect.binary(self, expression, parent)
     }
 
     pub(crate) fn base_binary(&mut self, expression: &Node, parent: f64) -> Result<String> {
+        if super::runtime_operations::needs_real_remainder(self, expression) {
+            let converted = with_real_operands(expression, &self.syntax);
+            let expression = converted.as_ref().unwrap_or(expression);
+            let call = Node::new("RealRemainder").with("type", "real").with(
+                "arguments",
+                vec![
+                    field(expression, "left")?.clone(),
+                    field(expression, "right")?.clone(),
+                ],
+            );
+            return super::runtime_operations::write(self, &call);
+        }
         let binary64 = with_binary64_operands(expression, &self.syntax);
         let expression = binary64.as_ref().unwrap_or(expression);
         if expression.str("operator") == Some("power") {
@@ -699,7 +830,15 @@ impl Emitter {
         if self.id() == "rust" && operator == "less" && left.ends_with(" as i64") {
             left = format!("({left})");
         }
-        let right = self.expression_in(right_node, right_level)?;
+        let mut right = self.expression_in(right_node, right_level)?;
+        if self.syntax.preserve_borrows {
+            let before = self.operator_comments(expression, "beforeOperator");
+            if !before.is_empty() {
+                left.push('\n');
+                left.push_str(&before);
+            }
+            right.insert_str(0, &self.operator_comments(expression, "afterOperator"));
+        }
         let result = if matches!(operator, "divide" | "floorDivide") {
             if let Some(integer) = self.syntax.operators.integer_divide {
                 format!("{left} {integer} {right}")
@@ -913,7 +1052,7 @@ impl Emitter {
             }
             "RecordFieldWrite" => {
                 let member = super::records::write_field(self, statement)?;
-                let value = self.expression(field(statement, "value")?)?;
+                let value = super::records::record_value(self, field(statement, "value")?)?;
                 self.line(&format!("{member} = {value}{end}"));
             }
             "ArrayAppend" => {
@@ -921,12 +1060,15 @@ impl Emitter {
                 self.line(&line);
             }
             "PropertyAssignment" | "ObjectFieldWrite"
-                if matches!(self.id(), "python" | "javascript" | "typescript") =>
+                if matches!(self.id(), "python" | "javascript" | "typescript")
+                    || (statement.is("ObjectFieldWrite")
+                        && super::objects::supports(self.id())) =>
             {
                 let object = self.expression(field(statement, "object")?)?;
                 let value = self.expression(field(statement, "value")?)?;
                 self.line(&format!(
-                    "{object}.{} = {value}{end}",
+                    "{object}{}{} = {value}{end}",
+                    super::objects::member_separator(self.id()),
                     statement.str("property").unwrap_or_default()
                 ));
             }
@@ -1013,12 +1155,22 @@ impl Emitter {
                 ));
             }
         }
+        if statement.node("value").is_none() && statement.flag("uninitializedScalar") == Some(true)
+        {
+            let ty = super::wide_accumulators::type_name(self.id(), statement)
+                .map(str::to_owned)
+                .unwrap_or_else(|| self.type_name(kind));
+            return Ok(format!("{ty} {name}{}", self.terminator()));
+        }
         let initial = match statement.node("value") {
             Some(value) => self.initial_value(value, kind)?,
             None => self.initial_value(&number(0.0), kind)?,
         };
+        if let Some(ty) = super::collection_writer::declaration(self.id(), kind) {
+            return Ok(format!("{ty} {name} = {initial};"));
+        }
         if let Some(declaration) =
-            super::wide_accumulators::declaration(self.id(), statement, &initial)
+            super::wide_accumulators::declaration(self.syntax.id, statement, &initial)
         {
             return Ok(declaration);
         }
@@ -1039,6 +1191,13 @@ impl Emitter {
                 );
                 format!("{keyword} {name} = {initial};")
             }
+            "csharp" if kind == "record-type" => {
+                if name == "System" {
+                    return Err(GrammarError::new("A C# record variable would hide System"));
+                }
+                format!("var {name} = {initial};")
+            }
+            "groovy" if kind == "record-type" => format!("def {name} = {initial}"),
             "python" | "ruby" => format!("{name} = {initial}"),
             "php" => format!("${name} = {initial};"),
             "lua" => format!("local {name} = {initial}"),
@@ -1076,9 +1235,9 @@ impl Emitter {
                 if mutable { "var" } else { "final" }
             ),
             "scala" => format!(
-                "{} {name}: {} = {initial}",
+                "{} {} = {initial}",
                 if mutable { "var" } else { "val" },
-                self.type_name(kind)
+                scala_binding(name, &self.type_name(kind))
             ),
             "r" => format!("{name} <- {initial}"),
             "nim" => {
@@ -1119,6 +1278,7 @@ impl Emitter {
         if let Some(compound) = compound
             && (compound != "%=" || self.syntax.operator("remainder").unwrap_or("%") == "%")
             && plain_division
+            && !super::runtime_operations::needs_real_remainder(self, value)
             && !needs_binary64_operands(value, &self.syntax)
             && !round_go_product(value, &self.syntax)
             && self.syntax.compound_assignment
@@ -1199,9 +1359,9 @@ impl Emitter {
         let forever = test.is("Boolean") && test.flag("value") == Some(true);
         let condition = self.condition(test)?;
         let header = match self.id() {
-            "go" if forever => "for".to_owned(),
+            "go" | "kova" if forever => "for".to_owned(),
             "rust" if forever => "loop".to_owned(),
-            "go" => format!("for {condition}"),
+            "go" | "kova" => format!("for {condition}"),
             "lua" => format!("while {condition} do"),
             _ => format!("while {condition}"),
         };
@@ -1264,6 +1424,29 @@ impl Emitter {
                     format!("for {identifier} in range({from}, {limit})")
                 }
             }
+            "blood" | "kova" => {
+                // A typed endpoint keeps the inferred index signed even for 0 - n.
+                let blood = self.id() == "blood";
+                let signed = |value: &str| {
+                    if blood {
+                        format!("{value}i64")
+                    } else {
+                        format!("i64({value})")
+                    }
+                };
+                let separator = if blood { ".." } else { "..<" };
+                let (lower, upper) = if start.is("Number") {
+                    (signed(&from), to)
+                } else if end.is("Number") {
+                    (from, signed(&to))
+                } else {
+                    (from, to)
+                };
+                format!("for {identifier} in {lower}{separator}{upper}")
+            }
+            "ruby" if self.syntax.id == "crystal" => {
+                format!("({from}...{to}).each do |{identifier}|")
+            }
             "ruby" => {
                 if let Some(step) = statement.node("step") {
                     let last = literal_range_bound(start, end, step, -1)
@@ -1306,8 +1489,10 @@ impl Emitter {
                     format!(
                         "for {identifier} in Swift.stride(from: {from}, to: {limit}, by: {stride})"
                     )
-                } else {
+                } else if is_literal_range(start, end) && !to.starts_with('-') {
                     format!("for {identifier} in {from}..<{to}")
+                } else {
+                    format!("for {identifier} in {SWIFT_DYNAMIC_RANGE}({from}, {to})")
                 }
             }
             "perl" => format!("for my {target} ({from} .. {last})"),
@@ -1357,7 +1542,10 @@ impl Emitter {
                     format!("for ({identifier} in {range})")
                 }
             }
-            "groovy" => format!("for ({identifier} in {from}..<{to})"),
+            "groovy" if is_literal_range(start, end) && !to.starts_with('-') => {
+                format!("for ({identifier} in {from}..<{to})")
+            }
+            "groovy" => format!("for ({identifier} in {GROOVY_DYNAMIC_RANGE}([{from}, {to}]))"),
             "nim" => format!("for {identifier} in {from} ..< {to}"),
             "d" => c_style("long"),
             _ => "undefined".to_owned(),
@@ -1391,6 +1579,12 @@ impl Emitter {
             format!("for {variable} in {written}.iter()")
         } else if self.id() == "rust" && array.str("type") == Some("array<text>") {
             format!("for {variable} in &{written}")
+        } else if self.id() == "rust"
+            && array
+                .str("type")
+                .is_some_and(|ty| ty.starts_with("source:&"))
+        {
+            format!("for &{variable} in {written}")
         } else {
             self.syntax
                 .for_each
@@ -1401,6 +1595,9 @@ impl Emitter {
                 .replace("{array}", &written)
         };
         self.open_block(&header);
+        if self.id() == "matlab" && array.str("type") == Some("array<text>") {
+            self.line(&format!("{variable} = {variable}{{1}};"));
+        }
         self.body(field(statement, "body")?)?;
         self.close_block();
         Ok(())
@@ -1443,7 +1640,24 @@ impl Emitter {
                             _ => {}
                         }
                     }
-                    render(id, &written)
+                    let text = if emitter.syntax.id == "rattle"
+                        && let Some(pattern) = parameter.node("pattern")
+                    {
+                        let binding = crate::formal::rattle_contracts::pattern_text(pattern)
+                            .unwrap_or_default();
+                        render(&binding, &written)
+                    } else if emitter.id() == "rust" && parameter.flag("mutable") == Some(true) {
+                        render(&format!("mut {id}"), &written)
+                    } else {
+                        render(id, &written)
+                    };
+                    if emitter.syntax.id == "rattle"
+                        && let Some(attrs) = parameter.str("attributes")
+                    {
+                        format!("{attrs} {text}")
+                    } else {
+                        text
+                    }
                 })
                 .collect::<Vec<_>>()
                 .join(", ")
@@ -1517,10 +1731,7 @@ impl Emitter {
                 format!("func {name}({list}){}", after(" -> "))
             }
             "perl" => format!("sub {name}"),
-            "scala" => format!(
-                "def {name}({}): {returns} =",
-                typed(self, &|id, kind| format!("{id}: {kind}"))
-            ),
+            "scala" => format!("def {name}({}): {returns} =", typed(self, &scala_binding)),
             "julia" => format!("function {name}({names})"),
             "r" => format!("{name} <- function({names})"),
             "nim" => {
@@ -1672,6 +1883,12 @@ impl Emitter {
                 self.variable(count.str("name").unwrap_or_default()),
                 self.variable(vector.str("name").unwrap_or_default()),
             ))
+        } else if self.syntax.id == "rattle" && main.str("returnType") == Some("integer") {
+            Some("fn main() -> u8".to_owned())
+        } else if self.syntax.id == "rattle"
+            && let Some(ty) = main.str("returnType").filter(|s| s.starts_with("source:"))
+        {
+            Some(format!("fn main() -> {}", self.type_name(ty)))
         } else {
             self.main_header().map(str::to_owned)
         };
@@ -1824,15 +2041,25 @@ pub fn emit_program(program: &Node, language: &str) -> Result<String> {
             },
         )?;
     }
+    if let Some(written) = crate::meta::scalar_selections::plan(program, language) {
+        return Ok(written);
+    }
+    if language == "agda"
+        && let Some(written) = crate::meta::agda_equations::plan(program)
+    {
+        return Ok(written);
+    }
     if language == "sql"
-        && let Some(written) = super::sqlite_lookup::write(program)
+        && let Some(written) =
+            super::regex_sql::write(program).or_else(|| super::sqlite_lookup::write(program))
     {
         return Ok(written);
     }
     if let Some(written) = super::real_reductions::write(program, language) {
         return Ok(written);
     }
-    let syntax = super::wide_accumulators::scalar_syntax(program, syntax);
+    let mut syntax = super::wide_accumulators::scalar_syntax(program, syntax);
+    syntax.preserve_borrows = syntax.id == "rattle" && program.node("rattle").is_some();
     let carried = super::c_array_lengths::carry(program, &syntax)?;
     let (program, prelude) = carried
         .as_ref()
@@ -1868,5 +2095,6 @@ pub fn emit_program(program: &Node, language: &str) -> Result<String> {
         emitter
             .program(program)
             .map(|written| prelude.to_owned() + storage + &closures + &written)
+            .and_then(|source| super::dart_async::write(source, &emitter.syntax))
     }
 }

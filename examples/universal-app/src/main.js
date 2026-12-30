@@ -1,7 +1,7 @@
 import { StrictMode, createElement as h } from 'react';
 import { createRoot } from 'react-dom/client';
 import { App } from './App.js';
-import catalogText from './locales/app.lino?raw';
+import { catalogText } from './catalog-text.js';
 import { createInterfaceText } from './i18n.js';
 import { applySettings, initialSettings, settingsSchema } from './settings.js';
 import { defaultStorage, loadSavedStandards } from './saved-standards.js';

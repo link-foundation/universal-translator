@@ -1,3 +1,4 @@
+import { translationOnly } from './translation-only.js';
 import { describe, expect, it } from 'test-anywhere';
 import { readFileSync } from 'node:fs';
 import assert from 'node:assert/strict';
@@ -14,6 +15,27 @@ import { machineTargetIds } from '../src/formal/machine.js';
 const translator = createTranslator();
 const halves = 'let x = 7 / 2;\nlet y = 1.5 * 2;\nconsole.log(x + y);\n';
 const python = 'x = 7 / 2\nprint(x)\n';
+
+it('preserves mixed operands and nested real powers in Lean', () => {
+  const source = `const n = 3;
+const x = 2.5;
+console.log(9 ** 0.5);
+console.log(x ** n);
+console.log(2.25 ** 0.5);
+console.log((n + 1) ** (x - 2.0));
+console.log((x ** 2) ** 0.5);`;
+  const result = checkEquivalence(translator, {
+    source,
+    from: 'javascript',
+    to: 'lean',
+  });
+  assert.ok(result.equivalent, JSON.stringify(result.differences));
+  assert.ok(result.translation.includes('Float.pow (Float.ofInt 9) 0.5'));
+  assert.ok(result.translation.includes('Float.pow x (Float.ofInt n)'));
+  assert.ok(
+    result.translation.includes('Float.pow (Float.pow x (Float.ofInt 2)) 0.5')
+  );
+});
 
 describe('real numbers', () => {
   it('keeps real counters and bounds out of integer ranges', () => {
@@ -1006,6 +1028,9 @@ it('prints round-tripping GML reals without the two-place debug conversion', () 
     translate('console.log(7);', 'javascript', 'gml'),
     /function ut_real_text/u
   );
+  if (translationOnly) {
+    return;
+  }
   // The decimal routine uses syntax shared by GML and JavaScript. Supply
   // its four native functions and compare with binary64's shortest form.
   const printer = new Function(
@@ -1142,4 +1167,54 @@ it('allocates real matrix results in the consuming C caller', () => {
     }
     assert.ok(!sameMeaning(translator.toMeta(source, 'javascript'), parsed));
   }
+});
+
+it('reads the integer promotions required by a real quotient', () => {
+  for (const source of [
+    'const x = 7; console.log(x / 2);',
+    'const x = 7; const y = 2; console.log(x / y);',
+  ]) {
+    const expected = translator.toMeta(source, 'javascript');
+    const targets = [
+      'c',
+      'cpp',
+      'objc',
+      'csharp',
+      'java',
+      'd',
+      'ruby',
+      'scala',
+      'kotlin',
+      'python@2',
+      'swift',
+      'nim',
+      'ada',
+      'lean',
+      'fortran',
+      'go',
+      'blood',
+      'kova',
+    ];
+    for (const target of targets) {
+      const generated = translator.fromMeta(expected, target, {
+        from: 'javascript',
+      });
+      const actual = translator.toMeta(generated, target);
+      const { value } = actual.main.statements.at(-1);
+      assert.equal(value.operator, 'realDivide', target);
+      assert.equal(value.left.type, 'integer', target);
+      assert.ok(sameMeaning(expected, actual), target);
+    }
+  }
+});
+
+it('keeps shadowed and unrelated real conversions intact', () => {
+  const shadowed =
+    'def float(n):\n    return n + 1\nx = 7\nprint(float(x) / 2)\n';
+  const expr = (src) =>
+    translator.toMeta(src, 'python@2').main.statements.at(-1).value;
+  assert.equal(expr(shadowed).left.kind, 'Call');
+  assert.equal(expr(shadowed).operator, 'floorDivide');
+  assert.equal(expr('x = 7\nprint(float(x))\n').kind, 'Call');
+  assert.equal(expr('x = 7\nprint(float(x) // 2)\n').operator, 'floorDivide');
 });

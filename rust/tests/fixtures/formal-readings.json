@@ -1,0 +1,308 @@
+{
+  "totals": {
+    "javascript": {
+      "negative": 11,
+      "subtract": 9,
+      "array": 10,
+      "read": 5,
+      "write": 2,
+      "integer": 1,
+      "text": 1
+    },
+    "python": {
+      "negative": 11,
+      "subtract": 10,
+      "array": 12,
+      "read": 2,
+      "write": 2,
+      "integer": 1,
+      "text": 1
+    }
+  },
+  "programs": [
+    {
+      "page": 121,
+      "revision": 420280,
+      "language": "javascript",
+      "sha256": "b0fa9c8edf8b458665afc5f04f71e4c733b1070add45da76a50472333cddd3e8",
+      "source": "let packed = 926670;\nlet tail = 262144;\nlet bound = tail;\nlet changed = 1;\nwhile (changed === 1) {\n  changed = 0;\n  let lower = 1;\n  while (lower < bound) {\n    let upper = lower * 8;\n    let small = Math.trunc(packed / lower) % 8;\n    let large = Math.trunc(packed / upper) % 8;\n    if (small > large) {\n      packed += (small - large) * (upper - lower);\n      changed = 1;\n    }\n    lower = upper;\n  }\n  bound = Math.trunc(bound / 8);\n}\nlet after = 1;\nwhile (after <= tail) {\n  console.log(Math.trunc(packed / after) % 8);\n  after *= 8;\n}\n",
+      "counts": {
+        "negative": 0,
+        "subtract": 2,
+        "array": 0,
+        "read": 0,
+        "write": 0
+      }
+    },
+    {
+      "page": 121,
+      "revision": 420280,
+      "language": "python",
+      "sha256": "361a3cd14cdd2e3a2c1000a08d449a04a0457126906e5059467e5b1223e19423",
+      "source": "packed = 6171243\nhead = 1000000\nbound = head\nwhile bound > 1:\n    last = 1\n    low = 1\n    while low < bound:\n        high = low * 10\n        first = packed // high\n        first = first % 10\n        second = packed // low\n        second = second % 10\n        if first > second:\n            change = first - second\n            move = change * high\n            packed = packed - move\n            move = change * low\n            packed = packed + move\n            last = low\n        low = high\n    bound = last\nposition = head\nwhile position > 0:\n    item = packed // position\n    item = item % 10\n    print(item)\n    position = position // 10\n",
+      "counts": {
+        "negative": 0,
+        "subtract": 2,
+        "array": 0,
+        "read": 0,
+        "write": 0
+      }
+    },
+    {
+      "page": 625,
+      "revision": 420960,
+      "language": "javascript",
+      "sha256": "f2997dd59e73ddf90f9bbf29b59a4ae4ac4e9e7e8cf7a94b8af1b85167012bf9",
+      "source": "let packed = 926670;\nlet tail = 262144;\nlet gap = 1;\nwhile (gap > 0) {\n  let stride = 1;\n  for (let power = 0; power < gap; power++) {\n    stride *= 8;\n  }\n  let scan = stride;\n  while (scan <= tail) {\n    let upper = scan;\n    let active = 1;\n    while (active === 1) {\n      let lower = Math.trunc(upper / stride);\n      active = 0;\n      if (lower > 0) {\n        let small = Math.trunc(packed / lower) % 8;\n        let large = Math.trunc(packed / upper) % 8;\n        if (small > large) {\n          packed += (small - large) * (upper - lower);\n          upper = lower;\n          active = 1;\n        }\n      }\n    }\n    scan *= 8;\n  }\n  gap = Math.trunc(gap / 2);\n}\nlet after = 1;\nwhile (after <= tail) {\n  console.log(Math.trunc(packed / after) % 8);\n  after *= 8;\n}\n",
+      "counts": {
+        "negative": 0,
+        "subtract": 2,
+        "array": 0,
+        "read": 0,
+        "write": 0
+      }
+    },
+    {
+      "page": 625,
+      "revision": 420960,
+      "language": "python",
+      "sha256": "093ced44462c9204023914c8ba54eb4f36165b1ea3867b4b0a797d289bae14a0",
+      "source": "packed = 6171243\nhead = 1000000\ngap = 1\nwhile gap > 0:\n    stride = 1\n    power = gap\n    while power > 0:\n        stride = stride * 10\n        power = power - 1\n    scan = head // stride\n    while scan > 0:\n        key = packed // scan\n        key = key % 10\n        low = scan\n        high = low * stride\n        while high <= head:\n            first = packed // high\n            first = first % 10\n            if first <= key:\n                high = head * 10\n            if first > key:\n                part = packed // low\n                part = part % 10\n                change = first - part\n                change = change * low\n                packed = packed + change\n                low = high\n                high = low * stride\n        part = packed // low\n        part = part % 10\n        change = key - part\n        change = change * low\n        packed = packed + change\n        scan = scan // 10\n    gap = gap // 2\nposition = head\nwhile position > 0:\n    item = packed // position\n    item = item % 10\n    print(item)\n    position = position // 10\n",
+      "counts": {
+        "negative": 0,
+        "subtract": 3,
+        "array": 0,
+        "read": 0,
+        "write": 0
+      }
+    },
+    {
+      "page": 780,
+      "revision": 419113,
+      "language": "javascript",
+      "sha256": "e6968fdab51c980f772ea02a3d2be0a4b2f688fbe3ee76cfe74f648283bad965",
+      "source": "function sumSquares(values) {\n  let total = 0.0;\n  for (let index = 0; index < values.length; index += 1) {\n    const value = values[index];\n    total += value * value;\n  }\n  return total;\n}\n\nconst empty = Array(0).fill(0.0);\nconst singleton = [-2.5];\nconst integers = [-3.0, 4.0, -12.0];\nconst fractions = [1.5, -2.25, 4.0];\nconst mixed = [-0.5, 0, 3, 2.75, -1.0, 0.125];\nconsole.log(sumSquares(empty));\nconsole.log(sumSquares(singleton));\nconsole.log(sumSquares(integers));\nconsole.log(sumSquares(fractions));\nconsole.log(sumSquares(mixed));\n",
+      "counts": {
+        "negative": 6,
+        "subtract": 0,
+        "array": 4,
+        "read": 1,
+        "write": 0
+      }
+    },
+    {
+      "page": 780,
+      "revision": 419113,
+      "language": "python",
+      "sha256": "64f60c4a29ba1d4b53fd8531ecff14262c74da1166de593d1d57a27973aad4f7",
+      "source": "def squared_norm(vector):\n    result = 0.0\n    for coordinate in vector:\n        result = result + coordinate * coordinate\n    return result\n\n\nprint(squared_norm([]))\nprint(squared_norm([-2.5]))\nprint(squared_norm([-3, 4, -12]))\nprint(squared_norm([1.5, -2.25, 4.0]))\nprint(squared_norm([-0.5, 0, 3, 2.75, -1.0, 0.125]))\n",
+      "counts": {
+        "negative": 6,
+        "subtract": 0,
+        "array": 5,
+        "read": 0,
+        "write": 0
+      }
+    },
+    {
+      "page": 1216,
+      "revision": 419791,
+      "language": "javascript",
+      "sha256": "aa6df158951f0783dba9a2e078ee59a515ecb5c90f2e39d43174ce57849a41d7",
+      "source": "function greatest(values) {\n  let best = values[0];\n  for (let i = 1; i < values.length; i++) {\n    if (values[i] > best) {\n      best = values[i];\n    }\n  }\n  return best;\n}\n\nconsole.log(greatest([-3]));\nconsole.log(greatest([-8, -4, -7]));\nconsole.log(greatest([5, 5, 5]));\nconsole.log(greatest([8, 2, 0, 3]));\nconsole.log(greatest([-5, 0, 7]));\nconsole.log(greatest([2, 6, 0, 6, 1]));\n",
+      "counts": {
+        "negative": 5,
+        "subtract": 0,
+        "array": 6,
+        "read": 3,
+        "write": 0
+      }
+    },
+    {
+      "page": 1216,
+      "revision": 419791,
+      "language": "python",
+      "sha256": "00bc8a9f528a9dbc3c186ad63c3aa9654fd7da7c2b6a8e51a60af41615d9c4ce",
+      "source": "def greatest(items):\n    result = items[0]\n    for item in items:\n        if result < item:\n            result = item\n    return result\n\nprint(greatest([-3]))\nprint(greatest([-8, -4, -7]))\nprint(greatest([5, 5, 5]))\nprint(greatest([8, 2, 0, 3]))\nprint(greatest([-5, 0, 7]))\nprint(greatest([2, 6, 0, 6, 1]))\n",
+      "counts": {
+        "negative": 5,
+        "subtract": 0,
+        "array": 6,
+        "read": 1,
+        "write": 0
+      }
+    },
+    {
+      "page": 1331,
+      "revision": 420406,
+      "language": "javascript",
+      "sha256": "02414325f810f6a7cf11cbe6354f6ac2f75665b41d742164e91042015a5f0b70",
+      "source": "function factorial(number) {\n  if (number <= 1) {\n    return 1;\n  }\n  return number * factorial(number - 1);\n}\n\nconsole.log(factorial(0));\nconsole.log(factorial(1));\nconsole.log(factorial(5));\nconsole.log(factorial(10));\n",
+      "counts": {
+        "negative": 0,
+        "subtract": 1,
+        "array": 0,
+        "read": 0,
+        "write": 0
+      }
+    },
+    {
+      "page": 1331,
+      "revision": 420406,
+      "language": "python",
+      "sha256": "fae79dd221014e89590dfd742b675ae0d868c67063f9162479dfe97186e16ccf",
+      "source": "def factorial(number):\n    value = 1\n    for factor in range(2, number + 1):\n        value *= factor\n    return value\n\n\nprint(factorial(0))\nprint(factorial(1))\nprint(factorial(5))\nprint(factorial(10))\n",
+      "counts": {
+        "negative": 0,
+        "subtract": 0,
+        "array": 0,
+        "read": 0,
+        "write": 0
+      }
+    },
+    {
+      "page": 3854,
+      "revision": 418431,
+      "language": "javascript",
+      "sha256": "d36e61f5225e93d77b9df03ae623e95601d41fe5568d6443c968db5445326be9",
+      "source": "function dot(a, b) {\n  let left = a;\n  let right = b;\n  let total = 0;\n  while (left > 0) {\n    total += (left % 16 - 6) * (right % 16 - 6);\n    left = Math.trunc(left / 16);\n    right = Math.trunc(right / 16);\n  }\n  return total;\n}\nconsole.log(dot(407, 1354));\n",
+      "counts": {
+        "negative": 0,
+        "subtract": 2,
+        "array": 0,
+        "read": 0,
+        "write": 0
+      }
+    },
+    {
+      "page": 3854,
+      "revision": 418431,
+      "language": "python",
+      "sha256": "5faa5823766fbaae2177d55be3f1112d069050f30247190b84b71bf8c2360156",
+      "source": "first = 1937\nsecond = 2629\ntotal = 0\nwhile first > 0:\n    a = first % 16\n    b = second % 16\n    sum = a + b\n    sum = sum - 12\n    diff = a - b\n    plus = sum * sum\n    minus = diff * diff\n    total = total + plus\n    total = total - minus\n    first = first // 16\n    second = second // 16\nanswer = total // 4\nprint(answer)\n",
+      "counts": {
+        "negative": 0,
+        "subtract": 3,
+        "array": 0,
+        "read": 0,
+        "write": 0
+      }
+    },
+    {
+      "page": 3965,
+      "revision": 420087,
+      "language": "javascript",
+      "sha256": "0d7f2797aabac24afc7d6a85c4391fef132e35ee6738a70d50d02274aaa38dc0",
+      "source": "function hailstone(first, last) {\n  const lengths = new Array(last + 1).fill(0);\n  lengths[1] = 1;\n  let out = \"\";\n  let longest = 0;\n  let best = 0;\n  for (let start = first; start < last + 1; start++) {\n    let low = start;\n    let high = 0;\n    let steps = 0;\n    while (high > 0 || (low > 1 && (first === last || low >= start))) {\n      if (first === last) {\n        out = `${out}${low}`;\n        out += \" \";\n      }\n      if (low % 2 === 0) {\n        low = Math.floor(low / 2) + (high % 2) * 50000000;\n        high = Math.floor(high / 2);\n      } else {\n        const product = 3 * low + 1;\n        high = 3 * high + Math.floor(product / 100000000);\n        low = product % 100000000;\n      }\n      steps += 1;\n    }\n    steps += lengths[low];\n    lengths[start] = steps;\n    if (steps > longest) {\n      longest = steps;\n      best = start;\n    }\n  }\n  if (first === last) {\n    out += \"1 \";\n  } else {\n    out = `${out}${best}`;\n    out += \" \";\n  }\n  out = `${out}${longest}`;\n  return out;\n}\n\nconsole.log(hailstone(1, 1));\nconsole.log(hailstone(27, 27));\nconsole.log(hailstone(1, 99999));\n",
+      "counts": {
+        "negative": 0,
+        "subtract": 0,
+        "array": 0,
+        "read": 1,
+        "write": 2
+      }
+    },
+    {
+      "page": 3965,
+      "revision": 420087,
+      "language": "python",
+      "sha256": "0ceaf4b25e77f8143600d0e7f42413a9f42af162313b4ce7e9b1d7f517edeec1",
+      "source": "def hailstone(first, last):\n    lengths = [0] * (last + 1)\n    lengths[1] = 1\n    out = \"\"\n    longest = 0\n    best = 0\n    for start in range(first, last + 1):\n        low = start\n        high = 0\n        steps = 0\n        while high > 0 or (low > 1 and (first == last or low >= start)):\n            if first == last:\n                out = f\"{out}{low}\"\n                out += \" \"\n            if low % 2 == 0:\n                low = low // 2 + (high % 2) * 50000000\n                high = high // 2\n            else:\n                product = 3 * low + 1\n                high = 3 * high + product // 100000000\n                low = product % 100000000\n            steps += 1\n        steps += lengths[low]\n        lengths[start] = steps\n        if steps > longest:\n            longest = steps\n            best = start\n    if first == last:\n        out += \"1 \"\n    else:\n        out = f\"{out}{best}\"\n        out += \" \"\n    out = f\"{out}{longest}\"\n    return out\n\nprint(hailstone(1, 1))\nprint(hailstone(27, 27))\nprint(hailstone(1, 99999))\n",
+      "counts": {
+        "negative": 0,
+        "subtract": 0,
+        "array": 1,
+        "read": 1,
+        "write": 2
+      }
+    },
+    {
+      "page": 9255,
+      "revision": 418543,
+      "language": "javascript",
+      "sha256": "581c008813ea9e46c416fc676ac315061b6e7bccb2c527ccbd1d6268afa231b7",
+      "source": "for (let sample = 0; sample < 5; sample++) {\n  let packed = 0;\n    if (sample === 0) {\n      packed = 2100;\n    }\n    if (sample === 1) {\n      packed = 0;\n    }\n    if (sample === 2) {\n      packed = 27315;\n    }\n    if (sample === 3) {\n      packed = 37315;\n    }\n    if (sample === 4) {\n      packed = 31015;\n    }\n  const celsius = packed - 27315;\n  const rankine = Math.trunc(9 * packed / 5);\n  console.log(packed);\n  console.log(celsius);\n  console.log(rankine - 45967);\n  console.log(rankine);\n}\n",
+      "counts": {
+        "negative": 0,
+        "subtract": 2,
+        "array": 0,
+        "read": 0,
+        "write": 0
+      }
+    },
+    {
+      "page": 9255,
+      "revision": 418543,
+      "language": "python",
+      "sha256": "6aae49ba72c134ddc3ea79c83e658650c51be1ed03c35d13d91279c976bd076d",
+      "source": "sample = 0\nwhile sample < 5:\n    if sample == 0:\n        packed = 2100\n    if sample == 1:\n        packed = 0\n    if sample == 2:\n        packed = 27315\n    if sample == 3:\n        packed = 37315\n    if sample == 4:\n        packed = 31015\n    celsius = packed - 27315\n    fifth = celsius // 5\n    delta = fifth * 9\n    fahrenheit = delta + 3200\n    rankine = fahrenheit + 45967\n    print(packed)\n    print(celsius)\n    print(fahrenheit)\n    print(rankine)\n    sample = sample + 1\n",
+      "counts": {
+        "negative": 0,
+        "subtract": 1,
+        "array": 0,
+        "read": 0,
+        "write": 0
+      }
+    },
+    {
+      "page": 1022,
+      "revision": 420295,
+      "language": "javascript",
+      "sha256": "c8c812beba354fe796635289e198323ace931f3bba1c186984d089a1c624c95f",
+      "source": "function fibonacci(index) {\n  let previous = 0;\n  let current = 1;\n  for (let cursor = 0; cursor < index; cursor += 1) {\n    const next = previous + current;\n    previous = current;\n    current = next;\n  }\n  return previous;\n}\n\nconsole.log(fibonacci(0));\nconsole.log(fibonacci(1));\nconsole.log(fibonacci(2));\nconsole.log(fibonacci(7));\nconsole.log(fibonacci(12));\nconsole.log(fibonacci(20));\nconsole.log(fibonacci(40));\n",
+      "counts": {
+        "negative": 0,
+        "subtract": 0,
+        "array": 0,
+        "read": 0,
+        "write": 0
+      },
+      "plus": "integer"
+    },
+    {
+      "page": 1022,
+      "revision": 420295,
+      "language": "python",
+      "sha256": "26ef822efb3c89f30d4a2c4fd46d1bf748dd05306732eb81c6be27617f42d7e9",
+      "source": "def advance(remaining, first, second):\n    if remaining == 0:\n        return first\n    return advance(remaining - 1, second, first + second)\n\n\ndef fibonacci(index):\n    return advance(index, 0, 1)\n\n\nprint(fibonacci(0))\nprint(fibonacci(1))\nprint(fibonacci(2))\nprint(fibonacci(7))\nprint(fibonacci(12))\nprint(fibonacci(20))\nprint(fibonacci(40))\n",
+      "counts": {
+        "negative": 0,
+        "subtract": 1,
+        "array": 0,
+        "read": 0,
+        "write": 0
+      },
+      "plus": "integer"
+    },
+    {
+      "page": 1595,
+      "revision": 419100,
+      "language": "javascript",
+      "sha256": "b2c33ee45c6ac87c58ec449b0069b5265ffa0e8f0b5a28d534e9c45de7af6d68",
+      "source": "const first = 'red';\nconst both = first + ' rose';\nconsole.log(first);\nconsole.log(both);\n",
+      "counts": {
+        "negative": 0,
+        "subtract": 0,
+        "array": 0,
+        "read": 0,
+        "write": 0
+      },
+      "plus": "text"
+    },
+    {
+      "page": 1595,
+      "revision": 419100,
+      "language": "python",
+      "sha256": "8da9de131e08257dc156bf79e591768e5a0a7fed22a20529924002e25ce17a54",
+      "source": "colour = 'red'\nflower = colour + ' rose'\nprint(colour)\nprint(flower)\n",
+      "counts": {
+        "negative": 0,
+        "subtract": 0,
+        "array": 0,
+        "read": 0,
+        "write": 0
+      },
+      "plus": "text"
+    }
+  ]
+}

@@ -6,6 +6,7 @@ const samples = Array.from({ length: 17 }, (_, i) =>
 
 export const adaptiveSimpson = {
   pageid: 12093,
+  narrowRocqState: true,
   revision: 420864,
   expected: [Math.round((1 - Math.cos(1)) * 1000000)],
   js: `let start = 0;

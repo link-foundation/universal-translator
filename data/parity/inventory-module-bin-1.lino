@@ -9,11 +9,23 @@ modules:
         bin/sync.js
           sha256 a58a15fcf5942887519247f2acb0eb9672588a0e23c326a9b1579d87f1997ce1
           reexports
+        js/src/formal/wasm-collections.js
+          sha256 20ec95609614e29aaed88869435c83c85e4f752bc7e68d71748f2ce6bc99a638
+          reexports
+        js/src/formal/wasm-host.js
+          sha256 df3280c10499e426a2775d2baa1ced6f3dbfdfd0f96ffad7f9ab756340a98d1d
+          reexports
+        js/src/formal/wasm-loopback.js
+          sha256 2521f0d4eab3fc615a0b0a5a7b5c5768efb4eff2abe18dd3e1907e0edf43e9a8
+          reexports
         js/src/live/api.js
-          sha256 dfc8683f297a3f2113ba0d6ad2f345eed4670081c573e5cc806735afa5aa049b
+          sha256 18058c0ca7635d247d9b623bc750eef641c7a70ffce9fd18590856c10f14a9b5
           reexports
         js/src/live/bridge.js
           sha256 613d6b3a00050ec459dc4c1fd2d6c687e4a2583007bd585bbbe0ce9a40522236
+          reexports
+        js/src/live/demo-input.js
+          sha256 b92627ec0af0f9e831a9ecec166b71e342f4ba3a896192d303ad8b141fa0f00b
           reexports
         js/src/live/direction.js
           sha256 918102fc07a79bf0271cb8d6824421dbfb649d5077f72cc0fda9a736959a66d5
@@ -22,7 +34,7 @@ modules:
           sha256 f89a741a55a576bf5d9545c7d81d7aedc21392c9d8c6b21cb753767dada9e787
           reexports
         js/src/live/execution-runtime.js
-          sha256 2009a2e0007faeccae80005ecb02b90ddcd9cf515ae1866b8b9ffb28e1184952
+          sha256 423caa4348cc9a75a74364278e47a48c28c8119ce0de99b1f8aa47a9b3940dce
           reexports
         js/src/live/line-map.js
           sha256 257a9864c8dd448549b0c951974ef2fc424ca992038f22b8e0d3d28c02c6f043
@@ -31,7 +43,7 @@ modules:
           sha256 af88f13d541299fb4d79f69c3db5ae20e9d6b16d9da4975afbd408e8369da69e
           reexports
         js/src/live/node-execution.js
-          sha256 38e6d28ca01e80099617e0e096f01eacf676271d60af90e7fe161fb65ecd189c
+          sha256 4b0c386ac061ba85b627e5bfcf36477b85326734b3c980ae384519efe7a3af08
           reexports
         js/src/live/node-translation-worker.js
           sha256 d79f90252b5329be38ac059d33bbede68b75b888fd84392896ee59ea39bf847a
@@ -40,7 +52,7 @@ modules:
           sha256 43cc87bb530c8ac3e903e84cd56aaa876a6166780f0b88f148d5ebf6e3871c42
           reexports
         js/src/live/request.js
-          sha256 fbfc61a3c91ad2c050c1662af1a2400326a589d6123767e7b89f8db81ade22d2
+          sha256 aa370e2ab01a6e6a893f07b4472db048539ab0e9525e66ddcd31b447de31a300
           reexports
         js/src/live/saved-standards.js
           sha256 f3cf7f4410ca3296d8585d3a106390dba84886262a4793085a7d76bebaeb2586
@@ -52,7 +64,7 @@ modules:
           sha256 e8c8e55da5ae5322715cde5f1db573074718b70352177d69f4e60f09b4312770
           reexports
         js/src/live/translate-pair.js
-          sha256 7d6f5d77293d6d9cdaecf4e087e1e9d5eacd654f989a56b6d147c1fed16a8c58
+          sha256 d1907b2c85669c770100968127bb2d601814d50b2d89f3b71186dc3087790a71
           reexports
         js/src/questions/discovery.d.ts
           sha256 307cc66cd00beb455248dc916221c02b73e45d5483d5ae56dc3ad3724e8b4fb4
@@ -79,11 +91,11 @@ modules:
       checkrequest
         implementations
           javascript
-            js/src/live/request.js function checkRequest 43
+            js/src/live/request.js function checkRequest 54
       checkrules
         implementations
           javascript
-            js/src/live/request.js rule-set checkRules 20
+            js/src/live/request.js rule-set checkRules 21
       code
         implementations
           javascript
@@ -96,6 +108,14 @@ modules:
         implementations
           javascript
             js/src/live/saved-standards.js VariableDeclarator definitionsKey 45
+      demoimports
+        implementations
+          javascript
+            js/src/live/demo-input.js function demoImports 24
+      demoinputfortask
+        implementations
+          javascript
+            js/src/live/demo-input.js function demoInputForTask 19
       direction
         implementations
           javascript
@@ -117,14 +137,18 @@ modules:
         implementations
           javascript
             js/src/questions/discovery.d.ts TSInterfaceDeclaration DiscoveryOptions 13
+      drawbelow
+        implementations
+          javascript
+            js/src/formal/wasm-host.js function drawBelow 141
       editrules
         implementations
           javascript
-            js/src/live/api.js rule-set editRules 219
+            js/src/live/api.js rule-set editRules 221
       editstandards
         implementations
           javascript
-            js/src/live/api.js function editStandards 217
+            js/src/live/api.js function editStandards 219
       editvocabulary
         implementations
           javascript
@@ -144,7 +168,7 @@ modules:
       execute
         implementations
           javascript
-            js/src/live/execution-runtime.js function execute 88
+            js/src/live/execution-runtime.js function execute 126
       executejson
         implementations
           rust
@@ -152,7 +176,7 @@ modules:
       executeprogram
         implementations
           javascript
-            js/src/live/api.js function executeProgram 214
+            js/src/live/api.js function executeProgram 216
       fetch
         implementations
           javascript
@@ -172,15 +196,19 @@ modules:
       inspectprogram
         implementations
           javascript
-            js/src/live/translate-pair.js function inspectProgram 39
+            js/src/live/translate-pair.js function inspectProgram 70
       inspectsync
         implementations
           javascript
             bin/sync.js function inspectSync 165
+      iofixtures
+        implementations
+          javascript
+            js/src/live/demo-input.js VariableDeclarator ioFixtures 6
       isobject
         implementations
           javascript
-            js/src/live/request.js function isObject 15
+            js/src/live/request.js function isObject 16
       languageoptions
         implementations
           javascript
@@ -196,7 +224,7 @@ modules:
       liverequest
         implementations
           javascript
-            js/src/live/api.js function liveRequest 105
+            js/src/live/api.js function liveRequest 106
       loaddefinitions
         implementations
           javascript
@@ -244,7 +272,7 @@ modules:
       questionoptions
         implementations
           javascript
-            js/src/live/request.js function questionOptions 36
+            js/src/live/request.js function questionOptions 37
       questiontrial
         implementations
           javascript
@@ -372,11 +400,11 @@ modules:
       translatelive
         implementations
           javascript
-            js/src/live/api.js function translateLive 171
+            js/src/live/api.js function translateLive 173
       translatepair
         implementations
           javascript
-            js/src/live/translate-pair.js function translatePair 69
+            js/src/live/translate-pair.js function translatePair 100
       treefiles
         implementations
           javascript
@@ -393,6 +421,26 @@ modules:
         implementations
           javascript
             js/src/questions/discovery.d.ts TSPropertySignature QuestionEvidence.votes 5
+      wasmarray
+        implementations
+          javascript
+            js/src/formal/wasm-host.js function wasmArray 4
+      wasmcollections
+        implementations
+          javascript
+            js/src/formal/wasm-collections.js function wasmCollections 3
+      wasmloopback
+        implementations
+          javascript
+            js/src/formal/wasm-loopback.js function wasmLoopback 4
+      wasmoutput
+        implementations
+          javascript
+            js/src/formal/wasm-host.js function wasmOutput 21
+      wasmvalueoperations
+        implementations
+          javascript
+            js/src/formal/wasm-host.js function wasmValueOperations 57
       wordstandardskey
         implementations
           javascript
@@ -410,22 +458,22 @@ modules:
     files
       javascript
         bin/universal-translator.js
-          sha256 74612be49f85ad00ef4d0573c41240cf016860ef0edb8ad44cbdef608d98fbf9
+          sha256 b466586b66b183ca532d30fc3b6a3997d3b77e727c06c9022f39f0fc1f078c65
           reexports
       rust
         rust/src/main.rs
-          sha256 760fb134fa27d282d98b003eb3d47a703fb79218413d13ed2f8dccccaf8b23ec
+          sha256 7a18e1f004a84a2671e4f776bcf4a3d633c7382640fd24d075647f96871673f9
           reexports
     api
       readstandardinput
         implementations
           javascript
-            bin/universal-translator.js function readStandardInput 150
+            bin/universal-translator.js function readStandardInput 155
       runcli
         implementations
           javascript
-            bin/universal-translator.js function runCli 687
+            bin/universal-translator.js function runCli 725
       serveconfiguration
         implementations
           javascript
-            bin/universal-translator.js function serveConfiguration 554
+            bin/universal-translator.js function serveConfiguration 587

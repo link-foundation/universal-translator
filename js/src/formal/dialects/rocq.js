@@ -12,6 +12,7 @@
 // result of a function that returns one, and a procedure is the action
 // itself. The last command evaluates `run main`, which Rocq prints.
 
+import { proofType, proofLambda } from './proof-callbacks.js';
 import { isReal, realText, realValue, withRealOperands } from '../numbers.js';
 import { rocqReals } from '../rocq-runtime.js';
 import { mappedLine } from '../../translation/emission-map.js';
@@ -26,6 +27,12 @@ import {
 } from './shared.js';
 import {
   actionScope,
+  directOutput,
+  outputActions,
+  checkTextListCall,
+  listApplication,
+  rebind,
+  unitArgument,
   hasHostIo,
   hostFunctions,
   ioEmitter,
@@ -78,7 +85,6 @@ const metaTypes = {
 };
 
 // Marks `tt`, the argument of a function without parameters.
-const unitArgument = { kind: 'Unit' };
 
 const breaksWhile = ({ kind, body }) =>
   kind === 'While' && currentLoopControl(body, 'break');
@@ -90,6 +96,11 @@ const comparisons = {
   greater: '>?',
   greaterOrEqual: '>=?',
 };
+
+const realPower = (item) =>
+  item.kind === 'Binary' && item.operator === 'power' && isReal(item);
+const powerOperand = (operand) =>
+  isReal(operand) ? operand : node('ToReal', { operand, type: 'real' });
 
 const realOperations = {
   add: 'PrimFloat.add',
@@ -214,7 +225,9 @@ const statementParser = (Base) =>
         this.consumeInputs(unitArgument, scope);
         return node('LoopControl', { action: 'break' });
       }
-      let value = this.consumeInputs(this.expression(), scope);
+      let value = this.statusValue(
+        this.consumeInputs(this.expression(), scope)
+      );
       for (
         let depth = this.loopExits.filter(Boolean).length;
         depth > 0;
@@ -269,9 +282,9 @@ const statementParser = (Base) =>
       if (
         this.is('HostIO') &&
         this.is('.', 1) &&
-        (this.is('write_file', 2) || this.is('write_file_bytes', 2))
+        outputActions.has(this.peek(2).value)
       ) {
-        const expression = this.expression();
+        const expression = this.hostOutput();
         this.expect(';;');
         return node('Evaluate', { expression });
       }
@@ -294,22 +307,11 @@ const statementParser = (Base) =>
       if (type) {
         return node('Declaration', { name: variable, type, value });
       }
-      if (
-        value.kind === 'Call' &&
-        ['with_item', 'real_with_item'].includes(value.callee) &&
-        value.arguments[0]?.name === variable
-      ) {
-        const [, index, element] = value.arguments;
-        return node('IndexAssignment', {
-          name: variable,
-          index,
-          value: element,
-        });
-      }
-      return node('Assignment', { name: variable, operator: '=', value });
+      return rebind(variable, value);
     }
   };
 
+// Validate the original arguments before discarding unit or recursion markers.
 // Applications, literals and lists.
 const expressionParser = (Base) =>
   class RocqExpressionParser extends statementParser(Base) {
@@ -353,25 +355,54 @@ const expressionParser = (Base) =>
     // f a b: a name applied to the atoms after it.
     postfix() {
       const head = this.atom();
-      if (head.kind !== 'Name' || !this.startsAtom()) {
+      if (
+        !['Name', 'Call', 'Invoke', 'Lambda'].includes(head.kind) ||
+        !this.startsAtom()
+      ) {
         return head;
       }
       const values = [];
       while (this.startsAtom()) {
         values.push(this.atom());
       }
+      checkTextListCall(this, head, values);
       if (['ut_struct', 'ut_struct_zero'].includes(values[0]?.name)) {
         values.shift();
       }
-      return this.application(
-        head.name,
-        values.filter((value) => value !== unitArgument)
-      );
+      const args = values.filter((value) => value !== unitArgument);
+      if (head.kind === 'Name' && head.name === 'HostIO.real_power') {
+        if (!this.hostLibraryLoaded || args.length !== 2) {
+          throw new Error(
+            'HostIO.real_power requires Load common_library_io and two arguments'
+          );
+        }
+        return node('Binary', {
+          operator: 'power',
+          left: args[0],
+          right: args[1],
+          type: 'real',
+        });
+      }
+      return head.kind === 'Name'
+        ? this.application(head.name, args)
+        : node('Invoke', { target: head, arguments: args });
     }
 
     // The runtime functions the emitter writes for meta operations.
     application(callee, values) {
       const [first, second] = values;
+      callee = callee.replace(
+        /^ut_scalar_characters[0-9]*_(item|size)$/u,
+        '$1'
+      );
+      if (
+        callee === 'String.append' &&
+        values.length === 2 &&
+        first.kind === 'Text' &&
+        first.value === ''
+      ) {
+        return node('Interpolation', { parts: [second] });
+      }
       const operator = rocqBinaryOperators[callee];
       if (operator) {
         return node('Binary', { operator, left: first, right: second });
@@ -384,43 +415,23 @@ const expressionParser = (Base) =>
         case 'show':
         case 'HostIO.result':
           return first;
-        case 'item':
-        case 'HostIO.text_item':
-        case 'real_item':
-          return node('Index', { array: first, index: second });
-        case 'size':
-        case 'HostIO.text_size':
-        case 'real_size':
-          return node('Length', { array: first });
-        case 'filled':
-          return node('NewArray', { length: first, fill: second });
-        case 'real_filled':
-          return node('NewArray', {
-            length: first,
-            fill: second,
-            type: 'array<real>',
-          });
         default:
-          return node('Call', { callee, arguments: values });
+          return listApplication(callee, values);
       }
     }
 
     // A literal, a parenthesized expression, a list [a; b] or a dotted
     // name.
     atom() {
+      if (this.accept('fun')) {
+        return proofLambda(this);
+      }
       if (this.accept('(')) {
         const inner = this.expression();
         this.expect(')');
         return inner;
       }
-      if (this.accept('fun')) {
-        const parameter = this.expectName();
-        this.expect('=>');
-        return node('Lambda', {
-          parameters: [parameter],
-          body: this.expression(),
-        });
-      }
+
       if (this.accept('[')) {
         const elements = [];
         while (!this.accept(']')) {
@@ -595,13 +606,10 @@ const parser = (Base) =>
 
     // The words of a type up to the symbol that ends it.
     typeUntil(stop) {
-      const words = [];
-      while (!this.is(stop) && this.peek().type !== 'end') {
-        words.push(this.next().value);
-      }
-      const spelled = words.join(' ');
-      const result = /^Action \( (.+?) \) \(/u.exec(spelled)?.[1];
-      return metaTypes[result ?? spelled] ?? spelled;
+      return proofType(this, stop, '->', (spelled) => {
+        const result = /^Action \( (.+?) \) \(/u.exec(spelled)?.[1];
+        return metaTypes[result ?? spelled] ?? spelled;
+      });
     }
 
     definition() {
@@ -649,11 +657,15 @@ function assignedVariables(block) {
     } else if (statement.kind === 'CountingLoop') {
       declared.add(statement.variable);
     } else if (
-      ['Assignment', 'IndexAssignment'].includes(statement.kind) &&
-      !declared.has(statement.name) &&
-      !assigned.includes(statement.name)
+      ['Assignment', 'IndexAssignment', 'ArrayAppend'].includes(statement.kind)
     ) {
-      assigned.push(statement.name);
+      const target =
+        statement.kind === 'ArrayAppend'
+          ? statement.array.name
+          : statement.name;
+      if (!declared.has(target) && !assigned.includes(target)) {
+        assigned.push(target);
+      }
     }
   });
   return assigned;
@@ -774,6 +786,19 @@ const controlEmitter = (Base) =>
   };
 
 // Statements of an action.
+function appendElement(emitter, { array, value }) {
+  if (
+    array.kind !== 'Name' ||
+    array.type !== 'array' ||
+    value.type !== 'integer'
+  ) {
+    throw new Error('Rocq append requires a named integer list');
+  }
+  return emitter.line(
+    `let ${array.name} := List.app ${array.name} [${emitter.expression(value)}] in`
+  );
+}
+
 const statementEmitter = (Base) =>
   class RocqStatementEmitter extends controlEmitter(Base) {
     constructor(syntax) {
@@ -847,6 +872,8 @@ const statementEmitter = (Base) =>
           return this.line(
             `let ${statement.name} := ${this.expression(realValue(statement.value, this.variables.get(statement.name), this.syntax))} in`
           );
+        case 'ArrayAppend':
+          return appendElement(this, statement);
         case 'IndexAssignment':
           return this.indexAssignment(statement);
         case 'If':
@@ -869,6 +896,9 @@ const statementEmitter = (Base) =>
             8
           )
         : 'tt';
+      if (this.hostIo && !this.current && statement.value) {
+        value = `(HostIO.exit_status ${value})`;
+      }
       for (let depth = this.loopExits.length; depth > 0; depth--) {
         value = `(HostIO.return_from_loop ${value})`;
       }
@@ -885,7 +915,7 @@ const statementEmitter = (Base) =>
     }
 
     evaluate(expression) {
-      if (['WriteFile', 'WriteFileBytes'].includes(expression.kind)) {
+      if (directOutput(expression.kind)) {
         return this.line(`${this.ioAction(expression)} ;;`);
       }
       // A value nobody reads is bound to _.
@@ -896,15 +926,6 @@ const statementEmitter = (Base) =>
         producesValue
           ? `let _ := ${this.expression(expression)} in`
           : `call ${this.expression(expression, 8)} ;;`
-      );
-    }
-
-    indexAssignment({ name: array, index, value }) {
-      const real = this.variables.get(array) === 'array<real>';
-      const operation = real ? 'real_with_item' : 'with_item';
-      const item = real ? realValue(value, 'real', this.syntax) : value;
-      return this.line(
-        `let ${array} := ${operation} ${array} ${this.expression(index, 8)} ${this.expression(item, 8)} in`
       );
     }
 
@@ -933,6 +954,18 @@ const statementEmitter = (Base) =>
   };
 
 // Expressions: applications, operators and lists.
+function arrayHelper(emitter, array, op) {
+  if (array.type === 'array<text>') {
+    if (emitter.hostIo) {
+      return `HostIO.text_${op}`;
+    }
+    const binding = emitter.runtimeOperations.get('TextCharacters');
+    if (binding) {
+      return `${binding}_${op}`;
+    }
+  }
+  return realArray(array) ? `real_${op}` : op;
+}
 const applicationEmitter = (Base) =>
   class RocqApplicationEmitter extends statementEmitter(Base) {
     functionCall({ callee, arguments: arguments_ }, parent) {
@@ -954,7 +987,7 @@ const applicationEmitter = (Base) =>
           return `[${expression.elements.map((element) => this.expression(realValue(element, realArray(expression) ? 'real' : undefined, this.syntax))).join('; ')}]`;
         case 'NewArray':
           return this.application(
-            realArray(expression) ? 'real_filled' : 'filled',
+            arrayHelper(this, expression, 'filled'),
             [
               expression.length,
               realValue(
@@ -967,21 +1000,13 @@ const applicationEmitter = (Base) =>
           );
         case 'Index':
           return this.application(
-            this.hostIo && expression.array.type === 'array<text>'
-              ? 'HostIO.text_item'
-              : realArray(expression.array)
-                ? 'real_item'
-                : 'item',
+            arrayHelper(this, expression.array, 'item'),
             [expression.array, expression.index],
             parent
           );
         case 'Length':
           return this.application(
-            this.hostIo && expression.array.type === 'array<text>'
-              ? 'HostIO.text_size'
-              : realArray(expression.array)
-                ? 'real_size'
-                : 'size',
+            arrayHelper(this, expression.array, 'size'),
             [expression.array],
             parent
           );
@@ -1020,6 +1045,13 @@ const expressionEmitter = (Base) =>
     }
 
     expression(expression, parent = 0) {
+      if (realPower(expression)) {
+        return this.application(
+          'HostIO.real_power',
+          [powerOperand(expression.left), powerOperand(expression.right)],
+          parent
+        );
+      }
       switch (expression.kind) {
         case 'Number':
           return isReal(expression)
@@ -1114,6 +1146,10 @@ const expressionEmitter = (Base) =>
 
     // "text " ++ show value: text joined with the shown values.
     interpolation(parts) {
+      // Bare show is also the print adapter and is unwrapped on input.
+      if (parts.length === 1 && parts[0].kind !== 'Text') {
+        return `String.append "" (show ${this.expression(parts[0], 8)})`;
+      }
       return parts
         .map((part) =>
           part.kind === 'Text'
@@ -1203,9 +1239,15 @@ const emitter = (Base) =>
       this.hostIo = hasHostIo(program);
       this.loopExits = [];
       walk(program, (part) => {
-        this.hostIo ||= Boolean(breaksWhile(part));
+        this.hostIo ||=
+          realPower(part) ||
+          Boolean(breaksWhile(part)) ||
+          (['ArrayLiteral', 'NewArray'].includes(part.kind) &&
+            part.type === 'array<text>') ||
+          (part.kind === 'IndexAssignment' && part.value.type === 'text');
       });
       this.ioFunctions = hostFunctions(program.functions);
+      this.hostIo ||= this.ioFunctions.size > 0;
       this.usedNames = new Set();
       this.inputCount = 0;
       if (this.hostIo) {
@@ -1246,7 +1288,7 @@ const emitter = (Base) =>
           .map((item) => item.name)
       );
       const hostLibrary = this.hostIo ? 'Load common_library_io.\n\n' : '';
-      return `${this.syntax.header}\n${hostLibrary}${real ? `${rocqReals}\n\n` : ''}${super.program(program)}`;
+      return `${this.syntax.header}\n${real ? `${rocqReals}\n\n` : ''}${hostLibrary}${super.program(program)}`;
     }
 
     main(program) {

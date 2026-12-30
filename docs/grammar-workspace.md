@@ -180,3 +180,223 @@ procedure against the pinned parser registry. It fetches generated artifacts
 without executing upstream grammar JavaScript or installation hooks. Review
 its output before changing the catalog. See the [case study](case-studies/issue-57/bulk-grammar-conversion.md)
 for the measured source gaps and conversion results.
+
+## Composing and overriding catalog sources
+
+A catalog entry with `format: "composition"` combines separately pinned inputs
+in a fresh workspace. Each component uses a workspace import format, a unique
+ID, and either one source filename or ordered parts. All components inherit
+the entry's language, edition and license. A component with its own license
+can name another artifact. For example, the following fields combine two
+grammar formats and require the two rules for a terminator to agree.
+
+```json
+{
+  "format": "composition",
+  "components": [
+    { "id": "base", "format": "ebnf", "source": "base.ebnf" },
+    { "id": "patch", "format": "bnf", "source": "extra.bnf" }
+  ],
+  "requiredEquivalences": [["base:suffix", "patch:end"]],
+  "substitutions": "overrides.lino"
+}
+```
+
+Pin both grammars, the override document and license files in the entry's
+`artifacts` array. Use the original source IDs and rule names in the document.
+
+```lino
+grammar-substitutions:
+  start base start
+  replace base name patch name
+```
+
+Use `extend` to try the old expression before the new one. The importer
+records shared rules, competing definitions, license filenames and unresolved
+equivalences in `conversion.json`. Different definitions stay separate until
+an explicit override selects one. Missing required equivalences, conflicting
+declarations, duplicate IDs, invalid redirects and mixed editions fail that
+entry and leave no stale executable. Other conversions continue.
+
+## Checking profile coverage offline
+
+The catalog includes the six [scalar profiles](scalar-languages.md) as
+`scalar-subset` compositions. These original adapters pair EBNF productions for
+the translator's program forms with a shared Meta Language lexicon. Pinned
+Links substitutions bind identifiers and escaped strings and extend atoms
+with unsigned integers. Agda uses separate application rules. The grammar
+recognizes quoted interpolation as text and leaves expression interpretation
+to the existing semantic reader. The syntax checks cover a subset of programs
+and do not validate typing, layout, or full upstream language editions.
+
+After editing [the scalar inputs](../data/grammars/scalar), regenerate their
+content revisions and SHA-256 pins. Review the catalog diff before committing.
+
+```sh
+node scripts/update-scalar-grammars.mjs
+node --test js/tests/grammar-compositions.test.js
+```
+
+The test compares the catalog with every programming, query and machine
+language ID and checks source revision paths and artifact metadata. For each
+scalar profile it converts the bundled inputs offline, reloads the executable
+Links, reconstructs accepted and rejected inputs byte for byte, and compares
+the translator's meta output with and without the grammar parser decorator.
+The fixtures include [independent function examples](../examples/scalar/functions.lino),
+Unicode output, booleans, bindings, nested calls, comparisons, conditional
+branches and bounded traversal in all six profiles. Blood, Crystal, Elixir,
+Kova and Rattle also cover while loops. The Elixir grammar recognizes the
+state tuple passed through both branches of an `if` and through
+`Enum.reduce_while`. The semantic reader checks that the names match. Each profile spells the exclusive end
+differently. Blood and Rattle use `..`, Crystal uses `...` and Kova uses
+`..<`. Elixir subtracts one from the stop and sets a positive step with
+`//1`. Agda drops the first entries of `upTo` and visits the remaining
+list. Negative examples check malformed operators, steps and binders.
+Adding a scalar profile requires a grammar, mappings for its rules, a
+matching example and regenerated pins. The catalog test
+does not download and execute all external grammars. Use the full bulk command
+above when changing upstream sources.
+
+### Refreshing compiler keyword rules
+
+[The source manifest](../data/grammars/scalar/keyword-sources.json) pins
+the actual Agda, Blood, Crystal, Elixir, Kova and Rattle compiler or tokenizer
+sources, plus their licenses. The importer reads static declarations as text.
+It never runs the compiler source. Generated lists under
+`data/grammars/scalar` make ordinary conversions offline. Each composition
+checks the entire identifier against its word list. A longer identifier such
+as `return0` remains valid. The lexer keeps Blood's contextual `view` available
+as a name. Entries outside the scalar identifier alphabet remain in the
+inventory for review. These are rules for bare names in the supported subset.
+Escaped identifiers and every context-sensitive member spelling need separate
+language rules.
+
+To compare against pinned upstream files, run the following command. Inputs
+are cached in `.cache/grammar-keywords` or the directory in `KEYWORD_CACHE`.
+
+```sh
+node scripts/update-scalar-keywords.mjs --check
+```
+
+After reviewing an upstream revision and its hashes, update the manifest, run
+the same command without `--check`, inspect the word lists and
+[notices](../data/grammars/scalar/NOTICE), then run the scalar catalog
+regenerator and tests above. Each generated lexicon component records the
+revision and SHA-256 of the compiler source in `source.json`.
+
+## Reviewing production coverage
+
+Each conversion emits `production-mapping.lino`, `production-coverage.lino` and counts in
+`conversion.json`. The `source` basis counts Tree-sitter productions and
+named externals once, before scanner transformations. The `executable`
+basis counts rules after conversion and composition for other formats.
+A `means` entry associates a production with an ontology concept.
+A `syntax` entry names a [grammatical role](../data/grammars/syntax-roles.json)
+such as a proof tactic or a preprocessing directive. A `surface` entry
+identifies language-specific syntax. Unreviewed rules
+remain in `unmapped`, including every rule from a custom catalog entry
+whose descriptor differs from the published one. The catalog importer
+writes the partial coverage report and fails a published conversion if
+any name is unclassified. Custom imports can still inspect partial mappings.
+
+JavaScript, Python and Rust reuse the standalone `mapping.lino` documents.
+For other sources, add reviewed production relations under their catalog
+IDs in [catalog-mappings.lino](../data/grammars/catalog-mappings.lino).
+The [grouped supplement](../data/grammars/catalog/mapping.lino) lets
+one role cover a list of explicitly named productions in the same source.
+For instance, `LoopControl break_statement continue_statement` expands
+into two individual associations. In the [additional groups](../data/grammars/syntax/mapping.lino),
+`syntax-database-write insert update` expands into two `syntax database-write`
+relations. The importer checks all documents together and rejects duplicate
+names even across groups. Keep the `syntax-` prefix for grammatical roles.
+An unprefixed term must be an ontology concept or the reserved `surface` marker.
+
+Use a source-basis mapping with `readTreeSitterMapping` in JavaScript or
+`Documents::read_syntax` in Rust. The upstream generator names `c_sharp`,
+`vbnet` and `asm` accept their corresponding catalog language IDs.
+For executable-basis mappings, import the accompanying `executable.lino`
+into a grammar workspace. Pass the text of `production-mapping.lino` as
+`mapping` in `workspace.parse(source, { sourceId, mapping })` or call
+`workspace.parse_mapped(source, source_id, mapping, options)` in Rust.
+Inspect `syntax.productions` for `concept`, `syntaxRole`, `surface` and byte ranges.
+Only one of the three classification fields can occur on a given span.
+An embedded grammar has a separate namespace. Parent roles stop at the
+embedding boundary.
+
+### Editing a mapped production
+
+For example, after importing the native C `executable.lino` with ID
+`native-c`, load its `production-mapping.lino` as `mapping`. To migrate
+a header path without rewriting mentions in comments, use
+
+```js
+const edited = workspace.rewriteSyntax(source, {
+  sourceId: 'native-c',
+  mapping,
+  role: 'preprocessing',
+  from: '#include "v1.h"\n',
+  to: '#include "public/v2.h"\n',
+});
+```
+
+The Rust equivalent is
+`workspace.rewrite_syntax(source, "native-c", mapping, "preprocessing", from, to)`.
+Use the mapping for the final grammar after applying overrides. For example,
+a SQL fragment can add `<>` to the `comparison` rule before replacing
+`!=` with `<>` under the `operator` role. A grammar that accepts only
+`!=` rejects this replacement.
+
+Both implementations match whole UTF-8 production spans, leaving surrounding
+trivia intact. A newline consumed as an include token is part of the span.
+They reject a missing match, overlapping matches, an incomplete parse or
+a replacement that fails to parse as the same rule at the new boundaries.
+Changing a header can affect program behavior. The check only establishes
+that the edited text retains the requested grammatical role.
+
+### Maintaining mappings
+
+Follow the existing indentation and run `node scripts/indent-definitions.mjs`.
+Unknown rules, duplicate fields and invalid concepts fail conversion.
+The mapping describes a rule's role. A translator still needs to lower
+individual syntax trees and preserve their meaning. For example, a
+`product` can have one operand, so its role is `expression`. Only a
+product with an operator warrants a `Binary` node. A `quoted` token may
+contain interpolation, which the semantic reader checks separately.
+
+The scalar test requires every composed rule to have a reviewed role.
+ECMAScript and Rust tests compare alternate inputs with their standalone
+concept associations, using recorded native aliases when names differ.
+For Tree-sitter updates, PR checks compare individual unclassified names
+with the base catalog, including named externals. A newly unmapped name
+fails even if the total decreases. Replacing a concept with a syntax or
+surface role also fails. To reproduce, supply the base checkout's
+grammar directory and the current conversion cache.
+
+```sh
+node scripts/check-grammar-coverage.mjs ../base/data/grammars .cache/grammar-catalog
+```
+
+Unchanged inputs reuse the SHA-256 checked cache. For a changed pin the
+command also fetches the earlier grammar into `base-sources`. It reads
+the base manifests and mappings as data.
+
+For controlled languages, verify the embedded definitions first.
+
+```sh
+node scripts/build-natural-sources.mjs --check
+node scripts/natural-grammar-coverage.mjs .cache/natural-coverage
+```
+
+The report covers active schema forms after profile inheritance and
+derivation, including the separate note syntax. The JSON summary lists
+absent optional forms separately. Missing required forms and capture
+mismatches fail the check. Profiles without explicit `increase`, `decrease`
+or `for-each` wording read a technical operation using their own evaluation
+sentence. For instance, minimal French reads `Faire «__increase__» (x) (2).`.
+Writers continue to use ordinary assignments and counting loops in these
+profiles.
+The [grammar workflow](../.github/workflows/grammars.yml) checks upstream
+pins and both reports on relevant main pushes, PR synchronizations, PRs
+marked ready for review and manual runs. The artifact includes conversion
+summaries and production coverage. See the [coverage study](../dev/log/issues/89/pulls/91/grammars.md)
+for limitations.

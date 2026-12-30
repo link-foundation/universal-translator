@@ -151,6 +151,7 @@ const members = sets.flat().map((s) =>
 );
 export const consolidation = {
   pageid: 8696,
+  narrowRocqState: true,
   revision: 418347,
   expected: [3, 12, 11, 15, 15, 496],
   // Scan all input sets until no more members are reachable from the

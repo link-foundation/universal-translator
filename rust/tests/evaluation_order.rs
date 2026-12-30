@@ -1,6 +1,6 @@
 //! C-family evaluation ordering and guarded temporary recognition.
 use universal_translator::meta::{Node, same_meaning, walk};
-use universal_translator::{Mode, Translator};
+use universal_translator::{Mode, Options, Translator, check_equivalence};
 const SOURCE: &str = include_str!("../../examples/arithmetic/evaluation.py");
 fn contains(tree: &Node, kind: &str) -> bool {
     let mut found = false;
@@ -92,4 +92,214 @@ fn avoids_collisions_and_preserves_nested_returns() {
         &meta,
         &t.to_meta(&round_trip, "python").unwrap()
     ));
+}
+
+#[test]
+fn preserves_stream_assignment_declaration_and_header() {
+    let t = Translator::new();
+    let stream = include_str!("../../examples/programs/library/c-stdio-stream.c");
+    for to in ["c", "cpp", "objc"] {
+        for declaration in ["int byte;", "int byte = 0;"] {
+            let input = stream.replace("int byte;", declaration);
+            let output = t.translate(&input, "c", to, Mode::default()).unwrap();
+            assert!(output.contains(declaration));
+            assert_eq!(output.matches("<stdio.h>").count(), 1);
+            assert!(same_meaning(
+                &t.to_meta(&input, "c").unwrap(),
+                &t.to_meta(&output, to).unwrap()
+            ));
+        }
+    }
+    let local = stream.replace("<stdio.h>", "\"stdio.h\"");
+    assert!(
+        !t.translate(&local, "c", "cpp", Mode::default())
+            .unwrap()
+            .contains("stdio.h")
+    );
+    assert!(
+        t.from_meta(
+            &t.to_meta(&local, "c").unwrap(),
+            "rust",
+            Some("c"),
+            Mode::default()
+        )
+        .unwrap_err()
+        .message
+        .contains("native-c-expression")
+    );
+}
+
+#[test]
+fn lowers_standard_byte_streams_to_explicit_reads_and_writes() {
+    let t = Translator::new();
+    let stream = include_str!("../../examples/programs/library/c-stdio-stream.c");
+    for to in [
+        "javascript",
+        "javascript@es5",
+        "typescript",
+        "python",
+        "python@2",
+        "rust",
+        "ruby",
+        "java",
+        "java@1.4",
+        "php",
+        "perl",
+        "lua",
+        "kotlin",
+        "scala",
+        "groovy",
+        "csharp",
+        "go",
+        "swift",
+        "swift@1",
+        "swift@2",
+        "dart",
+        "fortran",
+        "pascal",
+        "ada",
+        "bash",
+        "vb",
+        "r",
+        "zig",
+        "gml",
+        "lean",
+        "matlab",
+        "julia",
+        "nim",
+        "d",
+        "crystal",
+        "nasm",
+        "gas",
+        "arm64",
+        "llvm",
+        "jvm",
+        "cil",
+        "wat",
+        "english",
+        "minimal-arabic",
+        "chinese",
+    ] {
+        let check = check_equivalence(&t, (stream, "c"), (None, to), Options::default()).unwrap();
+        assert!(check.equivalent, "{to}: {:?}", check.differences);
+    }
+    let ada = t.translate(stream, "c", "ada", Mode::default()).unwrap();
+    assert_eq!(ada.matches(":= ut_read_byte;").count(), 2);
+    let python = t.translate(stream, "c", "python", Mode::default()).unwrap();
+    let changed = python.replace("    byte = ut_read_byte()", "    byte = -1");
+    assert!(
+        !check_equivalence(
+            &t,
+            (stream, "c"),
+            (Some(&changed), "python"),
+            Options::default()
+        )
+        .unwrap()
+        .equivalent
+    );
+    let filtered = stream
+        .replace("byte", "octet")
+        .replace("getchar()", "fgetc(stdin)")
+        .replace(
+            "putchar(octet);",
+            "if (octet != 13) { fputc(octet + 1, stdout); }",
+        );
+    let js = t
+        .translate(&filtered, "c", "javascript", Mode::default())
+        .unwrap();
+    assert!(js.contains("ut_write_byte(octet + 1)"));
+    assert_eq!(js.matches("octet = ut_read_byte()").count(), 2);
+}
+
+#[test]
+fn writes_independent_byte_operations_in_c_family_targets() {
+    let t = Translator::new();
+    let stream = include_str!("../../examples/programs/library/c-stdio-stream.c");
+    let english = t
+        .translate(stream, "c", "english", Mode::default())
+        .unwrap();
+    for to in ["c", "cpp", "objc"] {
+        let report =
+            check_equivalence(&t, (&english, "english"), (None, to), Options::default()).unwrap();
+        assert!(report.equivalent, "{to}: {:?}", report.differences);
+        let code = t
+            .translate(&english, "english", to, Mode::default())
+            .unwrap();
+        assert!(code.contains("static int ut_read_byte(void)"));
+        assert!(code.contains("putchar((unsigned char)value)"));
+    }
+}
+
+#[test]
+fn refuses_unproven_byte_streams() {
+    let t = Translator::new();
+    let stream = include_str!("../../examples/programs/library/c-stdio-stream.c");
+    for source in [
+        stream.replace("<stdio.h>", "<stdio.h>\n#include \"other.h\""),
+        stream.replace("int byte;", "unsigned int byte;"),
+        stream.replace("int byte;", "int byte = setup();"),
+        stream.replace("putchar(byte);", "continue;"),
+        stream.replace("putchar(byte);", "putc(byte, stderr);"),
+        stream.replace("getchar()", "getc(other)"),
+        stream.replace("putchar(byte);", "consume(byte);"),
+        stream.replace("!= EOF", "== EOF"),
+    ] {
+        assert!(
+            t.translate(&source, "c", "python", Mode::default())
+                .unwrap_err()
+                .message
+                .contains("native-c-expression"),
+            "{source}"
+        );
+    }
+}
+
+#[test]
+fn extracts_cpp_words_and_signed_ints_before_a_guarded_throw() {
+    let t = Translator::new();
+    let source = include_str!("../../examples/programs/library/cpp-stream-extraction.cpp");
+    for to in [
+        "javascript",
+        "java",
+        "java@1.4",
+        "python",
+        "rust",
+        "go",
+        "c",
+        "r",
+        "zig",
+        "bash",
+        "english",
+        "chinese",
+        "nasm",
+        "gas",
+        "arm64",
+        "llvm",
+        "wat",
+        "cil",
+        "jvm",
+    ] {
+        let report =
+            check_equivalence(&t, (source, "cpp"), (None, to), Options::default()).unwrap();
+        assert!(report.equivalent, "{to}: {:?}", report.differences);
+    }
+    let native = t.translate(source, "cpp", "cpp", Mode::default()).unwrap();
+    assert!(native.contains("std::cin >> label >> count"));
+    assert!(native.contains("error.what()"));
+    for changed in [
+        source.replace("label >> count", "count >> label"),
+        source.replace("int count", "long count"),
+        source.replace("int count = 0", "int count = 42"),
+        source.replace("throw std::invalid_argument", "throw std::runtime_error"),
+        source.replace("error.what()", "error.other()"),
+        source.replace("std::cin", "custom"),
+    ] {
+        for target in ["javascript", "c"] {
+            assert!(
+                t.translate(&changed, "cpp", target, Mode::default())
+                    .is_err(),
+                "{target}: {changed}"
+            );
+        }
+    }
 }

@@ -217,15 +217,15 @@ def process_arguments(include_program):
 
 
 def thread_start(worker):
-    from concurrent.futures import Future
-
-    result = Future()
+    # Keep the result and exception together, including on Python 2 where
+    # concurrent.futures is not part of the standard library.
+    result = []
 
     def run():
         try:
-            result.set_result(worker())
+            result.append((worker(), None))
         except BaseException as error:
-            result.set_exception(error)
+            result.append((None, error))
 
     thread = Thread(target=run)
     thread.start()
@@ -235,18 +235,21 @@ def thread_start(worker):
 def thread_join(handle):
     thread, result = handle
     thread.join()
-    return result.result()
+    value, error = result[0]
+    if error is not None:
+        raise error
+    return value
 
 
 def tcp_listen(host, port):
-    addresses = socket.getaddrinfo(host, port, type=socket.SOCK_STREAM)
+    addresses = socket.getaddrinfo(host, port, 0, socket.SOCK_STREAM)
     last_error = OSError("No address found for the TCP listener")
     for family, kind, protocol, _, address in addresses:
         listener = None
         try:
             listener = socket.socket(family, kind, protocol)
             listener.bind(address)
-            listener.listen()
+            listener.listen(socket.SOMAXCONN)
             return listener
         except OSError as error:
             if listener is not None:
@@ -269,7 +272,7 @@ def tcp_accept(listener):
 
 
 def tcp_send(stream, text):
-    stream.sendall(text.encode("utf-8"))
+    stream.sendall(text if isinstance(text, bytes) else text.encode("utf-8"))
 
 
 def tcp_receive(stream, byte_count):
@@ -281,7 +284,8 @@ def tcp_receive(stream, byte_count):
         if not chunk:
             raise EOFError("Socket closed before receiving the requested bytes")
         data.extend(chunk)
-    return data.decode("utf-8")
+    decoded = data.decode("utf-8")
+    return decoded if sys.version_info[0] >= 3 else decoded.encode("utf-8")
 
 
 def tcp_close(socket_handle):

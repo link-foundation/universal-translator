@@ -18,6 +18,7 @@
 // Usage: node examples/universal-app/e2e/translate.e2e.mjs <url> [screenshot.png]
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+import { interfaceLocales } from '../src/i18n.js';
 import { previewEditorsReady } from '../preview-readiness.mjs';
 import { responsiveTranslation } from './responsive.e2e.mjs';
 
@@ -62,6 +63,7 @@ page.on('pageerror', (error) => errors.push(error.message));
 const output = () =>
   page.locator('.translator-panel[aria-busy="false"] #target-text');
 const settled = () => output().waitFor();
+const translationOnly = process.env.VITE_UT_TRANSLATION_ONLY === '1';
 const ran = () => page.waitForSelector('#execution-output[aria-busy="false"]');
 
 // A language of the picker on one side, and one of its versions.
@@ -139,6 +141,36 @@ async function translatesBetweenVersions() {
     `no error for an open function: ${broken.text}`
   );
   await page.uncheck('#all-or-nothing');
+}
+
+async function translatesCMacros() {
+  await choose('source', 'c');
+  await choose('target', 'cpp');
+  await page.uncheck('#fragment');
+  await page.fill(
+    '#source-text',
+    '#define ROWS(X) X(one, Pair(1,2)) X(two, Pair(3,4))'
+  );
+  assert.match(await output().inputValue(), /#define ROWS/u);
+  await page.selectOption('#cpp-macros', 'constexpr');
+  assert.match(await output().inputValue(), /"one", "Pair\(1,2\)"/u);
+  await page.selectOption('#cpp-macros', 'preserve');
+}
+
+async function translatesRattleContracts() {
+  await choose('source', 'rattle');
+  await choose('target', 'rattle');
+  await page.uncheck('#fragment');
+  const text = readFileSync(
+    new URL('../../rattle/identity/src/lib.rt', import.meta.url),
+    'utf8'
+  );
+  await page.fill('#source-text', text);
+  assert.match(await output().inputValue(), /ensures \{ result ≡ x \}/u);
+  assert.match(
+    await page.locator('#rattle-checks').textContent(),
+    /AnTT proofs unchecked/u
+  );
 }
 
 async function translatesLeanFragment() {
@@ -235,6 +267,52 @@ async function detectsAndTranslatesPartially() {
   assert.ok((await output().inputValue()).includes('console.log(x)'));
 }
 
+async function editsMetaRules() {
+  await page.click('#tab-rules');
+  const stages = ['parsed', 'generalized', 'adapted'];
+  for (const stage of stages) {
+    await page.click(`#add-${stage}`);
+    const id = `#rule-${stage}-0`;
+    await page.selectOption(
+      `${id}-language`,
+      stage === 'adapted' ? 'python' : 'javascript'
+    );
+    await page.fill(`${id}-concept`, 'Call');
+    assert.equal(
+      await page.locator(`${id}-fields option[value="callee"]`).count(),
+      1
+    );
+    assert.equal(
+      await page.locator(`${id}-fields option[value="arguments"]`).count(),
+      0
+    );
+    await page.fill(`${id}-field`, 'callee');
+    await page.fill(`${id}-find`, 'log');
+    await page.fill(`${id}-replace`, 'console.log');
+    assert.equal(await page.locator(`${id}-regex`).count(), 0);
+  }
+  const saved = await page.inputValue('#rules-text');
+  await page.fill(
+    '#rules-text',
+    saved.replace('field callee', 'field arguments')
+  );
+  await page.click('#apply-rules');
+  assert.equal(await page.locator('#rules-text-error').count(), 1);
+  assert.equal(await page.inputValue('#rule-parsed-0-field'), 'callee');
+  await page.fill('#rules-text', saved.replace('find log', 'find write'));
+  await page.click('#apply-rules');
+  assert.equal(await page.inputValue('#rule-parsed-0-find'), 'write');
+  for (const stage of stages) {
+    assert.equal(
+      await page.inputValue(`#rule-${stage}-0-replace`),
+      'console.log'
+    );
+    await page.click(`#stage-${stage} button[data-action="remove-rule"]`);
+  }
+  assert.equal(await page.inputValue('#rules-text'), '');
+  await page.click('#tab-translate');
+}
+
 // The rules as text are indented Links Notation, saved as such; a text
 // that is not rules says why and changes nothing.
 async function editsRulesAsLinksNotation() {
@@ -243,7 +321,7 @@ async function editsRulesAsLinksNotation() {
   await page.click('#apply-rules');
   assert.match(
     await page.locator('#rules-text-error').textContent(),
-    /source:, templates:, names:, output:/
+    /source:, templates:, parsed:, generalized:, names:, adapted:, output:/
   );
   await page.fill(
     '#rules-text',
@@ -362,31 +440,63 @@ async function changesTheLeftLanguage() {
   assert.ok((await output().inputValue()).includes('SystemExit'));
 }
 
-async function showsTheMetaLanguage() {
-  await translation('javascript', 'python', 'console.log("Hi");\n');
-  assert.equal(await page.inputValue('#backend'), 'meta');
-  const source = await page.locator('#source-meta').textContent();
+async function comparesMetaForms(form, tree) {
+  assert.equal(await form.inputValue(), 'generalized');
+  const source = await tree.textContent();
   assert.match(source, /^program/);
   assert.match(source, /^ +text Hi\n +type text$/m);
   assert.match(source, /^ +expression$/m);
   assert.match(source, /^ +arguments$/m);
-  assert.doesNotMatch(source, /[()]/);
+  assert.match(source, /call print-line/u);
+  assert.match(source, /concrete-syntax[\s\S]*language javascript/u);
   await page.selectOption('#inspect-side', '1');
-  assert.equal(await page.locator('#source-meta').textContent(), source);
+  const target = await tree.textContent();
+  assert.match(target, /call print-line/u);
+  assert.match(target, /concrete-syntax[\s\S]*language python/u);
+  await form.selectOption('specialized');
+  const specializedTarget = await tree.textContent();
+  assert.match(specializedTarget, /^ +call print$/mu);
+  assert.match(specializedTarget, /concrete-syntax[\s\S]*language python/u);
   await page.selectOption('#inspect-side', '0');
-  await ran();
-  assert.equal(await page.locator('#execution-output').textContent(), 'Hi\n');
-  assert.match(await page.locator('#run-status').textContent(), /WebAssembly/u);
-  for (const [mode, pattern] of [
-    ['javascript', /console\.log/u],
-    ['wasm', /\(module/u],
-  ]) {
-    await page.selectOption('#backend', mode);
+  assert.equal(await form.inputValue(), 'specialized');
+  const specializedSource = await tree.textContent();
+  assert.match(specializedSource, /^ +call console\.log$/mu);
+  assert.match(specializedSource, /concrete-syntax[\s\S]*language javascript/u);
+  await form.selectOption('generalized');
+  assert.equal(await tree.textContent(), source);
+}
+
+async function showsTheMetaLanguage() {
+  await translation('javascript', 'python', 'console.log("Hi");\n');
+  assert.equal(await page.inputValue('#backend'), 'meta');
+  const form = page.locator('#meta-form');
+  const tree = page.locator('#source-meta');
+  await comparesMetaForms(form, tree);
+  if (translationOnly) {
+    assert.equal(await page.locator('#execution-output').textContent(), '');
+    assert.equal(await page.locator('#run-status').textContent(), '');
+  } else {
     await ran();
-    assert.match(await page.locator('#source-meta').textContent(), pattern);
     assert.equal(await page.locator('#execution-output').textContent(), 'Hi\n');
+    assert.match(
+      await page.locator('#run-status').textContent(),
+      /WebAssembly/u
+    );
+    for (const [mode, pattern] of [
+      ['javascript', /console\.log/u],
+      ['wasm', /\(module/u],
+    ]) {
+      await page.selectOption('#backend', mode);
+      assert.equal(await form.count(), 0);
+      await ran();
+      assert.match(await page.locator('#source-meta').textContent(), pattern);
+      assert.equal(
+        await page.locator('#execution-output').textContent(),
+        'Hi\n'
+      );
+    }
+    await page.selectOption('#backend', 'meta');
   }
-  await page.selectOption('#backend', 'meta');
   await page.fill('#target-text', 'print(1 + )');
   await settled();
   assert.equal(await page.inputValue('#target-text'), 'print(1 + )');
@@ -400,9 +510,14 @@ async function showsTheMetaLanguage() {
   await page.fill('#source-text', 'console.log(12);');
   await page.fill('#source-text', 'console.log(1 + );');
   assert.equal((await output().inputValue()).trim(), 'print(1 + )');
-  assert.match(await page.locator('#source-meta').textContent(), /missing/u);
+  assert.match(await tree.textContent(), /missing/u);
+  await form.selectOption('specialized');
+  assert.match(await tree.textContent(), /missing/u);
   await page.fill('#source-text', '');
   assert.equal(await output().inputValue(), '');
+  assert.equal(await tree.textContent(), '');
+  await form.selectOption('generalized');
+  assert.equal(await tree.textContent(), '');
   assert.equal(await page.locator('[role="alert"]').count(), 0);
   await page.click('#tab-simplify');
   assert.equal(
@@ -507,12 +622,21 @@ async function writesTheStyleAskedFor() {
 }
 
 async function showsRandomExamples() {
-  for (const kind of ['Program', 'Function', 'Statement']) {
+  await page.selectOption('#backend', 'wasm');
+  for (const kind of ['Program', 'Function', 'Statement', 'Expression']) {
     await page.click(`button[data-kind="${kind}"]`);
+    await page.waitForSelector('#example-note[aria-busy=false]');
     const note = await page.locator('#example-note').textContent();
-    assert.match(note, new RegExp(kind === 'Statement' ? 'Statement' : kind));
+    assert.match(note, new RegExp(kind));
     assert.notEqual(await page.inputValue('#source-text'), '');
     await output().waitFor();
+    await ran();
+    assert.equal(
+      await page.locator('.run-warning, #untranslated').count(),
+      0,
+      note
+    );
+    assert.notEqual(await output().inputValue(), '');
     assert.equal(
       await page.locator('#target-text-error').count(),
       0,
@@ -520,6 +644,21 @@ async function showsRandomExamples() {
     );
   }
   assert.equal(await page.locator('button[data-kind="Sentence"]').count(), 0);
+  for (const locale of [
+    ...interfaceLocales.filter((code) => code !== 'en'),
+    'en',
+  ]) {
+    const direction = ['he', 'ar', 'fa', 'ur'].includes(locale) ? 'rtl' : 'ltr';
+    await page.selectOption('#quick-locale', locale);
+    await page.waitForSelector(`html[lang="${locale}"][dir="${direction}"]`);
+    assert.equal(await page.locator('#mode option').count(), 3);
+    assert.equal(await page.locator('button[data-kind]').count(), 4);
+    const label = await page
+      .locator('button[data-kind="Expression"]')
+      .textContent();
+    const note = await page.locator('#example-note').textContent();
+    assert.ok(label && note.includes(label), locale);
+  }
 }
 
 async function savesAStandard() {
@@ -843,6 +982,15 @@ async function tracesTheGutterOnlyInDebugMode() {
       await typeInMonaco(tab, 'print(1)');
     };
     await visit(false);
+    // Native page selection must skip the gutter even when a selection
+    // begins outside Monaco. The gutter still handles line clicks.
+    const margin = tab.locator('#source-text .margin');
+    assert.equal(
+      await margin.evaluate(
+        (element) => globalThis.getComputedStyle(element).userSelect
+      ),
+      'none'
+    );
     await clickGutter();
     await tab.evaluate(
       () =>
@@ -1209,14 +1357,19 @@ try {
     state: 'attached',
   });
   await translatesBetweenVersions();
+  await translatesCMacros();
+  await translatesRattleContracts();
   await translatesLeanFragment();
   await detectsAndTranslatesPartially();
+  await editsMetaRules();
   await editsRulesAsLinksNotation();
   await keepsTheLayoutStill();
   await wrapsLongLines();
   await changesTheLeftLanguage();
   await showsTheMetaLanguage();
-  await rendersOutput();
+  if (!translationOnly) {
+    await rendersOutput();
+  }
   await writesCommentsInAnotherLanguage();
   await writesTheStyleAskedFor();
   await showsRandomExamples();

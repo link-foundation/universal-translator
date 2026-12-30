@@ -1,0 +1,12 @@
+grammar-substitutions:
+  start syntax program
+  replace syntax name lexicon identifier
+  extend syntax atom lexicon number
+  replace syntax string lexicon quoted
+  replace syntax antt lexicon formula
+  replace syntax macro_token lexicon macro_word
+  replace syntax capacity lexicon number
+  replace syntax expression syntax rattle_expression
+  replace syntax product syntax cast_product
+  replace syntax single_and lexicon ampersand
+  replace syntax single_or lexicon bar

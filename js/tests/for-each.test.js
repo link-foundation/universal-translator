@@ -2,14 +2,25 @@
 // Languages with a for-each syntax write it natively, the others write the
 // counting loop over a fresh index. The Rust twin is rust/tests/for_each.rs.
 import { describe, expect, it } from 'test-anywhere';
+import { readFileSync } from 'node:fs';
+import { checkEquivalence } from '../src/index.js';
 
 import { createGrammarTranslator } from '../src/translator.js';
 import { grammarLanguageIds } from '../src/formal/languages.js';
 import { meaningDifference, walk } from '../src/meta/tree.js';
+import { freshName } from '../src/meta/for-each.js';
 import { naturalLanguageIds } from '../src/natural/catalog.js';
 import doors from '../../examples/rosetta/564.json' with { type: 'json' };
 
 const translator = createGrammarTranslator();
+
+it('keeps searching for a free index past the first ten names', () => {
+  const used = new Set(['index', 'position', 'slot', 'place']);
+  for (let count = 2; count <= 10; count++) {
+    used.add(`index-${count}`);
+  }
+  expect(freshName(used)).toBe('index-11');
+});
 
 const source = `const numbers = [3, 4, 5];
 let total = 0;
@@ -402,6 +413,36 @@ end Main;
   ).toThrow();
 });
 
+it('preserves a compound constant numerator in Fortran integer division', () => {
+  const source = 'console.log(Math.trunc((1280000 + 112) / 225));\n';
+  const fortran = translator.translate(source, 'javascript', 'fortran');
+  expect(fortran).toContain('mod((1280000 + 112), 225)');
+  expect(translator.translate(fortran, 'fortran', 'javascript')).toBe(source);
+});
+
+it('makes only the truncated constant Shell sort gap explicit in Fortran', () => {
+  const source = `let gap = Math.trunc(7 / 2);
+gap = Math.trunc(gap / 2);
+console.log(gap + Math.trunc(6 / 2));
+`;
+  const fortran = translator.translate(source, 'javascript', 'fortran');
+  expect(fortran).toContain('gap = ((7 - mod(7, 2)) / 2)');
+  expect(fortran).toContain('gap = gap / 2');
+  expect(fortran).toContain('gap + 6 / 2');
+  expect(translator.translate(fortran, 'fortran', 'javascript')).toBe(source);
+});
+
+it('preserves Fortran literal division inside calls to a user-defined scale', () => {
+  const source =
+    'function scale(a, b) { return a * b; }\nconsole.log(scale(Math.trunc(17 / 5), 2));\n';
+  const fortran = translator.translate(source, 'javascript', 'fortran');
+  expect(fortran).toContain('function scale_(');
+  expect(fortran).toContain('scale_(((17_8 - mod(17_8, 5_8)) / 5_8), 2_8)');
+  expect(translator.translate(fortran, 'fortran', 'javascript')).toContain(
+    'scale(Math.trunc(17 / 5), 2)'
+  );
+});
+
 it('avoids shadowing the Fortran PARITY intrinsic in declarations and calls', () => {
   const source =
     'function parity(n) { return n % 2; }\nconsole.log(parity(4));\n';
@@ -465,6 +506,112 @@ it('unpacks Bash integer literals only for array parameters', () => {
   for (const bad of ['7 * 13', '7  13', '0x10', '7 08']) {
     expect(() =>
       translator.toMeta(bash.replace('7 -11 13', bad), 'bash')
-    ).toThrow(/packed Bash integer array/);
+    ).toThrow(/packed Bash numeric array/);
   }
+});
+
+it('round trips real vectors passed directly, by name and through another function in Bash', () => {
+  for (const example of ['arguments', 'assumed-shape', 'counts', 'lengths']) {
+    const program = readFileSync(
+      `examples/programs/collections/numeric-array-${example}.js`,
+      'utf8'
+    );
+    const result = checkEquivalence(translator, {
+      source: program,
+      from: 'javascript',
+      to: 'bash',
+    });
+    expect(result.equivalent).toBe(true);
+    expect(result.translation).toContain('values=($1)');
+    if (example === 'counts') {
+      expect(result.translation).toContain('"${samples[*]}"');
+      expect(result.translation).toContain("'1.5 -2.25 4.0'");
+      expect(result.translation).toContain('awk');
+    }
+  }
+});
+
+it('indexes Objective-C directory listings and reads back the original loop', () => {
+  const input = `import { listDirectory } from './common-library.mjs';
+const entries = listDirectory("docs");
+for (const entry of entries) {
+  console.log(entry);
+}
+`;
+  const code = translator.translate(input, 'javascript', 'objc');
+  expect(code).toContain('ut_file_length(entries)');
+  expect(code).toContain('entries[');
+  expect(
+    meaningDifference(
+      translator.toMeta(input, 'javascript'),
+      translator.toMeta(code, 'objc')
+    )
+  ).toBe(undefined);
+});
+
+it('uses a fresh local for each direct Objective-C directory listing', () => {
+  const input = `import { listDirectory } from './common-library.mjs';
+const utListing1 = "docs";
+for (const entry of listDirectory(utListing1)) {
+  console.log(entry);
+}
+`;
+  const code = translator.translate(input, 'javascript', 'objc');
+  expect(code.split('listDirectory(').length).toBe(2);
+  expect(code).toContain('utListing2 = listDirectory(utListing1)');
+  expect(code).toContain('ut_file_length(utListing2)');
+  expect(code).toContain('utListing2[');
+  expect(
+    meaningDifference(
+      translator.toMeta(input, 'javascript'),
+      translator.toMeta(code, 'objc')
+    )
+  ).toBe(undefined);
+});
+
+it('retains an Objective-C directory binding used after iteration', () => {
+  const input = `import { listDirectory } from './common-library.mjs';
+const utListing1 = listDirectory("docs");
+for (const entry of utListing1) {
+  console.log(entry);
+}
+console.log(utListing1.length);
+`;
+  const code = translator.translate(input, 'javascript', 'objc');
+  expect(
+    meaningDifference(
+      translator.toMeta(input, 'javascript'),
+      translator.toMeta(code, 'objc')
+    )
+  ).toBe(undefined);
+});
+
+it('takes one snapshot of a literal before the loop changes an element input', () => {
+  const source =
+    'fn main() { let mut utiteration1 = 1; for n in vec![2, utiteration1, 4] { utiteration1 += n; } println!("{}", utiteration1); }';
+  const input = translator.toMeta(source, 'rust');
+  for (const target of [
+    'fortran',
+    'llvm',
+    'wat',
+    'nasm',
+    'arm64',
+    'gas',
+    'cil',
+    'jvm',
+  ]) {
+    const output = translator.translate(source, 'rust', target);
+    expect(output).toContain('utiteration2');
+    if (target === 'fortran') {
+      expect(output).toContain('utiteration2 = [2_8, utiteration1, 4_8]');
+    }
+    expect(
+      meaningDifference(input, translator.toMeta(output, target))
+    ).toBeUndefined();
+  }
+  const named =
+    'const utiteration1 = [2,4]; for (const n of utiteration1) console.log(n); console.log(utiteration1[1]);';
+  const meta = translator.toMeta(named, 'javascript');
+  expect(meta.main.statements[0].kind).toBe('Declaration');
+  expect(meta.main.statements[1].array.kind).toBe('Name');
 });

@@ -23,7 +23,9 @@ for (const {
   pageid,
   revision,
   sqlTemporaries,
+  narrowRocqState,
   expected,
+  stdoutFormat,
   js,
   python,
 } of tasks) {
@@ -36,12 +38,17 @@ for (const {
     `../../examples/rosetta/${pageid}.json`,
     import.meta.url
   );
-  const sources = independentSources(python, sqlTemporaries);
+  const sources = independentSources(python, sqlTemporaries, narrowRocqState);
   const contract = {
     revision,
     source: `${js}\n`,
     sources,
-    runs: [{ stdout: [...expected, ''].join('\n') }],
+    runs: [
+      {
+        stdout: [...expected, ''].join('\n'),
+        ...(stdoutFormat && { stdoutFormat }),
+      },
+    ],
     binaries: await binaries(sources),
   };
   if (process.argv.includes('--check')) {

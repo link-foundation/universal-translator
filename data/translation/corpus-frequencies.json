@@ -47,12 +47,49 @@
       "rows": 36385
     },
     "readings": {
+      "english": [
+        {
+          "forms": ["work"],
+          "counts": {
+            "concept:job": 106,
+            "concept:work": 44
+          }
+        },
+        {
+          "forms": ["beginning"],
+          "counts": {
+            "concept:begin": 2,
+            "concept:beginning": 7
+          }
+        }
+      ],
       "russian": [
+        {
+          "forms": ["спасибо", "благодарю"],
+          "counts": {
+            "concept:thank-you": 33,
+            "concept:thanks": 32
+          }
+        },
+        {
+          "forms": ["хорошо"],
+          "counts": {
+            "concept:okay": 8,
+            "concept:well": 102
+          }
+        },
         {
           "forms": ["мир", "мира", "миру", "миром", "мире"],
           "counts": {
             "concept:world": 119,
             "concept:peace": 10
+          }
+        },
+        {
+          "forms": ["хранить"],
+          "counts": {
+            "concept:keep": 3,
+            "concept:store": 2
           }
         }
       ]

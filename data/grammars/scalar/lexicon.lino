@@ -1,0 +1,47 @@
+grammar-document:
+  grammar
+    start number
+    matching peg
+  extra
+    class plain
+      char %20
+      char %09
+      char %0A
+      char %0D
+  rule identifier token
+    token
+      seq
+        class plain
+          range a z
+          range A Z
+          char _
+        repeat0
+          class plain
+            range a z
+            range A Z
+            range 0 9
+            char _
+    concept grammar.identifier
+  rule number token
+    token
+      repeat1
+        range 0 9
+    concept grammar.integer
+  rule quoted token
+    token
+      seq
+        literal %22
+        repeat0
+          choice ordered
+            seq
+              literal %5C
+              class negated
+                char %0A
+                char %0D
+            class negated
+              char %22
+              char %5C
+              char %0A
+              char %0D
+        literal %22
+    concept grammar.string-literal

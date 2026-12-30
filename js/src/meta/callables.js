@@ -785,7 +785,7 @@ export function onlyConditionalValues(program) {
 // C, Ada and Pascal can pass a named scalar callback without allocating a
 // closure environment. Count uses as well as definitions so a reference
 // stored in a variable or returned to the caller cannot enter this path.
-export function onlyFunctionArguments(program) {
+export function onlyFunctionArguments(program, workersOnly) {
   const functions = new Map(program.functions.map((item) => [item.name, item]));
   const scalar = (type) => ['integer', 'real', 'boolean'].includes(type);
   function simple(type) {
@@ -795,6 +795,19 @@ export function onlyFunctionArguments(program) {
       (scalar(signature.result) || signature.result === 'nothing') &&
       signature.parameters.every(scalar)
     );
+  }
+  function callbackCount(item) {
+    if (item.kind === 'ThreadStart') {
+      return item.arguments[0]?.kind === 'FunctionReference' ? 1 : 0;
+    }
+    if (workersOnly) {
+      return 0;
+    }
+    const params = functions.get(item.callee)?.parameters;
+    return item.arguments.filter(
+      (value, i) =>
+        value.kind === 'FunctionReference' && value.type === params?.[i]?.type
+    ).length;
   }
   let references = 0;
   let argumentsPassed = 0;
@@ -806,16 +819,8 @@ export function onlyFunctionArguments(program) {
         item.parameters.every(
           ({ type }) => !functionSignature(type) || simple(type)
         );
-    } else if (item.kind === 'Call') {
-      const params = functions.get(item.callee)?.parameters;
-      item.arguments.forEach((value, i) => {
-        if (
-          value.kind === 'FunctionReference' &&
-          value.type === params?.[i]?.type
-        ) {
-          argumentsPassed++;
-        }
-      });
+    } else if (['ThreadStart', 'Call'].includes(item.kind)) {
+      argumentsPassed += callbackCount(item);
     } else if (item.kind === 'FunctionReference') {
       references++;
       valid &&= simple(item.type);

@@ -16,7 +16,7 @@ import { importSwiftTreeSitterGrammar } from '../../scripts/swift-tree-sitter-gr
 import kotlinSamples from '../../data/grammars/kotlin/scanner-samples.json' with { type: 'json' };
 import { importKotlinTreeSitterGrammar } from '../../scripts/kotlin-tree-sitter-grammar.mjs';
 import cilWords from '../../data/runtime/cil-words.json' with { type: 'json' };
-import { catalogInputs } from '../../scripts/grammar-cache.mjs';
+import { artifact, catalogInputs } from '../../scripts/grammar-cache.mjs';
 import { cilSamples } from '../../experiments/issue-57-session/cil-samples.mjs';
 import { importCilGrammar } from '../../scripts/cil-grammar.mjs';
 import nimSamples from '../../data/grammars/nim/scanner-samples.json' with { type: 'json' };
@@ -440,6 +440,134 @@ it('round-trips real GameMaker syntax from the licensed catalog grammar', async 
     const result = workspace.parse(sample, options);
     expect(result.ok).toBe(accepted);
     expect(reconstructConcrete(result.syntax)).toBe(sample);
+  }
+});
+
+it('uses the authenticated contents API only for immutable GitHub grammar inputs', async () => {
+  const directory = await mkdtemp(join(tmpdir(), 'grammar-contents-'));
+  const revision = 'b'.repeat(40);
+  const file = {
+    name: 'grammar.json',
+    url: `https://raw.githubusercontent.com/example/parser/${revision}/src/grammar.json`,
+    sha256: createHash('sha256').update('source').digest('hex'),
+  };
+  const read = (body) => (url, options) => {
+    assert.equal(
+      url.href,
+      `https://api.github.com/repos/example/parser/contents/src/grammar.json?ref=${revision}`
+    );
+    assert.equal(options.headers.Accept, 'application/vnd.github.raw+json');
+    assert.equal(options.headers.Authorization, 'Bearer fixture');
+    assert.equal(options.redirect, 'error');
+    return new globalThis.Response(body);
+  };
+  try {
+    await assert.rejects(
+      artifact(file, directory, read('changed'), 'fixture'),
+      /SHA-256/u
+    );
+    for (const url of [
+      file.url.replace(revision, 'main'),
+      file.url.replace('raw.githubusercontent.com', 'example.org'),
+    ]) {
+      const external = (request, options) => {
+        assert.equal(request.href, url);
+        assert.equal(options, undefined);
+        return new globalThis.Response(null, { status: 404 });
+      };
+      await assert.rejects(
+        artifact({ ...file, url }, directory, external, 'fixture'),
+        /HTTP 404/u
+      );
+    }
+    assert.equal(
+      await artifact(file, directory, read('source'), 'fixture'),
+      'source'
+    );
+    assert.equal(
+      await artifact(
+        file,
+        directory,
+        () => assert.fail('cache miss'),
+        'fixture'
+      ),
+      'source'
+    );
+  } finally {
+    await rm(directory, { recursive: true, force: true });
+  }
+});
+
+it('uses the pinned CDN only for a bare raw 403 and checks the digest', async () => {
+  const directory = await mkdtemp(join(tmpdir(), 'grammar-403-'));
+  const revision = 'a'.repeat(40);
+  const file = {
+    name: 'scanner.c',
+    url: `https://raw.githubusercontent.com/gdamore/tree-sitter-d/${revision}/src/scanner.c`,
+    sha256: createHash('sha256').update('source').digest('hex'),
+  };
+  const mirror = `https://cdn.jsdelivr.net/gh/gdamore/tree-sitter-d@${revision}/src/scanner.c`;
+  const read = (bytes, headers) => (url) => {
+    if (url.href === mirror) {
+      return new globalThis.Response(bytes);
+    }
+    assert.equal(url.hostname, 'raw.githubusercontent.com');
+    return new globalThis.Response(null, { status: 403, headers });
+  };
+  try {
+    await assert.rejects(
+      artifact(file, directory, read('source', { 'retry-after': '65' })),
+      /HTTP 403/u
+    );
+    await assert.rejects(
+      artifact(
+        { ...file, url: file.url.replace(revision, 'main') },
+        directory,
+        read('source')
+      ),
+      /HTTP 403/u
+    );
+    await assert.rejects(
+      artifact(file, directory, read('changed')),
+      /SHA-256/u
+    );
+    assert.equal(await artifact(file, directory, read('source')), 'source');
+  } finally {
+    await rm(directory, { recursive: true, force: true });
+  }
+});
+
+it('retries a raw server failure against the same pinned contents and verifies the bytes', async () => {
+  const directory = await mkdtemp(join(tmpdir(), 'grammar-503-'));
+  const revision = 'a'.repeat(40);
+  const file = {
+    name: 'grammar_after.cpp',
+    url: `https://raw.githubusercontent.com/dotnet/runtime/${revision}/src/grammar_after.cpp`,
+    sha256: createHash('sha256').update('source').digest('hex'),
+  };
+  const read = (bytes) => (url, options) => {
+    if (url.href === file.url) {
+      return new globalThis.Response('Busy', { status: 503 });
+    }
+    assert.equal(
+      url.href,
+      `https://api.github.com/repos/dotnet/runtime/contents/src/grammar_after.cpp?ref=${revision}`
+    );
+    assert.equal(options.headers.Accept, 'application/vnd.github.raw+json');
+    return new globalThis.Response(bytes);
+  };
+  try {
+    await assert.rejects(
+      artifact(file, directory, read('corrupt')),
+      /SHA-256/u
+    );
+    assert.equal(await artifact(file, directory, read('source')), 'source');
+    assert.equal(
+      await artifact(file, directory, () => assert.fail('cache miss')),
+      'source'
+    );
+  } finally {
+    await rm(directory, { recursive: true, force: true });
   }
 });
 

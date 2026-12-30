@@ -105,7 +105,8 @@ fn expression_type(expression: &Node, scope: &Scope, signatures: &Signatures) ->
                 .clone()
         }
         "Text" | "Interpolation" | "CppCharacterConcat" => Some("text".into()),
-        "Boolean" => Some("boolean".into()),
+        "Boolean" | "RegexTest" => Some("boolean".into()),
+        "RegexLiteral" => Some("object".into()),
         "Null" | "SqlBinary" | "SqlUnary" | "SqlBetween" | "SqlIn" => Some("object".into()),
         "SqlTruth" => Some("boolean".into()),
         "Question" if matches!(expression.str("aspect"), Some("documentation" | "source")) => {
@@ -142,6 +143,9 @@ fn expression_type(expression: &Node, scope: &Scope, signatures: &Signatures) ->
         }),
         "Binary" => {
             let operator = expression.str("operator").unwrap_or_default();
+            if operator == "concatenate" {
+                return Some("text".into());
+            }
             if is_comparison(operator) {
                 return Some("boolean".into());
             }
@@ -586,6 +590,14 @@ fn infer_appends(body: &Node, typed: &[Node], reals: &mut Reals) {
                     .and_then(|a| a.str("name"))
                 && let Some(types) = candidates.get_mut(name)
             {
+                // Reading the same list only repeats the provisional type.
+                if item.node("value").is_some_and(|v| {
+                    v.is("Index")
+                        && v.node("array")
+                            .is_some_and(|a| a.is("Name") && a.str("name") == Some(name))
+                }) {
+                    return;
+                }
                 types.insert(
                     item.node("value")
                         .and_then(|v| v.str("type"))
@@ -935,7 +947,7 @@ fn child_order(kind: &str) -> &'static [&'static str] {
         "Unary" | "SqlUnary" | "SqlTruth" => &["operand"],
         "SqlBetween" => &["value", "lower", "upper"],
         "SqlIn" => &["value", "choices"],
-        "Call" | "CollectionCall" => &["arguments"],
+        "Call" | "CollectionCall" | "RegexTest" => &["arguments"],
         "IndexAssignment" => &["index", "value"],
         "ArrayLiteral" => &["elements"],
         "NewArray" => &["length", "fill"],
@@ -1191,7 +1203,12 @@ pub fn infer_types(mut program: Node) -> Node {
     let member_language: Option<Rc<str>> = program
         .remove("memberLanguage")
         .and_then(|value| value.as_str().map(Rc::from));
-    let program = infer_callables(program, member_language.as_deref() == Some("ada"));
+    // Preserve native Rattle function items and pointer coercions.
+    let program = if matches!(program.remove("nativeRattle"), Some(Value::Bool(true))) {
+        program
+    } else {
+        infer_callables(program, member_language.as_deref() == Some("ada"))
+    };
     let mut signatures: Signatures = program
         .nodes("functions")
         .iter()

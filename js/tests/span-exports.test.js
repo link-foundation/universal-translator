@@ -1,3 +1,4 @@
+import { translationOnly } from './translation-only.js';
 import { readModules } from '../../experiments/issue-57-session/module-links.mjs';
 import assert from 'node:assert/strict';
 import { Buffer } from 'node:buffer';
@@ -13,6 +14,9 @@ const js = readSource(jsPath);
 const rs = readSource(rsPath);
 const forward = (text) => translateTextModule(text, 'javascript', jsPath);
 const reverse = (text) => translateTextModule(text, 'rust', rsPath);
+
+const load = (text) =>
+  import(`data:text/javascript;base64,${Buffer.from(text).toString('base64')}`);
 
 describe('half-open interval operations', () => {
   it('roundtrips complete modules with distinct offset tables, whitespace and record conventions', () => {
@@ -79,9 +83,10 @@ describe('half-open interval operations', () => {
     assert.match(meta, /overlap overlap-only/u);
     assert.match(reverse(rs).meta, /overlap touch-or-overlap/u);
     assert.equal(forward(output).output, changed);
-    const { merge } = await import(
-      `data:text/javascript;base64,${Buffer.from(output).toString('base64')}`
-    );
+    if (translationOnly) {
+      return;
+    }
+    const { merge } = await load(output);
     const adjacent = [
       [1, 4],
       [4, 9],
@@ -90,11 +95,11 @@ describe('half-open interval operations', () => {
     assert.deepEqual(original.mergeSpans(adjacent), [[1, 9]]);
   });
   it('runs translated merges, exclusions, Unicode line indexing and remapping', async () => {
-    const translated = await import(
-      `data:text/javascript;base64,${Buffer.from(reverse(rs).output).toString(
-        'base64'
-      )}`
-    );
+    const { output } = reverse(rs);
+    if (translationOnly) {
+      return;
+    }
+    const translated = await load(output);
     const spans = [
       [4, 7],
       [2, 4],

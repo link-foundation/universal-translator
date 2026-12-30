@@ -205,3 +205,73 @@ describe('rules as Links Notation', () => {
     expect(broken.body.error).toContain('Unknown rule stage');
   });
 });
+
+describe('rules on concrete and shared Meta nodes', () => {
+  const stages = readFileSync(
+    new URL('../../examples/rules/meta-stages.lino', import.meta.url),
+    'utf8'
+  );
+  it('composes syntax, shared operation and target changes with the text boundaries', () => {
+    expect(formatRules(readRules(stages))).toBe(stages);
+    const translator = createTranslator().withRules(stages);
+    const input = 'say("greeting");';
+    const parsed = translator.toMeta(input, 'javascript', {
+      form: 'specialized',
+    });
+    expect(parsed.items[0].expression.callee).toBe('console.log');
+    expect(parsed.layout.syntax.children[0].text).toBe('say');
+    const shared = translator.generalizeMeta(parsed);
+    expect(shared.main.statements[0].expression.callee).toBe('print');
+    const adapted = translator.specializeMeta(shared, 'python', {
+      from: 'javascript',
+    });
+    expect(adapted.main.statements[0].value.value).toBe('hello');
+    expect(translator.emitMeta(adapted, 'python')).toBe(
+      'print("hi", end="")\n'
+    );
+    expect(translator.translate(input, 'javascript', 'python')).toBe(
+      'print("hi", end="")\n'
+    );
+  });
+  it('matches entire fields at any depth, filtering by language', () => {
+    const translator = createTranslator().withRules({
+      adapted: [
+        {
+          concept: 'Text',
+          field: 'value',
+          find: 'a',
+          replace: 'b',
+          language: 'python',
+        },
+      ],
+    });
+    const input = 'if (true) { console.log("a"); console.log("aa"); }';
+    const result = translator.translate(input, 'javascript', 'python');
+    expect(result).toContain('print("b")');
+    expect(result).toContain('print("aa")');
+    expect(translator.translate(input, 'javascript', 'javascript')).toContain(
+      '"a"'
+    );
+  });
+  it('rejects unknown fields, non-word fields and regular expressions on tree rules', () => {
+    for (const extra of [
+      { field: 'arguments' },
+      { field: '__proto__' },
+      { regex: true },
+    ]) {
+      expect(() =>
+        createTranslator().withRules({
+          parsed: [
+            {
+              concept: 'Call',
+              field: 'callee',
+              find: 'x',
+              replace: 'y',
+              ...extra,
+            },
+          ],
+        })
+      ).toThrow('parsed rule 1');
+    }
+  });
+});

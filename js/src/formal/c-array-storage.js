@@ -13,6 +13,12 @@ const wideBytes = '#define UT_WIDE_FILE_BYTES 1';
 const routine = (prefix) => lines.join('\n').replaceAll('$HEAP$', prefix);
 const appendRoutine = (prefix, template = append) =>
   template.join('\n').replaceAll('$HEAP$', prefix);
+// Mixed programs share the ownership transfer between two element types.
+const mixedReplacement = replacement.map((line) =>
+  line.replace('$HEAP$_element *$HEAP$_adopt', 'void *$HEAP$_adopt')
+);
+const replacementRoutine = (prefix, mixed) =>
+  appendRoutine(prefix, mixed ? mixedReplacement : replacement);
 const typedArrays = new Map([
   ['array<text>', 'strings'],
   ['array<real>', 'reals'],
@@ -57,7 +63,7 @@ const invalidReplacement = () => {
 
 // Only replace a unique local whose previous storage cannot be retained
 // through another binding. A borrowed input stays owned by the caller.
-function replacedLocals(body, producers, parameters, pointers) {
+function replacedLocals(body, producers, parameters, pointers, real) {
   const ids = new Set();
   walk(body, (item) => {
     if (item.kind === 'Assignment' && producers.has(item.value.callee)) {
@@ -67,7 +73,7 @@ function replacedLocals(body, producers, parameters, pointers) {
   if (!ids.size) {
     return ids;
   }
-  const declared = new Set(parameters.map((p) => p.name));
+  const declared = new Map();
   walk(body, (item) => {
     if (
       ids.has(item.variable) ||
@@ -82,7 +88,7 @@ function replacedLocals(body, producers, parameters, pointers) {
       invalidReplacement();
     }
     if (ids.has(item.name)) {
-      validateWriter(item, declared, producers);
+      validateWriter(item, declared, producers, real);
     }
   });
   if (parameters.some((p) => ids.has(p.name))) {
@@ -100,11 +106,17 @@ function retainsPointer(value, pointers, ids) {
   );
 }
 
-function validateWriter(item, declared, producers) {
+function realBinding(item, real) {
+  return item.value.kind === 'ArrayLiteral'
+    ? real.size > 0 && item.type === 'array<real>'
+    : real.has(item.value.callee);
+}
+
+function validateWriter(item, declared, producers, real) {
   const { name: id, value } = item;
   if (item.kind === 'Assignment') {
     if (
-      !declared.has(id) ||
+      declared.get(id) !== real.has(value.callee) ||
       item.operator !== '=' ||
       value.kind !== 'Call' ||
       !producers.has(value.callee)
@@ -120,7 +132,7 @@ function validateWriter(item, declared, producers) {
   ) {
     invalidReplacement();
   }
-  declared.add(id);
+  declared.set(id, realBinding(item, real));
 }
 
 const pointerFunctions = (functions) =>
@@ -150,7 +162,11 @@ function returnArray(value, prefix, arrays, locals, producers) {
   throw new Error('Invalid C array result');
 }
 
-function writeReplacement(item, prefix, parameters, arrays, locals) {
+function writeReplacement(item, basePrefix, parameters, arrays, locals, real) {
+  const prefix =
+    item.kind === 'Declaration' && realBinding(item, real)
+      ? `${basePrefix}_real`
+      : basePrefix;
   const args = [name(item.name), item.value];
   let operation = 'replace';
   if (item.kind === 'Declaration') {
@@ -167,21 +183,22 @@ function writeReplacement(item, prefix, parameters, arrays, locals) {
   return node('Evaluate', { expression: call(`${prefix}_${operation}`, args) });
 }
 
-// A producer and all callers must agree on the result buffer's element width.
-function resultElement(program, producers, growth, integer) {
-  const realResults = program.functions.some(
-    (fn) => producers.has(fn.name) && fn.returnType === 'array<real>'
+// Both result types share the allocator, cleanup and local length metadata.
+function realRoutine(prefix) {
+  return resultRoutine('$HEAP$_real', 'double')
+    .replaceAll(/\$HEAP\$_real_(buffer|allocate|lifetime|local)/gu, '$HEAP$_$1')
+    .replaceAll('$HEAP$', prefix);
+}
+
+function resultTypes(program, producers, growth, integer) {
+  const real = new Set(
+    program.functions
+      .filter((fn) => producers.has(fn.name) && fn.returnType === 'array<real>')
+      .map((fn) => fn.name)
   );
-  if (
-    realResults &&
-    (growth ||
-      program.functions.some(
-        (fn) => producers.has(fn.name) && fn.returnType === 'array'
-      ))
-  ) {
-    throw new Error('Mixed C array result element types');
-  }
-  return realResults ? 'double' : integer;
+  const mixed = real.size > 0 && (growth || real.size < producers.size);
+  const element = real.size && !mixed ? 'double' : integer;
+  return { mixed, real: mixed ? real : new Set(), element };
 }
 
 export function storeCArrays(program, syntax, files) {
@@ -194,10 +211,7 @@ export function storeCArrays(program, syntax, files) {
   const producers = new Set(
     program.functions
       .filter(
-        (fn) =>
-          syntax.id === 'c' &&
-          fn.body &&
-          ['array', 'array<real>'].includes(fn.returnType)
+        (fn) => fn.body && ['array', 'array<real>'].includes(fn.returnType)
       )
       .map((fn) => fn.name)
   );
@@ -212,7 +226,7 @@ export function storeCArrays(program, syntax, files) {
   if (!needed && !growth) {
     return { program, prelude: bytes };
   }
-  const element = resultElement(
+  const { mixed, real, element } = resultTypes(
     program,
     producers,
     growth,
@@ -224,8 +238,15 @@ export function storeCArrays(program, syntax, files) {
     prefix = base + i;
   }
   const integer = syntax.types.integer === 'long long' ? 'i64' : 'i32';
-  const write = (body, producer = false, parameters = []) => {
-    const replaced = replacedLocals(body, producers, parameters, pointers);
+  const resultPrefix = (id) => (real.has(id) ? `${prefix}_real` : prefix);
+  const write = (body, producer, parameters = []) => {
+    const replaced = replacedLocals(
+      body,
+      producers,
+      parameters,
+      pointers,
+      real
+    );
     replacing ||= replaced.size > 0;
     const arrays = new Set();
     const results = new Set(replaced);
@@ -253,6 +274,8 @@ export function storeCArrays(program, syntax, files) {
         locals,
         replaced,
         parameters,
+        resultPrefix,
+        real,
       });
       if (result) {
         return result;
@@ -306,16 +329,41 @@ export function storeCArrays(program, syntax, files) {
         fn.body
           ? {
               ...fn,
-              body: write(fn.body, producers.has(fn.name), fn.parameters),
+              body: write(
+                fn.body,
+                producers.has(fn.name) && fn.name,
+                fn.parameters
+              ),
               ...(producers.has(fn.name)
-                ? { returnType: `source:${prefix}_result` }
+                ? { returnType: `source:${resultPrefix(fn.name)}_result` }
                 : {}),
             }
           : fn
       ),
     },
-    prelude: `${bytes}${routine(prefix)}${producers.size || growth ? `\n${resultRoutine(prefix, element)}` : ''}${replacing ? `\n${appendRoutine(prefix, replacement)}` : ''}${growth ? `\n${appendRoutine(prefix)}` : ''}\n\n`,
+    prelude: `${bytes}${routine(prefix)}${producers.size || growth ? `\n${resultRoutine(prefix, element)}` : ''}${mixed ? `\n${realRoutine(prefix)}` : ''}${replacing ? `\n${replacementRoutine(prefix, mixed)}` : ''}${growth ? `\n${appendRoutine(prefix)}` : ''}\n\n`,
   };
+}
+
+function readResultHeader(tail, prefix, newline, header) {
+  let owned = false;
+  let realResults = false;
+  for (const type of ['int', 'long long', 'double']) {
+    const extended =
+      header + newline + resultRoutine(prefix, type).replaceAll('\n', newline);
+    if (tail.startsWith(extended)) {
+      header = extended;
+      owned = true;
+      realResults = type === 'double';
+      break;
+    }
+  }
+  const second = newline + realRoutine(prefix).replaceAll('\n', newline);
+  const mixed = owned && !realResults && tail.startsWith(second, header.length);
+  if (mixed) {
+    header += second;
+  }
+  return { owned, realResults, mixed, header };
 }
 
 // Match the complete macro definitions including line continuations.
@@ -342,20 +390,15 @@ export function heapSource(source, syntax, start) {
   }
   const newline = tail.includes('\r\n') ? '\r\n' : '\n';
   let header = routine(prefix).replaceAll('\n', newline);
-  let owned = false;
-  let realResults = false;
-  for (const type of ['int', 'long long', 'double']) {
-    const extended =
-      header + newline + resultRoutine(prefix, type).replaceAll('\n', newline);
-    if (tail.startsWith(extended)) {
-      header = extended;
-      owned = true;
-      realResults = type === 'double';
-      break;
-    }
-  }
+  const {
+    owned,
+    realResults,
+    mixed,
+    header: extended,
+  } = readResultHeader(tail, prefix, newline, header);
+  header = extended;
   const extension =
-    newline + appendRoutine(prefix, replacement).replaceAll('\n', newline);
+    newline + replacementRoutine(prefix, mixed).replaceAll('\n', newline);
   const replacing = tail.startsWith(extension, header.length);
   if (replacing) {
     header += extension;
@@ -379,6 +422,7 @@ export function heapSource(source, syntax, start) {
     prefix,
     owned,
     realResults,
+    mixed,
     replacing,
     growth: Boolean(template),
     typed: template === append,
@@ -537,6 +581,61 @@ const allocationTypes = new Map([
   ['text', 'array<text>'],
 ]);
 
+function resultFunctions(tree, heap) {
+  const { prefix } = heap;
+  const real = new Set(
+    tree.items
+      .filter(
+        (item) =>
+          heap.mixed &&
+          item.kind === 'Function' &&
+          item.returnType === `source:${prefix}_real_result`
+      )
+      .map((item) => item.name)
+  );
+  const producers = new Set(
+    tree.items
+      .filter(
+        (item) =>
+          item.kind === 'Function' &&
+          (item.returnType === `source:${prefix}_result` || real.has(item.name))
+      )
+      .map((item) => item.name)
+  );
+  return { real, producers };
+}
+
+function readTake(
+  expr,
+  heap,
+  producers,
+  real,
+  { arrays, locals, results, replaceable }
+) {
+  const { prefix } = heap;
+  const realTake = heap.mixed && expr.callee === `${prefix}_real_take`;
+  if (realTake || expr.callee === `${prefix}_take`) {
+    const callee = expr.arguments[1]?.callee;
+    if (
+      producers.has(callee)
+        ? Boolean(realTake) !== real.has(callee)
+        : realTake && !heap.replacing
+    ) {
+      return invalid();
+    }
+    const result = takeResult(
+      expr.arguments,
+      producers,
+      arrays,
+      locals,
+      realTake ? { ...heap, prefix: `${prefix}_real`, realResults: true } : heap
+    );
+    results.add(result.name);
+    replaceable.add(result.name);
+    return result;
+  }
+}
+
 // Restore only references to arrays declared in this function. The existing
 // array-length reader can then verify the padding and companion arguments.
 export function readHeapArrays(tree, heap, storage) {
@@ -544,15 +643,7 @@ export function readHeapArrays(tree, heap, storage) {
     return tree;
   }
   const { prefix, owned, growth } = heap;
-  const producers = new Set(
-    tree.items
-      .filter(
-        (item) =>
-          item.kind === 'Function' &&
-          item.returnType === `source:${prefix}_result`
-      )
-      .map((item) => item.name)
-  );
+  const { real, producers } = resultFunctions(tree, heap);
   if (owned !== Boolean(producers.size || growth)) {
     return invalid();
   }
@@ -560,13 +651,14 @@ export function readHeapArrays(tree, heap, storage) {
   let pushed = false;
   let replaced = false;
   const pointers = pointerFunctions(tree.items);
-  const read = (body, producer = false, parameters = []) => {
+  const read = (body, producer, parameters = []) => {
     const arrays = new Set();
     const results = new Set();
     const locals = new Set();
     const replaceable = new Set();
     const borrowed = new Set();
     const bindings = { locals, arrays, results, replaceable, borrowed };
+    const resultPrefix = real.has(producer) ? `${prefix}_real` : prefix;
     const declared = rewrite(body, (item) => {
       if (
         item.kind === 'Declaration' &&
@@ -577,7 +669,7 @@ export function readHeapArrays(tree, heap, storage) {
       if (producer && item.kind === 'Return') {
         return {
           ...item,
-          value: restored(item.value, prefix, arrays, locals, producers),
+          value: restored(item.value, resultPrefix, arrays, locals, producers),
         };
       }
       const expr = item.expression;
@@ -598,17 +690,9 @@ export function readHeapArrays(tree, heap, storage) {
         replaced ||= change.kind === 'Assignment';
         return change;
       }
-      if (expr.callee === `${prefix}_take`) {
-        const result = takeResult(
-          expr.arguments,
-          producers,
-          arrays,
-          locals,
-          heap
-        );
-        results.add(result.name);
-        replaceable.add(result.name);
-        return result;
+      const take = readTake(expr, heap, producers, real, bindings);
+      if (take) {
+        return take;
       }
       if (growth && expr.callee === `${prefix}_push`) {
         pushed = true;
@@ -629,7 +713,13 @@ export function readHeapArrays(tree, heap, storage) {
       return declaration;
     });
     if (heap.replacing) {
-      const ids = replacedLocals(declared, producers, parameters, pointers);
+      const ids = replacedLocals(
+        declared,
+        producers,
+        parameters,
+        pointers,
+        real
+      );
       if ([...borrowed].some((id) => !ids.has(id))) {
         return invalid();
       }
@@ -672,9 +762,18 @@ export function readHeapArrays(tree, heap, storage) {
     item.kind === 'Function'
       ? {
           ...item,
-          body: read(item.body, producers.has(item.name), item.parameters),
+          body: read(
+            item.body,
+            producers.has(item.name) && item.name,
+            item.parameters
+          ),
           ...(producers.has(item.name)
-            ? { returnType: heap.realResults ? 'array<real>' : 'array' }
+            ? {
+                returnType:
+                  heap.realResults || real.has(item.name)
+                    ? 'array<real>'
+                    : 'array',
+              }
             : {}),
         }
       : read(item)
@@ -701,13 +800,16 @@ function writeResult(
   prefix,
   producers,
   producer,
-  { arrays, locals, replaced, parameters }
+  { arrays, locals, replaced, parameters, resultPrefix, real }
 ) {
+  const operation = resultPrefix(
+    item.kind === 'Return' ? producer : item.value?.callee
+  );
   if (
     replaced.has(item.name) &&
     ['Assignment', 'Declaration'].includes(item.kind)
   ) {
-    return writeReplacement(item, prefix, parameters, arrays, locals);
+    return writeReplacement(item, prefix, parameters, arrays, locals, real);
   }
   if (item.localAppend) {
     return call(`${prefix}_push`, item.arguments);
@@ -729,13 +831,13 @@ function writeResult(
         ? returnArray(item.value, prefix, arrays, locals)
         : item.value;
     return node('Evaluate', {
-      expression: call(`${prefix}_take`, [name(item.name), value]),
+      expression: call(`${operation}_take`, [name(item.name), value]),
     });
   }
   if (producer && item.kind === 'Return') {
     return {
       ...item,
-      value: returnArray(item.value, prefix, arrays, locals, producers),
+      value: returnArray(item.value, operation, arrays, locals, producers),
     };
   }
 }

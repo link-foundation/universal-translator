@@ -18,7 +18,11 @@ import {
   recursiveDefinitions,
   definitionTokens,
 } from './definitions.js';
-import { technicalSyntax, productionSchema } from '../meta/natural-syntax.js';
+import {
+  deriveSyntax,
+  technicalSyntax,
+  productionSchema,
+} from '../meta/natural-syntax.js';
 
 // Every statement and expression form a language must describe.
 export const templateKeys = [...productionSchema]
@@ -266,6 +270,11 @@ function compile(description) {
   }
   const language = {
     ...description,
+    // Derived operation forms are accepted on input. Keep counting-loop
+    // output for profiles without a dedicated traversal sentence.
+    explicitForEach:
+      description.explicitForEach ??
+      Object.hasOwn(description.templates, 'for-each'),
     sentenceEnd: description['sentence-end'] ?? '.',
     blockEnd: description['block-end'] ?? ':',
     listSeparator: description['list-separator'] ?? ',',
@@ -275,6 +284,8 @@ function compile(description) {
   };
   delete language.grammarBindings;
   language.templates = {
+    'real-divide': [deriveSyntax('infix-real-divide', {})],
+    power: [deriveSyntax('infix-power', {})],
     ...collectionTemplates(language),
     ...derivedQueryTemplates(language),
     ...evaluationTemplates(language),

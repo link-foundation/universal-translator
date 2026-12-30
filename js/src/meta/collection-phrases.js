@@ -2,13 +2,21 @@
 // syntax. Profiles can supply their own phrases without changing vocabulary.
 import { node, number } from './tree.js';
 import { ioOperations } from './io.js';
+import { collectionOperations } from './collections.js';
 import { sqlBinaryOperators, sqlUnaryOperators } from './sql-values.js';
-import { technicalSyntax } from './natural-syntax.js';
+import { productionSchema, technicalSyntax } from './natural-syntax.js';
 const ioByName = new Map(
   [...ioOperations].map(([kind, spec]) => [spec.name, { ...spec, kind }])
 );
 export const collectionKeys = [
+  'object-self',
+  'object-get',
+  'object-new',
+  'object-new-without-arguments',
+  'object-call',
+  'object-call-without-arguments',
   ...ioByName.keys(),
+  ...collectionOperations.keys(),
   'process-arguments',
   'objpak-string-set',
   'function-reference',
@@ -28,6 +36,15 @@ export const collectionKeys = [
   'sql-truth',
 ];
 const slots = {
+  ...Object.fromEntries(
+    [...collectionOperations].map(([key, spec]) => [
+      key,
+      ['collection', ...(spec.key ? ['key'] : []), 'value'].slice(
+        0,
+        spec.arity
+      ),
+    ])
+  ),
   ...Object.fromEntries(
     [...ioByName].map(([key, { parameters }]) => [key, parameters])
   ),
@@ -51,9 +68,22 @@ const slots = {
 };
 export function collectionTemplates(language) {
   return Object.fromEntries(
-    collectionKeys.map((key) => [
+    [
+      ...new Set([
+        ...collectionKeys,
+        ...[...productionSchema.keys()].filter((key) =>
+          key.startsWith('object-')
+        ),
+      ]),
+    ].map((key) => [
       key,
-      [technicalSyntax(language, key, slots[key])],
+      [
+        technicalSyntax(
+          language,
+          key,
+          slots[key] ?? [...productionSchema.get(key).captures.keys()]
+        ),
+      ],
     ])
   );
 }
@@ -81,6 +111,12 @@ function updateNode(key, values) {
 }
 
 export function collectionNode(key, values) {
+  if (collectionOperations.has(key)) {
+    return node('CollectionCall', {
+      operation: key,
+      arguments: slots[key].map((parameter) => values[parameter]),
+    });
+  }
   const operation = ioByName.get(key);
   if (operation) {
     return node(operation.kind, {
@@ -138,18 +174,35 @@ function valueNode(key, values) {
       return updateNode(key, values);
   }
 }
-export function collectionPhrase(expression) {
-  const operation = ioOperations.get(expression.kind);
-  if (operation) {
+function operationPhrase(expression) {
+  const key =
+    expression.kind === 'CollectionCall'
+      ? expression.operation
+      : ioOperations.get(expression.kind)?.name;
+  if (key) {
+    if (
+      !Object.hasOwn(slots, key) ||
+      slots[key].length !== expression.arguments.length
+    ) {
+      throw new Error(`Invalid arguments for ${key}`);
+    }
     return {
-      key: operation.name,
+      key,
       slots: Object.fromEntries(
-        operation.parameters.map((parameter, index) => [
+        slots[key].map((parameter, index) => [
           parameter,
           expression.arguments[index],
         ])
       ),
     };
+  }
+  return undefined;
+}
+
+export function collectionPhrase(expression) {
+  const operation = operationPhrase(expression);
+  if (operation) {
+    return operation;
   }
   switch (expression.kind) {
     case 'Null':

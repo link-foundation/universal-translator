@@ -1,0 +1,35 @@
+pub struct Counter {
+    count: u8,
+    ghost bounded: { count ≤ 10 },
+}
+impl Counter {
+    pub fn new(count: u8) -> Counter
+        requires { count ≤ 10 }
+        ensures { result.count ≡ count }
+    {
+        Counter { count }
+    }
+    pub fn replace(&mut self, next: u8) -> u8
+        requires { next ≤ 10 }
+        ensures { result ≡ next }
+    {
+        self.count = next;
+        self.count
+    }
+    pub fn reset(&mut self)
+        ensures { self.new.count ≡ 0 }
+    {
+        self.count = 0;
+    }
+    pub fn identity(self) -> Counter
+        ensures { result ≡ self }
+    {
+        self
+    }
+    pub fn get(&self) -> &u8 {
+        &self.count
+    }
+    pub fn get_mut(&mut self) -> &mut u8 {
+        &mut self.count
+    }
+}

@@ -24,6 +24,8 @@ import {
   rustRangeError,
   scalaRangeEnd,
   scalaRangeError,
+  groovyDynamicRange,
+  swiftDynamicRange,
   swiftRangeError,
 } from './stepped-range.js';
 
@@ -190,6 +192,48 @@ function nimCountdown(parser) {
   return { start, end: number(end), step };
 }
 
+function dynamicRangePrefix(parser) {
+  if (!parser.is('(')) {
+    return;
+  }
+  if (parser.syntax.id === 'r' && parser.is('function', 1)) {
+    return rDynamicRange;
+  }
+  if (parser.is('{', 1)) {
+    return { swift: swiftDynamicRange, groovy: groovyDynamicRange }[
+      parser.syntax.id
+    ];
+  }
+}
+
+function dynamicRange(parser) {
+  const prefix = dynamicRangePrefix(parser);
+  if (prefix) {
+    const pattern = tokenize(`${prefix}(`, parser.syntax).filter(
+      ({ type }) => !['newline', 'end'].includes(type)
+    );
+    if (
+      pattern.every(
+        ({ type, value }, i) =>
+          parser.peek(i).type === type && parser.peek(i).value === value
+      )
+    ) {
+      parser.position += pattern.length;
+      if (prefix === groovyDynamicRange) {
+        parser.expect('[');
+      }
+      const start = parser.expression();
+      parser.expect(',');
+      const end = parser.expression();
+      if (prefix === groovyDynamicRange) {
+        parser.expect(']');
+      }
+      parser.expect(')');
+      return { start, end };
+    }
+  }
+}
+
 function isSwiftStride(parser) {
   return (
     parser.syntax.id === 'swift' &&
@@ -250,6 +294,9 @@ function rubySteppedRange(parser) {
 }
 
 export function rubyLoopMethod(parser) {
+  if ((parser.syntax.family ?? parser.syntax.id) !== 'ruby') {
+    return undefined;
+  }
   const receiver = parser.closingParenthesis(0);
   if (receiver === undefined || !parser.is('.', receiver + 1)) {
     return undefined;
@@ -437,13 +484,20 @@ export function countingLoop(initial, condition, update, body, scoped = true) {
 
 export function isInfiniteLoop(parser, word) {
   return (
-    (word === 'loop' && parser.syntax.id === 'rust') ||
-    (word === 'for' && parser.syntax.id === 'go' && parser.is('{', 1))
+    (word === 'loop' &&
+      (parser.syntax.family ?? parser.syntax.id) === 'rust') ||
+    (word === 'for' &&
+      ['go', 'kova'].includes(parser.syntax.id) &&
+      parser.is('{', 1))
   );
 }
 
 // JavaScript and TypeScript allow one statement in place of a block.
 export function controlBody(parser) {
+  // An if at the end of a native method can supply its return value.
+  if (parser.rattleNative) {
+    return parser.rattleValueBranch();
+  }
   if (!['javascript', 'typescript'].includes(parser.syntax.id)) {
     return parser.block();
   }
@@ -568,6 +622,18 @@ export function doWhileStatement(parser) {
   return node('Statements', { statements: [initialize, loop] });
 }
 
+function parenthesizedHeader(parser) {
+  return (
+    parser.syntax.id !== 'go' &&
+    parser.is('(') &&
+    (parser.syntax.id === 'kotlin' || parser.syntax.blocks === 'braces')
+  );
+}
+
+function isKovaCondition(parser) {
+  return parser.syntax.id === 'kova' && !parser.is('in', 1);
+}
+
 // While loops and for loops; the ranges they count over are read below.
 const withLoopStatements = (Base) =>
   class extends Base {
@@ -581,10 +647,11 @@ const withLoopStatements = (Base) =>
 
     forStatement() {
       this.next();
-      const parenthesized =
-        this.syntax.id !== 'go' &&
-        this.is('(') &&
-        (this.syntax.id === 'kotlin' || this.syntax.blocks === 'braces');
+      if (isKovaCondition(this)) {
+        const condition = this.expression();
+        return node('While', { condition, body: this.block() });
+      }
+      const parenthesized = parenthesizedHeader(this);
       if (parenthesized) {
         this.expect('(');
       }
@@ -612,7 +679,7 @@ const withLoopStatements = (Base) =>
       // The loop variable may follow a declaration or a type: for my $i
       // (...), for (const x of ...), for (int x : ...)
       skipDeclarators(this);
-      if (this.syntax.id === 'rust') {
+      if ((this.syntax.family ?? this.syntax.id) === 'rust') {
         this.accept('&');
       }
       if (['python', 'lua'].includes(this.syntax.id) && this.is(',', 1)) {
@@ -712,7 +779,7 @@ const withLoopStatements = (Base) =>
       const each = forEachOpener(this.syntax);
       const over = each && each !== opener && this.is(each) ? each : opener;
       this.expect(over);
-      if (this.syntax.id === 'rust') {
+      if ((this.syntax.family ?? this.syntax.id) === 'rust') {
         this.accept('&');
       }
       const range = loopRange(this, over !== opener);
@@ -745,7 +812,8 @@ const withRanges = (Base) =>
       this.expect('|');
       const body = this.block();
       this.closeKeywordBlock();
-      return node('CountingLoop', { variable, ...range, body });
+      const kind = range.array ? 'ForEach' : 'CountingLoop';
+      return node(kind, { variable, ...range, body });
     }
 
     hasForSeparators(parenthesized) {
@@ -781,6 +849,17 @@ const withRanges = (Base) =>
       );
     }
 
+    assignmentValue(written) {
+      if (stepOperators[written]) {
+        return { operator: stepOperators[written], value: number(1) };
+      }
+      if (this.syntax.preserveBorrows) {
+        this.skipLineEnds();
+      }
+      const operator = written === this.syntax.assignment ? '=' : written;
+      return { operator, value: this.expression() };
+    }
+
     forUpdate(allowPrefix = false) {
       const prefix = this.peek().value;
       if (allowPrefix && (prefix === '++' || prefix === '--')) {
@@ -808,23 +887,9 @@ const withRanges = (Base) =>
       if (isArray) {
         return { array: this.expression() };
       }
-      if (this.syntax.id === 'r' && this.is('(') && this.is('function', 1)) {
-        const pattern = tokenize(`${rDynamicRange}(`, this.syntax).filter(
-          ({ type }) => !['newline', 'end'].includes(type)
-        );
-        if (
-          pattern.every(
-            ({ type, value }, i) =>
-              this.peek(i).type === type && this.peek(i).value === value
-          )
-        ) {
-          this.position += pattern.length;
-          const start = this.expression();
-          this.expect(',');
-          const end = this.expression();
-          this.expect(')');
-          return { start, end };
-        }
+      const dynamic = dynamicRange(this);
+      if (dynamic) {
+        return dynamic;
       }
       const guardedRSequence = rSequenceGuard(this);
       if (guardedRSequence !== undefined) {
@@ -864,11 +929,13 @@ const withRanges = (Base) =>
         case '..<':
           return { start, end: last };
         case '...':
-          return this.syntax.id === 'ruby'
+          return (this.syntax.family ?? this.syntax.id) === 'ruby'
             ? { start, end: last }
             : { start, end: add(last, number(1)) };
         case '..':
-          return this.syntax.id === 'rust'
+          return ['rust', 'blood'].includes(
+            this.syntax.family ?? this.syntax.id
+          )
             ? { start, end: last }
             : { start, end: add(last, number(1)) };
         case '..=':

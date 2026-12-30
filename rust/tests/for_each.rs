@@ -8,6 +8,19 @@ use universal_translator::meta::{Node, walk};
 use universal_translator::natural::natural_language_ids;
 use universal_translator::translator::{Translator, language_ids, meaning_difference};
 
+#[test]
+fn fresh_index_skips_all_occupied_names() {
+    let used = ["index", "position", "slot", "place"]
+        .into_iter()
+        .map(str::to_owned)
+        .chain((2..=10).map(|n| format!("index-{n}")))
+        .collect();
+    assert_eq!(
+        universal_translator::meta::for_each::fresh_name(&used),
+        "index-11"
+    );
+}
+
 const SOURCE: &str = "const numbers = [3, 4, 5];
 let total = 0;
 for (const number of numbers) {
@@ -511,6 +524,37 @@ end Main;
 }
 
 #[test]
+fn preserves_a_compound_constant_numerator_in_fortran_integer_division() {
+    let source = "console.log(Math.trunc((1280000 + 112) / 225));\n";
+    let fortran = translate(source, "javascript", "fortran");
+    assert!(fortran.contains("mod((1280000 + 112), 225)"));
+    assert_eq!(translate(&fortran, "fortran", "javascript"), source);
+}
+
+#[test]
+fn makes_only_the_truncated_constant_shell_sort_gap_explicit_in_fortran() {
+    let source = "let gap = Math.trunc(7 / 2);
+gap = Math.trunc(gap / 2);
+console.log(gap + Math.trunc(6 / 2));
+";
+    let fortran = translate(source, "javascript", "fortran");
+    assert!(fortran.contains("gap = ((7 - mod(7, 2)) / 2)"));
+    assert!(fortran.contains("gap = gap / 2"));
+    assert!(fortran.contains("gap + 6 / 2"));
+    assert_eq!(translate(&fortran, "fortran", "javascript"), source);
+}
+
+#[test]
+fn preserves_fortran_literal_division_in_calls_to_user_defined_scale() {
+    let source =
+        "function scale(a, b) { return a * b; }\nconsole.log(scale(Math.trunc(17 / 5), 2));\n";
+    let fortran = translate(source, "javascript", "fortran");
+    assert!(fortran.contains("function scale_("));
+    assert!(fortran.contains("scale_(((17_8 - mod(17_8, 5_8)) / 5_8), 2_8)"));
+    assert!(translate(&fortran, "fortran", "javascript").contains("scale(Math.trunc(17 / 5), 2)"));
+}
+
+#[test]
 fn avoids_shadowing_the_fortran_parity_intrinsic() {
     let source = "function parity(n) { return n % 2; }\nconsole.log(parity(4));\n";
     let fortran = translate(source, "javascript", "fortran");
@@ -566,6 +610,19 @@ for (let idx = 0; idx < 2; idx += 1) {
 }
 
 #[test]
+fn bash_copies_every_element_of_array_results() {
+    let source = "function sumDifference(left, right) { return [left + right, left - right]; }
+const values = sumDifference(9, 3);
+console.log(values[1]);
+";
+    let bash = translate(source, "javascript", "bash");
+    assert!(bash.contains(r#"values=("${REPLY[@]}")"#), "{bash}");
+    let back = translate(&bash, "bash", "javascript");
+    assert!(back.contains("values = sumDifference(9, 3)"), "{back}");
+    assert!(back.contains("values[1]"), "{back}");
+}
+
+#[test]
 fn bash_integer_array_literals_only_accept_decimal_words() {
     let source = "function last(data) {return data[1];}\nconsole.log(last([7, -11, 13]));\n";
     let bash = translate(source, "javascript", "bash");
@@ -579,4 +636,118 @@ fn bash_integer_array_literals_only_accept_decimal_words() {
                 .is_err()
         );
     }
+}
+
+#[test]
+fn bash_round_trips_real_array_arguments_and_forwarding() {
+    use universal_translator::{Options, check_equivalence};
+    let translator = Translator::new();
+    for source in [
+        include_str!("../../examples/programs/collections/numeric-array-arguments.js"),
+        include_str!("../../examples/programs/collections/numeric-array-assumed-shape.js"),
+        include_str!("../../examples/programs/collections/numeric-array-counts.js"),
+        include_str!("../../examples/programs/collections/numeric-array-lengths.js"),
+    ] {
+        let result = check_equivalence(
+            &translator,
+            (source, "javascript"),
+            (None, "bash"),
+            Options::default(),
+        )
+        .unwrap();
+        assert!(result.equivalent, "{:?}", result.differences);
+        assert!(result.translation.contains("values=($1)"));
+        if source.contains("function squares") {
+            assert!(result.translation.contains(r#""${samples[*]}""#));
+            assert!(result.translation.contains("'1.5 -2.25 4.0'"));
+            assert!(result.translation.contains("awk"));
+        }
+    }
+}
+
+#[test]
+fn objc_directory_listing_uses_indexed_iteration_and_round_trips() {
+    let input = r#"import { listDirectory } from './common-library.mjs';
+const entries = listDirectory("docs");
+for (const entry of entries) {
+  console.log(entry);
+}
+"#;
+    let translator = Translator::new();
+    let code = translator
+        .translate(input, "javascript", "objc", Mode::default())
+        .unwrap();
+    assert!(code.contains("ut_file_length(entries)"), "{code}");
+    assert!(code.contains("entries["), "{code}");
+    let meta = translator.to_meta(input, "javascript").unwrap();
+    let back = translator.to_meta(&code, "objc").unwrap();
+    assert!(meaning_difference(&meta, &back).is_none());
+}
+
+#[test]
+fn objc_direct_directory_listing_evaluates_once_without_capturing_names() {
+    let input = r#"import { listDirectory } from './common-library.mjs';
+const utListing1 = "docs";
+for (const entry of listDirectory(utListing1)) {
+  console.log(entry);
+}
+"#;
+    let translator = Translator::new();
+    let code = translator
+        .translate(input, "javascript", "objc", Mode::default())
+        .unwrap();
+    assert_eq!(code.matches("listDirectory(").count(), 1, "{code}");
+    assert!(
+        code.contains("utListing2 = listDirectory(utListing1)"),
+        "{code}"
+    );
+    assert!(code.contains("ut_file_length(utListing2)"), "{code}");
+    assert!(code.contains("utListing2["), "{code}");
+    let meta = translator.to_meta(input, "javascript").unwrap();
+    let back = translator.to_meta(&code, "objc").unwrap();
+    assert!(meaning_difference(&meta, &back).is_none());
+}
+
+#[test]
+fn objc_directory_binding_used_after_iteration_is_preserved() {
+    let input = r#"import { listDirectory } from './common-library.mjs';
+const utListing1 = listDirectory("docs");
+for (const entry of utListing1) {
+  console.log(entry);
+}
+console.log(utListing1.length);
+"#;
+    let translator = Translator::new();
+    let code = translator
+        .translate(input, "javascript", "objc", Mode::default())
+        .unwrap();
+    let meta = translator.to_meta(input, "javascript").unwrap();
+    let back = translator.to_meta(&code, "objc").unwrap();
+    assert!(meaning_difference(&meta, &back).is_none());
+}
+
+#[test]
+fn snapshots_literal_before_the_loop_changes_an_element_input() {
+    let translator = Translator::new();
+    let source = r#"fn main() { let mut utiteration1 = 1; for n in vec![2, utiteration1, 4] { utiteration1 += n; } println!("{}", utiteration1); }"#;
+    let input = translator.to_meta(source, "rust").unwrap();
+    for target in [
+        "fortran", "llvm", "wat", "nasm", "arm64", "gas", "cil", "jvm",
+    ] {
+        let output = translate(source, "rust", target);
+        assert!(output.contains("utiteration2"), "{target}");
+        if target == "fortran" {
+            assert!(output.contains("utiteration2 = [2_8, utiteration1, 4_8]"));
+        }
+        assert_eq!(
+            meaning_difference(&input, &translator.to_meta(&output, target).unwrap()),
+            None,
+            "{target}"
+        );
+    }
+    let named = "const utiteration1 = [2,4]; for (const n of utiteration1) console.log(n); console.log(utiteration1[1]);";
+    let meta = translator.to_meta(named, "javascript").unwrap();
+    let statements = meta.node("main").unwrap().nodes("statements");
+    assert!(statements[0].is("Declaration"));
+    assert!(statements[1].node("array").unwrap().is("Name"));
 }

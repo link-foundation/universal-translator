@@ -1,3 +1,10 @@
+mod support;
+
+#[path = "array_growth/conditional_growth.rs"]
+mod conditional_growth;
+#[path = "array_growth/container_mutations.rs"]
+mod container_mutations;
+
 use universal_translator::{Mode, Translator};
 
 #[test]
@@ -29,6 +36,7 @@ fn returns_filled_arrays_with_the_declared_element_type() {
     let translator = Translator::new();
     for target in [
         "ada",
+        "fortran",
         "pascal",
         "vb",
         "cpp",
@@ -36,6 +44,7 @@ fn returns_filled_arrays_with_the_declared_element_type() {
         "lua@5.1",
         "javascript@es5",
         "c",
+        "objc",
     ] {
         for fill in ["0.0", "3"] {
             let source = format!(
@@ -45,6 +54,19 @@ fn returns_filled_arrays_with_the_declared_element_type() {
             let written = translator
                 .translate(&source, "javascript", target, Mode::default())
                 .unwrap();
+            if target == "fortran" {
+                let element = if fill == "0.0" { "real" } else { "integer" };
+                assert!(
+                    written.contains("recursive function make_row(n) result(make_row_result)"),
+                    "{written}"
+                );
+                assert!(
+                    written.contains(&format!(
+                        "{element}(8), allocatable, dimension(:) :: make_row_result"
+                    )),
+                    "{written}"
+                );
+            }
             let read = translator.to_meta(&written, target).unwrap();
             assert_eq!(meaning_difference(&expected, &read), None, "{written}");
         }
@@ -63,6 +85,76 @@ fn forwards_real_c_buffers_without_shadowing_parameters() {
     assert!(written.contains("utarrayresult2"), "{written}");
     let read = translator.to_meta(&written, "c").unwrap();
     assert_eq!(meaning_difference(&expected, &read), None, "{written}");
+}
+
+#[test]
+fn preserves_variable_width_fortran_text_arrays_and_nested_output() {
+    use universal_translator::translator::meaning_difference;
+    let translator = Translator::new();
+    let source = r#"function pick(labels) {
+  console.log(labels.length);
+  if (labels.length > 0) { return labels[0]; }
+  return "";
+}
+console.log(pick([]));
+console.log(pick(["a  ", "longer"]));"#;
+    let written = translator
+        .translate(source, "javascript", "fortran", Mode::default())
+        .unwrap();
+    assert!(
+        written.contains("type(ut_key), dimension(:) :: labels"),
+        "{written}"
+    );
+    assert!(
+        written.contains("call print_line(pick([ut_key ::]))"),
+        "{written}"
+    );
+    assert!(written.contains("ut_key('a  ')"), "{written}");
+    let expected = translator.to_meta(source, "javascript").unwrap();
+    let actual = translator.to_meta(&written, "fortran").unwrap();
+    assert_eq!(meaning_difference(&expected, &actual), None, "{written}");
+}
+
+#[test]
+fn protects_fortran_control_characters_across_internal_functions() {
+    use universal_translator::translator::meaning_difference;
+    let translator = Translator::new();
+    let source = r#"const ut_text_cr = "a\rb";
+function sample() { return "\t\r\n"; }
+console.log(ut_text_cr + sample());"#;
+    let written = translator
+        .translate(source, "javascript", "fortran", Mode::default())
+        .unwrap();
+    assert!(!written.contains(['\r', '\t']), "{written}");
+    assert!(
+        written.contains("ut_text_cr2 => c_carriage_return"),
+        "{written}"
+    );
+    assert!(
+        written.contains("ut_text_tab => c_horizontal_tab"),
+        "{written}"
+    );
+    let expected = translator.to_meta(source, "javascript").unwrap();
+    let actual = translator.to_meta(&written, "fortran").unwrap();
+    assert_eq!(meaning_difference(&expected, &actual), None, "{written}");
+}
+
+#[test]
+fn continues_long_fortran_literals_without_changing_spaces_or_unicode() {
+    use universal_translator::translator::meaning_difference;
+    let translator = Translator::new();
+    let text = " é😊 & it's ! ".repeat(48);
+    let source = format!(r#"console.log("{text}");"#);
+    let meta = translator.to_meta(&source, "javascript").unwrap();
+    let written = translator
+        .translate(&source, "javascript", "fortran", Mode::default())
+        .unwrap();
+    assert!(written.contains("&\n    &"));
+    assert!(written.lines().all(|line| line.len() <= 132), "{written}");
+    let read = translator.to_meta(&written, "fortran").unwrap();
+    assert_eq!(meaning_difference(&meta, &read), None, "{written}");
+    let invalid = "program main\nprint *, 'first&\n second'\nend program main\n";
+    assert!(translator.to_meta(invalid, "fortran").is_err());
 }
 
 #[test]
@@ -382,6 +474,10 @@ fn appends_to_list_results_and_file_bytes() {
             "def make():\n    a = []\n    return a\nxs = make()\nxs.append(7)",
         ),
         (
+            "elixir",
+            "defmodule Main do\n  def make() do\n    a = []\n    a = List.insert_at(a, -1, 1)\n    a\n  end\n  def main() do\n    xs = make()\n    xs = List.insert_at(xs, -1, 7)\n  end\nend\nMain.main()\n",
+        ),
+        (
             "go",
             "func makeList() []int { return []int{1} }\nfunc main() { xs := makeList()\n xs = append(xs, 7) }",
         ),
@@ -580,11 +676,11 @@ fn resizes_text_real_and_integer_arrays_without_changing_element_types() {
     console.log(numbers[1]);"#;
     let translator = Translator::new();
     let meta = translator.to_meta(source, "javascript").unwrap();
-    for target in ["c", "java"] {
+    for target in ["c", "objc", "java"] {
         let output = translator
             .translate(source, "javascript", target, Mode::default())
             .unwrap();
-        let marker = if target == "c" {
+        let marker = if target != "java" {
             "ut_heap_strings(labels,"
         } else {
             "copyOf(labels,"
@@ -595,7 +691,7 @@ fn resizes_text_real_and_integer_arrays_without_changing_element_types() {
             universal_translator::translator::meaning_difference(&meta, &read),
             None
         );
-        if target == "c" {
+        if target != "java" {
             let edit = output.replace("sizeof(*(a))", "sizeof(int)");
             assert!(translator.to_meta(&edit, target).is_err());
         }
@@ -665,6 +761,8 @@ fn matches_only_owned_arrays_rebound_to_the_linked_append_result() {
         "scala@2.9",
         "kotlin",
         "groovy",
+        "java@1.4",
+        "java@5",
     ] {
         for source in sources {
             let meta = translator.to_meta(source, "javascript").unwrap();
@@ -797,6 +895,24 @@ fn grows_owned_ada_arrays() {
         .translate(alias, "javascript", "ada", Mode::default())
         .unwrap_err();
     assert!(err.to_string().contains("array-growth"), "{err}");
+}
+
+#[test]
+fn d_initializes_returned_arrays_before_the_caller_reads_them() {
+    use universal_translator::translator::meaning_difference;
+    let translator = Translator::new();
+    for fill in ["0.0", "1.5", "7"] {
+        let source = format!(
+            "function fresh(n) {{ return new Array(n).fill({fill}); }}\nconst values = fresh(4);\nconsole.log(values[0]);"
+        );
+        let written = translator
+            .translate(&source, "javascript", "d", Mode::default())
+            .unwrap();
+        assert!(written.contains(&format!("] = {fill};")), "{written}");
+        let meta = translator.to_meta(&source, "javascript").unwrap();
+        let read = translator.to_meta(&written, "d").unwrap();
+        assert_eq!(meaning_difference(&meta, &read), None, "{written}");
+    }
 }
 
 #[test]
@@ -945,5 +1061,436 @@ fn main() {
     ] {
         let err = t.to_meta(&input, language).unwrap_err();
         assert!(err.to_string().contains("multiple result"), "{err}");
+    }
+}
+
+#[test]
+fn evaluates_fortran_integer_calls_before_starting_output() {
+    use universal_translator::translator::meaning_difference;
+    let t = Translator::new();
+    let source = "function show(n) { console.log(n); return n + 1; } console.log(show(3));";
+    let written = t
+        .translate(source, "javascript", "fortran", Mode::default())
+        .unwrap();
+    assert!(written.contains("call print_line(show(3_8))"), "{written}");
+    let expected = t.to_meta(source, "javascript").unwrap();
+    let actual = t.to_meta(&written, "fortran").unwrap();
+    assert_eq!(meaning_difference(&expected, &actual), None, "{written}");
+}
+
+#[test]
+fn uses_writable_fortran_arrays_and_checks_bounds_before_subscripts() {
+    use universal_translator::translator::meaning_difference;
+    let t = Translator::new();
+    let source = r#"function increment(items) {
+  let i = 0;
+  while (i < items.length && (i === 0 || items[i] > 0)) {
+    items[i] = items[i] + 1;
+    i = i + 1;
+  }
+  if (i === items.length || items[i] < 0) { return i; }
+  return 0;
+}
+console.log(increment([]));
+console.log(increment([-3, 2]));
+if (increment([-1, 2]) > 0) { console.log(1); }"#;
+    let written = t
+        .translate(source, "javascript", "fortran", Mode::default())
+        .unwrap();
+    for fragment in [
+        "integer(8) :: ut_actual1(0)",
+        "ut_actual1 = [-3_8, 2_8]",
+        "increment([-1_8, 2_8])",
+        "if (.not. ut_guard) exit",
+        "if (ut_guard .eqv. .false.) then",
+    ] {
+        assert!(written.contains(fragment), "{written}");
+    }
+    let expected = t.to_meta(source, "javascript").unwrap();
+    let actual = t.to_meta(&written, "fortran").unwrap();
+    assert_eq!(meaning_difference(&expected, &actual), None, "{written}");
+    assert!(
+        t.to_meta(
+            &written.replace("ut_actual1(2)", "ut_actual1(3)"),
+            "fortran"
+        )
+        .is_err()
+    );
+}
+
+#[test]
+fn round_trips_conditional_local_appends_and_refuses_aliases() {
+    use universal_translator::translator::meaning_difference;
+    let translator = Translator::new();
+    for target in ["fortran", "gml", "lean", "matlab"] {
+        for source in [
+            "const a = [7]; let i = 2; while (i < 6) { if (i > 3) a.push(i); i+=1; } console.log(a.length);",
+            "let a=[]; if (true) a.push(2); console.log(a.length);",
+        ] {
+            let expected = translator.to_meta(source, "javascript").unwrap();
+            let output = translator
+                .translate(source, "javascript", target, Mode::default())
+                .unwrap();
+            assert_eq!(
+                meaning_difference(&expected, &translator.to_meta(&output, target).unwrap()),
+                None,
+                "{target}"
+            );
+        }
+        let alias = "let a=[]; const other = a; if (true) a.push(2); console.log(a.length);";
+        let error = translator
+            .translate(alias, "javascript", target, Mode::default())
+            .unwrap_err();
+        assert!(
+            error.to_string().contains("array-growth"),
+            "{target}: {error}"
+        );
+    }
+}
+
+#[test]
+fn fortran_appends_unpadded_text_to_a_fixed_width_initializer() {
+    use universal_translator::translator::meaning_difference;
+    let translator = Translator::new();
+    let input = r#"const words = ["a"]; let next = "two words "; if (words.length > 0) words.push(next); console.log(words[1]);"#;
+    let expected = translator.to_meta(input, "javascript").unwrap();
+    let output = translator
+        .translate(input, "javascript", "fortran", Mode::default())
+        .unwrap();
+    assert!(output.contains("call ut_append_text(words, next)"));
+    assert_eq!(
+        meaning_difference(&expected, &translator.to_meta(&output, "fortran").unwrap()),
+        None
+    );
+    let wrong = output.replace("type(ut_key)", "character(len=1)");
+    assert!(
+        translator
+            .to_meta(&wrong, "fortran")
+            .unwrap_err()
+            .to_string()
+            .contains("Expected a ut_key array")
+    );
+    assert!(
+        translator
+            .to_meta(
+                &output.replace("ut_append_text(words, next)", "ut_append_text(words)"),
+                "fortran"
+            )
+            .is_err()
+    );
+}
+
+#[test]
+fn fortran_integer_constructor_checks_operand_declarations() {
+    use universal_translator::translator::meaning_difference;
+    let translator = Translator::new();
+    let input = "const data = [2]; const out = []; let sign = 0 - 1; if (sign < 0) out.push(sign * data[0]); console.log(out.length);";
+    let expected = translator.to_meta(input, "javascript").unwrap();
+    let output = translator
+        .translate(input, "javascript", "fortran", Mode::default())
+        .unwrap();
+    assert_eq!(
+        meaning_difference(&expected, &translator.to_meta(&output, "fortran").unwrap()),
+        None
+    );
+    let real = output.replace("integer(8) :: sign", "real(8) :: sign");
+    assert!(
+        translator
+            .to_meta(&real, "fortran")
+            .unwrap_err()
+            .to_string()
+            .contains("Expected an integer array and scalar")
+    );
+}
+
+#[test]
+fn checks_signature_of_later_fortran_function_in_append() {
+    use universal_translator::translator::meaning_difference;
+    let translator = Translator::new();
+    let input = "const out = []; let x = 0 - 7; if (x < 0) out.push(48 + Math.floor(x / 2)); console.log(out[0]);";
+    let expected = translator.to_meta(input, "javascript").unwrap();
+    let output = translator
+        .translate(input, "javascript", "fortran", Mode::default())
+        .unwrap();
+    assert_eq!(
+        meaning_difference(&expected, &translator.to_meta(&output, "fortran").unwrap()),
+        None
+    );
+    for changed in [
+        output.replace("recursive integer(8)", "recursive real(8)"),
+        output.replace("integer(8), value :: first", "real(8), value :: first"),
+        output.replace("x, 2_8", "x"),
+        output.replace("ut_integer_floor_divide(x", "missing(x"),
+    ] {
+        assert!(
+            translator
+                .to_meta(&changed, "fortran")
+                .unwrap_err()
+                .to_string()
+                .contains("Expected an integer array and scalar")
+        );
+    }
+}
+
+#[test]
+fn recognizes_growth_of_a_fresh_array_returned_by_a_function() {
+    use universal_translator::translator::meaning_difference;
+    let translator = Translator::new();
+    let input = "function clone(data) {
+  const part = [];
+  for (let i = 0; i < data.length; i++) part.push(data[i]);
+  return part;
+}
+const copy = clone([4, 5]);
+copy.push(7);
+console.log(copy[2]);";
+    let expected = translator.to_meta(input, "javascript").unwrap();
+    for target in ["bash", "matlab", "gml", "fortran"] {
+        let output = translator
+            .translate(input, "javascript", target, Mode::default())
+            .unwrap();
+        if target == "bash" {
+            let scalar = output.replace(r#"copy=("${REPLY[@]}")"#, "copy=$REPLY");
+            assert!(
+                translator
+                    .to_meta(&scalar, target)
+                    .unwrap_err()
+                    .to_string()
+                    .contains("Expected Bash array binding")
+            );
+        }
+        assert_eq!(
+            meaning_difference(&expected, &translator.to_meta(&output, target).unwrap()),
+            None,
+            "{target}"
+        );
+    }
+}
+
+#[test]
+fn recovers_machine_buffers_only_if_capacity_and_ownership_are_intact() {
+    use universal_translator::meta::ontology::terms_of;
+    let translator = Translator::new();
+    let source = "let utsize1=2; let a=[7]; while (utsize1 < 24) { if(utsize1>3) a.push(utsize1); utsize1+=1; } console.log(a.length); console.log(a[1]);";
+    let text = translator
+        .translate(source, "javascript", "wat", Mode::default())
+        .unwrap();
+    assert!(text.contains("$utsize2"));
+    let changed = text.replace("i64.const 2\n    i64.mul", "i64.const 0\n    i64.mul");
+    assert_ne!(text, changed);
+    assert!(terms_of(&translator.to_meta(&text, "wat").unwrap()).contains("array-growth"));
+    assert!(!terms_of(&translator.to_meta(&changed, "wat").unwrap()).contains("array-growth"));
+    for inserted in ["const other = a;", "a=[5];"] {
+        let alias = source.replace("while", &format!("{inserted} while"));
+        assert!(
+            translator
+                .translate(&alias, "javascript", "wat", Mode::default())
+                .unwrap_err()
+                .to_string()
+                .contains("array-growth")
+        );
+    }
+}
+
+#[test]
+fn matlab_text_cell_vectors_use_one_based_cell_writes() {
+    use universal_translator::translator::meaning_difference;
+    let t = Translator::new();
+    for (initial, written) in [
+        (r#"["short", "longer"]"#, "{'short', 'longer'}"),
+        (r#"new Array(2).fill("blank")"#, "repmat({'blank'}, 1, 2)"),
+    ] {
+        let source =
+            format!(r#"const labels = {initial}; labels[1] = "β"; console.log(labels[1]);"#);
+        let meta = t.to_meta(&source, "javascript").unwrap();
+        let code = t
+            .from_meta(&meta, "matlab", Some("javascript"), Mode::default())
+            .unwrap();
+        assert!(code.contains(written), "{code}");
+        assert!(code.contains("labels{2} = 'β';"), "{code}");
+        assert_eq!(
+            meaning_difference(&meta, &t.to_meta(&code, "matlab").unwrap()),
+            None
+        );
+    }
+}
+
+#[test]
+fn matlab_appends_keep_text_in_cells_and_reals_in_numeric_vectors() {
+    use universal_translator::translator::meaning_difference;
+    let t = Translator::new();
+    for (item, store) in [
+        (r#""word""#, "data{numel(data) + 1} = 'word';"),
+        ("1.5", "data(numel(data) + 1) = 1.5;"),
+    ] {
+        let source = format!("const data = [{item}]; data.push({item}); console.log(data[1]);");
+        let meta = t.to_meta(&source, "javascript").unwrap();
+        let code = t
+            .from_meta(&meta, "matlab", Some("javascript"), Mode::default())
+            .unwrap();
+        assert!(code.contains(store), "{code}");
+        assert_eq!(
+            meaning_difference(&meta, &t.to_meta(&code, "matlab").unwrap()),
+            None
+        );
+    }
+    for cells in ["{'a', 3}", "{{'nested'}}", "{'a'; 'b'}"] {
+        assert!(t.to_meta(&format!("a = {cells};"), "matlab").is_err());
+    }
+}
+
+#[test]
+fn reads_matlab_array_parameters_from_literal_and_named_arguments() {
+    use universal_translator::translator::meaning_difference;
+    let translator = Translator::new();
+    let source = r"1;
+function result = sample(values)
+  result = values(1) + numel(values);
+  return;
+end
+data = [3, 4];
+fprintf('%d\n', sample(data));
+fprintf('%d\n', sample([5, 6]));
+";
+    let expected = "function sample(values) { return values[0] + values.length; }
+const data = [3, 4];
+console.log(sample(data));
+console.log(sample([5, 6]));";
+    let actual = translator.to_meta(source, "matlab").unwrap();
+    let expected = translator.to_meta(expected, "javascript").unwrap();
+    assert_eq!(meaning_difference(&actual, &expected), None);
+}
+
+#[test]
+fn kotlin_preserves_string_array_initializers() {
+    use universal_translator::translator::meaning_difference;
+    let translator = Translator::new();
+    let source = r#"const labels = new Array(3).fill("ready"); console.log(labels[1]);"#;
+    let written = translator
+        .translate(source, "javascript", "kotlin", Mode::default())
+        .unwrap();
+    assert!(
+        written.contains(r#"Array<String>(3) { "ready" }"#),
+        "{written}"
+    );
+    assert_eq!(
+        meaning_difference(
+            &translator.to_meta(source, "javascript").unwrap(),
+            &translator.to_meta(&written, "kotlin").unwrap()
+        ),
+        None
+    );
+    for value in ["it", "1", "next()"] {
+        let bad = format!("val labels = Array<String>(3) {{ {value} }}");
+        assert!(translator.to_meta(&bad, "kotlin").is_err(), "{bad}");
+    }
+}
+
+#[test]
+fn fortran_local_appends_keep_each_text_length_and_integer_expression() {
+    use universal_translator::translator::meaning_difference;
+    let translator = Translator::new();
+    for (source, append) in [
+        (
+            r#"const words = ["a  "]; let next = "longer"; if (next.length > 0) { words.push(next); } console.log(words[1]);"#,
+            "call ut_append_text(words, next)",
+        ),
+        (
+            "const data = new Array(0).fill(0); let divisor = 3; if (divisor > 0) { data.push(7 % divisor); } console.log(data.length);",
+            "data = [integer(8) :: data, mod(7_8, divisor)]",
+        ),
+    ] {
+        let meta = translator.to_meta(source, "javascript").unwrap();
+        let written = translator
+            .translate(source, "javascript", "fortran", Mode::default())
+            .unwrap();
+        assert!(written.contains(append), "{written}");
+        let read = translator.to_meta(&written, "fortran").unwrap();
+        assert_eq!(meaning_difference(&meta, &read), None, "{written}");
+        let invalid = if append.starts_with("call") {
+            written.replace(append, "other = [ut_key :: words, ut_key(next)]")
+        } else {
+            written.replace(append, &append.replacen("data", "other", 1))
+        };
+        let error = translator.to_meta(&invalid, "fortran").unwrap_err();
+        assert!(error.to_string().contains("owned local array"), "{error}");
+    }
+}
+
+#[test]
+fn trims_spare_machine_storage_at_returns_and_byte_writes() {
+    use universal_translator::{meta::ontology::terms_of, translator::meaning_difference};
+    let source = r#"import { writeFileBytes } from "./common-library.mjs";
+function build(n) {
+  const bytes = [];
+  bytes.push(n);
+  bytes.push(n+1);
+  return bytes;
+}
+const out = build(4);
+out.push(out[0]);
+out[1] = 8;
+writeFileBytes("file", out);"#;
+    let t = Translator::new();
+    let meta = t.to_meta(source, "javascript").unwrap();
+    for target in ["wat", "nasm", "gas", "arm64", "cil", "jvm", "llvm"] {
+        let output = t
+            .from_meta(&meta, target, Some("javascript"), Mode::default())
+            .unwrap();
+        assert_eq!(
+            meaning_difference(&meta, &t.to_meta(&output, target).unwrap()),
+            None,
+            "{target}"
+        );
+    }
+    let text = t
+        .from_meta(&meta, "wat", Some("javascript"), Mode::default())
+        .unwrap();
+    let changed = text.replace("i64.load\n    i64.ge_s", "i64.load\n    i64.gt_s");
+    assert_ne!(changed, text);
+    assert!(!terms_of(&t.to_meta(&changed, "wat").unwrap()).contains("array-growth"));
+    let alias = "function borrow(a) { return a; } const orig=[1]; const out=borrow(orig); out.push(2); console.log(orig.length);";
+    let shared = "function make() { const a=[1]; return a; } const out=make(); const copy=out; out.push(2); console.log(copy.length);";
+    // Borrowed results stay untyped. An owned result can still escape before a push.
+    for (input, reason) in [(alias, "unknown-member"), (shared, "array-growth")] {
+        let error = t
+            .translate(input, "javascript", "wat", Mode::default())
+            .unwrap_err()
+            .to_string();
+        assert!(
+            error.contains(reason) && error.contains("out.push"),
+            "{error}"
+        );
+    }
+}
+
+#[test]
+fn initializes_spare_text_slots_with_valid_machine_handles() {
+    use universal_translator::translator::meaning_difference;
+    let source = r#"import { readLine } from "./common-library.mjs";
+const words = [""];
+words.push("β");
+words.push(readLine());
+console.log(words[1]);
+console.log(words[2]);"#;
+    let t = Translator::new();
+    let meta = t.to_meta(source, "javascript").unwrap();
+    for target in ["wat", "nasm", "gas", "arm64", "cil", "jvm", "llvm"] {
+        let output = t
+            .from_meta(&meta, target, Some("javascript"), Mode::default())
+            .unwrap();
+        if target == "wat" {
+            assert_eq!(
+                output
+                    .matches("call $ut.text_value\n    call $new_array")
+                    .count(),
+                3
+            );
+        }
+        assert_eq!(
+            meaning_difference(&meta, &t.to_meta(&output, target).unwrap()),
+            None,
+            "{target}"
+        );
     }
 }

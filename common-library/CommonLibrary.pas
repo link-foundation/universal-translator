@@ -37,9 +37,383 @@ procedure WriteText(Text: AnsiString);
 procedure WriteInteger(Integer: Int64);
 procedure EndLine;
 
+function MapCreate: Int64;
+function StackCreate: Int64;
+function QueueCreate: Int64;
+function MapSize(Handle: Int64): Int64;
+function StackSize(Handle: Int64): Int64;
+function QueueSize(Handle: Int64): Int64;
+function MapKeys(Handle: Int64): TFileLines;
+function MapHas(Handle: Int64; const Key: UTF8String): Boolean;
+procedure MapSet(Handle: Int64; const Key: UTF8String; Value: Int64);
+procedure StackPush(Handle: Int64; Value: Int64);
+procedure QueueEnqueue(Handle: Int64; Value: Int64);
+function MapGet(Handle: Int64; const Key: UTF8String): Int64;
+function StackPeek(Handle: Int64): Int64;
+function StackPop(Handle: Int64): Int64;
+function QueuePeek(Handle: Int64): Int64;
+function QueueDequeue(Handle: Int64): Int64;
+procedure MapSetText(Handle: Int64; const Key: UTF8String; Value: UTF8String);
+procedure StackPushText(Handle: Int64; Value: UTF8String);
+procedure QueueEnqueueText(Handle: Int64; Value: UTF8String);
+function MapGetText(Handle: Int64; const Key: UTF8String): UTF8String;
+function StackPeekText(Handle: Int64): UTF8String;
+function StackPopText(Handle: Int64): UTF8String;
+function QueuePeekText(Handle: Int64): UTF8String;
+function QueueDequeueText(Handle: Int64): UTF8String;
+procedure MapSetBoolean(Handle: Int64; const Key: UTF8String; Value: Boolean);
+procedure StackPushBoolean(Handle: Int64; Value: Boolean);
+procedure QueueEnqueueBoolean(Handle: Int64; Value: Boolean);
+function MapGetBoolean(Handle: Int64; const Key: UTF8String): Boolean;
+function StackPeekBoolean(Handle: Int64): Boolean;
+function StackPopBoolean(Handle: Int64): Boolean;
+function QueuePeekBoolean(Handle: Int64): Boolean;
+function QueueDequeueBoolean(Handle: Int64): Boolean;
+procedure MapSetReal(Handle: Int64; const Key: UTF8String; Value: Double);
+procedure StackPushReal(Handle: Int64; Value: Double);
+procedure QueueEnqueueReal(Handle: Int64; Value: Double);
+function MapGetReal(Handle: Int64; const Key: UTF8String): Double;
+function StackPeekReal(Handle: Int64): Double;
+function StackPopReal(Handle: Int64): Double;
+function QueuePeekReal(Handle: Int64): Double;
+function QueueDequeueReal(Handle: Int64): Double;
+
+type
+    UtWorker = function: Int64;
+    UtThreadHandle = Pointer;
+    UtTcpListener = type LongInt;
+    UtTcpStream = type LongInt;
+
+function ThreadStart(Work: UtWorker): UtThreadHandle;
+function ThreadJoin(Handle: UtThreadHandle): Int64;
+function TcpListen(const Host: RawByteString; Port: Int64): UtTcpListener;
+function TcpLocalPort(Listener: UtTcpListener): Int64;
+function TcpConnect(const Host: RawByteString; Port: Int64): UtTcpStream;
+function TcpAccept(Listener: UtTcpListener): UtTcpStream;
+procedure TcpSend(Stream: UtTcpStream; const Message: RawByteString);
+function TcpReceive(Stream: UtTcpStream; Count: Int64): RawByteString;
+procedure TcpClose(Handle: LongInt);
+
 implementation
 
-uses SysUtils, Classes{$ifdef unix}, BaseUnix{$endif};
+uses {$ifdef unix}cthreads, BaseUnix,{$endif} Sockets, SysUtils, Classes;
+
+{ Indices keep aliases stable across resizes. Dynamic arrays and strings
+  are reclaimed by Pascal when the unit is finalized. }
+type
+    TEntry = record
+        Key, TextValue: UTF8String;
+        Number: Int64;
+        Fraction: Double;
+        Flag: Boolean;
+    end;
+    TItems = array of TEntry;
+
+var
+    Collections: array of TItems;
+
+function MapCreate: Int64;
+begin
+    Result := Length(Collections);
+    SetLength(Collections, Result + 1);
+end;
+
+function StackCreate: Int64;
+begin
+    Result := MapCreate();
+end;
+
+function QueueCreate: Int64;
+begin
+    Result := MapCreate();
+end;
+
+function MapSize(Handle: Int64): Int64;
+begin
+    Result := Length(Collections[Handle]);
+end;
+
+function StackSize(Handle: Int64): Int64;
+begin
+    Result := MapSize(Handle);
+end;
+
+function QueueSize(Handle: Int64): Int64;
+begin
+    Result := MapSize(Handle);
+end;
+
+function MapKeys(Handle: Int64): TFileLines;
+var
+    Index, Pos: SizeInt;
+    Key: UTF8String;
+begin
+    Result := nil;
+    SetLength(Result, Length(Collections[Handle]));
+    for Index := 0 to High(Result) do
+    begin
+        Key := Collections[Handle][Index].Key;
+        Pos := Index;
+        while (Pos > 0) and (Result[Pos - 1] > Key) do
+        begin
+            Result[Pos] := Result[Pos - 1];
+            Dec(Pos);
+        end;
+        Result[Pos] := Key;
+    end;
+end;
+
+function FindItem(Handle: Int64; const Key: UTF8String): SizeInt;
+var
+    Index: SizeInt;
+begin
+    for Index := 0 to High(Collections[Handle]) do
+        if Collections[Handle][Index].Key = Key then Exit(Index);
+    Result := -1;
+end;
+
+function MapHas(Handle: Int64; const Key: UTF8String): Boolean;
+begin
+    Result := FindItem(Handle, Key) >= 0;
+end;
+
+function ReadItem(Handle: Int64; const Key: UTF8String): TEntry;
+var
+    Index: SizeInt;
+begin
+    Index := FindItem(Handle, Key);
+    if Index < 0 then Halt(1);
+    Result := Collections[Handle][Index];
+end;
+
+function AppendSlot(Handle: Int64): SizeInt;
+begin
+    Result := Length(Collections[Handle]);
+    SetLength(Collections[Handle], Result + 1);
+end;
+
+function MapSlot(Handle: Int64; const Key: UTF8String): SizeInt;
+begin
+    Result := FindItem(Handle, Key);
+    if Result < 0 then
+    begin
+        Result := AppendSlot(Handle);
+        Collections[Handle][Result].Key := Key;
+    end;
+end;
+
+function TakeItem(Handle: Int64; Last, Remove: Boolean): TEntry;
+var
+    Index, Count: SizeInt;
+begin
+    Count := Length(Collections[Handle]);
+    if Count = 0 then Halt(1);
+    if Last then Result := Collections[Handle][Count - 1]
+    else Result := Collections[Handle][0];
+    if Remove then
+    begin
+        if not Last then
+            for Index := 1 to Count - 1 do
+                Collections[Handle][Index - 1] := Collections[Handle][Index];
+        SetLength(Collections[Handle], Count - 1);
+    end;
+end;
+
+procedure MapSet(Handle: Int64; const Key: UTF8String; Value: Int64);
+var
+    Slot: SizeInt;
+begin
+    Slot := MapSlot(Handle, Key);
+    Collections[Handle][Slot].Number := Value;
+end;
+
+procedure StackPush(Handle: Int64; Value: Int64);
+var
+    Slot: SizeInt;
+begin
+    Slot := AppendSlot(Handle);
+    Collections[Handle][Slot].Number := Value;
+end;
+
+procedure QueueEnqueue(Handle: Int64; Value: Int64);
+var
+    Slot: SizeInt;
+begin
+    Slot := AppendSlot(Handle);
+    Collections[Handle][Slot].Number := Value;
+end;
+
+function MapGet(Handle: Int64; const Key: UTF8String): Int64;
+begin
+    Result := ReadItem(Handle, Key).Number;
+end;
+
+function StackPeek(Handle: Int64): Int64;
+begin
+    Result := TakeItem(Handle, True, False).Number;
+end;
+
+function StackPop(Handle: Int64): Int64;
+begin
+    Result := TakeItem(Handle, True, True).Number;
+end;
+
+function QueuePeek(Handle: Int64): Int64;
+begin
+    Result := TakeItem(Handle, False, False).Number;
+end;
+
+function QueueDequeue(Handle: Int64): Int64;
+begin
+    Result := TakeItem(Handle, False, True).Number;
+end;
+
+procedure MapSetText(Handle: Int64; const Key: UTF8String; Value: UTF8String);
+var
+    Slot: SizeInt;
+begin
+    Slot := MapSlot(Handle, Key);
+    Collections[Handle][Slot].TextValue := Value;
+end;
+
+procedure StackPushText(Handle: Int64; Value: UTF8String);
+var
+    Slot: SizeInt;
+begin
+    Slot := AppendSlot(Handle);
+    Collections[Handle][Slot].TextValue := Value;
+end;
+
+procedure QueueEnqueueText(Handle: Int64; Value: UTF8String);
+var
+    Slot: SizeInt;
+begin
+    Slot := AppendSlot(Handle);
+    Collections[Handle][Slot].TextValue := Value;
+end;
+
+function MapGetText(Handle: Int64; const Key: UTF8String): UTF8String;
+begin
+    Result := ReadItem(Handle, Key).TextValue;
+end;
+
+function StackPeekText(Handle: Int64): UTF8String;
+begin
+    Result := TakeItem(Handle, True, False).TextValue;
+end;
+
+function StackPopText(Handle: Int64): UTF8String;
+begin
+    Result := TakeItem(Handle, True, True).TextValue;
+end;
+
+function QueuePeekText(Handle: Int64): UTF8String;
+begin
+    Result := TakeItem(Handle, False, False).TextValue;
+end;
+
+function QueueDequeueText(Handle: Int64): UTF8String;
+begin
+    Result := TakeItem(Handle, False, True).TextValue;
+end;
+
+procedure MapSetBoolean(Handle: Int64; const Key: UTF8String; Value: Boolean);
+var
+    Slot: SizeInt;
+begin
+    Slot := MapSlot(Handle, Key);
+    Collections[Handle][Slot].Flag := Value;
+end;
+
+procedure StackPushBoolean(Handle: Int64; Value: Boolean);
+var
+    Slot: SizeInt;
+begin
+    Slot := AppendSlot(Handle);
+    Collections[Handle][Slot].Flag := Value;
+end;
+
+procedure QueueEnqueueBoolean(Handle: Int64; Value: Boolean);
+var
+    Slot: SizeInt;
+begin
+    Slot := AppendSlot(Handle);
+    Collections[Handle][Slot].Flag := Value;
+end;
+
+function MapGetBoolean(Handle: Int64; const Key: UTF8String): Boolean;
+begin
+    Result := ReadItem(Handle, Key).Flag;
+end;
+
+function StackPeekBoolean(Handle: Int64): Boolean;
+begin
+    Result := TakeItem(Handle, True, False).Flag;
+end;
+
+function StackPopBoolean(Handle: Int64): Boolean;
+begin
+    Result := TakeItem(Handle, True, True).Flag;
+end;
+
+function QueuePeekBoolean(Handle: Int64): Boolean;
+begin
+    Result := TakeItem(Handle, False, False).Flag;
+end;
+
+function QueueDequeueBoolean(Handle: Int64): Boolean;
+begin
+    Result := TakeItem(Handle, False, True).Flag;
+end;
+
+procedure MapSetReal(Handle: Int64; const Key: UTF8String; Value: Double);
+var
+    Slot: SizeInt;
+begin
+    Slot := MapSlot(Handle, Key);
+    Collections[Handle][Slot].Fraction := Value;
+end;
+
+procedure StackPushReal(Handle: Int64; Value: Double);
+var
+    Slot: SizeInt;
+begin
+    Slot := AppendSlot(Handle);
+    Collections[Handle][Slot].Fraction := Value;
+end;
+
+procedure QueueEnqueueReal(Handle: Int64; Value: Double);
+var
+    Slot: SizeInt;
+begin
+    Slot := AppendSlot(Handle);
+    Collections[Handle][Slot].Fraction := Value;
+end;
+
+function MapGetReal(Handle: Int64; const Key: UTF8String): Double;
+begin
+    Result := ReadItem(Handle, Key).Fraction;
+end;
+
+function StackPeekReal(Handle: Int64): Double;
+begin
+    Result := TakeItem(Handle, True, False).Fraction;
+end;
+
+function StackPopReal(Handle: Int64): Double;
+begin
+    Result := TakeItem(Handle, True, True).Fraction;
+end;
+
+function QueuePeekReal(Handle: Int64): Double;
+begin
+    Result := TakeItem(Handle, False, False).Fraction;
+end;
+
+function QueueDequeueReal(Handle: Int64): Double;
+begin
+    Result := TakeItem(Handle, False, True).Fraction;
+end;
 
 function ProcessArguments(IncludeProgram: Boolean): TFileLines;
 var
@@ -337,4 +711,116 @@ begin
     WriteLn;
 end;
 
+
+type
+    TWorker = class(TThread)
+        Work: UtWorker;
+        Value: Int64;
+        procedure Execute; override;
+    end;
+
+procedure TWorker.Execute;
+begin
+    Value := Work();
+end;
+
+function ThreadStart(Work: UtWorker): UtThreadHandle;
+var Worker: TWorker;
+begin
+    Worker := TWorker.Create(True);
+    Worker.Work := Work;
+    Worker.Start;
+    Result := Worker;
+end;
+
+function ThreadJoin(Handle: UtThreadHandle): Int64;
+var Worker: TWorker;
+begin
+    Worker := TWorker(Handle);
+    try
+        Worker.WaitFor;
+        if Worker.FatalException <> nil then raise Exception.Create('Worker failed');
+        Result := Worker.Value;
+    finally
+        Worker.Free;
+    end;
+end;
+
+function Checked(Value: Int64): LongInt;
+begin
+    if Value < 0 then raise Exception.Create('TCP operation failed');
+    Result := Value;
+end;
+
+function OpenSocket(const Host: RawByteString; Port: Int64; Server: Boolean): LongInt;
+var Address: TInetSockAddr;
+begin
+    if (Port < 0) or (Port > 65535) then raise Exception.Create('Invalid port');
+    Address := Default(TInetSockAddr);
+    Address.sin_family := AF_INET;
+    Address.sin_port := htons(Port);
+    Address.sin_addr := StrToNetAddr(Host);
+    Result := Checked(fpSocket(AF_INET, SOCK_STREAM, 0));
+    try
+        if Server then begin
+            Checked(fpBind(Result, @Address, SizeOf(Address)));
+            Checked(fpListen(Result, 16));
+        end else Checked(fpConnect(Result, @Address, SizeOf(Address)));
+    except
+        CloseSocket(Result);
+        raise;
+    end;
+end;
+
+function TcpListen(const Host: RawByteString; Port: Int64): UtTcpListener;
+begin
+    Result := OpenSocket(Host, Port, True);
+end;
+
+function TcpLocalPort(Listener: UtTcpListener): Int64;
+var Address: TInetSockAddr; Size: TSockLen;
+begin
+    Size := SizeOf(Address);
+    Checked(fpGetSockName(Listener, @Address, @Size));
+    Result := ntohs(Address.sin_port);
+end;
+
+function TcpConnect(const Host: RawByteString; Port: Int64): UtTcpStream;
+begin
+    Result := OpenSocket(Host, Port, False);
+end;
+
+function TcpAccept(Listener: UtTcpListener): UtTcpStream;
+begin
+    Result := Checked(fpAccept(Listener, nil, nil));
+end;
+
+procedure TcpSend(Stream: UtTcpStream; const Message: RawByteString);
+var Offset, N: Int64;
+begin
+    Offset := 0;
+    while Offset < Length(Message) do begin
+        N := fpSend(Stream, @Message[Offset + 1], Length(Message) - Offset, 0);
+        if N <= 0 then raise Exception.Create('TCP send failed');
+        Inc(Offset, N);
+    end;
+end;
+
+function TcpReceive(Stream: UtTcpStream; Count: Int64): RawByteString;
+var Offset, N: Int64;
+begin
+    if Count < 0 then raise Exception.Create('Invalid byte count');
+    SetLength(Result, Count);
+    Offset := 0;
+    while Offset < Count do begin
+        N := fpRecv(Stream, @Result[Offset + 1], Count - Offset, 0);
+        if N <= 0 then raise Exception.Create('TCP receive failed');
+        Inc(Offset, N);
+    end;
+end;
+
+procedure TcpClose(Handle: LongInt);
+begin
+    Checked(CloseSocket(Handle));
+end;
 end.

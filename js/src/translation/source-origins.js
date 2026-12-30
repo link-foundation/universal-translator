@@ -128,12 +128,13 @@ export function expressionOrigins(tree) {
   return result;
 }
 
-export function sourceLocator(source) {
+export function sourceLocator(source, unit = 'utf16') {
   const offsets = byteOffsets(source);
+  const fromBytes = unit === 'utf8';
   const starts = [0];
   for (let index = 0; index < source.length; index += 1) {
     if (source[index] === '\n') {
-      starts.push(index + 1);
+      starts.push(fromBytes ? offsets[index + 1] : index + 1);
     }
   }
   const lineOf = (offset) => {
@@ -150,14 +151,26 @@ export function sourceLocator(source) {
     return low;
   };
   return (start, end) => {
+    if (
+      fromBytes &&
+      (!Number.isSafeInteger(start) ||
+        !Number.isSafeInteger(end) ||
+        start < 0 ||
+        end < start ||
+        end > offsets[source.length])
+    ) {
+      return undefined;
+    }
     const first = lineOf(start);
     const last = lineOf(Math.max(start, end - 1));
+    const left = fromBytes ? start : offsets[start];
+    const right = fromBytes ? end : offsets[end];
     return {
       source,
       lines: Array.from({ length: last - first + 1 }, (_, i) => first + i),
       range: [first, last],
-      spans: [[offsets[start], offsets[end]]],
-      covered: [[offsets[start], offsets[end]]],
+      spans: [[left, right]],
+      covered: [[left, right]],
     };
   };
 }

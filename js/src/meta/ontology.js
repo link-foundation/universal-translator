@@ -1,5 +1,7 @@
+import { planRegexQuery } from './sqlite-regex.js';
+import { planRecursion } from './sqlite-recursions.js';
 import { planLookup } from './sqlite-lookup.js';
-import { planReduction } from './real-reductions.js';
+import { bashArithmetic, planReduction } from './real-reductions.js';
 import {
   functionSignature,
   onlyConditionalClosures,
@@ -23,7 +25,10 @@ import {
 import { parseLinks, readRelations, references } from './links.js';
 import { bindingValues, resolveDefinitions } from './definitions.js';
 import { ontologySources } from './ontology-sources.js';
+import { scalarSelectionCapabilities } from './scalar-selections.js';
+import { agdaCapabilities, agdaPlan } from './agda-equations.js';
 import { isSqlOutput, isSqlSelection } from './sql-values.js';
+import { mapSelections } from './map-selections.js';
 import { walk } from './tree.js';
 import {
   planSqliteCountedOutput,
@@ -36,6 +41,7 @@ import { planIntegerList } from './sqlite-list.js';
 import { planIntegerFlow } from './sqlite-flow.js';
 import { planIndexedArray } from './sqlite-indexed-array.js';
 import { planStream } from './sqlite-stream.js';
+import { planActions } from './sqlite-actions.js';
 import { planFileOperations } from './sqlite-files.js';
 import { planDrawLoop } from './sqlite-draw-loop.js';
 
@@ -474,6 +480,24 @@ function hasFileScopeReferences({ main, functions }) {
 // Shapes of nodes and fields in the typed program.
 const isNumericArray = (type) => type === 'array' || type === 'array<real>';
 
+function mutatesArrayParameter({ name, passing }, body) {
+  return (
+    passing === 'mutable-reference' ||
+    containsNode(
+      body,
+      (item) =>
+        (item.kind === 'IndexAssignment' && item.name === name) ||
+        (item.kind === 'ArrayAppend' && item.array.name === name)
+    )
+  );
+}
+
+function hasMutatedArrayParameter({ parameters = [], body }) {
+  return parameters.some(
+    (p) => isNumericArray(p.type) && mutatesArrayParameter(p, body)
+  );
+}
+
 function hasNumericArrayParameterLength({ parameters = [], body }) {
   const arrays = new Set(
     parameters
@@ -489,32 +513,104 @@ function hasNumericArrayParameterLength({ parameters = [], body }) {
   return found;
 }
 
-function beyondScalar(node) {
+function numericSlice(type) {
+  return /^source:&\s*(?:mut\s*)?\[\s*(?:[ui](?:8|16|32|64|128|size)|f(?:32|64))\s*\]$/u.test(
+    type
+  );
+}
+
+// Rust-family socket parameters acquire a borrow during lowering, before
+// the scalar shape check. Retain the same handle restrictions on both forms.
+function scalarInput(parameter, body, arrays, contracted) {
+  const slice = contracted && numericSlice(parameter.type);
+  if (arrays && (parameter.type === 'array<text>' || slice)) {
+    return !mutatesArrayParameter(parameter, body);
+  }
+  if (parameter.type === 'array') {
+    return !containsNode(
+      body,
+      (item) => item.kind === 'IndexAssignment' && item.name === parameter.name
+    );
+  }
+  return (
+    member('scalar-input-types', parameter.type) ||
+    [
+      'source:&common_library::TcpStream',
+      'source:&common_library::TcpListener',
+    ].includes(parameter.type)
+  );
+}
+function beyondRoutine(node, arrays, contracts) {
+  const params = contracts?.routines.find(
+    (item) => item.name === node.name
+  )?.typeParameters;
+  const generic = (type) =>
+    params?.some(({ name }) => type === `source:${name}`);
+  const result = node.returnType;
+  const supported =
+    member('scalar-result-types', result) ||
+    (arrays && isNumericArray(result)) ||
+    (contracts && (numericSlice(result) || generic(result)));
+  return (
+    !supported ||
+    node.parameters.some(
+      (p) =>
+        !(arrays && isNumericArray(p.type)) &&
+        !generic(p.type) &&
+        !scalarInput(p, node.body, arrays, Boolean(contracts))
+    )
+  );
+}
+
+function beyondScalar(node, arrays = false, contracts) {
+  if (arrays && node.kind === 'ArrayAppend') {
+    return false;
+  }
   if (!member('scalar-nodes', node.kind)) {
     return true;
   }
   if (member('value-statements', node.kind)) {
     return !node.value;
   }
-  if (node.kind === 'Function') {
-    return (
-      !member('scalar-result-types', node.returnType) ||
-      node.parameters.some((p) => !member('scalar-input-types', p.type))
-    );
+  return node.kind === 'Function' && beyondRoutine(node, arrays, contracts);
+}
+function singleAction(block) {
+  if (block?.kind === 'If') {
+    return true;
   }
-  return node.type === 'real';
+  return (
+    block?.kind === 'Block' &&
+    block.statements.length === 1 &&
+    ['Print', 'CountingLoop', 'If'].includes(block.statements[0].kind)
+  );
+}
+function beyondNaturalOperators(node) {
+  const type = ['and', 'or'].includes(node.operator) ? 'boolean' : 'integer';
+  return (
+    !member('natural-equation-operators', node.operator) ||
+    (['divide', 'remainder'].includes(node.operator) &&
+      !(node.right.kind === 'Number' && node.right.value > 0)) ||
+    node.left.type !== type ||
+    node.right.type !== type
+  );
 }
 function beyondEquations(node) {
-  if (member('non-equational-nodes', node.kind)) {
+  if (
+    node.type === 'real' ||
+    node.returnType === 'real' ||
+    member('non-equational-nodes', node.kind)
+  ) {
     return true;
   }
   switch (node.kind) {
-    case 'Declaration':
-      return node.mutable;
     case 'Number':
       return node.value < 0;
     case 'Binary':
-      return !member('natural-equation-operators', node.operator);
+      return beyondNaturalOperators(node);
+    case 'If':
+      return !singleAction(node.then) || !singleAction(node.otherwise);
+    case 'CountingLoop':
+      return node.step !== undefined || !singleAction(node.body);
     case 'Function': {
       const body = node.body.statements.filter(
         (s) => !member('trivia', s.kind)
@@ -535,7 +631,11 @@ function containsNode(program, test) {
 
 const shapes = {
   nonempty: (value) => Array.isArray(value) && value.length > 0,
+  'beyond-array-functions': (program) =>
+    containsNode(program, (node) => beyondScalar(node, true, program.rattle)),
   'beyond-scalar-functions': (program) => containsNode(program, beyondScalar),
+  'nonlocal-branch-effect': ({ main }) =>
+    main && containsNode(main, (item) => item.kind === 'Return'),
   'beyond-natural-equations': (program) =>
     containsNode(program, beyondEquations),
   'non-selection-program': ({ functions, main }) => {
@@ -558,6 +658,15 @@ const shapes = {
   'has-numeric-array-parameter': (parameters) =>
     Array.isArray(parameters) &&
     parameters.some(({ type }) => isNumericArray(type)),
+  'incompatible-array-append': ({ array, value }) =>
+    array.type === 'array<text>'
+      ? value.type !== 'text'
+      : !isNumericArray(array.type) ||
+        !(
+          value.type === 'integer' ||
+          (array.type === 'array<real>' && value.type === 'real')
+        ),
+  'has-mutated-array-parameter': hasMutatedArrayParameter,
   'has-numeric-array-parameter-length': hasNumericArrayParameterLength,
   'duplicate-record-names': (definitions) =>
     Array.isArray(definitions) &&
@@ -867,6 +976,11 @@ export function supportDeclarations() {
 // The groups a target may belong to; the translator supplies the members.
 const groups = { all: () => true };
 
+// Formal lowerings share the translator's registered target predicate
+// without pulling the natural grammar catalog into the formal bundle.
+export const isNaturalTarget = (target) =>
+  groups['writer-natural']?.(target) ?? false;
+
 export function defineSupportGroup(name, members) {
   groups[name] =
     typeof members === 'function'
@@ -912,12 +1026,47 @@ function sqliteScriptCapabilities(meta, target, route, present) {
   ) {
     return [];
   }
-  if (present.has('standard-input') && planStream(meta)) {
+  if (planRegexQuery(meta, target)) {
+    return ['non-query-program'];
+  }
+  const recursive = planRecursion(meta);
+  if (recursive) {
+    return recursive.capabilities;
+  }
+  if (
+    [
+      'standard-input',
+      'file-io',
+      'file-lines',
+      'filesystem',
+      'process-arguments',
+    ].some((term) => present.has(term)) &&
+    planStream(meta)
+  ) {
     return [
       'non-query-program',
       'standard-input',
+      'filesystem',
+      'process-arguments',
+      'file-io',
+      'file-lines',
       'text-comparison',
       'text-indexing',
+      'text-substring',
+      'text-utf16-length',
+    ];
+  }
+  if (planActions(meta)) {
+    return [
+      'non-query-program',
+      'common-collections',
+      'file-io',
+      'file-lines',
+      'text-character-iteration',
+      'absolute-value',
+      'text-comparison',
+      'text-substring',
+      'text-length',
       'text-utf16-length',
     ];
   }
@@ -944,8 +1093,13 @@ function conditionalCapabilities(meta, target, present) {
   if (
     present.has('function-value') &&
     ((['c', 'objc'].includes(target) && onlyConditionalValues(meta)) ||
-      (['c', 'ada', 'pascal', 'zig'].includes(target) &&
-        onlyFunctionArguments(meta)))
+      (['c', 'objc', 'ada', 'pascal', 'zig', 'bash', 'gml', 'fortran'].includes(
+        target
+      ) &&
+        onlyFunctionArguments(
+          meta,
+          ['objc', 'fortran', 'bash', 'gml'].includes(target)
+        )))
   ) {
     return ['function-value'];
   }
@@ -959,25 +1113,65 @@ function conditionalCapabilities(meta, target, present) {
   return [];
 }
 
+function nativeNamespace(meta, target, memberSpellings) {
+  // Adding a binding such as std::abs makes std a recognized namespace.
+  // A C++ writer can still spell its other native names when fromMeta has
+  // no source id. Keep explicit binding failures and mixed receivers.
+  const unknown = memberSpellings.get('unknown-member');
+  return (
+    target === 'cpp' &&
+    unknown?.size &&
+    [...unknown].every((name) => name.startsWith('std::')) &&
+    !containsNode(meta, (item) => Boolean(item.unresolvedMember))
+  );
+}
+
 // The capabilities a program needs that a translation does not support, by
 // name, so both engines refuse with the same first one.
+function csharpMemberCollision(meta) {
+  return meta.definitions?.some(
+    ({ kind, name, fields, methods }) =>
+      kind === 'ClassDefinition' &&
+      [...fields, ...methods].some((member) => member.name === name)
+  );
+}
+
+function arithmeticCapabilities(meta, target, route, supported) {
+  if (
+    ['bash', 'sql'].includes(target) &&
+    !route.ways?.length &&
+    (planReduction(meta) || (target === 'bash' && bashArithmetic(meta)))
+  ) {
+    supported.push(target === 'sql' ? 'non-query-program' : 'real-number');
+  }
+}
+
 export function unsupportedConcepts(meta, target, route = {}) {
   const found = [];
   const { present, memberSpellings } = evidenceOf(meta);
   const supported = sqliteScriptCapabilities(meta, target, route, present);
-  if (
-    ['bash', 'sql'].includes(target) &&
-    !route.ways?.length &&
-    planReduction(meta)
-  ) {
-    supported.push(target === 'sql' ? 'non-query-program' : 'real-number');
+  if (present.has('query') && mapSelections(meta, target)) {
+    supported.push('query', 'deferred-query');
   }
+  supported.push(...scalarSelectionCapabilities(meta, target, present));
+  if (!route.ways?.length && agdaPlan(meta, target)) {
+    supported.push(...agdaCapabilities);
+  }
+  if (nativeNamespace(meta, target, memberSpellings)) {
+    supported.push('unknown-member');
+  }
+  arithmeticCapabilities(meta, target, route, supported);
   supported.push(...conditionalCapabilities(meta, target, present));
   for (const term of present) {
     if (supported.includes(term)) {
       continue;
     }
-    const reason = unsupportedReason(term, target, route);
+    const reason =
+      term === 'object-methods' &&
+      target.split('@')[0] === 'csharp' &&
+      csharpMemberCollision(meta)
+        ? 'C# fields and methods cannot share the name of their enclosing class'
+        : unsupportedReason(term, target, route);
     if (reason !== undefined) {
       const spellings = memberSpellings.get(term);
       const detail = spellings

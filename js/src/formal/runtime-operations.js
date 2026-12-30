@@ -1,9 +1,12 @@
+import { bashRealHelper, bashOperators } from '../meta/real-reductions.js';
 import runtimes from '../../../data/runtime/runtime-operations.json' with { type: 'json' };
 import {
   runtimeOperation,
   runtimeOperations,
   usesNativeByteText,
 } from '../meta/runtime-operations.js';
+import { readCollectionName } from './collection-writer.js';
+import { collectionOperations } from '../meta/collections.js';
 import { ioOperations } from '../meta/io.js';
 import { node, number, rewrite, walk } from '../meta/tree.js';
 import { machineIoName } from './machine-io.js';
@@ -20,14 +23,47 @@ const roundingMarker = 'Universal Translator rounding operation:';
 const ioMarker = 'Universal Translator I/O operation:';
 // OpenGML scripts have no module loader. Bind I/O only after verifying the
 // complete inlined definition, using the same signatures as linked libraries.
+const absHelper = (item) => (item.type === 'real' ? 'RealAbs' : 'IntegerAbs');
 const helpers = {
   ...runtimeOperations,
+  ThreadStart: { native: 'ut_thread_start' },
+  ThreadJoin: { native: 'ut_thread_join' },
+  TcpListen: { native: 'ut_tcp_listen' },
+  TcpLocalPort: { native: 'ut_tcp_local_port' },
+  TcpConnect: { native: 'ut_tcp_connect' },
+  TcpAccept: { native: 'ut_tcp_accept' },
+  TcpSend: { native: 'ut_tcp_send' },
+  TcpReceive: { native: 'ut_tcp_receive' },
+  TcpClose: { native: 'ut_tcp_close' },
+  IntegerAbs: { native: 'ut_integer_abs' },
+  RealAbs: { native: 'ut_real_abs' },
+  IntegerPower: { native: 'ut_integer_power' },
+  RealRemainder: { native: 'ut_real_remainder' },
+  RealArithmetic: { native: 'ut_real_arithmetic' },
+  RealScalar: { native: 'ut_real_scalar' },
   Truncate: { native: 'ut_trunc' },
   PrintInteger: { native: 'ut_print_integer' },
   IntegerText: { native: 'ut_integer_text' },
   ProcessArguments: { native: 'ut_process_arguments' },
+  ReadCharacter: { native: 'ut_read_character' },
   ReadLine: { native: 'ut_read_line' },
+  ReadFile: { native: 'ut_read_file' },
+  ReadFileLines: { native: 'ut_read_file_lines' },
+  WriteFile: { native: 'ut_write_file' },
+  AppendFile: { native: 'ut_append_file' },
+  IsFile: { native: 'ut_is_file' },
+  IsDirectory: { native: 'ut_is_directory' },
+  IsSymlink: { native: 'ut_is_symlink' },
+  ListDirectory: { native: 'ut_list_directory' },
+  RealPath: { native: 'ut_real_path' },
+  FileSize: { native: 'ut_file_size' },
+  MakeDirectory: { native: 'ut_make_directory' },
+  RemoveFile: { native: 'ut_remove_file' },
+  RemoveDirectory: { native: 'ut_remove_directory' },
+  RenamePath: { native: 'ut_rename_path' },
+  TryTruncateFile: { native: 'ut_try_truncate_file' },
   ReadFileBytes: { native: 'ut_read_file_bytes' },
+  CollectionCall: { native: 'ut_collection' },
   WriteFileBytes: { native: 'ut_write_file_bytes' },
 };
 const markers = [
@@ -43,11 +79,20 @@ const markers = [
 const markerSuffix = (syntax) => (syntax.id === 'rocq' ? ' *)' : '');
 const markerFor = (kind) =>
   ({
+    CollectionCall: ioMarker,
+    IntegerAbs: roundingMarker,
+    RealAbs: roundingMarker,
+    IntegerPower: binary64Marker,
+    RealRemainder: binary64Marker,
+    RealArithmetic: binary64Marker,
+    RealScalar: binary64Marker,
     Truncate: roundingMarker,
     ProcessArguments: ioMarker,
     IntegerText: ioMarker,
     ParseIntegerRadix: radixMarker,
     FormatIntegerRadix: radixMarker,
+    ReadByte: ioMarker,
+    WriteByte: ioMarker,
     RandomBelow: randomMarker,
     TextUtf16Length: utf16Marker,
     TextUtf8Length: utf8Marker,
@@ -72,12 +117,29 @@ const nulEscapes = {
   perl: '\\x00',
   lua: '\\000',
   lean: '\\x00',
-  zig: '\\x00',
   d: '\\x00',
   nim: '\\x00',
   rust: '\\u{0}',
 };
+export function escapeQuoted(value, target, format) {
+  // In Lean interpolations a literal opening brace, quote and backslash
+  // each need one prefix. Escape them together before inserting controls.
+  const quoted = format === 'escaped-braces' ? /[\\{"]/g : /[\\"]/g;
+  const result = value
+    .replace(quoted, '\\$&')
+    .replace(/\n/g, '\\n')
+    .replace(/\t/g, '\\t')
+    .replace(/\r/g, '\\r');
+  return escapeTextControls(result, target);
+}
+
 export function escapeTextControls(value, target) {
+  if (target === 'zig') {
+    return value.replace(/\p{Cc}/gu, (c) => {
+      const byte = c.codePointAt(0);
+      return byte < 128 ? `\\x${byte.toString(16).padStart(2, '0')}` : c;
+    });
+  }
   if (target === 'swift') {
     return value.replace(
       /\p{Cc}/gu,
@@ -91,23 +153,33 @@ export function escapeTextControls(value, target) {
 
 function runtime(target) {
   const { id } = splitVersion(target);
-  return runtimes[target] ?? runtimes[id === 'objc' ? 'c' : id];
+  return runtimes[target] ?? runtimes[{ objc: 'c', rattle: 'rust' }[id] ?? id];
 }
 
 function runtimeBody(target, kind) {
   return (
     runtime(target)?.[kind] ??
-    (target === 'cpp' && kind === 'RandomBelow' ? runtimes.c[kind] : undefined)
+    (target === 'rattle' ? runtimes.rust[kind] : undefined) ??
+    (target === 'cpp' && ['RandomBelow', 'ReadByte', 'WriteByte'].includes(kind)
+      ? runtimes.c[kind]
+      : undefined)
   );
 }
 
-const inputRuntime = { r: 'r-input', c: 'c-input', objc: 'c-input' };
+const inputRuntime = {
+  r: 'r-input',
+  c: 'c-input',
+  objc: 'c-input',
+  gml: 'gml-input',
+};
 
 const runtimeTarget = ({ id, version }) => {
   const edition = `${id}@${version}`;
   return Object.hasOwn(runtimes, edition) ? edition : id;
 };
 
+const rocqHostOperation = (kind) =>
+  ['RandomBelow', 'ReadByte', 'ReadCharacter', 'WriteByte'].includes(kind);
 export function supportsRuntimeOperation(kind, target) {
   if (machineTargetIds.includes(target)) {
     return Boolean(machineIoName(kind, target));
@@ -115,7 +187,10 @@ export function supportsRuntimeOperation(kind, target) {
   if (target === 'sql') {
     return kind === 'TextLength' || kind === 'TextUtf8Length';
   }
-  if (target === 'rocq' && kind === 'RandomBelow') {
+  if (target === 'agda' && ['ReadByte', 'WriteByte'].includes(kind)) {
+    return true;
+  }
+  if (target === 'rocq' && rocqHostOperation(kind)) {
     return true; // A HostIO action, supplied by the common library.
   }
   return (
@@ -190,6 +265,13 @@ export function runtimeOperationSource(source, syntax, textBuilders = ['']) {
           ? [definition(inputRuntime[target], kind, binding)]
           : []
       )
+      // Accept exact earlier definitions, including the Bash comparison
+      // that printed its result for command substitution.
+      .concat(
+        ['kova', 'bash'].includes(target)
+          ? [definition(`${target}-legacy`, kind, binding)]
+          : []
+      )
       .find((body) =>
         body?.every((expected, offset) =>
           helperLineMatches(
@@ -233,6 +315,19 @@ export function isRuntimeHeading(text) {
   );
 }
 
+export function isPathOperation(kind) {
+  return ioOperations.get(kind)?.parameters[0] === 'path';
+}
+
+export function isPathBinding(binding) {
+  return (
+    binding?.startsWith('ut_') &&
+    Object.keys(helpers).some(
+      (kind) => isPathOperation(kind) && bindingIs(kind, binding)
+    )
+  );
+}
+
 export function bindingIs(kind, binding) {
   const base = helpers[kind].native;
   return binding.startsWith(base) && /^\d*$/u.test(binding.slice(base.length));
@@ -264,7 +359,12 @@ function simpleOperand(value, functions) {
   );
 }
 
-function isolatedDraw(value, isDraw, functions) {
+function isolatedDraw(value, isDraw, functions, target) {
+  // Fortran permits skipping operands that cannot affect the result.
+  // An additive offset needs the draw even when the other side is zero.
+  if (target === 'fortran' && !['add', 'subtract'].includes(value.operator)) {
+    return false;
+  }
   return (
     value.kind === 'Binary' &&
     [
@@ -289,16 +389,14 @@ function drawPosition(current, target, functions) {
   if (['Assignment', 'Declaration', 'Print', 'Return'].includes(current.kind)) {
     return current.value;
   }
-  if (target !== 'fortran') {
-    if (
-      current.kind === 'IndexAssignment' &&
-      simpleOperand(current.index, functions)
-    ) {
-      return current.value;
-    }
-    if (current.kind === 'If') {
-      return current.condition;
-    }
+  if (
+    current.kind === 'IndexAssignment' &&
+    simpleOperand(current.index, functions)
+  ) {
+    return current.value;
+  }
+  if (target !== 'fortran' && current.kind === 'If') {
+    return current.condition;
   }
   if (
     current.kind === 'Evaluate' &&
@@ -339,8 +437,7 @@ export function assertCompleteRandomDraws(
     const value = drawPosition(current, target, functions);
     if (
       value &&
-      (isDraw(value) ||
-        (target !== 'fortran' && isolatedDraw(value, isDraw, functions)))
+      (isDraw(value) || isolatedDraw(value, isDraw, functions, target))
     ) {
       complete += 1;
     }
@@ -353,6 +450,15 @@ export function assertCompleteRandomDraws(
   }
 }
 
+// A final procedure call in Elixir is an implicit result expression. After
+// matching its helper we know the action has no portable result.
+function isImplicitAction(language, item) {
+  return (
+    language === 'elixir' &&
+    item.kind === 'Return' &&
+    ioOperations.get(item.value?.kind)?.result === 'nothing'
+  );
+}
 export function recognizeRuntimeHelpers(program) {
   const { textOperationBindings = [], ...rest } = program;
   if (!textOperationBindings.length) {
@@ -366,7 +472,43 @@ export function recognizeRuntimeHelpers(program) {
       Object.keys(helpers).find((kind) => bindingIs(kind, binding)),
     ])
   );
+  const prefix = [...bindings].find(
+    ([, kind]) => kind === 'CollectionCall'
+  )?.[0];
+  // Parameterless Ada functions use a bare name at the call site.
+  const adaRead = (current) =>
+    program.language === 'ada' &&
+    current.kind === 'Name' &&
+    bindings.get(bindingName(current.name)) === 'ReadByte';
   return rewrite(rest, (current) => {
+    if (adaRead(current)) {
+      return runtimeOperation('ReadByte', []);
+    }
+    if (isImplicitAction(program.language, current)) {
+      return node('Evaluate', { expression: current.value });
+    }
+
+    if (
+      prefix &&
+      current.kind === 'Call' &&
+      current.callee.startsWith(`${prefix}_`)
+    ) {
+      const operation = readCollectionName(
+        program.language,
+        current.callee,
+        current.callee.slice(prefix.length + 1).replaceAll('_', '-'),
+        true
+      );
+      if (
+        collectionOperations.get(operation)?.arity === current.arguments.length
+      ) {
+        return node('CollectionCall', {
+          operation,
+          arguments: current.arguments,
+          sourceMember: current.callee,
+        });
+      }
+    }
     const call = current.expression;
     if (
       current.kind === 'Evaluate' &&
@@ -384,6 +526,53 @@ export function recognizeRuntimeHelpers(program) {
   });
 }
 
+function readBinaryHelper(current, _language, kind) {
+  const operator = kind === 'IntegerPower' ? 'power' : 'remainder';
+  const [left, right] = current.arguments;
+  return current.arguments.length === 2
+    ? node('Binary', { operator, left, right, type: 'real' })
+    : current;
+}
+
+function readArithmetic(current, _language, kind) {
+  const [code, left, right] = current.arguments;
+  const operator =
+    code?.kind === 'Number' && bashOperators[kind][code.value - 1];
+  if (operator === 'negate') {
+    return current.arguments.length === 2
+      ? node('Unary', { operator, operand: left, type: 'real' })
+      : current;
+  }
+  if (operator && current.arguments.length === 3) {
+    const type =
+      kind === 'RealArithmetic' || ['power', 'remainder'].includes(operator)
+        ? 'real'
+        : 'boolean';
+    return node('Binary', { operator, left, right, type });
+  }
+  return current;
+}
+function readThreadStart(current, language) {
+  const named = ['kova', 'blood', 'gml'].includes(language);
+  const [worker] = current.arguments;
+  if (
+    current.arguments.length === 1 &&
+    named &&
+    ['Name', 'FunctionReference'].includes(worker.kind)
+  ) {
+    return node('ThreadStart', {
+      arguments: [node('FunctionReference', { name: worker.name })],
+      sourceMember: current.callee,
+    });
+  }
+  if (named || current.arguments.length !== 1 || worker.kind !== 'Text') {
+    return current;
+  }
+  return node('ThreadStart', {
+    arguments: [node('FunctionReference', { name: worker.value })],
+    sourceMember: current.callee,
+  });
+}
 function recognizeHelperCall(current, kind, language) {
   if (
     kind === 'ProcessArguments' &&
@@ -395,6 +584,12 @@ function recognizeHelperCall(current, kind, language) {
       sourceMember: current.callee,
     });
   }
+  if (
+    ['IntegerAbs', 'RealAbs'].includes(kind) &&
+    current.arguments.length === 1
+  ) {
+    return node('AbsoluteValue', { arguments: current.arguments });
+  }
   if (kind === 'Truncate' && current.arguments.length === 1) {
     return { ...current, callee: 'Math.trunc' };
   }
@@ -403,6 +598,16 @@ function recognizeHelperCall(current, kind, language) {
       ...current,
       callee: language === 'r' ? 'base::as.character' : 'tostring',
     };
+  }
+  const reader = {
+    ThreadStart: readThreadStart,
+    IntegerPower: readBinaryHelper,
+    RealRemainder: readBinaryHelper,
+    RealArithmetic: readArithmetic,
+    RealScalar: readArithmetic,
+  }[kind];
+  if (reader) {
+    return reader(current, language, kind);
   }
   if (ioOperations.get(kind)?.parameters.length === current.arguments.length) {
     return node(kind, {
@@ -424,11 +629,11 @@ function nativeCppLengthReceiver(target, expression) {
   if (receiver?.kind !== 'Name') {
     return undefined;
   }
-  const spelling =
+  const spellings =
     expression.kind === 'TextLength'
-      ? '.from_bytes().size()'
-      : `${receiver.name}.size`;
-  return expression.sourceMember === spelling ? receiver : undefined;
+      ? ['.from_bytes().size()']
+      : [`${receiver.name}.size`, `${receiver.name}.length`];
+  return spellings.includes(expression.sourceMember) ? receiver : undefined;
 }
 
 const operationImports = [
@@ -443,7 +648,23 @@ const operationImports = [
   ['c', 'TextCharacters', 'common_library.h'],
   ['go', 'ParseIntegerRadix', 'strconv'],
   ['go', 'FormatIntegerRadix', 'strconv'],
+  ['swift', 'ReadByte', 'Foundation'],
+  ['swift', 'WriteByte', 'Foundation'],
+  ['dart', 'ReadByte', 'dart:io'],
+  ['dart', 'WriteByte', 'dart:io'],
+  ['c', 'ReadByte', 'stdio'],
+  ['c', 'WriteByte', 'stdio'],
+  ['cpp', 'ReadByte', 'stdio'],
+  ['cpp', 'WriteByte', 'stdio'],
+  ['objc', 'ReadByte', 'stdio'],
+  ['objc', 'WriteByte', 'stdio'],
+  ['go', 'ReadByte', 'os'],
+  ['go', 'WriteByte', 'os'],
   ['go', 'RandomBelow', 'math/rand'],
+  ['go', 'RealRemainder', 'math'],
+  ['c', 'RealRemainder', 'math.h'],
+  ['objc', 'RealRemainder', 'math.h'],
+  ['cpp', 'RealRemainder', 'cmath'],
 ];
 
 function operationBindings(language, used, taken) {
@@ -459,7 +680,9 @@ function operationBindings(language, used, taken) {
         : [''];
     for (
       let suffix = 2;
-      symbols.some((symbol) => taken.has(binding + symbol));
+      symbols.some((symbol) => taken.has(binding + symbol)) ||
+      (kind === 'CollectionCall' &&
+        [...taken].some((name) => name.startsWith(`${binding}_`)));
       suffix += 1
     ) {
       binding = base + suffix;
@@ -469,9 +692,10 @@ function operationBindings(language, used, taken) {
   return bindings;
 }
 
-export function integerFragment(value) {
+export function gmlFragment(value) {
   return (
     value.type === 'integer' ||
+    (value.kind === 'Name' && value.type === 'text') ||
     (value.kind === 'Number' && Number.isSafeInteger(value.value))
   );
 }
@@ -488,7 +712,15 @@ const needsDivisionWrapper = (wrapper, current) =>
   current.kind === 'Binary' &&
   ['divide', 'floorDivide'].includes(current.operator);
 
-function preparePathEncoding(emitter, current) {
+function prepareEncoding(emitter, current) {
+  // Free Pascal otherwise re-encodes UTF-8 bytes when assigning array elements.
+  if (
+    emitter.id === 'pascal' &&
+    current.kind === 'Text' &&
+    /[^\p{ASCII}]/u.test(current.value)
+  ) {
+    emitter.uses.add('utf8-strings');
+  }
   // Perl concatenates decoded arguments and directory entries with literals.
   if (
     emitter.id === 'perl' &&
@@ -514,11 +746,57 @@ function integerOutput(syntax, current) {
     syntax.id === 'gml' &&
     current.kind === 'Print' &&
     !current.newline &&
-    integerFragment(current.value)
+    gmlFragment(current.value)
   ) {
     return 'PrintInteger';
   }
   return undefined;
+}
+
+export const needsRealRemainder = (syntax, current) =>
+  current.kind === 'Binary' &&
+  current.operator === 'remainder' &&
+  current.type === 'real' &&
+  Boolean(runtimeBody(runtimeTarget(syntax), 'RealRemainder'));
+
+// Ada's ** takes a Standard.Integer exponent. Keep static powers native,
+// but allow a computed exponent the full signed range, including negatives.
+export function needsIntegerPower(current) {
+  if (
+    current.kind !== 'Binary' ||
+    current.operator !== 'power' ||
+    current.left.type !== 'integer' ||
+    current.right.type !== 'integer'
+  ) {
+    return false;
+  }
+  let dynamic = false;
+  walk(current.right, ({ kind }) => {
+    dynamic ||= !['Binary', 'Unary', 'Number'].includes(kind);
+  });
+  return dynamic;
+}
+
+function requiresArithmetic(syntax, current) {
+  if (syntax.id === 'ada' && needsIntegerPower(current)) {
+    return 'IntegerPower';
+  }
+  return needsRealRemainder(syntax, current)
+    ? 'RealRemainder'
+    : syntax.id === 'bash' && bashRealHelper(current);
+}
+function prepareExitImport(emitter, current) {
+  if (current.kind === 'Call') {
+    if (emitter.id === 'go' && current.callee === 'os.Exit') {
+      emitter.uses.add('os');
+    }
+    if (
+      emitter.id === 'ada' &&
+      current.callee === 'Ada.Command_Line.Set_Exit_Status'
+    ) {
+      emitter.uses.add('ada-command-line');
+    }
+  }
 }
 
 export function prepareRuntimeOperations(emitter, program) {
@@ -528,10 +806,22 @@ export function prepareRuntimeOperations(emitter, program) {
   let readsText = false;
   walk(program, (current) => {
     readsText ||= textReads.has(current.kind);
-    preparePathEncoding(emitter, current);
+    prepareEncoding(emitter, current);
+    prepareExitImport(emitter, current);
+    const arithmetic = requiresArithmetic(emitter.syntax, current);
+    if (arithmetic) {
+      used.add(arithmetic);
+    }
     const output = integerOutput(emitter.syntax, current);
     if (output) {
       used.add(output);
+    }
+    // math.Abs takes float64, which would round wide integers.
+    if (
+      current.kind === 'AbsoluteValue' &&
+      runtimeBody(runtimeTarget(emitter.syntax), absHelper(current))
+    ) {
+      used.add(absHelper(current));
     }
     if (needsDivisionWrapper(wrapper, current)) {
       used.add(wrapper);
@@ -541,7 +831,7 @@ export function prepareRuntimeOperations(emitter, program) {
         (helpers[current.kind] &&
           runtimeBody(runtimeTarget(emitter.syntax), current.kind))) &&
       !nativeCppLengthReceiver(emitter.id, current) &&
-      !(emitter.id === 'rocq' && current.kind === 'RandomBelow')
+      !(emitter.id === 'rocq' && rocqHostOperation(current.kind))
     ) {
       used.add(current.kind);
     }
@@ -553,9 +843,12 @@ export function prepareRuntimeOperations(emitter, program) {
   });
   if (used.has('RandomBelow')) {
     assertCompleteRandomDraws(program, emitter.id);
-    if (runtimeTarget(emitter.syntax) === 'swift@1') {
-      emitter.uses.add('Darwin');
-    }
+  }
+  if (
+    runtimeTarget(emitter.syntax) === 'swift@1' &&
+    (used.has('RandomBelow') || used.has('RealRemainder'))
+  ) {
+    emitter.uses.add('Darwin');
   }
   emitter.runtimeOperations = operationBindings(emitter.id, used, taken);
   if (used.has(wrapper)) {
@@ -576,7 +869,13 @@ function prepareRuntimeImports(emitter, used, readsText) {
   if (emitter.id === 'cpp' && used.size) {
     emitter.uses.add('string');
   }
-  if (readsText && (emitter.id === 'bash' || inputRuntime[emitter.id])) {
+  // Mixed reads must share the adapter's stdin buffer. Standalone GML line
+  // reads keep using file_text_readln without a shared library.
+  if (
+    emitter.syntax.id === 'gml'
+      ? ['ReadCharacter', 'ReadByte'].some((kind) => used.has(kind))
+      : readsText && (emitter.id === 'bash' || inputRuntime[emitter.id])
+  ) {
     emitter.uses.add('input-lines');
   }
   if (
@@ -612,8 +911,8 @@ export function runtimeOperationDefinitions(emitter) {
       lines.push(
         `${lineComment} ${markerFor(kind)} ${binding}${markerSuffix(emitter.syntax)}`,
         ...((emitter.uses.has('input-lines') &&
-          inputRuntime[emitter.id] &&
-          definition(inputRuntime[emitter.id], kind, binding)) ||
+          inputRuntime[target] &&
+          definition(inputRuntime[target], kind, binding)) ||
           definition(target, kind, binding, emitter.textBuilder)),
         ''
       );
@@ -623,27 +922,65 @@ export function runtimeOperationDefinitions(emitter) {
 }
 
 function runtimeBinding(emitter, expression) {
-  const binding = emitter.runtimeOperations?.get(expression.kind);
+  // IntegerAbs is a runtime binding for an AbsoluteValue, not a Meta node.
+  const operation =
+    expression.kind === 'AbsoluteValue'
+      ? absHelper(expression)
+      : expression.kind;
+  const binding = emitter.runtimeOperations?.get(operation);
   if (
     !binding ||
-    !supportsRuntimeOperation(expression.kind, runtimeTarget(emitter.syntax))
+    !supportsRuntimeOperation(operation, runtimeTarget(emitter.syntax))
   ) {
     throw new Error(`Cannot write ${expression.kind} in ${emitter.syntax.id}`);
   }
   return binding;
 }
 
+function processArgumentsCall(emitter, expression, binding) {
+  if (emitter.id !== 'ada') {
+    const args = emitter.id === 'kova' ? 'ut_args, ' : '';
+    return `${binding}(${args}${Boolean(expression.includeProgram)})${emitter.id === 'blood' ? '?' : ''}`;
+  }
+  return `${binding} (${expression.includeProgram ? 'True' : 'False'})`;
+}
+
+function threadLaunch(id, binding, worker) {
+  if (
+    worker?.kind !== 'FunctionReference' ||
+    worker.type !== 'function<;integer>' ||
+    typeof worker.name !== 'string' ||
+    !/^[\p{L}_][\p{L}\p{M}\p{N}_]*$/u.test(worker.name)
+  ) {
+    throw new Error('thread-start requires a named worker');
+  }
+  const { name } = worker;
+  if (id === 'blood') {
+    return `${binding}(${name})?`;
+  }
+  if (id === 'kova' || id === 'gml') {
+    return `${binding}(${name})`;
+  }
+  // Crystal and Elixir dispatch by the same identifier in a string.
+  return `${binding}("${name}")`;
+}
 export function writeRuntimeOperation(emitter, expression) {
   const sizeReceiver = nativeCppLengthReceiver(emitter.id, expression);
   if (sizeReceiver) {
     const text = emitter.expression(sizeReceiver);
     return expression.kind === 'TextLength'
       ? `std::wstring_convert<std::codecvt_utf8<char32_t>, char32_t>().from_bytes(${text}.data(), ${text}.data() + ${text}.size()).size()`
-      : `${text}.size()`;
+      : `${text}.${expression.sourceMember.endsWith('.length') ? 'length' : 'size'}()`;
   }
   const binding = runtimeBinding(emitter, expression);
+  if (emitter.id === 'ada' && expression.kind === 'ReadByte') {
+    return binding;
+  }
+  if (expression.kind === 'ThreadStart') {
+    return threadLaunch(emitter.syntax.id, binding, expression.arguments[0]);
+  }
   if (expression.kind === 'ProcessArguments') {
-    return `${binding} (${expression.includeProgram ? 'True' : 'False'})`;
+    return processArgumentsCall(emitter, expression, binding);
   }
   // The ontology requires a positive int literal. Random.nextInt cannot
   // accept the long suffix of other literals in a widened Java program.
@@ -656,7 +993,7 @@ export function writeRuntimeOperation(emitter, expression) {
     );
   }
   if (emitter.id === 'lean') {
-    return expression.kind === 'RandomBelow'
+    return ['RandomBelow', 'ReadByte'].includes(expression.kind)
       ? `(← ${emitter.application(binding, expression.arguments, 0)})`
       : emitter.application(binding, expression.arguments, 9);
   }
@@ -664,22 +1001,58 @@ export function writeRuntimeOperation(emitter, expression) {
     return emitter.application(binding, expression.arguments, 8);
   }
   const arguments_ = expression.arguments.map((value, index) => {
+    if (
+      emitter.id === 'rust' &&
+      expression.kind === 'WriteFileBytes' &&
+      index === 1
+    ) {
+      return emitter.expression(node('RustBorrow', { operand: value }));
+    }
     const written = emitter.expression(
       emitter.id === 'rust' &&
-        expression.kind !== 'RandomBelow' &&
-        expression.kind !== 'FormatIntegerRadix' &&
-        (index === 0 || expression.kind === 'TextCompare')
+        ![
+          'AbsoluteValue',
+          'WriteByte',
+          'RandomBelow',
+          'FormatIntegerRadix',
+        ].includes(expression.kind) &&
+        (index === 0 || ['TextCompare', 'WriteFile'].includes(expression.kind))
         ? emitter.borrowed(value)
         : value
     );
     return emitter.id === 'ada' &&
       emitter.builtText &&
       (index === 0 || expression.kind === 'TextCompare') &&
-      !['RandomBelow', 'FormatIntegerRadix'].includes(expression.kind)
+      !['RandomBelow', 'FormatIntegerRadix', 'IntegerPower'].includes(
+        expression.kind
+      )
       ? emitter.asString(written)
       : written;
   });
+  return writeNativeCall(emitter, expression, binding, arguments_);
+}
+function writeNativeCall(emitter, expression, binding, arguments_) {
+  if (
+    expression.kind === 'ThreadJoin' ||
+    (emitter.id === 'kova' &&
+      ['TcpClose', 'TcpLocalPort'].includes(expression.kind))
+  ) {
+    return `${binding}(${arguments_.join(', ')})`;
+  }
+  const usesIO =
+    ioOperations.has(expression.kind) ||
+    ['RandomBelow', 'ReadByte', 'WriteByte'].includes(expression.kind);
+  if (emitter.id === 'kova' && usesIO) {
+    const args =
+      isPathOperation(expression.kind) || expression.kind === 'RandomBelow'
+        ? [...arguments_, 'io']
+        : ['io', ...arguments_];
+    return `try ${binding}(${args.join(', ')})`;
+  }
   const call = `${binding}(${arguments_.join(', ')})`;
+  if (emitter.id === 'blood' && usesIO) {
+    return `${call}?`;
+  }
   return emitter.id === 'ada' &&
     emitter.builtText &&
     ['TextItem', 'TextSlice', 'FormatIntegerRadix'].includes(expression.kind)
@@ -740,30 +1113,41 @@ export function checkPythonSlices(program, from) {
   });
 }
 
+function recognizeTextComparison(current) {
+  if (
+    current.kind === 'Binary' &&
+    comparisons.has(current.operator) &&
+    current.left.type === 'text' &&
+    current.right.type === 'text'
+  ) {
+    return {
+      ...current,
+      left: runtimeOperation('TextCompare', [current.left, current.right]),
+      right: { ...number(0), type: 'integer' },
+    };
+  }
+  return current;
+}
+
+export function recognizeAbstractTextComparisons(program) {
+  return rewrite(program, recognizeTextComparison);
+}
+
 export function recognizeTextReceivers(program, { from } = {}) {
   if (from && usesNativeByteText(splitVersion(from).id)) {
     return program;
   }
   return rewrite(program, (current) => {
-    if (
-      current.kind === 'Binary' &&
-      comparisons.has(current.operator) &&
-      current.left.type === 'text' &&
-      current.right.type === 'text'
-    ) {
-      return {
-        ...current,
-        left: runtimeOperation('TextCompare', [current.left, current.right]),
-        right: { ...number(0), type: 'integer' },
-      };
-    }
     if (current.array?.type !== 'text') {
-      return current;
+      return recognizeTextComparison(current);
     }
     if (current.kind === 'Length') {
       return runtimeOperation('TextLength', [current.array]);
     }
-    if (current.kind === 'Index') {
+    if (
+      current.kind === 'Index' &&
+      !(from === 'sql' && current.type === 'integer')
+    ) {
       return runtimeOperation('TextItem', [current.array, current.index]);
     }
     return current;
@@ -773,13 +1157,22 @@ export function recognizeTextReceivers(program, { from } = {}) {
 // Lean and Rocq use native string equality. Machine runtimes intern text, so
 // their handle equality also compares the exact contents.
 export function lowerTextEquality(program, { to }) {
-  if (to !== 'lean' && to !== 'rocq' && !machineTargetIds.includes(to)) {
+  // Native Rattle orders UTF-8 strings by Unicode scalar value.
+  const native = to === 'rattle' && program.rattle;
+  if (
+    !native &&
+    to !== 'lean' &&
+    to !== 'rocq' &&
+    !machineTargetIds.includes(to)
+  ) {
     return program;
   }
   return rewrite(program, (current) => {
     if (
       current.kind === 'Binary' &&
-      ['equal', 'notEqual'].includes(current.operator) &&
+      (native
+        ? comparisons.has(current.operator)
+        : ['equal', 'notEqual'].includes(current.operator)) &&
       current.left.kind === 'TextCompare' &&
       current.left.arguments?.length === 2 &&
       current.right.kind === 'Number' &&

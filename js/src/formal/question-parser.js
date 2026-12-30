@@ -1,5 +1,6 @@
 import { name, node } from '../meta/tree.js';
 import { librarySpellings } from '../meta/ontology.js';
+import { closureWrites } from './rattle-types.js';
 import { SyntaxError } from './lexer.js';
 
 export function questionSuffix(parser, expression) {
@@ -14,6 +15,28 @@ export function questionSuffix(parser, expression) {
     );
   }
   return node('Question', { aspect: 'details', subject: expression });
+}
+
+// Assignment is a unit-valued expression in Rattle. The outer statement
+// reader owns the semicolon, including after a closure or a match.
+export function nativeUpdate(parser, target) {
+  if (
+    parser.peek().type !== 'symbol' ||
+    !closureWrites.has(parser.peek().value) ||
+    ![
+      'RattleDeref',
+      'RattleProjection',
+      'Method',
+      'Name',
+      'Index',
+      'RattleTuple',
+    ].includes(target.kind)
+  ) {
+    return target;
+  }
+  const operator = parser.next().value;
+  parser.skipNewlines();
+  return node('RattleUpdate', { target, operator, value: parser.expression() });
 }
 
 export function propertyAssignment(parser, expression) {

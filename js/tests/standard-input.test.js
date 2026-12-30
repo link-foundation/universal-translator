@@ -1,3 +1,4 @@
+import { machineTargetIds } from '../src/formal/machine-targets.js';
 import { describe, expect, it } from 'test-anywhere';
 import { createTranslator } from '../src/index.js';
 import { meaningDifference } from '../src/meta/tree.js';
@@ -16,35 +17,6 @@ const textFile = source
   .replaceAll('readLine()', 'readFile("input")')
   .replace('readLine', 'readFile');
 const fileMeta = translator.toMeta(textFile, 'javascript');
-const fileTargets = new Set([
-  'r',
-  'python@2',
-  'php',
-  'php@5',
-  'javascript@es5',
-  'c',
-  'cpp',
-  'java',
-  'java@1.4',
-  'csharp',
-  'csharp@5',
-  'kotlin',
-  'scala',
-  'scala@2.9',
-  'groovy',
-  'vb',
-  'swift',
-  'swift@1',
-  'ada',
-  'pascal',
-  'd',
-  'nim',
-  'julia',
-  'dart',
-  'zig',
-  'go',
-  'perl',
-]);
 const targets = [
   'bash',
   'matlab',
@@ -87,15 +59,11 @@ describe('common-library standard input', () => {
       const back = translator.toMeta(output, target);
       expect(termsOf(back).has('standard-input')).toBe(true);
       expect(meaningDifference(expected, back)).toBe(undefined);
-      const write = () => translator.translate(textFile, 'javascript', target);
-      if (fileTargets.has(target)) {
-        const recovered = translator.toMeta(write(), target);
-        expect(termsOf(recovered).has('file-io')).toBe(true);
-        expect(termsOf(recovered).has('standard-input')).toBe(false);
-        expect(meaningDifference(fileMeta, recovered)).toBe(undefined);
-      } else {
-        expect(write).toThrow('file');
-      }
+      const written = translator.translate(textFile, 'javascript', target);
+      const recovered = translator.toMeta(written, target);
+      expect(termsOf(recovered).has('file-io')).toBe(true);
+      expect(termsOf(recovered).has('standard-input')).toBe(false);
+      expect(meaningDifference(fileMeta, recovered)).toBe(undefined);
     });
   }
   it('preserves local variables that would overwrite the ES5 loader or receiver', () => {
@@ -203,6 +171,13 @@ describe('reading a single Unicode scalar', () => {
     .replace('readLine }', 'readCharacter, readLine }')
     .replace('first = readLine()', 'first = readCharacter()');
   for (const target of [
+    'bash',
+    'lean',
+    'rocq',
+    'agda',
+    'matlab',
+    'fortran',
+    'gml',
     'r',
     'lua',
     'lua@5.1',
@@ -222,6 +197,7 @@ describe('reading a single Unicode scalar', () => {
     'rust',
     'ruby',
     'c',
+    'objc',
     'cpp',
     'java',
     'java@1.4',
@@ -258,10 +234,17 @@ describe('reading a single Unicode scalar', () => {
       ).toBe(undefined);
     });
   }
-  it('does not assume that a line reader can read one character', () => {
-    expect(() => translator.translate(mixed, 'javascript', 'bash')).toThrow(
-      'character'
-    );
+  it('loads the Bash library for character reads alone', () => {
+    const only = source.replaceAll('readLine', 'readCharacter');
+    const written = translator.translate(only, 'javascript', 'bash');
+    expect(written).toContain('common_library.sh');
+    expect(written).not.toContain('read_line');
+    expect(
+      meaningDifference(
+        translator.toMeta(only, 'javascript'),
+        translator.toMeta(written, 'bash')
+      )
+    ).toBe(undefined);
   });
 });
 
@@ -276,6 +259,7 @@ for (const target of [
   'zig',
   'go',
   'c',
+  'objc',
   'cpp',
   'php',
   'php@5',
@@ -319,6 +303,16 @@ appendFile("history.txt", "last");
   const meta = translator.toMeta(program, 'javascript');
   expect(termsOf(meta).has('file-append')).toBe(true);
   for (const target of [
+    'lean',
+    'rocq',
+    'agda',
+    'bash',
+    'blood',
+    'kova',
+    'rattle',
+    'matlab',
+    'fortran',
+    'gml',
     'python',
     'ada',
     'pascal',
@@ -335,6 +329,7 @@ appendFile("history.txt", "last");
     'r',
     'lua',
     'c',
+    'objc',
     'cpp',
     'php',
     'php@5',
@@ -350,14 +345,13 @@ appendFile("history.txt", "last");
     'vb',
     'swift',
     'swift@1',
+    ...machineTargetIds,
     'english',
   ]) {
     const output = translator.translate(program, 'javascript', target);
     const back = translator.toMeta(output, target);
     expect(meaningDifference(meta, back)).toBe(undefined);
   }
-  const rejected = translator.unsupportedConcepts(program, 'javascript', 'wat');
-  expect(rejected.map(({ concept }) => concept)).toContain('file-append');
   const unrelated = translator.toMeta('appendFile("a", "b");', 'javascript');
   expect(termsOf(unrelated).has('file-append')).toBe(false);
 });
@@ -379,17 +373,28 @@ removeDirectory("docs");
   const meta = translator.toMeta(program, 'javascript');
   expect(termsOf(meta).has('filesystem')).toBe(true);
   for (const target of [
+    'lean',
+    'rocq',
+    'agda',
+    'bash',
+    'blood',
+    'kova',
+    'rattle',
+    'matlab',
+    'gml',
     'r',
     'lua',
     'lua@5.1',
     'ada',
     'pascal',
+    'fortran',
     'd',
     'nim',
     'julia',
     'dart',
     'zig',
     'c',
+    'objc',
     'swift',
     'swift@1',
     'vb',
@@ -410,6 +415,7 @@ removeDirectory("docs");
     'python',
     'rust',
     'typescript',
+    ...machineTargetIds,
     'english',
   ]) {
     const written = translator.translate(program, 'javascript', target);
@@ -422,9 +428,9 @@ removeDirectory("docs");
     const back = translator.toMeta(written, target);
     expect(meaningDifference(meta, back)).toBe(undefined);
   }
-  expect(
-    translator
-      .unsupportedConcepts(program, 'javascript', 'wat')
-      .map(({ concept }) => concept)
-  ).toContain('filesystem');
+  const unrelated = translator.toMeta(
+    "program main\n    call make_directory('docs')\nend program main\n",
+    'fortran'
+  );
+  expect(termsOf(unrelated).has('filesystem')).toBe(false);
 });

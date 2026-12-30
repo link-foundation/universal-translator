@@ -1,5 +1,6 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 import { basename, dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 
 export function runAdaSource(file, execution, dependencies) {
   const { run, executeNativeReplay, compileNativeRandomDriver } = dependencies;
@@ -54,9 +55,33 @@ export function runFortranSource(file, library, execution, dependencies) {
   const replay = execution?.randomDraws
     ? ['-DUT_REPLAY_RANDOM', compileNativeRandomDriver(file)]
     : [];
+  const source = readFileSync(file, 'utf8');
   const usePreprocessor =
-    replay.length > 0 ||
-    /^#ifdef UT_REPLAY_RANDOM\s*$/mu.test(readFileSync(file, 'utf8'));
+    replay.length > 0 || /^#ifdef UT_REPLAY_RANDOM\s*$/mu.test(source);
+  const system = [];
+  const bindings = [
+    [
+      'fortran_system',
+      /\b(?:thread_(?:start|join)|tcp_\w+)\s*\(/iu,
+      ['-pthread'],
+    ],
+    [
+      'fortran_filesystem',
+      /\b(?:is_file|is_directory|is_symlink|list_directory|real_path|file_size|make_directory|remove_file|remove_directory|rename_path|try_truncate_file)\s*\(/iu,
+      [],
+    ],
+  ];
+  for (const [name, pattern, flags] of bindings) {
+    if (!library.length || !pattern.test(source)) {
+      continue;
+    }
+    const stem = fileURLToPath(
+      new URL(`../../common-library/${name}`, import.meta.url)
+    );
+    const object = `${file}.${name}.o`;
+    run('cc', ['-std=c11', ...flags, '-c', `${stem}.c`, '-o', object]);
+    system.push(`${stem}.f90`, object, ...flags);
+  }
   run(
     'gfortran',
     [
@@ -67,6 +92,7 @@ export function runFortranSource(file, library, execution, dependencies) {
       '-o',
       binary,
       ...library,
+      ...system,
       file,
       ...replay,
     ],

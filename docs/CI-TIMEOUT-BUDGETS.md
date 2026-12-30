@@ -119,8 +119,9 @@ neither of which was involved in the original failure.
 | Job                     | Backstop         | Step budgets                                                                                       |
 | ----------------------- | ---------------- | -------------------------------------------------------------------------------------------------- |
 | `test`                  | 20 min           | Bun 540s                                                                                           |
+| `language-parity`       | 15 min           | dependencies 120s, whole-program translation and read-back 480s                                    |
 | `rosetta-inventory`     | 9 min            | dependencies 90s, pinned contracts 20s, direct translations 150s, live task inventory 90s          |
-| `translation`           | 35 min           | dependencies 240s, Rust test and CLI compilation 480s, Rust tests 720s                             |
+| `translation`           | 45 min           | dependencies 240s, Rust test and CLI compilation 480s, Rust tests 720s                             |
 | `cross-language`        | 35 min per group | dependencies 90s, Rosetta CLI 1380s, controlled prose 660s, file I/O 1200s, portable examples 900s |
 | `native-translation`    | 100 min          | dependencies 240s, native matrices 540s each, examples 240s                                        |
 | `docker-build`          | 30 min           | image build 18 min                                                                                 |
@@ -128,6 +129,14 @@ neither of which was involved in the original failure.
 | `docker-publish-build`  | 30 min           | image build and push 20 min                                                                        |
 | `release`               | 65 min           | install 240s, npm publish 1800s, smoke test 600s                                                   |
 | `instant-release`       | 65 min           | npm publish 1800s, smoke test 600s                                                                 |
+
+The [Rust job with three native profiles](https://github.com/link-foundation/universal-translator/actions/runs/52094364013/job/161081315026)
+took 32 minutes 58 seconds with a warm build cache. Of that time, 10 minutes
+34 seconds went to the paired high-level checks and 8 minutes 36 seconds to
+native inputs. The expanded job also runs 754 x86-64 inputs. It batches
+independent translations, caps concurrent profiles by CPU and available
+memory, and reports elapsed time for each profile. The extra ten minutes
+cover the new checks and cold builds. The existing step budgets still apply.
 
 ## Reference
 

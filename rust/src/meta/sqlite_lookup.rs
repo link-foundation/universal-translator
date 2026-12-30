@@ -33,11 +33,13 @@ fn bind(key: &str, actual: &Value, slots: &mut Bindings) -> bool {
     }
     if key.starts_with('$')
         && (!matches!(actual, Value::Text(name) if !name.is_empty())
-            || slots.values().any(|v| v == actual))
+            || slots
+                .iter()
+                .any(|(id, v)| id.starts_with('$') && v == actual))
     {
         return false;
     }
-    if key.starts_with('@') && !matches!(actual, Value::Number(_)) {
+    if key.starts_with('@') && !matches!(actual, Value::Number(_) | Value::Text(_)) {
         return false;
     }
     slots.insert(key.to_owned(), actual.clone());
@@ -55,7 +57,7 @@ fn capture_value(pattern: &Value, actual: &Value, slots: &mut Bindings) -> bool 
     }
 }
 
-fn capture(pattern: &Node, actual: &Node, slots: &mut Bindings) -> bool {
+pub(super) fn capture(pattern: &Node, actual: &Node, slots: &mut Bindings) -> bool {
     pattern.kind == actual.kind
         && pattern.fields.iter().all(|(key, value)| {
             matches!(
@@ -69,7 +71,10 @@ fn capture(pattern: &Node, actual: &Node, slots: &mut Bindings) -> bool {
 }
 
 pub(crate) fn lift(slots: &Bindings) -> Node {
-    rewrite(PROGRAM.clone(), |mut node| {
+    lift_pattern(&PROGRAM, slots)
+}
+pub(super) fn lift_pattern(pattern: &Node, slots: &Bindings) -> Node {
+    rewrite(pattern.clone(), |mut node| {
         for value in node.fields.values_mut() {
             if let Value::Text(key) = value {
                 if let Some(name) = key.strip_prefix('$') {

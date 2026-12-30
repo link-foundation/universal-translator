@@ -104,3 +104,17 @@ it('preserves the grammar codec without accepting escaped prose or duplicate gra
   const [issue] = checkLinkDocument(file, `${source}  word: x\n  word: y\n`);
   assert.equal(issue.rule, 'duplicate-definition');
 });
+
+it('checks grammar fragments without treating encoded character terminals as prose', () => {
+  const file = 'data/grammars/scalar/rattle-antt.lino';
+  const source = readFileSync(file, 'utf8');
+  assert.deepEqual(checkLinkDocument(file, source), []);
+  assert.equal(
+    checkLinkDocument(file, `${source}  note %20\n`)[0].rule,
+    'percent-encoding'
+  );
+  assert.equal(
+    checkLinkDocument('other.lino', source)[0].rule,
+    'percent-encoding'
+  );
+});

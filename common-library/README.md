@@ -30,10 +30,16 @@ statements.
 
 ## Maps, stacks, and queues
 
-JavaScript, TypeScript, Python, Ruby and Rust implement the collection
-operations. The following table uses the portable operation names stored
-in `CollectionCall` nodes. Library functions use camel case in JavaScript
-and TypeScript and snake case in Python, Ruby and Rust.
+The [collection registry](../data/collection-targets.json) lists the profiles
+with native adapters. Each entry records how to link and type the calls.
+JavaScript ES5 uses the CommonJS library. Lean stores rows in an IO reference.
+Rocq sequences collection actions in the extracted OCaml host. Blood, Crystal,
+Elixir, Kova and Rattle embed [helper definitions](../data/runtime/runtime-operations.json).
+Both readers verify each embedded definition before recognizing its calls.
+Kova 0.3.1 attaches operations to the first collection argument. Read-only
+methods use `.` and mutations use `->`. The readers also recognize the
+complete helper library emitted by earlier versions with positional arguments.
+The table lists the portable operation names in `CollectionCall` nodes.
 
 | Collection | Operations and arguments                                                                                               |
 | ---------- | ---------------------------------------------------------------------------------------------------------------------- |
@@ -46,10 +52,13 @@ returns a snapshot of the keys in ascending Unicode code point order.
 Stacks remove the newest entry and queues remove the oldest entry.
 Peeking leaves the entry in place. Looking up a missing key or reading an
 empty stack or queue raises a native error. Use one portable scalar sort
-per collection when translating to Rust.
+per collection when translating to a statically typed language.
 
-Import the common library to identify calls when reading source. The
-writer adds the destination library import for collection calls. The
+Java, C#, Groovy and Scala qualify calls with `CommonLibrary.`. Go and Kotlin link functions
+with a `ut` prefix. On targets marked `typed` in the registry, integer reads use the
+base operation name, while other scalar reads include the result type
+(e.g. `utStackPopText` or `map_get_boolean`). Other profiles identify
+calls by the common library import. The writer adds the import where needed. The
 `commonLibrary` option also routes output through the common library.
 TypeScript uses `common-library.ts` and `common-library.mjs` with the
 declarations in `common-library.d.mts`. TypeScript callers can supply an
@@ -138,7 +147,7 @@ Use `append-file(path, text)` to open a file in append mode, creating it
 if absent. It writes UTF-8 with no extra separator. Call `appendFile` in
 JavaScript, TypeScript and PHP, `utAppendFile` in Go, `CommonLibrary.appendFile`
 in Java, `utCommon.appendFile` in ES5 and `append_file` in C, C++, Ruby, Perl,
-Python and Rust. Lua uses `common_library.append_file`. The separate
+Fortran, Python and Rust. Lua uses `common_library.append_file`. The separate
 `file-append` capability requires native append behavior. See the
 [record example](../examples/rosetta/priority.md#appending-a-record),
 [Linux append semantics](https://man7.org/linux/man-pages/man2/open.2.html)
@@ -158,7 +167,9 @@ no extra line.
 For data-dependent additions to a local integer, text or real array,
 C# uses `global::UniversalTranslator.CommonLibrary.Arrays.AppendValue`,
 Visual Basic uses `CommonLibrary.AppendValue`, Kotlin uses `utAppendValue`
-and Scala and Groovy use `CommonLibrary.appendValue`. Each call returns
+and Scala, Groovy, Java 1.4 and Java 5 use `CommonLibrary.appendValue`.
+The Java overloads use `System.arraycopy` because these editions predate
+`java.util.Arrays.copyOf`. Each call returns
 a fresh array or list with one more element. Its length is available
 immediately. A series of single additions copies a quadratic number of
 elements. The translators preallocate storage for supported fixed counts.
@@ -183,6 +194,21 @@ The shared I/O declarations mark these operations with `filesystem`.
 Ada uses qualified calls such as `Common_Library.File_Size`. GNAT reads
 directory entries as UTF-8 bytes and sorts them before returning a text array.
 Shortening a file calls POSIX `truncate` on 64-bit Linux.
+
+Fortran imports the snake case names with `use common_library`. Link
+the optional filesystem submodule for path operations. It copies sorted
+directory entries into `ut_key` strings and rejects embedded NUL in paths.
+From `common-library/` on a POSIX host, run
+
+```sh
+cc -std=c11 -c fortran_filesystem.c -o paths.o
+gfortran -std=f2018 common_library.f90 fortran_filesystem.f90 program.f90 paths.o
+```
+
+OpenGML uses the C filesystem operations through `ut_gml_system.so`.
+The adapter checks the byte count before using a path received through
+the FFI and returns sorted directory entries individually. Appends use
+`file_text_open_append` directly, preserving embedded NUL in the text.
 
 Lua uses `common_library.file_size` and the other snake case names. Path
 operations load `ut_filesystem.so` on first use. The extension requires
@@ -249,8 +275,8 @@ stays a single string, including an empty string or a value with spaces.
 
 JavaScript, TypeScript, Python, Ruby, Lua, PHP, C++, C#, Java, Rust, Dart, Julia,
 R, Nim, D, Go, Kotlin, Swift (including Swift 1.2), Visual Basic, Groovy, Scala, Perl,
-Lean, Rocq and the ARM64, x86-64, LLVM, JVM, CIL and WebAssembly hosts
-implement `read-file-bytes(path)` and
+Lean, Rocq, Agda, Blood, Crystal, Elixir, Kova, Rattle and the ARM64, x86-64, LLVM, JVM,
+CIL and WebAssembly hosts implement `read-file-bytes(path)` and
 `write-file-bytes(path, contents)`. A read returns the complete file as an
 array of integers from 0 to 255. A write validates that same range, then
 creates or replaces the file. The operations preserve zero bytes and byte
@@ -286,8 +312,27 @@ imports whenever a program uses these operations.
 | `tcp-receive(stream, byte-count)` | Read exactly that many bytes and decode UTF-8. A short read at EOF or invalid UTF-8 raises a native error. |
 | `tcp-close(socket)`               | Close a connected stream or listener.                                                                      |
 
-Other targets declare unsupported capabilities for these operations. The
-[native examples](../examples/programs/objects-and-concurrency/) exercise
+The [target registry](../data/system-targets.json) lists the profiles with
+system support. Some use an isolated process or a task to compute the integer
+result. Programs should join every worker once and avoid shared mutable state.
+
+- Bash uses a process substitution and a private result pipe per worker.
+  Its TCP commands start a Python 3 coprocess on first use. Keep
+  `common_library.sh` beside the translated script.
+- The MATLAB profile runs in GNU Octave. Workers require POSIX `fork` and
+  pipes. TCP sockets and file truncation use the JVM bridge. Put
+  `common_library.m` beside the script.
+- The pinned Linux OpenGML interpreter uses its Unix FFI for worker
+  processes and blocking sockets. Install it with
+  [install-opengml.sh](../scripts/install-opengml.sh). From the repository
+  root, run `cc -std=c11 -shared -fPIC common-library/gml_system.c -o ut_gml_system.so`
+  and run the translation with that shared object in the working directory.
+  The native verifier compiles and links it automatically. The FFI uses
+  NUL-terminated text, so socket messages must exclude embedded NUL bytes.
+- The [scalar profiles](../docs/scalar-languages.md) have additional
+  restrictions on worker declarations and capability passing.
+
+The [native examples](../examples/programs/objects-and-concurrency/) exercise
 independent workers and a bidirectional, local TCP exchange.
 
 ## Rocq host I/O
@@ -314,11 +359,25 @@ stream. It returns an empty string at end of input. A NUL character is
 data, and CR and LF are separate characters. Calling `readLine()` next
 reads the rest of the same line, including any bytes already buffered.
 
-Use `read_character()` in Python, Rust, C, C++, Ruby and Perl,
+Use `read_character()` in Python, Rust, C, C++, Fortran, Ruby and Perl,
 `utReadCharacter()` in Go, `CommonLibrary.readCharacter()` in Java,
 `utCommon.readCharacter()` in ES5, and `readCharacter()` in modern
 JavaScript, TypeScript and PHP. Machine targets use the zero-argument
 `read_character` host operation returning a text handle.
+
+OpenGML uses the same Linux shared object as the worker examples. Its
+`ut_gml_read_byte` returns a number so that a NUL byte survives the FFI.
+The matching `ut_gml_write_byte` accepts an unsigned byte as a number.
+When a program mixes character and line reads, both helpers consume the
+same standard input buffer. Standalone line input needs no shared object.
+
+### Binary standard streams
+
+All machine targets share `read_byte()` and `write_byte(value)`. A read
+returns one unsigned octet or -1 at EOF. A write emits the low eight bits
+and returns zero on the machine stack. It has no result in Meta. Text and
+byte input advance the same cursor. The WebAssembly CLI writes raw bytes.
+The browser decodes adjacent byte writes as streaming UTF-8 for display.
 
 ### Line input
 

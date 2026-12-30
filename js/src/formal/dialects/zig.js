@@ -9,6 +9,7 @@ import { updateBeforeContinue } from '../../meta/loop-control.js';
 import { functionType } from '../../meta/callables.js';
 import { subprogramPrelude } from '../subprogram-closures.js';
 import { neutralName } from '../../meta/names.js';
+import { zigText } from '../lexer/zig.js';
 import { SyntaxError } from '../lexer.js';
 import { commonLibraryAccess } from '../common-library.js';
 import { sourceType } from '../type-metadata.js';
@@ -115,42 +116,6 @@ function writableSlices(program) {
     }
   }
   return writable;
-}
-
-// Zig's \x escapes supply individual bytes. Decode the whole literal so
-// escaped UTF-8 sequences and ordinary Unicode source text can be mixed.
-function zigText(raw) {
-  const encoder = new globalThis.TextEncoder();
-  const bytes = [];
-  const escapes = { n: '\n', r: '\r', t: '\t', '\\': '\\', '"': '"', "'": "'" };
-  const parts = /[^\\]+|\\(?:x[\da-fA-F]{2}|u\{[\da-fA-F]+\}|.)/guy;
-  while (parts.lastIndex < raw.length) {
-    const [part] = parts.exec(raw) ?? [];
-    if (part?.startsWith('\\x') && part.length === 4) {
-      bytes.push(Number.parseInt(part.slice(2), 16));
-      continue;
-    }
-    let value = part;
-    if (part?.startsWith('\\u{')) {
-      const codePoint = Number.parseInt(part.slice(3, -1), 16);
-      if (codePoint >= 0xd800 && codePoint <= 0xdfff) {
-        throw new RangeError();
-      }
-      value = String.fromCodePoint(codePoint);
-    } else if (part?.startsWith('\\')) {
-      value = escapes[part[1]];
-    }
-    if (value === undefined) {
-      throw new TypeError();
-    }
-    for (const byte of encoder.encode(value)) {
-      bytes.push(byte);
-    }
-  }
-  return new globalThis.TextDecoder('utf-8', {
-    fatal: true,
-    ignoreBOM: true,
-  }).decode(Uint8Array.from(bytes));
 }
 
 // The parts of a print format: {d}, {s} and {} take the next value, and
@@ -652,6 +617,21 @@ function readStoredArray(reader) {
   return undefined;
 }
 
+function powerCall(value, line) {
+  if (value.kind !== 'Call' || value.callee !== 'std.math.pow') {
+    return value;
+  }
+  const [type, left, right] = value.arguments;
+  if (
+    value.arguments.length !== 3 ||
+    type.kind !== 'Name' ||
+    type.name !== 'f64'
+  ) {
+    throw new SyntaxError('Expected std.math.pow(f64, base, exponent)', line);
+  }
+  return { ...value, arguments: [left, right] };
+}
+
 const parser = (Base) =>
   class ZigParser extends rangeParser(printParser(Base)) {
     statement() {
@@ -764,7 +744,7 @@ const parser = (Base) =>
         }
         return { ...value, catchUnreachable: true };
       }
-      return value;
+      return powerCall(value, this.peek().line);
     }
 
     // @divTrunc(a, b) and @rem(a, b). @intCast(x) and @as(i64, x) only
@@ -776,13 +756,16 @@ const parser = (Base) =>
       }
       if (
         this.is('@') &&
-        ['intCast', 'floatFromInt'].includes(this.peek(1).value) &&
+        ['intCast', 'floatFromInt', 'abs'].includes(this.peek(1).value) &&
         this.is('(', 2)
       ) {
+        const absolute = this.is('abs', 1);
         this.position += 3;
         const value = this.expression();
         this.expect(')');
-        return value;
+        return absolute
+          ? node('Call', { callee: '@abs', arguments: [value] })
+          : value;
       }
       if (this.is('@') && this.is('as', 1) && this.is('(', 2)) {
         this.position += 3;
@@ -1056,11 +1039,12 @@ const emitter = (Base) =>
 
     main(program) {
       this.comments(program, 'mainComments');
+      const result = program.main.returnType === 'integer' ? 'u8' : 'void';
       const init = this.objpakHasArguments ? this.objpakNativeArgs : 'init';
       this.openBlock(
         this.writes || this.objpakHasArguments
-          ? `pub fn main(${init}: std.process.Init) void`
-          : 'pub fn main() void'
+          ? `pub fn main(${init}: std.process.Init) ${result}`
+          : `pub fn main() ${result}`
       );
       if (this.objpakHasArguments) {
         this.line(`common_library.setProcessArguments(${init});`);

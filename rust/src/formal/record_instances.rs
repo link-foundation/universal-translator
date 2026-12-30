@@ -79,6 +79,29 @@ fn preserves_source(statement: &Node, syntax: &Syntax, may_format: bool) -> bool
     if !statement.is("Print") || statement.flag("fromLibrary") == Some(true) {
         return true;
     }
+    if syntax.id == "csharp" {
+        let [system, dot, console, second, method, open, rest @ ..] = tokens.as_slice() else {
+            return false;
+        };
+        return system.value == "System"
+            && dot.value == "."
+            && console.value == "Console"
+            && second.value == "."
+            && matches!(method.value.as_str(), "Write" | "WriteLine")
+            && open.value == "("
+            && !has_multiple_arguments(rest);
+    }
+    if super::records::dynamic_records(syntax.id) {
+        let expected = if syntax.id == "dart" {
+            "print"
+        } else {
+            "println"
+        };
+        return matches!(tokens.as_slice(), [name, open, rest @ ..] if name.value == expected && open.value == "(" && !has_multiple_arguments(rest));
+    }
+    if syntax.id == "python" {
+        return tokens.first().is_some_and(|token| token.value == "print");
+    }
     let [name, second, third, fourth, ..] = tokens.as_slice() else {
         return false;
     };
@@ -132,15 +155,21 @@ struct RecordScope<'a> {
     scalars: HashMap<String, String>,
     observed: HashMap<String, HashMap<String, &'static str>>,
     rust: bool,
+    csharp: bool,
+    python: bool,
 }
 
 impl<'a> RecordScope<'a> {
-    fn new(definitions: Vec<&'a Node>, rust: bool) -> Self {
+    fn new(definitions: Vec<&'a Node>, language: &str) -> Self {
+        let rust = language == "rust";
+        let python = language == "python";
         let mut types = HashSet::new();
         let mut constructors = HashMap::new();
         for definition in definitions {
             let name = definition.str("name").unwrap_or_default();
-            let constructor = if rust {
+            let constructor = if python {
+                name.to_owned()
+            } else if rust {
                 format!("{name}::new")
             } else {
                 format!("new {name}")
@@ -156,6 +185,8 @@ impl<'a> RecordScope<'a> {
             scalars: HashMap::new(),
             observed: HashMap::new(),
             rust,
+            python,
+            csharp: language == "csharp",
         }
     }
 
@@ -232,7 +263,9 @@ impl<'a> RecordScope<'a> {
             .map(|field| {
                 let property = field.str("name")?.to_owned();
                 let kind = (*types.get(field.str("parameter")?)?)?;
-                if field.str("type").is_some_and(|declared| declared != kind) {
+                // TypeScript number covers integer and real literals. Rust f64 does not.
+                let numeric = !self.rust && field.str("type") == Some("real") && kind == "integer";
+                if !numeric && field.str("type").is_some_and(|declared| declared != kind) {
                     return None;
                 }
                 Some((property, kind))
@@ -251,13 +284,76 @@ impl<'a> RecordScope<'a> {
         ))
     }
 
+    // Older Python and C# versions join explicitly converted parts with +.
+    // Preserve the tree until inference can group text and arithmetic.
+    fn printed_text(&self, value: &Node) -> Option<Node> {
+        if value.is("Text") || value.is("Interpolation") {
+            return self.printed(value);
+        }
+        if !value.is("Binary") || value.str("operator") != Some("add") {
+            return None;
+        }
+        let left = self.printed_text(value.node("left")?)?;
+        let right = self.printed_text(value.node("right")?)?;
+        Some(value.clone().with("left", left).with("right", right))
+    }
+
+    fn printed(&self, value: &Node) -> Option<Node> {
+        if value.is("Binary") {
+            return self.printed_text(value).or_else(|| self.scalar(value));
+        }
+        if value.is("Interpolation") {
+            let parts = value
+                .nodes("parts")
+                .into_iter()
+                .map(|part| self.printed(part))
+                .collect::<Option<Vec<_>>>()?;
+            return Some(value.clone().with("parts", parts));
+        }
+        let boolean_field =
+            |node: &Node| node.is("RecordFieldRead") && node.str("type") == Some("boolean");
+        if value.is("Call")
+            && value.str("callee")
+                == Some(if self.csharp {
+                    ".ToLowerInvariant"
+                } else {
+                    ".lower"
+                })
+            && let [text] = value.nodes("arguments").as_slice()
+            && text.is("Interpolation")
+            && let [part] = text.nodes("parts").as_slice()
+        {
+            return self.scalar(part).filter(boolean_field);
+        }
+        if self.csharp
+            && value.is("Call")
+            && value.str("callee") == Some("System.Convert.ToString")
+            && let [input, culture] = value.nodes("arguments").as_slice()
+            && culture.is("Name")
+            && culture.str("name") == Some("System.Globalization.CultureInfo.InvariantCulture")
+        {
+            return self.scalar(input).filter(|node| {
+                node.is("RecordFieldRead") && matches!(node.str("type"), Some("integer" | "real"))
+            });
+        }
+        self.scalar(value).filter(|node| {
+            !boolean_field(node)
+                && !(self.csharp && node.is("RecordFieldRead") && node.str("type") != Some("text"))
+        })
+    }
+
     fn statement(&mut self, statement: &Node) -> Option<Node> {
         if matches!(statement.kind.as_str(), "Comment" | "Blank") {
             return Some(statement.clone());
         }
         let value = statement.node("value")?;
         if statement.is("Print") {
-            return Some(statement.clone().with("value", self.scalar(value)?));
+            let printed = if self.python || self.csharp {
+                self.printed(value)?
+            } else {
+                self.scalar(value)?
+            };
+            return Some(statement.clone().with("value", printed));
         }
         if statement.is("PropertyAssignment") {
             let object = statement
@@ -311,11 +407,10 @@ impl<'a> RecordScope<'a> {
             .node_list("fields")
             .into_iter()
             .map(|field| {
-                let kind = field.str("type").or_else(|| {
-                    field
-                        .str("name")
-                        .and_then(|name| observed.get(name).copied())
-                });
+                let kind = field
+                    .str("name")
+                    .and_then(|name| observed.get(name).copied())
+                    .or_else(|| field.str("type"));
                 let kind = kind.map(str::to_owned);
                 field.with_opt("type", kind)
             })
@@ -341,7 +436,7 @@ pub(super) fn recognize(program: Node, settings: &Settings) -> Node {
     };
     let rust = syntax.id == "rust";
     if !rust
-        && (program.get("mainComments").is_some()
+        && ((!matches!(syntax.id, "dart" | "csharp") && program.get("mainComments").is_some())
             || definitions
                 .iter()
                 .any(|definition| definition.str("name") == Some("console")))
@@ -352,7 +447,7 @@ pub(super) fn recognize(program: Node, settings: &Settings) -> Node {
         return program;
     };
     let original = main.nodes("statements");
-    let mut scope = RecordScope::new(definitions.clone(), rust);
+    let mut scope = RecordScope::new(definitions.clone(), syntax.id);
     if !original.iter().any(|statement| {
         statement.node("value").is_some_and(|value| {
             value.is("Call")

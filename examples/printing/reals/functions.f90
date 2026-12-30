@@ -10,25 +10,25 @@ program main
 contains
 
     ! A real printed by a procedure alone, beside functions that call each other.
-    recursive logical function is_even(count) result(is_even_result)
-        integer(8), value :: count
+    recursive logical function is_even(count_) result(is_even_result)
+        integer(8), value :: count_
 
-        if (count == 0) then
+        if (count_ == 0) then
             is_even_result = .true.
             return
         end if
-        is_even_result = is_odd(count - 1)
+        is_even_result = is_odd(count_ - 1_8)
         return
     end function is_even
 
-    recursive logical function is_odd(count) result(is_odd_result)
-        integer(8), value :: count
+    recursive logical function is_odd(count_) result(is_odd_result)
+        integer(8), value :: count_
 
-        if (count == 0) then
+        if (count_ == 0) then
             is_odd_result = .false.
             return
         end if
-        is_odd_result = is_even(count - 1)
+        is_odd_result = is_even(count_ - 1_8)
         return
     end function is_odd
 

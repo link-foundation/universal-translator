@@ -29,6 +29,9 @@ case "${1:-}" in
   '')
     # opam, OCaml and GMP build Rocq when its cache is cold.
     packages+=(gcc lua5.4 liblua5.4-dev ruby perl octave opam ocaml-nox libgmp-dev)
+    if [[ ${INSTALL_ROSETTA_SCALARS:-false} == true ]]; then
+      packages+=(elixir agda-bin agda-stdlib ghc libghc-network-dev libghc-random-dev crystal)
+    fi
     if [ "${INSTALL_OPENGML:-true}" != false ]; then
       packages+=(g++ libffi-dev patch pkg-config scons)
     fi

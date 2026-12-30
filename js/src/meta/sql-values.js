@@ -1,5 +1,16 @@
+import { lowerRadix } from './sqlite-radix.js';
+import { specializeContinuations } from './sqlite-continuations.js';
+import { specializeArrayInputs } from './sqlite-array-inputs.js';
+import { specializeTextInputs } from './sqlite-text-inputs.js';
+import { specializeVectors } from './sqlite-array-calls.js';
+import { planStream } from './sqlite-stream.js';
+import { planActions } from './sqlite-actions.js';
+import { planRecursion } from './sqlite-recursions.js';
+import { fixedPoint } from './sqlite-fixed.js';
+import { specializeCalls } from './sqlite-specialize.js';
 import { inlineIntegerHelper } from './sqlite-helper.js';
-import { walk } from './tree.js';
+import { planIntegerFlow } from './sqlite-flow.js';
+import { name, node, number, rewrite, text, walk } from './tree.js';
 
 // Nullable SQL operations have their own value and truth contracts.
 export const sqlBinaryOperators = new Set([
@@ -142,10 +153,62 @@ export function sqlPrintedInteger({ kind, value, newline }) {
     : undefined;
 }
 
+// Only closed, non-null predicates are safe to recover from SQLite's
+// three-valued logic. Require like operands to avoid implicit coercions.
+function portableBoolean(value) {
+  if (value?.kind === 'Boolean') {
+    return typeof value.value === 'boolean';
+  }
+  if (value?.kind === 'Unary' && value.operator === 'not') {
+    return portableBoolean(value.operand);
+  }
+  if (value?.kind !== 'Binary') {
+    return false;
+  }
+  return booleanBinary(value);
+}
+
+function booleanBinary({ operator, left, right }) {
+  switch (operator) {
+    case 'and':
+    case 'or':
+      return portableBoolean(left) && portableBoolean(right);
+    case 'equal':
+    case 'notEqual':
+      return (
+        (portableBoolean(left) && portableBoolean(right)) ||
+        integerPair(left, right)
+      );
+    case 'less':
+    case 'lessOrEqual':
+    case 'greater':
+    case 'greaterOrEqual':
+      return integerPair(left, right);
+    default:
+      return false;
+  }
+}
+
+function integerPair(left, right) {
+  return (
+    portableIntegerResult(left) !== undefined &&
+    portableIntegerResult(right) !== undefined
+  );
+}
+
+export function sqlPrintedBoolean({ kind, value, newline }) {
+  return kind === 'Print' &&
+    typeof newline === 'boolean' &&
+    portableBoolean(value)
+    ? value
+    : undefined;
+}
+
 export function isSqlOutput(statement) {
   return (
     sqlPrintedLiteral(statement) !== undefined ||
     sqlPrintedLength(statement) !== undefined ||
+    sqlPrintedBoolean(statement) !== undefined ||
     sqlPrintedInteger(statement) !== undefined
   );
 }
@@ -178,17 +241,80 @@ function inlineOutput(statement, bindings) {
     : undefined;
 }
 
-function inlineCall(statement, functions) {
-  if (isLayout(statement) || isSqlOutput(statement)) {
+function textExpression(expr, slots) {
+  const part = (expr) => {
+    if (isSqlText(expr)) {
+      return expr;
+    }
+    return expr.kind === 'Name' ? slots.get(expr.name) : undefined;
+  };
+  if (!expr) {
+    return;
+  }
+  const parts = (expr.kind === 'Interpolation' ? expr.parts : [expr]).map(part);
+  if (!parts.length || parts.length > 32 || !parts.every(Boolean)) {
+    return;
+  }
+  return node('Interpolation', { parts, type: 'text' });
+}
+
+// Each invocation gets its own text columns. Keep interpolation and rebinding
+// in the SQLite program so both operations survive readback.
+function textResult(statement, fn, bindings, index) {
+  const slots = new Map();
+  const body = [];
+  function declare(key, value) {
+    const id = `uttext${index}x${slots.size}`;
+    slots.set(key, name(id));
+    body.push(
+      node('Declaration', { name: id, type: 'text', mutable: true, value })
+    );
+  }
+  for (const [key, value] of bindings) {
+    declare(key, value);
+  }
+  const items = fn.body.statements;
+  for (const item of items) {
+    const value = textExpression(item.value, slots);
+    if (!value) {
+      return;
+    }
+    if (item.kind === 'Return' && item === items.at(-1)) {
+      return [...body, { ...statement, value }];
+    }
+    if (
+      item.kind === 'Declaration' &&
+      item.type === 'text' &&
+      !slots.has(item.name)
+    ) {
+      declare(item.name, value);
+    } else if (
+      item.kind === 'Assignment' &&
+      item.operator === '=' &&
+      slots.has(item.name)
+    ) {
+      body.push({ ...item, name: slots.get(item.name).name, value });
+    } else {
+      return;
+    }
+  }
+}
+
+const isStandalone = (item) => isLayout(item) || isSqlOutput(item);
+
+function inlineCall(statement, functions, index) {
+  if (isStandalone(statement)) {
     return [statement];
   }
-  const call = statement.expression;
-  if (statement.kind !== 'Evaluate' || call?.kind !== 'Call') {
+  const printed = statement.kind === 'Print' && statement.newline;
+  const call = printed ? statement.value : statement.expression;
+  if ((!printed && statement.kind !== 'Evaluate') || call?.kind !== 'Call') {
     return undefined;
   }
   const fn = functions.get(call.callee);
   if (
     !fn ||
+    fn.returnType !== (printed ? 'text' : 'nothing') ||
     call.arguments.length !== fn.parameters.length ||
     !call.arguments.every(isSqlText)
   ) {
@@ -197,6 +323,9 @@ function inlineCall(statement, functions) {
   const bindings = new Map(
     fn.parameters.map(({ name }, index) => [name, call.arguments[index]])
   );
+  if (printed) {
+    return textResult(statement, fn, bindings, index);
+  }
   const outputs = fn.body.statements.map((item) =>
     inlineOutput(item, bindings)
   );
@@ -209,7 +338,7 @@ function outputFunctions(functions) {
     if (
       byName.has(fn.name) ||
       fn.kind !== 'Function' ||
-      fn.returnType !== 'nothing' ||
+      !['nothing', 'text'].includes(fn.returnType) ||
       fn.comments?.length ||
       !fn.body?.statements ||
       !fn.parameters?.every(({ type }) => type === 'text') ||
@@ -222,12 +351,186 @@ function outputFunctions(functions) {
   return byName;
 }
 
+// SQLite emits a newline per result row. Accumulate fragments in execution
+// order only if the closed flow can prove that the single row fits its limits.
+function bufferedLine(program) {
+  const items = program.main?.statements;
+  const last = items?.at(-1);
+  if (
+    program.functions?.length ||
+    last?.kind !== 'Print' ||
+    last.newline === false ||
+    last.value?.kind !== 'Text' ||
+    last.value.value !== ''
+  ) {
+    return undefined;
+  }
+  const body = items.slice(0, -1);
+  const used = new Set();
+  let fragments = 0;
+  let lines = 0;
+  walk(body, (item) => {
+    used.add(item.name);
+    used.add(item.variable);
+    if (item.kind === 'Print') {
+      if (item.newline === false && item.value) {
+        fragments++;
+      } else {
+        lines++;
+      }
+    }
+  });
+  if (!fragments || lines) {
+    return undefined;
+  }
+  let key = 'utline';
+  for (let i = 1; used.has(key); i++) {
+    key = `utline${i}`;
+  }
+  const statements = [
+    node('Declaration', {
+      name: key,
+      mutable: true,
+      type: 'text',
+      value: text(''),
+    }),
+    ...rewrite(body, (item) => {
+      if (item.kind !== 'Print') {
+        return item;
+      }
+      const parts =
+        item.value.kind === 'Interpolation' ? item.value.parts : [item.value];
+      return node('Assignment', {
+        name: key,
+        operator: '=',
+        value: node('Interpolation', {
+          type: 'text',
+          parts: [name(key), ...parts],
+        }),
+      });
+    }),
+    { ...last, value: name(key) },
+  ];
+  const result = { ...program, main: { ...program.main, statements } };
+  return planIntegerFlow(result) ? result : undefined;
+}
+
 // SQLite scripts can specialize output procedures called only with literal text.
 // Each argument is inert, and every inlined statement has a single ordered effect.
-export function lowerSqlOutput(program, target) {
+export function lowerSqlOutput(program, target, onRejection) {
+  if (target !== 'sql') {
+    return program;
+  }
+  if (
+    program.imports?.length &&
+    program.imports.every((line) =>
+      ['use strict', 'use warnings', 'package main', 'import "fmt"'].includes(
+        line
+      )
+    )
+  ) {
+    program = { ...program, imports: [] };
+  }
+  if (planActions(program)) {
+    return program;
+  }
+  program = rewrite(program, (expr) => {
+    // The SQL reader canonicalizes underscores in column identifiers.
+    if (typeof expr.name === 'string' && expr.name.startsWith('ut_used_')) {
+      return { ...expr, name: expr.name.replaceAll('_', '-') };
+    }
+    // SQLite truncates division. A second remainder gives the divisor's
+    // sign. Only duplicate inert divisors and let the planner check overflow.
+    if (
+      expr.kind !== 'Binary' ||
+      expr.operator !== 'modulo' ||
+      expr.type === 'real' ||
+      !['Name', 'Number'].includes(expr.right.kind)
+    ) {
+      return expr;
+    }
+    const rem = { ...expr, operator: 'remainder' };
+    return { ...rem, left: { ...expr, operator: 'add', left: rem } };
+  });
+  return (
+    inlineStreamPrinter(program) ??
+    bufferedLine(program) ??
+    planRecursion(program)?.program ??
+    specializeCalls(program) ??
+    fixedPoint(program) ??
+    specializeVectors(program) ??
+    lowerRadix(specializeOutput(program, onRejection))
+  );
+}
+// Substitute a stream value only at the single use of a text parameter.
+// Duplicating a read would silently consume the next row.
+function streamPrinter(fn) {
+  if (
+    fn.returnType !== 'nothing' ||
+    !outputFunctions([fn]) ||
+    fn.parameters.length !== 1 ||
+    fn.parameters[0].annotations?.length ||
+    fn.body.statements.length !== 1
+  ) {
+    return false;
+  }
+  const [item] = fn.body.statements;
+  return (
+    item.kind === 'Print' &&
+    item.newline &&
+    item.value.kind === 'Name' &&
+    item.value.name === fn.parameters[0].name
+  );
+}
+
+function inlineStreamPrinter(program) {
+  if (program.functions?.length !== 2 || !program.main) {
+    return;
+  }
+  const printer = program.functions.find(streamPrinter);
+  if (!printer) {
+    return;
+  }
+  const functions = program.functions.filter((fn) => fn !== printer);
+  if (functions[0].name === printer.name) {
+    return;
+  }
+  let calls = 0;
+  const main = rewrite(program.main, (item) => {
+    const call = item.expression;
+    if (
+      item.kind === 'Evaluate' &&
+      call?.kind === 'Call' &&
+      call.callee === printer.name &&
+      call.arguments.length === 1 &&
+      ['ReadLine', 'ReadCharacter', 'Name'].includes(call.arguments[0].kind)
+    ) {
+      calls += 1;
+      return node('Print', { value: call.arguments[0], newline: true });
+    }
+    return item;
+  });
+  const normalized = rewrite(functions, (expr) =>
+    expr.kind === 'Unary' &&
+    expr.operator === 'negate' &&
+    expr.type === 'integer'
+      ? node('Binary', {
+          operator: 'subtract',
+          left: number(0),
+          right: expr.operand,
+          type: 'integer',
+        })
+      : expr
+  );
+  const result = { ...program, functions: normalized, main };
+  if (calls && planStream(result)) {
+    return result;
+  }
+}
+
+function specializeOutput(program, onRejection) {
   const { functions, main } = program;
   if (
-    target !== 'sql' ||
     !functions?.length ||
     !main?.statements ||
     main.parameters?.length ||
@@ -236,15 +539,22 @@ export function lowerSqlOutput(program, target) {
   ) {
     return program;
   }
-  const expanded = inlineIntegerHelper(program, functionFields);
-  if (expanded) {
-    return expanded;
-  }
+  return (
+    specializeTextInputs(program, functionFields, onRejection) ??
+    specializeArrayInputs(program, functionFields) ??
+    specializeContinuations(program, functionFields) ??
+    inlineIntegerHelper(program, functionFields) ??
+    inlineOutputCalls(program)
+  );
+}
+
+function inlineOutputCalls(program) {
+  const { functions, main } = program;
   const byName = outputFunctions(functions);
   if (!byName) {
     return program;
   }
-  const outputs = main.statements.map((item) => inlineCall(item, byName));
+  const outputs = main.statements.map((item, i) => inlineCall(item, byName, i));
   if (!outputs.every(Boolean)) {
     return program;
   }

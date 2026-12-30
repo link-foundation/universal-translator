@@ -30,6 +30,9 @@ describe('concrete syntax as the default source record', () => {
       let end = 0;
       for (const child of syntax.children) {
         expect(child.start).toBe(end);
+        if (child.type === 'comment') {
+          expect(child.text.endsWith('\r')).toBe(false);
+        }
         end += new globalThis.TextEncoder().encode(child.text).length;
         expect(child.end).toBe(end);
       }
@@ -45,6 +48,21 @@ describe('concrete syntax as the default source record', () => {
       for (const production of syntax.productions) {
         expect(production.start >= 0 && production.end <= end).toBe(true);
       }
+    }
+  });
+
+  it('ends Lua long comments at the matching bracket level', () => {
+    for (const comment of ['--[[π]]', '--[==[ π ]]\r\n ]=] tail ]==]']) {
+      const source = `${comment} print(1)\n`;
+      const { syntax } = parseProgram(source, languageSyntax('lua'));
+      expect(reconstructConcrete(syntax)).toBe(source);
+      expect(syntax.children[0].text).toBe(comment);
+      const end = new globalThis.TextEncoder().encode(comment).length;
+      const view = syntax.productions.find((p) => p.concept === 'Comment');
+      expect([view.start, view.end]).toEqual([0, end]);
+      expect(syntax.children.find((c) => c.text === 'print').start).toBe(
+        end + 1
+      );
     }
   });
 

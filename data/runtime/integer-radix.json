@@ -1,0 +1,1471 @@
+{
+  "FormatIntegerRadix": {
+    "kind": "Function",
+    "name": "ut-integer-format",
+    "parameters": [
+      {
+        "name": "first",
+        "type": "integer"
+      },
+      {
+        "name": "second",
+        "type": "integer"
+      }
+    ],
+    "returnType": "text",
+    "body": {
+      "kind": "Block",
+      "statements": [
+        {
+          "kind": "If",
+          "condition": {
+            "kind": "Binary",
+            "operator": "or",
+            "left": {
+              "kind": "Binary",
+              "operator": "less",
+              "left": {
+                "kind": "Name",
+                "name": "second",
+                "type": "integer"
+              },
+              "right": {
+                "kind": "Number",
+                "value": 2,
+                "type": "integer"
+              },
+              "type": "boolean"
+            },
+            "right": {
+              "kind": "Binary",
+              "operator": "greater",
+              "left": {
+                "kind": "Name",
+                "name": "second",
+                "type": "integer"
+              },
+              "right": {
+                "kind": "Number",
+                "value": 36,
+                "type": "integer"
+              },
+              "type": "boolean"
+            },
+            "type": "boolean"
+          },
+          "then": {
+            "kind": "Block",
+            "statements": [
+              {
+                "kind": "Return",
+                "value": {
+                  "kind": "Text",
+                  "value": "",
+                  "type": "text"
+                }
+              }
+            ]
+          }
+        },
+        {
+          "kind": "If",
+          "condition": {
+            "kind": "Binary",
+            "operator": "or",
+            "left": {
+              "kind": "Binary",
+              "operator": "greater",
+              "left": {
+                "kind": "Name",
+                "name": "first",
+                "type": "integer"
+              },
+              "right": {
+                "kind": "Number",
+                "value": 9007199254740991,
+                "type": "integer"
+              },
+              "type": "boolean"
+            },
+            "right": {
+              "kind": "Binary",
+              "operator": "less",
+              "left": {
+                "kind": "Name",
+                "name": "first",
+                "type": "integer"
+              },
+              "right": {
+                "kind": "Number",
+                "value": -9007199254740991,
+                "type": "integer"
+              },
+              "type": "boolean"
+            },
+            "type": "boolean"
+          },
+          "then": {
+            "kind": "Block",
+            "statements": [
+              {
+                "kind": "Return",
+                "value": {
+                  "kind": "Text",
+                  "value": "",
+                  "type": "text"
+                }
+              }
+            ]
+          }
+        },
+        {
+          "kind": "If",
+          "condition": {
+            "kind": "Binary",
+            "operator": "equal",
+            "left": {
+              "kind": "Name",
+              "name": "first",
+              "type": "integer"
+            },
+            "right": {
+              "kind": "Number",
+              "value": 0,
+              "type": "integer"
+            },
+            "type": "boolean"
+          },
+          "then": {
+            "kind": "Block",
+            "statements": [
+              {
+                "kind": "Return",
+                "value": {
+                  "kind": "Text",
+                  "value": "0",
+                  "type": "text"
+                }
+              }
+            ]
+          }
+        },
+        {
+          "kind": "Declaration",
+          "name": "magnitude",
+          "type": "integer",
+          "value": {
+            "kind": "Name",
+            "name": "first",
+            "type": "integer"
+          },
+          "mutable": true
+        },
+        {
+          "kind": "If",
+          "condition": {
+            "kind": "Binary",
+            "operator": "less",
+            "left": {
+              "kind": "Name",
+              "name": "first",
+              "type": "integer"
+            },
+            "right": {
+              "kind": "Number",
+              "value": 0,
+              "type": "integer"
+            },
+            "type": "boolean"
+          },
+          "then": {
+            "kind": "Block",
+            "statements": [
+              {
+                "kind": "Assignment",
+                "name": "magnitude",
+                "operator": "=",
+                "value": {
+                  "kind": "Binary",
+                  "operator": "subtract",
+                  "left": {
+                    "kind": "Number",
+                    "value": 0,
+                    "type": "integer"
+                  },
+                  "right": {
+                    "kind": "Name",
+                    "name": "first",
+                    "type": "integer"
+                  },
+                  "type": "integer"
+                }
+              }
+            ]
+          }
+        },
+        {
+          "kind": "Declaration",
+          "name": "digits",
+          "type": "text",
+          "value": {
+            "kind": "Text",
+            "value": "",
+            "type": "text"
+          },
+          "mutable": true
+        },
+        {
+          "kind": "While",
+          "condition": {
+            "kind": "Binary",
+            "operator": "greater",
+            "left": {
+              "kind": "Name",
+              "name": "magnitude",
+              "type": "integer"
+            },
+            "right": {
+              "kind": "Number",
+              "value": 0,
+              "type": "integer"
+            },
+            "type": "boolean"
+          },
+          "body": {
+            "kind": "Block",
+            "statements": [
+              {
+                "kind": "Declaration",
+                "name": "digit",
+                "type": "integer",
+                "value": {
+                  "kind": "Binary",
+                  "operator": "remainder",
+                  "left": {
+                    "kind": "Name",
+                    "name": "magnitude",
+                    "type": "integer"
+                  },
+                  "right": {
+                    "kind": "Name",
+                    "name": "second",
+                    "type": "integer"
+                  },
+                  "type": "integer"
+                },
+                "mutable": false
+              },
+              {
+                "kind": "Assignment",
+                "name": "digits",
+                "operator": "=",
+                "value": {
+                  "kind": "Interpolation",
+                  "parts": [
+                    {
+                      "kind": "TextItem",
+                      "arguments": [
+                        {
+                          "kind": "Text",
+                          "value": "0123456789abcdefghijklmnopqrstuvwxyz",
+                          "type": "text"
+                        },
+                        {
+                          "kind": "Name",
+                          "name": "digit",
+                          "type": "integer"
+                        }
+                      ],
+                      "type": "text"
+                    },
+                    {
+                      "kind": "Name",
+                      "name": "digits",
+                      "type": "text"
+                    }
+                  ],
+                  "type": "text"
+                }
+              },
+              {
+                "kind": "Assignment",
+                "name": "magnitude",
+                "operator": "=",
+                "value": {
+                  "kind": "Binary",
+                  "operator": "divide",
+                  "left": {
+                    "kind": "Name",
+                    "name": "magnitude",
+                    "type": "integer"
+                  },
+                  "right": {
+                    "kind": "Name",
+                    "name": "second",
+                    "type": "integer"
+                  },
+                  "type": "integer"
+                }
+              }
+            ]
+          }
+        },
+        {
+          "kind": "If",
+          "condition": {
+            "kind": "Binary",
+            "operator": "less",
+            "left": {
+              "kind": "Name",
+              "name": "first",
+              "type": "integer"
+            },
+            "right": {
+              "kind": "Number",
+              "value": 0,
+              "type": "integer"
+            },
+            "type": "boolean"
+          },
+          "then": {
+            "kind": "Block",
+            "statements": [
+              {
+                "kind": "Return",
+                "value": {
+                  "kind": "Interpolation",
+                  "parts": [
+                    {
+                      "kind": "Text",
+                      "value": "-",
+                      "type": "text"
+                    },
+                    {
+                      "kind": "Name",
+                      "name": "digits",
+                      "type": "text"
+                    }
+                  ],
+                  "type": "text"
+                }
+              }
+            ]
+          }
+        },
+        {
+          "kind": "Return",
+          "value": {
+            "kind": "Name",
+            "name": "digits",
+            "type": "text"
+          }
+        }
+      ]
+    },
+    "comments": []
+  },
+  "ParseIntegerRadix": {
+    "kind": "Function",
+    "name": "ut-integer-parse",
+    "parameters": [
+      {
+        "name": "first",
+        "type": "text"
+      },
+      {
+        "name": "second",
+        "type": "integer"
+      }
+    ],
+    "returnType": "integer",
+    "body": {
+      "kind": "Block",
+      "statements": [
+        {
+          "kind": "Declaration",
+          "name": "radix",
+          "type": "integer",
+          "value": {
+            "kind": "Name",
+            "name": "second",
+            "type": "integer"
+          },
+          "mutable": true
+        },
+        {
+          "kind": "Declaration",
+          "name": "cursor",
+          "type": "integer",
+          "value": {
+            "kind": "Number",
+            "value": 0,
+            "type": "integer"
+          },
+          "mutable": true
+        },
+        {
+          "kind": "Declaration",
+          "name": "width",
+          "type": "integer",
+          "value": {
+            "kind": "TextLength",
+            "arguments": [
+              {
+                "kind": "Name",
+                "name": "first",
+                "type": "text"
+              }
+            ],
+            "type": "integer"
+          },
+          "mutable": false
+        },
+        {
+          "kind": "If",
+          "condition": {
+            "kind": "Binary",
+            "operator": "equal",
+            "left": {
+              "kind": "Name",
+              "name": "width",
+              "type": "integer"
+            },
+            "right": {
+              "kind": "Number",
+              "value": 0,
+              "type": "integer"
+            },
+            "type": "boolean"
+          },
+          "then": {
+            "kind": "Block",
+            "statements": [
+              {
+                "kind": "Return",
+                "value": {
+                  "kind": "Number",
+                  "value": 0,
+                  "type": "integer"
+                }
+              }
+            ]
+          }
+        },
+        {
+          "kind": "Declaration",
+          "name": "sign",
+          "type": "integer",
+          "value": {
+            "kind": "Number",
+            "value": 1,
+            "type": "integer"
+          },
+          "mutable": true
+        },
+        {
+          "kind": "Declaration",
+          "name": "initial",
+          "type": "text",
+          "value": {
+            "kind": "TextItem",
+            "arguments": [
+              {
+                "kind": "Name",
+                "name": "first",
+                "type": "text"
+              },
+              {
+                "kind": "Number",
+                "value": 0,
+                "type": "integer"
+              }
+            ],
+            "type": "text"
+          },
+          "mutable": false
+        },
+        {
+          "kind": "If",
+          "condition": {
+            "kind": "Binary",
+            "operator": "equal",
+            "left": {
+              "kind": "TextCompare",
+              "arguments": [
+                {
+                  "kind": "Name",
+                  "name": "initial",
+                  "type": "text"
+                },
+                {
+                  "kind": "Text",
+                  "value": "-",
+                  "type": "text"
+                }
+              ],
+              "type": "integer"
+            },
+            "right": {
+              "kind": "Number",
+              "value": 0,
+              "type": "integer"
+            },
+            "type": "boolean"
+          },
+          "then": {
+            "kind": "Block",
+            "statements": [
+              {
+                "kind": "Assignment",
+                "name": "sign",
+                "operator": "=",
+                "value": {
+                  "kind": "Number",
+                  "value": -1,
+                  "type": "integer"
+                }
+              }
+            ]
+          }
+        },
+        {
+          "kind": "If",
+          "condition": {
+            "kind": "Binary",
+            "operator": "or",
+            "left": {
+              "kind": "Binary",
+              "operator": "equal",
+              "left": {
+                "kind": "TextCompare",
+                "arguments": [
+                  {
+                    "kind": "Name",
+                    "name": "initial",
+                    "type": "text"
+                  },
+                  {
+                    "kind": "Text",
+                    "value": "-",
+                    "type": "text"
+                  }
+                ],
+                "type": "integer"
+              },
+              "right": {
+                "kind": "Number",
+                "value": 0,
+                "type": "integer"
+              },
+              "type": "boolean"
+            },
+            "right": {
+              "kind": "Binary",
+              "operator": "equal",
+              "left": {
+                "kind": "TextCompare",
+                "arguments": [
+                  {
+                    "kind": "Name",
+                    "name": "initial",
+                    "type": "text"
+                  },
+                  {
+                    "kind": "Text",
+                    "value": "+",
+                    "type": "text"
+                  }
+                ],
+                "type": "integer"
+              },
+              "right": {
+                "kind": "Number",
+                "value": 0,
+                "type": "integer"
+              },
+              "type": "boolean"
+            },
+            "type": "boolean"
+          },
+          "then": {
+            "kind": "Block",
+            "statements": [
+              {
+                "kind": "Assignment",
+                "name": "cursor",
+                "operator": "=",
+                "value": {
+                  "kind": "Number",
+                  "value": 1,
+                  "type": "integer"
+                }
+              }
+            ]
+          }
+        },
+        {
+          "kind": "If",
+          "condition": {
+            "kind": "Binary",
+            "operator": "equal",
+            "left": {
+              "kind": "Name",
+              "name": "radix",
+              "type": "integer"
+            },
+            "right": {
+              "kind": "Number",
+              "value": 0,
+              "type": "integer"
+            },
+            "type": "boolean"
+          },
+          "then": {
+            "kind": "Block",
+            "statements": [
+              {
+                "kind": "Assignment",
+                "name": "radix",
+                "operator": "=",
+                "value": {
+                  "kind": "Number",
+                  "value": 10,
+                  "type": "integer"
+                }
+              },
+              {
+                "kind": "If",
+                "condition": {
+                  "kind": "Binary",
+                  "operator": "less",
+                  "left": {
+                    "kind": "Binary",
+                    "operator": "add",
+                    "left": {
+                      "kind": "Name",
+                      "name": "cursor",
+                      "type": "integer"
+                    },
+                    "right": {
+                      "kind": "Number",
+                      "value": 1,
+                      "type": "integer"
+                    },
+                    "type": "integer"
+                  },
+                  "right": {
+                    "kind": "Name",
+                    "name": "width",
+                    "type": "integer"
+                  },
+                  "type": "boolean"
+                },
+                "then": {
+                  "kind": "Block",
+                  "statements": [
+                    {
+                      "kind": "If",
+                      "condition": {
+                        "kind": "Binary",
+                        "operator": "equal",
+                        "left": {
+                          "kind": "TextCompare",
+                          "arguments": [
+                            {
+                              "kind": "TextItem",
+                              "arguments": [
+                                {
+                                  "kind": "Name",
+                                  "name": "first",
+                                  "type": "text"
+                                },
+                                {
+                                  "kind": "Name",
+                                  "name": "cursor",
+                                  "type": "integer"
+                                }
+                              ],
+                              "type": "text"
+                            },
+                            {
+                              "kind": "Text",
+                              "value": "0",
+                              "type": "text"
+                            }
+                          ],
+                          "type": "integer"
+                        },
+                        "right": {
+                          "kind": "Number",
+                          "value": 0,
+                          "type": "integer"
+                        },
+                        "type": "boolean"
+                      },
+                      "then": {
+                        "kind": "Block",
+                        "statements": [
+                          {
+                            "kind": "Declaration",
+                            "name": "prefix",
+                            "type": "text",
+                            "value": {
+                              "kind": "TextItem",
+                              "arguments": [
+                                {
+                                  "kind": "Name",
+                                  "name": "first",
+                                  "type": "text"
+                                },
+                                {
+                                  "kind": "Binary",
+                                  "operator": "add",
+                                  "left": {
+                                    "kind": "Name",
+                                    "name": "cursor",
+                                    "type": "integer"
+                                  },
+                                  "right": {
+                                    "kind": "Number",
+                                    "value": 1,
+                                    "type": "integer"
+                                  },
+                                  "type": "integer"
+                                }
+                              ],
+                              "type": "text"
+                            },
+                            "mutable": false
+                          },
+                          {
+                            "kind": "If",
+                            "condition": {
+                              "kind": "Binary",
+                              "operator": "or",
+                              "left": {
+                                "kind": "Binary",
+                                "operator": "equal",
+                                "left": {
+                                  "kind": "TextCompare",
+                                  "arguments": [
+                                    {
+                                      "kind": "Name",
+                                      "name": "prefix",
+                                      "type": "text"
+                                    },
+                                    {
+                                      "kind": "Text",
+                                      "value": "x",
+                                      "type": "text"
+                                    }
+                                  ],
+                                  "type": "integer"
+                                },
+                                "right": {
+                                  "kind": "Number",
+                                  "value": 0,
+                                  "type": "integer"
+                                },
+                                "type": "boolean"
+                              },
+                              "right": {
+                                "kind": "Binary",
+                                "operator": "equal",
+                                "left": {
+                                  "kind": "TextCompare",
+                                  "arguments": [
+                                    {
+                                      "kind": "Name",
+                                      "name": "prefix",
+                                      "type": "text"
+                                    },
+                                    {
+                                      "kind": "Text",
+                                      "value": "X",
+                                      "type": "text"
+                                    }
+                                  ],
+                                  "type": "integer"
+                                },
+                                "right": {
+                                  "kind": "Number",
+                                  "value": 0,
+                                  "type": "integer"
+                                },
+                                "type": "boolean"
+                              },
+                              "type": "boolean"
+                            },
+                            "then": {
+                              "kind": "Block",
+                              "statements": [
+                                {
+                                  "kind": "Assignment",
+                                  "name": "radix",
+                                  "operator": "=",
+                                  "value": {
+                                    "kind": "Number",
+                                    "value": 16,
+                                    "type": "integer"
+                                  }
+                                },
+                                {
+                                  "kind": "Assignment",
+                                  "name": "cursor",
+                                  "operator": "=",
+                                  "value": {
+                                    "kind": "Binary",
+                                    "operator": "add",
+                                    "left": {
+                                      "kind": "Name",
+                                      "name": "cursor",
+                                      "type": "integer"
+                                    },
+                                    "right": {
+                                      "kind": "Number",
+                                      "value": 2,
+                                      "type": "integer"
+                                    },
+                                    "type": "integer"
+                                  }
+                                }
+                              ]
+                            }
+                          },
+                          {
+                            "kind": "If",
+                            "condition": {
+                              "kind": "Binary",
+                              "operator": "or",
+                              "left": {
+                                "kind": "Binary",
+                                "operator": "equal",
+                                "left": {
+                                  "kind": "TextCompare",
+                                  "arguments": [
+                                    {
+                                      "kind": "Name",
+                                      "name": "prefix",
+                                      "type": "text"
+                                    },
+                                    {
+                                      "kind": "Text",
+                                      "value": "o",
+                                      "type": "text"
+                                    }
+                                  ],
+                                  "type": "integer"
+                                },
+                                "right": {
+                                  "kind": "Number",
+                                  "value": 0,
+                                  "type": "integer"
+                                },
+                                "type": "boolean"
+                              },
+                              "right": {
+                                "kind": "Binary",
+                                "operator": "equal",
+                                "left": {
+                                  "kind": "TextCompare",
+                                  "arguments": [
+                                    {
+                                      "kind": "Name",
+                                      "name": "prefix",
+                                      "type": "text"
+                                    },
+                                    {
+                                      "kind": "Text",
+                                      "value": "O",
+                                      "type": "text"
+                                    }
+                                  ],
+                                  "type": "integer"
+                                },
+                                "right": {
+                                  "kind": "Number",
+                                  "value": 0,
+                                  "type": "integer"
+                                },
+                                "type": "boolean"
+                              },
+                              "type": "boolean"
+                            },
+                            "then": {
+                              "kind": "Block",
+                              "statements": [
+                                {
+                                  "kind": "Assignment",
+                                  "name": "radix",
+                                  "operator": "=",
+                                  "value": {
+                                    "kind": "Number",
+                                    "value": 8,
+                                    "type": "integer"
+                                  }
+                                },
+                                {
+                                  "kind": "Assignment",
+                                  "name": "cursor",
+                                  "operator": "=",
+                                  "value": {
+                                    "kind": "Binary",
+                                    "operator": "add",
+                                    "left": {
+                                      "kind": "Name",
+                                      "name": "cursor",
+                                      "type": "integer"
+                                    },
+                                    "right": {
+                                      "kind": "Number",
+                                      "value": 2,
+                                      "type": "integer"
+                                    },
+                                    "type": "integer"
+                                  }
+                                }
+                              ]
+                            }
+                          },
+                          {
+                            "kind": "If",
+                            "condition": {
+                              "kind": "Binary",
+                              "operator": "or",
+                              "left": {
+                                "kind": "Binary",
+                                "operator": "equal",
+                                "left": {
+                                  "kind": "TextCompare",
+                                  "arguments": [
+                                    {
+                                      "kind": "Name",
+                                      "name": "prefix",
+                                      "type": "text"
+                                    },
+                                    {
+                                      "kind": "Text",
+                                      "value": "b",
+                                      "type": "text"
+                                    }
+                                  ],
+                                  "type": "integer"
+                                },
+                                "right": {
+                                  "kind": "Number",
+                                  "value": 0,
+                                  "type": "integer"
+                                },
+                                "type": "boolean"
+                              },
+                              "right": {
+                                "kind": "Binary",
+                                "operator": "equal",
+                                "left": {
+                                  "kind": "TextCompare",
+                                  "arguments": [
+                                    {
+                                      "kind": "Name",
+                                      "name": "prefix",
+                                      "type": "text"
+                                    },
+                                    {
+                                      "kind": "Text",
+                                      "value": "B",
+                                      "type": "text"
+                                    }
+                                  ],
+                                  "type": "integer"
+                                },
+                                "right": {
+                                  "kind": "Number",
+                                  "value": 0,
+                                  "type": "integer"
+                                },
+                                "type": "boolean"
+                              },
+                              "type": "boolean"
+                            },
+                            "then": {
+                              "kind": "Block",
+                              "statements": [
+                                {
+                                  "kind": "Assignment",
+                                  "name": "radix",
+                                  "operator": "=",
+                                  "value": {
+                                    "kind": "Number",
+                                    "value": 2,
+                                    "type": "integer"
+                                  }
+                                },
+                                {
+                                  "kind": "Assignment",
+                                  "name": "cursor",
+                                  "operator": "=",
+                                  "value": {
+                                    "kind": "Binary",
+                                    "operator": "add",
+                                    "left": {
+                                      "kind": "Name",
+                                      "name": "cursor",
+                                      "type": "integer"
+                                    },
+                                    "right": {
+                                      "kind": "Number",
+                                      "value": 2,
+                                      "type": "integer"
+                                    },
+                                    "type": "integer"
+                                  }
+                                }
+                              ]
+                            }
+                          }
+                        ]
+                      }
+                    }
+                  ]
+                }
+              }
+            ]
+          }
+        },
+        {
+          "kind": "If",
+          "condition": {
+            "kind": "Binary",
+            "operator": "or",
+            "left": {
+              "kind": "Binary",
+              "operator": "less",
+              "left": {
+                "kind": "Name",
+                "name": "radix",
+                "type": "integer"
+              },
+              "right": {
+                "kind": "Number",
+                "value": 2,
+                "type": "integer"
+              },
+              "type": "boolean"
+            },
+            "right": {
+              "kind": "Binary",
+              "operator": "greater",
+              "left": {
+                "kind": "Name",
+                "name": "radix",
+                "type": "integer"
+              },
+              "right": {
+                "kind": "Number",
+                "value": 36,
+                "type": "integer"
+              },
+              "type": "boolean"
+            },
+            "type": "boolean"
+          },
+          "then": {
+            "kind": "Block",
+            "statements": [
+              {
+                "kind": "Return",
+                "value": {
+                  "kind": "Number",
+                  "value": 0,
+                  "type": "integer"
+                }
+              }
+            ]
+          }
+        },
+        {
+          "kind": "Declaration",
+          "name": "magnitude",
+          "type": "integer",
+          "value": {
+            "kind": "Number",
+            "value": 0,
+            "type": "integer"
+          },
+          "mutable": true
+        },
+        {
+          "kind": "While",
+          "condition": {
+            "kind": "Binary",
+            "operator": "less",
+            "left": {
+              "kind": "Name",
+              "name": "cursor",
+              "type": "integer"
+            },
+            "right": {
+              "kind": "Name",
+              "name": "width",
+              "type": "integer"
+            },
+            "type": "boolean"
+          },
+          "body": {
+            "kind": "Block",
+            "statements": [
+              {
+                "kind": "Declaration",
+                "name": "symbol",
+                "type": "text",
+                "value": {
+                  "kind": "TextItem",
+                  "arguments": [
+                    {
+                      "kind": "Name",
+                      "name": "first",
+                      "type": "text"
+                    },
+                    {
+                      "kind": "Name",
+                      "name": "cursor",
+                      "type": "integer"
+                    }
+                  ],
+                  "type": "text"
+                },
+                "mutable": false
+              },
+              {
+                "kind": "Declaration",
+                "name": "digit",
+                "type": "integer",
+                "value": {
+                  "kind": "Number",
+                  "value": 0,
+                  "type": "integer"
+                },
+                "mutable": true
+              },
+              {
+                "kind": "While",
+                "condition": {
+                  "kind": "Binary",
+                  "operator": "less",
+                  "left": {
+                    "kind": "Name",
+                    "name": "digit",
+                    "type": "integer"
+                  },
+                  "right": {
+                    "kind": "Name",
+                    "name": "radix",
+                    "type": "integer"
+                  },
+                  "type": "boolean"
+                },
+                "body": {
+                  "kind": "Block",
+                  "statements": [
+                    {
+                      "kind": "If",
+                      "condition": {
+                        "kind": "Binary",
+                        "operator": "or",
+                        "left": {
+                          "kind": "Binary",
+                          "operator": "equal",
+                          "left": {
+                            "kind": "TextCompare",
+                            "arguments": [
+                              {
+                                "kind": "Name",
+                                "name": "symbol",
+                                "type": "text"
+                              },
+                              {
+                                "kind": "TextItem",
+                                "arguments": [
+                                  {
+                                    "kind": "Text",
+                                    "value": "0123456789abcdefghijklmnopqrstuvwxyz",
+                                    "type": "text"
+                                  },
+                                  {
+                                    "kind": "Name",
+                                    "name": "digit",
+                                    "type": "integer"
+                                  }
+                                ],
+                                "type": "text"
+                              }
+                            ],
+                            "type": "integer"
+                          },
+                          "right": {
+                            "kind": "Number",
+                            "value": 0,
+                            "type": "integer"
+                          },
+                          "type": "boolean"
+                        },
+                        "right": {
+                          "kind": "Binary",
+                          "operator": "equal",
+                          "left": {
+                            "kind": "TextCompare",
+                            "arguments": [
+                              {
+                                "kind": "Name",
+                                "name": "symbol",
+                                "type": "text"
+                              },
+                              {
+                                "kind": "TextItem",
+                                "arguments": [
+                                  {
+                                    "kind": "Text",
+                                    "value": "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ",
+                                    "type": "text"
+                                  },
+                                  {
+                                    "kind": "Name",
+                                    "name": "digit",
+                                    "type": "integer"
+                                  }
+                                ],
+                                "type": "text"
+                              }
+                            ],
+                            "type": "integer"
+                          },
+                          "right": {
+                            "kind": "Number",
+                            "value": 0,
+                            "type": "integer"
+                          },
+                          "type": "boolean"
+                        },
+                        "type": "boolean"
+                      },
+                      "then": {
+                        "kind": "Block",
+                        "statements": [
+                          {
+                            "kind": "LoopControl",
+                            "action": "break"
+                          }
+                        ]
+                      }
+                    },
+                    {
+                      "kind": "Assignment",
+                      "name": "digit",
+                      "operator": "=",
+                      "value": {
+                        "kind": "Binary",
+                        "operator": "add",
+                        "left": {
+                          "kind": "Name",
+                          "name": "digit",
+                          "type": "integer"
+                        },
+                        "right": {
+                          "kind": "Number",
+                          "value": 1,
+                          "type": "integer"
+                        },
+                        "type": "integer"
+                      }
+                    }
+                  ]
+                }
+              },
+              {
+                "kind": "If",
+                "condition": {
+                  "kind": "Binary",
+                  "operator": "equal",
+                  "left": {
+                    "kind": "Name",
+                    "name": "digit",
+                    "type": "integer"
+                  },
+                  "right": {
+                    "kind": "Name",
+                    "name": "radix",
+                    "type": "integer"
+                  },
+                  "type": "boolean"
+                },
+                "then": {
+                  "kind": "Block",
+                  "statements": [
+                    {
+                      "kind": "Return",
+                      "value": {
+                        "kind": "Number",
+                        "value": 0,
+                        "type": "integer"
+                      }
+                    }
+                  ]
+                }
+              },
+              {
+                "kind": "If",
+                "condition": {
+                  "kind": "Binary",
+                  "operator": "greater",
+                  "left": {
+                    "kind": "Name",
+                    "name": "magnitude",
+                    "type": "integer"
+                  },
+                  "right": {
+                    "kind": "Binary",
+                    "operator": "divide",
+                    "left": {
+                      "kind": "Binary",
+                      "operator": "subtract",
+                      "left": {
+                        "kind": "Number",
+                        "value": 9007199254740991,
+                        "type": "integer"
+                      },
+                      "right": {
+                        "kind": "Name",
+                        "name": "digit",
+                        "type": "integer"
+                      },
+                      "type": "integer"
+                    },
+                    "right": {
+                      "kind": "Name",
+                      "name": "radix",
+                      "type": "integer"
+                    },
+                    "type": "integer"
+                  },
+                  "type": "boolean"
+                },
+                "then": {
+                  "kind": "Block",
+                  "statements": [
+                    {
+                      "kind": "Return",
+                      "value": {
+                        "kind": "Number",
+                        "value": 0,
+                        "type": "integer"
+                      }
+                    }
+                  ]
+                }
+              },
+              {
+                "kind": "Assignment",
+                "name": "magnitude",
+                "operator": "=",
+                "value": {
+                  "kind": "Binary",
+                  "operator": "add",
+                  "left": {
+                    "kind": "Binary",
+                    "operator": "multiply",
+                    "left": {
+                      "kind": "Name",
+                      "name": "magnitude",
+                      "type": "integer"
+                    },
+                    "right": {
+                      "kind": "Name",
+                      "name": "radix",
+                      "type": "integer"
+                    },
+                    "type": "integer"
+                  },
+                  "right": {
+                    "kind": "Name",
+                    "name": "digit",
+                    "type": "integer"
+                  },
+                  "type": "integer"
+                }
+              },
+              {
+                "kind": "Assignment",
+                "name": "cursor",
+                "operator": "=",
+                "value": {
+                  "kind": "Binary",
+                  "operator": "add",
+                  "left": {
+                    "kind": "Name",
+                    "name": "cursor",
+                    "type": "integer"
+                  },
+                  "right": {
+                    "kind": "Number",
+                    "value": 1,
+                    "type": "integer"
+                  },
+                  "type": "integer"
+                }
+              }
+            ]
+          }
+        },
+        {
+          "kind": "If",
+          "condition": {
+            "kind": "Binary",
+            "operator": "equal",
+            "left": {
+              "kind": "Name",
+              "name": "magnitude",
+              "type": "integer"
+            },
+            "right": {
+              "kind": "Number",
+              "value": 0,
+              "type": "integer"
+            },
+            "type": "boolean"
+          },
+          "then": {
+            "kind": "Block",
+            "statements": [
+              {
+                "kind": "Return",
+                "value": {
+                  "kind": "Number",
+                  "value": 0,
+                  "type": "integer"
+                }
+              }
+            ]
+          }
+        },
+        {
+          "kind": "Return",
+          "value": {
+            "kind": "Binary",
+            "operator": "multiply",
+            "left": {
+              "kind": "Name",
+              "name": "magnitude",
+              "type": "integer"
+            },
+            "right": {
+              "kind": "Name",
+              "name": "sign",
+              "type": "integer"
+            },
+            "type": "integer"
+          }
+        }
+      ]
+    },
+    "comments": []
+  }
+}

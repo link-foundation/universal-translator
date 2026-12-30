@@ -163,6 +163,44 @@ createTranslator({
 });
 ```
 
+### Rules on Meta nodes
+
+The [staged Meta example](../examples/rules/meta-stages.lino) rewrites
+`say("greeting");` to `print("hi", end="")` in Python. Run it with
+
+```sh
+echo 'say("greeting");' | universal-translator translate javascript python - --rules examples/rules/meta-stages.lino
+```
+
+Use `source` for input text and `output` for emitted text. Between those
+boundaries, three stages select [Meta forms](source-layout.md#follow-a-program-through-the-translator).
+
+| Stage         | Nodes visited                                       | Optional language filter |
+| ------------- | --------------------------------------------------- | ------------------------ |
+| `parsed`      | Source concepts before understanding                | Input                    |
+| `generalized` | Shared operations after inference                   | Input                    |
+| `adapted`     | Target concepts after adaptation and before writing | Output                   |
+
+For example, this changes calls named `notify` while leaving quoted strings,
+comments and similarly named functions alone.
+
+```text
+parsed:
+  rule
+    concept Call
+    field callee
+    find notify
+    replace console.log
+    language javascript
+```
+
+Each rule needs a concept, a declared `word` field, and nonempty literal
+`find` and `replace` values. Rules run children first and in list order
+at each node. They match the entire value and preserve the original
+concrete syntax. Regular expressions are confined to the two text stages.
+An optional language selects the exact profile ID. Validate changes to
+names and operations against the target's semantics before deploying rules.
+
 A rule file is indented Links Notation. Each stage groups its rules in
 order. Each anonymous link starts with the reference `rule` and groups its fields. A natural language
 definition can nest sequences, literals and captures.
@@ -172,7 +210,7 @@ also accept one-line rules such as `(find n) (replace count)` and JSON
 rule files.
 
 [examples/rules/russian-at-most.lino](../examples/rules/russian-at-most.lino)
-shows all four stages.
+combines source substitutions, controlled prose, name changes and output substitutions.
 
 ```
 source:
@@ -219,10 +257,11 @@ check it in one invocation. This option writes only the checked translation
 to standard output. It fails on incomplete input or a difference in the
 recovered meta program, and cannot be combined with fragments or candidates.
 
-For a collection of text programs, both CLIs support
-`translate-checked-batch [file|-]`. Send a JSON array such as
-`[{"from":"python","to":"go","source":"print(3)\n"}]`. Each item uses
-literal mode and the same equivalence check. Read every result in order.
+Both CLIs accept collections of complete text programs. Use
+`translate-batch [file|-]` for the same translation as `translate --all-or-nothing`
+with default options. Use `translate-checked-batch [file|-]` for literal mode
+with the equivalence check. Send a JSON array such as
+`[{"from":"python","to":"go","source":"print(3)\n"}]`. Read every result in order.
 Each contains either `translation` or `error`. A valid batch exits successfully
 even when an individual program fails. Malformed input fails the command.
 
@@ -375,13 +414,14 @@ program
       number 3 (type integer)
 ```
 
-The meta view shows a program in its general form. Printing a line and
-taking the length of an array are no special parts of the meta language:
-they are calls to procedures of its standard library (`print-line`,
-`print`, `length`), each of which every target spells in its own way
-(`console.log`, `print`, `printf`, `len`, `.length`, ...). `generalize`
-and `specialize` move a meta program between this general form and the
-concepts the emitters work on, and `fromMeta` accepts either form:
+The generalized Meta view uses standard library calls for writing output
+(`print-line`, `print`, `print-error-line`, `print-error`), taking an array's
+`length` and performing operations such as `absolute-value`, `decode-utf8`
+and `map-get`. A call must name the standard library and have the declared
+number of arguments to specialize. A user function with the same spelling
+stays a user call. Collection members share one concept and retain their
+individual operation names. `generalize` and `specialize` convert the tree
+in either direction. `fromMeta` accepts either form.
 
 ```js
 import { generalize, specialize } from '@link-foundation/universal-translator';

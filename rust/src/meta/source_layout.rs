@@ -2,11 +2,18 @@
 //! Like source locations, it stays outside the fields compared for meaning.
 
 use super::{Node, Value};
-use crate::source_origins::{SourceOrigin, comment_origins};
+use crate::source_origins::{SourceLocator, SourceOrigin, attach_comment_origins, comment_origins};
 use std::sync::Arc;
 
 pub(crate) fn retain(mut program: Node, source: &str, language: &str) -> Node {
-    if program.syntax.is_none() {
+    if let Some(syntax) = &mut program.syntax {
+        // The parser knows the base grammar. Retain the requested edition too.
+        if let Some((base, _)) = language.split_once('@')
+            && syntax.str("language") == Some(base)
+        {
+            Arc::make_mut(syntax).set("language", language);
+        }
+    } else {
         program.syntax = Some(Arc::new(crate::source_syntax::source_syntax(
             source,
             language,
@@ -20,6 +27,70 @@ pub(crate) fn retain(mut program: Node, source: &str, language: &str) -> Node {
 pub(crate) fn fragment(mut program: Node, source: &str, language: &str) -> Node {
     program.syntax = None;
     retain(program, source, language)
+}
+
+fn position(record: &Node, key: &str) -> Option<usize> {
+    let number = record.number(key)?;
+    (number >= 0.0 && number.fract() == 0.0).then_some(number as usize)
+}
+
+fn saved_origin(record: &Node, locator: &SourceLocator) -> Option<Arc<SourceOrigin>> {
+    locator.byte_range(position(record, "start")?, position(record, "end")?)
+}
+
+fn restore_node(mut node: Node, locator: &SourceLocator) -> Node {
+    let Some(Value::Node(layout)) = node.remove("layout") else {
+        return node;
+    };
+    if !layout.is("Layout") {
+        return node;
+    }
+    if node.origin.is_none() {
+        node.origin = saved_origin(&layout, locator);
+    }
+    // Grouped comments are strings. Repeated text can have different origins.
+    for field in ["comments", "mainComments"] {
+        let Some(texts) = node.get(field).and_then(Value::as_list) else {
+            continue;
+        };
+        if texts.is_empty() || !comment_origins(&node, field).is_empty() {
+            continue;
+        }
+        let mut positions = vec![None; texts.len()];
+        for entry in layout.nodes("references") {
+            if entry.is("LayoutReference")
+                && entry.str("field") == Some(field)
+                && let Some(index) = position(entry, "index")
+                && let Some(slot) = positions.get_mut(index)
+            {
+                *slot = saved_origin(entry, locator);
+            }
+        }
+        node = attach_comment_origins(node, field, positions);
+    }
+    node
+}
+
+/// Recover private source records from materialized layout fields. The edited
+/// nodes are authoritative, so the concrete text is only used for locations.
+pub(crate) fn restore(mut program: Node) -> Node {
+    let Some(Value::Node(layout)) = program.fields.get_mut("layout") else {
+        return program;
+    };
+    if !layout.is("Layout") {
+        return program;
+    }
+    let Some(Value::Node(syntax)) = layout.remove("syntax") else {
+        return program;
+    };
+    if syntax.str("unit") == Some("utf8")
+        && let Ok(source) = crate::reconstruct_concrete(&syntax)
+    {
+        let locator = SourceLocator::new(&source);
+        program.syntax = Some(Arc::new(syntax));
+        return super::rewrite(program, |node| restore_node(node, &locator));
+    }
+    program
 }
 
 fn bounds(origin: &SourceOrigin) -> Option<(usize, usize)> {
@@ -107,7 +178,25 @@ fn references(node: &Node) -> Vec<Node> {
             }
         }
     }
-    refs.sort_by_key(|r| r.number("start").unwrap_or(f64::INFINITY) as usize);
+    // A lifted function may have no span. Order the whole function group
+    // by its first known declaration comment so undocumented siblings stay
+    // in order. The comment range still belongs only to the comment.
+    let group_start = node.nodes("functions").into_iter().find_map(|function| {
+        comment_origins(function, "comments")
+            .into_iter()
+            .flatten()
+            .find_map(|origin| bounds(&origin).map(|span| span.0))
+    });
+    refs.sort_by_key(|r| {
+        let fallback = match r.str("field") {
+            Some("functions") => group_start,
+            _ => None,
+        };
+        r.number("start")
+            .map(|n| n as usize)
+            .or(fallback)
+            .unwrap_or(usize::MAX)
+    });
     refs
 }
 
@@ -147,6 +236,16 @@ impl Node {
             layout.set("end", end as f64);
         }
         layout
+    }
+
+    /// Expose layout as ordinary fields for JSON or Links Notation output.
+    pub fn with_layout(self) -> Node {
+        super::rewrite(self, |mut node| {
+            if !node.kind.is_empty() {
+                node.set("layout", node.layout());
+            }
+            node
+        })
     }
 
     /// Discard the source record and all nested locations.
@@ -219,5 +318,109 @@ impl Node {
             "main",
             Node::new("Block").with("statements", Value::List(statements)),
         )
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::meta::tree::{json_node, to_json};
+    use crate::{Mode, Translator, reconstruct_concrete};
+
+    fn round_trip(translator: &Translator, source: &str, language: &str) -> Node {
+        let parsed = translator.parse_meta(source, language).unwrap();
+        let live = translator.generalize_meta(&parsed).unwrap();
+        let json = to_json(Some(&Value::Node(parsed.with_layout())));
+        let saved = json_node(&serde_json::from_str(&json).unwrap());
+        let restored = translator.generalize_meta(&saved).unwrap();
+        assert_eq!(
+            reconstruct_concrete(restored.concrete().unwrap()).unwrap(),
+            source
+        );
+        assert_eq!(
+            restored.to_sequence().with_layout(),
+            live.to_sequence().with_layout(),
+            "{language}"
+        );
+        assert_eq!(
+            restored.clone().with_layout(),
+            live.with_layout(),
+            "{language}"
+        );
+        restored
+    }
+
+    #[test]
+    fn saved_concrete_tree_preserves_nested_byte_ranges() {
+        let source = "// π\r\nconsole.log(Math.abs(-7));\r\n";
+        let restored = round_trip(&Translator::new(), source, "javascript");
+        let call = restored
+            .node("main")
+            .unwrap()
+            .nodes("statements")
+            .last()
+            .unwrap()
+            .node("expression")
+            .unwrap();
+        assert_eq!(call.layout().number("start"), Some(7.0));
+        let literal = call.nodes("arguments")[0].nodes("arguments")[0].layout();
+        let start = position(&literal, "start").unwrap();
+        let end = position(&literal, "end").unwrap();
+        assert_eq!(&source[start..end], "-7");
+    }
+
+    #[test]
+    fn saved_negative_exponents_include_the_sign() {
+        let translator = Translator::new();
+        for (language, source) in [
+            ("matlab", "disp(2 ^ -3);"),
+            (
+                "vb",
+                "Module Program\nSub Main()\nConsole.WriteLine(2 ^ -3)\nEnd Sub\nEnd Module\n",
+            ),
+        ] {
+            let restored = round_trip(&translator, source, language);
+            let call = restored
+                .node("main")
+                .unwrap()
+                .nodes("statements")
+                .last()
+                .unwrap()
+                .node("expression")
+                .unwrap();
+            let exponent = call.nodes("arguments")[0].node("right").unwrap().layout();
+            let start = position(&exponent, "start").unwrap();
+            let end = position(&exponent, "end").unwrap();
+            assert_eq!(&source[start..end], "-3", "{language}");
+        }
+    }
+
+    #[test]
+    fn saved_comment_ranges_use_the_field_and_index() {
+        let translator = Translator::new();
+        let input = "// π 😀\n\n// π 😀\nfunction plus(a) {\n  return a + 5;\n}\n// π 😀\nconsole.log(plus(2));";
+        for language in ["english", "wat"] {
+            let source = translator
+                .translate(input, "javascript", language, Mode::default())
+                .unwrap();
+            round_trip(
+                &translator,
+                &source.replace("\r\n", "\n").replace('\n', "\r\n"),
+                language,
+            );
+        }
+    }
+
+    #[test]
+    fn malformed_saved_ranges_do_not_index_the_source() {
+        let locator = SourceLocator::new("π");
+        let mut layout = Node::new("Layout").with("end", 2.0);
+        for start in [-1.0, 0.5, 1.0, 3.0, f64::INFINITY] {
+            layout.set("start", start);
+            assert!(saved_origin(&layout, &locator).is_none());
+        }
+        layout.set("start", 2.0);
+        layout.set("end", 0.0);
+        assert!(saved_origin(&layout, &locator).is_none());
     }
 }

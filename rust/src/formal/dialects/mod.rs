@@ -8,7 +8,7 @@
 
 mod ada;
 mod bash;
-pub(super) use bash::set_random_draw_bindings;
+pub(super) use bash::{set_random_draw_bindings, text_arguments as bash_text_arguments};
 mod fortran;
 mod gml;
 mod go;
@@ -16,6 +16,7 @@ pub(super) mod lean;
 mod matlab;
 mod objc;
 mod pascal;
+mod proof_callbacks;
 pub(super) mod rocq;
 mod ruby;
 pub(crate) mod rust;
@@ -253,7 +254,7 @@ pub(crate) fn parser_dialect(language: &str) -> &'static dyn ParserDialect {
         "rocq" => &rocq::Rocq,
         "ruby" | "crystal" => &ruby::Ruby,
         "rust" => &rust::Rust,
-        "blood" | "elixir" | "rattle" => &scalar::Scalar,
+        "blood" | "elixir" | "kova" | "rattle" => &scalar::Scalar,
         "scala" => &scala::Scala,
         "sql" => &sql::Sql,
         "vb" => &vb::VisualBasic,

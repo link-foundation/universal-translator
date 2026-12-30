@@ -4,6 +4,7 @@ import { readFileSync, readSync, realpathSync } from 'node:fs';
 import { fileURLToPath, pathToFileURL, URL } from 'node:url';
 
 import { makeConfig } from 'lino-arguments';
+import { cppMacroStrategies } from '../js/src/formal/c-macros.js';
 import { questionOptions } from '../js/src/live/request.js';
 import { discoverRequest } from '../js/src/questions/discovery.js';
 import { liveRequest } from '../js/src/live/api.js';
@@ -49,6 +50,7 @@ const SOURCE_COMMANDS = [
   ...GRAMMAR_COMMANDS,
   ...TRANSLATION_COMMANDS,
   'check-equivalence',
+  'translate-batch',
   'translate-checked-batch',
   'sync',
 ];
@@ -77,17 +79,20 @@ function usage() {
     '            <to> may name a version: python@2',
     '            Parts that cannot be translated become comments and are listed',
     '            on standard error; --all-or-nothing fails instead',
+    '            --cpp-macros preserve|auto|constexpr|values|visitor|inline selects C++ macro output',
     '            The source language may be "auto" to detect it',
     '            Use "wasm" for the supported WebAssembly version 1 binary subset',
     '            Use "jvm-class" for the supported JVM class file subset',
     '            --rules <file.lino> adds source, templates, names and output rules',
     '            (indented Links Notation; JSON files are read too)',
     '  translate-program <from|cst> <to> [file|-]  Translate checked JavaScript, Rust, Lean or Rocq',
-    '  meta <language> [file|-] [--json] [--shallow] [--nested]  Print the typed meta program',
+    '  meta <language> [file|-] [--json] [--shallow] [--nested] [--generalized|--specialized]  Print the typed meta program',
     '            --json prints it as JSON instead',
     '            comments and strings are read with the grammars they are written in',
     '            (prose, quoted code). --shallow leaves them as plain text.',
+    '            --generalized and --specialized show the shared or source tree with concrete layout.',
     '            --nested also indents the attributes in Links Notation.',
+    '  translate-batch [file|-]  Translate a JSON array of {source, from, to} as complete programs',
     '  translate-checked-batch [file|-]  Check a JSON array of {source, from, to} in literal mode',
     '  check-equivalence <from> <to> [file|-] [translation] [--json]  Check that a translation',
     '            does what its source does: both read into the same meta program once',
@@ -189,6 +194,7 @@ function readSource(file) {
 // Options with a value, and the translation option each one sets.
 const valueOptions = {
   '--mode': 'mode',
+  '--cpp-macros': 'cppMacros',
   '--comment-language': 'commentLanguage',
   '--comment-from': 'commentFrom',
   '--identifier-language': 'identifierLanguage',
@@ -208,6 +214,16 @@ const flagOptions = {
   '--check-equivalence': 'checkEquivalence',
   '--candidates': 'candidates',
 };
+
+function setTranslationOption(options, key, argument, value) {
+  if (!value || value.startsWith('-') || options[key] !== undefined) {
+    throw new Error(`Expected a single value for ${argument}`);
+  }
+  if (key === 'cppMacros' && !cppMacroStrategies.includes(value)) {
+    throw new Error(`Unknown C++ macro strategy: ${value}`);
+  }
+  options[key] = value;
+}
 
 function translationArguments(
   args,
@@ -229,10 +245,7 @@ function translationArguments(
     } else if (Object.hasOwn(values, argument)) {
       const key = values[argument];
       const value = args[++index];
-      if (!value || value.startsWith('-') || options[key] !== undefined) {
-        throw new Error(`Expected a single value for ${argument}`);
-      }
-      options[key] = value;
+      setTranslationOption(options, key, argument, value);
     } else if (
       file === undefined &&
       (argument === '-' || !argument.startsWith('-'))
@@ -304,7 +317,7 @@ function checkedOutput(translator, source, from, to, options) {
   return result.translation;
 }
 
-function checkedBatch(input) {
+function translateBatch(input, checked) {
   const tasks = JSON.parse(input);
   const fields = ['source', 'from', 'to'];
   if (
@@ -316,9 +329,9 @@ function checkedBatch(input) {
   const translator = createTranslator();
   return tasks.map(({ source, from, to }) => {
     try {
-      const translation = checkedOutput(translator, source, from, to, {
-        mode: 'literal',
-      });
+      const translation = checked
+        ? checkedOutput(translator, source, from, to, { mode: 'literal' })
+        : translator.translate(source, from, to);
       return { translation };
     } catch (error) {
       return { error: error.message };
@@ -337,6 +350,7 @@ function translateCommand(
 ) {
   const settings = {
     mode: options.mode,
+    cppMacros: options.cppMacros,
     commonLibrary: options.commonLibrary,
     fragment: options.fragment,
     commentLanguage: options.commentLanguage,
@@ -482,7 +496,13 @@ const detectionReport = (detections, { json }) =>
 // The commands that read a text in a language: what each one writes.
 const textCommands = {
   'check-words': (translator, text, from) => checkWords(text, from),
-  meta: (translator, text, from, { json, nested, shallow }) => {
+  meta: (translator, text, from, { json, nested, shallow, form }) => {
+    if (form) {
+      const shown = translator.toMeta(text, from, { form });
+      return json
+        ? jsonReport(shown)
+        : formatMeta(shown, { nested, form, layout: true });
+    }
     const meta = translator.toMeta(text, from);
     const shown = shallow ? meta : nestGrammars(meta, from, translator);
     return json ? jsonReport(shown) : formatMeta(shown, { nested });
@@ -510,13 +530,24 @@ function reportFlags(command, allArgs) {
     ) && allArgs.includes('--json');
   const nested = command === 'meta' && allArgs.includes('--nested');
   const shallow = command === 'meta' && allArgs.includes('--shallow');
+  const selected =
+    command === 'meta'
+      ? ['generalized', 'specialized'].filter((name) =>
+          allArgs.includes(`--${name}`)
+        )
+      : [];
+  if (selected.length > 1) {
+    throw new Error('Choose one Meta form');
+  }
+  const [form] = selected;
   const args = allArgs.filter(
     (arg) =>
+      !(form && arg === `--${form}`) &&
       !(json && arg === '--json') &&
       !(nested && arg === '--nested') &&
       !(shallow && arg === '--shallow')
   );
-  return { json, nested, shallow, args };
+  return { json, nested, shallow, form, args };
 }
 
 // check-equivalence <from> <to> [file|-] [translation] [--json]
@@ -530,7 +561,7 @@ function runEquivalence(allArgs, read, write) {
 
 function runTranslation(command, allArgs, io) {
   const { read, write, stderr } = io;
-  const { json, nested, shallow, args } = reportFlags(command, allArgs);
+  const { json, nested, shallow, form, args } = reportFlags(command, allArgs);
   const [from, to, ...trailing] = args;
   const { file, options = {} } =
     command === 'translate' ? translationArguments(trailing) : {};
@@ -539,7 +570,9 @@ function runTranslation(command, allArgs, io) {
   if (command === 'languages' && args.length === 0) {
     write(languageList(translator, json));
   } else if (textCommand && from && args.length <= 2) {
-    write(textCommand(translator, read(to), from, { json, nested, shallow }));
+    write(
+      textCommand(translator, read(to), from, { json, nested, shallow, form })
+    );
   } else if (command === 'detect' && args.length <= 1) {
     write(detectionReport(translator.detectLanguage(read(from)), { json }));
   } else if (command === 'translate' && from && to) {
@@ -627,8 +660,13 @@ function runSourceCommand(
     runGrammarCommand(command, args, read, write, grammarEngine);
   } else if (TRANSLATION_COMMANDS.includes(command)) {
     runTranslation(command, args, { read, write, stderr });
-  } else if (command === 'translate-checked-batch' && args.length <= 1) {
-    write(`${JSON.stringify(checkedBatch(read(language)))}\n`);
+  } else if (
+    ['translate-batch', 'translate-checked-batch'].includes(command) &&
+    args.length <= 1
+  ) {
+    write(
+      `${JSON.stringify(translateBatch(read(language), command === 'translate-checked-batch'))}\n`
+    );
   } else if (command === 'check-equivalence') {
     runEquivalence(args, read, write);
   } else {

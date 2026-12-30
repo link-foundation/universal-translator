@@ -27,6 +27,41 @@ interface language on every tab. Settings also includes contrast, motion,
 text size, editor and wrapping. Preferences persist in the browser.
 The footer shows the build version and links to its GitHub release.
 
+In Translate, the pane beside Output opens in **Meta language** mode.
+Choose **Source** or **Translation** to inspect either side. **Generalized**
+shows the operations shared across languages. **Specialized** shows how
+the selected language expresses them. Both forms keep concrete syntax and
+layout. Switching forms leaves the editors and execution results unchanged.
+
+On the **Rules** tab, `parsed` matches specialized source nodes and
+`generalized` matches shared nodes. Both use the source language filter.
+`adapted` matches specialized target nodes and uses the target language
+filter. Choose a concept such as `Call`, then a word field such as `callee`.
+The editor suggests fields from the ontology. These three stages replace
+only exact, nonempty field values. Regex remains available for source and
+output text.
+
+To try all three stages, paste the [sample rules](../rules/meta-stages.lino)
+into the text editor and choose **Apply**. Applying a valid rule set replaces
+the current rules, so copy any existing rules first. Translating JavaScript
+`say("greeting");` to Python now gives `print("hi", end="")`.
+
+The interface is available in all 31 base natural languages. Translation
+modes, version labels and example notes follow the selected interface
+language. Changing the interface keeps the current source and translation. The
+language picker shows each natural language in its own script alongside its
+localized name. Browsers without `Intl.DisplayNames` use the catalog name.
+Arabic, Hebrew, Persian and Urdu labels read right to left while code and
+the source-to-target line map keep their orientation.
+
+The app embeds every `src/locales/*.lino` file. The selector uses the base
+language registry, native labels and the same language codes as the picker.
+For each new base language, add a complete catalog in that folder. Include
+each new message in every locale with the same placeholders. The new
+catalogs are automated drafts awaiting native-speaker review.
+Check the catalogs with `node --test examples/universal-app/e2e/interface.mjs`
+from the repository root.
+
 ## Editors
 
 Edit either pane. Changing one language translates the opposite text into
@@ -72,6 +107,40 @@ blocks indented by 2, 4 or 8 spaces or a tab.
 ![Braces on lines of their own and a two-space indent](../../docs/case-studies/issue-14/screenshots/app-style.png)
 
 ![The linked editors](../../docs/case-studies/issue-14/screenshots/app-mapping.png)
+
+## Random examples
+
+Choose Program, Function, Statement or Expression. The demo looks for a
+self-contained example from [the sample programs](../programs/), keeping
+the destination fixed on each target page. It reads both texts back,
+compiles them to WebAssembly text and runs them in isolated workers before
+replacing your input. Meta and WebAssembly check WebAssembly execution.
+JavaScript checks JavaScript execution. Both sides must finish successfully
+with the same output. Functions and expressions may produce no console text.
+The WebAssembly examples that read input get sample arguments, standard input
+or private files. File writes appear in Output. Editing the code detaches
+these inputs. The worker has no access to your files.
+
+A fragment can depend on a surrounding declaration. If a draw cannot run,
+the demo tries another, then falls back to a small addition example. Editing
+the text or choosing another example cancels a pending draw. If custom rules
+or runtime limits prevent even the fallback, your text stays in place.
+The same applies if the browser blocks execution workers. Check that the
+app can load its worker files if you repeatedly see “No example was found”.
+
+To replay the [browser checks](../../dev/log/issues/89/pulls/91/demo.md),
+open `/?seed=7`, select WebAssembly, and click each example button in order.
+Wait for each result before the next click. Try `/to/wat/?seed=7` to keep
+the destination fixed. The seed controls the draw order. Changes to the
+backend, available translations or execution limits can change which draw
+succeeds. The [worker tests](e2e/examples.mjs) run all four fallback kinds
+on every target page.
+
+Routine browser tests and screenshot builds use `VITE_UT_TRANSLATION_ONLY=1`
+to translate both panes without starting execution workers. The published
+app keeps execution enabled. To run the worker and browser execution checks
+once, choose **Example app** in GitHub Actions, select **Run workflow**, and
+enable `execute_examples`.
 
 ## Execution and inspection
 

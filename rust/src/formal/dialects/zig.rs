@@ -360,6 +360,22 @@ impl ParserDialect for Zig {
 
     fn postfix(&self, p: &mut Parser) -> Parsed {
         let value = p.base_postfix()?;
+        if value.is("Call") && value.str("callee") == Some("std.math.pow") {
+            let invalid = || {
+                GrammarError::syntax(
+                    "Expected std.math.pow(f64, base, exponent)",
+                    p.current().line,
+                )
+            };
+            let [ty, left, right]: [Node; 3] = value
+                .node_list("arguments")
+                .try_into()
+                .map_err(|_| invalid())?;
+            if !ty.is("Name") || ty.str("name") != Some("f64") {
+                return Err(invalid());
+            }
+            return Ok(value.with("arguments", vec![left, right]));
+        }
         if value.str("callee") == Some("common_library.appendValue")
             && p.state::<RangeState>().numeric_library
         {
@@ -394,6 +410,14 @@ impl ParserDialect for Zig {
             let value = p.expression()?;
             p.expect(")")?;
             return Ok(value);
+        }
+        if p.is("@") && p.is_at("abs", 1) && p.is_at("(", 2) {
+            p.position += 3;
+            let value = p.expression()?;
+            p.expect(")")?;
+            return Ok(Node::new("Call")
+                .with("callee", "@abs")
+                .with("arguments", vec![value]));
         }
         if p.is("@") && p.is_at("as", 1) && p.is_at("(", 2) {
             p.position += 3;
@@ -1236,10 +1260,16 @@ impl EmitterDialect for Zig {
         } else {
             "init".to_owned()
         };
-        if writes || arguments {
-            e.open_block(&format!("pub fn main({init}: std.process.Init) void"));
+        let result = if field(program, "main")?.str("returnType") == Some("integer") {
+            "u8"
         } else {
-            e.open_block("pub fn main() void");
+            "void"
+        };
+
+        if writes || arguments {
+            e.open_block(&format!("pub fn main({init}: std.process.Init) {result}"));
+        } else {
+            e.open_block(&format!("pub fn main() {result}"));
         }
         if arguments {
             e.line(&format!("common_library.setProcessArguments({init});"));

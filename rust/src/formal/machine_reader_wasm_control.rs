@@ -30,6 +30,22 @@ impl StructuredControl {
         !self.frames.is_empty()
     }
 
+    pub(super) fn guarded_return(&self, reader: &Reader<'_>) -> Result<bool> {
+        match self.frames.last() {
+            Some(ControlFrame::Block(exits)) if !exits.is_empty() => {}
+            Some(ControlFrame::If { .. }) => {}
+            _ => return Ok(false),
+        }
+        // A generated guard may branch past the enclosing block ends. The
+        // regular branch reader still checks that target on the next step.
+        if reader.offset >= reader.end
+            || !matches!(reader.source[reader.offset], 0x05 | 0x0b | 0x0c)
+        {
+            return Err(reader.error("unsupported instructions after return"));
+        }
+        Ok(true)
+    }
+
     fn empty_stack(reader: &Reader<'_>, values: &BodyValues) -> Result<()> {
         if values.stack.is_empty() {
             Ok(())

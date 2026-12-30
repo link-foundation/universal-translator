@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'test-anywhere';
 import task from '../../examples/rosetta/2206.json' with { type: 'json' };
 import { createTranslator } from '../src/index.js';
@@ -13,10 +14,11 @@ const assertRoundTrip = (meta, target) => {
 
 it('preserves one draw beside simple arithmetic, array indices and comparisons', () => {
   const draw = 'Math.floor(Math.random() * 2)';
-  const source = `const bits = [0];
+  const assignments = `const bits = [0];
 bits[0] = ${draw};
 const head = 1 + ${draw};
-const tail = head * 2 + ${draw};
+const tail = head * 2 + ${draw};`;
+  const source = `${assignments}
 if (${draw} === 1) { console.log(tail); }
 `;
   for (const target of ['ada', 'pascal']) {
@@ -34,9 +36,10 @@ if (${draw} === 1) { console.log(tail); }
       ).toThrow(/complete value/u);
     }
   }
+  assertRoundTrip(read(assignments, 'javascript'), 'fortran');
   expect(() =>
     translator.fromMeta(
-      read(`const x = 1 + ${draw};`, 'javascript'),
+      read(`const x = 0 * ${draw};`, 'javascript'),
       'fortran',
       { from: 'javascript' }
     )
@@ -181,4 +184,41 @@ Extraction "extracted.ml" main.
       read(program('stop (HostIO.break_loop tt) ;;'), 'rocq')
     ).toThrow('requires an enclosing breakable loop');
   });
+});
+
+it('keeps LLVM and Fortran draws next to their single arithmetic or array assignment', () => {
+  for (const id of [6102, 6114, 7373, 8935, 9651]) {
+    const path = new URL(`../../examples/rosetta/${id}.json`, import.meta.url);
+    const { source, sources } = JSON.parse(readFileSync(path, 'utf8'));
+    for (const [from, input] of [
+      ['javascript', source],
+      ['rust', sources.rust],
+    ]) {
+      const fortran = translator.translate(input, from, 'fortran');
+      expect(
+        meaningDifference(read(input, from), read(fortran, 'fortran'))
+      ).toBe(undefined);
+      const llvm = translator.translate(input, from, 'llvm');
+      expect(meaningDifference(read(input, from), read(llvm, 'llvm'))).toBe(
+        undefined
+      );
+      if (id === 6102 && from === 'javascript') {
+        const store = llvm
+          .split('\n')
+          .find(
+            (line) =>
+              line.includes('store i64') && line.endsWith('ptr %secret.addr')
+          );
+        expect(typeof store).toBe('string');
+        for (const replacement of [
+          `${store}\n${store}`,
+          `  store i64 0, ptr %secret.addr\n${store}`,
+        ]) {
+          expect(() => read(llvm.replace(store, replacement), 'llvm')).toThrow(
+            /immediate consumer/u
+          );
+        }
+      }
+    }
+  }
 });

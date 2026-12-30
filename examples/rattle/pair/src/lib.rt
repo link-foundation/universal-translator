@@ -1,0 +1,13 @@
+pub struct Marker;
+pub struct Pair(pub u8, u8);
+impl Pair {
+    pub fn new(left: u8, right: u8) -> Self {
+        Self(left, right)
+    }
+    pub fn first(&self) -> u8 {
+        self.0
+    }
+    pub fn set_second(&mut self, value: u8) {
+        self.1 = value;
+    }
+}

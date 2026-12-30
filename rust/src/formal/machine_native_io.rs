@@ -184,7 +184,19 @@ impl NativeAbi {
     }
 
     fn operation(self, name: &str, arity: usize, returns: bool) -> Vec<String> {
-        self.arguments(arity)
+        let mut lines = self.arguments(arity).collect::<Vec<_>>();
+        if name == "thread_start" {
+            match self {
+                Self::Nasm => lines.push("lea rsi, [rel ut_worker_dispatch]".into()),
+                Self::Gas => lines.push("leaq ut_worker_dispatch(%rip), %rsi".into()),
+                Self::Arm64 => lines.extend([
+                    "adrp x1, ut_worker_dispatch".to_owned(),
+                    "add x1, x1, :lo12:ut_worker_dispatch".to_owned(),
+                ]),
+            }
+        }
+        lines
+            .into_iter()
             .chain(std::iter::once(self.invoke(name)))
             .chain(returns.then(|| self.result().to_owned()))
             .collect()
@@ -313,7 +325,7 @@ impl NativeAbi {
             Instruction::PrintTextValue,
         ));
         rules.extend(
-            HostIo::all_native()
+            HostIo::all_native(false)
                 .map(|op| operation(op.name(), op.parameters(), true, Instruction::HostIo(op))),
         );
         rules

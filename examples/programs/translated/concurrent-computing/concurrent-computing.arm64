@@ -1,0 +1,210 @@
+    .global main
+    .section .rodata
+integer_format: .asciz "%lld"
+text_format: .asciz "%s"
+newline_format: .asciz "\n"
+
+    .text
+.type ut_worker_dispatch, %function
+ut_worker_dispatch:
+    .set ut_worker_dispatch.ut_worker_tag, 0
+    stp x29, x30, [sp, #-16]!
+    sub sp, sp, #16
+    mov x29, sp
+    str x0, [x29, #ut_worker_dispatch.ut_worker_tag]
+    ldr x0, [x29, #ut_worker_dispatch.ut_worker_tag]
+    str x0, [sp, #-16]!
+    mov x0, #0
+    str x0, [sp, #-16]!
+    ldr x1, [sp], #16
+    ldr x0, [sp], #16
+    cmp x0, x1
+    b.ne .Lut_worker_dispatch_L1
+    bl count
+    str x0, [sp, #-16]!
+    ldr x0, [sp], #16
+    mov sp, x29
+    add sp, sp, #16
+    ldp x29, x30, [sp], #16
+    ret
+    b .Lut_worker_dispatch_L2
+.Lut_worker_dispatch_L1:
+.Lut_worker_dispatch_L2:
+    ldr x0, [x29, #ut_worker_dispatch.ut_worker_tag]
+    str x0, [sp, #-16]!
+    mov x0, #1
+    str x0, [sp, #-16]!
+    ldr x1, [sp], #16
+    ldr x0, [sp], #16
+    cmp x0, x1
+    b.ne .Lut_worker_dispatch_L3
+    bl double
+    str x0, [sp, #-16]!
+    ldr x0, [sp], #16
+    mov sp, x29
+    add sp, sp, #16
+    ldp x29, x30, [sp], #16
+    ret
+    b .Lut_worker_dispatch_L4
+.Lut_worker_dispatch_L3:
+.Lut_worker_dispatch_L4:
+    mov x0, #0
+    str x0, [sp, #-16]!
+    ldr x0, [sp], #16
+    mov sp, x29
+    add sp, sp, #16
+    ldp x29, x30, [sp], #16
+    ret
+.size ut_worker_dispatch, .-ut_worker_dispatch
+
+.type count, %function
+count:
+    stp x29, x30, [sp, #-16]!
+    sub sp, sp, #0
+    mov x29, sp
+    mov x0, #6
+    str x0, [sp, #-16]!
+    mov x0, #7
+    str x0, [sp, #-16]!
+    ldr x1, [sp], #16
+    ldr x0, [sp], #16
+    mul x0, x0, x1
+    str x0, [sp, #-16]!
+    ldr x0, [sp], #16
+    mov sp, x29
+    add sp, sp, #0
+    ldp x29, x30, [sp], #16
+    ret
+.size count, .-count
+
+.type double, %function
+double:
+    stp x29, x30, [sp, #-16]!
+    sub sp, sp, #0
+    mov x29, sp
+    mov x0, #2
+    str x0, [sp, #-16]!
+    mov x0, #11
+    str x0, [sp, #-16]!
+    ldr x1, [sp], #16
+    ldr x0, [sp], #16
+    mul x0, x0, x1
+    str x0, [sp, #-16]!
+    ldr x0, [sp], #16
+    mov sp, x29
+    add sp, sp, #0
+    ldp x29, x30, [sp], #16
+    ret
+.size double, .-double
+
+.type start_count, %function
+start_count:
+    stp x29, x30, [sp, #-16]!
+    sub sp, sp, #0
+    mov x29, sp
+    mov x0, #0
+    str x0, [sp, #-16]!
+    ldr x0, [sp], #16
+    adrp x1, ut_worker_dispatch
+    add x1, x1, :lo12:ut_worker_dispatch
+    bl ut_host_thread_start
+    str x0, [sp, #-16]!
+    ldr x0, [sp], #16
+    mov sp, x29
+    add sp, sp, #0
+    ldp x29, x30, [sp], #16
+    ret
+.size start_count, .-start_count
+
+.type collect, %function
+collect:
+    .set collect.worker, 0
+    stp x29, x30, [sp, #-16]!
+    sub sp, sp, #16
+    mov x29, sp
+    str x0, [x29, #collect.worker]
+    ldr x0, [x29, #collect.worker]
+    str x0, [sp, #-16]!
+    ldr x0, [sp], #16
+    bl ut_host_thread_join
+    str x0, [sp, #-16]!
+    ldr x0, [sp], #16
+    mov sp, x29
+    add sp, sp, #16
+    ldp x29, x30, [sp], #16
+    ret
+.size collect, .-collect
+
+.type main, %function
+main:
+    .set main.first, 0
+    .set main.second, 8
+    stp x29, x30, [sp, #-16]!
+    sub sp, sp, #16
+    mov x29, sp
+    bl start_count
+    str x0, [sp, #-16]!
+    ldr x0, [sp], #16
+    str x0, [x29, #main.first]
+    mov x0, #1
+    str x0, [sp, #-16]!
+    ldr x0, [sp], #16
+    adrp x1, ut_worker_dispatch
+    add x1, x1, :lo12:ut_worker_dispatch
+    bl ut_host_thread_start
+    str x0, [sp, #-16]!
+    ldr x0, [sp], #16
+    str x0, [x29, #main.second]
+    ldr x0, [x29, #main.first]
+    str x0, [sp, #-16]!
+    ldr x0, [sp], #16
+    bl collect
+    str x0, [sp, #-16]!
+    ldr x0, [sp], #16
+    bl print_integer
+    bl print_newline
+    ldr x0, [x29, #main.second]
+    str x0, [sp, #-16]!
+    ldr x0, [sp], #16
+    bl ut_host_thread_join
+    str x0, [sp, #-16]!
+    ldr x0, [sp], #16
+    bl print_integer
+    bl print_newline
+    mov x0, #0
+    mov sp, x29
+    add sp, sp, #16
+    ldp x29, x30, [sp], #16
+    ret
+.size main, .-main
+
+print_integer:
+    stp x29, x30, [sp, #-16]!
+    mov x29, sp
+    mov x1, x0
+    adrp x0, integer_format
+    add x0, x0, :lo12:integer_format
+    bl printf
+    ldp x29, x30, [sp], #16
+    ret
+
+print_text:
+    stp x29, x30, [sp, #-16]!
+    mov x29, sp
+    mov x1, x0
+    adrp x0, text_format
+    add x0, x0, :lo12:text_format
+    bl printf
+    ldp x29, x30, [sp], #16
+    ret
+
+print_newline:
+    stp x29, x30, [sp, #-16]!
+    mov x29, sp
+    adrp x0, newline_format
+    add x0, x0, :lo12:newline_format
+    bl printf
+    ldp x29, x30, [sp], #16
+    ret
+
+    .section .note.GNU-stack,"",%progbits

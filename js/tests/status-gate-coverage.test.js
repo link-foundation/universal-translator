@@ -1,3 +1,4 @@
+import { parse } from 'yaml';
 import { describe, it, expect } from 'test-anywhere';
 import { spawnSync } from 'node:child_process';
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
@@ -37,8 +38,10 @@ describe('check-status-gate-covers-all-jobs.mjs', () => {
       const result = runChecker(['.github/workflows/release.yml']);
 
       expect(result.status).toBe(0);
+      const { jobs } = parse(releaseWorkflow);
+      expect(jobs['pipeline-status'].needs).toContain('priority-inputs');
       expect(result.stdout).toContain(
-        '.github/workflows/release.yml: pipeline-status covers all 23 other job(s).'
+        `.github/workflows/release.yml: pipeline-status covers all ${Object.keys(jobs).length - 1} other job(s).`
       );
     }
   );

@@ -255,7 +255,12 @@ pub fn format_nested_meta(node: &Node) -> String {
 }
 
 fn format_program(node: &Node, nested: bool) -> String {
+    format_form(&generalize(node.clone()), nested)
+}
+
+/// Print an already selected form, preserving its source-specific operations.
+pub fn format_form(node: &Node, nested: bool) -> String {
     let mut out = Vec::new();
-    lines(&generalize(node.clone()), "", "", &mut out, nested);
+    lines(node, "", "", &mut out, nested);
     format!("{}\n", out.join("\n"))
 }

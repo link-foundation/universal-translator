@@ -1,40 +1,33 @@
 #!/usr/bin/env node
+import { directionContracts, loadContracts } from './rosetta-contracts.mjs';
+import { additionalControlled } from '../examples/rosetta/priority/supplemental.mjs';
 import controlledProfiles, {
   formalProfiles,
 } from '../examples/rosetta/priority/controlled-profiles.mjs';
 import {
-  attachControlled,
-  controlledFile,
   recipeProfiles,
   verifiedInput,
 } from '../examples/rosetta/priority/controlled.mjs';
-import {
-  attachEditions,
-  editionFile,
-  pythonEditions,
-} from '../examples/rosetta/priority/python-editions.mjs';
+import { pythonEditions } from '../examples/rosetta/priority/python-editions.mjs';
 import { execFileSync, spawn } from 'node:child_process';
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
-import { appendFile, readdir, readFile } from 'node:fs/promises';
+import { appendFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { observeProgram } from '../examples/programs/verify-native.mjs';
 import {
-  observeProgram,
-  observePrograms,
-} from '../examples/programs/verify-native.mjs';
-import {
-  compareExecution,
-  fixtureFileBytes,
-  isFixtureFileValue,
-  isFixturePath,
-  isRandomDrawFixture,
-  validFilesystem,
-  validStdin,
-} from '../examples/programs/io-fixtures.mjs';
+  assertBehavior,
+  skipObservation,
+  inputProblems,
+  validBinary,
+  sourceFor,
+  isString,
+} from './rosetta-contract.mjs';
 import { checkEquivalence, createTranslator } from '../js/src/index.js';
 import { createDirectionTranslator } from '../js/src/translator.js';
 import { readCatalog } from './rosetta-catalog.mjs';
+import { fixtureProfiles } from './parity/profiles.mjs';
 import {
   auditDate,
   checkTargetEditions,
@@ -48,23 +41,14 @@ import {
   verificationCounts,
 } from './rosetta-coverage.mjs';
 
-export { selectIntegerTasks, selectTaskShard };
+export { assertBehavior, selectIntegerTasks, selectTaskShard };
 
-const directory = new URL('../examples/rosetta/', import.meta.url);
 const binaryFormats = ['wasm', 'jvm-class'];
 const translator = createTranslator();
 const languageListing = translator.languages();
 const naturalListing = translator.naturalLanguages();
-const natural = new Set(naturalListing.map(({ id }) => id));
-export const rosettaTargets = [
-  ...languageListing.map(({ id }) => id),
-  ...languageListing.flatMap(({ id, versions = [] }) =>
-    versions
-      .filter(({ default: isDefault }) => !isDefault)
-      .map(({ version }) => `${id}@${version}`)
-  ),
-  ...natural,
-];
+const natural = new Set(fixtureProfiles(naturalListing));
+export const rosettaTargets = [...fixtureProfiles(languageListing), ...natural];
 
 // The original complete fixtures and native probes require every edition
 // pinned in issue 57. The inventory above still counts every live target.
@@ -87,149 +71,42 @@ export function requireMatchingTargets(listing) {
   checkTargetEditions(languageListing, naturalListing, listing);
 }
 
-const isString = (value) => typeof value === 'string';
-
-// Some tasks specify numeric results without a text representation. Compare
-// decimal values exactly, including values that round to the same float.
-function decimalLines(stdout) {
-  if (!stdout.endsWith('\n')) {
-    return null;
-  }
-  const decimal = /^[ \t]*([+-]?)(\d*)(?:\.(\d*))?(?:[eE]([+-]?\d+))?[ \t]*$/u;
-  const values = [];
-  for (const line of stdout.split(/\r?\n/u).slice(0, -1)) {
-    const [, sign, whole, fraction = '', exponent = '0'] =
-      decimal.exec(line) ?? [];
-    if ((!whole && !fraction) || !Number.isSafeInteger(Number(exponent))) {
-      return null;
-    }
-    const digits = (whole + fraction).replace(/^0+/u, '');
-    const coefficient = digits.replace(/0+$/u, '');
-    const shift = BigInt(digits.length - coefficient.length - fraction.length);
-    values.push(
-      coefficient
-        ? `${sign === '-' ? '-' : ''}${coefficient}e${BigInt(exponent) + shift}`
-        : '0'
-    );
-  }
-  return values.join('\n');
-}
-
-const sourceFor = (test, target) =>
-  target === 'javascript' ? test.source : test.sources?.[target];
-const fileValues = (value) =>
-  value &&
-  typeof value === 'object' &&
-  !Array.isArray(value) &&
-  Object.entries(value).every(
-    ([name, contents]) => isFixturePath(name) && isFixtureFileValue(contents)
-  );
-
-function malformedOutput(run) {
-  if (
-    !run ||
-    !isString(run.stdout) ||
-    (run.stderr !== undefined && !isString(run.stderr))
-  ) {
-    return true;
-  }
-  return (
-    run.stdoutFormat !== undefined &&
-    (run.stdoutFormat !== 'decimal-lines' || decimalLines(run.stdout) === null)
-  );
-}
-
-function malformedRun(run) {
-  return (
-    malformedOutput(run) ||
-    !validStdin(run) ||
-    !validFilesystem(run) ||
-    (run.args !== undefined &&
-      (!Array.isArray(run.args) || !run.args.every(isString))) ||
-    (run.files !== undefined && !fileValues(run.files)) ||
-    (run.written !== undefined && !fileValues(run.written))
-  );
-}
-
-function validBinary(test, format) {
-  const bytes = test.binaries?.[format];
-  return (
-    Array.isArray(bytes) &&
-    bytes.length > 0 &&
-    test.runs?.length === bytes.length &&
-    bytes.every(
-      (value) =>
-        isString(value) &&
-        value &&
-        Buffer.from(value, 'base64').toString('base64') === value
-    )
-  );
-}
-
 // Full inventory always uses every profile. Only supplemental native probes
 // can validate a narrower set of inputs.
 export function caseProblems(test, task) {
-  return inputProblems(test, task, rosettaTargets, binaryFormats);
+  const issues = inputProblems(test, task, rosettaTargets, binaryFormats);
+  if (test?.revision === task.revision) {
+    issues.push(...fixtureKeyProblems(test));
+  }
+  return issues;
 }
 
-function inputProblems(test, task, targets, formats) {
-  if (!test || test.revision !== task.revision) {
-    return ['missing contract for the pinned revision'];
-  }
-  const problems = [];
-  if (!isString(test.source)) {
-    problems.push('missing reference program');
-  }
-  const missingSources = targets.filter(
-    (target) => target !== 'javascript' && !isString(sourceFor(test, target))
-  );
-  if (missingSources.length) {
-    problems.push(
-      `missing independent source coverage (${missingSources.length}/${targets.length - 1} non-reference language identifiers)`
-    );
-  }
-  if (
-    !Array.isArray(test.runs) ||
-    !test.runs.length ||
-    test.runs.some(
-      (run) =>
-        malformedRun(run) ||
-        (run.randomDraws !== undefined && !isRandomDrawFixture(run.randomDraws))
-    )
-  ) {
-    problems.push('missing or malformed behavioral expectations');
-  }
-  for (const format of formats) {
-    if (!validBinary(test, format)) {
-      problems.push(`missing ${format} source fixtures`);
-    }
-  }
-  return problems;
-}
-
-async function loadContracts(tasks) {
-  const tests = new Map();
-  const ids = new Set(tasks.map(({ pageid }) => pageid));
-  for (const file of await readdir(directory)) {
-    if (!file.endsWith('.json')) {
+// Unknown keys are often misspelled language IDs.
+function fixtureKeyProblems(test) {
+  const issues = [];
+  for (const [field, supported] of [
+    ['sources', rosettaTargets],
+    ['binaries', binaryFormats],
+  ]) {
+    const inputs = test[field];
+    if (inputs === undefined) {
       continue;
     }
-    const pageid = Number(file.slice(0, -5));
-    if (!ids.has(pageid) || file !== `${pageid}.json`) {
-      throw new Error(
-        `Contract ${file} has no corresponding task in the pinned catalog`
+    if (!inputs || typeof inputs !== 'object' || Array.isArray(inputs)) {
+      issues.push(`malformed ${field} map`);
+      continue;
+    }
+    if (field === 'sources' && Object.hasOwn(inputs, 'javascript')) {
+      issues.push(
+        'sources.javascript is ignored, use the top-level source field'
       );
     }
-    tests.set(
-      pageid,
-      JSON.parse(await readFile(new URL(file, directory), 'utf8'))
-    );
+    const unknown = Object.keys(inputs).filter((id) => !supported.includes(id));
+    if (unknown.length) {
+      issues.push(`unknown ${field}: ${unknown.join(', ')}`);
+    }
   }
-  const recipes = await readFile(controlledFile, 'utf8');
-  attachControlled(tests, recipes.trimEnd().split('\n'));
-  const editions = await readFile(editionFile, 'utf8');
-  attachEditions(tests, editions.trimEnd().split('\n'));
-  return tests;
+  return issues;
 }
 
 export function inventoryProblems(tasks, contracts, check = caseProblems) {
@@ -242,16 +119,24 @@ export function inventoryProblems(tasks, contracts, check = caseProblems) {
 // A current source may already exist on an otherwise incomplete page.
 function fixtureCounts(tasks, contracts) {
   const groups = new Map();
-  for (const id of [...rosettaTargets, ...binaryFormats]) {
-    const count = tasks.filter(({ pageid, revision }) => {
-      const fixture = contracts.get(pageid);
-      return (
-        fixture?.revision === revision &&
-        (binaryFormats.includes(id)
-          ? validBinary(fixture, id)
-          : verifiedInput(fixture, id) || isString(sourceFor(fixture, id)))
-      );
-    }).length;
+  const profiles = [...rosettaTargets, ...binaryFormats];
+  const counts = new Map(profiles.map((id) => [id, 0]));
+  // Keep the one-page source cache hot throughout each contract.
+  for (const { pageid, revision } of tasks) {
+    const fixture = contracts.get(pageid);
+    if (fixture?.revision !== revision) {
+      continue;
+    }
+    for (const id of profiles) {
+      const present = binaryFormats.includes(id)
+        ? validBinary(fixture, id)
+        : verifiedInput(fixture, id) || isString(sourceFor(fixture, id));
+      if (present) {
+        counts.set(id, counts.get(id) + 1);
+      }
+    }
+  }
+  for (const [id, count] of counts) {
     if (!groups.has(count)) {
       groups.set(count, []);
     }
@@ -264,6 +149,15 @@ function fixtureCounts(tasks, contracts) {
         return [
           `  ${count}/${tasks.length} for all ${ids.length} profiles and formats`,
         ];
+      }
+      if (ids.length > 8 && count > 0) {
+        const lines = [
+          `  ${count}/${tasks.length} each for ${ids.length} profiles and formats`,
+        ];
+        for (let i = 0; i < ids.length; i += 8) {
+          lines.push(`    ${ids.slice(i, i + 8).join(', ')}`);
+        }
+        return lines;
       }
       return ids.map((id) => `  ${id} ${count}/${tasks.length}`);
     }),
@@ -281,7 +175,14 @@ export function inventoryReport(
   const issues = new Map(
     gaps.map(({ pageid, problems }) => [pageid, problems])
   );
-  const counts = { populated: 0, incomplete: 0, stale: 0, absent: 0 };
+  const counts = {
+    populated: 0,
+    incomplete: 0,
+    stale: 0,
+    absent: 0,
+    drafts: 0,
+  };
+  const candidates = [];
   const rows = tasks.map(({ pageid, title, revision }) => {
     const problems = issues.get(pageid);
     const contract = contracts.get(pageid);
@@ -292,20 +193,33 @@ export function inventoryReport(
       status = 'stale';
     } else if (problems) {
       status = 'incomplete';
+      if (contract.scope === 'priority') {
+        counts.drafts++;
+      }
     }
     counts[status]++;
     const detail = problems ? ` — ${problems.join(', ')}` : '';
     const reason = status === 'absent' && diagnoses.get(pageid);
     if (reason) {
       reasons.set(reason, (reasons.get(reason) ?? 0) + 1);
+      if (audit?.review?.has(pageid) && candidates.length < 5) {
+        candidates.push(`  ${pageid} ${title} — ${reason}`);
+      }
     }
     const annotation = reason ? ` (${auditDate} audit: ${reason})` : '';
     return `${status.padEnd(10)} ${pageid} ${title}${detail}${annotation}`;
   });
+  const breakdown = `${counts.absent} absent, ${counts.stale} stale, ${counts.incomplete} incomplete (${counts.drafts} priority drafts, ${counts.incomplete - counts.drafts} other partial contracts)`;
   const summary = [
     `Rosetta Code fixture inventory (${rosettaTargets.length} textual profiles, ${binaryFormats.length} binary formats)`,
     progressBar(counts.populated, tasks.length, 'populated'),
-    `${counts.absent} absent, ${counts.stale} stale, ${counts.incomplete} incomplete`,
+    breakdown,
+    ...(candidates.length
+      ? [
+          'Absent pages to review for independent contracts (up to five published leads)',
+          ...candidates,
+        ]
+      : []),
     'Native execution and ontology equivalence are checked separately.',
     ...fixtureCounts(tasks, contracts),
     ...(audit
@@ -324,7 +238,7 @@ export function inventoryReport(
         ]
       : []),
   ].join('\n');
-  return { summary, rows };
+  return { summary, rows, breakdown };
 }
 
 async function printReport(
@@ -343,54 +257,16 @@ async function printReport(
   }
 }
 
-export function assertBehavior(observe, code, target, runs) {
-  const fixtures = runs.map((run) => ({
-    ...run,
-    written: Object.keys(run.written ?? {}),
-  }));
-  const observations =
-    observe === observeProgram
-      ? observePrograms(code, target, fixtures)
-      : undefined;
-  for (const [index, run] of runs.entries()) {
-    const written = Object.entries(run.written ?? {});
-    const expected = {
-      stdout: run.stdout,
-      files: written.map(([name, contents]) => [
-        name,
-        fixtureFileBytes(contents),
-      ]),
-    };
-    const actual = observations
-      ? observations[index]
-      : observe(code, target, fixtures[index]);
-    if (actual.files.length !== expected.files.length) {
-      throw new Error('observed file count differs');
-    }
-    let stdout = actual.stdout;
-    if (run.stdoutFormat === 'decimal-lines') {
-      const expectedDecimals = decimalLines(run.stdout);
-      if (expectedDecimals === null) {
-        throw new Error('expected stdout must contain decimal lines');
-      }
-      if (decimalLines(stdout) === expectedDecimals) {
-        stdout = run.stdout;
-      }
-    }
-    compareExecution(expected, stdout, actual.files);
-    if (run.stderr !== undefined && actual.stderr !== run.stderr) {
-      throw new Error(
-        `stderr differs: expected ${JSON.stringify(run.stderr)}, observed ${JSON.stringify(actual.stderr)}`
-      );
-    }
-  }
-}
-
-// A CLI can translate and check the same program in one process. Keep the
-// separate steps for in-process engines and for checking supplied output.
+// Prefer one pass when the engine can verify the same program it emits.
 export function checkedTranslation(engine, source, from, to) {
   if (engine.translateChecked) {
     return engine.translateChecked(source, from, to);
+  }
+  if (
+    engine.checkMachine &&
+    (binaryFormats.includes(from) || from === 'wat' || from === 'jvm')
+  ) {
+    return engine.checkMachine(source, from, to);
   }
   const output = binaryFormats.includes(from)
     ? engine.binary(source, from, to)
@@ -443,22 +319,28 @@ function command(binary, args, input) {
 }
 
 export function javascriptEngine(reader = translator) {
+  const checked = (source, from, to, translation) => {
+    const result = checkEquivalence(reader, {
+      source,
+      from,
+      to,
+      translation,
+      options: { mode: 'literal' },
+    });
+    if (!result.equivalent) {
+      throw new Error(
+        `Ontology read-back differs: ${JSON.stringify(result.differences)}`
+      );
+    }
+    return result.translation;
+  };
   return {
     name: 'JavaScript',
     translate: (source, from, to) =>
       reader.translate(source, from, to, { mode: 'literal' }),
+    checkMachine: (source, from, to) => checked(source, from, to),
     assertMeaning(source, translation, from = 'javascript', to = 'javascript') {
-      const { equivalent, differences } = checkEquivalence(reader, {
-        source,
-        from,
-        to,
-        translation,
-      });
-      if (!equivalent) {
-        throw new Error(
-          `Ontology read-back differs: ${JSON.stringify(differences)}`
-        );
-      }
+      checked(source, from, to, translation);
     },
     binary(source, from, to = 'javascript') {
       return from === 'wasm'
@@ -526,10 +408,60 @@ export function rustEngine(path) {
 
 // Keep each batch below the per-command budget and discard all results at
 // the end of the task. Binary inputs still use the byte-preserving CLI.
-export function prepareChecked(engine, test, targets, direct = false) {
+export function prepareChecked(
+  engine,
+  test,
+  targets,
+  direct = false,
+  inputs = targets
+) {
   if (!engine.translateBatch) {
     return engine;
   }
+  const { batch, results, key, reader } = checkedBatches(engine);
+  const forward = targets.map((to) => ({
+    source: test.source,
+    from: 'javascript',
+    to,
+  }));
+  batch(forward);
+  const reverse = [];
+  for (const request of forward) {
+    const { translation } = results.get(key(request));
+    const from = request.to;
+    if (isString(translation)) {
+      reverse.push({ source: translation, from, to: 'javascript' });
+    }
+  }
+  for (const from of inputs) {
+    const source = sourceFor(test, from);
+    if (from !== 'javascript' && isString(source)) {
+      reverse.push({ source, from, to: 'javascript' });
+      if (direct && priorityLanguages.includes(from)) {
+        for (const to of priorityLanguages) {
+          if (to !== 'javascript' && to !== from && targets.includes(to)) {
+            reverse.push({ source, from, to });
+          }
+        }
+      }
+    }
+  }
+  batch(reverse);
+  return reader;
+}
+
+// Check independent programs from several pages in one CLI invocation.
+// Only exact (source, from, to) matches may reuse a checked row.
+export function prepareReadbacks(engine, from, sources) {
+  if (!engine.translateBatch) {
+    return engine;
+  }
+  const { batch, reader } = checkedBatches(engine);
+  batch(sources.map((source) => ({ source, from, to: 'javascript' })));
+  return reader;
+}
+
+function checkedBatches(engine) {
   const results = new Map();
   const key = ({ source, from, to }) => JSON.stringify([from, to, source]);
   function batch(inputs) {
@@ -539,8 +471,19 @@ export function prepareChecked(engine, test, targets, direct = false) {
     const requests = [...distinct.values()].filter(
       (item) => !results.has(key(item))
     );
-    for (let i = 0; i < requests.length; i += 16) {
-      const chunk = requests.slice(i, i + 16);
+    // Assembly can be hundreds of KiB for a single program. Bound the
+    // work per CLI invocation and send oversized inputs on their own.
+    for (let i = 0; i < requests.length;) {
+      const chunk = [];
+      let bytes = 0;
+      while (i < requests.length && chunk.length < 16) {
+        const size = Buffer.byteLength(requests[i].source);
+        if (chunk.length && bytes + size > 128 * 1024) {
+          break;
+        }
+        bytes += size;
+        chunk.push(requests[i++]);
+      }
       let rows;
       try {
         rows = engine.translateBatch(chunk);
@@ -563,33 +506,7 @@ export function prepareChecked(engine, test, targets, direct = false) {
       }
     }
   }
-  const forward = targets.map((to) => ({
-    source: test.source,
-    from: 'javascript',
-    to,
-  }));
-  batch(forward);
-  const reverse = [];
-  for (const request of forward) {
-    const { translation } = results.get(key(request));
-    const from = request.to;
-    if (isString(translation)) {
-      reverse.push({ source: translation, from, to: 'javascript' });
-    }
-    const source = sourceFor(test, from);
-    if (from !== 'javascript' && isString(source)) {
-      reverse.push({ source, from, to: 'javascript' });
-      if (direct && priorityLanguages.includes(from)) {
-        for (const to of priorityLanguages) {
-          if (to !== 'javascript' && to !== from && targets.includes(to)) {
-            reverse.push({ source, from, to });
-          }
-        }
-      }
-    }
-  }
-  batch(reverse);
-  return {
+  const reader = {
     ...engine,
     translateChecked(source, from, to) {
       if (!isString(source)) {
@@ -604,6 +521,7 @@ export function prepareChecked(engine, test, targets, direct = false) {
       return row.translation;
     },
   };
+  return { batch, results, key, reader };
 }
 
 function verifyBinaryFixtures(
@@ -626,11 +544,13 @@ function verifyBinaryFixtures(
       }
       samples.at(-1).runs.push(test.runs[index]);
     }
-    check(format, `native ${format} reference behavior`, () => {
-      for (const { sample, runs } of samples) {
-        assertBehavior(observe, sample, format, runs);
-      }
-    });
+    if (observe) {
+      check(format, `native ${format} reference behavior`, () => {
+        for (const { sample, runs } of samples) {
+          assertBehavior(observe, sample, format, runs);
+        }
+      });
+    }
     for (const engine of engines) {
       check(format, `${engine.name} ${format} source`, () => {
         for (const { sample, runs } of samples) {
@@ -724,6 +644,9 @@ function taskObserver(runs, runProgram, verbose) {
 // The fixture includes stdin, argv, random draws, file inputs and output paths.
 // Share only an exact observation within this task, never a comparison.
 export function fixtureObserver(observe = observeProgram) {
+  if (skipObservation(observe)) {
+    return null;
+  }
   const results = new Map();
   return (code, target, fixture) => {
     const key = JSON.stringify([target, code, fixture]);
@@ -756,7 +679,7 @@ function verifyOutput(
     target,
     `${engine.name} → ${target}`,
     () => verifyPair(test, target, engine, observe),
-    independent
+    independent || !observe
       ? direction(engine, 'javascript', target)
       : `${engine.name} / javascript → ${target} (native + readback)`
   );
@@ -786,7 +709,9 @@ export function verifyContract(
   } = {}
 ) {
   const verbose = process.env.ROSETTA_VERBOSE === '1';
-  const observe = taskObserver(test.runs, runProgram, verbose);
+  const observe = skipObservation(runProgram)
+    ? null
+    : taskObserver(test.runs, runProgram, verbose);
   const check = (target, label, run, pair) => {
     const stage = `${title} / ${label}`;
     if (verbose) {
@@ -803,10 +728,12 @@ export function verifyContract(
       report(`${stage}: ${error.stderr?.trim() || error.message}`);
     }
   };
-  check('javascript', 'reference behavior', () =>
-    assertBehavior(observe, test.source, 'javascript', test.runs)
-  );
-  verifyReferences(test, targets, check, observe);
+  if (observe) {
+    check('javascript', 'reference behavior', () =>
+      assertBehavior(observe, test.source, 'javascript', test.runs)
+    );
+    verifyReferences(test, targets, check, observe);
+  }
   verifyBinaryFixtures(test, {
     title,
     engines,
@@ -922,13 +849,35 @@ export function verificationReport(
   };
 }
 
+export function completeTasks(selected, gaps) {
+  const blocked = new Set(gaps.map(({ pageid }) => pageid));
+  return selected.filter(({ pageid }) => !blocked.has(pageid));
+}
+
+// An incomplete page is still useful for translator regression checks. Try
+// every writer, read back the results and check each independent input that
+// exists. The inventory separately fails on every missing input.
+export function translationInputs(test, targets = rosettaTargets) {
+  const independent = targets.filter((id) => isString(sourceFor(test, id)));
+  return {
+    targets: independent,
+    generatedTargets: targets.filter((id) => !independent.includes(id)),
+    formats: binaryFormats.filter((format) => validBinary(test, format)),
+  };
+}
+
 async function verifyTasks(
   tasks,
   contracts,
   binary,
   title,
   targets = rosettaTargets,
-  { formats = binaryFormats, generatedTargets = [], readbackTargets = [] } = {}
+  {
+    formats = binaryFormats,
+    generatedTargets = [],
+    readbackTargets = [],
+    partial = false,
+  } = {}
 ) {
   const engines = [javascriptEngine(), rustEngine(binary)];
   const interactive =
@@ -940,15 +889,17 @@ async function verifyTasks(
   };
   const result = verificationReport(
     tasks,
-    (task, report, record) =>
-      verifyContract(
-        contracts.get(task.pageid),
-        task,
-        engines,
-        report,
-        targets,
-        { record, direct: true, formats, generatedTargets, readbackTargets }
-      ),
+    (task, report, record) => {
+      const test = contracts.get(task.pageid);
+      const inputs = partial
+        ? translationInputs(test, targets)
+        : { targets, formats, generatedTargets, readbackTargets };
+      verifyContract(test, task, engines, report, inputs.targets, {
+        ...inputs,
+        record,
+        direct: true,
+      });
+    },
     (message) => {
       clear();
       reportFailure(message);
@@ -964,8 +915,12 @@ async function verifyTasks(
     formats
   );
   clear();
-  console.log(title);
-  await printReport(title, result);
+  const heading =
+    process.env.UT_TRANSLATION_ONLY === '1'
+      ? `${title} (translation and readback only)`
+      : title;
+  console.log(heading);
+  await printReport(heading, result);
 }
 
 // A missing page, a partial draft or absent inputs for newly listed
@@ -979,6 +934,8 @@ export function coverageOnly(gaps, contracts) {
     const test = contracts.get(task.pageid);
     const draft = test?.scope === 'priority';
     return (
+      Boolean(test) &&
+      !fixtureKeyProblems(test).length &&
       Object.keys(test.sources ?? {}).every(
         (id) => verifiedInput(test, id) || isString(test.sources[id])
       ) &&
@@ -992,29 +949,54 @@ export function coverageOnly(gaps, contracts) {
   });
 }
 
-async function reportGaps(mode, gaps, total, contracts) {
-  const visible =
-    process.env.ROSETTA_VERBOSE === '1'
-      ? mode === 'inventory'
-        ? []
-        : gaps
-      : gaps.slice(0, 12);
+// Every shard fails on every gap. Show malformed fixtures first so that a
+// large number of absent pages cannot hide regressions in current inputs.
+export function inventoryPlan(tasks, contracts, gaps, env = process.env) {
+  const [first] = selectTaskShard(tasks, env.ROSETTA_DIRECTION_SHARD);
+  const malformed = gaps.filter((task) => !coverageOnly([task], contracts));
+  return { blockers: gaps, malformed, primary: first === tasks[0] };
+}
+
+async function reportInventory(tasks, contracts, gaps) {
+  const plan = inventoryPlan(tasks, contracts, gaps);
+  const audit = await publishedAudit(tasks);
+  const inventory = inventoryReport(
+    tasks,
+    contracts,
+    gaps,
+    audit.diagnoses,
+    audit
+  );
+  if (plan.primary || process.env.ROSETTA_VERBOSE === '1') {
+    await printReport('Rosetta Code task coverage', inventory);
+  }
+  if (plan.blockers.length) {
+    reportGaps('inventory', plan.blockers, tasks.length, {
+      malformed: plan.malformed,
+      breakdown: inventory.breakdown,
+    });
+  } else {
+    console.log(
+      `Found current contracts for all ${tasks.length} Rosetta Code tasks`
+    );
+  }
+}
+
+function reportGaps(mode, gaps, total, { malformed = [], breakdown } = {}) {
+  let visible = malformed.length ? malformed : gaps;
+  if (process.env.ROSETTA_VERBOSE === '1') {
+    visible = mode === 'inventory' ? [] : gaps;
+  } else {
+    visible = visible.slice(0, 12);
+  }
   for (const { pageid, title, problems } of visible) {
     console.error(`${title} (${pageid}): ${problems.join(', ')}`);
   }
-  const message = `${gaps.length} of ${total} Rosetta Code tasks have incomplete contracts across ${rosettaTargets.length} target language identifiers. Set ROSETTA_VERBOSE=1 for all gaps.`;
-  if (
-    mode === 'inventory' &&
-    process.env.ROSETTA_WARN_INCOMPLETE === 'true' &&
-    coverageOnly(gaps, contracts)
-  ) {
-    console.warn(`::warning::${message}`);
-    if (process.env.GITHUB_OUTPUT) {
-      await appendFile(process.env.GITHUB_OUTPUT, 'incomplete=true\n');
-    }
-  } else {
-    reportFailure(message);
-  }
+  const detail = breakdown
+    ? ` ${breakdown}. See examples/rosetta/README.md.`
+    : '';
+  const message = `${gaps.length} of ${total} Rosetta Code tasks have incomplete contracts across ${rosettaTargets.length} target language identifiers.${detail} Set ROSETTA_VERBOSE=1 for all gaps.`;
+  reportFailure(message);
 }
 
 // Translate the independent programs directly in each direction. This
@@ -1201,13 +1183,14 @@ async function probeGroup(mode, tasks, contracts, args) {
     );
     for (const group of priorityGroups(remaining, contracts, [
       ...recipeProfiles,
+      ...additionalControlled,
       ...pythonEditions,
     ])) {
       if (!group.tasks.length) {
         continue;
       }
       if (group.problems.length) {
-        await reportGaps(mode, group.problems, group.tasks.length, contracts);
+        reportGaps(mode, group.problems, group.tasks.length);
         continue;
       }
       const scope = args[1] ? ` (shard ${args[1]})` : '';
@@ -1217,7 +1200,7 @@ async function probeGroup(mode, tasks, contracts, args) {
         args[0],
         group.formats.length
           ? `Rosetta Code native probes outside integer groups${scope}`
-          : `Rosetta Code four-language drafts with ${controlledProfiles.length} controlled inputs, TypeScript, ES5, Lua 5.4 and 5.1, Ruby, PHP, PHP 5, Perl, R and Julia, ${pythonEditions.length} Python editions, ${group.generatedTargets.length} additional native profiles and ${group.readbackTargets.length} readback profiles${scope}`,
+          : `Rosetta Code four-language drafts with ${controlledProfiles.length + additionalControlled.length} controlled inputs, TypeScript, ES5, Lua 5.4 and 5.1, Ruby, PHP, PHP 5, Perl, R and Julia, ${pythonEditions.length} Python editions, ${group.generatedTargets.length} additional native profiles and ${group.readbackTargets.length} readback profiles${scope}`,
         group.targets,
         group
       );
@@ -1228,7 +1211,7 @@ async function probeGroup(mode, tasks, contracts, args) {
   const members = selectIntegerTasks(tasks, integerGroups, group);
   const gaps = inventoryProblems(members, contracts, probeProblems);
   if (gaps.length) {
-    await reportGaps(mode, gaps, members.length, contracts);
+    reportGaps(mode, gaps, members.length);
     return;
   }
   const targets = [
@@ -1258,7 +1241,6 @@ async function reportDirections(args) {
     return checkDirectionSources();
   }
   const tasks = await readCatalog();
-  const contracts = await loadContracts(tasks);
   const single = args[0] === '--from';
   if (single !== (args.length === 2)) {
     throw new Error(usage);
@@ -1269,11 +1251,12 @@ async function reportDirections(args) {
       ? rustEngine(args[0])
       : javascriptEngine();
   const sources = single ? [args[1]] : priorityLanguages;
-  const shard = process.env.ROSETTA_DIRECTION_SHARD;
+  const selected = selectTaskShard(tasks, process.env.ROSETTA_DIRECTION_SHARD);
+  const contracts = await directionContracts(tasks, selected, sources);
   await printReport(
     `Rosetta Code direct translations${single ? ` from ${args[1]}` : ''}`,
     checkDirections(
-      selectTaskShard(tasks, shard),
+      selected,
       contracts,
       engine,
       reportFailure,
@@ -1284,7 +1267,7 @@ async function reportDirections(args) {
 }
 
 async function main(mode, ...args) {
-  const isProbe = mode === 'probe' || mode === 'probe-text';
+  const isProbe = ['probe', 'probe-text'].includes(mode);
   const arities = new Map([
     ['inventory', [0]],
     ['directions', [0, 1, 2]],
@@ -1302,7 +1285,16 @@ async function main(mode, ...args) {
   }
   const tasks = await readCatalog();
   const selected = mode === 'verify' ? selectTaskShard(tasks, args[1]) : tasks;
-  const contracts = await loadContracts(tasks);
+  const translation =
+    mode === 'verify' && process.env.UT_TRANSLATION_ONLY === '1';
+  const contracts = await loadContracts(tasks, {
+    inventory: mode === 'inventory',
+    selected: isProbe
+      ? tasks.filter(({ pageid }) => String(pageid) === args[0])
+      : translation && args[1]
+        ? selected
+        : undefined,
+  });
   if (mode === 'probe-priority' || mode === 'probe-integers') {
     await probeGroup(mode, tasks, contracts, args);
     return;
@@ -1313,29 +1305,48 @@ async function main(mode, ...args) {
     probe(tasks, contracts, pageId, targets, binary, { formats });
     return;
   }
-  const gaps = inventoryProblems(tasks, contracts);
   if (mode === 'inventory') {
-    const audit = await publishedAudit(tasks);
-    await printReport(
-      'Rosetta Code task coverage',
-      inventoryReport(tasks, contracts, gaps, audit.diagnoses, audit)
-    );
-  }
-  if (gaps.length) {
-    await reportGaps(mode, gaps, tasks.length, contracts);
-  } else if (mode === 'verify') {
-    const scope = args[1] ? ` (shard ${args[1]})` : '';
-    await verifyTasks(
-      selected,
+    await reportInventory(
+      tasks,
       contracts,
-      args[0],
-      `Rosetta Code conformance${scope}`
+      inventoryProblems(tasks, contracts)
     );
-  } else {
-    console.log(
-      `Found current contracts for all ${tasks.length} Rosetta Code tasks`
-    );
+    return;
   }
+  await verifyShard(
+    translation ? selected : tasks,
+    selected,
+    contracts,
+    args,
+    translation
+  );
+}
+
+async function verifyShard(checked, selected, contracts, args, translation) {
+  const gaps = inventoryProblems(checked, contracts);
+  if (gaps.length) {
+    reportGaps('verify', gaps, checked.length);
+  }
+  // Translation shards exercise every valid reference. Native verification
+  // requires a full set of independent inputs and expected observations.
+  const available = translation
+    ? selected.filter(
+        (task) =>
+          !inputProblems(contracts.get(task.pageid), task, [], []).length
+      )
+    : completeTasks(selected, gaps);
+  if (!available.length) {
+    return;
+  }
+  const scope = args[1] ? ` (shard ${args[1]})` : '';
+  await verifyTasks(
+    available,
+    contracts,
+    args[0],
+    `Rosetta Code conformance${scope}`,
+    rosettaTargets,
+    { partial: translation }
+  );
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {

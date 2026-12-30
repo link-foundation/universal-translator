@@ -2,7 +2,7 @@ use std::fs;
 use std::io::{self, Read, Write};
 use std::net::TcpListener;
 use universal_translator::custom_rules::lino_value;
-use universal_translator::meta::notation::{format_meta, format_nested_meta};
+use universal_translator::meta::notation::{format_form, format_meta, format_nested_meta};
 use universal_translator::meta::{format_number, to_json};
 use universal_translator::natural::check_text;
 use universal_translator::server::{languages_json, serve, serve_configuration};
@@ -13,7 +13,7 @@ use universal_translator::{
 };
 
 const USAGE: &str = "Usage:
-  universal-translator translate <from> <to> [file|-] [--mode <mode>] [--trace] [--common-library] [--fragment] [--all-or-nothing] [--check-equivalence] [--rules <file.lino>] [--comment-language <natural>] [--comment-from <natural>] [--identifier-language <natural>] [--identifier-from <natural>] [--question-api <api>] [--layout source|target] [--braces same-line|next-line] [--indent <n|tab>] [--candidates]
+  universal-translator translate <from> <to> [file|-] [--cpp-macros preserve|auto|constexpr|values|visitor|inline] [--mode <mode>] [--trace] [--common-library] [--fragment] [--all-or-nothing] [--check-equivalence] [--rules <file.lino>] [--comment-language <natural>] [--comment-from <natural>] [--identifier-language <natural>] [--identifier-from <natural>] [--question-api <api>] [--layout source|target] [--braces same-line|next-line] [--indent <n|tab>] [--candidates]
   universal-translator discover [file|-]
   universal-translator sync [--root <repository>] [--manifest <file>] [--json]
   universal-translator live [file|-]
@@ -21,7 +21,8 @@ const USAGE: &str = "Usage:
   universal-translator standards [file|-]
   universal-translator execute <from> [file|-] [--backend meta|wasm|javascript] [--timeout-ms n]
   universal-translator simplify sql|graphql [file|-]
-  universal-translator meta <language> [file|-] [--json] [--shallow] [--nested]
+  universal-translator meta <language> [file|-] [--json] [--shallow] [--nested] [--generalized|--specialized]
+  universal-translator translate-batch [file|-]  Translate a JSON array of {source, from, to} as complete programs
   universal-translator translate-checked-batch [file|-]  Check a JSON array of {source, from, to} in literal mode
   universal-translator check-equivalence <from> <to> [file|-] [translation] [--json]
   universal-translator coverage <language> [file|-] [--json]
@@ -71,6 +72,7 @@ block by n spaces or by a tab.
 meta prints the meta program as indented Links Notation; --json prints JSON.
 It reads comments and strings with the grammars they are written in
 (prose, quoted code). --shallow leaves them as plain text.
+--generalized and --specialized show the shared or source tree with concrete layout.
 --nested also indents the attributes in Links Notation.
 check-equivalence checks that a translation does what its source does:
 both read into the same meta program when comments, imports, blank
@@ -107,7 +109,8 @@ fn without<'a>(trailing: &[&'a str], flag: &str) -> Vec<&'a str> {
 }
 
 fn meta_file<'a>(trailing: &[&'a str]) -> Option<Option<&'a str>> {
-    report_file(&without(&without(trailing, "--shallow"), "--nested"))
+    let flags = without(&without(trailing, "--shallow"), "--nested");
+    report_file(&without(&without(&flags, "--generalized"), "--specialized"))
 }
 
 fn source(file: Option<&str>) -> Result<String, String> {
@@ -412,7 +415,7 @@ fn checked_output(result: Equivalence) -> Result<String, String> {
     }
 }
 
-fn checked_batch(input: &str) -> Result<String, String> {
+fn translate_batch(input: &str, checked: bool) -> Result<String, String> {
     let tasks: Vec<serde_json::Value> =
         serde_json::from_str(input).map_err(|error| error.to_string())?;
     let translator = Translator::new();
@@ -426,19 +429,23 @@ fn checked_batch(input: &str) -> Result<String, String> {
             ) else {
                 return Err("Expected an array of {source, from, to} strings");
             };
-            let options = Options {
-                mode: Mode::Literal,
-                ..Options::default()
-            };
-            Ok(
-                match check_equivalence(&translator, (source, from), (None, to), options)
+            let result = if checked {
+                let options = Options {
+                    mode: Mode::Literal,
+                    ..Options::default()
+                };
+                check_equivalence(&translator, (source, from), (None, to), options)
                     .map_err(|error| error.to_string())
                     .and_then(checked_output)
-                {
-                    Ok(translation) => serde_json::json!({ "translation": translation }),
-                    Err(error) => serde_json::json!({ "error": error }),
-                },
-            )
+            } else {
+                translator
+                    .translate(source, from, to, Mode::default())
+                    .map_err(|error| error.to_string())
+            };
+            Ok(match result {
+                Ok(translation) => serde_json::json!({ "translation": translation }),
+                Err(error) => serde_json::json!({ "error": error }),
+            })
         })
         .collect::<Result<Vec<_>, _>>()?;
     serde_json::to_string(&results)
@@ -449,6 +456,7 @@ fn checked_batch(input: &str) -> Result<String, String> {
 fn translate(from: &str, to: &str, arguments: &[&str]) -> Result<String, String> {
     let mut file = None;
     let mut mode = None;
+    let mut cpp_macros = None;
     let mut trace = false;
     let mut common_library = false;
     let mut fragment = false;
@@ -491,6 +499,9 @@ fn translate(from: &str, to: &str, arguments: &[&str]) -> Result<String, String>
                 let text =
                     fs::read_to_string(value).map_err(|error| format!("{value}: {error}"))?;
                 rules = Some(CustomRules::from_text(&text)?);
+            }
+            "--cpp-macros" => {
+                cpp_macros = Some(value(argument, cpp_macros.is_some(), &mut arguments)?.parse()?);
             }
             "--mode" => {
                 mode = Some(value(argument, mode.is_some(), &mut arguments)?.parse::<Mode>()?);
@@ -546,6 +557,7 @@ fn translate(from: &str, to: &str, arguments: &[&str]) -> Result<String, String>
     }
     let mut options = Options {
         mode: mode.unwrap_or_default(),
+        cpp_macros: cpp_macros.unwrap_or_default(),
         common_library,
         layout: layout.unwrap_or_default(),
         style,
@@ -710,10 +722,23 @@ fn run(arguments: &[String]) -> Result<String, String> {
             let json = trailing.contains(&"--json");
             let file = meta_file(trailing).flatten();
             let translator = Translator::new();
-            let meta = translator
-                .to_meta(&source(file)?, language)
-                .map_err(|error| error.to_string())?;
-            let meta = if trailing.contains(&"--shallow") {
+            let specialized = trailing.contains(&"--specialized");
+            let generalized = trailing.contains(&"--generalized");
+            if specialized && generalized {
+                return Err("Choose one Meta form".into());
+            }
+            let text = source(file)?;
+            let meta = if specialized {
+                translator.parse_meta(&text, language)
+            } else {
+                translator.to_meta(&text, language)
+            }
+            .map_err(|error| error.to_string())?;
+            let meta = if specialized {
+                meta.with_layout()
+            } else if generalized {
+                universal_translator::meta::library::generalize(meta).with_layout()
+            } else if trailing.contains(&"--shallow") {
                 meta
             } else {
                 nest_grammars(&meta, language, &translator)
@@ -725,6 +750,8 @@ fn run(arguments: &[String]) -> Result<String, String> {
                     .and_then(|value| serde_json::to_string_pretty(&value))
                     .unwrap_or(compact)
                     + "\n"
+            } else if specialized || generalized {
+                format_form(&meta, trailing.contains(&"--nested"))
             } else if trailing.contains(&"--nested") {
                 format_nested_meta(&meta)
             } else {
@@ -762,9 +789,13 @@ fn run(arguments: &[String]) -> Result<String, String> {
             Ok(SourceDocument::from_syntax_notation(&source(trailing.first().copied())?)?.source)
         }
         ["serve", trailing @ ..] => serve_command(trailing),
-        ["translate-checked-batch", trailing @ ..] if trailing.len() <= 1 => {
-            checked_batch(&source(trailing.first().copied())?)
-        }
+        [
+            command @ ("translate-batch" | "translate-checked-batch"),
+            trailing @ ..,
+        ] if trailing.len() <= 1 => translate_batch(
+            &source(trailing.first().copied())?,
+            *command == "translate-checked-batch",
+        ),
         ["translate", from, to, trailing @ ..] => translate(from, to, trailing),
         ["translate-program", from, to, trailing @ ..] if trailing.len() <= 1 => {
             let input = source(trailing.first().copied())?;

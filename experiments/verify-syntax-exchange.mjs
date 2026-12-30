@@ -30,6 +30,7 @@ const { LinkNetwork, LinkType } = modulePath
       ...(await import('../vendor/meta-language-grammar/src/network.js')),
       ...(await import('../vendor/meta-language-grammar/src/primitives.js')),
     };
+const translationOnly = process.env.UT_TRANSLATION_ONLY === '1';
 const codec = createSourceSyntaxCodec(LinkNetwork);
 
 function run(program, arguments_, options) {
@@ -106,7 +107,9 @@ function verifyScalarParity() {
     const restored = success(jsCli(read, written));
     assert.equal(rust(read, written), restored, `Read generated ${id}`);
     // Handwritten and generated source can have different blank lines.
-    assert.equal(runProgram('javascript', restored), '22\n', `Run ${id}`);
+    if (!translationOnly) {
+      assert.equal(runProgram('javascript', restored), '22\n', `Run ${id}`);
+    }
   }
   console.log(
     `Both implementations read and wrote ${scalarLanguageIds.length} scalar profiles`
@@ -223,7 +226,9 @@ for (const { from, to, source, stdout } of programs) {
     targets.add(translated);
   }
   assert.equal(targets.size, 1, `Both CLIs agree from ${from} to ${to}`);
-  assert.equal(runProgram(to, [...targets][0]), stdout);
+  if (!translationOnly) {
+    assert.equal(runProgram(to, [...targets][0]), stdout);
+  }
 }
 for (const cli of [jsCli, rustCli]) {
   for (const [source, diagnostic] of [

@@ -3,8 +3,14 @@ use std::collections::{HashMap, HashSet};
 use super::{emitter::Emitter, languages::Syntax, names::avoid_reserved};
 use crate::meta::{GrammarError, Node, Value};
 
+pub(super) fn dynamic_records(id: &str) -> bool {
+    matches!(id, "csharp" | "dart" | "groovy")
+}
+
 pub(crate) fn supports_records(syntax: &Syntax) -> bool {
-    syntax.id == "rust" || (syntax.id == "javascript" && syntax.declaration_keyword != Some("var"))
+    dynamic_records(syntax.id)
+        || matches!(syntax.id, "python" | "rust" | "typescript")
+        || (syntax.id == "javascript" && syntax.declaration_keyword != Some("var"))
 }
 
 pub(super) const RECORD_SORTS: &[(&str, &str)] = &[
@@ -61,7 +67,7 @@ pub(super) fn valid_record(definition: &Node) -> bool {
     valid_record_with(definition, portable_name)
 }
 
-pub(super) fn valid_record_with(definition: &Node, portable: fn(&str) -> bool) -> bool {
+pub(super) fn valid_record_with(definition: &Node, portable: impl Fn(&str) -> bool + Copy) -> bool {
     if !definition.is("RecordDefinition") || !definition.str("name").is_some_and(portable) {
         return false;
     }
@@ -102,21 +108,76 @@ pub(super) fn field_line(emitter: &mut Emitter, field: &Node, line: &str) {
     emitter.line(line);
 }
 
+fn typescript_parameters(emitter: &mut Emitter, parameters: &[String], fields: &[&Node]) -> String {
+    let mut types = HashMap::new();
+    for field in fields {
+        let kind = match field.str("type") {
+            Some("integer" | "real") => "number",
+            Some("text") => "string",
+            Some("boolean") => "boolean",
+            _ => "unknown",
+        };
+        types.insert(field.str("parameter").unwrap_or_default(), kind);
+        let name = field.str("name").unwrap_or_default();
+        field_line(emitter, field, &format!("declare {name}: {kind};"));
+    }
+    parameters
+        .iter()
+        .map(|name| format!("{name}: {}", types[name.as_str()]))
+        .collect::<Vec<_>>()
+        .join(", ")
+}
+
 pub(super) fn write_record(emitter: &mut Emitter, definition: &Node) -> Result<(), GrammarError> {
     if !valid_record(definition) {
         return Err(GrammarError::new(
             "A record requires one field per distinct constructor parameter",
         ));
     }
+    if emitter.id() == "csharp"
+        && (matches!(definition.str("name"), Some("Program" | "System" | "Main"))
+            || definition
+                .nodes("fields")
+                .iter()
+                .any(|field| field.str("name") == definition.str("name")))
+    {
+        return Err(GrammarError::new("Conflicting C# record member"));
+    }
+    if emitter.id() == "python" || dynamic_records(emitter.id()) {
+        if emitter.id() == "python" && definition.str("name") == Some("str") {
+            return Err(GrammarError::new(
+                "A Python record named str would hide text conversion",
+            ));
+        }
+        if !valid_record_with(definition, |name| {
+            super::objects::portable_member(name)
+                && avoid_reserved(name.to_owned(), emitter.id()) == name
+        }) {
+            return Err(GrammarError::new(format!(
+                "Unsupported {} record member",
+                emitter.syntax.label
+            )));
+        }
+        return super::objects::write_class(
+            emitter,
+            &definition.clone().with("hasConstructor", true),
+        );
+    }
     let _origin = crate::emission_map::active(definition);
     let name = definition.str("name").unwrap_or_default();
     let parameters = definition.texts("parameters");
     let fields = definition.nodes("fields");
     emitter.comments(definition, "comments");
-    if emitter.id() == "javascript" {
+    if matches!(emitter.id(), "javascript" | "typescript") {
         emitter.open_block(&format!("class {name}"));
+        let header = if emitter.id() == "typescript" {
+            let args = typescript_parameters(emitter, &parameters, &fields);
+            format!("public constructor({args})")
+        } else {
+            format!("constructor({})", parameters.join(", "))
+        };
         emitter.comments(definition, "constructorComments");
-        emitter.open_block(&format!("constructor({})", parameters.join(", ")));
+        emitter.open_block(&header);
         for field in fields {
             let name = field.str("name").unwrap_or_default();
             let parameter = field.str("parameter").unwrap_or_default();
@@ -227,17 +288,79 @@ pub(super) fn write_expression(
                 .ok_or_else(|| {
                     GrammarError::new("A record constructor requires scalar literal arguments")
                 })?;
-            let mut written = emitter.expression(value)?;
+            let mut written = record_value(emitter, value)?;
             if rust && super::record_instances::literal_type(value) == Some("integer") {
                 written.push_str(" as i64");
             }
             Ok(written)
         })
         .collect::<Result<Vec<_>, GrammarError>>()?;
-    let name = if rust {
+    let name = if emitter.id() == "python" {
+        record.to_owned()
+    } else if rust {
         format!("{record}::new")
     } else {
         format!("new {record}")
     };
     Ok(format!("{name}({})", values.join(", ")))
+}
+
+// Keep dynamic integer fields wide across construction and later writes.
+pub(super) fn record_value(emitter: &mut Emitter, value: &Node) -> Result<String, GrammarError> {
+    let mut written = emitter.expression(value)?;
+    if emitter.id() == "csharp" && super::record_instances::literal_type(value) == Some("integer") {
+        written.push('L');
+    }
+    Ok(written)
+}
+
+// Convert only printed fields. Boolean assignments still store booleans.
+pub(super) fn record_output(value: &Node, id: &str) -> Option<Node> {
+    if value.is("Interpolation") {
+        let mut parts = None;
+        for (index, part) in value.nodes("parts").into_iter().enumerate() {
+            if let Some(converted) = record_output(part, id) {
+                parts.get_or_insert_with(|| value.node_list("parts"))[index] = converted;
+            }
+        }
+        return parts.map(|parts| value.clone().with("parts", parts));
+    }
+    if id == "csharp"
+        && value.is("RecordFieldRead")
+        && matches!(value.str("type"), Some("integer" | "real"))
+    {
+        let culture =
+            Node::new("Name").with("name", "System.Globalization.CultureInfo.InvariantCulture");
+        return Some(
+            Node::new("Call")
+                .with("callee", "System.Convert.ToString")
+                .with("arguments", vec![value.clone(), culture]),
+        );
+    }
+    if !value.is("RecordFieldRead") || value.str("type") != Some("boolean") {
+        return None;
+    }
+    let text = Node::new("Call")
+        .with(
+            "callee",
+            if id == "python" {
+                "str"
+            } else {
+                "System.Convert.ToString"
+            },
+        )
+        .with("arguments", vec![value.clone()]);
+    Some(
+        Node::new("Call")
+            .with(
+                "callee",
+                if id == "python" {
+                    ".lower"
+                } else {
+                    ".ToLowerInvariant"
+                },
+            )
+            .with("type", "text")
+            .with("arguments", vec![text]),
+    )
 }

@@ -38,16 +38,16 @@ try {
     assert.deepEqual(native, [expectedExit, '', ''], example);
 
     const implementations = [
-      ['JavaScript', () => translator.translate(source, 'cpp', 'c')],
+      ['JavaScript', (target) => translator.translate(source, 'cpp', target)],
     ];
     if (rustCli) {
       implementations.push([
         'Rust',
-        () => {
+        (target) => {
           const [status, code, stderr] = execute(rustCli, [
             'translate',
             'cpp',
-            'c',
+            target,
             file,
             '--all-or-nothing',
           ]);
@@ -57,7 +57,7 @@ try {
       ]);
     }
     for (const [implementation, translate] of implementations) {
-      const code = translate();
+      const code = translate('c');
       build(
         'cc',
         ['-std=c99', '-pedantic-errors', '-x', 'c', '-o', translated, '-'],
@@ -71,21 +71,20 @@ try {
       console.log(
         `${example}, ${implementation} → C: exit ${expectedExit}, matching native C++`
       );
-    }
 
-    if (example === 'exceptions.cpp') {
       for (const [target, runtime, flag] of [
+        ['bash', 'bash', '-c'],
         ['python', 'python3', '-c'],
         ['javascript', javascriptRuntime, '-e'],
       ]) {
-        const code = translator.translate(source, 'cpp', target);
+        const output = translate(target);
         assert.deepEqual(
-          execute(runtime, [flag, code]),
+          execute(runtime, [flag, output]),
           native,
-          `${target}\n${code}`
+          `${implementation} → ${target}\n${output}`
         );
         console.log(
-          `${example} → ${target}: exit ${expectedExit}, matching native C++`
+          `${example}, ${implementation} → ${target}: exit ${expectedExit}, matching native C++`
         );
       }
     }

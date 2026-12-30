@@ -1,3 +1,4 @@
+import { itNative as test, translationOnly } from './translation-only.js';
 import controlledProfiles from '../../examples/rosetta/priority/controlled-profiles.mjs';
 import assert, { rejects } from 'node:assert/strict';
 import { createHash } from 'node:crypto';
@@ -150,9 +151,12 @@ it('preserves independent Rocq literal evaluation as exact output', () => {
     'utf8'
   );
   const translated = engine.translate(source, 'rocq', 'javascript');
-  expect(observeProgram(translated, 'javascript', {}).stdout).toBe(
-    'He said "café". C:\\my folder\\new.\n\nwithout newline'
-  );
+  expect(typeof translated).toBe('string');
+  if (!translationOnly) {
+    expect(observeProgram(translated, 'javascript', {}).stdout).toBe(
+      'He said "café". C:\\my folder\\new.\n\nwithout newline'
+    );
+  }
   for (const test of [greeting, empty]) {
     engine.assertMeaning(
       test.source,
@@ -171,7 +175,12 @@ it('verifies integer remainder in both directions across a C translation', () =>
       ? observeProgram(source, id, inputs)
       : { stdout: '0\n', files: [] };
   expect(() =>
-    verifyPair(test, 'c', javascriptEngine(), observe)
+    verifyPair(
+      test,
+      'c',
+      javascriptEngine(),
+      translationOnly ? undefined : observe
+    )
   ).not.toThrow();
 });
 
@@ -447,7 +456,7 @@ it('builds a reusable Zig executable for batched standard input', () => {
   expect(calls[1]).toEqual([file, `${file}.out`, [], batch]);
 });
 
-it('compiles once while isolating native inputs, arguments, stderr and written files', () => {
+test('compiles once while isolating native inputs, arguments, stderr and written files', () => {
   const directory = mkdtempSync(join(tmpdir(), 'rosetta-compile-'));
   const path = process.env.PATH;
   try {
@@ -489,26 +498,33 @@ chmod +x "$2"
 });
 
 describe('Rosetta Code Scala argument handling', () => {
-  it('passes Scala 3 arguments literally to the compiled entry point', () => {
+  test('runs the compiled Scala entry point with and without fixture arguments', () => {
     const home = mkdtempSync(join(tmpdir(), 'rosetta-scala-'));
     const bin = join(home, 'bin');
     const path = process.env.PATH;
     try {
       mkdirSync(bin);
       const tool = (name, body) =>
-        writeFileSync(join(bin, name), `#!/bin/sh\n${body}\n`, { mode: 0o755 });
+        writeFileSync(join(bin, name), `#!/bin/sh\n${body}\n`, {
+          mode: 0o755,
+        });
       tool('scala', 'exit 1');
       tool('scalac', 'touch "$2/Main.class"');
       tool(
         'java',
         `[ "$1" = -XX:+PerfDisableSharedMem ] || exit 1
-shift
+[ "$2" = -XX:ActiveProcessorCount=2 ] || exit 1
+shift 2
 [ "$1" = -cp ] && [ "$3" = Main ] || exit 1
 [ -f "\${2%%:*}/Main.class" ] || exit 1
 shift 3
+[ "$#" -gt 0 ] || { echo compiled; exit 0; }
 printf '%s\\n' "$@"`
       );
       process.env.PATH = `${bin}${delimiter}${path}`;
+      expect(observeProgram('', 'scala', { stdout: 'compiled\n' }).stdout).toBe(
+        'compiled\n'
+      );
       const args = ['one two', '', '🦊', '--', '-flag', "a'b"];
       expect(observeProgram('', 'scala', { args }).stdout).toBe(
         `${args.join('\n')}\n`
@@ -525,7 +541,7 @@ describe('Rosetta Code language editions', () => {
     ['javascript@es5', 'node-es5', 'v0.10', '-p', 'js', ''],
     ['php@5', 'php5', '5', '-n -r', 'php', '-n -d memory_limit=768M '],
   ]) {
-    it(`runs ${target} with the version-checked native runtime`, () => {
+    test(`runs ${target} with the version-checked native runtime`, () => {
       const directory = mkdtempSync(join(tmpdir(), 'rosetta-edition-'));
       const path = process.env.PATH;
       try {
@@ -544,7 +560,7 @@ describe('Rosetta Code language editions', () => {
     });
   }
 
-  it('pins the C# language version, passes arguments and preserves compiler diagnostics', () => {
+  test('pins the C# language version, passes arguments and preserves compiler diagnostics', () => {
     const directory = mkdtempSync(join(tmpdir(), 'rosetta-edition-'));
     const path = process.env.PATH;
     try {
@@ -576,7 +592,7 @@ echo "$5"
     }
   });
 
-  it('checks the Scala 2.9 compiler and executes the compiled entry point', () => {
+  test('checks the Scala 2.9 compiler and executes the compiled entry point', () => {
     const directory = mkdtempSync(join(tmpdir(), 'rosetta-edition-'));
     const path = process.env.PATH;
     const compiler = join(directory, 'scalac-2.9');
@@ -607,7 +623,7 @@ echo "$5"
     }
   });
 
-  it('rejects a native Python runner from the wrong edition before execution', () => {
+  test('rejects a native Python runner from the wrong edition before execution', () => {
     const directory = mkdtempSync(join(tmpdir(), 'rosetta-edition-'));
     const path = process.env.PATH;
     try {
@@ -659,7 +675,7 @@ describe('Rosetta Code standard error', () => {
   const source = "process.stderr.write('Goodbye, World!\\r\\n');";
   const run = { stdout: '', stderr: 'Goodbye, World!\r\n' };
 
-  it('observes both streams with exact line endings', () => {
+  test('observes both streams with exact line endings', () => {
     expect(observeProgram(source, 'javascript', run)).toEqual({
       stdout: '',
       stderr: run.stderr,
@@ -684,7 +700,7 @@ describe('Rosetta Code standard error', () => {
     expect(result).toBe('stdout');
   });
 
-  it('rejects a wrong stream, a wrong line ending, and an unobserved stream', () => {
+  test('rejects a wrong stream, a wrong line ending, and an unobserved stream', () => {
     expect(() =>
       assertBehavior(
         observeProgram,
@@ -719,7 +735,7 @@ describe('Rosetta Code standard error', () => {
 });
 
 describe('Rosetta Code binary files', () => {
-  it('checks binary files exactly, including invalid UTF-8 and empty files', () => {
+  test('checks binary files exactly, including invalid UTF-8 and empty files', () => {
     const source =
       "require('node:fs').copyFileSync('input.bin', 'output.bin');";
     const data = { base64: '/4AAEQ==' };
@@ -919,6 +935,15 @@ it('distinguishes missing coverage from broken Rosetta fixtures', () => {
   ]) {
     expect(warnings(broken)).toBe(false);
   }
+});
+
+it('rejects a second JavaScript source that the runner would ignore', () => {
+  const test = completeInventoryFixture();
+  expect(caseProblems(test, test)).toEqual([]);
+  test.sources.javascript = 'console.log("ignored")';
+  expect(caseProblems(test, test)).toEqual([
+    'sources.javascript is ignored, use the top-level source field',
+  ]);
 });
 
 it('counts only current populated contracts in the inventory bar', () => {
@@ -1181,7 +1206,7 @@ it('decodes identical binary runs once while checking each input in order', () =
 });
 
 describe('Rosetta Code filesystem observations', () => {
-  it('provisions an absolute test root and checks empty directories and missing entries', () => {
+  test('provisions an absolute test root and checks empty directories and missing entries', () => {
     const run = {
       rootArgument: true,
       directories: ['docs', 'root/docs'],
@@ -1209,7 +1234,7 @@ fs.renameSync(root + 'docs', root + 'new');`;
     ).toThrow('expected empty directory');
   });
 
-  it('checks symbolic links after running the program, including dangling links', () => {
+  test('checks symbolic links after running the program, including dangling links', () => {
     const run = {
       files: { 'nested/.hidden': 'original' },
       symlinks: { visible: 'nested/.hidden', broken: 'nothing' },

@@ -36,7 +36,42 @@ fn writes_printing_and_lengths_as_calls_to_library_procedures() {
     assert_eq!(length.str("callee"), Some("length"));
     assert_eq!(length.str("type"), Some("integer"));
     let names: Vec<&str> = STANDARD_PROCEDURES.iter().map(|it| it.name).collect();
-    assert_eq!(names, ["print-line", "print", "length"]);
+    assert_eq!(
+        names,
+        [
+            "print-line",
+            "print",
+            "length",
+            "print-error-line",
+            "print-error"
+        ]
+    );
+}
+
+#[test]
+fn collection_members_share_a_concept_and_preserve_their_signature() {
+    let operations: serde_json::Value =
+        serde_json::from_str(include_str!("../../data/collection-operations.json")).unwrap();
+    for (name, definition) in operations.as_object().unwrap() {
+        let arity = definition["arity"].as_u64().unwrap() as usize;
+        let value = Node::new("CollectionCall")
+            .with("operation", name.as_str())
+            .with(
+                "arguments",
+                vec![Node::new("Name").with("name", "item"); arity],
+            );
+        let statement = Node::new("PrintError")
+            .with("newline", true)
+            .with("value", value);
+        let shared = generalize(statement.clone());
+        let call = shared.node("expression").unwrap();
+        assert_eq!(call.str("callee"), Some("print-error-line"));
+        assert_eq!(
+            call.nodes("arguments")[0].str("callee"),
+            Some(name.as_str())
+        );
+        assert_eq!(specialize(shared), statement);
+    }
 }
 
 #[test]
@@ -125,4 +160,99 @@ fn every_example_reads_back_and_writes_the_same_text() {
         checked += 1;
     }
     assert!(checked >= 18);
+}
+
+#[test]
+fn nested_ontology_calls_preserve_their_meaning_and_source() {
+    let translator = Translator::new();
+    let source = "// π\r\nconsole.log(Math.abs(-7));\r\n";
+    let parsed = translator.parse_meta(source, "javascript").unwrap();
+    let raw = parsed
+        .nodes("items")
+        .last()
+        .unwrap()
+        .node("expression")
+        .unwrap();
+    assert_eq!(raw.str("callee"), Some("console.log"));
+    let general = translator.generalize_meta(&parsed).unwrap();
+    assert_eq!(
+        universal_translator::reconstruct_concrete(general.concrete().unwrap()).unwrap(),
+        source
+    );
+    let call = statements(&general)
+        .last()
+        .unwrap()
+        .node("expression")
+        .unwrap();
+    assert_eq!(call.str("callee"), Some("print-line"));
+    assert_eq!(call.layout().number("start"), Some(7.0));
+    assert_eq!(
+        call.nodes("arguments")[0].str("callee"),
+        Some("absolute-value")
+    );
+    let target = translator
+        .specialize_meta(&general, "python", Some("javascript"), Default::default())
+        .unwrap();
+    let text = translator
+        .write_from(&target, "python", Some("javascript"))
+        .unwrap();
+    assert!(text.contains("print(abs(-7))"), "{text}");
+    assert_eq!(
+        specialize(general),
+        translator.to_meta(source, "javascript").unwrap()
+    );
+}
+
+#[test]
+fn positional_members_require_an_explicit_library_and_exact_arity() {
+    let user = Node::new("Call")
+        .with("callee", "absolute-value")
+        .with("arguments", vec![Node::new("Name").with("name", "x")]);
+    assert_eq!(specialize(user.clone()), user);
+    let invalid = user
+        .with("library", "standard")
+        .with("arguments", Vec::<Node>::new());
+    assert_eq!(specialize(invalid.clone()), invalid);
+}
+
+#[test]
+fn both_forms_preserve_concrete_text_across_all_registered_profiles() {
+    use universal_translator::{Mode, reconstruct_concrete};
+    let translator = Translator::new();
+    let contract: serde_json::Value =
+        serde_json::from_str(include_str!("../../data/conformance/reference.json")).unwrap();
+    let programs: serde_json::Value =
+        serde_json::from_str(include_str!("../../data/conformance/portable.json")).unwrap();
+    for profile in contract["profiles"].as_array().unwrap() {
+        let language = profile.as_str().unwrap();
+        let source = translator
+            .translate(
+                programs["output"].as_str().unwrap(),
+                "javascript",
+                language,
+                Mode::default(),
+            )
+            .unwrap();
+        let parsed = translator.parse_meta(&source, language).unwrap();
+        let shared = translator.generalize_meta(&parsed).unwrap();
+        for form in [&parsed, &shared] {
+            assert_eq!(
+                reconstruct_concrete(form.concrete().unwrap()).unwrap(),
+                source,
+                "{language}"
+            );
+        }
+        let target = translator
+            .specialize_meta(&shared, "python", Some(language), Default::default())
+            .unwrap();
+        assert_eq!(
+            translator
+                .write_from(&target, "python", Some(language))
+                .unwrap(),
+            translator
+                .translate(&source, language, "python", Mode::default())
+                .unwrap(),
+            "{language}"
+        );
+    }
 }

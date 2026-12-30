@@ -72,3 +72,36 @@ for (const file of files) {
 console.log(
   `${groups.length} open requirement groups; ${files.length} archived`
 );
+
+if (process.argv.includes('--parity')) {
+  // Keep historical group IDs accountable after moving them to the archive.
+  // New groups participate unless explicitly scoped to administration.
+  const missing = [
+    'UT-16.2',
+    'UT-16.3',
+    'UT-16.5',
+    'UT-16.7',
+    'UT-16.8',
+    'UT-16.9',
+    'UT-16.10',
+    'UT-16.12',
+    'UT-16.18',
+    'UT-57.1',
+  ].filter((id) => !ids.has(id));
+  const administrative = new Set([
+    'UT-16.18.1', // Upstream npm publication
+    'UT-16.22', // Case study and final CI records
+  ]);
+  const open = groups
+    .filter(({ id }) => !administrative.has(id))
+    .map(({ id, open }) => `${id} (${open} open)`);
+  if (missing.length) {
+    console.error(`Missing parity groups: ${missing.join(', ')}`);
+  }
+  if (open.length) {
+    console.error(`Unfinished parity in docs/${active}: ${open.join(', ')}`);
+  }
+  if (missing.length || open.length) {
+    process.exitCode = 1;
+  }
+}

@@ -2,6 +2,7 @@
 // English), each with the versions to choose from. A choice is the
 // identifier the translator reads: "python", "python@2", "english-british".
 
+import { wikidataLanguageCodes } from '../../../js/src/natural/standards.js';
 import { versionsOf } from '../../../js/src/formal/versions.js';
 import {
   baseNaturalLanguageIds,
@@ -13,9 +14,8 @@ import { naturalLanguage } from '../../../js/src/natural/catalog.js';
 function programmingEntry({ id, label, machine }) {
   const versions = versionsOf(id).map((version) => ({
     id: version.default ? id : `${id}@${version.version}`,
-    label: version.default
-      ? `${version.label} (default)`
-      : `${version.label}${version.custom ? ' ★' : ''}`,
+    label: version.label,
+    default: version.default,
     kind: version.custom ? 'own' : 'version',
   }));
   // A language without built-in versions still has its default spelling
@@ -32,10 +32,12 @@ function programmingEntry({ id, label, machine }) {
   };
 }
 
-const versionLabel = (version) =>
+export const versionLabel = (version, t) =>
   [
-    version.label,
-    version.words ? `${version.words} words` : '',
+    version.default
+      ? `${version.label} (${t('picker.default')})`
+      : version.label,
+    version.words ? t('picker.words', { count: version.words }) : '',
     version.kind === 'own' ? '★' : '',
   ]
     .filter(Boolean)
@@ -50,7 +52,8 @@ function naturalEntry(id) {
     group: 'natural',
     versions: naturalLanguageVersions(id).map((version) => ({
       id: version.id,
-      label: versionLabel(version),
+      label: version.label,
+      words: version.words,
       kind: version.kind,
     })),
   };
@@ -65,6 +68,28 @@ export function languageEntries(translator) {
     ...translator.languages().map(programmingEntry).sort(byLabel),
     ...baseNaturalLanguageIds().map(naturalEntry).sort(byLabel),
   ];
+}
+
+// Keep ids and draw order stable as the interface language changes.
+// Native labels also let readers find a language in an unfamiliar interface.
+export function localizedEntries(entries, locale) {
+  const names =
+    typeof Intl.DisplayNames === 'function'
+      ? new Intl.DisplayNames([locale], { type: 'language', fallback: 'none' })
+      : undefined;
+  return entries.map((entry) => {
+    if (entry.group !== 'natural') {
+      return entry;
+    }
+    const code = wikidataLanguageCodes[entry.id];
+    const label = (code && names?.of(code)) || entry.label;
+    const native = entry.nativeLabel;
+    const option = native && native !== label ? `${label} · ${native}` : label;
+    const versions = entry.versions.map((version) =>
+      version.id === entry.id ? { ...version, label } : version
+    );
+    return { ...entry, label, option, versions };
+  });
 }
 
 // The entry a choice belongs to ("python@2" -> python, "minimal-english"

@@ -1,3 +1,8 @@
+#[path = "queries/continuations.rs"]
+mod continuations;
+#[path = "queries/identifiers.rs"]
+mod identifiers;
+
 use universal_translator::formal::query_languages::query_language_ids;
 use universal_translator::meta::{Node, same_meaning};
 use universal_translator::natural::{check_description, check_text, natural_language_ids};
@@ -35,6 +40,203 @@ fn expression(source: &str, from: &str) -> Node {
         .node("expression")
         .unwrap()
         .clone()
+}
+
+#[test]
+fn sqlite_preserves_an_ordered_deferred_projection() {
+    let t = Translator::new();
+    let source = "from person in people select person.Name;";
+    let meta = t.to_meta(source, "csharp").unwrap();
+    let view = t.from_meta(&meta, "sql", None, Mode::default()).unwrap();
+    assert!(
+        same_meaning(&meta, &t.to_meta(&view, "sql").unwrap()),
+        "{view}"
+    );
+    for invalid in [
+        view.replace("ut_deferred", "other"),
+        view.replace("ORDER BY _rowid_", "ORDER BY Name"),
+        view.replace("ORDER BY _rowid_", "WHERE Name IS NULL ORDER BY _rowid_"),
+        view.repeat(2),
+    ] {
+        assert!(t.to_meta(&invalid, "sql").is_err(), "{invalid}");
+    }
+    for input in ["UT_DEFERRED", "ut_deferred"] {
+        assert!(
+            t.translate(
+                &source.replace("people", input),
+                "csharp",
+                "sql",
+                Mode::default()
+            )
+            .is_err()
+        );
+    }
+}
+
+#[test]
+fn gml_maps_structs_eagerly_or_binds_an_independent_nullable_cursor() {
+    let t = Translator::new();
+    for (source, from, eager) in [
+        ("-- Selection\nSELECT age FROM people;", "sql", true),
+        ("from book in books select book.Title;", "csharp", false),
+    ] {
+        let meta = t.to_meta(source, from).unwrap();
+        let output = t.from_meta(&meta, "gml", None, Mode::default()).unwrap();
+        assert!(output.contains(if eager {
+            "array_map(people,"
+        } else {
+            "method({ _ut_rows: books,"
+        }));
+        assert!(output.contains(if eager {
+            r#"struct_get(row, "age")"#
+        } else {
+            r#"[true, struct_get(book, "Title")]"#
+        }));
+        let spaced = output.replace("struct_get(", "struct_get (  ");
+        assert!(same_meaning(&meta, &t.to_meta(&spaced, "gml").unwrap()));
+        assert!(
+            t.to_meta(
+                &output.replace("struct_get(", "struct_get(other_row, "),
+                "gml"
+            )
+            .is_err()
+        );
+        if !eager {
+            assert!(output.contains("[false, undefined]"));
+            for changed in [
+                output.replace("[false,", "[true,"),
+                output.replace("+= 1", "+= 2"),
+            ] {
+                assert!(t.to_meta(&changed, "gml").is_err());
+            }
+        }
+    }
+    for source in [
+        "SELECT a, b FROM items;",
+        "SELECT a FROM items WHERE a IS NULL;",
+        "SELECT age FROM method;",
+    ] {
+        assert!(t.translate(source, "sql", "gml", Mode::default()).is_err());
+    }
+}
+
+#[test]
+fn nullable_fields_in_eager_and_deferred_projections() {
+    let t = Translator::new();
+    for (from, source, eager) in [
+        ("sql", "-- Selection\nSELECT age FROM people;", true),
+        ("csharp", "from person in people select person.Name;", false),
+    ] {
+        let meta = t.to_meta(source, from).unwrap();
+        for (id, materialize) in [
+            ("go", "make("),
+            ("rust", ".collect::<Vec<_>>()"),
+            ("julia", "Base.map("),
+            ("r", "lapply("),
+        ] {
+            let output = t.from_meta(&meta, id, None, Mode::default()).unwrap();
+            assert!(
+                same_meaning(&meta, &t.to_meta(&output, id).unwrap()),
+                "{output}"
+            );
+            let field = if eager { "age" } else { "Name" };
+            let key = format!("[\"{field}\"]");
+            let lookup = if id == "r" { format!("[{key}]") } else { key };
+            assert!(output.contains(&lookup));
+            assert_eq!(output.contains(materialize), eager);
+            if !eager && id == "go" {
+                assert!(output.contains("return nil, false"));
+                assert!(
+                    t.to_meta(&output.replace("nil, false", "nil, true"), id)
+                        .is_err()
+                );
+            }
+            if !eager && id == "r" {
+                assert!(output.contains("list(done = FALSE, value ="));
+                assert!(
+                    t.to_meta(&output.replace("done = FALSE", "done = TRUE"), id)
+                        .is_err()
+                );
+            }
+        }
+    }
+}
+
+#[test]
+fn native_collection_projections_preserve_fields_and_evaluation_strategy() {
+    let t = Translator::new();
+    for (from, source, eager) in [
+        ("sql", "-- Selection\nSELECT age FROM people;", true),
+        ("csharp", "from person in people select person.Name;", false),
+        ("python", "[item for item in items]", true),
+    ] {
+        let meta = t.to_meta(source, from).unwrap();
+        for id in ["ruby", "kotlin", "swift", "swift@1", "swift@2"] {
+            let output = t.from_meta(&meta, id, None, Mode::default()).unwrap();
+            assert!(output.contains(".map {"));
+            assert_eq!(
+                output.contains(match id {
+                    "kotlin" => ".asSequence()",
+                    "swift@1" => "lazy(",
+                    _ => ".lazy",
+                }),
+                !eager
+            );
+            assert!(
+                same_meaning(&meta, &t.to_meta(&output, id).unwrap()),
+                "{output}"
+            );
+        }
+    }
+    let fields = t
+        .to_meta("SELECT x, y FROM points AS point;", "sql")
+        .unwrap();
+    for id in ["ruby", "swift"] {
+        let output = t.from_meta(&fields, id, None, Mode::default()).unwrap();
+        assert!(
+            same_meaning(&fields, &t.to_meta(&output, id).unwrap()),
+            "{output}"
+        );
+    }
+    assert!(
+        t.from_meta(&fields, "kotlin", None, Mode::default())
+            .unwrap_err()
+            .message
+            .contains("does not support query")
+    );
+}
+
+#[test]
+fn native_collection_projections_reject_conditions_computation_and_unsafe_inputs() {
+    let t = Translator::new();
+    for id in ["ruby", "kotlin", "swift"] {
+        for (from, source) in [
+            ("sql", "SELECT age FROM people WHERE age IS NULL;"),
+            ("sql", "SELECT age + 1 FROM people;"),
+            ("sql", r#"SELECT age FROM "class";"#),
+            ("sql", r#"SELECT age FROM "two words";"#),
+            ("python", "[f(x) for x in items]"),
+            ("python", "[x for x in read()]"),
+        ] {
+            assert!(
+                t.translate(source, from, id, Mode::default())
+                    .unwrap_err()
+                    .message
+                    .contains("does not support query")
+            );
+        }
+    }
+    assert!(
+        t.translate(
+            "from item in lazy select item.title;",
+            "csharp",
+            "swift@1",
+            Mode::default()
+        )
+        .unwrap_err()
+        .message
+        .contains("does not support query")
+    );
 }
 
 #[test]
@@ -488,4 +690,282 @@ fn python_generator_rejects_shared_parentheses_with_a_comma_or_keyword_argument(
     ] {
         assert!(translator.to_meta(source, "python").is_err(), "{source}");
     }
+}
+
+#[test]
+fn direct_callbacks_keep_projection_order_and_evaluation_strategy() {
+    let t = Translator::new();
+    let eager = t.to_meta("SELECT y, x FROM points AS pt;", "sql").unwrap();
+    for id in ["javascript@es5", "php", "php@7", "php@5"] {
+        let output = t.from_meta(&eager, id, None, Mode::default()).unwrap();
+        assert!(
+            same_meaning(&eager, &t.to_meta(&output, id).unwrap()),
+            "{output}"
+        );
+        assert!(!output.contains("=>"));
+    }
+    let lazy = t
+        .to_meta("from person in people select person.Name;", "csharp")
+        .unwrap();
+    for id in ["javascript", "javascript@es6", "typescript", "php", "php@7"] {
+        let output = t.from_meta(&lazy, id, None, Mode::default()).unwrap();
+        assert!(
+            same_meaning(&lazy, &t.to_meta(&output, id).unwrap()),
+            "{output}"
+        );
+        assert!(t.to_meta(&output.replace("yield ", "return "), id).is_err());
+    }
+}
+
+#[test]
+fn pre_generator_iterators_keep_scopes_and_consume_one_row_per_call() {
+    let t = Translator::new();
+    for id in ["javascript@es5", "php@5"] {
+        for source in ["(x for x in xs)", r#"([x["a"],x["b"]] for x in rows)"#] {
+            let original = t.to_meta(source, "python").unwrap();
+            let output = t.from_meta(&original, id, None, Mode::default()).unwrap();
+            assert!(
+                same_meaning(&original, &t.to_meta(&output, id).unwrap()),
+                "{output}"
+            );
+            assert!(!output.contains("yield") && !output.contains("function*"));
+            assert!(t.to_meta(&output.replace("++", "--"), id).is_err());
+        }
+    }
+}
+
+#[test]
+fn direct_callbacks_reject_computed_selectors_and_invalid_bindings() {
+    let t = Translator::new();
+    for id in ["javascript", "javascript@es5", "typescript", "php", "php@5"] {
+        for source in [
+            "(f(x) for x in xs)",
+            "(x for x in xs if x > 1)",
+            "(x for x in read())",
+        ] {
+            assert!(t.translate(source, "python", id, Mode::default()).is_err());
+        }
+    }
+    let php = t
+        .translate("SELECT age FROM people;", "sql", "php", Mode::default())
+        .unwrap();
+    assert!(
+        t.to_meta(&php.replace("return $row", "return row"), "php")
+            .is_err()
+    );
+}
+
+#[test]
+fn lua_packed_projections_keep_nil_distinct_from_exhaustion() {
+    let t = Translator::new();
+    let eager = t.to_meta("SELECT y, x FROM points AS pt;", "sql").unwrap();
+    let lazy = t
+        .to_meta("from person in people select person.Name;", "csharp")
+        .unwrap();
+    for id in ["lua", "lua@5.1", "lua@5.3"] {
+        let table = t.from_meta(&eager, id, None, Mode::default()).unwrap();
+        let iterator = t.from_meta(&lazy, id, None, Mode::default()).unwrap();
+        assert!(table.contains("{ n = #_values }"));
+        assert!(table.contains(r#"{ n = 2, pt["y"], pt["x"] }"#), "{table}");
+        assert!(
+            iterator.contains(r#"return _index, person["Name"]"#),
+            "{iterator}"
+        );
+        assert!(same_meaning(&eager, &t.to_meta(&table, id).unwrap()));
+        assert!(same_meaning(&lazy, &t.to_meta(&iterator, id).unwrap()));
+        assert!(t.to_meta(&table.replace("n = 2", "n = 1"), id).is_err());
+        assert!(
+            t.to_meta(&iterator.replace("_index + 1", "_index + 2"), id)
+                .is_err()
+        );
+        assert!(
+            t.translate("SELECT x + 1 FROM points;", "sql", id, Mode::default())
+                .is_err()
+        );
+    }
+}
+
+#[test]
+fn keyed_maps_keep_ordered_columns_and_evaluation_strategy() {
+    let t = Translator::new();
+    for id in ["scala", "scala@2.9", "scala@2.10", "perl", "dart", "groovy"] {
+        for (source, from) in [
+            ("SELECT y, x FROM points AS pt;", "sql"),
+            ("from person in people select person.Name;", "csharp"),
+            ("[row for row in rows]", "python"),
+        ] {
+            let original = t.to_meta(source, from).unwrap();
+            let output = t.from_meta(&original, id, None, Mode::default()).unwrap();
+            assert!(
+                same_meaning(&original, &t.to_meta(&output, id).unwrap()),
+                "{output}"
+            );
+        }
+        for source in [
+            "SELECT x + 1 FROM points;",
+            "SELECT x FROM points WHERE y = 2;",
+        ] {
+            assert!(t.translate(source, "sql", id, Mode::default()).is_err());
+        }
+    }
+    let lazy = t
+        .translate(
+            "from person in people select person.Name;",
+            "csharp",
+            "perl",
+            Mode::default(),
+        )
+        .unwrap();
+    assert!(
+        t.to_meta(&lazy.replace("$_index++", "$_index"), "perl")
+            .is_err()
+    );
+}
+
+fn scoped_round_trip(t: &Translator, meta: &Node, target: &str) {
+    let written = t
+        .from_meta(meta, target, None, Mode::ContextDependent)
+        .unwrap();
+    assert!(
+        same_meaning(meta, &t.to_meta(&written, target).unwrap()),
+        "{target}: {written}"
+    );
+}
+
+#[test]
+fn successive_conditions_keep_ordered_fields_and_scoped_predicates() {
+    let t = Translator::new();
+    let python = "[[r.a, r.b] for r in rows if r.a > 1 if r.b < 4]";
+    let linq =
+        "(from r in rows where r.a > 1 where r.b < 4 select new object[] {r.a, r.b}).ToArray();";
+    let meta = t.to_meta(python, "python").unwrap();
+    assert!(same_meaning(&meta, &t.to_meta(linq, "csharp").unwrap()));
+    assert_eq!(
+        expression(python, "python")
+            .node("condition")
+            .unwrap()
+            .str("operator"),
+        Some("and")
+    );
+    let sql_meta = t
+        .to_meta("SELECT a, b FROM rows AS r WHERE a > 1 AND b < 4;", "sql")
+        .unwrap();
+    for target in ["python", "javascript", "typescript", "csharp"] {
+        scoped_round_trip(&t, &meta, target);
+        scoped_round_trip(&t, &sql_meta, target);
+    }
+    for target in ["sql", "english"] {
+        scoped_round_trip(&t, &sql_meta, target);
+    }
+    for target in natural_language_ids() {
+        scoped_round_trip(&t, &meta, target);
+    }
+}
+
+#[test]
+fn reflection_inside_queries_stays_distinct_from_string_keys() {
+    let t = Translator::new();
+    let source = "[p.__doc__ for p in people if type(p) if p.age > 2]";
+    let value = expression(source, "python");
+    assert_eq!(
+        value.node("projection").unwrap().str("aspect"),
+        Some("documentation")
+    );
+    assert_eq!(
+        value
+            .node("condition")
+            .unwrap()
+            .node("left")
+            .unwrap()
+            .str("aspect"),
+        Some("type")
+    );
+    assert!(
+        expression(r#"[p["__doc__"] for p in people]"#, "python")
+            .node("projection")
+            .unwrap()
+            .is("Index")
+    );
+    let meta = t.to_meta(source, "python").unwrap();
+    for target in ["python", "javascript", "javascript@es6", "typescript"] {
+        scoped_round_trip(&t, &meta, target);
+        let written = t
+            .from_meta(&meta, target, None, Mode::ContextDependent)
+            .unwrap();
+        assert!(!written.contains(".flatMap("), "{target}: {written}");
+    }
+    for target in natural_language_ids() {
+        scoped_round_trip(&t, &meta, target);
+    }
+    for target in ["sql", "csharp"] {
+        assert!(
+            t.from_meta(&meta, target, None, Mode::ContextDependent)
+                .is_err()
+        );
+    }
+    for projection in ["type(p)", "p.__doc__"] {
+        let meta = t
+            .to_meta(&format!("[{projection} for p in people]"), "python")
+            .unwrap();
+        for target in ["javascript", "typescript"] {
+            scoped_round_trip(&t, &meta, target);
+        }
+    }
+}
+
+#[test]
+fn conditional_queries_require_singleton_results_empty_skips_and_exact_chunk_extraction() {
+    assert!(
+        expression(
+            "people.map(p => keep(p) ? [p] : []).filter(c => c.length).map(c => c[1]);",
+            "javascript"
+        )
+        .node("source")
+        .unwrap()
+        .is("Call")
+    );
+    assert!(
+        expression(
+            "people.map(p => keep(p) ? [p] : []).filter(c => c.other).map(c => c[0]);",
+            "javascript"
+        )
+        .node("source")
+        .unwrap()
+        .is("Call")
+    );
+    for source in [
+        "people.flatMap(p => keep(p) ? [p, p] : []);",
+        "people.flatMap(p => keep(p) ? [p] : [null]);",
+    ] {
+        assert!(expression(source, "javascript").is("Call"), "{source}");
+    }
+}
+
+#[test]
+fn range_names_bind_after_the_source_and_preserve_free_map_names() {
+    for (prefix, variable, aspect) in [
+        ("", "type", "type"),
+        ("from inspect import getsource as read\n", "read", "source"),
+    ] {
+        let q = expression(
+            &format!(
+                "{prefix}[{variable}(x) for {variable} in {variable}(items) if {variable}(x)]"
+            ),
+            "python",
+        );
+        assert_eq!(q.node("source").unwrap().str("aspect"), Some(aspect));
+        assert!(q.node("condition").unwrap().is("Call"));
+        assert!(q.node("projection").unwrap().is("Call"));
+    }
+    let q = expression("items.filter(x => x > 1).map(y => y + x);", "javascript");
+    assert!(q.node("source").unwrap().is("Query"));
+    assert_eq!(q.str("variable"), Some("y"));
+    assert_eq!(
+        q.node("projection")
+            .unwrap()
+            .node("right")
+            .unwrap()
+            .str("name"),
+        Some("x")
+    );
 }

@@ -108,6 +108,12 @@ fn runtime(language: &str) -> Option<&'static str> {
 pub(crate) fn expression(e: &mut Emitter, expression: &Node) -> Result<String> {
     match expression.kind.as_str() {
         "ProcessArguments" => {
+            if e.runtime_operations
+                .iter()
+                .any(|(kind, _)| expression.is(kind))
+            {
+                return super::runtime_operations::write(e, expression);
+            }
             let include = expression.flag("includeProgram").unwrap_or(false);
             if let Some(callee) = expression.str("callee") {
                 let argument = e.expression(&Node::new("Boolean").with("value", include))?;

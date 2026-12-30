@@ -504,6 +504,14 @@ fn cil_name(name: &str) -> String {
     }
 }
 
+pub(super) const CIL_EXIT: [&str; 3] = [
+    "conv.i4",
+    "call void [System.Runtime]System.Environment::Exit(int32)",
+    "ret",
+];
+
+pub(super) const JVM_EXIT: [&str; 3] = ["l2i", "invokestatic java/lang/System/exit(I)V", "return"];
+
 fn cil_method(
     item: &Procedure,
     signatures: &HashMap<String, String>,
@@ -600,6 +608,9 @@ fn cil_method(
                 "call {}",
                 signatures.get(callee).map_or("undefined", String::as_str)
             )),
+            Instruction::Return if is_main && !item.returns => {
+                body.extend(CIL_EXIT.map(String::from))
+            }
             Instruction::Return | Instruction::ReturnNothing => body.push("ret".into()),
             Instruction::PrintInteger => {
                 body.push("call void [System.Console]System.Console::Write(int64)".into());
@@ -622,6 +633,10 @@ fn cil_method(
             Instruction::StoreElement => body.push("stelem.i8".into()),
             Instruction::ArrayLength => body.extend(["ldlen", "conv.i8"].map(String::from)),
         }
+    }
+    // Even unreachable branches must target an instruction inside the method.
+    if matches!(item.code.last(), Some(Instruction::Label(_))) {
+        body.extend(["ldnull", "throw", "// @join-trap"].map(String::from));
     }
     let mut lines: SourceLines = comments("//", &item.comments, "    ");
     lines.push(format!(
@@ -941,6 +956,7 @@ fn jvm_method(
             Instruction::Call(callee, _) => {
                 body.push(format!("invokestatic Program/{}", descriptor(callee)));
             }
+            Instruction::Return if is_main => body.extend(JVM_EXIT.map(String::from)),
             Instruction::Return => body.push(
                 if jvm_type(&item.return_type).starts_with('[') {
                     "areturn"
@@ -979,6 +995,10 @@ fn jvm_method(
             Instruction::StoreElement => body.push("lastore".into()),
             Instruction::ArrayLength => body.extend(["arraylength", "i2l"].map(String::from)),
         }
+    }
+    // Even unreachable branches must target an instruction inside the method.
+    if matches!(item.code.last(), Some(Instruction::Label(_))) {
+        body.extend(["aconst_null", "athrow", "; @join-trap"].map(String::from));
     }
     let mut lines: SourceLines = comments(";", &item.comments, "");
     lines.push(format!(
@@ -1085,5 +1105,8 @@ pub fn write_machine(program: &LoweredProgram, target: &str) -> Result<String> {
 
 /// Lower an adapted meta program and write it for a machine target.
 pub fn emit_machine(program: &Node, target: &str) -> Result<String> {
+    if let Some(selection) = crate::meta::scalar_selections::plan(program, target) {
+        return Ok(selection);
+    }
     write_machine(&lower_for_target(program, target)?, target)
 }

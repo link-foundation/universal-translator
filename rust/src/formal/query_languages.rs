@@ -9,7 +9,7 @@ pub(crate) static QUERY_LANGUAGES: [Syntax; 1] = [Syntax {
     naming: same(Convention::Snake),
     line_comment: "--",
     block_comment: Some(("/*", "*/")),
-    quotes: &['\'', '"'],
+    quotes: &['\'', '"', '`', '['],
     doubled_quotes: true,
     case_insensitive: true,
     symbols: &["<>"],

@@ -1,0 +1,207 @@
+{
+  "nasm": {
+    "header": [
+      "section .rodata",
+      "field: db \"@key\", 0",
+      "section .text",
+      "global project_@input",
+      "project_@input:"
+    ],
+    "loop": [
+      "    push rbx",
+      "    push r12",
+      "    push r13",
+      "    push r14",
+      "    push r15",
+      "    mov r12, rdi",
+      "    mov r13, rsi",
+      "    mov r14, rdx",
+      "    mov r15, rcx",
+      "    xor ebx, ebx",
+      ".row_@row:",
+      "    cmp rbx, r13",
+      "    jae .done",
+      "    mov rdi, [r12 + rbx*8]"
+    ],
+    "index": [
+      "    xor eax, eax",
+      "    cmp r8, rsi",
+      "    jae .done",
+      ".row_@row:",
+      "    push rcx",
+      "    mov rdi, [rdi + r8*8]"
+    ],
+    "lookup": ["    lea rsi, [rel field]"],
+    "append": [
+      "    call r14",
+      "    mov [r15 + rbx*8], rax",
+      "    inc rbx",
+      "    jmp .row_@row",
+      ".done:",
+      "    mov rax, rbx",
+      "    pop r15",
+      "    pop r14",
+      "    pop r13",
+      "    pop r12",
+      "    pop rbx"
+    ],
+    "yield": [
+      "    call rdx",
+      "    pop rcx",
+      "    mov [rcx], rax",
+      "    mov eax, 1",
+      ".done:"
+    ],
+    "footer": [
+      "    ret",
+      "section .note.GNU-stack noalloc noexec nowrite progbits",
+      ""
+    ]
+  },
+  "gas": {
+    "header": [
+      ".section .rodata",
+      "field: .asciz \"@key\"",
+      ".text",
+      ".globl project_@input",
+      "project_@input:"
+    ],
+    "loop": [
+      "    pushq %rbx",
+      "    pushq %r12",
+      "    pushq %r13",
+      "    pushq %r14",
+      "    pushq %r15",
+      "    movq %rdi, %r12",
+      "    movq %rsi, %r13",
+      "    movq %rdx, %r14",
+      "    movq %rcx, %r15",
+      "    xorl %ebx, %ebx",
+      ".Lrow_@row:",
+      "    cmpq %r13, %rbx",
+      "    jae .Ldone",
+      "    movq (%r12,%rbx,8), %rdi"
+    ],
+    "index": [
+      "    xorl %eax, %eax",
+      "    cmpq %rsi, %r8",
+      "    jae .Ldone",
+      ".Lrow_@row:",
+      "    pushq %rcx",
+      "    movq (%rdi,%r8,8), %rdi"
+    ],
+    "lookup": ["    leaq field(%rip), %rsi"],
+    "append": [
+      "    call *%r14",
+      "    movq %rax, (%r15,%rbx,8)",
+      "    incq %rbx",
+      "    jmp .Lrow_@row",
+      ".Ldone:",
+      "    movq %rbx, %rax",
+      "    popq %r15",
+      "    popq %r14",
+      "    popq %r13",
+      "    popq %r12",
+      "    popq %rbx"
+    ],
+    "yield": [
+      "    call *%rdx",
+      "    popq %rcx",
+      "    movq %rax, (%rcx)",
+      "    movl $1, %eax",
+      ".Ldone:"
+    ],
+    "footer": ["    ret", ".section .note.GNU-stack,\"\",@progbits", ""]
+  },
+  "arm64": {
+    "header": [
+      ".section .rodata",
+      "field: .asciz \"@key\"",
+      ".text",
+      ".globl project_@input",
+      "project_@input:"
+    ],
+    "loop": [
+      "    stp x19, x20, [sp, #-48]!",
+      "    stp x21, x22, [sp, #16]",
+      "    stp x23, x30, [sp, #32]",
+      "    mov x19, x0",
+      "    mov x20, x1",
+      "    mov x21, x2",
+      "    mov x22, x3",
+      "    mov x23, #0",
+      ".Lrow_@row:",
+      "    cmp x23, x20",
+      "    b.hs .Ldone",
+      "    ldr x0, [x19, x23, lsl #3]"
+    ],
+    "index": [
+      "    cmp x4, x1",
+      "    b.hs .Lempty",
+      ".Lrow_@row:",
+      "    stp x3, x30, [sp, #-16]!",
+      "    ldr x0, [x0, x4, lsl #3]"
+    ],
+    "lookup": ["    adrp x1, field", "    add x1, x1, :lo12:field"],
+    "append": [
+      "    blr x21",
+      "    str x0, [x22, x23, lsl #3]",
+      "    add x23, x23, #1",
+      "    b .Lrow_@row",
+      ".Ldone:",
+      "    mov x0, x23",
+      "    ldp x23, x30, [sp, #32]",
+      "    ldp x21, x22, [sp, #16]",
+      "    ldp x19, x20, [sp], #48"
+    ],
+    "yield": [
+      "    blr x2",
+      "    ldp x3, x30, [sp], #16",
+      "    str x0, [x3]",
+      "    mov x0, #1",
+      "    ret",
+      ".Lempty:",
+      "    mov x0, #0"
+    ],
+    "footer": ["    ret", ".section .note.GNU-stack,\"\",%progbits", ""]
+  },
+  "llvm": {
+    "header": ["@field = private constant [@length x i8] c\"@key\\00\""],
+    "loop": [
+      "define i64 @project_@input(ptr %rows, i64 %count, ptr %lookup, ptr %output) {",
+      "entry:",
+      "  br label %test",
+      "test:",
+      "  %index = phi i64 [ 0, %entry ], [ %next, %row_@row ]",
+      "  %valid = icmp ult i64 %index, %count",
+      "  br i1 %valid, label %row_@row, label %done"
+    ],
+    "index": [
+      "define i64 @project_@input(ptr %rows, i64 %count, ptr %lookup, ptr %output, i64 %index) {",
+      "entry:",
+      "  %valid = icmp ult i64 %index, %count",
+      "  br i1 %valid, label %row_@row, label %empty"
+    ],
+    "lookup": [
+      "row_@row:",
+      "  %address = getelementptr ptr, ptr %rows, i64 %index",
+      "  %record = load ptr, ptr %address",
+      "  %cell = call ptr %lookup(ptr %record, ptr @field)"
+    ],
+    "append": [
+      "  %slot = getelementptr ptr, ptr %output, i64 %index",
+      "  store ptr %cell, ptr %slot",
+      "  %next = add i64 %index, 1",
+      "  br label %test",
+      "done:",
+      "  ret i64 %count"
+    ],
+    "yield": [
+      "  store ptr %cell, ptr %output",
+      "  ret i64 1",
+      "empty:",
+      "  ret i64 0"
+    ],
+    "footer": ["}", ""]
+  }
+}

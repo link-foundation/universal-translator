@@ -378,7 +378,9 @@ pub const TEMPLATE_KEYS: [&str; 38] = [
 /// as the counting loop it lowers to, and increase and decrease (everyday
 /// wordings of an assignment that adds to or subtracts from the variable)
 /// are written as the assignment.
-pub const OPTIONAL_TEMPLATE_KEYS: [&str; 21] = [
+pub const OPTIONAL_TEMPLATE_KEYS: [&str; 23] = [
+    "power",
+    "real-divide",
     "note",
     "answer-query",
     "question-query",
@@ -488,6 +490,8 @@ pub struct Language {
     pub false_word: String,
     pub note: String,
     pub quotes: (String, String),
+    /// Preserve counting-loop output when only a technical reading is available.
+    pub(crate) explicit_for_each: bool,
     pub templates: Ordered<Vec<String>>,
     pub compiled: HashMap<String, Vec<Vec<Token>>>,
     pub(crate) recursive_definitions: Vec<(String, super::definitions::Grammar)>,
@@ -808,6 +812,10 @@ fn compile(description: Description) -> Result<Language, String> {
             quotes.first().cloned().unwrap_or_default(),
             quotes.get(1).cloned().unwrap_or_default(),
         ),
+        explicit_for_each: description
+            .templates
+            .get("for-each")
+            .is_some_and(|v| !v.is_empty()),
         templates: description.templates.clone(),
         compiled: HashMap::new(),
         recursive_definitions: Vec::new(),
@@ -820,6 +828,16 @@ fn compile(description: Description) -> Result<Language, String> {
     super::query_templates::derive(&mut language);
     super::collection_templates::derive(&mut language);
     derive_evaluation_templates(&mut language);
+    for (key, derivation) in [
+        ("power", "infix-power"),
+        ("real-divide", "infix-real-divide"),
+    ] {
+        if language.templates.get(key).is_none() {
+            language
+                .templates
+                .insert(key, vec![super::schema::derive(derivation, &[])]);
+        }
+    }
     if language.templates.get("for-stepped").is_none() {
         // Keep the profile's loop wording and use the shared quoted operation
         // for the counting range, including its exclusive bound and stride.

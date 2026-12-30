@@ -16,9 +16,13 @@
 //! "and", for example). The condition is rebuilt from the last comparison
 //! back to the first.
 
+#[path = "machine_power.rs"]
+mod machine_power;
+use machine_power::fold_powers;
 use std::cell::{Cell, RefCell};
 use std::collections::{HashMap, HashSet};
 use std::rc::Rc;
+use std::sync::Arc;
 
 use super::lowering::{Instruction, LoweredProgram, Procedure};
 use super::machine_stepped_range::{SlotSpan, read_machine_range, slot_spans};
@@ -153,7 +157,18 @@ fn cond_node(condition: &Part) -> Node {
     match condition {
         Part::Always => Node::new("Always"),
         Part::Leaf(node) => node.clone(),
-        Part::Binary(operator, left, right) => binary(operator, cond_node(left), cond_node(right)),
+        Part::Binary(operator, left, right) => {
+            // Rebuild left-associative chains after resolving shared jump labels.
+            let mut value = cond_node(left);
+            let mut rest = right.as_ref();
+            while let Part::Binary(next, head, tail) = rest
+                && next == operator
+            {
+                value = binary(operator, value, cond_node(head));
+                rest = tail.as_ref();
+            }
+            binary(operator, value, cond_node(rest))
+        }
     }
 }
 
@@ -209,6 +224,39 @@ struct Found {
     condition: Node,
     false_label: String,
     end: usize,
+}
+
+/// Array instructions normally arrive in source order. Append disjoint
+/// locations directly instead of sorting every earlier element again.
+fn extend_literal_origin(literal: &mut Node, mut origins: Origins) {
+    let Some(next) = combine_origins(&origins) else {
+        return;
+    };
+    if let Some(previous) = literal.origin.as_mut().and_then(Arc::get_mut)
+        && previous.source == next.source
+        && previous
+            .lines
+            .last()
+            .zip(next.lines.first())
+            .is_none_or(|(a, b)| a < b)
+        && previous
+            .spans
+            .last()
+            .zip(next.spans.first())
+            .is_none_or(|(a, b)| a.1 < b.0)
+        && previous
+            .covered
+            .last()
+            .zip(next.covered.first())
+            .is_none_or(|(a, b)| a.1 < b.0)
+    {
+        previous.lines.extend_from_slice(&next.lines);
+        previous.spans.extend_from_slice(&next.spans);
+        previous.covered.extend_from_slice(&next.covered);
+    } else {
+        origins.extend(literal.origin.take());
+        literal.origin = combine_origins(&origins);
+    }
 }
 
 /// The statements of one block while they are lifted: the symbolic stack,
@@ -344,16 +392,17 @@ impl BlockLifting {
         };
         let at = size - 1;
         if self.building.iter().any(|&(place, _)| place == at) && top.is("ArrayLiteral") {
-            let mut origins = current();
-            origins.extend(top.origin.clone());
-            self.stack[at].origin = combine_origins(&origins);
+            extend_literal_origin(&mut self.stack[at], current());
             self.stack.push(building(at));
             return Ok(());
         }
         let length = top.node("length");
         let length = match (length, top.node("fill")) {
             (Some(length), Some(fill))
-                if top.is("NewArray") && length.is("Number") && fill.is_number(0.0) =>
+                if top.is("NewArray")
+                    && length.is("Number")
+                    && (fill.is_number(0.0)
+                        || (fill.is("Text") && fill.str("value") == Some(""))) =>
             {
                 length.number("value").unwrap_or_default()
             }
@@ -385,18 +434,18 @@ impl BlockLifting {
                 .get_mut(at)
                 .filter(|literal| literal.is("ArrayLiteral"))
                 .ok_or_else(|| lift_error("array literal elements out of order"))?;
-            let count = literal.nodes("elements").len();
+            let Some(Value::List(elements)) = literal.fields.get_mut("elements") else {
+                return Err(lift_error("array literal elements out of order"));
+            };
+            let count = elements.len();
             if !index.is_number(count as f64) {
                 return Err(lift_error("array literal elements out of order"));
             }
-            if let Some(Value::List(elements)) = literal.fields.get_mut("elements") {
-                elements.push(Value::Node(value));
-            }
+            elements.push(Value::Node(value));
             let mut origins = current();
-            origins.extend(literal.origin.clone());
             origins.extend(index.origin.clone());
             origins.extend(array.origin.clone());
-            literal.origin = combine_origins(&origins);
+            extend_literal_origin(literal, origins);
             // A full literal is no longer being built.
             self.building
                 .retain(|&(place, length)| place != at || count + 1 < length);
@@ -527,6 +576,35 @@ impl BlockLifting {
     }
 }
 
+// Only inline private Boolean constants written once at entry. Numeric
+// comparisons and slots with subsequent assignments retain their operands.
+fn branch_literals(item: &Procedure, spans: &HashMap<usize, SlotSpan>) -> HashMap<usize, bool> {
+    let mut literals = HashMap::new();
+    for pair in item.code.as_chunks::<2>().0 {
+        let [Instruction::Push(value), Instruction::Store(slot)] = pair else {
+            break;
+        };
+        if ![0.0, 1.0].contains(value)
+            || *slot < item.parameter_count
+            || item.slot_types.get(*slot).map(String::as_str) != Some("boolean")
+            || !item
+                .slot_names
+                .get(*slot)
+                .and_then(|name| name.strip_prefix("utid_bool"))
+                .is_some_and(|suffix| {
+                    !suffix.is_empty() && suffix.bytes().all(|b| b.is_ascii_digit())
+                })
+            || !spans
+                .get(slot)
+                .is_some_and(|span| span.writes == 1 && span.count >= 2)
+        {
+            break;
+        }
+        literals.insert(*slot, *value == 1.0);
+    }
+    literals
+}
+
 struct FunctionLifting<'a> {
     item: &'a Procedure,
     functions: &'a HashMap<String, bool>,
@@ -534,6 +612,7 @@ struct FunctionLifting<'a> {
     names: Vec<String>,
     labels: HashMap<String, usize>,
     slot_spans: HashMap<usize, SlotSpan>,
+    branch_literals: HashMap<usize, bool>,
     booleans: RefCell<HashSet<String>>,
     slot_types: RefCell<Vec<String>>,
     saved_stack_count: Cell<usize>,
@@ -554,6 +633,7 @@ impl<'a> FunctionLifting<'a> {
                 _ => None,
             })
             .collect();
+        let spans = slot_spans(&item.code);
         Self {
             item,
             functions,
@@ -564,7 +644,8 @@ impl<'a> FunctionLifting<'a> {
                 .map(|slot| read_machine_symbol(slot))
                 .collect(),
             labels,
-            slot_spans: slot_spans(&item.code),
+            branch_literals: branch_literals(item, &spans),
+            slot_spans: spans,
             booleans: RefCell::new(HashSet::new()),
             slot_types: RefCell::new({
                 let mut types = item.slot_types.clone();
@@ -701,10 +782,11 @@ impl<'a> FunctionLifting<'a> {
 
     fn is_boolean(&self, expression: &Node) -> bool {
         if expression.is("Name") {
-            return self
-                .booleans
-                .borrow()
-                .contains(expression.str("name").unwrap_or_default());
+            return expression.str("type") == Some("boolean")
+                || self
+                    .booleans
+                    .borrow()
+                    .contains(expression.str("name").unwrap_or_default());
         }
         is_truth_value(expression, self.boolean_functions)
     }
@@ -776,6 +858,10 @@ impl<'a> FunctionLifting<'a> {
             Instruction::TextValue(text) => {
                 stack.push(Node::new("Text").with("value", text.as_str()))
             }
+            Instruction::HostIo(super::machine_io::HostIo::ShowBoolean) => {
+                let value = pop(stack)?;
+                stack.push(slot_value(value, "boolean")?);
+            }
             Instruction::HostIo(operation) => {
                 let count = operation.parameters();
                 if stack.len() < count {
@@ -791,6 +877,9 @@ impl<'a> FunctionLifting<'a> {
             Instruction::ToReal => {
                 let operand = pop(stack)?;
                 stack.push(operand.with("type", "real"));
+            }
+            Instruction::Load(slot) if self.branch_literals.contains_key(slot) => {
+                stack.push(Node::new("Boolean").with("value", self.branch_literals[slot]));
             }
             Instruction::Load(slot) => {
                 let kind = &self.slot_types.borrow()[*slot];
@@ -1113,7 +1202,7 @@ impl<'a> FunctionLifting<'a> {
             .cloned()
             .collect();
         let mut body = self.block(
-            0,
+            self.branch_literals.len() * 2,
             self.item.code.len(),
             &parameters.iter().cloned().collect(),
             None,
@@ -1226,10 +1315,12 @@ fn is_truth_value(expression: &Node, boolean_functions: &HashSet<String>) -> boo
     let operator = expression.str("operator").unwrap_or_default();
     match expression.kind.as_str() {
         "Boolean" => true,
+        "Name" => expression.str("type") == Some("boolean"),
+        "CollectionCall" => expression.str("operation") == Some("map-has"),
         "Unary" => operator == "not",
         "Call" => boolean_functions.contains(expression.str("callee").unwrap_or_default()),
         "Binary" => opposite(operator).is_some() || operator == "and" || operator == "or",
-        _ => false,
+        _ => crate::meta::io::result(&expression.kind) == Some("boolean"),
     }
 }
 
@@ -1262,7 +1353,9 @@ pub fn lift_program(machine: &LoweredProgram) -> Result<Node> {
         machine
             .functions
             .iter()
-            .map(|item| FunctionLifting::new(item, &functions, boolean_functions).lift())
+            .map(|item| {
+                FunctionLifting::new(&fold_powers(item), &functions, boolean_functions).lift()
+            })
             .collect()
     };
     let mut lifted = lift_all(&boolean_functions)?;
@@ -1305,7 +1398,8 @@ pub fn lift_program(machine: &LoweredProgram) -> Result<Node> {
             &item.comments,
         ));
     }
-    let (_, main) = FunctionLifting::new(&machine.main, &functions, &boolean_functions).lift()?;
+    let (_, main) =
+        FunctionLifting::new(&fold_powers(&machine.main), &functions, &boolean_functions).lift()?;
     Ok(raise_truth_functions(
         crate::source_origins::attach_comment_texts(
             crate::source_origins::attach_comment_texts(

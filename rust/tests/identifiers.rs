@@ -235,7 +235,7 @@ fn separates_case_symbols_and_literal_escape_names() {
     use universal_translator::check_equivalence;
     let translator = Translator::new();
     let source = "let dog = 1; let Dog = 2; let DOG = 4; let Δ = 8; let δ = 16; let utid_394 = 32; let dogCount = 64; let dogcount = 128; console.log(dog + Dog + DOG + Δ + δ + utid_394); console.log(dogCount + dogcount);";
-    for to in ["vb", "ada", "pascal", "fortran", "python@2", "zig"] {
+    for to in ["vb", "ada", "pascal", "fortran", "python@2", "zig", "sql"] {
         let check = |translation: Option<&str>| {
             check_equivalence(
                 &translator,
@@ -247,12 +247,35 @@ fn separates_case_symbols_and_literal_escape_names() {
         };
         let report = check(None);
         assert!(report.equivalent, "{to}: {:?}", report.differences);
-        assert!(report.translation.contains("utid_394 + utid_3b4"));
+        let sum = if to == "sql" {
+            "utid_394) + v_utid_3b4"
+        } else {
+            "utid_394 + utid_3b4"
+        };
+        assert!(report.translation.contains(sum));
         assert!(!report.translation.contains(['Δ', 'δ']));
-        let changed = report
-            .translation
-            .replace("utid_394 + utid_3b4", "utid_394 + utid_394");
+        let changed = report.translation.replace(sum, &sum.replace("3b4", "394"));
         assert!(!check(Some(&changed)).equivalent);
+    }
+}
+
+#[test]
+fn separates_case_sensitive_sqlite_temporary_tables() {
+    let source = r#"const dog = "a"; const Dog = "b"; console.log(`${dog}${Dog}`);"#;
+    let report = universal_translator::check_equivalence(
+        &Translator::new(),
+        (source, "javascript"),
+        (None, "sql"),
+        Options::default(),
+    )
+    .unwrap();
+    assert!(report.equivalent, "{:?}", report.differences);
+    for table in ["v_utid_64_6f_67", "v_utid_44_6f_67"] {
+        assert!(
+            report
+                .translation
+                .contains(&format!("CREATE TEMP TABLE {table}"))
+        );
     }
 }
 
@@ -407,6 +430,22 @@ fn separates_range_bindings_from_counting_ranges() {
 }
 
 #[test]
+fn avoids_lean_syntax_keywords_in_function_names_and_parameters() {
+    let source = "function matches(prefix) { return prefix + 1; } console.log(matches(2));";
+    let result = universal_translator::check_equivalence(
+        &Translator::new(),
+        (source, "javascript"),
+        (None, "lean"),
+        Options::default(),
+    )
+    .unwrap();
+    assert!(result.equivalent, "{:?}", result.differences);
+    let output = result.translation;
+    assert!(output.contains("def matches_ (prefix_ : Int)"), "{output}");
+    assert!(output.contains("IO.println (matches_ 2)"), "{output}");
+}
+
+#[test]
 fn separates_rust_reserved_keywords_from_suffixed_names() {
     let source =
         "function gen(box, box_) { let priv = box + box_; return priv; } console.log(gen(3, 5));";
@@ -502,4 +541,73 @@ fn separates_pascal_array_primitives_from_bindings() {
     .unwrap();
     assert!(result.equivalent, "{:?}", result.differences);
     assert!(result.translation.contains("Length_ := Length(Values)"));
+}
+
+#[test]
+fn resolves_pascal_length_from_open_array_parameters_without_a_subscript() {
+    let source =
+        "function delta(a,b) { return a.length - b.length; } console.log(delta([1,2],[4]));";
+    let result = universal_translator::check_equivalence(
+        &Translator::new(),
+        (source, "javascript"),
+        (None, "pascal"),
+        Options::default(),
+    )
+    .unwrap();
+    assert!(result.equivalent, "{:?}", result.differences);
+    assert!(result.translation.contains("Length(A) - Length(B)"));
+}
+
+#[test]
+fn separates_escaped_names_from_scala_type_annotations() {
+    let translator = Translator::new();
+    let source = "function test(match) { let yieldCount = match; let type = 0; type += yieldCount; return type; } console.log(test(1));";
+    for to in ["scala", "scala@2.9"] {
+        let report = universal_translator::check_equivalence(
+            &translator,
+            (source, "javascript"),
+            (None, to),
+            Options::default(),
+        )
+        .unwrap();
+        assert!(report.translation.contains("match_ : Long"));
+        assert!(report.translation.contains("var type_ : Long"));
+        assert!(report.equivalent, "{:?}", report.differences);
+    }
+}
+
+#[test]
+fn avoids_shadowing_fortran_intrinsics() {
+    use universal_translator::check_equivalence;
+    for name in ["sign", "rank", "Rank"] {
+        let input = format!("function {name}(n) {{ return n; }} console.log({name}(1));");
+        let report = check_equivalence(
+            &Translator::new(),
+            (input.as_str(), "javascript"),
+            (None, "fortran"),
+            Options::default(),
+        )
+        .unwrap();
+        assert!(report.equivalent);
+        let name = name.to_ascii_lowercase();
+        let translation = report.translation.to_ascii_lowercase();
+        assert!(translation.contains(&format!("function {name}_(")));
+        assert!(translation.contains(&format!("{name}_(1_8)")));
+    }
+}
+
+#[test]
+fn keeps_a_user_function_distinct_from_the_gamemaker_mean_builtin() {
+    let source = "function mean(value) { return value + 1; } console.log(mean(7));";
+    let result = universal_translator::check_equivalence(
+        &Translator::new(),
+        (source, "javascript"),
+        (None, "gml"),
+        Options::default(),
+    )
+    .unwrap();
+    assert!(result.equivalent, "{:?}", result.differences);
+    let output = result.translation;
+    assert!(output.contains("function mean_(value)"), "{output}");
+    assert!(output.contains("show_debug_message(mean_(7));"), "{output}");
 }

@@ -147,8 +147,15 @@ pub(crate) fn dialect(id: &str) -> bool {
     id != "sql" && CONTEXT.queries.contains_key(language(id))
 }
 
-pub(crate) fn read_source(text: &str, from: &str, report: impl Fn(&str, &Node)) -> Option<Node> {
+pub(crate) fn read_source(
+    text: &str,
+    from: &str,
+    trace: Option<&crate::meta::Trace>,
+) -> Option<Node> {
     let lookup = read(text, from)?;
+    let Some(report) = trace else {
+        return Some(lookup);
+    };
     report(
         "parsed",
         &crate::source_syntax::source_tree(text, from, &lookup),

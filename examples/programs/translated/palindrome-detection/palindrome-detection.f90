@@ -12,15 +12,15 @@ contains
     recursive function palindrome(input) result(palindrome_result)
         character(len=*), intent(in) :: input
         character(len=:), allocatable :: palindrome_result
-        integer(8) :: size
+        integer(8) :: size_
         integer(8) :: index
         character(len=:), allocatable :: first
         character(len=:), allocatable :: last
 
-        size = ut_scalar_length(input)
-        do index = 0, size - 1
+        size_ = ut_scalar_length(input)
+        do index = 0, size_ - 1
             first = ut_scalar_at(input, index)
-            last = ut_scalar_at(input, size - index - 1)
+            last = ut_scalar_at(input, size_ - index - 1_8)
             if (ut_scalar_compare(first, last) /= 0) then
                 palindrome_result = 'no'
                 return

@@ -12,6 +12,11 @@ const precedence = {
   greaterOrEqual: 4,
   stream: 4.5,
   rightShift: 4.5,
+  bitOr: 4.125,
+  bitXor: 4.25,
+  bitAnd: 4.375,
+  bitShiftLeft: 4.5,
+  bitShiftRight: 4.5,
   add: 5,
   subtract: 5,
   multiply: 6,
@@ -53,6 +58,11 @@ function comparisonParent(operator, part, level) {
 const symbols = {
   stream: '<<',
   rightShift: '>>',
+  bitOr: '|',
+  bitXor: '^',
+  bitAnd: '&',
+  bitShiftLeft: '<<',
+  bitShiftRight: '>>',
   add: '+',
   subtract: '-',
   multiply: '*',
@@ -109,7 +119,10 @@ const importsBeforeLibrary = [
   ['sys', 'import sys'],
   ['typing', 'from typing import Annotated'],
   ['strformat', 'import std/strformat'],
+  ['std/math', 'import std/math'],
+  ['dart:math', "import 'dart:math';"],
   ['std.conv', 'import std.conv;'],
+  ['std.math', 'import std.math;'],
   ['dart:io', "import 'dart:io';"],
   ['utf8-strings', '{$codepage utf8}'],
 ];
@@ -129,10 +142,15 @@ const importsAfterLibrary = [
   ['string', '#include <string>'],
   ['functional', '#include <functional>'],
   ['fmt', 'import "fmt"'],
+  ['math', 'import "math"'],
   ['strconv', 'import "strconv"'],
   ['math/rand', 'import "math/rand"'],
   ['os', 'import "os"'],
 ];
+
+function preferBlock(syntax, lines) {
+  return lines.length > 1 || syntax.id === 'rattle';
+}
 
 export function commentLines(syntax, id, text, { block: preferred } = {}) {
   const [open, close] = syntax.blockComment ?? [];
@@ -148,7 +166,7 @@ export function commentLines(syntax, id, text, { block: preferred } = {}) {
     !text.includes(close) &&
     (blockCommentLanguages.has(id) ||
       phpClosingTag ||
-      (preferred && lines.length > 1) ||
+      (preferred && preferBlock(syntax, lines)) ||
       syntax.lineComment === open ||
       (lines.length > 1 && !syntax.lineComment));
   if (block) {
@@ -172,4 +190,32 @@ export {
   withoutTerminator,
   importsBeforeLibrary,
   importsAfterLibrary,
+};
+
+export function joinJavaText(emitter, parts) {
+  const values = parts.map((part) =>
+    part.kind === 'Text'
+      ? emitter.quote(part.value)
+      : emitter.expression(part, 6)
+  );
+  if (parts[0]?.kind !== 'Text') {
+    values.unshift('""');
+  }
+  return values.join(' + ');
+}
+
+// Languages that embed expressions in a double-quoted literal between two
+// delimiters, with the prefix that marks such a literal.
+const dollarBraces = { open: '${', close: '}' };
+export const embeddings = {
+  python: { prefix: 'f', open: '{', close: '}', format: 'braces' },
+  csharp: { prefix: '$', open: '{', close: '}', format: 'braces' },
+  ruby: { open: '#{', close: '}' },
+  kotlin: dollarBraces,
+  dart: dollarBraces,
+  groovy: dollarBraces,
+  scala: { ...dollarBraces, prefix: 's', format: 'dollar' },
+  julia: { open: '$(', close: ')' },
+  swift: { open: '\\(', close: ')' },
+  nim: { prefix: 'fmt', open: '{', close: '}', format: 'braces' },
 };

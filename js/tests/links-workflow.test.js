@@ -16,7 +16,7 @@ function getStepBlock(stepName) {
   }
 
   const end = lines.findIndex(
-    (line, index) => index > start && line.startsWith('      - ')
+    (line, index) => index > start && /^(?: {6}- | {2}\S)/u.test(line)
   );
 
   return lines.slice(start, end === -1 ? lines.length : end).join('\n');
@@ -27,6 +27,10 @@ describe('broken link workflow', () => {
     const failureStep = getStepBlock('Fail if broken links were found');
 
     expect(failureStep).toContain('!cancelled()');
+    expect(failureStep).toContain(
+      'CHALLENGE_ONLY: ${{ steps.recheck.outputs.challenge_only }}'
+    );
+    expect(failureStep.split('run: |')[1]).not.toContain('${{');
     expect(failureStep).toContain('steps.lychee.outputs.exit_code != 0');
     expect(failureStep).not.toContain('steps.webarchive.outputs.all_archived');
     expect(failureStep).toContain(
@@ -42,6 +46,7 @@ describe('broken link workflow', () => {
     expect(recheckStep).toContain('if: steps.lychee.outputs.exit_code != 0');
     expect(recheckStep).toContain('LYCHEE_OUTPUT: lychee/out.md');
     expect(recheckStep).toContain('RECOVERED_OUTPUT: lychee/recovered.txt');
+    expect(recheckStep).toContain('CHALLENGED_OUTPUT: lychee/challenged.txt');
     expect(recheckStep).toContain('GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}');
   });
 
@@ -69,6 +74,7 @@ describe('broken link workflow', () => {
     );
 
     expect(webarchiveStep).toContain('RECOVERED_URLS: lychee/recovered.txt');
+    expect(webarchiveStep).toContain('CHALLENGED_URLS: lychee/challenged.txt');
   });
 
   // The checker, the archive fallback, and the re-check run from files the
@@ -83,6 +89,7 @@ describe('broken link workflow', () => {
       'scripts/github-api.mjs',
       'docs/case-studies/issue-57/data/task-catalog.jsonl',
       'js/tests/fixtures/lychee-report.md',
+      'js/tests/check-web-archive.test.js',
       'js/tests/links-workflow.test.js',
       'js/tests/recheck-broken-links.test.js',
     ];

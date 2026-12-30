@@ -33,11 +33,11 @@ impl Parser {
     }
 
     pub(super) fn with_source(mut self, source: &str) -> Self {
-        self.source = Some(crate::source_origins::SourceLocator::new(source));
+        self.source = Some(crate::source_origins::SourceLocator::new(source).into());
         self
     }
 
-    pub(super) fn concrete_rule(
+    pub(in crate::formal) fn concrete_rule(
         &mut self,
         rule: &str,
         parse: impl FnOnce(&mut Self) -> Parsed,
@@ -82,9 +82,7 @@ pub(super) fn parse_program(source: &str, syntax: &Syntax) -> Parsed {
     let closures = crate::formal::subprogram_closures::prepare(source, syntax)?;
     if matches!(syntax.id, "c" | "objc") {
         crate::formal::c_array_storage::prepare(source, &mut array_lengths)?;
-        if syntax.id == "c" {
-            crate::formal::c_closures::prepare(source, &mut array_lengths)?;
-        }
+        crate::formal::c_closures::prepare(source, &mut array_lengths)?;
     }
     let definitions = library
         .definitions
@@ -152,6 +150,7 @@ pub(super) fn parse_program(source: &str, syntax: &Syntax) -> Parsed {
     parser.validate_results()?;
     parser.validate_rest_calls()?;
     parser.validate_d_references(&tree)?;
+    parser.bind_crystal_references(&mut tree)?;
     if syntax.id == "d" && tokens.iter().any(|token| token.value == "~=") {
         crate::formal::c_array_growth::validate_d_appends(&tree)?;
     }

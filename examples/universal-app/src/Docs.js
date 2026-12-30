@@ -2,22 +2,22 @@ import { createElement as h } from 'react';
 
 import { targetPath } from './targets.js';
 
-const guides = [
-  ['README', ''],
-  ['CLI & API', '/blob/main/docs/api.md'],
-  ['Translation', '/blob/main/docs/translation.md'],
-  ['Language profiles', '/blob/main/docs/scalar-languages.md'],
-  ['Questions', '/blob/main/docs/questions.md'],
-  ['Source layout', '/blob/main/docs/source-layout.md'],
-  ['Web • Electron • Android • iOS', '/tree/main/examples/universal-app'],
-  ['Grammar', '/blob/main/docs/grammar-workspace.md'],
-  ['CST', '/blob/main/docs/concrete-syntax.md'],
-  ['Unicode', '/blob/main/docs/unicode-text.md'],
-  ['JavaScript ↔ Rust', '/blob/main/docs/parity.md'],
-  ['Contributing', '/blob/main/docs/CONTRIBUTING.md'],
-];
-
 export function Docs({ repositoryUrl, entries, target, t }) {
+  const guides = [
+    ['README', ''],
+    ['CLI & API', '/blob/main/docs/api.md'],
+    [t('text.translation'), '/blob/main/docs/translation.md'],
+    [t('docs.profiles'), '/blob/main/docs/scalar-languages.md'],
+    [t('docs.questions'), '/blob/main/docs/questions.md'],
+    [t('docs.layout'), '/blob/main/docs/source-layout.md'],
+    ['Web • Electron • Android • iOS', '/tree/main/examples/universal-app'],
+    [t('docs.grammar'), '/blob/main/docs/grammar-workspace.md'],
+    ['CST', '/blob/main/docs/concrete-syntax.md'],
+    ['Unicode', '/blob/main/docs/unicode-text.md'],
+    ['JavaScript ↔ Rust', '/blob/main/docs/parity.md'],
+    [t('docs.contributing'), '/blob/main/docs/CONTRIBUTING.md'],
+  ];
+
   const commands = [
     `git clone ${repositoryUrl}.git universal-translator`,
     'cd universal-translator',
@@ -39,7 +39,7 @@ export function Docs({ repositoryUrl, entries, target, t }) {
     h(
       'nav',
       { className: 'target-list', 'aria-label': t('docs.pages') },
-      entries.map(({ id, label }) =>
+      entries.map(({ id, label, option }) =>
         h(
           'a',
           {
@@ -49,7 +49,7 @@ export function Docs({ repositoryUrl, entries, target, t }) {
               targetPath(id) +
               (globalThis.location.protocol === 'file:' ? 'index.html' : ''),
           },
-          label
+          option ?? label
         )
       )
     ),

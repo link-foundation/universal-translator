@@ -1,0 +1,26 @@
+{
+  "original": {
+    "program": "import sys\n\nprint(\"Goodbye, World!\", file=sys.stderr)",
+    "status": 0,
+    "stdout": "",
+    "stderr": "Goodbye, World!\n"
+  },
+  "baseline": {
+    "program": "print(\"Goodbye, World!\")\n",
+    "status": 0,
+    "stdout": "Goodbye, World!\n",
+    "stderr": ""
+  },
+  "javascript": {
+    "program": "import sys\n\nsys.stderr.write(\"Goodbye, World!\\n\")\n",
+    "status": 0,
+    "stdout": "",
+    "stderr": "Goodbye, World!\n"
+  },
+  "rust": {
+    "program": "import sys\n\nsys.stderr.write(\"Goodbye, World!\\n\")\n",
+    "status": 0,
+    "stdout": "",
+    "stderr": "Goodbye, World!\n"
+  }
+}

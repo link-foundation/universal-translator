@@ -39,8 +39,9 @@ function checkRange(tree, bytes, parentStart, parentEnd) {
   }
 }
 
-function production(tree) {
-  const { concept, surface } = tree.mapping ?? {};
+function production(tree, mapping) {
+  const { concept, surface, syntaxRole } =
+    mapping?.get(tree.kind) ?? tree.mapping ?? {};
   return {
     kind: 'Production',
     rule: tree.kind ?? tree.language,
@@ -48,10 +49,17 @@ function production(tree) {
     end: tree.end,
     ...(concept === undefined ? {} : { concept }),
     ...(surface === undefined ? {} : { surface }),
+    ...(syntaxRole === undefined ? {} : { syntaxRole }),
   };
 }
 
-export function grammarConcrete(source, language, outcome, provenance) {
+export function grammarConcrete(
+  source,
+  language,
+  outcome,
+  provenance,
+  mapping
+) {
   const bytes = new globalThis.TextEncoder().encode(source);
   const decode = new globalThis.TextDecoder('utf-8', {
     fatal: true,
@@ -72,12 +80,19 @@ export function grammarConcrete(source, language, outcome, provenance) {
       });
     }
   };
-  const visit = (tree, parentStart = 0, parentEnd = bytes.length) => {
+  const visit = (
+    tree,
+    parentStart = 0,
+    parentEnd = bytes.length,
+    active = mapping
+  ) => {
     checkRange(tree, bytes, parentStart, parentEnd);
     if (tree.type === 'node' || tree.type === 'embed') {
-      productions.push(production(tree));
+      // An embedded grammar has its own production namespace.
+      const local = tree.type === 'embed' ? null : active;
+      productions.push(production(tree, local));
       for (const child of tree.children ?? [tree.root]) {
-        visit(child, tree.start, tree.end);
+        visit(child, tree.start, tree.end, local);
       }
       return;
     }

@@ -13,6 +13,8 @@ use crate::meta::GrammarError;
 
 #[path = "machine_reader_wasm_control.rs"]
 mod control;
+#[path = "machine_reader_wasm_workers.rs"]
+mod workers;
 use control::StructuredControl;
 
 #[path = "machine_reader_wasm_dispatch.rs"]
@@ -31,183 +33,22 @@ use numeric_operations::NumericHelpers;
 
 #[path = "machine_reader_wasm_signature.rs"]
 mod signatures;
-use signatures::{Signature, local_slots, read_type, signature};
+use signatures::{Signature, ValueKind, local_slots, read_numeric_type, read_type, signature};
 
 const MAX_ITEMS: usize = 256;
 const MAX_INSTRUCTIONS: usize = 512;
+const MAX_LINEAR_INSTRUCTIONS: usize = 16384;
 const MAX_CONTROL_DEPTH: usize = 64;
 const MAX_BYTES: usize = 4 * 1024 * 1024;
 const MAX_MEMORY_PAGES: u64 = 65_536;
 
-#[derive(Clone, Copy)]
-struct Reader<'a> {
-    source: &'a [u8],
-    offset: usize,
-    end: usize,
-}
+#[path = "machine_reader_wasm_selection.rs"]
+mod selection;
+pub(crate) use selection::read_selection_binary;
 
-impl<'a> Reader<'a> {
-    fn error(&self, message: impl AsRef<str>) -> GrammarError {
-        GrammarError::new(format!(
-            "Cannot read WebAssembly at byte {}: {}",
-            self.offset,
-            message.as_ref()
-        ))
-    }
-
-    fn byte(&mut self) -> Result<u8> {
-        if self.offset == self.end {
-            return Err(self.error("unexpected end of input"));
-        }
-        let byte = self.source[self.offset];
-        self.offset += 1;
-        Ok(byte)
-    }
-
-    fn take_if(&mut self, value: u8) -> bool {
-        if self.offset < self.end && self.source[self.offset] == value {
-            self.offset += 1;
-            return true;
-        }
-        false
-    }
-
-    fn leb(&mut self, bits: u32, signed: bool) -> Result<i128> {
-        let mut value = 0i128;
-        for shift in (0..bits).step_by(7) {
-            let byte = self.byte()?;
-            value |= i128::from(byte & 0x7f) << shift;
-            if byte & 0x80 == 0 {
-                if signed && byte & 0x40 != 0 {
-                    value -= 1i128 << (shift + 7);
-                }
-                let (start, end) = if signed {
-                    let bound = 1i128 << (bits - 1);
-                    (-bound, bound)
-                } else {
-                    (0, 1i128 << bits)
-                };
-                if (start..end).contains(&value) {
-                    return Ok(value);
-                }
-                break;
-            }
-        }
-        Err(self.error(if signed {
-            "invalid signed LEB128 integer"
-        } else {
-            "invalid unsigned LEB128 integer"
-        }))
-    }
-
-    fn uint(&mut self) -> Result<usize> {
-        Ok(self.leb(32, false)? as usize)
-    }
-
-    fn address(&mut self) -> Result<u64> {
-        Ok(u64::from(self.leb(32, true)? as u32))
-    }
-
-    fn real(&mut self) -> Result<f64> {
-        if self.end - self.offset < 8 {
-            return Err(self.error("truncated f64 constant"));
-        }
-        let next = self.offset + 8;
-        let bytes = self.source[self.offset..next].try_into().unwrap();
-        self.offset = next;
-        let value = f64::from_le_bytes(bytes);
-        if !value.is_finite() {
-            return Err(self.error("non-finite f64 constant is unsupported"));
-        }
-        Ok(value)
-    }
-
-    fn expect(&mut self, value: u8, message: &str) -> Result<()> {
-        if self.byte()? != value {
-            return Err(self.error(message));
-        }
-        Ok(())
-    }
-
-    fn vector<T>(&mut self, mut read: impl FnMut(&mut Self) -> Result<T>) -> Result<Vec<T>> {
-        let count = self.uint()?;
-        if count > MAX_ITEMS || count > self.end - self.offset {
-            return Err(self.error("invalid or unsupported vector length"));
-        }
-        (0..count).map(|_| read(self)).collect()
-    }
-
-    fn slice(&mut self) -> Result<Self> {
-        let length = self.uint()?;
-        if length > self.end - self.offset {
-            return Err(self.error("truncated length-delimited field"));
-        }
-        let offset = self.offset;
-        self.offset += length;
-        Ok(Self {
-            source: self.source,
-            offset,
-            end: self.offset,
-        })
-    }
-
-    fn name(&mut self) -> Result<&'a str> {
-        let field = self.slice()?;
-        std::str::from_utf8(&field.source[field.offset..field.end])
-            .map_err(|_| field.error("invalid UTF-8 name"))
-    }
-
-    fn finish(&self) -> Result<()> {
-        if self.offset != self.end {
-            return Err(self.error("unexpected bytes after the declared contents"));
-        }
-        Ok(())
-    }
-}
-
-fn sections<'a>(reader: &mut Reader<'a>) -> Result<[Option<Reader<'a>>; 12]> {
-    let mut result = std::array::from_fn(|_| None);
-    let mut previous = 0;
-    while reader.offset < reader.end {
-        let id = reader.byte()?;
-        let mut content = reader.slice()?;
-        if id == 0 {
-            content.name()?;
-            continue;
-        }
-        if id <= previous || !matches!(id, 1..=7 | 10 | 11) {
-            return Err(content.error(format!("unsupported or out-of-order section {id}")));
-        }
-        result[usize::from(id)] = Some(content);
-        previous = id;
-    }
-    Ok(result)
-}
-
-fn read_vector<'a, T>(
-    reader: Option<Reader<'a>>,
-    read: impl FnMut(&mut Reader<'a>) -> Result<T>,
-) -> Result<Vec<T>> {
-    let Some(mut reader) = reader else {
-        return Ok(Vec::new());
-    };
-    let values = reader.vector(read)?;
-    reader.finish()?;
-    Ok(values)
-}
-
-fn read_numeric_type(
-    reader: &mut Reader<'_>,
-    message: &str,
-    allow_real: bool,
-) -> Result<ValueKind> {
-    match reader.byte()? {
-        0x7f => Ok(Integer32),
-        0x7e => Ok(Integer),
-        0x7c if allow_real => Ok(Real),
-        _ => Err(reader.error(message)),
-    }
-}
+#[path = "machine_reader_wasm_sections.rs"]
+mod binary_sections;
+use binary_sections::{Reader, read_vector, sections};
 
 enum HostImport {
     PrintInteger(ValueKind),
@@ -217,6 +58,7 @@ enum HostImport {
     PrintErrorText,
     TextValue,
     PrintTextValue,
+    ArrayIo(HostIo),
     Io(HostIo),
 }
 
@@ -235,8 +77,14 @@ fn read_import(reader: &mut Reader<'_>, types: &[Signature]) -> Result<HostImpor
         ("env", "print_error_text", [Integer32, Integer32], None) => Ok(HostImport::PrintErrorText),
         ("env", "text_value", [Integer32, Integer32], Some(Integer)) => Ok(HostImport::TextValue),
         ("env", "print_text_value", [Integer], None) => Ok(HostImport::PrintTextValue),
+        ("env", "read_file_bytes_into_array", [Integer], Some(Integer)) => {
+            Ok(HostImport::ArrayIo(HostIo::ReadFileBytes))
+        }
+        ("env", "write_file_bytes_from_array", [Integer, Integer], Some(Integer)) => {
+            Ok(HostImport::ArrayIo(HostIo::WriteFileBytes))
+        }
         ("env", _, params, Some(Integer))
-            if let Some(operation) = HostIo::from_wat_name(field)
+            if let Some(operation) = HostIo::from_binary_name(field)
                 && operation.parameters() == params.len()
                 && params.iter().all(|&kind| kind == Integer) =>
         {
@@ -404,6 +252,7 @@ fn read_data<'a>(reader: &mut Reader<'a>, memory_size: Option<u64>) -> Result<Da
 struct StaticMemory<'a> {
     size: Option<u64>,
     exported: bool,
+    array_heap: bool,
     remaining_text_bytes: Cell<u64>,
     data: Vec<DataSegment<'a>>,
 }
@@ -474,6 +323,11 @@ fn function_names(
             memory.exported = true;
             return Ok(());
         }
+        if kind == 3 && name == "array_heap" && exported_index == 0 && used.insert(name.to_owned())
+        {
+            memory.array_heap = true;
+            return Ok(());
+        }
         if kind != 0 {
             return Err(entry.error("only function and memory exports are supported"));
         }
@@ -501,45 +355,20 @@ fn function_names(
     Ok((names, exported))
 }
 
-#[derive(Clone, Copy, PartialEq, Eq)]
-enum ValueKind {
-    Integer,
-    Integer32,
-    Real,
-    Text,
-    FileBytes,
-}
-
-impl ValueKind {
-    fn name(self) -> &'static str {
-        match self {
-            Self::Integer => "integer",
-            Self::Integer32 => "i32 integer",
-            Self::Real => "real",
-            Self::Text => "text",
-            Self::FileBytes => "file bytes",
-        }
-    }
-
-    fn is_handle(self) -> bool {
-        matches!(self, Self::Text | Self::FileBytes)
-    }
-}
-
-use ValueKind::{FileBytes, Integer, Integer32, Real, Text};
+use ValueKind::{FileBytes, Integer, Integer32, Real, RealBits, Text};
 
 enum Operands {
     Uniform(ValueKind),
     Pair(ValueKind, ValueKind),
-    TextRange,
+    Triple(ValueKind, ValueKind, ValueKind),
 }
 
 impl Operands {
     fn validate(&self, reader: &Reader<'_>, actual: &[ValueKind]) -> Result<()> {
         let expected = match *self {
             Self::Uniform(kind) if actual.iter().any(|&item| item != kind) => kind.name().into(),
-            Self::TextRange if actual != [Text, Integer, Integer] => {
-                "text and integer and integer".to_owned()
+            Self::Triple(a, b, c) if actual != [a, b, c] => {
+                format!("{} and {} and {}", a.name(), b.name(), c.name())
             }
             Self::Pair(first, second) if actual != [first, second] => {
                 format!("{} and {}", first.name(), second.name())
@@ -578,15 +407,54 @@ impl Operation {
         }
     }
 
-    fn host_io(operation: HostIo) -> Self {
+    fn host_io(operation: HostIo, byte_storage: ValueKind) -> Self {
         let (expects, result) = match operation {
-            HostIo::RandomBelow => (Operands::Uniform(Integer), Integer),
-            HostIo::ShowInteger => (Operands::Uniform(Integer), Text),
-            HostIo::ReadFileBytes => (Operands::Uniform(Text), FileBytes),
-            HostIo::WriteFileBytes => (Operands::Pair(Text, FileBytes), Integer),
-            HostIo::WriteFile => (Operands::Uniform(Text), Integer),
+            HostIo::ProcessArguments
+            | HostIo::Collection {
+                operation: "map-keys",
+                ..
+            } => (Operands::Uniform(Integer), ValueKind::TextArray),
+            HostIo::ReadFileLines | HostIo::ListDirectory | HostIo::TextScalarCharacters => {
+                (Operands::Uniform(Text), ValueKind::TextArray)
+            }
+            HostIo::Collection { operation, .. } => {
+                let spec = &crate::meta::collections::OPERATIONS[operation];
+                let operands = match (spec.key, spec.arity) {
+                    (true, 3) => Operands::Triple(Integer, Text, Integer),
+                    (true, 2) => Operands::Pair(Integer, Text),
+                    _ => Operands::Uniform(Integer),
+                };
+                (operands, Integer)
+            }
+            HostIo::TcpListen | HostIo::TcpConnect | HostIo::TryTruncateFile => {
+                (Operands::Pair(Text, Integer), Integer)
+            }
+            HostIo::TcpSend => (Operands::Pair(Integer, Text), Integer),
+            HostIo::TcpReceive => (Operands::Uniform(Integer), Text),
+            HostIo::ThreadStart
+            | HostIo::ThreadJoin
+            | HostIo::TcpLocalPort
+            | HostIo::TcpAccept
+            | HostIo::TcpClose
+            | HostIo::ReadByte
+            | HostIo::WriteByte
+            | HostIo::AbsoluteInteger
+            | HostIo::RandomBelow => (Operands::Uniform(Integer), Integer),
+            HostIo::ShowInteger | HostIo::ShowBoolean => (Operands::Uniform(Integer), Text),
+            HostIo::ReadFileBytes => (Operands::Uniform(Text), byte_storage),
+            HostIo::WriteFileBytes => (Operands::Pair(Text, byte_storage), Integer),
+            HostIo::WriteFile
+            | HostIo::AppendFile
+            | HostIo::IsFile
+            | HostIo::IsDirectory
+            | HostIo::IsSymlink
+            | HostIo::FileSize
+            | HostIo::MakeDirectory
+            | HostIo::RemoveFile
+            | HostIo::RemoveDirectory
+            | HostIo::RenamePath => (Operands::Uniform(Text), Integer),
             HostIo::TextScalarAt => (Operands::Pair(Text, Integer), Text),
-            HostIo::TextScalarSlice => (Operands::TextRange, Text),
+            HostIo::TextScalarSlice => (Operands::Triple(Text, Integer, Integer), Text),
             HostIo::TextUtf16Length
             | HostIo::TextUtf8Length
             | HostIo::TextScalarLength
@@ -603,6 +471,7 @@ impl Operation {
 }
 
 struct Calls<'a> {
+    allocator: Option<usize>,
     imports: &'a [HostImport],
     signatures: &'a [Signature],
     names: &'a [String],
@@ -683,7 +552,10 @@ impl Calls<'_> {
                     result: None,
                     expects: Some(Operands::Uniform(Text)),
                 }),
-                HostImport::Io(operation) => Ok(Operation::host_io(*operation)),
+                HostImport::Io(operation) => Ok(Operation::host_io(*operation, FileBytes)),
+                HostImport::ArrayIo(operation) => {
+                    Ok(Operation::host_io(*operation, ValueKind::IntegerArray))
+                }
             };
         }
         let index = index - self.imports.len();
@@ -776,19 +648,29 @@ fn read_operation(
                 expects: None,
             })
         }
-        0x42 => Ok(Operation::integers(
-            Instruction::Push(integer(&reader.leb(64, true)?.to_string())?),
-            0,
-            true,
-        )),
+        0x42 => {
+            let value = reader.leb(64, true)?;
+            // Only the complete complement-plus-one sequence is negation.
+            if value == -1
+                && reader.source[reader.offset..reader.end].starts_with(&[0x85, 0x42, 1, 0x7c])
+            {
+                reader.offset += 4;
+                return Ok(Operation::integers(Instruction::Negate, 1, true));
+            }
+            Ok(Operation::integers(
+                Instruction::Push(integer(&value.to_string())?),
+                0,
+                true,
+            ))
+        }
         0x44 => Ok(Operation::reals(
             Instruction::PushReal(reader.real()?),
             0,
             true,
         )),
         0x9a => Ok(Operation::reals(Instruction::RealNegate, 1, true)),
-        0xa0..=0xa2 => {
-            let operator = ["add", "subtract", "multiply"][usize::from(opcode - 0xa0)];
+        0xa0..=0xa3 => {
+            let operator = ["add", "subtract", "multiply", "divide"][usize::from(opcode - 0xa0)];
             Ok(Operation::reals(
                 Instruction::RealArithmetic(operator),
                 2,
@@ -934,6 +816,24 @@ impl BodyValues {
     }
 }
 
+fn emit_return(
+    reader: &Reader<'_>,
+    values: &mut BodyValues,
+    result: Option<ValueKind>,
+    code: &mut Vec<Instruction>,
+) -> Result<()> {
+    if values.stack.len() > 1 || values.stack.first().copied() != result {
+        return Err(reader.error("unexpected values on the function stack"));
+    }
+    values.stack.clear();
+    code.push(if result.is_some() {
+        Instruction::Return
+    } else {
+        Instruction::ReturnNothing
+    });
+    Ok(())
+}
+
 fn read_body(
     mut reader: Reader<'_>,
     index: usize,
@@ -941,13 +841,23 @@ fn read_body(
     memory_procedures: &mut Vec<Procedure>,
 ) -> Result<Procedure> {
     let name = &calls.names[index];
+    if name == "ut_worker_dispatch"
+        && calls
+            .imports
+            .iter()
+            .any(|op| matches!(op, HostImport::Io(HostIo::ThreadStart)))
+    {
+        return workers::read(reader, index, calls);
+    }
     let Signature {
         params,
         result,
         instruction_offset,
     } = &calls.signatures[index];
-    if name == "main" && (!params.is_empty() || result.is_some()) {
-        return Err(reader.error("main must have no parameters or results"));
+    if name == "main" && (!params.is_empty() || !matches!(result, None | Some(Integer))) {
+        return Err(
+            reader.error("main takes no parameters and returns only an optional i64 status")
+        );
     }
     let global_slot = calls.share_globals.then_some(params.len());
     let shared_memory_slot = calls
@@ -980,8 +890,30 @@ fn read_body(
     let mut dispatch = Dispatch::open(&mut reader, &values)?;
     let mut control = StructuredControl::default();
     let mut memory = None;
-    for step in 0..MAX_INSTRUCTIONS {
+    // Bound individual expressions independently of long flat runs of
+    // statements and stores to the elements of an array literal.
+    let mut expression_start = 0;
+    for step in 0..MAX_LINEAR_INSTRUCTIONS {
+        if values.stack.is_empty() {
+            expression_start = step;
+        } else if step - expression_start >= MAX_INSTRUCTIONS {
+            return Err(reader.error("too many instructions in an expression"));
+        }
         let opcode = reader.byte()?;
+        if let Some(allocator) = calls.allocator
+            && memory_operations::array_instruction(
+                &mut reader,
+                opcode,
+                &mut values,
+                allocator,
+                &mut code,
+            )?
+        {
+            if opcode == 0x21 && values.stack.len() <= MAX_ITEMS {
+                expression_start = step;
+            }
+            continue;
+        }
         if let Some(dispatch) = &mut dispatch
             && dispatch.read(&mut reader, opcode, &mut values, &mut code, *result)?
         {
@@ -1019,6 +951,24 @@ fn read_body(
                 control.close(&reader, &values, &mut code)?;
                 continue;
             }
+            0x0f if dispatch.is_none() && control.guarded_return(&reader)? => {
+                emit_return(&reader, &mut values, *result, &mut code)?;
+                continue;
+            }
+            0xbd | 0xbf => {
+                let (from, to) = if opcode == 0xbd {
+                    (Real, RealBits)
+                } else {
+                    (RealBits, Real)
+                };
+                if values.stack.pop() != Some(from) {
+                    return Err(
+                        reader.error("expected a matching WebAssembly real reinterpretation")
+                    );
+                }
+                values.stack.push(to);
+                continue;
+            }
             0xac => {
                 values.widen_signed(&reader)?;
                 continue;
@@ -1026,9 +976,12 @@ fn read_body(
             _ => {}
         }
         if matches!(opcode, 0x0f | 0x0b)
-            || (opcode == 0x00 && dispatch.is_some() && result.is_some())
+            || (opcode == 0x00
+                && dispatch.as_ref().is_some_and(Dispatch::is_loop)
+                && result.is_some())
         {
             if let Some(dispatch) = &dispatch
+                && dispatch.is_loop()
                 && result.is_some()
             {
                 dispatch.finish_result(&mut reader, opcode, &code)?;
@@ -1041,14 +994,7 @@ fn read_body(
                     }
                     reader.expect(0x0b, "unsupported instructions after return")?;
                 }
-                if values.stack.len() > 1 || values.stack.first().copied() != *result {
-                    return Err(reader.error("unexpected values on the function stack"));
-                }
-                code.push(if result.is_some() {
-                    Instruction::Return
-                } else {
-                    Instruction::ReturnNothing
-                });
+                emit_return(&reader, &mut values, *result, &mut code)?;
             }
             reader.finish()?;
             let mut initializers: Vec<_> = {
@@ -1098,15 +1044,15 @@ fn read_body(
                 mark_array(&mut body, slot);
             }
             for (slot, kind) in values.locals.iter().enumerate() {
-                if let Some(kind @ (Real | Text)) = kind {
+                if let Some(type_name) = kind.and_then(ValueKind::machine_type) {
                     if body.slot_types.len() <= slot {
                         body.slot_types.resize(body.slot_count, String::new());
                     }
-                    body.slot_types[slot] = kind.name().into();
+                    body.slot_types[slot] = type_name.into();
                 }
             }
-            if let Some(kind @ (Real | Text)) = result {
-                body.return_type = kind.name().into();
+            if let Some(type_name) = result.and_then(ValueKind::machine_type) {
+                body.return_type = type_name.into();
             }
             return Ok(body);
         }
@@ -1157,12 +1103,18 @@ fn read_body(
             values.apply(&reader, &operation, nested)?;
         }
         let instruction = operation.instruction;
-        let writes_file = matches!(
+        let writes_output = matches!(
             &instruction,
-            Instruction::HostIo(HostIo::WriteFile | HostIo::WriteFileBytes)
+            Instruction::HostIo(op) if *op == HostIo::WriteByte || op.is_file_effect()
         );
         let materialize = operation.result.is_some()
-            && (dispatch.is_none() || !Dispatch::is_deferred(&instruction))
+            && match &dispatch {
+                Some(dispatch) => {
+                    !Dispatch::is_deferred(&instruction)
+                        && !dispatch.tests_path(&reader, &instruction)?
+                }
+                None => true,
+            }
             && !matches!(
                 &instruction,
                 Instruction::Push(_) | Instruction::PushReal(_) | Instruction::TextValue(_)
@@ -1170,7 +1122,7 @@ fn read_body(
         code.push(instruction);
         // Materialize values when the machine evaluates them, before changes
         // to locals or other calls that could affect the lifted expression.
-        if writes_file {
+        if writes_output {
             // Emit the effect here. The native host returns the numeric constant zero.
             code.push(Instruction::Pop);
             if reader.offset < reader.end && reader.source[reader.offset] == 0x1a {
@@ -1216,6 +1168,7 @@ pub fn read_wasm_binary(source: &[u8]) -> Result<LoweredProgram> {
     let mut memory = StaticMemory {
         size,
         exported: false,
+        array_heap: false,
         remaining_text_bytes: Cell::new(MAX_WASM_STATIC_TEXT_BYTES),
         data: read_vector(parts[11].take(), |item| read_data(item, size))?,
     };
@@ -1233,7 +1186,7 @@ pub fn read_wasm_binary(source: &[u8]) -> Result<LoweredProgram> {
     for ((signature, &body), &exported) in signatures.iter_mut().zip(&bodies).zip(&exported) {
         signature.apply_annotation(body, exported)?;
     }
-    let main_is_only_export = exported.into_iter().filter(|exported| *exported).count() == 1;
+    let main_is_only_export = exported.iter().filter(|&&exported| exported).count() == 1;
     let needs_shared_memory = Cell::new(false);
     let needs_shared_globals = Cell::new(false);
     let required = || (needs_shared_memory.get(), needs_shared_globals.get());
@@ -1241,31 +1194,32 @@ pub fn read_wasm_binary(source: &[u8]) -> Result<LoweredProgram> {
     loop {
         let (share_memory, share_globals) = required();
         memory.remaining_text_bytes.set(MAX_WASM_STATIC_TEXT_BYTES);
-        let result = lift_bodies(
-            &bodies,
-            Calls {
-                imports: &imports,
-                signatures: &signatures,
-                names: &names,
-                memory: &memory,
-                globals: &globals,
-                share_globals,
-                share_memory,
-                main_only: main_is_only_export,
-                has_text_imports: imports.iter().any(|import| {
-                    matches!(
-                        import,
-                        HostImport::PrintText | HostImport::PrintErrorText | HostImport::TextValue
-                    )
-                }),
-                needs_shared_memory: &needs_shared_memory,
-                needs_shared_globals: &needs_shared_globals,
-                numeric_helpers: RefCell::new(NumericHelpers {
-                    used_names: names.iter().cloned().collect(),
-                    procedures: Vec::new(),
-                }),
-            },
-        );
+        let mut calls = Calls {
+            allocator: None,
+            imports: &imports,
+            signatures: &signatures,
+            names: &names,
+            memory: &memory,
+            globals: &globals,
+            share_globals,
+            share_memory,
+            main_only: main_is_only_export,
+            has_text_imports: imports.iter().any(|import| {
+                matches!(
+                    import,
+                    HostImport::PrintText | HostImport::PrintErrorText | HostImport::TextValue
+                )
+            }),
+            needs_shared_memory: &needs_shared_memory,
+            needs_shared_globals: &needs_shared_globals,
+            numeric_helpers: RefCell::new(NumericHelpers {
+                used_names: names.iter().cloned().collect(),
+                procedures: Vec::new(),
+            }),
+        };
+        calls.allocator = memory_operations::array_allocator(&reader, &bodies, &exported, &calls)?;
+        let count = bodies.len() - usize::from(calls.allocator.is_some());
+        let result = lift_bodies(&bodies[..count], calls);
         if (share_memory, share_globals) == required() {
             return result;
         }

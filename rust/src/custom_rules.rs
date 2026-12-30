@@ -46,19 +46,29 @@ use links_notation::LiNo;
 use regex::{NoExpand, Regex};
 use serde_json::{Map, Value as Json};
 
-use crate::meta::{Node, Rule, rewrite};
+use crate::meta::{Node, Rule, library, ontology::ontology, rewrite};
 use crate::natural::{Language, with_templates};
 
 /// The stages of the rules, in the order they are written.
-pub const STAGES: [&str; 4] = ["source", "templates", "names", "output"];
+pub const STAGES: [&str; 7] = [
+    "source",
+    "templates",
+    "parsed",
+    "generalized",
+    "names",
+    "adapted",
+    "output",
+];
 
 type Link = LiNo<String>;
 
 fn rule_fields(stage: &str) -> &'static [&'static str] {
-    if stage == "names" {
-        &["find", "replace"]
-    } else {
-        &["find", "replace", "regex", "language"]
+    match stage {
+        "names" => &["find", "replace"],
+        "parsed" | "generalized" | "adapted" => {
+            &["concept", "field", "find", "replace", "language"]
+        }
+        _ => &["find", "replace", "regex", "language"],
     }
 }
 
@@ -281,7 +291,13 @@ pub fn read_rules(text: &str) -> Result<Json, String> {
 }
 
 fn format_rule(rule: &Json, stage: &str) -> String {
-    let mut fields = vec![("find", rule.get("find").map(spelled).unwrap_or_default())];
+    let mut fields = Vec::new();
+    if rule_fields(stage).contains(&"concept") {
+        for key in ["concept", "field"] {
+            fields.push((key, rule.get(key).map(spelled).unwrap_or_default()));
+        }
+    }
+    fields.push(("find", rule.get("find").map(spelled).unwrap_or_default()));
     if let Some(replace) = rule.get("replace").filter(|replace| !replace.is_null()) {
         fields.push(("replace", spelled(replace)));
     }
@@ -529,10 +545,65 @@ fn apply_text(rules: &[TextRule], text: &str, language: &str) -> String {
         .fold(text.to_owned(), |current, rule| rule.apply(&current))
 }
 
+/// Literal rewrites of declared word fields, independent of the token stream.
+#[derive(Clone, Debug)]
+struct NodeRule {
+    concept: String,
+    field: String,
+    find: String,
+    replace: String,
+    language: Option<String>,
+}
+
+impl NodeRule {
+    fn compile(rule: &Json, stage: &str, index: usize) -> Result<Self, String> {
+        let error = || {
+            format!(
+                "The {stage} rule {} needs a concept, field and two nonempty literal values",
+                index + 1
+            )
+        };
+        let literal = |key: &str| {
+            rule.get(key)
+                .and_then(Json::as_str)
+                .filter(|v| !v.is_empty())
+                .map(str::to_owned)
+                .ok_or_else(error)
+        };
+        let concept = literal("concept")?;
+        let field = literal("field")?;
+        let terms = ontology();
+        if !terms.reaches(&concept, "node")
+            || terms.reaches(&concept, "reading")
+            || terms.field_sort(&concept, &field).as_deref() != Some("word")
+        {
+            return Err(format!(
+                "The {stage} rule {} needs a declared word field on a program node",
+                index + 1
+            ));
+        }
+        if rule.get("regex").is_some() || rule.get("language").is_some_and(|v| !v.is_string()) {
+            return Err(error());
+        }
+        Ok(Self {
+            concept,
+            field,
+            find: literal("find")?,
+            replace: literal("replace")?,
+            language: rule
+                .get("language")
+                .and_then(Json::as_str)
+                .filter(|v| !v.is_empty())
+                .map(str::to_owned),
+        })
+    }
+}
+
 /// Checked rules as data, turned into the hooks the translator calls.
 #[derive(Clone, Debug, Default)]
 pub struct CustomRules {
     source: Vec<TextRule>,
+    nodes: HashMap<&'static str, Vec<NodeRule>>,
     output: Vec<TextRule>,
     languages: HashMap<String, Arc<Language>>,
     names: Vec<(String, String)>,
@@ -575,6 +646,17 @@ impl CustomRules {
                 .map(|(index, rule)| TextRule::compile(rule, stage, index))
                 .collect()
         };
+        let mut nodes = HashMap::new();
+        for stage in ["parsed", "generalized", "adapted"] {
+            let changes = list(stage)?
+                .iter()
+                .enumerate()
+                .map(|(index, rule)| NodeRule::compile(rule, stage, index))
+                .collect::<Result<Vec<_>, _>>()?;
+            if !changes.is_empty() {
+                nodes.insert(stage, changes);
+            }
+        }
         let source = text_rules("source")?;
         let output = text_rules("output")?;
         let entries: Vec<(String, Json)> = match rules.get("templates") {
@@ -624,6 +706,7 @@ impl CustomRules {
             })
             .collect::<Result<_, _>>()?;
         Ok(CustomRules {
+            nodes,
             source,
             output,
             languages,
@@ -634,9 +717,43 @@ impl CustomRules {
     /// Whether the rules change nothing.
     pub fn is_empty(&self) -> bool {
         self.source.is_empty()
+            && self.nodes.is_empty()
             && self.output.is_empty()
             && self.languages.is_empty()
             && self.names.is_empty()
+    }
+
+    /// Transform only semantic fields. Syntax lives outside the recursive visitor.
+    pub(crate) fn change(&self, stage: &str, tree: Node, language: &str) -> Node {
+        let Some(changes) = self.nodes.get(stage) else {
+            return tree;
+        };
+        let selected = changes
+            .iter()
+            .filter(|r| r.language.as_deref().is_none_or(|id| id == language))
+            .collect::<Vec<_>>();
+        if selected.is_empty() {
+            return tree;
+        }
+        let shared = stage == "generalized";
+        let tree = if shared {
+            library::generalize(tree)
+        } else {
+            tree
+        };
+        let result = rewrite(tree, |mut node| {
+            for rule in &selected {
+                if node.is(&rule.concept) && node.str(&rule.field) == Some(rule.find.as_str()) {
+                    node.set(&rule.field, rule.replace.clone());
+                }
+            }
+            node
+        });
+        if shared {
+            library::specialize(result)
+        } else {
+            result
+        }
     }
 
     /// The source text after the source rules of its language.

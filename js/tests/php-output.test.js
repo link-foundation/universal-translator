@@ -119,3 +119,20 @@ it('maps literal PHP markup and code to distinct UTF-8 output regions', () => {
     ).toBe(true);
   }
 });
+
+it('prints the bound foreach variable in the PHP 5 list reference', async () => {
+  const { default: task } = await import('../../examples/rosetta/1173.json', {
+    with: { type: 'json' },
+  });
+  const source = task.sources['php@5'];
+  expect(source).toContain('echo $sample,');
+  expect(
+    meaningDifference(
+      translator.toMeta(
+        translator.translate(source, 'php@5', 'javascript'),
+        'javascript'
+      ),
+      translator.toMeta(source, 'php@5')
+    )
+  ).toBe(undefined);
+});

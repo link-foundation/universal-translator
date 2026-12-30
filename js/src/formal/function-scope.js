@@ -2,8 +2,8 @@ import { splitVersion } from './versions.js';
 // An implicit assignment first seen in a branch can define a variable
 // read after that branch. Keep each initializer in place and use the JS
 // function scope only for bindings which cross a block boundary.
-import { mapOrigins } from '../translation/source-origins.js';
-import { neutralName } from '../meta/names.js';
+import { inheritOrigin, mapOrigins } from '../translation/source-origins.js';
+import { declaredNames, neutralName } from '../meta/names.js';
 import { captureRangeBounds as captureBounds } from '../meta/counting-loops.js';
 import { inferTypes } from '../meta/types.js';
 import { node, number, rewrite, walk } from '../meta/tree.js';
@@ -279,6 +279,42 @@ function addReadNames(tree, names) {
   });
 }
 
+// A write to a tuple binding targets an existing local even when it
+// shadows an immutable parameter. Keep it out of parameter-copy inference.
+function tupleStore(statement, names, added) {
+  if (statement.kind === 'RattlePatternBinding') {
+    walk(statement.pattern, (item) => {
+      if (
+        ['name', 'bind'].includes(item.mode) &&
+        item.name !== '_' &&
+        !names.has(item.name)
+      ) {
+        names.add(item.name);
+        added.push(item.name);
+      }
+    });
+  }
+  if (statement.kind === 'RattleTupleBinding') {
+    for (const binding of statement.bindings) {
+      if (binding.name !== '_' && !names.has(binding.name)) {
+        names.add(binding.name);
+        added.push(binding.name);
+      }
+    }
+  }
+  if (
+    statement.kind === 'Assignment' &&
+    statement.operator === '=' &&
+    names.has(statement.name)
+  ) {
+    return node('RattleStore', {
+      target: node('Name', { name: statement.name }),
+      value: statement.value,
+    });
+  }
+  return statement;
+}
+
 // Languages without declarations (Python, Ruby, PHP) declare a variable by
 // assigning it for the first time. A variable read before its first
 // assignment (`x = x + 1`, or `if x > 0` above `x = 0`) is not declared
@@ -294,16 +330,29 @@ export function declareOnFirstAssignment(program, { from } = {}) {
     lexical ||
     ['go', 'c', 'cpp', 'objc', 'csharp', 'java', 'dart', 'd'].includes(id);
   const freshCounters =
-    blockScoped || ['python', 'ruby', 'php', 'julia', 'r'].includes(id);
+    blockScoped ||
+    [
+      'python',
+      'ruby',
+      'crystal',
+      'matlab',
+      'php',
+      'julia',
+      'r',
+      'fortran',
+    ].includes(id);
   const declareIn = (body, known) => {
     const counter = lexical ? counterBindings(body, known) : undefined;
     const scope = new Set(known);
+    const tupleNames = new Set();
     const read = new Set();
     const visitBlock = (current) => {
       // A later initializer cannot reuse a declaration from a closed
       // block. Keep existing outer bindings and preceding reads.
       const introduced = [];
-      const statements = mapOrigins(current.statements, (statement) => {
+      const added = [];
+      const statements = mapOrigins(current.statements, (original) => {
+        const statement = tupleStore(original, tupleNames, added);
         const local =
           blockScoped &&
           statement.kind === 'Declaration' &&
@@ -319,6 +368,9 @@ export function declareOnFirstAssignment(program, { from } = {}) {
         }
         return next;
       });
+      for (const name of added) {
+        tupleNames.delete(name);
+      }
       for (const name of introduced) {
         scope.delete(name);
         read.delete(name);
@@ -400,4 +452,118 @@ export function declareOnFirstAssignment(program, { from } = {}) {
       (program.mainParameters ?? []).map(({ name }) => name)
     ),
   };
+}
+
+// Flat targets allocate one slot per name per procedure. Distinguish lexical
+// declarations with incompatible storage after type inference, before lowering.
+export function separateTypedLocals(program, { from } = {}) {
+  const { id, version } = splitVersion(from ?? '');
+  if (
+    version === 'es5' ||
+    ![
+      'rust',
+      'javascript',
+      'typescript',
+      'go',
+      'c',
+      'cpp',
+      'objc',
+      'csharp',
+      'java',
+      'dart',
+      'd',
+      'swift',
+      'kotlin',
+      'zig',
+    ].includes(id)
+  ) {
+    return program;
+  }
+  let reserved;
+  const separate = (body) => {
+    const types = new Map();
+    const conflicts = new Set();
+    const otherBindings = new Set();
+    walk(body, (item) => {
+      if (item.kind === 'Declaration' && !item.functionScoped && item.type) {
+        const first = types.get(item.name);
+        if (first && first !== item.type) {
+          conflicts.add(item.name);
+        }
+        types.set(item.name, item.type);
+      } else if (['Catch', 'Declaration'].includes(item.kind)) {
+        otherBindings.add(item.name);
+      }
+      if (item.variable) {
+        otherBindings.add(item.variable);
+      }
+      for (const parameter of item.parameters ?? []) {
+        otherBindings.add(parameter.name ?? parameter);
+      }
+    });
+    for (const bound of otherBindings) {
+      conflicts.delete(bound);
+    }
+    if (!conflicts.size) {
+      return body;
+    }
+    reserved ??= declaredNames(program);
+    walk(body, (item) => {
+      for (const id of [item.name, item.callee]) {
+        if (typeof id === 'string') {
+          reserved.add(id);
+        }
+      }
+    });
+    const seen = new Set();
+    const visit = (item, scope) => {
+      if (Array.isArray(item)) {
+        return item.map((value) => visit(value, scope));
+      }
+      if (!item?.kind) {
+        return item;
+      }
+      const inner = item.kind === 'Block' ? new Map(scope) : scope;
+      const copy = { ...item };
+      // Follow the same field order as the Rust tree, including sibling branches.
+      for (const key of Object.keys(item).sort()) {
+        if (typeof item[key] === 'object') {
+          copy[key] = visit(item[key], inner);
+        }
+      }
+      // Initializers can refer to the previous binding in Rust.
+      if (item.kind === 'Declaration' && conflicts.has(item.name)) {
+        if (seen.has(item.name)) {
+          const base = `${item.name}-local`;
+          let fresh = base;
+          let suffix = 2;
+          while (reserved.has(fresh)) {
+            fresh = base + suffix++;
+          }
+          reserved.add(fresh);
+          scope.set(item.name, fresh);
+          copy.name = fresh;
+        }
+        seen.add(item.name);
+      } else if (
+        [
+          'Name',
+          'Assignment',
+          'AssignmentExpression',
+          'IndexAssignment',
+        ].includes(item.kind) &&
+        scope.has(item.name)
+      ) {
+        copy.name = scope.get(item.name);
+      }
+      return inheritOrigin(copy, item);
+    };
+    return visit(body, new Map());
+  };
+  const functions = mapOrigins(program.functions, (fn) => ({
+    ...fn,
+    body: separate(fn.body),
+  }));
+  const main = separate(program.main);
+  return reserved ? { ...program, functions, main } : program;
 }

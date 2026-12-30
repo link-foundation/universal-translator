@@ -39,7 +39,10 @@ export const dialects = {
   blood: { parser: scalarReader, emitter: scalarWriter },
   elixir: { parser: scalarReader, emitter: scalarWriter },
   kova: { parser: scalarReader, emitter: scalarWriter },
-  rattle: { emitter: withOwnedTexts, parser: scalarReader },
+  rattle: {
+    emitter: withOwnedTexts,
+    parser: (Base) => scalarReader(withBorrows(Base)),
+  },
   scala,
   pascal,
   fortran,

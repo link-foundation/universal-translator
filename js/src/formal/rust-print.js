@@ -19,7 +19,7 @@ export function rustPrintParts(format, values, named) {
   const argumentsInOrder = [...values, ...named.map(({ value }) => value)];
   const parts = [];
   const used = [];
-  let captured = false;
+  let earlyCapture = false;
   let automatic = 0;
   let end = 0;
   for (const match of format.matchAll(pieces)) {
@@ -37,7 +37,9 @@ export function rustPrintParts(format, values, named) {
       automatic += 1;
     }
     if (index === undefined && identifier.test(field)) {
-      captured = true;
+      // Rust evaluates implicit captures after the supplied arguments.
+      // Keep the native macro if a capture would move ahead of a call.
+      earlyCapture ||= used.length < argumentsInOrder.length;
       parts.push(name(field));
     } else if (index !== undefined) {
       used.push(index);
@@ -49,11 +51,15 @@ export function rustPrintParts(format, values, named) {
   if (end !== format.length || new Set(used).size !== argumentsInOrder.length) {
     return undefined;
   }
+  return canInline(argumentsInOrder, earlyCapture, used) ? parts : undefined;
+}
+
+function canInline(argumentsInOrder, earlyCapture, used) {
   // Moving or duplicating an expression could change its side effects.
-  return argumentsInOrder.every(isSimple) ||
-    (!captured && used.every((index, order) => index === order))
-    ? parts
-    : undefined;
+  return (
+    argumentsInOrder.every(isSimple) ||
+    (!earlyCapture && used.every((index, order) => index === order))
+  );
 }
 
 // Keep the original native format. Materializing captured variables as named

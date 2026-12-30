@@ -18,7 +18,7 @@ const annotatedLanguages = new Set(['java', 'kotlin', 'python']);
 export function typeDepth(value) {
   return ['<', '['].includes(value)
     ? 1
-    : ({ '>': -1, ']': -1, '>>': -2 }[value] ?? 0);
+    : ({ '>': -1, ']': -1, '>>': -2, '<<': 2 }[value] ?? 0);
 }
 
 function cppCallbackHead(parser) {
@@ -192,10 +192,7 @@ export const withAnnotations = (Base) =>
         return this.annotatedParameters();
       }
       if (this.syntax.typed !== 'prefix') {
-        const parameters = super.parameterList();
-        return this.syntax.id === 'python'
-          ? parameters.map((parameter) => this.annotatedHint(parameter))
-          : parameters;
+        return super.parameterList();
       }
       this.expect('(');
       const parameters = [];
@@ -252,15 +249,20 @@ export const withAnnotations = (Base) =>
       return parameters;
     }
 
-    annotatedHint(parameter) {
-      const prefix = 'source:Annotated[';
-      if (!parameter.type?.startsWith(prefix)) {
-        return parameter;
+    pythonParameter(name) {
+      // Read inline metadata directly. Joining token values would turn
+      // string arguments into identifiers or operators before parsing.
+      let parser = this;
+      if (!(this.is('Annotated') && this.is('[', 1))) {
+        const type = this.typeHint();
+        if (!type?.startsWith('source:Annotated[')) {
+          return { name, type };
+        }
+        parser = new this.constructor(
+          tokenize(type.slice('source:'.length), this.syntax),
+          this.syntax
+        );
       }
-      const parser = new this.constructor(
-        tokenize(parameter.type.slice('source:'.length), this.syntax),
-        this.syntax
-      );
       parser.expect('Annotated');
       parser.expect('[');
       const type = parser.typeHint();
@@ -271,7 +273,7 @@ export const withAnnotations = (Base) =>
         );
       }
       parser.expect(']');
-      return { ...parameter, type, annotations };
+      return { name, type, annotations };
     }
   };
 

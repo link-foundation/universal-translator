@@ -1,0 +1,19 @@
+link-foundation/universal-translator:experiments/issue-81/entry-points.mjs: scalarLanguageIds,
+link-foundation/universal-translator:experiments/issue-81/entry-points.mjs: for (const to of [...grammarLanguageIds, ...scalarLanguageIds, 'scala@2.9']) {
+link-foundation/universal-translator:docs/scalar-languages.md: Use `scalarLanguageIds` in JavaScript or `SCALAR_LANGUAGE_IDS` in Rust to enumerate these profiles. The portable subset covers scalar functions, variables, integer addition and multiplication, nested calls, and output of text, booleans or integers. Agda requires immutable bindings and a single result expression per function. It uses natural numbers and rejects negative values. Collections, real-number operations, control flow, arbitrary effects, and the common library are outside the shared subset.
+link-foundation/universal-translator:js/src/index.js: scalarLanguageIds,
+link-foundation/universal-translator:experiments/verify-syntax-exchange.mjs: scalarLanguageIds,
+link-foundation/universal-translator:experiments/verify-syntax-exchange.mjs: assert.deepEqual(Object.keys(functions), scalarLanguageIds);
+link-foundation/universal-translator:js/src/translator.js: scalarLanguageIds,
+link-foundation/universal-translator:js/src/translator.js: if (commonLibrary && scalarLanguageIds.includes(splitVersion(to).id)) {
+link-foundation/universal-translator:js/src/translation/detect.js: scalarLanguageIds,
+link-foundation/universal-translator:js/src/translation/detect.js: ...[...grammarLanguageIds, ...scalarLanguageIds, ...queryLanguageIds].map(
+link-foundation/universal-translator:js/src/formal/languages.js: export const scalarLanguageIds = [
+link-foundation/universal-translator:js/src/formal/languages.js: (id) => !languages[id].query && !scalarLanguageIds.includes(id)
+link-foundation/universal-translator:data/parity/inventory-module-js-src-1.lino: scalarLanguageIds
+link-foundation/universal-translator:data/parity/inventory-module-js-src-formal-3.lino: scalarlanguageids
+link-foundation/universal-translator:data/parity/inventory-module-js-src-formal-3.lino: js/src/formal/languages.d.ts VariableDeclarator scalarLanguageIds 3
+link-foundation/universal-translator:data/parity/inventory-module-js-src-formal-3.lino: js/src/formal/languages.js VariableDeclarator scalarLanguageIds 904
+link-foundation/universal-translator:js/tests/scalar-languages.test.js: scalarLanguageIds,
+link-foundation/universal-translator:js/tests/scalar-languages.test.js: ).toEqual(scalarLanguageIds);
+link-foundation/universal-translator:js/tests/scalar-languages.test.js: expect(Object.keys(functions)).toEqual(scalarLanguageIds);

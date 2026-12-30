@@ -8,7 +8,7 @@
 //! Small C arrays expose their length through sizeof. The storage and
 //! length passes carry counts for heap buffers and array parameters.
 
-use super::arrays::{c_real_elements, go_fill_function, offset};
+use super::arrays::{c_real_elements, go_fill_function, kotlin_text_fill, offset};
 use super::dialects::rust::array_text;
 use super::emitter::{Emitter, Result, field};
 use super::numbers::{real_number_text, real_value};
@@ -21,12 +21,21 @@ fn literal(id: &str, version: Option<&str>, elements: &str, real: bool) -> Optio
         return Some(format!("array({elements})"));
     }
     Some(match id {
-        "javascript" | "typescript" | "python" | "ruby" | "php" | "swift" | "dart" | "julia"
-        | "groovy" | "d" | "pascal" | "fortran" | "matlab" | "gml" => format!("[{elements}]"),
+        "blood" | "javascript" | "typescript" | "python" | "ruby" | "crystal" | "elixir"
+        | "php" | "swift" | "dart" | "julia" | "groovy" | "d" | "pascal" | "fortran" | "matlab"
+        | "gml" => {
+            format!("[{elements}]")
+        }
         "lua" | "c" | "cpp" | "csharp" | "java" | "vb" => format!("{{{elements}}}"),
         "go" if real => format!("[]float64{{{elements}}}"),
         "go" => format!("[]int{{{elements}}}"),
         "rust" => format!("vec![{elements}]"),
+        "kova" if elements.is_empty() => {
+            let ty = if real { "f64" } else { "i64" };
+            format!("List<{ty}>.new()")
+        }
+        "kova" if real => format!("List<f64>.from([{elements}])"),
+        "kova" => format!("List<i64>.from([{elements}])"),
         "kotlin" if real => format!("doubleArrayOf({elements})"),
         "kotlin" => format!("intArrayOf({elements})"),
         "perl" => format!("[{elements}]"),
@@ -64,7 +73,14 @@ fn create(id: &str, version: Option<&str>, length: &str, fill: &str, real: bool)
     Some(match id {
         "javascript" | "typescript" => format!("new Array({length}).fill({fill})"),
         "python" | "groovy" => format!("[{fill}] * {length}"),
-        "ruby" => format!("Array.new({length}, {fill})"),
+        "blood" if !length.bytes().all(|c| c.is_ascii_digit()) => {
+            format!("Vec.filled(({length}).to_u64(), {fill})")
+        }
+        "blood" => format!("Vec.filled({length}, {fill})"),
+        "kova" if real => format!("List<f64>.filled(usize({length}), {fill})"),
+        "kova" => format!("List<i64>.filled(usize({length}), {fill})"),
+        "elixir" => format!("List.duplicate({fill}, {length})"),
+        "ruby" | "crystal" => format!("Array.new({length}, {fill})"),
         "php" => format!("array_fill(0, {length}, {fill})"),
         "csharp" | "java" => format!("new int[{length}]"),
         "go" => format!("make([]int, {length})"),
@@ -99,6 +115,8 @@ fn conversion_parent(id: &str) -> Option<f64> {
 fn converted_index(id: &str, index: &str) -> Option<String> {
     match id {
         "rust" => Some(format!("{index} as usize")),
+        "blood" => Some(format!("({index}).to_u64()")),
+        "kova" => Some(format!("usize({index})")),
         "scala" => Some(format!("{index}.toInt")),
         "zig" => Some(format!("@intCast({index})")),
         _ => None,
@@ -116,10 +134,12 @@ fn length(id: &str, array: &str) -> String {
         "cpp" => format!("(int) {array}.size()"),
         "csharp" | "vb" => format!("{array}.Length"),
         "rust" => format!("{array}.len() as i64"),
-        "kotlin" => format!("{array}.size"),
+        "blood" => format!("{array}.len().to_i64()"),
+        "kova" => format!("i64({array}.len())"),
+        "kotlin" | "crystal" => format!("{array}.size"),
         "swift" => format!("{array}.count"),
         "perl" => format!("scalar(@{{{array}}})"),
-        "julia" | "r" => format!("length({array})"),
+        "julia" | "r" | "elixir" => format!("length({array})"),
         "groovy" => format!("{array}.size()"),
         "nim" => format!("{array}.len"),
         "d" => format!("cast(long) {array}.length"),
@@ -207,7 +227,7 @@ pub(crate) fn is_array_declaration(statement: &Node) -> bool {
 
 /// Languages written with another language's tables that spell arrays
 /// their own way.
-const OWN_ARRAYS: [&str; 1] = ["gml"];
+const OWN_ARRAYS: [&str; 2] = ["gml", "crystal"];
 
 impl Emitter {
     /// The language whose array spellings this one uses: its own, or those
@@ -277,6 +297,21 @@ impl Emitter {
     }
 
     pub(crate) fn array_value(&mut self, value: &Node, real: bool) -> Result<String> {
+        // Keep small literals in the same element type as [] of Int64.
+        if self.array_id() == "crystal" && !real && value.str("type") == Some("integer") {
+            let written = self.expression(value)?;
+            let digits = written.strip_prefix('-').unwrap_or(&written);
+            if !digits.is_empty() && digits.bytes().all(|c| c.is_ascii_digit()) {
+                return Ok(format!("{written}_i64"));
+            }
+            return Ok(format!("Int64.new({written})"));
+        }
+        if self.id() == "python"
+            && value.is("Number")
+            && value.origin.as_ref().is_some_and(|o| o.python_integer)
+        {
+            return self.expression(&value.clone().with("type", "integer"));
+        }
         if real
             && value.is("Number")
             && matches!(
@@ -318,6 +353,26 @@ impl Emitter {
             .map(|element| self.array_element_value(expression, element))
             .collect::<Result<Vec<_>>>()?
             .join(", ");
+        if self.array_id() == "crystal" && written.is_empty() {
+            let element = if text {
+                "String"
+            } else if real {
+                "Float64"
+            } else {
+                "Int64"
+            };
+            return Ok(format!("[] of {element}"));
+        }
+        if text && self.id() == "kova" {
+            return Ok(if written.is_empty() {
+                "List<String>.new()".to_owned()
+            } else {
+                format!("List<String>.from([{written}])")
+            });
+        }
+        if text && self.id() == "matlab" {
+            return Ok(format!("{{{written}}}"));
+        }
         if text && self.id() == "kotlin" {
             return Ok(format!("arrayOf({written})"));
         }
@@ -439,6 +494,14 @@ impl Emitter {
                 }
                 return Ok(format!("new String[{length}]"));
             }
+            if id == "kotlin" {
+                let fill = field(expression, "fill")?;
+                if !kotlin_text_fill(fill) {
+                    return Err(GrammarError::new("Expected a constant string initializer"));
+                }
+                let value = self.stored_element(fill, Some("text"))?;
+                return Ok(format!("Array<String>({length}) {{ {value} }}"));
+            }
             if matches!(id, "go" | "d") {
                 let fill = field(expression, "fill")?;
                 if !fill.is("Text") || fill.str("value") != Some("") {
@@ -456,6 +519,12 @@ impl Emitter {
         } else {
             self.array_value(field(expression, "fill")?, real)?
         };
+        if id == "matlab" && expression.str("type") == Some("array<text>") {
+            return Ok(format!("repmat({{{fill}}}, 1, {length})"));
+        }
+        if id == "kova" && expression.str("type") == Some("array<text>") {
+            return Ok(format!("List<String>.filled(usize({length}), {fill})"));
+        }
         let result = create(id, version, &length, &fill, real).unwrap_or_default();
         Ok(if create_parent(id).is_some() && parent > 6.0 {
             format!("({result})")
@@ -480,11 +549,30 @@ impl Emitter {
     pub(crate) fn element(&mut self, array: &str, index: &Node) -> Result<String> {
         let (open, close) = brackets(self.id());
         let written = self.written_index(index)?;
+        if self.id() == "elixir" {
+            return Ok(format!("Enum.fetch!({array}, {written})"));
+        }
         Ok(format!("{}{open}{written}{close}", self.variable(array)))
     }
 
     fn indexed(&mut self, expression: &Node) -> Result<String> {
-        let array = field(expression, "array")?.str("name").unwrap_or_default();
+        let receiver = field(expression, "array")?;
+        if crate::formal::arrays::computed_array(&receiver.kind) {
+            let target = self.expression(receiver)?;
+            let index = self.written_index(field(expression, "index")?)?;
+            let (open, close) = brackets(self.id());
+            return Ok(if self.id() == "elixir" {
+                format!("Enum.fetch!({target}, {index})")
+            } else {
+                format!("{target}{open}{index}{close}")
+            });
+        }
+        let array = receiver.str("name").unwrap_or_default();
+        // A cell subscript returns the text, while parentheses retain the cell.
+        if self.id() == "matlab" && receiver.str("type") == Some("array<text>") {
+            let index = self.written_index(field(expression, "index")?)?;
+            return Ok(format!("{}{{{index}}}", self.variable(array)));
+        }
         if self.id() == "r"
             && expression.str("type") == Some("text")
             && self.uses.contains("input-lines")
@@ -525,6 +613,23 @@ impl Emitter {
     }
 
     pub(crate) fn index_assignment(&mut self, statement: &Node) -> Result<String> {
+        let value = field(statement, "value")?;
+        if self.id() == "matlab"
+            && statement.str("type").or_else(|| value.str("type")) == Some("text")
+        {
+            let name = self.variable(statement.str("name").unwrap_or_default());
+            let index = self.written_index(field(statement, "index")?)?;
+            let value = self.expression(value)?;
+            return Ok(format!("{name}{{{index}}} = {value};"));
+        }
+        if self.id() == "elixir" {
+            let name = statement.str("name").unwrap_or_default();
+            let index = self.written_index(field(statement, "index")?)?;
+            let value = self.expression(field(statement, "value")?)?;
+            return Ok(format!(
+                "{name} = List.replace_at({name}, {index}, {value})"
+            ));
+        }
         let operator = self.syntax.assignment.unwrap_or("=");
         let element = self.element(
             statement.str("name").unwrap_or_default(),
@@ -602,6 +707,13 @@ impl Emitter {
                 ));
             }
             "rust" => {
+                if self.syntax.id == "rattle" && value.flag("rattleFixed") == Some(true) {
+                    return Ok(format!(
+                        "let {}{name} = {};",
+                        if changes { "mut " } else { "" },
+                        self.expression(value)?
+                    ));
+                }
                 return Ok(format!(
                     "let {}{name}: {} = {};",
                     if changes { "mut " } else { "" },

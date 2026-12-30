@@ -76,16 +76,21 @@ support:
   typescript-type-projection
     rust 'The Rust writer has no general lowering for TypeScript mapped, indexed or projected types'
   non-equational-program
-    agda 'Agda requires pure equations, immutable bindings and natural-number addition or multiplication'
+    agda 'Agda requires pure equations, local bindings, natural arithmetic and comparisons, and a single action per branch or iteration'
+  escaping-branch
+    elixir 'An early return must be inside a function'
+  array-operations
+    agda 'This dialect has no array operations'
+  non-scalar-or-array-program
+    elixir 'This dialect writes scalar functions with numeric array parameters and results, array growth and read-only text array parameters'
+    crystal 'The Crystal writer supports scalar functions with numeric array parameters and results, array growth and read-only text array parameters'
+    blood 'This dialect writes scalar functions with numeric array parameters and results, array growth and read-only text array parameters'
+    kova 'This dialect writes scalar functions with numeric array parameters and results, array growth and read-only text array parameters'
+    rattle 'This dialect writes scalar functions with numeric array parameters and results, array growth and read-only text array parameters'
   non-scalar-program
     agda 'This dialect writes scalar functions, bindings, expressions and standard output'
-    blood 'This dialect writes scalar functions, bindings, expressions and standard output'
-    crystal 'This dialect writes scalar functions, bindings, expressions and standard output'
-    elixir 'This dialect writes scalar functions, bindings, expressions and standard output'
-    kova 'This dialect writes scalar functions, bindings, expressions and standard output'
-    rattle 'This dialect writes scalar functions, bindings, expressions and standard output'
   non-query-program
-    writer-sql 'SQL requires top-level selection queries or printable text, literal text lengths, portable integer expressions, closed integer recurrences and bounded conditional ranges in a SQLite script'
+    writer-sql 'SQL requires top-level selection queries or printable text, literal text lengths, portable integer and boolean expressions, closed integer recurrences and bounded conditional ranges in a SQLite script'
   query
     writer-query-es5 'Query emission requires ECMAScript 2015 arrow functions'
     writer-without-query 'This target has no writer for selection queries'
@@ -120,6 +125,10 @@ support:
     writer-without-cpp-expressions 'C++ template call requires a library mapping'
   cpp-template-type
     writer-without-cpp-template-types 'C++ template type requires a library mapping'
+  integer-bitwise
+    writer-without-integer-shifts 'Bitwise operators require a target mapping with matching integer widths'
+  integer-shift
+    writer-without-integer-shifts 'Integer shifts require a target mapping with matching widths and overflow behavior'
   cpp-shift-or-stream
     writer-without-cpp-expressions 'C++ shift or stream operator requires a mapping'
   cpp-scoped-using
@@ -128,6 +137,16 @@ support:
     writer-machine 'The machine writers have no mapping for C++ file-scope state'
   array-growth
     writer-array-growth 'The target writer uses fixed-size arrays or has no growable-array lowering'
+  incompatible-array-growth
+    elixir 'Array growth requires compatible numeric or text elements'
+    blood 'Array growth requires compatible numeric or text elements'
+    kova 'Array growth requires compatible numeric or text elements'
+    rattle 'Array growth requires compatible numeric or text elements'
+  mutated-array-parameter
+    elixir 'Elixir list parameters are immutable'
+    blood 'The Blood writer handles read-only numeric array parameters'
+    kova 'The Kova writer handles read-only numeric array parameters'
+    rattle 'The Rattle writer handles read-only numeric array parameters'
   numeric-array-parameter
     writer-machine-without-array-parameters 'The machine writer has no calling convention for numeric arrays'
   common-collections
@@ -159,8 +178,6 @@ support:
   text-substring
     writer-text-substring 'The writer has no Unicode scalar substring lowering'
   text-character-iteration
-    objc 'The Objective-C writer has no array of owned one-scalar strings'
-    machine 'The machine writers have no Unicode scalar iteration lowering'
     writer-text-character-iteration 'The writer has no sequence of one-scalar text values'
   text-comparison
     writer-text-comparison 'The writer has no Unicode scalar order comparison'
@@ -212,6 +229,10 @@ support:
     writer-text-utf8-length 'The writer has no UTF-8 byte length lowering for text'
   text-utf8-byte
     writer-text-utf8-byte 'The writer has no UTF-8 byte access lowering for text'
+  byte-input
+    writer-byte-input 'The writer has no binary standard input operation'
+  byte-output
+    writer-byte-output 'The writer has no binary standard output operation'
   random-below
     writer-random-below 'The writer has no bounded pseudo-random integer operation'
   absolute-value

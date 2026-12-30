@@ -3,8 +3,28 @@ set -euo pipefail
 
 case "${1:-}" in
   sources)
+    # The recipe compilers use isolated workspaces. Run them alongside the
+    # general examples within the same deadline and propagate either failure.
+    bash "$0" recipes &
+    recipes=$!
+    bash "$0" examples &
+    examples=$!
+    status=0
+    wait "$recipes" || status=$?
+    wait "$examples" || status=$?
+    exit "$status"
+    ;;
+  recipes)
+    bun experiments/issue-89/native-regressions.mjs
+    bun experiments/issue-89/rocq-recipes.mjs --native
+    for language in lean rocq bash; do
+      bun experiments/issue-89/path-recipes.mjs "$language" --native
+    done
+    ;;
+  examples)
     bun examples/programs/collections/verify-native.mjs --extended-arrays
     bun examples/queries/verify-native.mjs
+    bun examples/queries/verify-callbacks.mjs
     bun examples/objpak/verify-native.mjs
     bun examples/printing/verify-native.mjs
     bun examples/printing/verify-reals.mjs --require-all
@@ -52,8 +72,46 @@ case "${1:-}" in
       bun experiments/issue-57-session/sqlite-literal-output.mjs
     fi
     ;;
+  regex|regex-compiled)
+    if [[ $1 == regex ]]; then
+      bun experiments/issue-89/regex-profiles.mjs
+    fi
+    if [[ ${UT_TRANSLATION_ONLY:-} == 1 ]]; then
+      exit 0
+    fi
+    if ! command -v elixir >/dev/null || ! command -v agda >/dev/null ||
+      ! command -v ghc >/dev/null || ! command -v crystal >/dev/null ||
+      [[ ! -d ${AGDA_STDLIB:-/usr/share/agda-stdlib} ]]; then
+      sudo apt-get update
+      sudo apt-get install --no-install-recommends -y elixir agda-bin agda-stdlib ghc libghc-network-dev libghc-random-dev crystal
+    fi
+    # Use the compiler packaged with Agda. The hosted runner also puts a
+    # newer GHC on PATH that deprecates the kind syntax in Agda's own RTE.
+    if [[ $(command -v agda) == /usr/bin/agda && -x /usr/bin/ghc ]]; then
+      export AGDA_GHC="${AGDA_GHC:-/usr/bin/ghc}"
+    fi
+    if [[ $1 == regex ]]; then
+      bun experiments/issue-89/regex-elixir.mjs
+      bun experiments/issue-89/elixir-runtime.mjs
+      bun experiments/issue-89/elixir-recipes.mjs --native
+    fi
+    bun experiments/issue-89/regex-compiled.mjs
+    bun experiments/issue-89/agda-character-input.mjs
+    bun experiments/issue-89/agda-filesystem.mjs
+    if [[ $1 == regex ]]; then
+      bun experiments/issue-89/path-recipes.mjs agda --native
+      bun experiments/issue-89/path-recipes.mjs elixir --native
+    fi
+    ;;
+  sqlite)
+    cli=target/debug/universal-translator
+    bun experiments/issue-57-session/verify-file-input-output.mjs "$cli"
+    bun experiments/issue-57-session/standard-input.mjs "$cli" sql
+    bun scripts/check-rosetta.mjs probe-text 469 sql "$cli"
+    bun scripts/check-rosetta.mjs probe-text 1541 sql "$cli"
+    ;;
   *)
-    echo "Usage: $0 sources|binaries|managed|greetings" >&2
+    echo "Usage: $0 sources|recipes|examples|binaries|managed|greetings|regex|regex-compiled|sqlite" >&2
     exit 2
     ;;
 esac

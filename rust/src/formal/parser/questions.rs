@@ -19,6 +19,25 @@ impl Parser {
         Ok(expression)
     }
 
+    // Assignment is a unit-valued expression. The statement reader owns the semicolon.
+    pub(super) fn native_update(&mut self, target: Node) -> Parsed {
+        if self.kind(0) != super::TokenType::Symbol
+            || !crate::formal::rattle_contracts::closure_write(self.value(0))
+            || !matches!(
+                target.kind.as_str(),
+                "RattleDeref" | "RattleProjection" | "Index" | "Method" | "Name" | "RattleTuple"
+            )
+        {
+            return Ok(target);
+        }
+        let operator = self.next_value()?;
+        self.skip_newlines();
+        Ok(Node::new("RattleUpdate")
+            .with("target", target)
+            .with("operator", operator)
+            .with("value", self.expression()?))
+    }
+
     pub(super) fn property_assignment(&mut self, expression: Node) -> Parsed {
         let (object, property) = if expression.is("Name") {
             let Some((object, property)) = expression

@@ -1,61 +1,16 @@
-use std::fs;
+mod support;
+
+#[path = "support/machine_examples.rs"]
+mod machine_examples;
+use machine_examples::{golden, source, tasks};
 use std::io::Write;
-use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
 use std::sync::{Arc, Mutex};
 
-use universal_translator::Mode;
 use universal_translator::formal::lowering::Instruction;
 use universal_translator::formal::machine_reader::{read_cil, read_jvm, read_nasm};
 use universal_translator::translator::{Translator, machine_target_ids};
-
-/// The tasks with committed machine output. The shared grammar tests
-/// verify that every unwritten pair has a declared refusal.
-fn tasks() -> Vec<String> {
-    let folder = Path::new(env!("CARGO_MANIFEST_DIR")).join("examples/programs/translated");
-    let mut names: Vec<String> = fs::read_dir(&folder)
-        .expect("the goldens folder")
-        .map(|entry| {
-            entry
-                .expect("a golden entry")
-                .file_name()
-                .to_string_lossy()
-                .into_owned()
-        })
-        .filter(|task| folder.join(task).join(format!("{task}.asm")).is_file())
-        .collect();
-    names.sort();
-    names
-}
-
-fn extension(target: &str) -> &'static str {
-    match target {
-        "nasm" => "asm",
-        "gas" => "s",
-        "arm64" => "arm64",
-        "cil" => "il",
-        "llvm" => "ll",
-        "wat" => "wat",
-        _ => "j",
-    }
-}
-
-fn programs() -> PathBuf {
-    Path::new(env!("CARGO_MANIFEST_DIR")).join("examples/programs")
-}
-
-fn read(path: PathBuf) -> String {
-    fs::read_to_string(&path).unwrap_or_else(|error| panic!("{}: {error}", path.display()))
-}
-
-fn golden(task: &str, target: &str) -> String {
-    read(
-        programs()
-            .join("translated")
-            .join(task)
-            .join(format!("{task}.{}", extension(target))),
-    )
-}
+use universal_translator::{Mode, Options};
 
 fn translate(source: &str, from: &str, to: &str) -> String {
     Translator::new()
@@ -63,8 +18,11 @@ fn translate(source: &str, from: &str, to: &str) -> String {
         .unwrap_or_else(|error| panic!("{from} -> {to}: {error}"))
 }
 
-/// What JavaScript source prints, or `None` when Node.js is not installed.
+/// What JavaScript source prints when execution is enabled and Node.js is installed.
 fn run(source: &str) -> Option<String> {
+    if support::translation_only() {
+        return None;
+    }
     let mut child = Command::new("node")
         .arg("--input-type=module")
         .stdin(Stdio::piped())
@@ -86,12 +44,22 @@ fn run(source: &str) -> Option<String> {
 /// The same meaning as the JavaScript source, and the same output when
 /// Node.js is available.
 fn assert_same_program(lifted: &str, original: &str) {
+    assert_same_reference(lifted, original, "javascript");
+}
+
+fn assert_same_reference(lifted: &str, original: &str, language: &str) {
     let translator = Translator::new();
-    let expected = translator.to_meta(original, "javascript").unwrap();
+    let expected = translator.to_meta(original, language).unwrap();
     let actual = translator.to_meta(lifted, "javascript").unwrap();
     if let Some(difference) =
         universal_translator::translator::meaning_difference(&expected, &actual)
     {
+        // Node can only compare JavaScript sources. Require structural
+        // equivalence for references written in other languages.
+        assert_eq!(language, "javascript", "{difference}\n{lifted}");
+        if support::translation_only() {
+            return;
+        }
         // Lifting may spell an equivalent program differently, so the
         // printed output decides when Node.js can run both.
         let (Some(expected), Some(actual)) = (run(original), run(lifted)) else {
@@ -193,19 +161,31 @@ fn reports_code_it_does_not_recognize() {
 
 #[test]
 fn translates_between_assembly_cil_and_jvm_bytecode() {
+    let translator = Translator::new();
     for task in tasks() {
         let task = task.as_str();
-        let original = read(programs().join(format!("{task}.js")));
+        let (original, language) = source(task);
         for from in machine_target_ids() {
             let source = golden(task, from);
+            // Lifting is independent of the destination. Keep a full
+            // translate call for JavaScript and check every machine writer
+            // on the same typed program, including target adaptation.
+            let meta = translator.to_meta(&source, from).unwrap();
             for to in machine_target_ids() {
+                let adapted = translator
+                    .adapt(&meta, to, Some(from), Options::default())
+                    .unwrap();
                 assert_eq!(
-                    translate(&source, from, to),
+                    translator.write_from(&adapted, to, Some(from)).unwrap(),
                     golden(task, to),
                     "{task}: {from} -> {to}"
                 );
             }
-            assert_same_program(&translate(&source, from, "javascript"), &original);
+            assert_same_reference(
+                &translate(&source, from, "javascript"),
+                &original,
+                &language,
+            );
         }
     }
 }
@@ -257,7 +237,10 @@ fn gives_the_lifted_program_readable_names_and_types() {
 fn traces_every_pipeline_stage() {
     let stages = Arc::new(Mutex::new(Vec::new()));
     let seen = Arc::clone(&stages);
-    let translator = Translator::new().with_trace(move |stage, _| {
+    let translator = Translator::new().with_trace(move |stage, tree| {
+        if stage == "parsed" && tree.str("language") == Some("nasm") {
+            assert!(tree.node("syntax").is_some());
+        }
         seen.lock().unwrap().push(stage.to_owned());
     });
     translator
@@ -402,14 +385,41 @@ console.log(n);";
 }
 
 #[test]
+fn recovers_a_reused_slot_for_a_fresh_loop_inside_a_branch() {
+    let source = "let n = 0;
+for (let i = 0; i < 2; i++) { n += i; }
+for (let j = 1; j < 3; j++) {
+  if (j === 0) { n += 7; } else if (j > 0) {
+    for (let i = j; i < 4; i++) { n += i; }
+  }
+}
+console.log(n);";
+    for target in machine_target_ids() {
+        let machine = translate(source, "javascript", target);
+        let lifted = translate(&machine, target, "javascript");
+        assert_eq!(lifted.matches("for (").count(), 3, "{lifted}");
+        assert_same_program(&lifted, source);
+    }
+}
+
+#[test]
 fn keeps_the_counter_when_its_previous_or_final_value_is_read() {
-    for (restart, output) in [("i + 1", "n"), ("0", "i")] {
+    for (restart, output, condition) in [
+        ("i + 1", "n", ""),
+        ("0", "i", ""),
+        ("i + 1", "n", "n"),
+        ("0", "i", "n"),
+        ("0", "i", "i"),
+    ] {
+        let mut repeat = format!("i = {restart}; while (i < 4) {{ n += i; i++; }}");
+        if !condition.is_empty() {
+            repeat = format!("if ({condition} > 0) {{ {repeat} }}");
+        }
         let source = format!(
             "let n = 0;
 let i = 0;
 while (i < 2) {{ n += i; i++; }}
-i = {restart};
-while (i < 4) {{ n += i; i++; }}
+{repeat}
 console.log({output});"
         );
         let machine = translate(&source, "javascript", "wat");

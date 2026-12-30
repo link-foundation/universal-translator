@@ -53,6 +53,8 @@ const scalaKotlin = new Set(['scala', 'kotlin']);
 const groovyDotnet = new Set(['groovy', 'csharp', 'vb']);
 const managed = new Set([...scalaKotlin, ...groovyDotnet]);
 const targetGroups = new Map([
+  ['scala', new Set(['scala'])],
+  ['kotlin', new Set(['kotlin'])],
   ['scala-kotlin', scalaKotlin],
   ['groovy-dotnet', groovyDotnet],
   // Keep the combined selection available to existing CLI callers.

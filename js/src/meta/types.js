@@ -34,6 +34,8 @@ const comparisons = new Set([
 const fixedTypes = new Map([
   ...[...ioOperations].map(([kind, { result }]) => [kind, result]),
   ['Text', 'text'],
+  ['RegexLiteral', 'object'],
+  ['RegexTest', 'boolean'],
   ['Interpolation', 'text'],
   ['CppCharacterConcat', 'text'],
   ['Boolean', 'boolean'],
@@ -62,6 +64,9 @@ function pythonTextProduct(operator, left, right, language) {
 }
 
 function binaryType(expression, scope, signatures) {
+  if (expression.operator === 'concatenate') {
+    return 'text';
+  }
   if (comparisons.has(expression.operator)) {
     return 'boolean';
   }
@@ -387,6 +392,15 @@ function inferAppends(body, typed, reals) {
       candidates.delete(item.name);
     }
     if (item.kind === 'ArrayAppend' && item.array.kind === 'Name') {
+      // Reading the same list cannot provide independent evidence of
+      // the element type. The initial inference pass assumes integers.
+      if (
+        item.value.kind === 'Index' &&
+        item.value.array.kind === 'Name' &&
+        item.value.array.name === item.array.name
+      ) {
+        return;
+      }
       candidates.get(item.array.name)?.add(item.value.type);
     }
   });
@@ -757,8 +771,17 @@ function inferIndexedParameters(functions, signatures) {
   }
 }
 
-export function inferTypes({ nativeByteText, memberLanguage, ...input }) {
-  const program = inferCallables(input, memberLanguage === 'ada');
+export function inferTypes({
+  nativeByteText,
+  memberLanguage,
+  nativeRattle,
+  ...input
+}) {
+  // Rattle's function items and pointers carry native, distinct types.
+  // Portable callable inference would wrap both as reference-counted closures.
+  const program = nativeRattle
+    ? input
+    : inferCallables(input, memberLanguage === 'ada');
   const signatures = new Map(
     program.functions.map((item) => [
       item.name,

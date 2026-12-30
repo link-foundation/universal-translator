@@ -131,3 +131,156 @@ proc writeFileBytes*(path: string; contents: openArray[int]) =
       raise newException(ValueError, "File bytes must be integers from 0 to 255")
     encoded[index] = chr(value)
   writeFile(path, encoded)
+
+import std/[deques, tables]
+
+type
+  UtKind = enum utInteger, utText, utBoolean, utReal
+  UtItem = object
+    case kind: UtKind
+    of utInteger: integerValue: int
+    of utText: textValue: string
+    of utBoolean: booleanValue: bool
+    of utReal: realValue: float
+  UtMap* = ref object
+    values: Table[string, UtItem]
+  UtSequence* = ref object
+    values: Deque[UtItem]
+
+proc scalar(item: int): UtItem = UtItem(kind: utInteger, integerValue: item)
+proc scalar(item: string): UtItem = UtItem(kind: utText, textValue: item)
+proc scalar(item: bool): UtItem = UtItem(kind: utBoolean, booleanValue: item)
+proc scalar(item: float): UtItem = UtItem(kind: utReal, realValue: item)
+
+proc mapCreate*(): UtMap = UtMap(values: initTable[string, UtItem]())
+proc mapSet*[T](items: UtMap; key: string; item: T) =
+  items.values[key] = scalar(item)
+proc mapHas*(items: UtMap; key: string): bool = items.values.hasKey(key)
+proc mapSize*(items: UtMap): int = items.values.len
+proc mapKeys*(items: UtMap): seq[string] =
+  for key in items.values.keys: result.add(key)
+  result.sort()
+
+proc stackCreate*(): UtSequence = UtSequence(values: initDeque[UtItem]())
+proc stackPush*[T](items: UtSequence; item: T) = items.values.addLast(scalar(item))
+proc stackSize*(items: UtSequence): int = items.values.len
+proc queueCreate*(): UtSequence = stackCreate()
+proc queueEnqueue*[T](items: UtSequence; item: T) = stackPush(items, item)
+proc queueSize*(items: UtSequence): int = items.values.len
+
+proc mapGet*(items: UtMap; key: string): int =
+  items.values[key].integerValue
+proc mapGetText*(items: UtMap; key: string): string =
+  items.values[key].textValue
+proc mapGetReal*(items: UtMap; key: string): float =
+  items.values[key].realValue
+proc mapGetBoolean*(items: UtMap; key: string): bool =
+  items.values[key].booleanValue
+
+proc stackPeek*(items: UtSequence): int =
+  items.values.peekLast().integerValue
+proc stackPeekText*(items: UtSequence): string =
+  items.values.peekLast().textValue
+proc stackPeekReal*(items: UtSequence): float =
+  items.values.peekLast().realValue
+proc stackPeekBoolean*(items: UtSequence): bool =
+  items.values.peekLast().booleanValue
+
+proc stackPop*(items: UtSequence): int =
+  items.values.popLast().integerValue
+proc stackPopText*(items: UtSequence): string =
+  items.values.popLast().textValue
+proc stackPopReal*(items: UtSequence): float =
+  items.values.popLast().realValue
+proc stackPopBoolean*(items: UtSequence): bool =
+  items.values.popLast().booleanValue
+
+proc queuePeek*(items: UtSequence): int =
+  items.values.peekFirst().integerValue
+proc queuePeekText*(items: UtSequence): string =
+  items.values.peekFirst().textValue
+proc queuePeekReal*(items: UtSequence): float =
+  items.values.peekFirst().realValue
+proc queuePeekBoolean*(items: UtSequence): bool =
+  items.values.peekFirst().booleanValue
+
+proc queueDequeue*(items: UtSequence): int =
+  items.values.popFirst().integerValue
+proc queueDequeueText*(items: UtSequence): string =
+  items.values.popFirst().textValue
+proc queueDequeueReal*(items: UtSequence): float =
+  items.values.popFirst().realValue
+proc queueDequeueBoolean*(items: UtSequence): bool =
+  items.values.popFirst().booleanValue
+
+proc utObjectDiscard*(value: int) = discard value
+
+# Each worker publishes an integer in shared storage, owned until join.
+when compileOption("threads"):
+  type
+    WorkerTask = object
+      work: proc (): int {.nimcall, gcsafe.}
+      value: int
+    UtThreadHandle* = ref object
+      task: ptr WorkerTask
+      worker: Thread[ptr WorkerTask]
+
+  proc executeWorker(task: ptr WorkerTask) {.thread.} =
+    task.value = task.work()
+
+  proc threadStart*(work: proc (): int {.nimcall, gcsafe.}): UtThreadHandle =
+    new(result)
+    result.task = cast[ptr WorkerTask](allocShared0(sizeof(WorkerTask)))
+    result.task.work = work
+    createThread(result.worker, executeWorker, result.task)
+
+  proc threadJoin*(handle: UtThreadHandle): int =
+    if handle.task == nil:
+      raise newException(ValueError, "Worker already joined")
+    joinThread(handle.worker)
+    result = handle.task.value
+    deallocShared(handle.task)
+    handle.task = nil
+
+import std/net
+
+type
+  UtTcpListener* = ref object
+    connection: Socket
+  UtTcpStream* = ref object
+    connection: Socket
+
+proc tcpListen*(host: string, port: int): UtTcpListener =
+  let socket = newSocket()
+  socket.bindAddr(Port(port), host)
+  socket.listen()
+  result = UtTcpListener(connection: socket)
+
+proc tcpLocalPort*(listener: UtTcpListener): int =
+  int(listener.connection.getLocalAddr()[1])
+
+proc tcpConnect*(host: string, port: int): UtTcpStream =
+  let socket = newSocket()
+  socket.connect(host, Port(port))
+  result = UtTcpStream(connection: socket)
+
+proc tcpAccept*(listener: UtTcpListener): UtTcpStream =
+  var client: owned(Socket)
+  listener.connection.accept(client)
+  result = UtTcpStream(connection: client)
+
+proc tcpSend*(stream: UtTcpStream, message: string) =
+  stream.connection.send(message)
+
+proc tcpReceive*(stream: UtTcpStream, count: int): string =
+  if count < 0:
+    raise newException(ValueError, "Negative byte count")
+  while result.len < count:
+    let bytes = stream.connection.recv(count - result.len)
+    if bytes.len == 0:
+      raise newException(IOError, "Unexpected end of TCP stream")
+    result.add(bytes)
+  checkUtf8(result)
+
+proc tcpClose*(socket: UtTcpStream) = socket.connection.close()
+proc tcpClose*(socket: UtTcpListener) = socket.connection.close()

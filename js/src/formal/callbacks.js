@@ -147,6 +147,9 @@ export function callbackPrimary(parser) {
     parser.position += 2;
     return node('FunctionReference', { name: parser.next().value });
   }
+  if (id === 'crystal' && parser.is('->') && parser.peek(1).type === 'name') {
+    return crystalReference(parser);
+  }
   if (id === 'ruby') {
     return rubyMethod(parser);
   }
@@ -166,6 +169,42 @@ function sigiledInvocation(parser, id) {
     return node('Invoke', { target, arguments: parser.callArguments() });
   }
   return undefined;
+}
+
+// A Crystal method reference specializes a method at the argument types
+// specified after its name. Resolve it after forward declarations are known.
+function crystalReference(parser) {
+  const { line } = parser.next();
+  const target = parser.expectName();
+  const types = [];
+  if (parser.accept('(')) {
+    do {
+      const spelling = parser.expectName();
+      types.push(spelling === 'Int64' ? 'integer' : sourceType(spelling));
+    } while (parser.accept(','));
+    parser.expect(')');
+  }
+  (parser.crystalReferences ??= []).push({ target, types, line });
+  return node('FunctionReference', { name: target });
+}
+
+export function bindCrystalReferences(tree, parser) {
+  for (const { target, types, line } of parser.crystalReferences ?? []) {
+    const methods = tree.items.filter(
+      (item) => item.kind === 'Function' && item.name === target
+    );
+    const params = methods[0]?.parameters;
+    if (
+      methods.length !== 1 ||
+      params.length !== types.length ||
+      params.some((p, i) => !types[i] || (p.type && p.type !== types[i]))
+    ) {
+      throw new SyntaxError('Mismatched Crystal proc target', line);
+    }
+    params.forEach((p, i) => {
+      p.type = types[i];
+    });
+  }
 }
 
 function rubyMethod(parser) {
@@ -372,10 +411,43 @@ function raiseInvocations(body, suffix, ids, factories) {
 }
 
 export function readCallbacks(program, id) {
+  if (id === 'matlab' && !program.functions.some((fn) => fn.name === 'feval')) {
+    return rewrite(program, (item) => {
+      if (
+        item.kind === 'Call' &&
+        item.callee === 'feval' &&
+        item.arguments.length &&
+        item.arguments[0].kind !== 'Text'
+      ) {
+        const [target, ...args] = item.arguments;
+        return node('Invoke', { target, arguments: args });
+      }
+      return item;
+    });
+  }
+  // R uses the same assigned function syntax for named functions and local
+  // lambdas. Match a single returned expression to its inline callback form.
+  if (id === 'r') {
+    return rewrite(program, (item) => {
+      if (item.kind === 'Block') {
+        for (const fn of item.statements) {
+          if (
+            fn.kind === 'Function' &&
+            fn.body.statements.length === 1 &&
+            fn.body.statements[0].kind === 'Return' &&
+            fn.body.statements[0].value
+          ) {
+            fn.arrow = 'expression';
+          }
+        }
+      }
+      return item;
+    });
+  }
   if (id === 'php') {
     return phpCallbacks(program);
   }
-  if (!['ruby', 'java', 'vb', 'groovy'].includes(id)) {
+  if (!['ruby', 'crystal', 'java', 'vb', 'groovy'].includes(id)) {
     return program;
   }
   const functions = new Map(program.functions.map((item) => [item.name, item]));
@@ -400,6 +472,7 @@ export function readCallbacks(program, id) {
   }
   const suffix = {
     ruby: '.call',
+    crystal: '.call',
     groovy: '.call',
     java: '.invoke',
     vb: '.Invoke',
@@ -550,7 +623,8 @@ function javaReference(parser) {
   if (
     !parser.classDepth ||
     !parser.is('new') ||
-    !javaInterfaceName.test(parser.peek(1).value)
+    (!javaInterfaceName.test(parser.peek(1).value) &&
+      !['UtWorker', 'UtWideWorker'].includes(parser.peek(1).value))
   ) {
     return undefined;
   }
@@ -665,7 +739,14 @@ function javaBody(item, context) {
   const env = { ...context, scope };
   walk(item, (part) => {
     if (part.kind === 'Call') {
-      const params = context.methods.get(part.callee)?.parameters;
+      const params =
+        part.callee === 'CommonLibrary.threadStart' &&
+        part.arguments.length === 1 &&
+        ['source:UtWorker', 'source:UtWideWorker'].includes(
+          part.arguments[0].type
+        )
+          ? [{ type: part.arguments[0].type }]
+          : context.methods.get(part.callee)?.parameters;
       part.arguments.forEach((value, i) =>
         javaValue(value, params?.[i]?.type, env)
       );
@@ -698,8 +779,8 @@ export function javaClassItems(items, owner, line) {
       }
     }
   }
-  if (!interfaces.size && !factories.size) {
-    return checkedItems(items, line);
+  for (const worker of ['source:UtWorker', 'source:UtWideWorker']) {
+    interfaces.set(worker, functionType([], 'integer'));
   }
   for (const item of result) {
     javaBody(item, { interfaces, methods, factories, owner, line });

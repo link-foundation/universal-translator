@@ -1,6 +1,7 @@
 //! Query emitters compose ordinary expressions, keeping deferred evaluation.
 use super::emitter::{Emitter, Result, field};
-use crate::meta::queries::rewrite_free;
+use crate::meta::map_selections::map_projection;
+use crate::meta::queries::{captures_range, rewrite_free};
 use crate::meta::{GrammarError, Node, name, rewrite, walk};
 use std::collections::HashSet;
 
@@ -60,6 +61,9 @@ pub(crate) fn merge_pure_queries(program: Node) -> Node {
         ) else {
             return current;
         };
+        if captures_range(projection, variable, &range) {
+            return current;
+        }
         let projection = rewrite_free(projection.clone(), variable, &mut |part| {
             if part.is_name(variable) {
                 name(&range)
@@ -75,6 +79,18 @@ pub(crate) fn merge_pure_queries(program: Node) -> Node {
             .with("condition", condition)
             .with("projection", projection)
     })
+}
+
+// An eager source must materialize before its consumer starts.
+fn linq_stages(query: &Node) -> Vec<&Node> {
+    let mut stages = vec![query];
+    let mut source = query.node("source");
+    while let Some(stage) = source.filter(|s| s.is("Query") && s.flag("eager") == Some(false)) {
+        stages.push(stage);
+        source = stage.node("source");
+    }
+    stages.reverse();
+    stages
 }
 
 pub(crate) fn csharp_query_names(program: Node) -> Node {
@@ -120,6 +136,15 @@ pub(crate) fn csharp_query_names(program: Node) -> Node {
             return current;
         }
         let variable = current.str("variable").unwrap_or_default().to_owned();
+        // "into" ends the previous range scope. Earlier ranges have
+        // already been checked against surrounding declarations.
+        let stages = linq_stages(&current);
+        if stages[..stages.len() - 1]
+            .iter()
+            .any(|s| s.str("variable") == Some(variable.as_str()))
+        {
+            return current;
+        }
         if let Some(source) = current.node("source") {
             walk(source, |item| {
                 if item.is_name(&variable) {
@@ -197,23 +222,191 @@ pub(crate) fn type_name(e: &mut Emitter, meta: &str) -> Option<String> {
     })
 }
 
+// String keys do not use the numeric array offset. Packed tables retain
+// their arity when the final column or an entire result is nil.
+fn keyed_projection(e: &mut Emitter, projection: &Node, row: &str) -> Result<String> {
+    if projection.is("ArrayLiteral") {
+        let parts = projection
+            .nodes("elements")
+            .into_iter()
+            .map(|part| keyed_projection(e, part, row))
+            .collect::<Result<Vec<_>>>()?;
+        let values = parts.join(", ");
+        return Ok(match e.id() {
+            "scala" => format!("List({values})"),
+            "lua" => format!("{{ n = {}, {values} }}", parts.len()),
+            _ => format!("[{values}]"),
+        });
+    }
+    if projection.is("Name") {
+        return Ok(row.to_owned());
+    }
+    let key = e.expression(field(projection, "index")?)?;
+    Ok(match e.syntax.id {
+        "gml" => format!("struct_get({row}, {key})"),
+        "r" => format!("{row}[[{key}]]"),
+        "scala" => format!("{row}({key})"),
+        "perl" => format!("{row}->{{{key}}}"),
+        _ => format!("{row}[{key}]"),
+    })
+}
+
+fn keyed_map(e: &mut Emitter, expression: &Node, from: &str, row: &str) -> Result<String> {
+    let projection = field(expression, "projection")?;
+    let condition = field(expression, "condition")?;
+    if !field(expression, "source")?.is("Name")
+        || !condition.is("Boolean")
+        || condition.flag("value") != Some(true)
+        || !map_projection(
+            projection,
+            expression.str("variable").unwrap_or_default(),
+            e.syntax.id,
+        )
+    {
+        return Err(GrammarError::new("Expected a direct collection projection"));
+    }
+    let selected = keyed_projection(e, projection, row)?;
+    let lazy = expression.flag("eager") == Some(false);
+    match e.syntax.id {
+        "gml" if lazy => {
+            // Bind a distinct cursor to each method and keep undefined cells.
+            let state = format!("{{ _ut_rows: {from}, _ut_index: 0 }}");
+            let guard =
+                "if (self._ut_index >= array_length(self._ut_rows)) { return [false, undefined]; }";
+            let bind = format!("var {row} = self._ut_rows[self._ut_index]; self._ut_index += 1;");
+            return Ok(format!(
+                "method({state}, function() {{ {guard} {bind} return [true, {selected}]; }})"
+            ));
+        }
+        "gml" => {
+            return Ok(format!(
+                "array_map({from}, function({row}, _ut_index) {{ return {selected}; }})"
+            ));
+        }
+        "rust" => {
+            return Ok(format!(
+                "{from}.iter().map(|{row}| {selected}.clone()){}",
+                if lazy { "" } else { ".collect::<Vec<_>>()" }
+            ));
+        }
+        "go" if lazy => {
+            return Ok(format!(
+                "(func() func() (interface{{}}, bool) {{ _rows := {from}; _i := 0; return func() (interface{{}}, bool) {{ if _i >= len(_rows) {{ return nil, false }}; {row} := _rows[_i]; _i++; return {selected}, true }} }})()"
+            ));
+        }
+        "go" => {
+            return Ok(format!(
+                "(func() []interface{{}} {{ _rows := {from}; _values := make([]interface{{}}, len(_rows)); for _i, {row} := range _rows {{ _values[_i] = {selected} }}; return _values }})()"
+            ));
+        }
+        "julia" => {
+            return Ok(format!(
+                "Base.{}({row} -> {selected}, {from})",
+                if lazy { "Generator" } else { "map" }
+            ));
+        }
+        "r" if lazy => {
+            return Ok(format!(
+                "local({{ Rows <- {from}; Cursor <- 0; function() {{ if (Cursor >= length(Rows)) return(list(done = TRUE)); Cursor <<- Cursor + 1; {row} <- Rows[[Cursor]]; list(done = FALSE, value = {selected}) }} }})"
+            ));
+        }
+        "r" => return Ok(format!("lapply({from}, function({row}) {selected})")),
+        "scala" => {
+            return Ok(format!(
+                "{from}.iterator.map {{ {row} => {selected} }}{}",
+                if lazy { "" } else { ".toList" }
+            ));
+        }
+        "dart" => {
+            return Ok(format!(
+                "{from}.map(({row}) => {selected}){}",
+                if lazy { "" } else { ".toList()" }
+            ));
+        }
+        "groovy" => {
+            return Ok(format!(
+                "{from}.{} {{ {row} -> {selected} }}",
+                if lazy { "stream().map" } else { "collect" }
+            ));
+        }
+        "perl" => {
+            return Ok(if lazy {
+                format!(
+                    "do {{ my $_values = {from}; my $_index = 0; sub {{ return if $_index >= @{{$_values}}; my {row} = $_values->[$_index++]; return ({selected}); }} }}"
+                )
+            } else {
+                format!("[map {{ my {row} = $_; {selected} }} @{{{from}}}]")
+            });
+        }
+        _ => {}
+    }
+    let bind = format!("local {row} = _values[_index];");
+    let body = if lazy {
+        format!(
+            "local _index = 0; return function() if _index < #_values then _index = _index + 1; {bind} return _index, {selected} end end"
+        )
+    } else {
+        format!(
+            "local _result = {{ n = #_values }}; for _index = 1, #_values do {bind} _result[_index] = {selected} end; return _result"
+        )
+    };
+    Ok(format!("(function(_values) {body} end)({from})"))
+}
+
+fn linq_query(e: &mut Emitter, expression: &Node) -> Result<String> {
+    e.uses.insert("System.Linq");
+    let mut body = String::new();
+    for stage in linq_stages(expression) {
+        let row = e.variable(stage.str("variable").unwrap_or_default());
+        if body.is_empty() {
+            let source = field(stage, "source")?;
+            let from = if !source.is("ArrayLiteral") {
+                e.expression(source)?
+            } else if source.nodes("elements").is_empty() {
+                "new int[0]".into()
+            } else {
+                format!("new[] {}", e.expression(source)?)
+            };
+            body = format!("from {row} in {from}");
+        } else {
+            body.push_str(" into ");
+            body.push_str(&row);
+        }
+        let condition = field(stage, "condition")?;
+        if !(condition.is("Boolean") && condition.flag("value") == Some(true)) {
+            body.push_str(" where ");
+            body.push_str(&e.expression(condition)?);
+        }
+        let projection = field(stage, "projection")?;
+        body.push_str(" select ");
+        if projection.is("ArrayLiteral") {
+            body.push_str("new object[] ");
+        }
+        body.push_str(&e.expression(projection)?);
+    }
+    let method = if expression.flag("eager") == Some(false) {
+        "AsEnumerable"
+    } else {
+        "ToArray"
+    };
+    Ok(format!("({body}).{method}()"))
+}
+
 pub(crate) fn write_query(e: &mut Emitter, expression: &Node) -> Result<String> {
+    if e.id() == "csharp" {
+        return linq_query(e, expression);
+    }
     let row = e.variable(expression.str("variable").unwrap_or_default());
     let source = field(expression, "source")?;
-    let from = if e.id() == "csharp" && source.is("ArrayLiteral") {
-        if source.nodes("elements").is_empty() {
-            "new int[0]".into()
-        } else {
-            format!("new[] {}", e.expression(source)?)
-        }
-    } else {
-        e.expression(source)?
-    };
+    let from = e.expression(source)?;
     let projection = field(expression, "projection")?;
-    let mut selected = e.expression(projection)?;
-    if e.id() == "csharp" && projection.is("ArrayLiteral") {
-        selected = format!("new object[] {selected}");
+    if matches!(
+        e.syntax.id,
+        "gml" | "go" | "rust" | "r" | "julia" | "lua" | "dart" | "scala" | "groovy" | "perl"
+    ) {
+        return keyed_map(e, expression, &from, &row);
     }
+    let selected = e.expression(projection)?;
     let condition = field(expression, "condition")?;
     let filtered = !(condition.is("Boolean") && condition.flag("value") == Some(true));
     let predicate = if filtered {
@@ -223,6 +416,28 @@ pub(crate) fn write_query(e: &mut Emitter, expression: &Node) -> Result<String> 
     };
     let eager = expression.flag("eager").unwrap_or(true);
     match e.id() {
+        "ruby" | "kotlin" | "swift"
+            if !filtered
+                && source.is("Name")
+                && map_projection(
+                    projection,
+                    expression.str("variable").unwrap_or_default(),
+                    e.id(),
+                ) =>
+        {
+            let parameter = match e.id() {
+                "ruby" => format!("|{row}|"),
+                "kotlin" => format!("{row} ->"),
+                _ => format!("{row} in"),
+            };
+            let receiver = match (e.id(), e.syntax.version) {
+                _ if eager => from,
+                ("swift", Some("1")) => format!("lazy({from})"),
+                ("kotlin", _) => format!("{from}.asSequence()"),
+                _ => format!("{from}.lazy"),
+            };
+            Ok(format!("{receiver}.map {{ {parameter} {selected} }}"))
+        }
         "python" => {
             let filter = if filtered {
                 format!(" if {predicate}")
@@ -236,39 +451,71 @@ pub(crate) fn write_query(e: &mut Emitter, expression: &Node) -> Result<String> 
                 format!("({body})")
             })
         }
-        "javascript" | "typescript" => {
-            if e.id() == "javascript" && e.syntax.for_each.is_none() {
-                return Err(GrammarError::new(
-                    "Query emission requires ECMAScript 2015 arrow functions",
+        "php" | "javascript" | "typescript"
+            if e.id() == "php"
+                || !eager
+                || (e.id() == "javascript" && e.syntax.for_each.is_none()) =>
+        {
+            if filtered
+                || !source.is("Name")
+                || !map_projection(
+                    projection,
+                    expression.str("variable").unwrap_or_default(),
+                    e.id(),
+                )
+            {
+                return Err(GrammarError::new("Expected a direct collection projection"));
+            }
+            if e.id() == "php" {
+                if !eager && e.syntax.version == Some("5") {
+                    let pull = format!(
+                        "function () use ($_values, &$_index) {{ if ($_index >= count($_values)) {{ return array(false); }} {row} = $_values[$_index++]; return array(true, {selected}); }}"
+                    );
+                    return Ok(format!(
+                        "call_user_func(function ($_values) {{ $_index = 0; return {pull}; }}, array_values({from}))"
+                    ));
+                }
+                return Ok(if eager {
+                    format!(
+                        "array_values(array_map(function ({row}) {{ return {selected}; }}, {from}))"
+                    )
+                } else {
+                    format!(
+                        "(function ($_values) {{ foreach ($_values as {row}) {{ yield {selected}; }} }})({from})"
+                    )
+                });
+            }
+            if eager {
+                return Ok(format!(
+                    "({from}).map(function ({row}) {{ return {selected}; }})"
                 ));
             }
-            if !eager {
-                return Err(GrammarError::new(
-                    "Deferred query emission requires a lazy iterator",
+            if e.syntax.version == Some("es5") {
+                let next = format!(
+                    "function () {{ if (_index >= _values.length) {{ _values = []; return {{ done: true }}; }} var {row} = _values[_index++]; return {{ done: false, value: {selected} }}; }}"
+                );
+                return Ok(format!(
+                    "(function (_values) {{ var _index = 0; return {{ next: {next} }}; }})({from})"
                 ));
             }
-            let filter = if filtered {
-                format!(".filter({row} => {predicate})")
-            } else {
-                String::new()
-            };
-            Ok(format!("({from}){filter}.map({row} => {selected})"))
-        }
-        "csharp" => {
-            e.uses.insert("System.Linq");
-            let filter = if filtered {
-                format!(" where {predicate}")
+            let annotation = if e.id() == "typescript" {
+                format!(": typeof {from}")
             } else {
                 String::new()
             };
             Ok(format!(
-                "(from {row} in {from}{filter} select {selected}){}",
-                if eager {
-                    ".ToArray()"
-                } else {
-                    ".AsEnumerable()"
-                }
+                "(function* (_values{annotation}) {{ for (const {row} of _values) {{ yield {selected}; }} }})({from})"
             ))
+        }
+        "javascript" | "typescript" => {
+            // Even an ordinary field access can run a getter and affect the next row.
+            if filtered {
+                let callback = format!("{row} => ({predicate}) ? [{selected}] : []");
+                return Ok(format!(
+                    "({from}).map({callback}).filter(chunk => chunk.length).map(chunk => chunk[0])"
+                ));
+            }
+            Ok(format!("({from}).map({row} => {selected})"))
         }
         _ => Err(GrammarError::new(format!(
             "{} has no query emitter",

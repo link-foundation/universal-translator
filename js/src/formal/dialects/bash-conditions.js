@@ -1,0 +1,77 @@
+import { node, walk } from '../../meta/tree.js';
+import { SyntaxError } from '../lexer.js';
+
+// Each group executes in this shell, preserving trailing newlines in REPLY.
+// Fold the commands back into the test exactly as for an ordinary statement.
+export function readGroup(p, joinReplies) {
+  p.expect('{');
+  p.skipLines();
+  let condition;
+  if (p.is('{')) {
+    const left = readGroup(p, joinReplies);
+    const and = p.accept('&&');
+    if (!and) {
+      p.expect('||');
+    }
+    condition = node('Binary', {
+      operator: and ? 'and' : 'or',
+      left,
+      right: readGroup(p, joinReplies),
+    });
+  } else {
+    const commandsBeforeTest = p.statementsUntil(() => p.is('('));
+    commandsBeforeTest.push(node('While', { condition: p.arithmetic() }));
+    const restored = joinReplies(commandsBeforeTest);
+    if (restored.length !== 1 || restored[0].kind !== 'While') {
+      throw new SyntaxError(
+        'Expected calls followed by a Bash test',
+        p.peek().line
+      );
+    }
+    condition = restored[0].condition;
+  }
+  p.skipLines();
+  p.expect('}');
+  return condition;
+}
+
+export function writeTest(e, keyword, condition, next) {
+  if (needsGroup(condition)) {
+    e.line(`${keyword} {`);
+    groupBody(e, condition);
+    e.line(`}; ${next}`);
+  } else {
+    e.line(`${keyword} (( ${e.expression(condition)} )); ${next}`);
+  }
+}
+
+function needsGroup(condition) {
+  let found = false;
+  walk(condition, (term) => {
+    found ||=
+      ['TextItem', 'TextSlice', 'TextCompare'].includes(term.kind) ||
+      (term.kind === 'Call' && term.type === 'text');
+  });
+  return found;
+}
+
+// Keep lifted commands inside the test and short-circuit at shell level.
+function groupBody(e, condition) {
+  e.depth += 1;
+  if (
+    condition.kind === 'Binary' &&
+    ['and', 'or'].includes(condition.operator)
+  ) {
+    e.line('{');
+    groupBody(e, condition.left);
+    e.line(condition.operator === 'and' ? '} && {' : '} || {');
+    groupBody(e, condition.right);
+    e.line('}');
+  } else {
+    e.pending = undefined;
+    const value = e.lift(condition);
+    e.line(`(( ${e.expression(value)} ))`);
+    e.pending = undefined;
+  }
+  e.depth -= 1;
+}

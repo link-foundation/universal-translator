@@ -29,37 +29,7 @@ use crate::meta::{GrammarError, format_number};
 
 type Result<T> = std::result::Result<T, GrammarError>;
 
-// Private signatures carry a stack-neutral text annotation through plain wat2wasm.
-pub(super) const WASM_TEXT_SIGNATURE_MARKER: i64 = i64::MIN;
-
-pub(super) fn text_signature_lines(
-    parameter_count: usize,
-    return_type: &str,
-    slot_types: &[String],
-) -> Vec<String> {
-    let entries: Vec<_> = (return_type == "text")
-        .then_some(0)
-        .into_iter()
-        .chain(
-            slot_types
-                .iter()
-                .take(parameter_count)
-                .enumerate()
-                .filter_map(|(slot, name)| (name == "text").then_some(slot + 1)),
-        )
-        .collect();
-    if entries.is_empty() {
-        return Vec::new();
-    }
-    let mut lines = vec![
-        format!("i64.const {WASM_TEXT_SIGNATURE_MARKER}"),
-        "drop".into(),
-    ];
-    for entry in std::iter::once(entries.len()).chain(entries) {
-        lines.extend([format!("i32.const {entry}"), "drop".into()]);
-    }
-    lines
-}
+use super::machine_wasm_handles::signature_lines;
 
 fn wat_relation(relation: &str) -> &'static str {
     match relation {
@@ -507,9 +477,24 @@ impl<'a> WatFunction<'a> {
     fn write(mut self) -> SourceLines {
         let item = self.item;
         let prologue = self.opening();
+        let mut initializers = SourceLines::default();
         for instruction in &item.code {
             let _origin = active_instruction(instruction);
             self.instruction(instruction);
+            // Initialize text handles outside the first control block so binary
+            // readers can prove that no branch skips their assignment.
+            if let Instruction::Store(slot) = instruction
+                && item
+                    .slot_types
+                    .get(*slot)
+                    .is_some_and(|kind| kind == "array<text>")
+                && self.depth == 0
+                && !self.dispatch
+                && self.section == 0
+                && self.label_depths.is_empty()
+            {
+                initializers.extend(std::mem::take(&mut self.body));
+            }
         }
         let last_is_return = matches!(item.code.last(), Some(Instruction::Return));
         let needs_end = item.returns && (self.dispatch || !last_is_return);
@@ -535,10 +520,11 @@ impl<'a> WatFunction<'a> {
                 .map(|line| format!("    {line}")),
         );
         lines.extend(
-            text_signature_lines(item.parameter_count, &item.return_type, &item.slot_types)
+            signature_lines(item.parameter_count, &item.return_type, &item.slot_types)
                 .into_iter()
                 .map(|line| format!("    {line}")),
         );
+        lines.extend(initializers);
         lines.extend(prologue.into_iter().map(|line| format!("    {line}")));
         lines.extend(self.body);
         if self.dispatch {
@@ -581,9 +567,9 @@ pub fn write_wat(program: &LoweredProgram) -> Result<String> {
         .map(|item| WatFunction::new(item, &calls, &mut texts).write())
         .collect();
     let imports = host_imports(program);
-    let host_arrays = ["read_file_lines", "process_arguments", "read_file_bytes"]
-        .iter()
-        .any(|name| imports.contains_key(name));
+    let host_arrays = imports
+        .keys()
+        .any(|name| HostIo::from_wat_name(name).is_some_and(HostIo::returns_array));
     let arrays = creates_arrays(program) || host_arrays;
     let heap = texts.size.div_ceil(8) * 8;
     let mut lines: SourceLines = comments(";;", &program.comments, "");
@@ -602,6 +588,7 @@ pub fn write_wat(program: &LoweredProgram) -> Result<String> {
         ]
         .map(String::from),
     );
+    let workers = imports.contains_key("thread_start");
     for (name, signature) in imports {
         let external = HostIo::from_wat_name(name).map_or(name, HostIo::wat_import);
         lines.push(format!(
@@ -609,6 +596,9 @@ pub fn write_wat(program: &LoweredProgram) -> Result<String> {
         ));
     }
     lines.push("  (memory (export \"memory\") 256)".into());
+    if workers {
+        lines.push(r#"  (export "ut_worker_dispatch" (func $ut_worker_dispatch))"#.into());
+    }
     for (text, offset, _) in &texts.entries {
         lines.push(format!("  (data (i32.const {offset}) {})", wat_text(text)));
     }

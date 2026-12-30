@@ -13,27 +13,27 @@ contains
         character(len=*), intent(in) :: haystack
         character(len=*), intent(in) :: needle
         integer(8) :: width
-        integer(8) :: count
+        integer(8) :: count_
         integer(8) :: index
-        integer(8) :: size
+        integer(8) :: size_
 
         width = ut_scalar_length(needle)
         if (width == 0) then
             occurrences_result = 0
             return
         end if
-        count = 0
+        count_ = 0
         index = 0
-        size = ut_scalar_length(haystack)
-        do while (index + width <= size)
+        size_ = ut_scalar_length(haystack)
+        do while (index + width <= size_)
             if (ut_scalar_compare(ut_scalar_slice(haystack, index, index + width), needle) == 0) then
-                count = count + 1
+                count_ = count_ + 1
                 index = index + width
             else
                 index = index + 1
             end if
         end do
-        occurrences_result = count
+        occurrences_result = count_
         return
     end function occurrences
 

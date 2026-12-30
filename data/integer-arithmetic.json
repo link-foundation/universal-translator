@@ -1,6 +1,39 @@
 {
-  "floorDivision": ["python", "ruby", "lua", "r"],
-  "floorModulo": ["python", "ruby", "lua", "r", "perl"],
+  "floorDivision": ["python", "ruby", "crystal", "lua", "r"],
+  "floorModulo": ["python", "ruby", "crystal", "lua", "r", "perl"],
+  "radixTargets": [
+    "bash",
+    "lean",
+    "rocq",
+    "agda",
+    "nasm",
+    "gas",
+    "arm64",
+    "cil",
+    "jvm",
+    "llvm",
+    "wat"
+  ],
+  "integerPower": [
+    "c",
+    "cpp",
+    "objc",
+    "csharp",
+    "java",
+    "go",
+    "kotlin",
+    "swift",
+    "dart",
+    "scala",
+    "nim",
+    "pascal",
+    "zig",
+    "lean",
+    "rocq",
+    "gml",
+    "blood",
+    "kova"
+  ],
   "helpers": {
     "floorDivide": {
       "kind": "Function",
@@ -395,6 +428,207 @@
                 },
                 "type": "integer"
               },
+              "type": "integer"
+            }
+          }
+        ]
+      },
+      "comments": []
+    },
+    "power": {
+      "kind": "Function",
+      "name": "ut-integer-power",
+      "parameters": [
+        {
+          "name": "first",
+          "type": "integer"
+        },
+        {
+          "name": "second",
+          "type": "integer"
+        }
+      ],
+      "returnType": "integer",
+      "body": {
+        "kind": "Block",
+        "statements": [
+          {
+            "kind": "Declaration",
+            "name": "product",
+            "type": "integer",
+            "value": {
+              "kind": "Number",
+              "value": 1,
+              "type": "integer"
+            },
+            "mutable": true
+          },
+          {
+            "kind": "Declaration",
+            "name": "factor",
+            "type": "integer",
+            "value": {
+              "kind": "Name",
+              "name": "first",
+              "type": "integer"
+            },
+            "mutable": true
+          },
+          {
+            "kind": "Declaration",
+            "name": "exponent",
+            "type": "integer",
+            "value": {
+              "kind": "Name",
+              "name": "second",
+              "type": "integer"
+            },
+            "mutable": true
+          },
+          {
+            "kind": "While",
+            "condition": {
+              "kind": "Binary",
+              "operator": "greater",
+              "left": {
+                "kind": "Name",
+                "name": "exponent",
+                "type": "integer"
+              },
+              "right": {
+                "kind": "Number",
+                "value": 0,
+                "type": "integer"
+              },
+              "type": "boolean"
+            },
+            "body": {
+              "kind": "Block",
+              "statements": [
+                {
+                  "kind": "If",
+                  "condition": {
+                    "kind": "Binary",
+                    "operator": "equal",
+                    "left": {
+                      "kind": "Binary",
+                      "operator": "remainder",
+                      "left": {
+                        "kind": "Name",
+                        "name": "exponent",
+                        "type": "integer"
+                      },
+                      "right": {
+                        "kind": "Number",
+                        "value": 2,
+                        "type": "integer"
+                      },
+                      "type": "integer"
+                    },
+                    "right": {
+                      "kind": "Number",
+                      "value": 1,
+                      "type": "integer"
+                    },
+                    "type": "boolean"
+                  },
+                  "then": {
+                    "kind": "Block",
+                    "statements": [
+                      {
+                        "kind": "Assignment",
+                        "name": "product",
+                        "operator": "=",
+                        "value": {
+                          "kind": "Binary",
+                          "operator": "multiply",
+                          "left": {
+                            "kind": "Name",
+                            "name": "product",
+                            "type": "integer"
+                          },
+                          "right": {
+                            "kind": "Name",
+                            "name": "factor",
+                            "type": "integer"
+                          },
+                          "type": "integer"
+                        }
+                      }
+                    ]
+                  }
+                },
+                {
+                  "kind": "Assignment",
+                  "name": "exponent",
+                  "operator": "=",
+                  "value": {
+                    "kind": "Binary",
+                    "operator": "divide",
+                    "left": {
+                      "kind": "Name",
+                      "name": "exponent",
+                      "type": "integer"
+                    },
+                    "right": {
+                      "kind": "Number",
+                      "value": 2,
+                      "type": "integer"
+                    },
+                    "type": "integer"
+                  }
+                },
+                {
+                  "kind": "If",
+                  "condition": {
+                    "kind": "Binary",
+                    "operator": "greater",
+                    "left": {
+                      "kind": "Name",
+                      "name": "exponent",
+                      "type": "integer"
+                    },
+                    "right": {
+                      "kind": "Number",
+                      "value": 0,
+                      "type": "integer"
+                    },
+                    "type": "boolean"
+                  },
+                  "then": {
+                    "kind": "Block",
+                    "statements": [
+                      {
+                        "kind": "Assignment",
+                        "name": "factor",
+                        "operator": "=",
+                        "value": {
+                          "kind": "Binary",
+                          "operator": "multiply",
+                          "left": {
+                            "kind": "Name",
+                            "name": "factor",
+                            "type": "integer"
+                          },
+                          "right": {
+                            "kind": "Name",
+                            "name": "factor",
+                            "type": "integer"
+                          },
+                          "type": "integer"
+                        }
+                      }
+                    ]
+                  }
+                }
+              ]
+            }
+          },
+          {
+            "kind": "Return",
+            "value": {
+              "kind": "Name",
+              "name": "product",
               "type": "integer"
             }
           }

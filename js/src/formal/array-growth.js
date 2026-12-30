@@ -14,14 +14,14 @@ import { declaredNames } from '../meta/names.js';
 const methodOf = (language) =>
   librarySpellings(
     'library-array-append',
-    ['go', 'r', 'php', 'perl', 'lua', 'julia'].includes(language)
+    ['go', 'r', 'elixir', 'php', 'perl', 'lua', 'julia'].includes(language)
       ? 'call'
       : 'method',
     language
   )[0];
 
 export const supportsArrayGrowth = (target) =>
-  Boolean(methodOf(splitVersion(target).id));
+  target === 'rocq' || Boolean(methodOf(splitVersion(target).id));
 
 const emptyRustVec = (value) =>
   value?.kind === 'Call' &&
@@ -70,7 +70,10 @@ function returnsArray(fn, language) {
     }
     if (
       (item.kind === 'Assignment' &&
-        !(language === 'r' && rebindsArray(item, methodOf(language)))) ||
+        !(
+          ['r', 'elixir'].includes(language) &&
+          rebindsArray(item, methodOf(language))
+        )) ||
       (written.has(item.name) && item.kind === 'Declaration')
     ) {
       locals.delete(item.name);
@@ -126,7 +129,7 @@ function bindReceiver(nonArrays, binding, nonArray) {
   }
 }
 
-// Go and R return the updated sequence. Only rebinding the original
+// Go, R and Elixir return the updated sequence. Only rebinding the original
 // receiver represents the same operation as an in-place append.
 function rebindsArray(current, method) {
   const call = current.value;
@@ -135,7 +138,12 @@ function rebindsArray(current, method) {
     current.operator === '=' &&
     call?.kind === 'Call' &&
     call.callee === method &&
-    call.arguments.length === 2 &&
+    (method === 'List.insert_at'
+      ? call.arguments.length === 3 &&
+        call.arguments[1].kind === 'Number' &&
+        call.arguments[1].type !== 'real' &&
+        call.arguments[1].value === -1
+      : call.arguments.length === 2) &&
     call.arguments[0].kind === 'Name' &&
     call.arguments[0].name === current.name
   );
@@ -150,7 +158,7 @@ function recognizeSlice(current, method, nonArrays) {
   ) {
     return node('ArrayAppend', {
       array: name(current.name),
-      value: call.arguments[1],
+      value: call.arguments.at(-1),
       sourceMember: method,
     });
   }
@@ -173,15 +181,29 @@ function recognizePush(current, call, method, nonArrays, language) {
   return current;
 }
 
+// Blood and Kova push take ownership. Only a zero-argument clone of
+// a plain local in the argument of a recognized push is a value copy.
+function appendedValue(language, value) {
+  if (
+    ['blood', 'kova'].includes(language) &&
+    value.kind === 'Call' &&
+    !value.arguments.length &&
+    /^[\p{L}_][\p{L}\p{N}_]*\.clone$/u.test(value.callee)
+  ) {
+    return inheritOrigin(name(value.callee.slice(0, -6)), value);
+  }
+  return value;
+}
+
 export function recognizeArrayGrowth(program, { from } = {}) {
   const language = from && splitVersion(from).id;
-  if (['pascal', 'zig'].includes(language)) {
+  if (['lean', 'pascal', 'zig'].includes(language)) {
     return localGrowth(program, language, true);
   }
   if (usesFixedAppendStorage(language)) {
     const raised = localGrowth(program, language, true);
     return boundedGrowth(raised, true, {
-      untyped: ['kotlin', 'vb'].includes(language),
+      untyped: ['kotlin', 'vb', 'fortran', 'matlab', 'gml'].includes(language),
     });
   }
   // Read legacy Dart output with preallocated storage as well as List.add.
@@ -194,7 +216,7 @@ export function recognizeArrayGrowth(program, { from } = {}) {
   }
   const rust = language === 'rust';
   const producers = arrayFunctions(program, language);
-  const slice = language === 'go' || language === 'r';
+  const slice = ['go', 'r', 'elixir'].includes(language);
   const procedural = ['php', 'perl', 'lua', 'julia'].includes(language);
   const binding = { lua: 'table', julia: method }[language];
   if (binding && declaredNames(program).has(binding)) {
@@ -294,7 +316,7 @@ export function recognizeArrayGrowth(program, { from } = {}) {
     }
     return node('ArrayAppend', {
       array: name(receiver),
-      value: call.arguments[0],
+      value: appendedValue(language, call.arguments[0]),
       sourceMember: call.sourceMember ?? call.callee,
     });
   };
@@ -321,9 +343,19 @@ function initialNonArrays(program, language, method) {
 
 export function writeArrayAppend(emitter, { array, value }) {
   const receiver = emitter.expression(array);
-  const element = arrayValue(emitter, value, array.type);
+  let element = arrayValue(emitter, value, array.type);
+  if (
+    ['blood', 'kova'].includes(emitter.id) &&
+    array.type === 'array<text>' &&
+    ['Name', 'Index'].includes(value.kind)
+  ) {
+    element += '.clone()';
+  }
   if (emitter.id === 'r') {
     return `${receiver} <- ${methodOf(emitter.id)}(${receiver}, ${element})`;
+  }
+  if (emitter.id === 'elixir') {
+    return `${receiver} = ${methodOf(emitter.id)}(${receiver}, -1, ${element})`;
   }
   if (emitter.id === 'go') {
     return `${receiver} = ${methodOf(emitter.id)}(${receiver}, ${element})`;
@@ -334,5 +366,6 @@ export function writeArrayAppend(emitter, { array, value }) {
   if (['php', 'lua', 'julia'].includes(emitter.id)) {
     return `${methodOf(emitter.id)}(${receiver}, ${element})${emitter.terminator()}`;
   }
-  return `${receiver}.${methodOf(emitter.id)}(${element})${emitter.terminator()}`;
+  const access = emitter.id === 'kova' ? '->' : '.';
+  return `${receiver}${access}${methodOf(emitter.id)}(${element})${emitter.terminator()}`;
 }

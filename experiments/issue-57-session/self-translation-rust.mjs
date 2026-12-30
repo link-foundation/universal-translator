@@ -28,6 +28,8 @@ import { wasmLoopAcrossIfs } from '../../js/src/formal/machine-reader-wasm-contr
 import {
   jvmArrayIndex,
   jvmArrayIndexProcedure,
+  jvmArrayLength,
+  jvmArrayLengthProcedure,
 } from '../../js/src/formal/machine-reader-jvm-arrays.js';
 import { scanInputs } from './scan-inputs.mjs';
 import { parseModule } from '../issue-32/source-obligations.mjs';
@@ -107,6 +109,11 @@ const records = translateTextModule(
     'utf8'
   ),
   'javascript'
+);
+assert.equal(
+  records?.profile,
+  'record-factory-export',
+  'JVM array procedure exports'
 );
 // Build independent expectations from the values returned by the real JS
 // module. Check every nested list entry and its type, including field order.
@@ -189,6 +196,8 @@ use question_keys::{QUESTION_ASPECTS, question_key, answer_key};`,
     assert!(targets::supports_machine_array_parameters("other"));
   }`,
   `assert_eq!(records::JVM_ARRAY_INDEX, ${JSON.stringify(jvmArrayIndex)});
+  assert_eq!(records::JVM_ARRAY_LENGTH, ${JSON.stringify(jvmArrayLength)});
+  assert_eq!(records::jvm_array_length_procedure(), ${expectedValue(jvmArrayLengthProcedure())});
   let original = records::jvm_array_index_procedure();
   assert_eq!(original, ${expectedValue(jvmArrayIndexProcedure())});
   let Value::Record(mut fields) = records::jvm_array_index_procedure() else { panic!() };
@@ -240,22 +249,24 @@ assert_eq!(answer_key(${JSON.stringify(input)}), ${JSON.stringify(answerKey(inpu
   ),
   '}',
 ].join('\n');
-const directory = mkdtempSync(join(tmpdir(), 'self-translation-'));
-try {
-  const executable = join(directory, 'verify');
-  execFileSync('rustc', ['--edition=2021', '-', '-o', executable], {
-    input: program,
-  });
-  const contents = [objpakRuntime, ontologySources]
-    .map((entries) => `${Object.entries(entries).flat().join('\0')}\0`)
-    .join('');
-  assert.deepEqual(
-    execFileSync(executable),
-    Buffer.from(vocabulary + contents)
-  );
-  console.log(
-    'Rust matches machine target key snapshots, membership, the JavaScript JVM array-index procedure, runtime templates, ontology tables, vocabulary, suffix searches, delimiter scans, version splits, introspection aspects, keys and arithmetic examples.'
-  );
-} finally {
-  rmSync(directory, { recursive: true, force: true });
+if (process.env.UT_TRANSLATION_ONLY !== '1') {
+  const directory = mkdtempSync(join(tmpdir(), 'self-translation-'));
+  try {
+    const executable = join(directory, 'verify');
+    execFileSync('rustc', ['--edition=2021', '-', '-o', executable], {
+      input: program,
+    });
+    const contents = [objpakRuntime, ontologySources]
+      .map((entries) => `${Object.entries(entries).flat().join('\0')}\0`)
+      .join('');
+    assert.deepEqual(
+      execFileSync(executable),
+      Buffer.from(vocabulary + contents)
+    );
+    console.log(
+      'Rust matches machine target key snapshots, membership, the JavaScript JVM array-index procedure, runtime templates, ontology tables, vocabulary, suffix searches, delimiter scans, version splits, introspection aspects, keys and arithmetic examples.'
+    );
+  } finally {
+    rmSync(directory, { recursive: true, force: true });
+  }
 }

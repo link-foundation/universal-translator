@@ -1,5 +1,6 @@
 import { readFile } from 'node:fs/promises';
 import { gunzipSync } from 'node:zlib';
+import { selectShard, shardSpec } from './shard-selection.mjs';
 import seconds from './rosetta-priority-seconds.json' with { type: 'json' };
 
 // eslint-disable-next-line local/no-changelog-comments -- The date identifies the input dataset on disk.
@@ -7,16 +8,15 @@ export const auditDate = '2026-12-18';
 export const priorityLanguages = ['python', 'javascript', 'rust', 'go'];
 
 function listedEditions(languages, naturalLanguages) {
-  return new Set([
-    ...languages.flatMap(({ id, versions = [] }) => [
+  return new Set(
+    [...languages, ...naturalLanguages].flatMap(({ id, versions = [] }) => [
       id,
       ...versions.map(
         ({ version, default: isDefault }) =>
           `${id}@${version}${isDefault ? ' (default)' : ''}`
       ),
-    ]),
-    ...naturalLanguages.map(({ id }) => id),
-  ]);
+    ])
+  );
 }
 
 export function checkTargetEditions(
@@ -113,6 +113,7 @@ async function audit(name) {
 export function publishedCoverage(tasks, paired, unpaired) {
   const diagnoses = new Map();
   const languages = new Map();
+  const review = new Set();
   let matched = 0;
   for (const task of tasks) {
     const examples = matchingExamples(
@@ -125,6 +126,14 @@ export function publishedCoverage(tasks, paired, unpaired) {
       continue;
     }
     matched++;
+    // These observations offer leads for a human reviewer, never an oracle.
+    if (
+      examples.some(({ stage }) =>
+        ['exact', 'trailing-newline', 'candidate'].includes(stage)
+      )
+    ) {
+      review.add(task.pageid);
+    }
     const seen = new Map();
     for (const { id, stage } of examples) {
       if (!seen.has(id)) {
@@ -171,7 +180,7 @@ export function publishedCoverage(tasks, paired, unpaired) {
       languages.set(id, row);
     }
   }
-  return { diagnoses, languages, matched };
+  return { diagnoses, languages, matched, review };
 }
 
 export async function publishedAudit(tasks) {
@@ -312,21 +321,8 @@ export function progressBar(done, total, label) {
   return `[${bar}] ${done}/${total} ${label} (${(Math.floor(1000 * fraction) / 10).toFixed(1)}%)`;
 }
 
-function shardSpec(tasks, shard = '1/1') {
-  const [, position, total] = /^([1-9]\d*)\/([1-9]\d*)$/.exec(shard) ?? [];
-  const index = Number(position);
-  const count = Number(total);
-  if (!position || index > count || count > tasks.length) {
-    throw new Error(
-      `Invalid Rosetta Code shard ${shard}. Use INDEX/COUNT with 1 <= INDEX <= COUNT <= ${tasks.length}.`
-    );
-  }
-  return { index, count };
-}
-
 export function selectTaskShard(tasks, shard) {
-  const { index, count } = shardSpec(tasks, shard);
-  return tasks.filter((_, offset) => offset % count === index - 1);
+  return selectShard(tasks, 'Rosetta Code', shard);
 }
 
 export function selectIntegerTasks(tasks, groups, group) {
@@ -348,7 +344,7 @@ export function selectIntegerTasks(tasks, groups, group) {
 export const prioritySeconds = ({ pageid }) => seconds[pageid] ?? 50;
 
 export function selectPriorityShard(tasks, shard) {
-  const { index, count } = shardSpec(tasks, shard);
+  const { index, count } = shardSpec(tasks, 'Rosetta Code', shard);
   if (count === 1) {
     return tasks;
   }

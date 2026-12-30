@@ -2,16 +2,16 @@ program main
     implicit none
     real(8) :: whole
     real(8) :: ratio
-    integer(8) :: count
+    integer(8) :: count_
 
     whole = -40.0d0
     ratio = 98.6d0
-    count = 3
+    count_ = 3
     print '(*(g0))', real_text(ratio)
     print '(*(g0))', real_text(half(7.5d0))
-    print '(*(g0))', 'ratio ', real_text(ratio), ' of ', count
+    print '(*(g0))', 'ratio ', real_text(ratio), ' of ', count_
     print '(*(g0))', 'whole ', real_text(whole)
-    print '(*(g0))', real_text(ratio), ' ', count
+    print '(*(g0))', real_text(ratio), ' ', count_
     write (*, '(*(g0))', advance='no') real_text(ratio)
     write (*, '(*(g0))', advance='no') ' and '
     print '(*(g0))', real_text(half(ratio))

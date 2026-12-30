@@ -141,3 +141,63 @@ fn reads_a_lino_rule_file_on_the_command_line() {
         "if count <= 1:\n    pass  # ничего\n"
     );
 }
+
+#[test]
+fn rewrites_concepts_at_each_boundary_without_changing_source_layout() {
+    let stages = include_str!("../../examples/rules/meta-stages.lino");
+    assert_eq!(format_rules(&read_rules(stages).unwrap()), stages);
+    let translator = Translator::new().with_rules(CustomRules::from_text(stages).unwrap());
+    let source = r#"say("greeting");"#;
+    let parsed = translator.parse_meta(source, "javascript").unwrap();
+    assert_eq!(
+        universal_translator::reconstruct_concrete(parsed.concrete().unwrap()).unwrap(),
+        source
+    );
+    assert_eq!(
+        parsed.nodes("items")[0]
+            .node("expression")
+            .unwrap()
+            .str("callee"),
+        Some("console.log")
+    );
+    let shared = translator.generalize_meta(&parsed).unwrap();
+    assert_eq!(
+        shared.node("main").unwrap().nodes("statements")[0]
+            .node("expression")
+            .unwrap()
+            .str("callee"),
+        Some("print")
+    );
+    let adapted = translator
+        .specialize_meta(&shared, "python", Some("javascript"), Default::default())
+        .unwrap();
+    assert_eq!(
+        adapted.node("main").unwrap().nodes("statements")[0]
+            .node("value")
+            .unwrap()
+            .str("value"),
+        Some("hello")
+    );
+    let output = translator
+        .write_from(&adapted, "python", Some("javascript"))
+        .unwrap();
+    assert_eq!(output, "print(\"hi\", end=\"\")\n");
+    assert_eq!(
+        translator
+            .translate(source, "javascript", "python", Mode::default())
+            .unwrap(),
+        output
+    );
+}
+
+#[test]
+fn node_rules_reject_undeclared_and_non_word_fields() {
+    for field in ["arguments", "__proto__", "unknown"] {
+        let rules = json!({"parsed":[{"concept":"Call","field":field,"find":"x","replace":"y"}]});
+        assert!(
+            CustomRules::from_value(&rules)
+                .unwrap_err()
+                .contains("parsed rule 1")
+        );
+    }
+}

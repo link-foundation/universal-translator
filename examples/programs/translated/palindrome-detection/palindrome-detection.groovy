@@ -26,7 +26,7 @@ long ut_scalar_compare(String left, String right) {
 
 String palindrome(String input) {
     long size = ut_scalar_length(input)
-    for (index in 0..<size) {
+    for (index in ({ it[0]..<it.max() })([0, size])) {
         String first = ut_scalar_at(input, index)
         String last = ut_scalar_at(input, size - index - 1)
         if (ut_scalar_compare(first, last) != 0) {

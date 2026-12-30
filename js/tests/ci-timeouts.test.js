@@ -281,10 +281,13 @@ describe('CI timeout policy', () => {
       'changeset-check': 10,
       lint: 10,
       test: 20,
+      'language-parity': 15,
       'rosetta-inventory': 9,
-      translation: 35,
+      translation: 45,
+      'rattle-proof': 20,
       'native-translation': 100,
-      'rosetta-conformance': 100,
+      'rosetta-conformance': 45,
+      'rosetta-native': 100,
       'validate-docs': 5,
       release: 65,
       'instant-release': 65,
@@ -300,10 +303,22 @@ describe('CI timeout policy', () => {
     };
 
     expect(listWorkflowJobs(releaseWorkflow).sort()).toEqual(
-      [...Object.keys(expectedTimeouts), 'cross-language'].sort()
+      [
+        ...Object.keys(expectedTimeouts),
+        'cross-language',
+        'priority-inputs',
+      ].sort()
     );
     expect(getJobBlock(releaseWorkflow, 'cross-language')).toContain(
       'uses: ./.github/workflows/cross-language.yml'
+    );
+
+    const priority = '.github/workflows/priority-inputs.yml';
+    expect(getJobBlock(releaseWorkflow, 'priority-inputs')).toContain(
+      `uses: ./${priority}`
+    );
+    expect(getTimeoutMinutes(readWorkflow(priority), 'priority-inputs')).toBe(
+      30
     );
 
     for (const [jobName, timeout] of Object.entries(expectedTimeouts)) {
@@ -512,10 +527,11 @@ describe('CI execution budgets', () => {
       'docker-publish-build',
       'docker-publish-config',
       'instant-release',
+      'language-parity',
       'native-translation',
       'release',
-      'rosetta-conformance',
       'rosetta-inventory',
+      'rosetta-native',
       'test',
       'translation',
     ]);

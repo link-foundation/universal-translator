@@ -1,5 +1,7 @@
 // A write through an array index can escape the function. Propagate that
 // effect through forwarding calls, including mutually recursive functions.
+import { resolveArrayAliases } from './array-aliases.js';
+import { conditionalGrowth } from './conditional-growth.js';
 import { mapOrigins } from '../translation/source-origins.js';
 import { rewrite, walk } from '../meta/tree.js';
 
@@ -21,18 +23,24 @@ const shared = new Set([
   'wat',
   'c',
   'objc',
+  'pascal',
+  'fortran',
   'd',
   'vb',
   'gml',
 ]);
 
-function effects(body, signatures) {
+function effects(body, signatures, sharedResize = true) {
   const names = new Set();
   walk(body, (item) => {
     if (item.kind === 'IndexAssignment') {
       names.add(item.name);
     }
-    if (item.kind === 'ArrayAppend' && item.array.kind === 'Name') {
+    if (
+      sharedResize &&
+      item.kind === 'ArrayAppend' &&
+      item.array.kind === 'Name'
+    ) {
       names.add(item.array.name);
     }
     if (item.kind === 'Call') {
@@ -51,7 +59,9 @@ function effects(body, signatures) {
 }
 
 export function argumentPassing(program, { from } = {}) {
-  if (!program.functions?.length || !shared.has(from?.split('@')[0])) {
+  const language = from?.split('@')[0];
+  program = conditionalGrowth(resolveArrayAliases(program, language));
+  if (!program.functions?.length || !shared.has(language)) {
     return program;
   }
   const signatures = new Map();
@@ -83,7 +93,8 @@ export function argumentPassing(program, { from } = {}) {
   do {
     changed = false;
     for (const fn of program.functions) {
-      const written = effects(fn.body, signatures);
+      // SetLength detaches a Pascal dynamic array, but indexed writes are shared.
+      const written = effects(fn.body, signatures, language !== 'pascal');
       const parameters = signatures.get(fn.name) ?? fn.parameters;
       signatures.set(
         fn.name,
@@ -109,6 +120,105 @@ export function argumentPassing(program, { from } = {}) {
       parameters: signatures.get(fn.name),
     })),
   };
+}
+
+function replacementArgument(item, name) {
+  if (
+    item.kind !== 'Assignment' ||
+    item.operator !== '=' ||
+    item.value.kind !== 'Call' ||
+    item.value.type !== 'array'
+  ) {
+    return undefined;
+  }
+  const [arg, ...others] = item.value.arguments;
+  return arg?.kind === 'Name' &&
+    arg.name === name &&
+    others.every((v) => ['integer', 'real', 'boolean', 'text'].includes(v.type))
+    ? arg
+    : undefined;
+}
+
+// For a = update(a), a fresh input can be handed to successive calls
+// if its original binding is dead and the new binding never escapes.
+function ownedUpdates(fn, direct) {
+  const [alias, ...rest] = fn.body?.statements ?? [];
+  if (
+    alias?.kind !== 'Declaration' ||
+    alias.type !== 'array' ||
+    alias.value?.kind !== 'Name'
+  ) {
+    return [];
+  }
+  const source = alias.value.name;
+  const index = fn.parameters.findIndex((p) => p.name === source);
+  if (
+    index < 0 ||
+    !direct(fn.name, index) ||
+    fn.parameters.some((p) => p.name === alias.name)
+  ) {
+    return [];
+  }
+  const uses = new Set();
+  const updates = [];
+  let valid = true;
+  walk(rest, (item) => {
+    if (
+      item.name === source ||
+      item.variable === source ||
+      item.variable === alias.name
+    ) {
+      valid = false;
+    }
+    if (item.kind === 'Index' || item.kind === 'Length') {
+      uses.delete(item.array);
+    }
+    if (item.name !== alias.name) {
+      return;
+    }
+    if (item.kind === 'Name') {
+      uses.add(item);
+    } else if (item.kind !== 'IndexAssignment') {
+      const arg = replacementArgument(item, alias.name);
+      if (!arg) {
+        valid = false;
+        return;
+      }
+      uses.delete(arg);
+      updates.push(arg);
+    }
+  });
+  return valid && !uses.size ? updates : [];
+}
+
+// A local binding can own an array if every call creates a fresh value.
+// Indirect calls and externally supplied parameters cannot prove ownership.
+export function freshArrayArguments(program) {
+  const calls = new Map();
+  const indirect = new Set();
+  walk(program, (item) => {
+    if (item.kind === 'FunctionReference') {
+      indirect.add(item.name);
+    }
+    if (item.kind === 'Call') {
+      const args = calls.get(item.callee) ?? [];
+      args.push(item.arguments);
+      calls.set(item.callee, args);
+    }
+  });
+  const owned = (name, index, updates) =>
+    !indirect.has(name) &&
+    calls
+      .get(name)
+      ?.every(
+        (args) =>
+          ['ArrayLiteral', 'NewArray'].includes(args[index]?.kind) ||
+          updates?.has(args[index])
+      );
+  const updates = new Set(
+    program.functions.flatMap((fn) => ownedUpdates(fn, owned))
+  );
+  return (name, index) => owned(name, index, updates);
 }
 
 export function borrowArguments(program, to) {

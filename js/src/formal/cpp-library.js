@@ -1,5 +1,18 @@
+import { planRecursion } from '../meta/sqlite-recursions.js';
+import { lowerCppExtraction } from './cpp-extraction.js';
+import { lowerCStdio } from './c-stdio.js';
+import { lowerCppCharacters } from './cpp-characters.js';
+import { lowerCppConstants } from './cpp-constants.js';
+import { lowerCppFixedArrays } from './cpp-fixed-arrays.js';
+import { lowerCppGlobals } from './cpp-globals.js';
+import { lowerCppOptionals } from './cpp-optionals.js';
+import { lowerCppScoped } from './cpp-scoped.js';
+import { lowerCppSizes } from './cpp-sizes.js';
+import { lowerCppStreams } from './cpp-streams.js';
+import { lowerCppStringViews } from './cpp-string-views.js';
+import { lowerCppStrings } from './cpp-strings.js';
 import { inheritOrigin } from '../translation/source-origins.js';
-import { node, text } from '../meta/tree.js';
+import { node, text, rewrite } from '../meta/tree.js';
 import { SyntaxError } from './lexer.js';
 
 const cppStringReferences = new Set([
@@ -240,10 +253,19 @@ export function cppFirstArgumentIsExpression(parser, head) {
   if (parser.syntax.id !== 'cpp' || !parser.is('(', head)) {
     return false;
   }
-  const argument = afterCppLineEnds(parser, head);
+  // Look only at the start of the first argument. A literal after a
+  // parameter type (e.g. int n = -1) still belongs to a prototype.
+  let argument = afterCppLineEnds(parser, head);
+  while (parser.is('(', argument)) {
+    argument = afterCppLineEnds(parser, argument);
+  }
   const { type, value } = parser.peek(argument);
   return (
     ['number', 'text'].includes(type) ||
+    ['-', '+', '!', 'not'].includes(value) ||
+    (value === 'std' &&
+      parser.is('::', argument + 1) &&
+      parser.is('nullopt', argument + 2)) ||
     (type === 'name' &&
       (['true', 'false', 'nullptr'].includes(value) ||
         cppKnownValue(parser, value) ||
@@ -268,6 +290,10 @@ export function cppDirectInitializer(parser, head) {
 export function readCppDirectInitializer(parser) {
   parser.expect('(');
   const arguments_ = parser.elementList(')', () => {
+    // Unary plus on a numeric literal leaves its value and type unchanged.
+    if (parser.is('+') && parser.peek(1).type === 'number') {
+      parser.next();
+    }
     const literal = parser.peek();
     const after = parser.peek(afterCppLineEnds(parser, 0));
     const argument = parser.expression();
@@ -330,6 +356,29 @@ export function readCppStringInitializer(parser) {
       arguments: parser.elementList(')'),
     });
   }
+  const value = readPointerLiteral(parser);
+  parser.skipLineEnds();
+  parser.expect(')');
+  return value;
+}
+
+// A plain literal also selects the character-pointer overload in a copy
+// initializer. An expression starting with the literal may select another.
+export function readCppStringCopy(parser, words) {
+  if (
+    parser.syntax.id === 'cpp' &&
+    ['std :: string', 'string', 'const std :: string', 'const string'].includes(
+      words.join(' ')
+    ) &&
+    parser.peek().quote === '"' &&
+    parser.is(';', afterCppLineEnds(parser, 0))
+  ) {
+    return readPointerLiteral(parser);
+  }
+}
+
+function readPointerLiteral(parser) {
+  const literal = parser.peek();
   if (!cppStringCharacters.test(literal.value)) {
     throw new SyntaxError(
       'Unsupported C++ string initializer escape',
@@ -339,8 +388,6 @@ export function readCppStringInitializer(parser) {
   const value = parser.expression();
   // The selected constructor takes a null-terminated character pointer.
   value.value = value.value.split('\0', 1)[0];
-  parser.skipLineEnds();
-  parser.expect(')');
   return value;
 }
 
@@ -653,7 +700,56 @@ function keepCppFileScope(program, { from, to }) {
 }
 
 export function adaptNativeCProgram(program, settings) {
-  return keepCppFileScope(keepNativeImports(program, settings), settings);
+  const family = ['c', 'cpp', 'objc'];
+  if (!family.includes(settings.from) || !family.includes(settings.to)) {
+    return program;
+  }
+  // A missing initializer is significant in C. Other source languages
+  // may require default initialization when writing a C declaration.
+  let stream = false;
+  const native = rewrite(program, (item) => {
+    if (
+      item.kind === 'Declaration' &&
+      !item.value &&
+      ['integer', 'real', 'boolean'].includes(item.type)
+    ) {
+      item.uninitializedScalar = true;
+    }
+    if (
+      (item.kind === 'Call' &&
+        [
+          'getchar',
+          'putchar',
+          'getc',
+          'putc',
+          'fgetc',
+          'fputc',
+          'ungetc',
+        ].includes(item.callee)) ||
+      (item.kind === 'Name' &&
+        ['EOF', 'stdin', 'stdout', 'stderr'].includes(item.name))
+    ) {
+      stream = true;
+    }
+    return item;
+  });
+  const adapted = keepNativeImports(native, settings);
+  if (
+    stream &&
+    native.imports?.some(
+      (line) =>
+        nativeImportKey(line.replace(/^#import/u, '#include')) === '<stdio.h>'
+    ) &&
+    !adapted.libraryImports?.some(
+      (line) => nativeImportKey(line) === '<stdio.h>'
+    )
+  ) {
+    adapted.libraryImports = [
+      '#include <stdio.h>',
+      ...(adapted.libraryImports ?? []),
+    ];
+  }
+  return keepCppFileScope(adapted, settings);
 }
 
 export function cppFileItems(program) {
@@ -665,4 +761,22 @@ export function cppFileItems(program) {
   return [...declarations, ...program.functions].sort(
     (a, b) => order(a) - order(b)
   );
+}
+
+// Apply the same semantic lowering before target adaptation and when
+// comparing an independently read translation against its source.
+export function lowerCppProgram(program, to) {
+  if (to === 'sql' && program.imports?.length && planRecursion(program)) {
+    return program;
+  }
+  const stdio = lowerCStdio(program, to);
+  const characters = lowerCppCharacters(stdio, to);
+  const strings = lowerCppStrings(characters, to);
+  const views = lowerCppStringViews(strings, to);
+  const sizes = lowerCppSizes(views, to);
+  const constants = lowerCppConstants(sizes, to);
+  const arrays = lowerCppFixedArrays(constants, to);
+  const optionals = lowerCppOptionals(arrays, to);
+  const globals = lowerCppGlobals(lowerCppScoped(optionals, to), to);
+  return lowerCppExtraction(lowerCppStreams(globals, to), to);
 }

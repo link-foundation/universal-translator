@@ -1,3 +1,4 @@
+import { translationOnly } from './translation-only.js';
 import { describe, it } from 'test-anywhere';
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
@@ -161,7 +162,9 @@ describe('questions about data and system APIs', () => {
       "with patch.object(Path, 'read_text', return_value='firmware\\n'):",
       "    assert answer_machine_bios() == 'firmware'",
     ].join('\n');
-    execFileSync('python3', ['-c', fixture], { timeout: 5000 });
+    if (!translationOnly) {
+      execFileSync('python3', ['-c', fixture], { timeout: 5000 });
+    }
     const js = [
       translateQuestion('What is account.balance?', 'javascript', {
         api: 'program',
@@ -171,10 +174,12 @@ describe('questions about data and system APIs', () => {
       "const fetch = async () => ({ok:true,json:async()=>({machine:{cpu:'unit'}})});",
       "if(await answer_machine_cpu('fixture')!=='unit') throw Error();",
     ].join('\n');
-    execFileSync('node', ['--input-type=module', '-'], {
-      input: js,
-      timeout: 5000,
-    });
+    if (!translationOnly) {
+      execFileSync('node', ['--input-type=module', '-'], {
+        input: js,
+        timeout: 5000,
+      });
+    }
   });
 });
 

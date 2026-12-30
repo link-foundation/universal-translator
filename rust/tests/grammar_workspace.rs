@@ -1249,3 +1249,62 @@ fn shared_tree_sitter_companion_preserves_order_and_concrete_source() {
     assert_eq!(syntax["productions"][0]["concept"], "SourceProgram");
     assert_eq!(write_syntax(&syntax).unwrap(), source);
 }
+
+#[test]
+fn mapped_executable_grammar_validates_roles_and_preserves_source() {
+    let mut workspace = GrammarWorkspace::new();
+    workspace
+        .import(GrammarSource::new(
+            "sample",
+            "lua",
+            "ebnf",
+            r#"start = name ; name = "x" ;"#,
+        ))
+        .unwrap();
+    let mapping =
+        "production-mapping:\n  language lua\n  start\n    surface lua\n  name\n    means Name\n";
+    let parse =
+        |text: &str| workspace.parse_mapped("x", "sample", text, FeatureParseOptions::default());
+    let reading = parse(mapping).unwrap();
+    assert_eq!(reconstruct_concrete(&reading.syntax).unwrap(), "x");
+    let roles = reading.syntax.nodes("productions");
+    assert!(roles.iter().any(|node| node.str("concept") == Some("Name")));
+    assert!(roles.iter().any(|node| node.str("surface") == Some("lua")));
+    let classified = parse(&mapping.replace("surface lua", "syntax routine")).unwrap();
+    assert!(
+        classified
+            .syntax
+            .nodes("productions")
+            .iter()
+            .any(|node| node.str("syntaxRole") == Some("routine"))
+    );
+    for changed in [
+        mapping.replace("surface lua", "syntax unknown-role"),
+        mapping.replace("language lua", "language r"),
+        mapping.replace("means Name", "means unknown-role"),
+        mapping.replace("  name", "  missing"),
+        mapping.replace("surface lua", "surface r"),
+    ] {
+        assert!(parse(&changed).is_err());
+    }
+}
+
+#[test]
+fn rewrites_only_complete_mapped_spans_and_checks_the_result() {
+    let mut workspace = GrammarWorkspace::new();
+    workspace
+        .import(GrammarSource::new(
+            "comparison",
+            "sql",
+            "ebnf",
+            r#"start = "'π!='" , comparison , comparison ; comparison = "!=" | "<>" ;"#,
+        ))
+        .unwrap();
+    let mapping = "production-mapping:\n  language sql\n  comparison\n    syntax operator\n";
+    let rewrite = |role: &str, to: &str| {
+        workspace.rewrite_syntax("'π!='!=!=", "comparison", mapping, role, "!=", to)
+    };
+    assert_eq!(rewrite("operator", "<>").unwrap(), "'π!='<><>");
+    assert!(rewrite("operator", "<").is_err());
+    assert!(rewrite("string", "<>").is_err());
+}

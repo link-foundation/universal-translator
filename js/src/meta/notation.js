@@ -201,13 +201,18 @@ function lines(node, indent, list, out, nested) {
 // Meta program (or fragment) -> Links Notation text.
 export function formatMeta(
   program,
-  { nested = false, layout = false, representation } = {}
+  { nested = false, layout = false, representation, form = 'generalized' } = {}
 ) {
+  if (form === 'generalized') {
+    program = generalize(program);
+  } else if (form !== 'specialized') {
+    throw new Error(`Unknown Meta form ${form}`);
+  }
   if (layout || representation) {
     program = materializeMeta(program, {
       representation,
       syntax: layout ? 'cst' : 'ast',
     });
   }
-  return `${lines(generalize(program), '', '', [], nested).join('\n')}\n`;
+  return `${lines(program, '', '', [], nested).join('\n')}\n`;
 }

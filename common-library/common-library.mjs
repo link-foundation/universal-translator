@@ -89,24 +89,31 @@ export function queuePeek(queue) {
 }
 export const queueSize = stackSize;
 
-// Line reads may fetch part of the next character, so both operations
-// consume the same buffer. A character read never needs another line.
+// A line read may fetch bytes past its newline. Byte, character and line
+// reads must all consume the same pending input.
 function inputReader(fd) {
   let pending = Buffer.alloc(0);
   const buffer = Buffer.alloc(4096);
+  function byte() {
+    if (pending.length) {
+      const value = pending[0];
+      pending = pending.subarray(1);
+      return value;
+    }
+    return readSync(fd, buffer, 0, 1, null) ? buffer[0] : -1;
+  }
   function character() {
     const bytes = Buffer.alloc(4);
     let width = 1;
     for (let i = 0; i < width; i++) {
-      if (pending.length) {
-        bytes[i] = pending[0];
-        pending = pending.subarray(1);
-      } else if (!readSync(fd, bytes, i, 1, null)) {
+      const next = byte();
+      if (next < 0) {
         if (!i) {
           return '';
         }
         throw new Error('Truncated UTF-8 character');
       }
+      bytes[i] = next;
       if (!i) {
         width =
           bytes[0] < 128 ? 1 : bytes[0] < 224 ? 2 : bytes[0] < 240 ? 3 : 4;
@@ -137,10 +144,14 @@ function inputReader(fd) {
       pending = Buffer.from(buffer.subarray(0, size));
     }
   }
-  return { character, line };
+  return { byte, character, line };
 }
 
 const stdin = inputReader(0);
+
+export function readByte() {
+  return stdin.byte();
+}
 
 export function readCharacter() {
   return stdin.character();
@@ -266,4 +277,34 @@ export function writeFileBytes(path, contents) {
 
 export function processArguments(includeProgram) {
   return process.argv.slice(includeProgram ? 1 : 2);
+}
+
+import { createRequire } from 'node:module';
+const loadSystem = createRequire(import.meta.url);
+export function threadStart(work) {
+  return loadSystem('./system.cjs').threadStart(work);
+}
+export function threadJoin(handle) {
+  return loadSystem('./system.cjs').threadJoin(handle);
+}
+export function tcpListen(host, port) {
+  return loadSystem('./system.cjs').tcpListen(host, port);
+}
+export function tcpConnect(host, port) {
+  return loadSystem('./system.cjs').tcpConnect(host, port);
+}
+export function tcpLocalPort(listener) {
+  return loadSystem('./system.cjs').tcpLocalPort(listener);
+}
+export function tcpAccept(listener) {
+  return loadSystem('./system.cjs').tcpAccept(listener);
+}
+export function tcpSend(stream, text) {
+  return loadSystem('./system.cjs').tcpSend(stream, text);
+}
+export function tcpReceive(stream, count) {
+  return loadSystem('./system.cjs').tcpReceive(stream, count);
+}
+export function tcpClose(socket) {
+  return loadSystem('./system.cjs').tcpClose(socket);
 }

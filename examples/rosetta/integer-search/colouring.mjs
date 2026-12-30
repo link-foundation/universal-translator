@@ -44,6 +44,7 @@ const inputs = graphs.map(([offset, colours, edges]) => {
 const words = inputs.map((input) => input.word);
 export const colouring = {
   pageid: 12781,
+  narrowRocqState: true,
   revision: 417344,
   expected: inputs.flatMap((input) => input.rows),
   // Choose the least colour that none of the earlier neighbours uses.

@@ -1,0 +1,428 @@
+import { describe, expect, it } from 'test-anywhere';
+import { createHash } from 'node:crypto';
+import {
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+  symlinkSync,
+} from 'node:fs';
+import { dirname, join } from 'node:path';
+import { tmpdir } from 'node:os';
+import { callTable } from '../../scripts/rattle-call-table.mjs';
+import { translateRattleProject } from '../../scripts/translate-rattle-project.mjs';
+import {
+  checkRattleProject,
+  libraryHash,
+} from '../../scripts/rattle-project.mjs';
+
+function fixture(test) {
+  const root = mkdtempSync(join(tmpdir(), 'rattle-check-'));
+  const file = (path, text = '') => {
+    const name = join(root, path);
+    mkdirSync(dirname(name), { recursive: true });
+    writeFileSync(name, text);
+    return name;
+  };
+  const steps = {};
+  const run = (step, args) => {
+    steps[step] = args;
+    expect(args.includes('--unproved')).toBe(false);
+    writeFileSync(args[args.indexOf('--output') + 1], step);
+  };
+  try {
+    file('antt/BUILD.bazel');
+    file(
+      'bazel/BUILD.bazel',
+      '{"//logic/std": "std", "//logic/generated": "RattleGenerated"}'
+    );
+    file('logic/std/src/Lib.antt', 'lib');
+    file('logic/generated/src/Lib.antt');
+    file('proofs/Lib.antt');
+    file('proofs/Impls.antt');
+    file('proofs/Invariants.antt');
+    file('lemmas/A.antt');
+    file('specs/Lib.antt');
+    const check = (verify, compiler = run) =>
+      checkRattleProject(
+        root,
+        'fixture',
+        verify,
+        compiler,
+        join(root, 'library')
+      );
+    test({ root, file, run, steps, check });
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+}
+
+describe('Rattle project translation', () => {
+  it('translates every module and keeps proof paths and contents', () => {
+    fixture(({ root, file }) => {
+      file('crate/src/lib.rt', '#![total]\nmod nested;\n');
+      const routine = 'pub fn value(x: i64) -> i64 { x }';
+      file('crate/src/nested.rt', routine);
+      file('crate/src/nested/ported.rs', routine);
+      const proof = 'original proof\r\n';
+      file('crate/proofs/Nested/Value.antt', proof);
+      file('crate/BUILD.bazel', 'build');
+      file('crate/target/cache');
+      const output = join(root, 'output');
+      translateRattleProject(join(root, 'crate'), output);
+      const read = (path) => readFileSync(join(output, path), 'utf8');
+      expect(read('src/lib.rt')).toContain('mod nested;');
+      expect(read('src/nested.rt')).toContain('return x;');
+      expect(read('src/nested/ported.rs')).toContain('return x;');
+      expect(read('proofs/Nested/Value.antt')).toBe(proof);
+      expect(read('BUILD.bazel')).toBe('build');
+      expect(existsSync(join(output, 'target'))).toBe(false);
+    });
+  });
+
+  it('reports a broken nested module and removes partial output only', () => {
+    fixture(({ root, file }) => {
+      const input = join(root, 'crate');
+      const output = join(root, 'output');
+      const translate = () => translateRattleProject(input, output);
+      file('crate/src/lib.rt', 'mod nested;');
+      const invalid = file('crate/src/nested.rt', 'pub fn wrong( {');
+      expect(translate).toThrow(join('src', 'nested.rt'));
+      expect(existsSync(output)).toBe(false);
+      expect(existsSync(invalid)).toBe(true);
+      const existing = file('output/keep');
+      expect(translate).toThrow();
+      expect(existsSync(existing)).toBe(true);
+      expect(() => translateRattleProject(input, join(input, 'out'))).toThrow(
+        'outside'
+      );
+      file('crate/src/main.rt');
+      expect(translate).toThrow('exactly one');
+    });
+  });
+});
+
+it('allows only matching library vendor links when explicitly translating a library', () => {
+  fixture(({ root, file }) => {
+    const library = join(root, 'library', 'core');
+    file('library/core/src/lib.rt', 'mod math;');
+    const vendor = file(
+      'library/third_party/rust/core/src/math.rt',
+      'pub fn n()->usize { 1 }'
+    );
+    symlinkSync(vendor, join(library, 'src/math.rt'));
+    expect(() =>
+      translateRattleProject(library, join(root, 'ordinary'))
+    ).toThrow('regular');
+    const output = join(root, 'translated');
+    translateRattleProject(library, output, { library: true });
+    expect(readFileSync(join(output, 'src/math.rt'), 'utf8')).toContain(
+      'pub fn n() -> usize'
+    );
+    symlinkSync(vendor, join(library, 'src/other.rt'));
+    expect(() =>
+      translateRattleProject(library, join(root, 'other'), { library: true })
+    ).toThrow('Unexpected Rattle library link');
+  });
+});
+
+describe('Rust-dialect crate roots', () => {
+  it('translates a flat binary and sibling modules without pulling in other projects', () => {
+    fixture(({ root, file, run, steps }) => {
+      file('flat/main.rs', 'mod count; fn main() { count::value(); }');
+      file('flat/count.rt', 'pub fn value() -> u8 { 3 }');
+      file('flat/other/src/main.rs', 'fn invalid(');
+      file('flat/output.txt', 'expected');
+      const output = join(root, 'output');
+      const source = join(root, 'flat');
+      translateRattleProject(source, output);
+      expect(readFileSync(join(output, 'count.rt'), 'utf8')).toContain(
+        'return 3;'
+      );
+      expect(existsSync(join(output, 'other'))).toBe(false);
+      expect(existsSync(join(output, 'output.txt'))).toBe(false);
+      checkRattleProject(output, 'flat', false, run);
+      expect(steps.mir.at(-1)).toBe(join(output, 'main.rs'));
+      file('flat/src/lib.rt');
+      expect(() => translateRattleProject(source, join(root, 'new'))).toThrow(
+        'exactly one'
+      );
+    });
+  });
+
+  for (const entry of ['main.rs', 'lib.rs']) {
+    it(`translates and checks a Rust-dialect root with a native module in ${entry}`, () => {
+      fixture(({ root, file, run, steps }) => {
+        file(`crate/src/${entry}`, 'mod native;\nfn main() { native::run(); }');
+        file('crate/src/native.rt', 'pub fn run() -> u32 { 1 }');
+        const source = join(root, 'crate');
+        const output = join(root, 'output');
+        translateRattleProject(source, output);
+        expect(readFileSync(join(output, 'src/native.rt'), 'utf8')).toContain(
+          'return 1;'
+        );
+        checkRattleProject(output, 'mixed', false, run);
+        for (const stage of ['interface', 'mir']) {
+          expect(steps[stage].at(-1)).toBe(join(output, 'src', entry));
+        }
+        file('crate/src/lib.rt');
+        expect(() => checkRattleProject(source, 'mixed', false, run)).toThrow(
+          'exactly one'
+        );
+        expect(() =>
+          translateRattleProject(source, join(root, 'another'))
+        ).toThrow('exactly one');
+      });
+    });
+  }
+});
+
+describe('native Rattle project checks', () => {
+  it('applies the same crate settings to interface and MIR', () => {
+    fixture(({ root, file, run, steps }) => {
+      file('src/main.rs');
+      checkRattleProject(root, 'app', false, run, undefined, {
+        settings: {
+          edition: '2021',
+          features: ['loud', 'quiet'],
+          debugAssertions: false,
+        },
+      });
+      for (const step of ['interface', 'mir']) {
+        expect(steps[step].join(' ')).toContain(
+          '--edition app/2021 --feature app/loud --feature app/quiet --no-debug-assertions app'
+        );
+      }
+    });
+  });
+
+  it('reads dependencies in both compiler stages and requires contracts for verification', () => {
+    fixture(({ root, file, run, steps }) => {
+      const src = file('src/main.rt');
+      const deps = [file('core.interface'), file('helpers.interface')];
+      const check = (verify) =>
+        checkRattleProject(root, 'app', verify, run, undefined, deps);
+      check(false);
+      for (const stage of ['interface', 'mir']) {
+        expect(steps[stage].slice(-5)).toEqual([
+          '--interface',
+          deps[0],
+          '--interface',
+          deps[1],
+          src,
+        ]);
+      }
+      expect(() => check(true)).toThrow('dependency contracts');
+    });
+  });
+  it('provides constant evaluation layouts to interface and MIR checks', () => {
+    fixture(({ root, file, run, steps }) => {
+      const source = file('src/main.rt');
+      const interfaces = [file('std.rti')];
+      const layouts = [file('std.rtc'), file('access.rtc')];
+      const check = (verify, deps) =>
+        checkRattleProject(root, 'app', verify, run, undefined, {
+          interfaces: deps,
+          layouts,
+        });
+      check(false, interfaces);
+      for (const stage of ['interface', 'mir']) {
+        expect(steps[stage].slice(-7)).toEqual([
+          '--interface',
+          interfaces[0],
+          '--codegen-interface',
+          layouts[0],
+          '--codegen-interface',
+          layouts[1],
+          source,
+        ]);
+      }
+      expect(() => check(true, [])).toThrow('dependency contracts');
+    });
+  });
+  it('checks exactly one root and requires compiler output', () => {
+    fixture(({ check, file, steps }) => {
+      expect(() => check(false)).toThrow('exactly one');
+      file('src/lib.rt');
+      expect(() => check(false, () => {})).toThrow('no interface');
+      check(false);
+      expect(Object.keys(steps)).toEqual(['interface', 'mir']);
+      file('src/main.rt');
+      expect(() => check(true)).toThrow('exactly one');
+    });
+  });
+  it('checks library contracts, proofs and invariants in their own namespaces', () => {
+    fixture(({ check, root, file, steps }) => {
+      file('src/lib.rt');
+      check(true);
+      expect(Object.keys(steps)).toEqual([
+        'interface',
+        'mir',
+        'logic',
+        'contracts',
+        'theorem',
+        'typing',
+      ]);
+      expect(steps.contracts).toContain(
+        `../proofs/Impls.antt=${join(root, 'proofs/Impls.antt')}`
+      );
+      expect(steps.contracts).toContain(
+        `Lemmas/A.antt=${join(root, 'lemmas/A.antt')}`
+      );
+      expect(steps.theorem).toContain(
+        `Invariants.antt=${join(root, 'proofs/Invariants.antt')}`
+      );
+      expect(steps.theorem).toContain('--contracts');
+      expect(existsSync(steps.typing.at(-1))).toBe(false);
+    });
+  });
+});
+
+describe('ordered Rattle source dependencies', () => {
+  for (const binary of [false, true]) {
+    it(`checks source dependencies before the ${binary ? 'verdict' : 'library proof'}`, () => {
+      fixture(({ root, file, run, steps }) => {
+        file(binary ? 'src/main.rt' : 'src/lib.rt');
+        file('base/src/lib.rt');
+        file('middle/lib.rs');
+        const crates = ['base', 'middle'].map((name) => join(root, name));
+        const outputs = new Map();
+        const checked = [];
+        const verify = (compiler) =>
+          checkRattleProject(
+            root,
+            'app',
+            true,
+            compiler,
+            join(root, 'library'),
+            { crates }
+          );
+        verify((step, args) => {
+          const name = args[args.indexOf('--crate-name') + 1];
+          checked.push(`${name}/${step}`);
+          if (args.includes('--codegen-output')) {
+            const layout = args[args.indexOf('--codegen-output') + 1];
+            expect(layout.endsWith(`/${name}.rtc`)).toBe(true);
+            expect(
+              args[args.indexOf('--output') + 1].endsWith(`/${name}.rti`)
+            ).toBe(true);
+            writeFileSync(layout, 'layout');
+            outputs.set(`${name}/layout`, layout);
+          }
+          run(step, args);
+          outputs.set(`${name}/${step}`, args[args.indexOf('--output') + 1]);
+          if (name === 'middle' && step === 'theorem') {
+            expect(args).toContain(outputs.get('base/contracts'));
+          }
+        });
+        expect(checked.filter((step) => step.endsWith('/logic')).length).toBe(
+          1
+        );
+        expect(checked.indexOf('base/typing')).toBeGreaterThan(0);
+        expect(checked.indexOf('middle/interface')).toBeGreaterThan(
+          checked.indexOf('base/typing')
+        );
+        expect(checked.indexOf('app/interface')).toBeGreaterThan(
+          checked.indexOf('middle/typing')
+        );
+        for (const name of ['base', 'middle']) {
+          for (const step of ['interface', 'mir', 'theorem']) {
+            expect(steps[step]).toContain(outputs.get(`${name}/interface`));
+            expect(steps[step]).toContain(outputs.get(`${name}/layout`));
+          }
+          expect(steps.theorem).toContain(outputs.get(`${name}/contracts`));
+          if (binary) {
+            expect(steps.verdict).toContain(outputs.get(`${name}/typing`));
+          } else {
+            expect(steps.contracts).toContain(outputs.get(`${name}/contracts`));
+            expect(steps.typing).toContain(outputs.get(`${name}/contracts`));
+          }
+        }
+        for (const path of outputs.values()) {
+          expect(existsSync(path)).toBe(false);
+        }
+        expect(() =>
+          verify((step, args) => {
+            if (step === 'typing') {
+              throw new Error('invalid dependency proof');
+            }
+            if (args.includes('--codegen-output')) {
+              writeFileSync(
+                args[args.indexOf('--codegen-output') + 1],
+                'layout'
+              );
+            }
+            run(step, args);
+          })
+        ).toThrow('invalid dependency proof');
+        expect(steps.interface).toContain('base');
+      });
+    });
+  }
+
+  it('rejects a missing dependency layout, a binary provider and duplicate crate names', () => {
+    fixture(({ root, file, run }) => {
+      file('src/lib.rt');
+      file('program/src/main.rs');
+      file('library/lib.rt');
+      const check = (...names) =>
+        checkRattleProject(root, 'app', false, run, undefined, {
+          crates: names.map((name) => join(root, name)),
+        });
+      expect(() => check('library')).toThrow('dependency layout');
+      expect(() => check('program')).toThrow('must be a library');
+      expect(() => check('library', 'library')).toThrow('distinct');
+      expect(() => check('app')).toThrow('distinct');
+    });
+  });
+});
+
+describe('Rattle verdict and logic dependencies', () => {
+  it('propagates a rejected binary verdict and removes temporary outputs', () => {
+    fixture(({ check, run, file, steps }) => {
+      file('src/main.rt');
+      expect(() =>
+        check(true, (step, args) => {
+          run(step, args);
+          if (step === 'verdict') {
+            throw new Error('invalid proof');
+          }
+        })
+      ).toThrow('invalid proof');
+      expect(steps.theorem).toContain('--spec');
+      expect(steps.verdict).toContain('--mir');
+      expect(existsSync(steps.verdict.at(-1))).toBe(false);
+    });
+  });
+  it('hashes byte lengths and sorted NUL-delimited modules', () => {
+    fixture(({ file, root }) => {
+      file('logic/std/src/A.antt', 'λ');
+      const expected = createHash('sha256')
+        .update(Buffer.from([7, 0, 0, 0, 0, 0, 0, 0]))
+        .update('λ\0lib\0')
+        .digest('hex');
+      expect(libraryHash('std', join(root, 'logic/std/src'))).toBe(
+        `std ${expected} A.antt Lib.antt`
+      );
+    });
+  });
+  it('checks model digests before rewriting AnTT references', () => {
+    fixture(({ file, root }) => {
+      const text = 'from X86.Foo use bar';
+      const path = 'x86/antt/X86/Base/Foo.antt';
+      file(
+        'rattle/logic/linux/table/model.lock',
+        `${createHash('sha256').update(text).digest('hex')}  ${path}\n`
+      );
+      const model = file(`x86-model/${path}`, text);
+      const table = () => callTable(join(root, 'rattle'), root);
+      expect(readFileSync(join(table(), 'Base/Foo.antt'), 'utf8')).toBe(
+        'from RattleCallTable.Foo use bar'
+      );
+      writeFileSync(model, 'changed');
+      expect(table).toThrow('digest mismatch');
+    });
+  });
+});

@@ -155,6 +155,58 @@ it('keeps SQL query comments and whitespace in place', () => {
   ).toBe(expected);
 });
 
+it('maps the full translated nested comment inside a Rust function', () => {
+  const prefix = 'fn main() {\r\n  ';
+  const comment = '/* π number /* sequence */\r\n   number */';
+  const source = `${prefix}${comment}\t\r\n  println!("{}", 1);\r\n}\r\n`;
+  const translated = comment
+    .replaceAll('number', 'число')
+    .replace('sequence', 'последовательность');
+  const result = translator.translatePartial(source, 'rust', 'rust', {
+    commentFrom: 'english',
+    commentLanguage: 'russian',
+  });
+  expect(result.complete).toBe(true);
+  expect(result.text).toBe(source.replace(comment, translated));
+  const range = (text) => ({
+    start: Buffer.byteLength(prefix),
+    end: Buffer.byteLength(prefix + text),
+  });
+  expect(
+    result.regionMap.filter((pair) => pair.source.end === range(comment).end)
+  ).toEqual([
+    {
+      source: range(comment),
+      target: range(translated),
+    },
+  ]);
+});
+
+it('keeps translated statement comments distinct when Fortran moves main first', () => {
+  const source =
+    'function f(x) {\n  /* number */ return x + 1;\n}\n/* sequence */ console.log(f(2));\n';
+  const result = translator.translatePartial(source, 'javascript', 'fortran', {
+    layout: 'target',
+    commentFrom: 'english',
+    commentLanguage: 'russian',
+  });
+  expect(result.complete).toBe(true);
+  expect(
+    result.text.indexOf('! последовательность') < result.text.indexOf('! число')
+  ).toBe(true);
+  const slice = (text, { start, end }) =>
+    Buffer.from(text).subarray(start, end).toString();
+  for (const [before, after] of [
+    ['/* number */', '! число'],
+    ['/* sequence */', '! последовательность'],
+  ]) {
+    const mapped = result.regionMap
+      .filter((pair) => slice(source, pair.source) === before)
+      .map((pair) => slice(result.text, pair.target));
+    expect(mapped).toEqual([after]);
+  }
+});
+
 it('reads nested block comments according to each language grammar', () => {
   for (const language of [
     'rust',

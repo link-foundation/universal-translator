@@ -137,6 +137,45 @@ fn uses_observed_noun_readings_and_reports_the_same_prior_in_meta() {
 }
 
 #[test]
+fn uses_measured_lexical_priors_in_both_directions() {
+    for (form, concept, first, second, frequency) in [
+        ("work", "job", "работа", "работать", 0.706667),
+        ("beginning", "beginning", "начало", "начинать", 0.777778),
+        ("спасибо", "thank-you", "thank you", "thanks", 0.507692),
+        ("благодарю", "thank-you", "thank you", "thanks", 0.507692),
+        ("хорошо", "well", "well", "okay", 0.927273),
+        ("хранить", "keep", "keep", "to store", 0.6),
+    ] {
+        let (from, to) = if form.is_ascii() {
+            ("english", "russian")
+        } else {
+            ("russian", "english")
+        };
+        assert_eq!(
+            rank_prose(form, from, to).expect(form),
+            vec![
+                RankedProse {
+                    text: first.into(),
+                    frequency,
+                    probability: frequency,
+                    round_trip: 1.0
+                },
+                RankedProse {
+                    text: second.into(),
+                    frequency: truth(1.0 - frequency),
+                    probability: 0.0,
+                    round_trip: 0.0
+                },
+            ]
+        );
+        let prose = read_prose(form, Some(from), &|_| None).expect(form);
+        let word = prose.nodes("sentences")[0].nodes("words")[0];
+        assert_eq!(word.str("concept"), Some(concept));
+        assert_eq!(word.number("probability"), Some(frequency));
+    }
+}
+
+#[test]
 fn keeps_prose_in_its_own_language_as_it_is() {
     assert_eq!(
         rank_prose("Hello world", "english", "english").expect("ranked"),

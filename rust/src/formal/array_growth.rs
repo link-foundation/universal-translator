@@ -8,7 +8,10 @@ fn method(target: &str) -> Option<&'static str> {
     let language = split_version(target).0;
     crate::meta::ontology::library_spellings(
         "library-array-append",
-        if matches!(language, "go" | "r" | "php" | "perl" | "lua" | "julia") {
+        if matches!(
+            language,
+            "go" | "r" | "elixir" | "php" | "perl" | "lua" | "julia"
+        ) {
             "call"
         } else {
             "method"
@@ -20,7 +23,7 @@ fn method(target: &str) -> Option<&'static str> {
 }
 
 pub(crate) fn supports(target: &str) -> bool {
-    method(target).is_some()
+    target == "rocq" || method(target).is_some()
 }
 
 fn empty_rust_vec(value: &Node) -> bool {
@@ -31,12 +34,12 @@ fn empty_rust_vec(value: &Node) -> bool {
 
 pub(super) fn recognize(program: Node, settings: &Settings) -> Node {
     let language = split_version(&settings.from).0;
-    if matches!(language, "pascal" | "zig") {
+    if matches!(language, "lean" | "pascal" | "zig") {
         return super::c_array_growth::local_growth(program, language, true);
     }
     if super::c_array_growth::uses_fixed_append_storage(language) {
         let local = super::c_array_growth::local_growth(program, language, true);
-        return if matches!(language, "kotlin" | "vb") {
+        return if matches!(language, "kotlin" | "vb" | "fortran" | "matlab" | "gml") {
             super::c_array_growth::raise_inferred(local)
         } else {
             super::c_array_growth::bounded_growth(local, true)
@@ -50,11 +53,13 @@ pub(super) fn recognize(program: Node, settings: &Settings) -> Node {
     {
         return program;
     }
-    if matches!(language, "go" | "r" | "php" | "perl" | "lua" | "julia")
-        && program
-            .nodes("functions")
-            .iter()
-            .any(|f| f.str("name") == Some(method))
+    if matches!(
+        language,
+        "go" | "r" | "elixir" | "php" | "perl" | "lua" | "julia"
+    ) && program
+        .nodes("functions")
+        .iter()
+        .any(|f| f.str("name") == Some(method))
     {
         return program;
     }
@@ -119,11 +124,18 @@ fn rebinds_array<'a>(current: &'a Node, method: &str) -> Option<(&'a str, &'a No
         && let Some(call) = current.node("value")
         && call.is("Call")
         && call.str("callee") == Some(method)
-        && let [array, value] = call.nodes("arguments").as_slice()
-        && array.is("Name")
-        && array.str("name") == Some(receiver)
     {
-        return Some((receiver, *value));
+        let (array, value) = match (method, call.nodes("arguments").as_slice()) {
+            ("List.insert_at", [array, index, value])
+                if index.is_number(-1.0) && index.str("type") != Some("real") =>
+            {
+                (*array, *value)
+            }
+            ("List.insert_at", _) => return None,
+            (_, [array, value]) => (*array, *value),
+            _ => return None,
+        };
+        return array.is_name(receiver).then_some((receiver, value));
     }
     None
 }
@@ -159,7 +171,7 @@ fn returns_array(function: &Node, body: &Node, language: &str) -> bool {
     walk(body, |item| {
         if let Some(name) = item.str("name")
             && ((item.is("Assignment")
-                && !(language == "r"
+                && !(matches!(language, "r" | "elixir")
                     && method(language).is_some_and(|op| rebinds_array(item, op).is_some())))
                 || item.is("Declaration") && !written.insert(name.to_owned()))
         {
@@ -318,7 +330,7 @@ impl Reader<'_> {
         current.remove("growable");
         // append returns an updated sequence. A different destination is not
         // the in-place operation represented by ArrayAppend.
-        if matches!(self.language, "go" | "r") {
+        if matches!(self.language, "go" | "r" | "elixir") {
             if let Some((receiver, value)) = rebinds_array(&current, self.method)
                 && !non_arrays.contains(receiver)
                 && !non_arrays.contains(self.method)
@@ -378,7 +390,7 @@ impl Reader<'_> {
         crate::source_origins::inherit(
             Node::new("ArrayAppend")
                 .with("array", name(receiver))
-                .with("value", arguments[0].clone())
+                .with("value", appended_value(self.language, arguments[0]))
                 .with(
                     "sourceMember",
                     call.str("sourceMember")
@@ -388,6 +400,21 @@ impl Reader<'_> {
             &current,
         )
     }
+}
+
+// Only recover a value copy in an ownership-taking array push.
+fn appended_value(language: &str, value: &Node) -> Node {
+    if matches!(language, "blood" | "kova")
+        && value.is("Call")
+        && value.nodes("arguments").is_empty()
+        && let Some(receiver) = value
+            .str("callee")
+            .and_then(|callee| callee.strip_suffix(".clone"))
+        && plain_name(receiver)
+    {
+        return crate::source_origins::inherit(name(receiver), value);
+    }
+    value.clone()
 }
 
 fn plain_name(receiver: &str) -> bool {
@@ -403,9 +430,19 @@ pub(super) fn write(emitter: &mut Emitter, statement: &Node) -> Result<String, G
         method(emitter.id()).ok_or_else(|| GrammarError::new("Missing array append writer"))?;
     let array = super::emitter::field(statement, "array")?;
     let receiver = emitter.expression(array)?;
-    let value = emitter.array_element_value(array, super::emitter::field(statement, "value")?)?;
+    let item = super::emitter::field(statement, "value")?;
+    let mut value = emitter.array_element_value(array, item)?;
+    if matches!(emitter.id(), "blood" | "kova")
+        && array.str("type") == Some("array<text>")
+        && matches!(item.kind.as_str(), "Name" | "Index")
+    {
+        value.push_str(".clone()");
+    }
     if emitter.id() == "r" {
         return Ok(format!("{receiver} <- {method}({receiver}, {value})"));
+    }
+    if emitter.id() == "elixir" {
+        return Ok(format!("{receiver} = {method}({receiver}, -1, {value})"));
     }
     if emitter.id() == "go" {
         return Ok(format!("{receiver} = {method}({receiver}, {value})"));
@@ -422,8 +459,9 @@ pub(super) fn write(emitter: &mut Emitter, statement: &Node) -> Result<String, G
             emitter.terminator()
         ));
     }
+    let access = if emitter.id() == "kova" { "->" } else { "." };
     Ok(format!(
-        "{receiver}.{method}({value}){}",
+        "{receiver}{access}{method}({value}){}",
         emitter.terminator()
     ))
 }

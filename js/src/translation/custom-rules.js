@@ -5,6 +5,9 @@
 //
 //   source     text -> text before the source is read
 //   templates  more wordings a natural language reads, per template key
+//   parsed     source concepts just after parsing
+//   generalized shared concepts before target selection
+//   adapted    target concepts before emission
 //   names      meta -> meta: renames of variables and functions
 //   output     text -> text after the target is written
 //
@@ -18,9 +21,65 @@
 
 import { withTemplates } from '../natural/catalog.js';
 import { rewrite } from '../meta/tree.js';
-import { readRules } from './rules-notation.js';
+import { readRules, ruleStages as stages } from './rules-notation.js';
+import { fieldSort, reaches } from '../meta/ontology.js';
+import { generalize, specialize } from '../meta/library.js';
 
-const stages = ['source', 'templates', 'names', 'output'];
+// A node rule can only change an existing word field declared by its
+// concept. It never searches the serialized tree or edits syntax trivia.
+function nodeRule(rule, stage, index) {
+  const where = `${stage} rule ${index + 1}`;
+  if (
+    !rule ||
+    !['concept', 'field', 'find', 'replace'].every(
+      (key) => typeof rule[key] === 'string' && rule[key]
+    ) ||
+    (rule.language !== undefined && typeof rule.language !== 'string') ||
+    rule.regex !== undefined
+  ) {
+    throw new Error(
+      `The ${where} needs a concept, field and two nonempty literal values`
+    );
+  }
+  const { concept, field } = rule;
+  if (
+    !reaches(concept, 'node') ||
+    reaches(concept, 'reading') ||
+    fieldSort(concept, field) !== 'word'
+  ) {
+    throw new Error(
+      `The ${where} needs a declared word field on a program node`
+    );
+  }
+  return { ...rule };
+}
+
+function nodeStage(stage, list) {
+  const changes = list(stage).map((rule, index) =>
+    nodeRule(rule, stage, index)
+  );
+  if (!changes.length) {
+    return (tree) => tree;
+  }
+  return (tree, language) => {
+    const selected = changes.filter(
+      (rule) => !rule.language || rule.language === language
+    );
+    if (!selected.length) {
+      return tree;
+    }
+    const shared = stage === 'generalized';
+    const result = rewrite(shared ? generalize(tree) : tree, (node) => {
+      for (const { concept, field, find, replace } of selected) {
+        if (node.kind === concept && node[field] === find) {
+          node[field] = replace;
+        }
+      }
+      return node;
+    });
+    return shared ? specialize(result) : result;
+  };
+}
 
 function textRule(rule, stage, index) {
   const where = `${stage} rule ${index + 1}`;
@@ -134,7 +193,12 @@ export function compileCustomRules(given = {}) {
       !source.length &&
       !output.length &&
       !languages.size &&
-      !list('names').length,
+      !['names', 'parsed', 'generalized', 'adapted'].some(
+        (stage) => list(stage).length
+      ),
+    parsed: nodeStage('parsed', list),
+    generalized: nodeStage('generalized', list),
+    adapted: nodeStage('adapted', list),
     source: (text, from) => applyText(source, text, from),
     output: (text, to) => applyText(output, text, to),
     naturalLanguage: (id) => languages.get(id),

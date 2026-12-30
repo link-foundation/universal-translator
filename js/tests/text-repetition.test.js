@@ -1,3 +1,4 @@
+import { translationOnly } from './translation-only.js';
 import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'test-anywhere';
@@ -6,20 +7,29 @@ import { createTranslator } from '../src/index.js';
 import { meaningDifference } from '../src/meta/tree.js';
 
 const translator = createTranslator();
-const native = (source) =>
-  execFileSync('node', ['--input-type=module'], {
-    input: source,
-    encoding: 'utf8',
-  });
+function expectOutput(source, expected) {
+  if (translationOnly) {
+    return;
+  }
+  expect(
+    execFileSync('node', ['--input-type=module'], {
+      input: source,
+      encoding: 'utf8',
+    })
+  ).toBe(expected);
+}
 
 describe('Python text repetition', () => {
   for (const { name, source, stdout } of cases) {
     it(`preserves ${name}`, () => {
       const meta = translator.toMeta(source, 'python');
-      expect(
-        execFileSync('python3', ['-c', source], { encoding: 'utf8' })
-      ).toBe(stdout);
-      expect(native(translator.translate(source, 'python', 'javascript'))).toBe(
+      if (!translationOnly) {
+        expect(
+          execFileSync('python3', ['-c', source], { encoding: 'utf8' })
+        ).toBe(stdout);
+      }
+      expectOutput(
+        translator.translate(source, 'python', 'javascript'),
         stdout
       );
       for (const target of ['python', 'rust', 'cpp', 'english']) {
@@ -30,7 +40,7 @@ describe('Python text repetition', () => {
         expect(
           meaningDifference(meta, translator.toMeta(recursive, 'javascript'))
         ).toBe(undefined);
-        expect(native(recursive)).toBe(stdout);
+        expectOutput(recursive, stdout);
       }
     });
   }
@@ -47,17 +57,24 @@ describe('Python text repetition', () => {
       'utf8'
     );
     const meta = translator.toMeta(source, 'python');
-    const stdout = native(reference);
-    expect(execFileSync('python3', ['-c', source], { encoding: 'utf8' })).toBe(
-      stdout
-    );
+    const stdout = translationOnly
+      ? undefined
+      : execFileSync('node', ['--input-type=module'], {
+          input: reference,
+          encoding: 'utf8',
+        });
+    if (!translationOnly) {
+      expect(
+        execFileSync('python3', ['-c', source], { encoding: 'utf8' })
+      ).toBe(stdout);
+    }
     for (const target of ['javascript', 'python', 'rust', 'cpp', 'english']) {
       const written = translator.translate(source, 'python', target);
       const recursive = translator.translate(written, target, 'javascript');
       expect(
         meaningDifference(meta, translator.toMeta(recursive, 'javascript'))
       ).toBe(undefined);
-      expect(native(recursive)).toBe(stdout);
+      expectOutput(recursive, stdout);
     }
   });
 });
@@ -73,11 +90,30 @@ it('preserves sequential typed Rocq bindings with the same name', () => {
 Eval vm_compute in run main.
 `;
   const written = translator.translate(source, 'rocq', 'javascript');
-  expect(native(written)).toBe('ha\nha!\n');
+  expectOutput(written, 'ha\nha!\n');
   expect(() =>
     translator.toMeta(
       source.replace('string := show word ++ show "!"', 'Z := 7'),
       'rocq'
     )
   ).toThrow('changes type');
+});
+
+it('reads back the independent OpenGML repetition loops', () => {
+  const { sources, runs } = JSON.parse(
+    readFileSync(
+      new URL('../../examples/rosetta/2710.json', import.meta.url),
+      'utf8'
+    )
+  );
+  // The pinned standalone interpreter predates template strings.
+  expect(sources.gml.includes('$"')).toBe(false);
+  const written = translator.translate(sources.gml, 'gml', 'javascript');
+  expect(
+    meaningDifference(
+      translator.toMeta(sources.gml, 'gml'),
+      translator.toMeta(written, 'javascript')
+    )
+  ).toBe(undefined);
+  expectOutput(written, runs[0].stdout);
 });

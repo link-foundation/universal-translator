@@ -17,6 +17,58 @@ reviewed baseline is unchanged. The text summary counts API gaps; JSON lists eac
 one. Hashes identify unreviewed changes; behavioral equivalence is checked by the
 shared tests.
 
+## Language and edition coverage
+
+When adding a target, include every registered edition in the
+[reference contract](../data/conformance/reference.json). The JavaScript
+and Rust ontology tests translate each reference program, read the result
+back and compare its meaning. Keep the original example when fixing a
+regression. The PR check compares the tracked source with the base branch
+so a simpler replacement cannot hide a regression.
+
+For a change under `js/src`, `rust/src`, `data` or `common-library`, add a
+small example to [portable programs](../data/conformance/portable.json)
+that exercises the change across all profiles. The check compares new
+programs against both the portable and reference suites on the base branch.
+Copying a program between suites, reformatting it or changing its comments
+does not add coverage. A distinct new reference with full coverage or
+closing the last support gap in an existing reference also qualifies.
+Run the following from the repository root, with the PR base fetched.
+
+```sh
+BASE_SHA=$(git rev-parse origin/main) node scripts/check-language-parity.mjs
+node --test js/tests/language-parity.test.js js/tests/parity-guard.test.js
+node experiments/issue-89/references.mjs
+```
+
+The last command writes a JSON object of translation failures to stdout.
+An empty object means every reference passed in JavaScript. Use the
+[native runner](../examples/programs/verify-native.mjs) to check execution
+separately. A round trip alone can miss a compiler error or a runtime
+difference that both readers interpret the same way.
+
+## Release checks for unfinished work
+
+The independent `language-parity` job checks the same whole programs as the
+ontology diagnostics, including idiomatic sources, collections, C and C++
+library calls and queries. Each registered profile must emit a nonempty
+translation whose parsed meaning matches the source. A correctly reported
+refusal still counts as a failed translation. The job groups failures by
+source program, reason and affected target profiles.
+
+```sh
+node scripts/check-program-parity.mjs
+node scripts/check-active-requirements.mjs --parity
+```
+
+The second check runs even after translation failures. It reports unfinished
+parity groups in [open requirements](REQUIREMENTS.md) and rejects missing
+historical groups. Move a group to the archive only after verifying each
+item. Upstream npm publication (UT-16.18.1) and administrative reporting
+(UT-16.22) remain tracked separately. This check supplements the independent
+[Rosetta inventory and native verification](../examples/rosetta/README.md).
+Both release paths require successful parity and Rosetta checks.
+
 ## Universal Translator's inventory
 
 [parity.lino](../parity.lino) defines the engines, watched trees and checksummed

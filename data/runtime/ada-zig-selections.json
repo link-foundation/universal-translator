@@ -1,0 +1,55 @@
+{
+  "ada": {
+    "header": [
+      "generic",
+      "   type Row is private;",
+      "   type Cell is private;",
+      "   type Rows is array (Positive range <>) of Row;",
+      "   with function Lookup (Item : Row; Key : String) return Cell;",
+      "package Selection is",
+      "   function Field (Record_@row : Row) return Cell is",
+      "     (Lookup (Record_@row, \"@key\"));"
+    ],
+    "eager": [
+      "   type Projection is array (Positive range <>) of Cell;",
+      "   function Project (Table_@input : Rows) return Projection is",
+      "     ([for Index in Table_@input'Range => Field (Table_@input (Index))]);"
+    ],
+    "deferred": [
+      "   type Projection is access constant Rows;",
+      "   function Project (Table_@input : Projection) return Projection is",
+      "     (Table_@input);",
+      "   function Value_At (View : Projection; Index : Positive) return Cell is",
+      "     (Field (View (Index)));"
+    ],
+    "footer": ["end Selection;", ""]
+  },
+  "zig": {
+    "header": [
+      "pub fn Selection(comptime Row: type, comptime Value: type) type {",
+      "    return struct {"
+    ],
+    "eager": [
+      "        pub fn project(table_@input: []const Row, output: []?Value) []const ?Value {",
+      "            const cells = output[0..table_@input.len];",
+      "            for (table_@input, cells) |*record_@row, *cell| {",
+      "                cell.* = record_@row.lookup(\"@key\");",
+      "            }",
+      "            return cells;",
+      "        }"
+    ],
+    "deferred": [
+      "        rows: []const Row,",
+      "",
+      "        pub fn project(table_@input: []const Row) @This() {",
+      "            return .{ .rows = table_@input };",
+      "        }",
+      "",
+      "        pub fn valueAt(view: @This(), index: usize) ?Value {",
+      "            const record_@row = &view.rows[index];",
+      "            return record_@row.lookup(\"@key\");",
+      "        }"
+    ],
+    "footer": ["    };", "}", ""]
+  }
+}

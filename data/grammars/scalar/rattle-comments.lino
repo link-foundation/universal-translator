@@ -1,0 +1,21 @@
+grammar-document:
+  grammar
+    start comment
+    matching peg
+  extra
+    ref comment
+  rule comment token
+    token
+      choice ordered
+        seq
+          literal %2F%2F
+          repeat0
+            class negated (char %0A) (char %0D)
+        seq
+          literal %2F%2A
+          repeat0
+            seq
+              not (literal %2A%2F)
+              any
+          literal %2A%2F
+    concept grammar.comment

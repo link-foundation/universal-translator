@@ -1,12 +1,12 @@
-// The Lean 4 writer emits a `partial def` with a do block for each function. A
-// function that returns a value runs in the identity monad (`Id.run do`),
-// so it computes without output; a procedure and main run in `IO`, where
-// prints happen. Variables are `let` (or `let mut` when they change) with
+// Lean 4 pure functions use `Id.run do`. Procedures, main and functions
+// that perform I/O directly or through calls use `IO`.
+// Variables are `let` (or `let mut` when they change) with
 // their type, a counting loop is `for i in (a : Int)...<b do`, and
 // functions call each other by juxtaposition: `f a (b + 1)`. Integers are
 // Int, so division and remainder truncate with Int.tdiv and Int.tmod, and
 // an array index becomes a natural number with Int.toNat.
 
+import { proofType, proofLambda } from './proof-callbacks.js';
 import {
   block,
   laterCalls,
@@ -19,6 +19,7 @@ import { SyntaxError } from '../lexer.js';
 import { loopControlAction } from '../loop-control.js';
 import { standardErrorOutput } from '../standard-error.js';
 import { commentNode, defaultValues } from './shared.js';
+import { librarySpellings } from '../../meta/ontology.js';
 import { realValue } from '../numbers.js';
 import { ioOperations } from '../../meta/io.js';
 import { usedNames } from '../../meta/for-each.js';
@@ -267,17 +268,20 @@ const expressionParser = (Base) =>
     // f a b: a name applied to the atoms after it.
     postfix() {
       const head = this.atom();
-      if (head.kind !== 'Name' || !this.startsAtom()) {
+      if (
+        !['Name', 'Call', 'Invoke', 'Lambda'].includes(head.kind) ||
+        !this.startsAtom()
+      ) {
         return head;
       }
       const values = [];
       while (this.startsAtom()) {
         values.push(this.atom());
       }
-      return this.application(
-        head.name,
-        values.filter((value) => value !== unitArgument)
-      );
+      const args = values.filter((value) => value !== unitArgument);
+      return head.kind === 'Name'
+        ? this.application(head.name, args)
+        : node('Invoke', { target: head, arguments: args });
     }
 
     // The library functions the emitter writes for meta operations.
@@ -319,6 +323,9 @@ const expressionParser = (Base) =>
     // A literal, a parenthesized expression (perhaps with a type), an
     // array #[a, b], or a dotted name with an optional index a[i]!.
     atom() {
+      if (this.accept('fun')) {
+        return proofLambda(this);
+      }
       if (this.accept('(')) {
         if (this.accept(')')) {
           return unitArgument;
@@ -523,12 +530,12 @@ const parser = (Base) =>
 
     // The words of a type up to the symbol that ends it.
     typeUntil(stop) {
-      const words = [];
-      while (!this.is(stop) && this.peek().type !== 'end') {
-        words.push(this.next().value);
-      }
-      const spelled = words.join(' ');
-      return metaTypes[spelled] ?? spelled;
+      return proofType(
+        this,
+        stop,
+        '→',
+        (spelled) => metaTypes[spelled] ?? spelled
+      );
     }
 
     // partial def name (a : Int) (b : Int) : Int := Id.run do <block>
@@ -725,13 +732,42 @@ const statementEmitter = (Base) =>
     }
   };
 
+function alwaysReturns(item) {
+  if (item?.kind === 'Block') {
+    return alwaysReturns(item.statements.at(-1));
+  }
+  return (
+    item?.kind === 'Return' ||
+    (item?.kind === 'If' &&
+      alwaysReturns(item.then) &&
+      alwaysReturns(item.otherwise))
+  );
+}
+
+function effectfulCall(writer, expression, parent) {
+  const lift =
+    (expression.kind === 'CollectionCall' ||
+      writer.ioFunctions?.has(expression.callee)) &&
+    expression.type &&
+    expression.type !== 'nothing';
+  const written = writer.application(
+    expression.callee,
+    expression.arguments,
+    lift ? 0 : parent
+  );
+  return lift ? `(← ${written})` : written;
+}
+
 function usesIo(expression, effects) {
   let found = false;
   walk(expression, (current) => {
     found ||=
       ioOperations.has(current.kind) ||
       current.kind === 'ProcessArguments' ||
-      current.kind === 'RandomBelow' ||
+      ['Print', 'PrintError', 'RandomBelow', 'ReadByte', 'WriteByte'].includes(
+        current.kind
+      ) ||
+      current.kind === 'CollectionCall' ||
       (current.kind === 'Call' && effects?.has(current.callee));
   });
   return found;
@@ -772,9 +808,19 @@ function ioApplication(writer, expression) {
       ? [node('Boolean', { value: expression.includeProgram })]
       : expression.arguments;
   const written = writer.application(expression.callee, values, 0);
-  return ['WriteFile', 'WriteFileBytes'].includes(expression.kind)
+  return ioOperations.get(expression.kind)?.result === 'nothing'
     ? written
     : `(← ${written})`;
+}
+
+function realPower(writer, expression, parent) {
+  const [callee] = librarySpellings('library-power', 'call', 'lean');
+  const values = [expression.left, expression.right].map((operand) =>
+    operand.type === 'integer'
+      ? node('ToReal', { operand, type: 'real' })
+      : operand
+  );
+  return writer.application(callee, values, parent);
 }
 
 const emitter = (Base) =>
@@ -806,21 +852,21 @@ const emitter = (Base) =>
     }
 
     expression(expression, parent = 0) {
+      if (
+        expression.kind === 'Binary' &&
+        expression.operator === 'power' &&
+        expression.type === 'real'
+      ) {
+        return realPower(this, expression, parent);
+      }
       const effect = ioApplication(this, expression);
       if (effect) {
         return effect;
       }
       switch (expression.kind) {
+        case 'CollectionCall':
         case 'Call': {
-          const lift =
-            this.ioFunctions?.has(expression.callee) &&
-            expression.type !== 'nothing';
-          const written = this.application(
-            expression.callee,
-            expression.arguments,
-            lift ? 0 : parent
-          );
-          return lift ? `(← ${written})` : written;
+          return effectfulCall(this, expression, parent);
         }
         case 'ArrayLiteral':
           return `#[${expression.elements.map((element) => this.expression(realValue(element, expression.type === 'array<real>' ? 'real' : undefined, this.syntax))).join(', ')}]`;
@@ -856,6 +902,15 @@ const emitter = (Base) =>
         return super.binary(expression, parent);
       }
       return this.application(spelled, [left, right], parent);
+    }
+
+    // Polymorphic output otherwise defaults literal arithmetic to Nat,
+    // where subtraction stops at zero.
+    printed(part, parent = 0) {
+      if (part.kind === 'Binary' && part.type === 'integer') {
+        return `(${this.expression(part)} : Int)`;
+      }
+      return super.printed(part, parent);
     }
 
     // s!"text {value}": a brace in the text is escaped.
@@ -896,12 +951,7 @@ const emitter = (Base) =>
       this.comments(item, 'comments');
       this.line(this.signature(item));
       this.indented(item.body);
-      // A value function whose last statement does not return still needs a
-      // value at its end.
-      if (
-        !this.procedure(item) &&
-        item.body.statements.at(-1)?.kind !== 'Return'
-      ) {
+      if (!this.procedure(item) && !alwaysReturns(item.body)) {
         this.depth += 1;
         this.line('return default');
         this.depth -= 1;
@@ -930,10 +980,11 @@ const emitter = (Base) =>
       }
       this.comments(program, 'mainComments');
       const args = entryArgumentName(program.main);
+      const result = program.main.returnType === 'integer' ? 'UInt32' : 'Unit';
       this.line(
         this.processArguments
-          ? `def main (${args} : List String) : IO Unit := do`
-          : 'def main : IO Unit := do'
+          ? `def main (${args} : List String) : IO ${result} := do`
+          : `def main : IO ${result} := do`
       );
       if (this.processArguments) {
         this.depth += 1;

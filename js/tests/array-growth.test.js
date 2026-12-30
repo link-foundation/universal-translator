@@ -1,4 +1,6 @@
-import { termsOf, unsupportedReason } from '../src/meta/ontology.js';
+import { readFileSync } from 'node:fs';
+import { throws } from 'node:assert/strict';
+import { termsOf } from '../src/meta/ontology.js';
 import { meaningDifference } from '../src/meta/tree.js';
 import { describe, expect, it } from 'test-anywhere';
 import { createTranslator } from '../src/index.js';
@@ -7,6 +9,7 @@ const translator = createTranslator();
 
 for (const target of [
   'ada',
+  'fortran',
   'pascal',
   'vb',
   'cpp',
@@ -14,12 +17,22 @@ for (const target of [
   'lua@5.1',
   'javascript@es5',
   'c',
+  'objc',
 ]) {
   for (const fill of ['0.0', '3']) {
     it(`round trips a returned ${target} array initialized with ${fill}`, () => {
       const source = `function makeRow(n) { return new Array(n + 2).fill(${fill}); } const data = makeRow(5); console.log(data[0]);`;
       const expected = translator.toMeta(source, 'javascript');
       const written = translator.fromMeta(expected, target);
+      if (target === 'fortran') {
+        const element = fill === '0.0' ? 'real' : 'integer';
+        expect(written).toContain(
+          'recursive function make_row(n) result(make_row_result)'
+        );
+        expect(written).toContain(
+          `${element}(8), allocatable, dimension(:) :: make_row_result`
+        );
+      }
       expect(
         meaningDifference(expected, translator.toMeta(written, target))
       ).toBeUndefined();
@@ -36,6 +49,25 @@ it('forwards a real C buffer and avoids array result name collisions', () => {
   expect(
     meaningDifference(expected, translator.toMeta(written, 'c'))
   ).toBeUndefined();
+});
+
+it('continues long Fortran literals without changing spaces or Unicode', () => {
+  const text = " é😊 & it's ! ".repeat(48);
+  const source = `console.log("${text}");`;
+  const meta = translator.toMeta(source, 'javascript');
+  const written = translator.fromMeta(meta, 'fortran');
+  expect(written).toContain('&\n    &');
+  for (const line of written.split('\n')) {
+    expect(
+      new globalThis.TextEncoder().encode(line).length
+    ).toBeLessThanOrEqual(132);
+  }
+  expect(
+    meaningDifference(meta, translator.toMeta(written, 'fortran'))
+  ).toBeUndefined();
+  const invalid =
+    "program main\nprint *, 'first&\n second'\nend program main\n";
+  expect(() => translator.toMeta(invalid, 'fortran')).toThrow();
 });
 
 it('wraps long Fortran arrays and conditions outside quoted text', () => {
@@ -66,6 +98,24 @@ it('separates Objective-C argument collections from local text arrays', () => {
   expect(written).toContain('labels[0]');
   expect(
     meaningDifference(meta, translator.toMeta(written, 'objc'))
+  ).toBeUndefined();
+});
+
+it('preserves empty and variable-width Fortran text arrays and nested output', () => {
+  const source = `function pick(labels) {
+  console.log(labels.length);
+  if (labels.length > 0) { return labels[0]; }
+  return "";
+}
+console.log(pick([]));
+console.log(pick(["a  ", "longer"]));`;
+  const expected = translator.toMeta(source, 'javascript');
+  const written = translator.fromMeta(expected, 'fortran');
+  expect(written).toContain('type(ut_key), dimension(:) :: labels');
+  expect(written).toContain('call print_line(pick([ut_key ::]))');
+  expect(written).toContain("ut_key('a  ')");
+  expect(
+    meaningDifference(expected, translator.toMeta(written, 'fortran'))
   ).toBeUndefined();
 });
 
@@ -315,6 +365,10 @@ describe('appending to a function result', () => {
       'def make():\n    a = []\n    return a\nxs = make()\nxs.append(7)',
     ],
     [
+      'elixir',
+      'defmodule Main do\n  def make() do\n    a = []\n    a = List.insert_at(a, -1, 1)\n    a\n  end\n  def main() do\n    xs = make()\n    xs = List.insert_at(xs, -1, 7)\n  end\nend\nMain.main()\n',
+    ],
+    [
       'go',
       'func makeList() []int { return []int{1} }\nfunc main() { xs := makeList()\n xs = append(xs, 7) }',
     ],
@@ -471,12 +525,13 @@ it('uses the same array growth in programs and fragments with declared target re
     expect(translator.translate(program, language, 'c')).toContain(
       'ut_heap_push(values, 3)'
     );
-    expect(translator.unsupportedConcepts(program, language, 'nasm')).toEqual([
-      {
-        concept: 'array-growth',
-        reason: `${unsupportedReason('array-growth', 'nasm')}: "${member}"`,
-      },
-    ]);
+    expect(translator.unsupportedConcepts(program, language, 'nasm')).toEqual(
+      []
+    );
+    const machine = translator.translate(program, language, 'nasm');
+    expect(
+      meaningDifference(meta, translator.toMeta(machine, 'nasm'))
+    ).toBeUndefined();
     for (const target of ['c', 'nasm']) {
       expect(() =>
         translator.translateFragment(fragment, language, target)
@@ -522,15 +577,15 @@ it('resizes text, real and integer arrays together without changing element type
     console.log(weights[1]);
     console.log(numbers[1]);`;
   const meta = translator.toMeta(source, 'javascript');
-  for (const to of ['c', 'java']) {
+  for (const to of ['c', 'objc', 'java']) {
     const output = translator.fromMeta(meta, to);
     expect(output).toContain(
-      to === 'c' ? 'ut_heap_strings(labels,' : 'copyOf(labels,'
+      to !== 'java' ? 'ut_heap_strings(labels,' : 'copyOf(labels,'
     );
     expect(
       meaningDifference(meta, translator.toMeta(output, to))
     ).toBeUndefined();
-    if (to === 'c') {
+    if (to !== 'java') {
       expect(() =>
         translator.toMeta(output.replace('sizeof(*(a))', 'sizeof(int)'), to)
       ).toThrow();
@@ -594,6 +649,8 @@ it('matches only owned arrays rebound to the linked append result', () => {
     'scala@2.9',
     'kotlin',
     'groovy',
+    'java@1.4',
+    'java@5',
   ]) {
     for (const source of sources) {
       const meta = translator.toMeta(source, 'javascript');
@@ -712,6 +769,22 @@ it('grows owned Ada arrays and preserves indexed reads, writes and function resu
       'ada'
     )
   ).toThrow('array-growth');
+});
+
+it('initializes returned D arrays before the caller reads them', () => {
+  for (const fill of ['0.0', '1.5', '7']) {
+    const source = `function fresh(n) { return new Array(n).fill(${fill}); }
+const values = fresh(4);
+console.log(values[0]);`;
+    const written = translator.translate(source, 'javascript', 'd');
+    expect(written).toContain(`] = ${fill};`);
+    expect(
+      meaningDifference(
+        translator.toMeta(source, 'javascript'),
+        translator.toMeta(written, 'd')
+      )
+    ).toBe(undefined);
+  }
 });
 
 it('allocates D text and real arrays with the requested initial values', () => {
@@ -843,4 +916,443 @@ fn main() {
   expect(() =>
     translator.toMeta(rust.replace('let (a, b, c)', 'let triple'), 'rust')
   ).toThrow(/multiple result/u);
+});
+
+it('evaluates integer-returning Fortran calls before opening the output record', () => {
+  const source =
+    'function show(n) { console.log(n); return n + 1; } console.log(show(3));';
+  const meta = translator.toMeta(source, 'javascript');
+  const written = translator.fromMeta(meta, 'fortran');
+  expect(written).toContain('call print_line(show(3_8))');
+  expect(
+    meaningDifference(meta, translator.toMeta(written, 'fortran'))
+  ).toBeUndefined();
+});
+
+it('uses writable integer arrays and checks bounds before accessing subscripts in Fortran', () => {
+  const source = `function increment(items) {
+  let i = 0;
+  while (i < items.length && (i === 0 || items[i] > 0)) {
+    items[i] = items[i] + 1;
+    i = i + 1;
+  }
+  if (i === items.length || items[i] < 0) { return i; }
+  return 0;
+}
+console.log(increment([]));
+console.log(increment([-3, 2]));
+if (increment([-1, 2]) > 0) { console.log(1); }`;
+  const expected = translator.toMeta(source, 'javascript');
+  const written = translator.fromMeta(expected, 'fortran');
+  expect(written).toContain('integer(8) :: ut_actual1(0)');
+  expect(written).toContain('ut_actual1 = [-3_8, 2_8]');
+  expect(written).toContain('increment([-1_8, 2_8])');
+  expect(written).toContain('if (.not. ut_guard) exit');
+  expect(written).toContain('if (ut_guard .eqv. .false.) then');
+  expect(
+    meaningDifference(expected, translator.toMeta(written, 'fortran'))
+  ).toBeUndefined();
+  expect(() =>
+    translator.toMeta(
+      written.replace('ut_actual1(2)', 'ut_actual1(3)'),
+      'fortran'
+    )
+  ).toThrow();
+});
+
+it('round trips Bash array growth and rejects unsafe word splitting or unknown bindings', () => {
+  for (const source of [
+    'const vals=[1,2]; let j=7; if(j>1) vals.push(j+1); console.log(vals[2]);',
+    'const vals=[1]; let j=7; if(j>1) vals[0]=j; else vals.push(j); console.log(vals[0]);',
+    'const vals=["seed"]; vals.push("two words"); console.log(vals[1]);',
+  ]) {
+    const expected = translator.toMeta(source, 'javascript');
+    const output = translator.fromMeta(expected, 'bash');
+    expect(output).toContain('vals+=(');
+    expect(
+      meaningDifference(expected, translator.toMeta(output, 'bash'))
+    ).toBeUndefined();
+  }
+  for (const bad of [
+    'v+=(3)',
+    'v=1\nv+=(3)',
+    'v[0]=1\nv+=(3)',
+    'v=(1)\nv+=(2 3)',
+    'v=(1)\nv+=($x)',
+    'v=(1)\nv+=((3))',
+  ]) {
+    expect(() => translator.toMeta(bad, 'bash')).toThrow();
+  }
+});
+
+for (const target of ['objc', 'fortran', 'matlab', 'gml']) {
+  it(`recovers bounded growth on ${target} only when the exact capacity is known`, () => {
+    for (const source of [
+      'const vals=[]; vals.push(5); vals.push(9); console.log(vals[1]);',
+      'const vals=[2,3]; for(let i=0;i<3;i+=1) { vals.push(vals[i]+1); } console.log(vals[4]);',
+    ]) {
+      const meta = translator.toMeta(source, 'javascript');
+      const output = translator.fromMeta(meta, target);
+      expect(output).toContain('ut_used_vals');
+      expect(
+        meaningDifference(meta, translator.toMeta(output, target))
+      ).toBeUndefined();
+      const changed = output.replaceAll('ut_used_vals', 'unrelated');
+      expect(
+        termsOf(translator.toMeta(changed, target)).has('array-growth')
+      ).toBe(false);
+    }
+    const observed =
+      'const vals=[2]; vals.push(3); console.log(vals.length); vals.push(4);';
+    const written = translator.translate(observed, 'javascript', target);
+    if (target === 'objc') {
+      expect(written).toContain('ut_heap_length(vals)');
+    }
+    expect(written.includes('ut_used_vals')).toBe(false);
+    expect(
+      meaningDifference(
+        translator.toMeta(observed, 'javascript'),
+        translator.toMeta(written, target)
+      )
+    ).toBeUndefined();
+  });
+}
+
+for (const target of ['fortran', 'gml', 'lean', 'matlab']) {
+  it(`round trips conditional local appends in ${target} and refuses aliases`, () => {
+    for (const source of [
+      'const a = [7]; let i = 2; while (i < 6) { if (i > 3) a.push(i); i+=1; } console.log(a.length);',
+      'let a=[]; if (true) a.push(2); console.log(a.length);',
+    ]) {
+      const expected = translator.toMeta(source, 'javascript');
+      const output = translator.fromMeta(expected, target);
+      expect(
+        meaningDifference(expected, translator.toMeta(output, target))
+      ).toBeUndefined();
+    }
+    const alias =
+      'let a=[]; const other = a; if (true) a.push(2); console.log(a.length);';
+    expect(() => translator.translate(alias, 'javascript', target)).toThrow(
+      'array-growth'
+    );
+  });
+}
+
+it('uses unpadded strings for Fortran appends even with a fixed-width initializer', () => {
+  const source =
+    'const words = ["a"]; let next = "two words "; if (words.length > 0) words.push(next); console.log(words[1]);';
+  const expected = translator.toMeta(source, 'javascript');
+  const output = translator.fromMeta(expected, 'fortran');
+  expect(output).toContain('call ut_append_text(words, next)');
+  expect(
+    meaningDifference(expected, translator.toMeta(output, 'fortran'))
+  ).toBeUndefined();
+  const wrong = output.replace('type(ut_key)', 'character(len=1)');
+  expect(() => translator.toMeta(wrong, 'fortran')).toThrow(
+    /Expected a ut_key array/u
+  );
+  expect(() =>
+    translator.toMeta(
+      output.replace('ut_append_text(words, next)', 'ut_append_text(words)'),
+      'fortran'
+    )
+  ).toThrow();
+});
+
+it('proves integer operands of a Fortran array constructor from their declarations', () => {
+  const source =
+    'const data = [2]; const out = []; let sign = 0 - 1; if (sign < 0) out.push(sign * data[0]); console.log(out.length);';
+  const expected = translator.toMeta(source, 'javascript');
+  const output = translator.fromMeta(expected, 'fortran');
+  expect(
+    meaningDifference(expected, translator.toMeta(output, 'fortran'))
+  ).toBeUndefined();
+  expect(() =>
+    translator.toMeta(
+      output.replace('integer(8) :: sign', 'real(8) :: sign'),
+      'fortran'
+    )
+  ).toThrow(/Expected an integer array and scalar/u);
+});
+
+it('checks the signature of a later Fortran function used in an append', () => {
+  const source =
+    'const out = []; let x = 0 - 7; if (x < 0) out.push(48 + Math.floor(x / 2)); console.log(out[0]);';
+  const expected = translator.toMeta(source, 'javascript');
+  const output = translator.fromMeta(expected, 'fortran');
+  expect(
+    meaningDifference(expected, translator.toMeta(output, 'fortran'))
+  ).toBeUndefined();
+  for (const changed of [
+    output.replace('recursive integer(8)', 'recursive real(8)'),
+    output.replace('integer(8), value :: first', 'real(8), value :: first'),
+    output.replace('x, 2_8', 'x'),
+    output.replace('ut_integer_floor_divide(x', 'missing(x'),
+  ]) {
+    expect(() => translator.toMeta(changed, 'fortran')).toThrow(
+      /Expected an integer array and scalar/u
+    );
+  }
+});
+
+it('recognizes growth of a fresh array returned by a function', () => {
+  const input = `function clone(data) {
+  const part = [];
+  for (let i = 0; i < data.length; i++) part.push(data[i]);
+  return part;
+}
+const copy = clone([4, 5]);
+copy.push(7);
+console.log(copy[2]);`;
+  const expected = translator.toMeta(input, 'javascript');
+  for (const target of ['bash', 'matlab', 'gml', 'fortran']) {
+    const output = translator.fromMeta(expected, target);
+    if (target === 'bash') {
+      const scalar = output.replace('copy=("${REPLY[@]}")', 'copy=$REPLY');
+      expect(() => translator.toMeta(scalar, target)).toThrow(
+        /Expected Bash array binding/u
+      );
+    }
+    expect(
+      meaningDifference(expected, translator.toMeta(output, target))
+    ).toBeUndefined();
+  }
+});
+
+it('recovers machine buffers only when capacity and ownership are intact', () => {
+  const source =
+    'let utsize1=2; let a=[7]; while (utsize1 < 24) { if(utsize1>3) a.push(utsize1); utsize1+=1; } console.log(a.length); console.log(a[1]);';
+  const text = translator.translate(source, 'javascript', 'wat');
+  expect(text).toContain('$utsize2');
+  const changed = text.replace(
+    'i64.const 2\n    i64.mul',
+    'i64.const 0\n    i64.mul'
+  );
+  expect(changed).not.toEqual(text);
+  expect(termsOf(translator.toMeta(text, 'wat')).has('array-growth')).toBe(
+    true
+  );
+  expect(termsOf(translator.toMeta(changed, 'wat')).has('array-growth')).toBe(
+    false
+  );
+  for (const inserted of ['const other = a;', 'a=[5];']) {
+    const alias = source.replace('while', `${inserted} while`);
+    expect(() => translator.translate(alias, 'javascript', 'wat')).toThrow(
+      'array-growth'
+    );
+  }
+});
+
+it('preserves MATLAB text cell vectors, filled cells and one-based writes', () => {
+  for (const [initial, written] of [
+    ['["short", "longer"]', "{'short', 'longer'}"],
+    ['new Array(2).fill("blank")', "repmat({'blank'}, 1, 2)"],
+  ]) {
+    const source = `const labels = ${initial}; labels[1] = "β"; console.log(labels[1]);`;
+    const meta = translator.toMeta(source, 'javascript');
+    const code = translator.fromMeta(meta, 'matlab');
+    expect(code).toContain(written);
+    expect(code).toContain("labels{2} = 'β';");
+    expect(
+      meaningDifference(meta, translator.toMeta(code, 'matlab'))
+    ).toBeUndefined();
+  }
+});
+
+it('distinguishes cell and real appends in MATLAB', () => {
+  for (const [item, store] of [
+    ['"word"', "data{numel(data) + 1} = 'word';"],
+    ['1.5', 'data(numel(data) + 1) = 1.5;'],
+  ]) {
+    const source = `const data = [${item}]; data.push(${item}); console.log(data[1]);`;
+    const meta = translator.toMeta(source, 'javascript');
+    const code = translator.fromMeta(meta, 'matlab');
+    expect(code).toContain(store);
+    expect(
+      meaningDifference(meta, translator.toMeta(code, 'matlab'))
+    ).toBeUndefined();
+  }
+  for (const cells of ["{'a', 3}", "{{'nested'}}", "{'a'; 'b'}"]) {
+    expect(() => translator.toMeta(`a = ${cells};`, 'matlab')).toThrow();
+  }
+});
+
+it('reads MATLAB array parameters from literal and named arguments', () => {
+  const source = `1;
+function result = sample(values)
+  result = values(1) + numel(values);
+  return;
+end
+data = [3, 4];
+fprintf('%d\\n', sample(data));
+fprintf('%d\\n', sample([5, 6]));
+`;
+  const expected = `function sample(values) { return values[0] + values.length; }
+const data = [3, 4];
+console.log(sample(data));
+console.log(sample([5, 6]));`;
+  expect(
+    meaningDifference(
+      translator.toMeta(source, 'matlab'),
+      translator.toMeta(expected, 'javascript')
+    )
+  ).toBeUndefined();
+});
+
+it('preserves a Kotlin string array initializer and its element type', () => {
+  const source =
+    'const labels = new Array(3).fill("ready"); console.log(labels[1]);';
+  const expected = translator.toMeta(source, 'javascript');
+  const written = translator.fromMeta(expected, 'kotlin');
+  expect(written).toContain('Array<String>(3) { "ready" }');
+  expect(
+    meaningDifference(expected, translator.toMeta(written, 'kotlin'))
+  ).toBeUndefined();
+  for (const value of ['it', '1', 'next()']) {
+    expect(() =>
+      translator.toMeta(`val labels = Array<String>(3) { ${value} }`, 'kotlin')
+    ).toThrow();
+  }
+});
+
+for (const [source, append] of [
+  [
+    'const words = ["a  "]; let next = "longer"; if (next.length > 0) { words.push(next); } console.log(words[1]);',
+    'call ut_append_text(words, next)',
+  ],
+  [
+    'const data = new Array(0).fill(0); let divisor = 3; if (divisor > 0) { data.push(7 % divisor); } console.log(data.length);',
+    'data = [integer(8) :: data, mod(7_8, divisor)]',
+  ],
+]) {
+  it(`round trips an owned Fortran append ${append}`, () => {
+    const meta = translator.toMeta(source, 'javascript');
+    const written = translator.fromMeta(meta, 'fortran');
+    expect(written).toContain(append);
+    expect(
+      meaningDifference(meta, translator.toMeta(written, 'fortran'))
+    ).toBeUndefined();
+    const invalid = written.replace(
+      append,
+      append.startsWith('call')
+        ? 'other = [ut_key :: words, ut_key(next)]'
+        : append.replace(/^\w+/u, 'other')
+    );
+    expect(() => translator.toMeta(invalid, 'fortran')).toThrow(
+      /owned local array/u
+    );
+  });
+}
+
+it('trims spare machine storage at both returns and byte writes', () => {
+  const source = `import { writeFileBytes } from "./common-library.mjs";
+function build(n) {
+  const bytes = [];
+  bytes.push(n);
+  bytes.push(n+1);
+  return bytes;
+}
+const out = build(4);
+out.push(out[0]);
+out[1] = 8;
+writeFileBytes("file", out);`;
+  const meta = translator.toMeta(source, 'javascript');
+  for (const target of ['wat', 'nasm', 'gas', 'arm64', 'cil', 'jvm', 'llvm']) {
+    const output = translator.fromMeta(meta, target);
+    expect(
+      meaningDifference(meta, translator.toMeta(output, target))
+    ).toBeUndefined();
+  }
+  const text = translator.fromMeta(meta, 'wat');
+  const changed = text.replaceAll(
+    'i64.load\n    i64.ge_s',
+    'i64.load\n    i64.gt_s'
+  );
+  expect(changed).not.toEqual(text);
+  expect(termsOf(translator.toMeta(changed, 'wat')).has('array-growth')).toBe(
+    false
+  );
+  const alias =
+    'function borrow(a) { return a; } const orig=[1]; const out=borrow(orig); out.push(2); console.log(orig.length);';
+  // A borrowed result has no inferred array type. Its push stays a member call.
+  throws(
+    () => translator.translate(alias, 'javascript', 'wat'),
+    /unknown-member.*out\.push/u
+  );
+  // An owned result is typed, but its backing storage escapes before the push.
+  const shared =
+    'function make() { const a=[1]; return a; } const out=make(); const copy=out; out.push(2); console.log(copy.length);';
+  throws(
+    () => translator.translate(shared, 'javascript', 'wat'),
+    /array-growth.*out\.push/u
+  );
+});
+
+it('initializes spare text slots with valid handles on every machine allocation', () => {
+  const source = `import { readLine } from "./common-library.mjs";
+const words = [""];
+words.push("β");
+words.push(readLine());
+console.log(words[1]);
+console.log(words[2]);`;
+  const meta = translator.toMeta(source, 'javascript');
+  for (const target of ['wat', 'nasm', 'gas', 'arm64', 'cil', 'jvm', 'llvm']) {
+    const output = translator.fromMeta(meta, target);
+    if (target === 'wat') {
+      expect(
+        output.split('call $ut.text_value\n    call $new_array').length - 1
+      ).toBe(3);
+    }
+    expect(
+      meaningDifference(meta, translator.toMeta(output, target))
+    ).toBeUndefined();
+  }
+});
+
+it('trims the final array argument before encoding a PPM image', () => {
+  const task = JSON.parse(
+    readFileSync(
+      new URL('../../examples/rosetta/1548.json', import.meta.url),
+      'utf8'
+    )
+  );
+  for (const [from, source] of [
+    ['javascript', task.source],
+    ['rust', task.sources.rust],
+  ]) {
+    const input = translator.toMeta(source, from);
+    for (const target of [
+      'wat',
+      'nasm',
+      'gas',
+      'arm64',
+      'cil',
+      'jvm',
+      'llvm',
+      'fortran',
+    ]) {
+      const output = translator.translate(source, from, target);
+      expect(
+        meaningDifference(input, translator.toMeta(output, target))
+      ).toBeUndefined();
+    }
+  }
+  for (const change of ['raster.push(0);', 'console.log(raster.length);']) {
+    throws(
+      () => translator.translate(task.source + change, 'javascript', 'wat'),
+      /array-growth.*raster/u
+    );
+  }
+});
+
+it('keeps independent machine buffers and parameters local to each procedure', () => {
+  const source =
+    'function build(n) { const buffer = []; while(n > 0) { buffer.push(n); n -= 1; } return buffer; } function size(buffer) { return buffer.length; } const buffer = build(3); let k = 4; while (k > 0) { buffer.push(k); k -= 1; } const count = size(buffer); console.log(count);';
+  const input = translator.toMeta(source, 'javascript');
+  for (const target of ['llvm', 'wat']) {
+    const output = translator.translate(source, 'javascript', target);
+    expect(
+      meaningDifference(input, translator.toMeta(output, target))
+    ).toBeUndefined();
+  }
 });

@@ -64,12 +64,190 @@ fn c_entry_point_retains_argument_bindings_and_types() {
             Some("text")
         );
     }
-    let error = translator
+    let python = translator
         .from_meta(&program, "python", None, Mode::default())
-        .unwrap_err();
-    assert!(error.to_string().contains(
-        "python does not support native-entry: C entry-point parameters require a target mapping"
-    ));
+        .unwrap();
+    assert!(python.contains("argument_values = sys.argv"));
+    assert!(python.contains("argument_count = len(argument_values)"));
+    assert!(python.contains("sys.exit(7)"));
+    for to in [
+        "python",
+        "javascript",
+        "typescript",
+        "rust",
+        "go",
+        "java",
+        "csharp",
+        "kotlin",
+        "scala",
+        "ruby",
+        "php",
+        "julia",
+        "nim",
+        "perl",
+        "lua",
+        "english",
+        "russian",
+        "swift",
+        "swift@1",
+        "dart",
+        "d",
+        "objc",
+        "vb",
+        "groovy",
+        "pascal",
+        "ada",
+        "elixir",
+        "fortran",
+        "matlab",
+        "rattle",
+        "crystal",
+        "r",
+        "bash",
+        "lean",
+        "zig",
+        "gml",
+        "wat",
+        "jvm",
+        "cil",
+        "llvm",
+        "arm64",
+        "gas",
+        "nasm",
+    ] {
+        let check = universal_translator::check_equivalence(
+            &translator,
+            (source, "c"),
+            (None, to),
+            Options::default(),
+        )
+        .unwrap();
+        assert!(check.equivalent, "{to}: {:?}", check.differences);
+    }
+    for (to, required) in [
+        ("wat", r#"(func $main (export "main") (result i64)"#),
+        (
+            "gml",
+            r#""ut_gml_exit", dll_cdecl, ty_real, 1, ty_real), 7);"#,
+        ),
+        ("swift", "import Foundation"),
+        ("dart", "import 'dart:io';"),
+        ("d", "import core.stdc.stdlib : exit;"),
+        ("zig", "std.process.Init) u8"),
+        ("lean", "IO UInt32 := do"),
+        ("ada", "Ada.Command_Line.Set_Exit_Status"),
+        ("fortran", "stop 7, quiet=.true."),
+        ("matlab", "argument_values{3}"),
+    ] {
+        let output = translator
+            .from_meta(&program, to, None, Mode::default())
+            .unwrap();
+        assert!(output.contains(required), "{output}");
+    }
+    let fortran = translator
+        .from_meta(&program, "fortran", None, Mode::default())
+        .unwrap();
+    assert!(
+        translator
+            .to_meta(&fortran.replace("quiet=.true.", "quiet=.false."), "fortran")
+            .is_err()
+    );
+    let changed = python.replace("exit(7)", "exit(0)");
+    let check = universal_translator::check_equivalence(
+        &translator,
+        (source, "c"),
+        (Some(&changed), "python"),
+        Options::default(),
+    )
+    .unwrap();
+    assert!(!check.equivalent);
+}
+
+#[test]
+fn managed_process_exits_only_in_entry_points() {
+    let translator = Translator::new();
+    for (to, entry, exit) in [
+        ("jvm", "main(", "invokestatic java/lang/System/exit(I)V"),
+        (
+            "cil",
+            "Main(",
+            "call void [System.Runtime]System.Environment::Exit(int32)",
+        ),
+    ] {
+        let output = translator
+            .translate("int main(){return 7;}", "c", to, Mode::default())
+            .unwrap();
+        assert!(output.contains(exit), "{output}");
+        assert!(
+            translator
+                .to_meta(&output.replace(entry, "other("), to)
+                .is_err()
+        );
+        assert!(
+            translator
+                .to_meta(&output.replace(exit, &format!("{exit}Other")), to)
+                .is_err()
+        );
+    }
+}
+
+#[test]
+fn wasm_main_accepts_only_an_optional_integer_status() {
+    use universal_translator::formal::machine_reader_wasm_binary::read_wasm_binary;
+    // (module (func (export "main") (result i64) i64.const 7))
+    let mut bytes=*b"\0asm\x01\0\0\0\x01\x05\x01\x60\0\x01\x7e\x03\x02\x01\0\x07\x08\x01\x04main\0\0\x0a\x06\x01\x04\0\x42\x07\x0b";
+    assert!(read_wasm_binary(&bytes).unwrap().main.returns);
+    bytes[14] = 0x7f;
+    bytes[34] = 0x41;
+    assert!(
+        read_wasm_binary(&bytes)
+            .unwrap_err()
+            .to_string()
+            .contains("optional i64 status")
+    );
+}
+
+#[test]
+fn llvm_main_returns_the_converted_status() {
+    let translator = Translator::new();
+    let ir = translator
+        .translate("int main(){return 7;}", "c", "llvm", Mode::default())
+        .unwrap();
+    assert!(ir.contains("trunc i64 7 to i32"));
+    assert!(ir.contains("ret i32 %t."));
+    let broken = ir.replace("ret i32 %t.", "ret i32 %other.");
+    let error = translator.to_meta(&broken, "llvm").unwrap_err();
+    assert!(error.to_string().contains("expected a main status return"));
+}
+
+#[test]
+fn requires_positive_in_range_argument_indexes_on_every_path() {
+    let translator = Translator::new();
+    let program =
+        |body: &str| format!("#include <stdio.h>\nint main(int n, char **v) {{ {body} }}");
+    let guarded = program("if (n > 1) { if (n >= 3) { puts(v[2]); } puts(v[1]); }");
+    let check = universal_translator::check_equivalence(
+        &translator,
+        (&guarded, "c"),
+        (None, "python"),
+        Options::default(),
+    )
+    .unwrap();
+    assert!(check.equivalent);
+    for body in [
+        "if (n > 0) { puts(v[0]); }",
+        r#"if (n < 2) { puts("bad"); } puts(v[1]);"#,
+        "if (n == 2) { puts(v[2]); }",
+        r#"if (n > 1) { v[1] = "changed"; }"#,
+        "if (n < 2) { return 256; } puts(v[1]);",
+        "n = 4; puts(v[3]);",
+        "leak(v);",
+    ] {
+        let error = translator
+            .translate(&program(body), "c", "python", Mode::default())
+            .unwrap_err();
+        assert!(error.message.contains("native-entry"), "{body}: {error}");
+    }
 }
 
 #[test]
@@ -274,6 +452,19 @@ fn standalone_cpp_member_and_namespace_calls_survive_beside_prototypes() {
         .map(|item| item.node("expression").unwrap().str("callee").unwrap())
         .collect();
     assert_eq!(calls, ["values.push", "values.pop", "std::puts"]);
+    assert!(
+        translator
+            .from_meta(&program, "python", None, Mode::default())
+            .is_err()
+    );
+    let wrong = translator
+        .to_meta(r#"int main() { std::abs("bad"); return 0; }"#, "cpp")
+        .unwrap();
+    assert!(
+        translator
+            .from_meta(&wrong, "cpp", None, Mode::default())
+            .is_err()
+    );
     let emitted = translator
         .from_meta(&program, "cpp", None, Mode::default())
         .unwrap();
@@ -456,14 +647,21 @@ int main() {
     assert!(emitted.contains("32 >> (1 + 1)"));
     let reread = translator.to_meta(&emitted, "cpp").unwrap();
     assert_eq!(reread.node("main").unwrap().nodes("statements"), statements);
-    let error = translator
+    let python = translator
         .translate(source, "cpp", "python", Mode::default())
-        .unwrap_err();
-    assert!(
-        error
-            .to_string()
-            .contains("C++ shift or stream operator requires a mapping")
-    );
+        .unwrap();
+    assert!(python.contains('8'));
+    for expression in ["32 >> 16", "1 << 15", "32 >> (0 - 1)", "value >> 1"] {
+        let changed = source.replace("32 >> 1 + 1", expression);
+        let error = translator
+            .translate(&changed, "cpp", "python", Mode::default())
+            .unwrap_err();
+        assert!(
+            error
+                .to_string()
+                .contains("C++ shift or stream operator requires a mapping")
+        );
+    }
 }
 
 #[test]
@@ -1316,6 +1514,30 @@ fn copies_reassigned_parameters_where_parameters_are_immutable() {
 }
 
 #[test]
+fn lean_field_writes_do_not_rebind_the_object_handle() {
+    let source = include_str!("../../examples/programs/objects-and-concurrency/classes.js");
+    let lean = translate(source, "javascript", "lean");
+    assert!(!lean.contains("let mut ut_obj_self"), "{lean}");
+}
+
+#[test]
+fn copies_only_lean_array_parameters_updated_by_indexed_writes() {
+    let source =
+        "function update(a, b) { a[0] = b[0]; return a[0]; } console.log(update([1], [2]));";
+    let lean = translate(source, "javascript", "lean");
+    assert!(lean.contains("let mut a : Array Int := a"), "{lean}");
+    assert!(!lean.contains("let mut b"), "{lean}");
+}
+
+#[test]
+fn adds_a_lean_fallback_only_when_a_branch_can_fall_through() {
+    let complete = "function sign(n) { if (n < 0) { return -1; } else if (n > 0) { return 1; } else { return 0; } } console.log(sign(-2));";
+    let partial = complete.replace(" else { return 0; }", "");
+    assert!(!translate(complete, "javascript", "lean").contains("return default"));
+    assert!(translate(&partial, "javascript", "lean").contains("return default"));
+}
+
+#[test]
 fn writes_compound_assignment_only_where_the_language_has_it() {
     let squares = source("sum-of-squares");
     assert!(translate(&squares, "javascript", "lua").contains("total = total + number * number"));
@@ -1515,7 +1737,7 @@ fn refuses_programs_it_cannot_lower_with_the_declared_reason() {
     let translator = Translator::new();
     let error = translator
         .translate(
-            "const first = (value) => value; const copy = first; console.log(copy(1));\n",
+            "const add = (x, y) => x + y; const copy = add; console.log(copy(1, 2));\n",
             "javascript",
             "nasm",
             Mode::ContextDependent,
@@ -1836,5 +2058,73 @@ fn cpp_string_vectors_preserve_other_constructors_and_ambiguous_lists() {
                 .is(kind),
             "{initializer}"
         );
+    }
+}
+
+#[test]
+fn cpp_integer_updates_pass_the_previous_value_at_each_call() {
+    use universal_translator::check_equivalence;
+    let source = include_str!("../../examples/programs/library/cpp-file-scope.cpp");
+    let translator = Translator::new();
+    for to in ["javascript", "python", "rust", "wat"] {
+        let report =
+            check_equivalence(&translator, (source, "cpp"), (None, to), Options::default())
+                .unwrap();
+        assert!(report.equivalent, "{to}: {:?}", report.differences);
+        if to == "python" {
+            let call = "shared_value = advance(shared_value)";
+            assert_eq!(report.translation.matches(call).count(), 2);
+            let changed = report.translation.replacen(call, "shared_value = 0", 1);
+            assert!(
+                !check_equivalence(
+                    &translator,
+                    (source, "cpp"),
+                    (Some(&changed), to),
+                    Options::default()
+                )
+                .unwrap()
+                .equivalent
+            );
+        }
+    }
+    for body in ["advance() + advance()", "advance()"] {
+        let local = if body == "advance()" {
+            "int shared_value = 100;"
+        } else {
+            ""
+        };
+        let prefix = source.split("int main()").next().unwrap();
+        let nested = format!("{prefix}int main() {{ {local} std::cout << {body} << std::endl; }}");
+        let refusal = translator
+            .translate(&nested, "cpp", "wat", Mode::default())
+            .unwrap_err();
+        assert!(refusal.to_string().contains("cpp-file-scope-state"));
+    }
+}
+
+#[test]
+fn cpp_constant_template_calls_require_known_pure_arguments() {
+    let source = include_str!("../../examples/programs/library/cpp-template.cpp");
+    let t = Translator::new();
+    for to in ["javascript", "python", "wat"] {
+        let report = universal_translator::check_equivalence(
+            &t,
+            (source, "cpp"),
+            (None, to),
+            Options::default(),
+        )
+        .unwrap();
+        assert!(report.equivalent, "{to}: {:?}", report.differences);
+    }
+    for changed in [
+        source.replace("2, 7", "side_effect(), 7"),
+        source.replace("get<1>", "get<2>"),
+        source.replace("1, -2", "n, -2"),
+        source.replace("max<unsigned>", "other::max<unsigned>"),
+    ] {
+        let refusal = t
+            .translate(&changed, "cpp", "python", Mode::default())
+            .unwrap_err();
+        assert!(refusal.to_string().contains("cpp-template-call"));
     }
 }

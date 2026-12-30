@@ -354,7 +354,7 @@ export declare function createTranslationServer(
 ): import('node:http').Server;
 
 /** Translation rules as indented Links Notation (JSON text is read too):
- * "source:", "templates:", "names:" and "output:", one rule per line. */
+ * one list per stage and one field per line. */
 export declare function readRules(
   text: string
 ): import('./translator.js').TranslationRules;
@@ -365,7 +365,10 @@ export declare function formatRules(
 export declare const ruleStages: readonly [
   'source',
   'templates',
+  'parsed',
+  'generalized',
   'names',
+  'adapted',
   'output',
 ];
 
@@ -375,6 +378,7 @@ export declare function formatMeta(
   program: unknown,
   options?: {
     nested?: boolean;
+    form?: 'generalized' | 'specialized';
     layout?: boolean;
     representation?: 'dictionary' | 'sequence';
   }
@@ -557,6 +561,7 @@ export interface LiveView {
   source: string;
   language: string;
   meta: string;
+  specializedMeta: string;
   error?: string;
 }
 type DiscoveredQuestion = Awaited<

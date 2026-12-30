@@ -1,0 +1,92 @@
+[
+  {
+    "pageid": 6667,
+    "revision": 415689,
+    "language": "rust",
+    "pivot": "rust",
+    "original": {
+      "sha256": "45ba0a0c95fb74e4f9f8b16a16cd97d4621d640f9e74d93cef1374e46b422c1d",
+      "status": 0,
+      "stdout": "The three dogs are named Benjamin, Samba and Bernie.\n",
+      "stderr": ""
+    },
+    "baseline": {
+      "result": {
+        "sha256": "551c3176b9e31a21a8db923b973b24f522a500ab60e5e4b5a0cc78391610c9c1",
+        "status": 0,
+        "stdout": "The three dogs are named Bernie, Bernie and Bernie.\n",
+        "stderr": ""
+      }
+    },
+    "javascript": {
+      "result": {
+        "sha256": "576cf8ad597eed45f0669d270cbef003922924c655117a3c4b262414dd8ab335",
+        "status": 0,
+        "stdout": "The three dogs are named Benjamin, Samba and Bernie.\n",
+        "stderr": ""
+      }
+    },
+    "rust": {
+      "result": {
+        "sha256": "576cf8ad597eed45f0669d270cbef003922924c655117a3c4b262414dd8ab335",
+        "status": 0,
+        "stdout": "The three dogs are named Benjamin, Samba and Bernie.\n",
+        "stderr": ""
+      }
+    }
+  },
+  {
+    "pageid": 7485,
+    "revision": 415862,
+    "language": "python",
+    "pivot": "ruby",
+    "original": {
+      "sha256": "197274f37f2d8ee49de7de010750c44a0da1506884aaee432fb5babdf323bbc7",
+      "status": 0,
+      "stdout": "Goodbye, World!",
+      "stderr": ""
+    },
+    "baseline": {
+      "intermediate": {
+        "sha256": "3b636b8b1e4b216adcc8797e17c6346a9a2b4969797f3e7351445d542abe21bc",
+        "status": 0,
+        "stdout": "Goodbye, World!",
+        "stderr": ""
+      },
+      "result": {
+        "sha256": "e377cfba7d31e263cca6a946714b0e0904219892b95b72ebe60bd14e297e376b",
+        "status": 0,
+        "stdout": "Goodbye, World!\n",
+        "stderr": ""
+      }
+    },
+    "javascript": {
+      "intermediate": {
+        "sha256": "3b636b8b1e4b216adcc8797e17c6346a9a2b4969797f3e7351445d542abe21bc",
+        "status": 0,
+        "stdout": "Goodbye, World!",
+        "stderr": ""
+      },
+      "result": {
+        "sha256": "a85e9f480e65ea8acd26f218371b229a175991957560e6eaf975bf5e09c8c7ae",
+        "status": 0,
+        "stdout": "Goodbye, World!",
+        "stderr": ""
+      }
+    },
+    "rust": {
+      "intermediate": {
+        "sha256": "3b636b8b1e4b216adcc8797e17c6346a9a2b4969797f3e7351445d542abe21bc",
+        "status": 0,
+        "stdout": "Goodbye, World!",
+        "stderr": ""
+      },
+      "result": {
+        "sha256": "a85e9f480e65ea8acd26f218371b229a175991957560e6eaf975bf5e09c8c7ae",
+        "status": 0,
+        "stdout": "Goodbye, World!",
+        "stderr": ""
+      }
+    }
+  }
+]

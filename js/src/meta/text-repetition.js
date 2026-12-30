@@ -1,4 +1,4 @@
-// A single loop template for Python repetition and its bounded SQLite form.
+// A shared append loop for Python repetition and its bounded SQLite form.
 import { block, node, number, sameMeaning, text } from './tree.js';
 import { closedMain, executable } from './sql-recurrence.js';
 import { sqliteWritesUnescaped } from './sql-values.js';
@@ -62,8 +62,8 @@ export function repetitionFunction(name, reversed, countType, fresh) {
 
 // Check the complete function and all of its arguments before accepting an
 // append loop. Matching only the first assignment could discard side effects.
-function matchesLoop(fn) {
-  const [word, count] = fn.parameters ?? [];
+function matchesLoop(fn, reversed) {
+  const [word, count] = reversed ? [...fn.parameters].reverse() : fn.parameters;
   const [result, loop] = executable(fn.body?.statements) ?? [];
   const roles = {
     'repeat-value': word?.name,
@@ -80,7 +80,7 @@ function matchesLoop(fn) {
     new Set(names).size === 4 &&
     sameMeaning(
       fn,
-      repetitionFunction(fn.name, false, 'integer', (role) => roles[role])
+      repetitionFunction(fn.name, reversed, 'integer', (role) => roles[role])
     )
   );
 }
@@ -107,39 +107,104 @@ export function boundedRepetitions(rows) {
   return cost <= 8_000_000;
 }
 
-function repetitionArguments(item, callee) {
+// Follow only pure forwarding functions. Each parameter must be passed
+// once, in a position of the same type, so argument order may change.
+function repetitionOrder(fn, functions, used) {
+  const path = new Set();
+  let reversed;
+  while (fn && !path.has(fn.name)) {
+    path.add(fn.name);
+    used.add(fn.name);
+    if (
+      fn.kind !== 'Function' ||
+      fn.returnType !== 'text' ||
+      fn.parameters?.length !== 2
+    ) {
+      return;
+    }
+    const params = fn.parameters;
+    const swap = params[0].type === 'integer';
+    reversed ??= swap;
+    if (matchesLoop(fn, swap)) {
+      return reversed;
+    }
+    fn = forwardedFunction(fn, functions);
+  }
+}
+
+function forwardedFunction(fn, functions) {
+  const params = fn.parameters;
+  const [result, extra] = fn.body.statements;
+  const call = result?.value;
+  const next = functions.get(call?.callee);
+  if (
+    extra ||
+    result?.kind !== 'Return' ||
+    call?.kind !== 'Call' ||
+    call.arguments.length !== 2 ||
+    next?.parameters?.length !== 2 ||
+    params[0].name === params[1].name ||
+    !call.arguments.every(
+      (arg, i) =>
+        arg.kind === 'Name' &&
+        params.some(
+          (p) => p.name === arg.name && p.type === next.parameters[i].type
+        )
+    ) ||
+    call.arguments[0].name === call.arguments[1].name
+  ) {
+    return;
+  }
+  return next;
+}
+
+function repetitionArguments(item, functions, used) {
   const call = item.value;
-  const [word, count] = call?.arguments ?? [];
   if (
     item.kind !== 'Print' ||
     item.newline !== true ||
     call?.kind !== 'Call' ||
-    call.callee !== callee ||
-    call.arguments?.length !== 2 ||
+    call.arguments.length !== 2
+  ) {
+    return;
+  }
+  const reversed = repetitionOrder(functions.get(call.callee), functions, used);
+  const [word, count] = reversed
+    ? [...call.arguments].reverse()
+    : call.arguments;
+  if (
+    reversed === undefined ||
     word.kind !== 'Text' ||
     count.kind !== 'Number' ||
     count.type === 'real'
   ) {
-    return undefined;
+    return;
   }
   return [word.value, count.value];
 }
 
 export function planRepetitions(program) {
-  const fn = program.functions?.[0];
   const body = executable(closedMain(program));
-  if (!body?.length || program.functions?.length !== 1 || !matchesLoop(fn)) {
-    return undefined;
+  if (
+    !body?.length ||
+    !program.functions?.length ||
+    program.functions.length > 16
+  ) {
+    return;
   }
+  const functions = new Map(program.functions.map((fn) => [fn.name, fn]));
+  const used = new Set();
   const rows = [];
   for (const item of body) {
-    const row = repetitionArguments(item, fn.name);
+    const row = repetitionArguments(item, functions, used);
     if (!row) {
-      return undefined;
+      return;
     }
     rows.push(row);
   }
-  return boundedRepetitions(rows) ? rows : undefined;
+  return used.size === program.functions.length && boundedRepetitions(rows)
+    ? rows
+    : undefined;
 }
 
 export function liftRepetitions(rows) {

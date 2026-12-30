@@ -48,7 +48,7 @@ modules:
           reexports
       rust
         rust/src/server/api.rs
-          sha256 c8c3c5e0dd682aa49248eb837b011ea14c22cb79c95a20b656e67458a4ec84cd
+          sha256 27ebdb175db5f8c652c165ac7dcb5f460b56eb873ad5d11ccf5d8454409891e9
           reexports
         rust/src/server/config.rs
           sha256 7689e1a3a49eea9ee5d40fef4fbfc93507a30fcb2320209cc7b2a632a7f6c739
@@ -84,4 +84,4 @@ modules:
       translatejson
         implementations
           rust
-            rust/src/server/api.rs function translate_json 367
+            rust/src/server/api.rs function translate_json 373

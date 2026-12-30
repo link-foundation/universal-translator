@@ -1,3 +1,4 @@
+import { translationOnly } from './translation-only.js';
 // The equivalence check: a translation does what its source does when both
 // read into the same meta program, comments, imports, blank lines, types
 // and mutability left out.
@@ -103,19 +104,27 @@ describe('Equivalence of a translation', () => {
   for (const [file, from] of [
     ['wasm-stack.wasm', 'wasm'],
     ['StackArithmetic.class', 'jvm-class'],
+    [undefined, 'wat'],
   ]) {
     it(`compares ${from} with its own decoded program`, () => {
-      const source = readFileSync(
-        new URL(`../../examples/programs/binary/${file}`, import.meta.url)
-      );
+      const source = file
+        ? readFileSync(
+            new URL(`../../examples/programs/binary/${file}`, import.meta.url)
+          )
+        : translate(SUM, 'javascript', 'wat');
       const request = { source, from, to: 'javascript' };
-      expect(checkEquivalence(translator, request).equivalent).toBe(true);
+      const stages = [];
+      const traced = createTranslator({ trace: (stage) => stages.push(stage) });
+      expect(checkEquivalence(traced, request).equivalent).toBe(true);
+      expect(stages.filter((stage) => stage === 'lifted').length).toBe(1);
+      stages.length = 0;
       expect(
-        checkEquivalence(translator, {
+        checkEquivalence(traced, {
           ...request,
           translation: 'console.log(0);',
         }).equivalent
       ).toBe(false);
+      expect(stages.filter((stage) => stage === 'lifted').length).toBe(1);
     });
   }
 
@@ -329,9 +338,11 @@ print(pick(2))
     to: 'javascript',
   });
   expect(result.equivalent).toBe(true);
-  expect(observeProgram(result.translation, 'javascript', {}).stdout).toBe(
-    '21\n17\n'
-  );
+  if (!translationOnly) {
+    expect(observeProgram(result.translation, 'javascript', {}).stdout).toBe(
+      '21\n17\n'
+    );
+  }
   expect(translate(source, 'python', 'typescript')).toContain('var first =');
   const lexical = 'if (true) { const local = 1; } console.log(local);';
   expect(translate(lexical, 'javascript', 'typescript')).toContain(
@@ -452,44 +463,48 @@ it('compares integer predicates read back as booleans only for explicit zero tes
   ).toBe(false);
 });
 
-it('keeps checked batches in order and reports a bad program without dropping its neighbours', () => {
-  function batch(input) {
-    let output = '';
-    const status = runCli(['translate-checked-batch', '-'], {
-      read: () => JSON.stringify(input),
-      write: (text) => {
-        output += text;
-      },
-      stderr: () => {},
-    });
-    return { status, output };
-  }
-  const task = { from: 'javascript', to: 'python', source: SUM };
-  const reverse = { from: 'python', to: 'javascript', source: 'print(3)\n' };
-  const result = batch([task, { ...task, source: 'const x = ;' }, reverse]);
-  expect(result.status).toBe(0);
-  const rows = JSON.parse(result.output);
-  expect(rows.length).toBe(3);
-  for (const [index, { source, from, to }] of [
-    [0, task],
-    [2, reverse],
-  ]) {
-    expect(rows[index]).toEqual({
-      translation: translate(source, from, to, { mode: 'literal' }),
-    });
-  }
-  expect(typeof rows[1].error).toBe('string');
-  expect(Object.hasOwn(rows[1], 'translation')).toBe(false);
-  for (const malformed of [
-    task,
-    [task, { to: 'python' }],
-    [[SUM, 'javascript', 'python']],
-    [{ ...task, source: 1 }],
-  ]) {
-    expect(batch(malformed)).toEqual({ status: 1, output: '' });
-  }
-});
-
+for (const [command, options] of [
+  ['translate-checked-batch', { mode: 'literal' }],
+  ['translate-batch', {}],
+]) {
+  it(`${command} keeps programs in order across a read failure`, () => {
+    function batch(input) {
+      let output = '';
+      const status = runCli([command, '-'], {
+        read: () => JSON.stringify(input),
+        write: (text) => {
+          output += text;
+        },
+        stderr: () => {},
+      });
+      return { status, output };
+    }
+    const task = { from: 'javascript', to: 'python', source: SUM };
+    const reverse = { from: 'python', to: 'javascript', source: 'print(3)\n' };
+    const result = batch([task, { ...task, source: 'const x = ;' }, reverse]);
+    expect(result.status).toBe(0);
+    const rows = JSON.parse(result.output);
+    expect(rows.length).toBe(3);
+    for (const [index, { source, from, to }] of [
+      [0, task],
+      [2, reverse],
+    ]) {
+      expect(rows[index]).toEqual({
+        translation: translate(source, from, to, options),
+      });
+    }
+    expect(typeof rows[1].error).toBe('string');
+    expect(Object.hasOwn(rows[1], 'translation')).toBe(false);
+    for (const malformed of [
+      task,
+      [task, { to: 'python' }],
+      [[SUM, 'javascript', 'python']],
+      [{ ...task, source: 1 }],
+    ]) {
+      expect(batch(malformed)).toEqual({ status: 1, output: '' });
+    }
+  });
+}
 it('compares Rust scalar literals by value after character casts', () => {
   const source = `fn main(){println!("{}", 'π');}`;
   for (const [translation, expected] of [

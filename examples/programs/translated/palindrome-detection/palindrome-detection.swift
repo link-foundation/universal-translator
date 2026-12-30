@@ -19,7 +19,7 @@ func ut_scalar_compare(_ left: String, _ right: String) -> Int {
 
 func palindrome(_ input: String) -> String {
     let size = ut_scalar_length(input)
-    for index in 0..<size {
+    for index in ({ (lo: Int, hi: Int) in lo..<Swift.max(lo, hi) })(0, size) {
         let first = ut_scalar_at(input, index)
         let last = ut_scalar_at(input, size - index - 1)
         if ut_scalar_compare(first, last) != 0 {

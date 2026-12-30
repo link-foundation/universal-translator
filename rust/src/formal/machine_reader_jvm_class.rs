@@ -23,6 +23,8 @@ mod host;
 mod methods;
 #[path = "machine_reader_jvm_text.rs"]
 mod text;
+#[path = "machine_reader_jvm_typed.rs"]
+mod typed;
 #[path = "machine_reader_jvm_verification.rs"]
 mod verification;
 use flow::SectionExit;
@@ -456,6 +458,7 @@ struct MainBody<'source, 'pool, 'methods> {
     locals: Vec<Local>,
     arrays: Vec<PrimitiveArray>,
     pending_builder: Option<(usize, usize)>,
+    temporary_builders: BTreeSet<usize>,
     slot_names: Vec<String>,
     slot_types: Vec<String>,
     slots: Vec<usize>,
@@ -469,7 +472,7 @@ struct MainBody<'source, 'pool, 'methods> {
     uses_i32_multiply: bool,
     uses_i32_divide: bool,
     uses_i32_remainder: bool,
-    uses_array_index: bool,
+    array_checks: arrays::ArrayChecks,
     branch_depth: usize,
     text_revision: usize,
     branch_locals: BTreeSet<usize>,
@@ -921,7 +924,7 @@ impl<'pool> MainBody<'_, 'pool, '_> {
             return Ok(());
         }
         let method = self.methods.iter().find(|method| {
-            method.is_private_static() && method.name == name && method.descriptor == descriptor
+            method.is_static_helper() && method.name == name && method.descriptor == descriptor
         });
         let Some(method) = method.filter(|_| owner == self.owner) else {
             return Err(self.reader.error(format!(
@@ -1007,7 +1010,7 @@ impl<'pool> MainBody<'_, 'pool, '_> {
         }
         match opcode {
             0x02..=0x0a | 0x0e..=0x14 => self.literal(opcode)?,
-            0x2e | 0x31 | 0x33 | 0x4f | 0x52 | 0x54 => self.array_element(opcode)?,
+            0x2e | 0x2f | 0x31 | 0x33 | 0x4f | 0x52 | 0x54 => self.array_element(opcode)?,
             0x60..=0x61 | 0x64..=0x65 | 0x68..=0x69 | 0x6c..=0x6d | 0x70..=0x71 | 0x74..=0x75 => {
                 self.arithmetic(opcode)?
             }
@@ -1035,6 +1038,10 @@ impl<'pool> MainBody<'_, 'pool, '_> {
                 self.push(Value::PrintStream {
                     error: field.1 == "err",
                 })?;
+            }
+            0x58 => {
+                self.pop(Kind::Long)?;
+                self.code.push(Instruction::Pop);
             }
             0x57 => {
                 let kind = match self.stack.last() {
@@ -1393,9 +1400,7 @@ impl<'pool> MainBody<'_, 'pool, '_> {
         if self.uses_i32_remainder {
             functions.push(signed_remainder_procedure(REMAINDER_HELPER.into()));
         }
-        if self.uses_array_index {
-            functions.push(arrays::array_index_procedure());
-        }
+        self.array_checks.append(&mut functions);
         Ok(functions)
     }
 }
@@ -1435,7 +1440,17 @@ pub fn read_jvm_class(source: &[u8]) -> Result<LoweredProgram> {
     reader.expect(interfaces == 0, "interfaces are unsupported")?;
     let fields = reader.u2()?;
     reader.expect(fields == 0, "fields are unsupported")?;
-    let program = read_methods(&mut reader, &pool, class, major)?;
+    let program = if major == 46
+        && class == "Program"
+        && pool
+            .0
+            .iter()
+            .any(|c| matches!(c, Constant::Utf8(s) if s.starts_with(typed::PREFIX)))
+    {
+        typed::read(&mut reader, &pool)?
+    } else {
+        read_methods(&mut reader, &pool, class, major)?
+    };
     attributes(&mut reader, &pool, |body, name| {
         debug_attribute(body, name, &pool, false)
     })?;

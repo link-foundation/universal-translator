@@ -38,6 +38,22 @@ fn read_back(source: &str, target: &str) -> String {
 }
 
 #[test]
+fn preserves_mixed_operands_and_nested_real_powers_in_lean() {
+    let source = "const n = 3;
+const x = 2.5;
+console.log(9 ** 0.5);
+console.log(x ** n);
+console.log(2.25 ** 0.5);
+console.log((n + 1) ** (x - 2.0));
+console.log((x ** 2) ** 0.5);";
+    read_back(source, "lean");
+    let written = translate(source, "javascript", "lean");
+    assert!(written.contains("Float.pow (Float.ofInt 9) 0.5"));
+    assert!(written.contains("Float.pow x (Float.ofInt n)"));
+    assert!(written.contains("Float.pow (Float.pow x (Float.ofInt 2)) 0.5"));
+}
+
+#[test]
 fn rounds_go_real_products_before_subtraction_even_across_assignments() {
     let source = "const a = 3.0;
 const b = 1.0 / a;
@@ -1131,6 +1147,8 @@ fn lowers_bounded_append_loops_to_verified_fixed_integer_storage() {
             let list = translate(&dynamic, "javascript", target);
             assert!(list.contains("a.add(a.length + a[i])"), "{list}");
             read_back(&dynamic, target);
+        } else if machine_target_ids().contains(&target) {
+            read_back(&dynamic, target);
         } else {
             let err = t
                 .translate(&dynamic, "javascript", target, Mode::default())
@@ -1384,4 +1402,98 @@ fn allocates_real_matrix_results_in_the_consuming_c_caller() {
             Err(error) => assert!(error.to_string().contains("array"), "{error}"),
         }
     }
+}
+
+#[test]
+fn bash_keeps_integer_and_real_arrays_from_separate_calls() {
+    read_back(
+        include_str!("../../examples/programs/collections/numeric-array-results.js"),
+        "bash",
+    );
+}
+
+#[test]
+fn bash_real_operators_keep_their_operands_and_signed_results() {
+    for expression in [
+        "x % 2",
+        "x ** 2",
+        "-x",
+        "x === 2.5",
+        "x !== 2.5",
+        "x < 2",
+        "x <= 2",
+        "x > 2",
+        "x >= 2",
+        "2 < x",
+        "(x + 1) > (x - 1)",
+    ] {
+        let source = format!("const x = -7.5; console.log({expression});");
+        read_back(&source, "bash");
+    }
+    read_back(
+        "const x = -7.5; if (x < 2) { console.log(1); } else { console.log(0); }",
+        "bash",
+    );
+    for statement in [
+        "console.log(x % 0);",
+        "console.log(x % x);",
+        "if (x > 2) { console.log(1); } else if (x > 1) { console.log(2); }",
+    ] {
+        let source = format!("const x = 7.5; {statement}");
+        assert!(
+            Translator::new()
+                .translate(&source, "javascript", "bash", Mode::default())
+                .is_err()
+        );
+    }
+}
+
+#[test]
+fn integer_promotions_are_recovered_in_true_division() {
+    for source in [
+        "const x = 7; console.log(x / 2);",
+        "const x = 7; const y = 2; console.log(x / y);",
+    ] {
+        for target in [
+            "c", "cpp", "objc", "csharp", "java", "d", "ruby", "scala", "kotlin", "python@2",
+            "swift", "nim", "ada", "lean", "fortran", "go", "blood", "kova",
+        ] {
+            let recovered = read_back(source, target);
+            assert!(
+                recovered.contains("binary realDivide (type real)"),
+                "{target}: {recovered}"
+            );
+        }
+    }
+}
+
+#[test]
+fn shadowed_float_does_not_create_true_division() {
+    let output = meta(
+        "def float(n):\n    return n + 1\nx = 7\nprint(float(x) / 2)\n",
+        "python@2",
+    );
+    assert!(output.contains("binary floorDivide"), "{output}");
+    assert!(output.contains("call float"), "{output}");
+}
+
+#[path = "real_numbers/powers.rs"]
+mod powers;
+
+#[path = "real_numbers/python_lists.rs"]
+mod python_lists;
+
+#[test]
+fn bash_passes_separately_counted_text_arrays() {
+    let source = r#"function pair(i, a, b, j) {
+      return a[i] + b[j];
+    }
+    const labels = ["a b", "*", ""];
+    console.log(pair(0, labels, ["end", " * "], 1));
+    console.log(pair(2, labels, ["$PATH", "other"], 0));"#;
+    read_back(source, "bash");
+    let script = translate(source, "javascript", "bash");
+    assert!(script.contains("builtin shift"));
+    let changed = script.replace("shift", "echo");
+    assert!(Translator::new().to_meta(&changed, "bash").is_err());
 }

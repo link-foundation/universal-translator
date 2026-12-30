@@ -1,5 +1,7 @@
 # Rosetta Code task contracts
 
+Read [Run your first Hello world example](hello-world.md) for a terminal walkthrough in every profile. Page 8030 teaches the exercise on page 19 and shares its checked source and binary inputs.
+
 The file name is the MediaWiki page ID from the [pinned task catalog](../../docs/case-studies/issue-57/data/task-catalog.jsonl). Each JSON file records the task revision, an independently written `source` in JavaScript, and `runs` containing expected `stdout`. A run can also have `input` for standard input, `args` for command-line arguments, `files` for input files, and `written` for expected file contents.
 
 For tasks that specify numeric results without a display format, a run can set `stdoutFormat` to `decimal-lines`. Each output line must contain the exact expected decimal value followed by a line break. The comparison accepts decimal and scientific notation, optional surrounding spaces or tabs, and either LF or CRLF. Other runs compare standard output byte for byte.
@@ -11,7 +13,8 @@ afterward and assert that entries are `absent` (including dangling symlinks).
 All three fields are arrays of relative paths. For tasks that also need
 absolute paths, `rootArgument: true` creates a temporary `root/` in this
 run and prepends its absolute path with a trailing separator to the program
-arguments. This keeps file mutations inside the test directory.
+arguments. Use that path for absolute file operations in the test directory.
+Native programs run with the caller's permissions. Only run trusted sources.
 
 Use `symlinks` to create relative symbolic links after the input files and
 directories are in place. For example, `{"original":"sub/file"}` makes
@@ -44,6 +47,16 @@ an uncorrelated subquery's result. The runner loads
 to leave standard input available. The extension counts Unicode scalars
 and UTF-16 code units separately, and keeps embedded zeros.
 
+For scripts that call [POSIX file operations](../../common-library/sqlite_paths.h),
+the runner builds the extension with `-DUT_SQLITE_PATHS`. These operations
+can list directories, inspect links, write files, rename paths and remove
+files or directories. The in-memory database does not isolate those changes.
+For example, [page 475](475.json) checks file types in both the working
+directory and the temporary root. The runner binds `:ut_arguments` to a
+JSON array of arguments without the program name, leaving stdin available
+for the script. Run `bun --smol experiments/issue-89/sql-recipes.mjs` to
+check the independent SQLite scripts against the recorded observations.
+
 Run the SQLite observations and check the translations in both directions
 with the following commands. Supply the Rust executable in place of `-`
 for the stream and file experiments and append its path to each probe to
@@ -58,18 +71,88 @@ bun scripts/check-rosetta.mjs probe-text 1541 sql
 
 Run `node scripts/check-rosetta.mjs inventory` to see one progress bar for the pinned catalog. Only contracts with current revisions and all required fixtures fill the bar. The counts separate missing files, stale revisions and incomplete current contracts. Use `ROSETTA_VERBOSE=1` to list each page ID, title, status and reason. The GitHub Actions inventory summary includes the same list even when the gate fails.
 
-For the [temporary exception in PR 68](https://github.com/link-foundation/universal-translator/pull/68#issuecomment-7935649247),
-CI sets `ROSETTA_WARN_INCOMPLETE=true` on the inventory step. Absent pages
-and current priority drafts with valid fixtures for all four required languages
-produce a warning. A confirmed Cloudflare challenge to the live membership
-check is also a warning during this exception. Real catalog drift, stale
-revisions, invalid fixtures, and failures in the direct, cross-language or
-native checks still block release. The CLI defaults to strict checks.
+Every direction shard checks the entire pinned inventory. Missing pages,
+partial drafts, stale revisions and invalid fixtures fail both local and CI
+checks. The first shard publishes the detailed report. Direct translation
+checks still run after inventory failure to identify additional regressions.
+Both release paths require successful inventory and conformance jobs.
 
-Both release paths allow the full conformance matrix to stay skipped only
-when the inventory reports incomplete coverage. Once the catalog is complete,
-the matrix runs automatically and must pass. Remove the environment setting
-to restore the strict inventory gate earlier.
+The separate live catalog check tolerates a confirmed Cloudflare challenge
+only on pull requests and manual checks on non-default branches. Observed
+drift still fails. Default-branch and publication checks require live
+confirmation, even if all pinned contracts pass.
+
+The inventory combines the original JSON with independent supplemental
+fixtures in `priority/supplemental.mjs`. The priority recipes supply Hebrew
+and Minimal Hebrew. The integer-search Python references and page 1172
+supply both Hebrew variants plus Agda, Blood, Crystal, Elixir, Kova and Rattle. Twenty
+empty or literal-output programs and 24 further standalone exercises
+also supply all eight profiles. These include signed decimal input, Unicode
+scalar and byte counts, palindromes, array iteration and real squared norms.
+Page 1185 guards the rest of the loop body instead of using an explicit
+continue statement. Binary file copying (16) checks the bytes written. Page
+1623 checks stderr separately from stdout. Pages 2206 and 22873 replay
+bounded random draws so the loop exits and products are reproducible.
+Page 10023 is one of the populated contracts. The integer
+renderer passes Elixir bindings through both arms of each conditional and
+through each reduction. The Agda fixtures use immutable natural-number
+expressions on page 11948. For the other 595 integer cases they call the
+shared Agda I/O library using independently assembled local bindings, updates,
+loops and branches. Run `bun --smol experiments/issue-89/verify-agda-integers.mjs`
+to check the input inventory and execute all 596 Agda-to-JavaScript readbacks
+against their pinned observations. This does not run the Agda compiler.
+The templates use neither translator output nor expected stdout as source material.
+Each digest in `priority/supplemental.sha256` binds the page ID, revision,
+Python reference and additional inputs. Run
+`bun experiments/issue-89/rosetta-inputs.mjs --read` to verify the manifest
+and check translation to JavaScript with ontology equivalence. Use
+`--write` only after reviewing changes to references or templates.
+The focused tests execute JavaScript readbacks for all twenty literal or
+empty programs, all 24 standalone exercises and selected integer and priority cases. Native Elixir 1.14 matched
+stdout on pages 458, 781, 1172, 6845, 11948 and 12786. It also warned about
+unused bindings on page 781. Native Elixir also ran pages 780, 832, 1173
+and 1185, with numeric comparison for squared norms, and smoke-tested
+pages 469 and 1541 using local stdin. Page 22873 also ran in Elixir and
+Agda with ten pinned pairs. See the [case study](../../dev/log/issues/89/pulls/91/README.md)
+for the scope of native execution checks.
+
+The [controlled input checks](priority.md#controlled-input-checks) cover
+eleven additional readers and list the excluded pages and native probes.
+
+The [typed recipe audit](../../dev/log/issues/89/pulls/91/typed-recipes.md)
+covers 450 priority pages in Java, Java 1.4, C#, C# 5, Kotlin, Swift,
+Swift 1, Scala, Scala 2.9, Groovy, Visual Basic .NET, C++, D, Nim, Pascal, C, Objective-C,
+Dart and Fortran. Another 119 pages have independent Fortran inputs. Run
+`node experiments/issue-89/fortran-inputs.mjs 889 2337 7796 8307 13823`
+to check writable arrays, guarded subscripts, file I/O and nested output.
+Omit page numbers to check all 569 Fortran programs.
+Fifty-two of these pages also have compiled JVM fixtures. To recheck one
+page run `node experiments/issue-89/typed-recipes.mjs 11503`. Use
+`node experiments/issue-89/kotlin-inputs.mjs 5187` to compile and execute
+a Kotlin example that reassigns a parameter. Run
+`node experiments/issue-89/swift-inputs.mjs 1952 2337 10006` to check
+empty ranges and reused counters with both Swift readers and the current
+Swift compiler. With `SCALA_CLASSPATH` set to the Scala 2 compiler, reflect
+and library jars, run `node experiments/issue-89/scala-inputs.mjs 1180 11037`
+to check loop exits and a large array in a separate JVM per example.
+Set `GROOVY_JAR` to the Groovy runtime jar and run
+`node experiments/issue-89/groovy-inputs.mjs 2257 14386` to check list
+arguments and repeated loop names.
+Run `node experiments/issue-89/vb-inputs.mjs 11503 250 403` to check
+empty arrays, text conversion and arguments with the .NET SDK.
+Run `node experiments/issue-89/cpp-inputs.mjs 889 1975 2337 403 7796`
+to check C++ vector copies, mutual recursion, arguments and file appends.
+Run `node experiments/issue-89/nim-inputs.mjs 1975 2337 403 7796`
+to check forward declarations, mutable copies and I/O in Nim.
+Run `node experiments/issue-89/pascal-inputs.mjs 475 889 13066`
+to check UTF-8 file paths, shared array writes and loop counters in Free Pascal.
+Run `node experiments/issue-89/d-inputs.mjs 2257` to check D array initialization.
+
+The [OpenGML checks](../../dev/log/issues/89/pulls/91/opengml.md)
+cover all 567 priority inputs. The generator uses independent Python recipes
+and a handwritten composition example. Set `OGM` to the pinned runner and use
+`node experiments/issue-89/gml-inputs.mjs 252 479 1917 2221 6131 8170 9350 12953 13607`
+to check paths, composition, radix parsing, byte arithmetic, character input and Unicode ordering.
 
 The source table counts a current input even if other profiles are missing.
 The dated published-example table counts distinct tasks with at least one
@@ -85,7 +168,7 @@ contract. CI uses `--parallel` to run one worker per source and waits for
 all four. Use `--from python` to repeat one worker. For a serial check
 of all pairs with the Rust engine, append the Rust CLI path instead. This mode
 reports missing contracts separately and requires recursive read-back for
-each available program. In native CI the integer registry partitions those
+each available program. In the optional native workflow, the integer registry partitions those
 tasks across the `probe-integers` jobs. Forty-eight `probe-priority` jobs divide
 the remaining contracts in catalog order. Append `1/48` through `48/48` after
 the Rust CLI path to replay a shard. Each group checks all twelve directions
@@ -98,15 +181,51 @@ once per target. It compares the result for every translation. Set
 programs, multiple runs and input fixtures keep their separate executions.
 Go output using range-over-function requires Go 1.23 or later.
 
-When the inventory passes, `verify` updates one terminal line as each task finishes. The final bar counts only tasks that passed every check. Each shard lists its results in the Actions summary. A task with multiple failed checks counts once, and the log retains each error.
+### Routine translation checks
 
-Fixture coverage measures readiness for execution. `node scripts/check-rosetta.mjs verify target/debug/universal-translator` checks behavior and runs each engine's own ontology equivalence checker when all contracts are present. See the [case study](../../docs/case-studies/issue-57/README.md) for the current gaps and reproductions.
+Pushes, pull requests and releases use the two translators without installing
+target compilers or running generated programs. To repeat one of the 64
+translation jobs with a built Rust CLI, run
 
-Run `node scripts/check-rosetta.mjs verify target/debug/universal-translator 1/64` to check the first of 64 verification shards. Indices start at 1. Each shard checks the full pinned inventory before running both engines and the native tools for the tasks assigned to it. CI runs all shards after the inventory is complete and native translation jobs pass. The shards share the Rust executable built from the same workflow revision.
+```sh
+UT_TRANSLATION_ONLY=1 bun scripts/check-rosetta.mjs verify target/debug/universal-translator 1/64
+```
+
+Each job checks the pinned revisions and input digests for its own pages.
+Both engines translate the JavaScript reference into every textual target
+and read back the generated code. They also translate available independent
+sources, including binary inputs. A missing input fails the assigned shard,
+even if all translations succeeded. An incomplete page with a valid reference
+still exercises the writers. Both inventory jobs check the full catalog and
+block releases on any gap. Use `ROSETTA_VERBOSE=1` for individual checks.
+
+### Optional execution
+
+Dispatch **Checks and release** with `release_mode=native` to request native
+compilation and execution. To run locally with the required target tools,
+omit `UT_TRANSLATION_ONLY` from the command above. Native verification checks
+the full pinned inventory and runs complete contracts on each assigned shard.
+It compares observations with the independent fixtures and runs each engine's
+ontology equivalence checker. See the [case study](../../docs/case-studies/issue-57/README.md)
+for gaps and reproductions.
 
 Run `node scripts/check-rosetta.mjs probe 96 python` to diagnose one task and target. Pass comma-separated targets to check multiple sources and reuse the binary observations. Append the path to the Rust CLI to probe both engines. A probe reports missing textual and binary fixtures alongside any translation, ontology or runtime errors. The full CI gate always uses the complete inventory.
 
-The verifier compares editions and their defaults using both engines' JSON language listings. Explicit Python editions use `python2.7`, `python3.5`, `python3.12` and `python3.13` on PATH. Lua 5.1 uses `lua5.1`, JavaScript ES5 uses Node 0.10 as `node-es5`, and PHP 5 uses `php5`. Each interpreter adapter checks its version before running the first program. C# 5 uses the .NET SDK with `LangVersion` set to `5`. Scala 2.9 uses `scalac-2.9` and `scala-2.9`. Its compiler wrapper reports `-version` on stdout. The _Hello world/Text_ contract exercises all four Python editions, Lua 5.1, JavaScript ES5, PHP 5, C# 5 and Scala 2.9 in the Rust and JavaScript CLI check. The [runtime installer](../../experiments/issue-57-session/install-legacy-runtimes.sh) extracts pinned Linux x86-64 tools and Python standard-library packages into a user-owned directory. The complete CI verifier uses the same installer.
+The verifier compares editions and their defaults using both engines' JSON language listings. Explicit Python editions use `python2.7`, `python3.5`, `python3.12` and `python3.13` on PATH. Lua 5.1 uses `lua5.1`, JavaScript ES5 uses Node 0.10 as `node-es5`, and PHP 5 uses `php5`. Each interpreter adapter checks its version before running the first program. C# 5 uses the .NET SDK with `LangVersion` set to `5`. Scala 2.9 uses `scalac-2.9` and `scala-2.9`. Its compiler wrapper reports `-version` on stdout. The _Hello world/Text_ contract exercises all four Python editions, Lua 5.1, JavaScript ES5, PHP 5, C# 5 and Scala 2.9 in the Rust and JavaScript CLI check. The [runtime installer](../../experiments/issue-57-session/install-legacy-runtimes.sh) extracts pinned Linux x86-64 tools and Python standard-library packages into a user-owned directory. The optional native workflow uses the same installer.
+
+## Zero to the zero power
+
+[Page 10023](https://rosettacode.org/wiki/Special:PermanentLink/418133) asks for
+the value of zero raised to the zeroth power. With both operands bound to
+zero, JavaScript prints `1`. The independent implementation accumulates
+a product of as many factors as the exponent specifies. The empty product
+is one. Other runtimes can print that result as `1.0`. The decimal-lines
+check compares these numbers exactly. The controls also evaluate zero
+cubed and two cubed to distinguish exponentiation from a constant answer.
+
+Run `bun test js/tests/rosetta-zero-power.test.js` for strict readbacks.
+The optional `rosetta-algebra` CI group runs native comparisons and both binary
+fixtures. A readback alone does not establish native behavior.
 
 ## Controlled-language fixtures
 
@@ -191,7 +310,7 @@ and run `node experiments/issue-57-session/jvm-private-calls.mjs` for the signed
 product regression. Pass the built Rust translator as the last argument to
 either probe to compare both engines.
 
-The native arithmetic CI group verifies 33 additional independently authored
+The optional native arithmetic CI group verifies 33 additional independently authored
 and edition-compatible implementations, including Ada, both C# editions,
 GameMaker, Lean, Rocq and Zig. Their product loops use the same four inputs
 as the reference. The candidate builder reproduces the pinned programs in
@@ -901,7 +1020,7 @@ The independent C++, Go, Java, Kotlin, PHP, Ruby, Swift and TypeScript programs 
 node experiments/issue-57-session/100-doors-squares.mjs
 ```
 
-The contract also verifies 26 more textual targets with both translators. The additional programs cover Ada, Bash, C#, D, Dart, Groovy, Julia, Lua, MATLAB, Nim, Objective-C, Pascal, Perl, R, Scala, Visual Basic and Zig, including applicable legacy editions and separate checks for Java 1.4, PHP 5 and all four pinned Python editions. The `rosetta-loops` CI job runs the same native and recursive checks with the pinned toolchains and both binary fixtures. ECMAScript 5 also runs on the pinned Node.js 0.10 runtime. Both translators raise the full literal fill loop generated by the ECMAScript 5 writer back to a filled array.
+The contract also verifies 26 more textual targets with both translators. The additional programs cover Ada, Bash, C#, D, Dart, Groovy, Julia, Lua, MATLAB, Nim, Objective-C, Pascal, Perl, R, Scala, Visual Basic and Zig, including applicable legacy editions and separate checks for Java 1.4, PHP 5 and all four pinned Python editions. The optional `rosetta-loops` CI job runs the same native and recursive checks with the pinned toolchains and both binary fixtures. ECMAScript 5 also runs on the pinned Node.js 0.10 runtime. Both translators raise the full literal fill loop generated by the ECMAScript 5 writer back to a filled array.
 
 AArch64 assembly, CIL, GameMaker, GNU assembly, Jasmin, Lean, LLVM IR, NASM, Rocq, SQLite and WebAssembly text each have an independent program and pass the same contract. SQLite executes the generated simulation using a recursive query that updates a JSON array and scans it in index order. This brings coverage to 122 of 123 textual targets plus the binary fixtures. Swift 1 still needs native execution.
 
@@ -986,7 +1105,7 @@ The reference reads two signed decimal integers in the JavaScript safe range on 
 mkdir -p .cache/rosetta-integer-comparison
 wat2wasm examples/rosetta/integer-comparison/compare.wat -o .cache/rosetta-integer-comparison/compare.wasm
 cmp .cache/rosetta-integer-comparison/compare.wasm examples/rosetta/integer-comparison/compare.wasm
-javac --release 11 -g:none -d .cache/rosetta-integer-comparison common-library/MachineHostIO.java examples/rosetta/integer-comparison/IntegerComparison.java
+javac --release 11 -g:none -d .cache/rosetta-integer-comparison common-library/MachineHostIO.java common-library/CommonLibrary.java examples/rosetta/integer-comparison/IntegerComparison.java
 bun experiments/issue-57-session/build-input-programs.mjs --check
 bun experiments/issue-57-session/standard-input.mjs - fortran,pascal
 bash scripts/check-cross-language.sh rosetta-integer-comparison
@@ -1002,7 +1121,7 @@ The program reads one line and prints `yes` or `no` for an exact comparison of U
 mkdir -p .cache/rosetta-palindrome
 wat2wasm examples/rosetta/palindrome/compare.wat -o .cache/rosetta-palindrome/compare.wasm
 cmp .cache/rosetta-palindrome/compare.wasm examples/rosetta/palindrome/compare.wasm
-javac --release 11 -g:none -d .cache/rosetta-palindrome common-library/MachineHostIO.java examples/rosetta/palindrome/Palindrome.java
+javac --release 11 -g:none -d .cache/rosetta-palindrome common-library/MachineHostIO.java common-library/CommonLibrary.java examples/rosetta/palindrome/Palindrome.java
 bash scripts/check-cross-language.sh rosetta-palindrome
 ```
 

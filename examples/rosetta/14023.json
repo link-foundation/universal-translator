@@ -30,7 +30,7 @@
     "swift": "var root: Int = 0\nvar square: Int = 0\nroot = 11\nsquare = 121\nwhile square < 1000 {\n    print(square)\n    root = root + 2\n    square = root * root\n}\n",
     "php": "<?php\n$root = 11;\n$square = 121;\nwhile ($square < 1000) {\n    echo $square, \"\\n\";\n    $root = $root + 2;\n    $square = $root * $root;\n}\n",
     "perl": "use strict;\nuse warnings;\nmy $root = 0;\nmy $square = 0;\n$root = 11;\n$square = 121;\nwhile ($square < 1000) {\n    print \"$square\\n\";\n    $root = $root + 2;\n    $square = $root * $root;\n}\n",
-    "r": "root <- 11\nsquare <- 121\nwhile (square < 1000) {\n    cat(square, \"\\n\", sep = \"\")\n    root <- root + 2\n    square <- root * root\n}\n",
+    "r": "# Universal Translator I/O operation: ut_integer_text\nut_integer_text <- function(value) {\n    if (value == 0) return(\"0\")\n    base::sprintf(\"%.0f\", value)\n}\nroot <- 11\nsquare <- 121\nwhile (square < 1000) {\n    cat(ut_integer_text(square), \"\\n\", sep = \"\")\n    root <- root + 2\n    square <- root * root\n}\n",
     "julia": "function report()\n    root = 11\n    square = 121\n    while square < 1000\n        println(square)\n        root = root + 2\n        square = root * root\n    end\nend\n\nreport()\n",
     "ruby": "root = 11\nsquare = 121\nwhile square < 1000\n    puts square\n    root = root + 2\n    square = root * root\nend\n",
     "lua": "local root = 0\nlocal square = 0\nroot = 11\nsquare = 121\nwhile square < 1000 do\n    print(square)\n    root = root + 2\n    square = root * root\nend\n",

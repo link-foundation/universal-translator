@@ -1,0 +1,1152 @@
+[
+  {
+    "pageid": 149,
+    "title": "Filter",
+    "revision": 418249,
+    "path": "Task/Filter/JavaScript/filter-1.js",
+    "baselineError": "Expected \")\" but found \"{\" (line 2)",
+    "original": {
+      "sha256": "c53aafcf32fa7e6fed49655865c32ed81f4ccd332e530f7efe385847394b86b7",
+      "status": 0,
+      "stdout": "2,4\n",
+      "stderr": ""
+    },
+    "javascript": {
+      "sha256": "c4932cf9ba2b177afc7a8b64356223e272fd93cea4033e6886c60068dede0913",
+      "status": 0,
+      "stdout": "2,4\n",
+      "stderr": ""
+    },
+    "rust": {
+      "sha256": "c4932cf9ba2b177afc7a8b64356223e272fd93cea4033e6886c60068dede0913",
+      "status": 0,
+      "stdout": "2,4\n",
+      "stderr": ""
+    }
+  },
+  {
+    "pageid": 245,
+    "title": "Higher-order functions",
+    "revision": 420265,
+    "path": "Task/Higher-order-functions/JavaScript/higher-order-functions-1.js",
+    "baselineError": "Expected \")\" but found \"{\" (line 10)",
+    "original": {
+      "sha256": "a4f9e38553964afc7e42f75dcc835415eb83783f3ac4b921a97a49374af53a78",
+      "status": 0,
+      "stdout": "second,third\n",
+      "stderr": ""
+    },
+    "javascript": {
+      "sha256": "d898d656ba8a4d6f8e3b5eb3d85c07363cdc459dcec90d3408d0c734024ebaed",
+      "status": 0,
+      "stdout": "second,third\n",
+      "stderr": ""
+    },
+    "rust": {
+      "sha256": "d898d656ba8a4d6f8e3b5eb3d85c07363cdc459dcec90d3408d0c734024ebaed",
+      "status": 0,
+      "stdout": "second,third\n",
+      "stderr": ""
+    }
+  },
+  {
+    "pageid": 250,
+    "title": "Towers of Hanoi",
+    "revision": 420286,
+    "path": "Task/Towers-of-Hanoi/JavaScript/towers-of-hanoi-2.js",
+    "baselineError": "Expected \")\" but found \"{\" (line 1)",
+    "original": {
+      "sha256": "d6ae4b21c78b35e7fefa3828e08f8425054c26abbe0ac7a5f7e88c0a00f24f69",
+      "status": 0,
+      "stdout": "[\n  'left -> right',\n  'left -> mid',\n  'right -> mid',\n  'left -> right',\n  'mid -> left',\n  'mid -> right',\n  'left -> right'\n]\n",
+      "stderr": ""
+    },
+    "javascript": {
+      "sha256": "88a963eab090a8b90c2860439bd81e0516ca04a02f552df8502e6da34628bdd2",
+      "status": 0,
+      "stdout": "[\n  'left -> right',\n  'left -> mid',\n  'right -> mid',\n  'left -> right',\n  'mid -> left',\n  'mid -> right',\n  'left -> right'\n]\n",
+      "stderr": ""
+    },
+    "rust": {
+      "sha256": "88a963eab090a8b90c2860439bd81e0516ca04a02f552df8502e6da34628bdd2",
+      "status": 0,
+      "stdout": "[\n  'left -> right',\n  'left -> mid',\n  'right -> mid',\n  'left -> right',\n  'mid -> left',\n  'mid -> right',\n  'left -> right'\n]\n",
+      "stderr": ""
+    }
+  },
+  {
+    "pageid": 344,
+    "title": "Sort using a custom comparator",
+    "revision": 419943,
+    "path": "Task/Sort-using-a-custom-comparator/JavaScript/sort-using-a-custom-comparator-1.js",
+    "baselineError": "Expected \"{\" but found \"result\" (line 4)",
+    "original": {
+      "sha256": "918d67b988646b37b64a46593ed801143f397618dde8f01c677bd7c452b8fc90",
+      "status": 0,
+      "stdout": "strings sample sorted Here some are be to\n",
+      "stderr": ""
+    },
+    "javascript": {
+      "sha256": "e755175e623f89f161465bceae9f671dffd0b96424d487065d58df6739b16f68",
+      "status": 0,
+      "stdout": "strings sample sorted Here some are be to\n",
+      "stderr": ""
+    },
+    "rust": {
+      "sha256": "e755175e623f89f161465bceae9f671dffd0b96424d487065d58df6739b16f68",
+      "status": 0,
+      "stdout": "strings sample sorted Here some are be to\n",
+      "stderr": ""
+    }
+  },
+  {
+    "pageid": 552,
+    "title": "Function definition",
+    "revision": 418195,
+    "path": "Task/Function-definition/JavaScript/function-definition-2.js",
+    "baselineError": "Unexpected \"{\" after statement (line 1)",
+    "original": {
+      "sha256": "d7400460d67c21449559e60a2a694ee11e54a70a7372d53a5f82569ab147da37",
+      "status": 0,
+      "stdout": "-12,0,6\n",
+      "stderr": ""
+    },
+    "javascript": {
+      "sha256": "41c20140064de70bae837796ad90af57acaf7c7ef387ee4ac5b18856c6c1b1c6",
+      "status": 0,
+      "stdout": "-12,0,6\n",
+      "stderr": ""
+    },
+    "rust": {
+      "sha256": "41c20140064de70bae837796ad90af57acaf7c7ef387ee4ac5b18856c6c1b1c6",
+      "status": 0,
+      "stdout": "-12,0,6\n",
+      "stderr": ""
+    }
+  },
+  {
+    "pageid": 560,
+    "title": "Sorting algorithms/Quicksort",
+    "revision": 420513,
+    "path": "Task/Sorting-algorithms-Quicksort/JavaScript/sorting-algorithms-quicksort-1.js",
+    "baselineError": "Unexpected \",\" after statement (line 12)",
+    "original": {
+      "sha256": "5863b6b4e1929c39d49d0ac9a8f3835db77a8bd98767e81c21126cad3644e5d1",
+      "status": 0,
+      "stdout": "[[],[1],[1,3,10,11,15,19],[-1,2,2]]\n",
+      "stderr": ""
+    },
+    "javascript": {
+      "sha256": "f492540d7d9f8d9c5f293b06e56ea4b7bc47ad74c88bba1c3d4f1eef25aee15e",
+      "status": 0,
+      "stdout": "[[],[1],[1,3,10,11,15,19],[-1,2,2]]\n",
+      "stderr": ""
+    },
+    "rust": {
+      "sha256": "f492540d7d9f8d9c5f293b06e56ea4b7bc47ad74c88bba1c3d4f1eef25aee15e",
+      "status": 0,
+      "stdout": "[[],[1],[1,3,10,11,15,19],[-1,2,2]]\n",
+      "stderr": ""
+    }
+  },
+  {
+    "pageid": 563,
+    "title": "FizzBuzz",
+    "revision": 420294,
+    "path": "Task/FizzBuzz/JavaScript/fizzbuzz-4.js",
+    "baselineError": "Expected \"{\" but found \"console\" (line 1)",
+    "original": {
+      "sha256": "f0a6b459b8bdeaa19136a1573f48a58c1457b6d2180305c863490f7c582fd94b",
+      "status": 0,
+      "stdout": "1\n2\nFizz\n4\nBuzz\nFizz\n7\n8\nFizz\nBuzz\n11\nFizz\n13\n14\nFizzBuzz\n16\n17\nFizz\n19\nBuzz\nFizz\n22\n23\nFizz\nBuzz\n26\nFizz\n28\n29\nFizzBuzz\n31\n32\nFizz\n34\nBuzz\nFizz\n37\n38\nFizz\nBuzz\n41\nFizz\n43\n44\nFizzBuzz\n46\n47\nFizz\n49\nBuzz\nFizz\n52\n53\nFizz\nBuzz\n56\nFizz\n58\n59\nFizzBuzz\n61\n62\nFizz\n64\nBuzz\nFizz\n67\n68\nFizz\nBuzz\n71\nFizz\n73\n74\nFizzBuzz\n76\n77\nFizz\n79\nBuzz\nFizz\n82\n83\nFizz\nBuzz\n86\nFizz\n88\n89\nFizzBuzz\n91\n92\nFizz\n94\nBuzz\nFizz\n97\n98\nFizz\nBuzz\n",
+      "stderr": ""
+    },
+    "javascript": {
+      "sha256": "d3daf7ddbd0118b6664b46c482c1264f5bcfe07487fbaabf5be1989fb0376167",
+      "status": 0,
+      "stdout": "1\n2\nFizz\n4\nBuzz\nFizz\n7\n8\nFizz\nBuzz\n11\nFizz\n13\n14\nFizzBuzz\n16\n17\nFizz\n19\nBuzz\nFizz\n22\n23\nFizz\nBuzz\n26\nFizz\n28\n29\nFizzBuzz\n31\n32\nFizz\n34\nBuzz\nFizz\n37\n38\nFizz\nBuzz\n41\nFizz\n43\n44\nFizzBuzz\n46\n47\nFizz\n49\nBuzz\nFizz\n52\n53\nFizz\nBuzz\n56\nFizz\n58\n59\nFizzBuzz\n61\n62\nFizz\n64\nBuzz\nFizz\n67\n68\nFizz\nBuzz\n71\nFizz\n73\n74\nFizzBuzz\n76\n77\nFizz\n79\nBuzz\nFizz\n82\n83\nFizz\nBuzz\n86\nFizz\n88\n89\nFizzBuzz\n91\n92\nFizz\n94\nBuzz\nFizz\n97\n98\nFizz\nBuzz\n",
+      "stderr": ""
+    },
+    "rust": {
+      "sha256": "d3daf7ddbd0118b6664b46c482c1264f5bcfe07487fbaabf5be1989fb0376167",
+      "status": 0,
+      "stdout": "1\n2\nFizz\n4\nBuzz\nFizz\n7\n8\nFizz\nBuzz\n11\nFizz\n13\n14\nFizzBuzz\n16\n17\nFizz\n19\nBuzz\nFizz\n22\n23\nFizz\nBuzz\n26\nFizz\n28\n29\nFizzBuzz\n31\n32\nFizz\n34\nBuzz\nFizz\n37\n38\nFizz\nBuzz\n41\nFizz\n43\n44\nFizzBuzz\n46\n47\nFizz\n49\nBuzz\nFizz\n52\n53\nFizz\nBuzz\n56\nFizz\n58\n59\nFizzBuzz\n61\n62\nFizz\n64\nBuzz\nFizz\n67\n68\nFizz\nBuzz\n71\nFizz\n73\n74\nFizzBuzz\n76\n77\nFizz\n79\nBuzz\nFizz\n82\n83\nFizz\nBuzz\n86\nFizz\n88\n89\nFizzBuzz\n91\n92\nFizz\n94\nBuzz\nFizz\n97\n98\nFizz\nBuzz\n",
+      "stderr": ""
+    }
+  },
+  {
+    "pageid": 564,
+    "title": "100 doors",
+    "revision": 420243,
+    "path": "Task/100-doors/JavaScript/100-doors-6.js",
+    "baselineError": "Expected \")\" but found \"{\" (line 1)",
+    "original": {
+      "sha256": "27807759a1e6e45f8812fd30f555e847ab697a5bb61c11830615308adc5ee1ec",
+      "status": 0,
+      "stdout": "[\n   1,  4,  9, 16,  25,\n  36, 49, 64, 81, 100\n]\n",
+      "stderr": ""
+    },
+    "javascript": {
+      "sha256": "908b720dd3f9d7031105687bfdbf6e4e67bd9aff9b3c1bd5d009c40c3b8c1338",
+      "status": 0,
+      "stdout": "[\n   1,  4,  9, 16,  25,\n  36, 49, 64, 81, 100\n]\n",
+      "stderr": ""
+    },
+    "rust": {
+      "sha256": "908b720dd3f9d7031105687bfdbf6e4e67bd9aff9b3c1bd5d009c40c3b8c1338",
+      "status": 0,
+      "stdout": "[\n   1,  4,  9, 16,  25,\n  36, 49, 64, 81, 100\n]\n",
+      "stderr": ""
+    }
+  },
+  {
+    "pageid": 594,
+    "title": "Queue/Definition",
+    "revision": 420322,
+    "path": "Task/Queue-Definition/JavaScript/queue-definition-2.js",
+    "baselineError": "Unexpected \"{\" after statement (line 4)",
+    "original": {
+      "sha256": "3ea4d8b126c6b4a7c4c00bd0a327042c504291f6c06d9ea8ab62803d14f6c7e7",
+      "status": 0,
+      "stdout": "false,8,3,true\n",
+      "stderr": ""
+    },
+    "javascript": {
+      "sha256": "00d0f0f8c5c9f0f8ba8b28394941ab0d8b4bbf389a88aa586194a890157f9ba3",
+      "status": 0,
+      "stdout": "false,8,3,true\n",
+      "stderr": ""
+    },
+    "rust": {
+      "sha256": "00d0f0f8c5c9f0f8ba8b28394941ab0d8b4bbf389a88aa586194a890157f9ba3",
+      "status": 0,
+      "stdout": "false,8,3,true\n",
+      "stderr": ""
+    }
+  },
+  {
+    "pageid": 612,
+    "title": "Binary search",
+    "revision": 420247,
+    "path": "Task/Binary-search/JavaScript/binary-search-2.js",
+    "baselineError": "Unexpected \",\" after statement (line 2)",
+    "original": {
+      "sha256": "7066e16ae42fc2e135e6cf212bcefaa677c7c9789c499b1538d72d5a613f1750",
+      "status": 0,
+      "stdout": "[0,1,null,2]\n",
+      "stderr": ""
+    },
+    "javascript": {
+      "sha256": "c364685ae133da88765c5f2a673538ecb3d4f4a1e207f55b1326600145f1ccd1",
+      "status": 0,
+      "stdout": "[0,1,null,2]\n",
+      "stderr": ""
+    },
+    "rust": {
+      "sha256": "c364685ae133da88765c5f2a673538ecb3d4f4a1e207f55b1326600145f1ccd1",
+      "status": 0,
+      "stdout": "[0,1,null,2]\n",
+      "stderr": ""
+    }
+  },
+  {
+    "pageid": 634,
+    "title": "Literals/String",
+    "revision": 415263,
+    "path": "Task/Literals-String/JavaScript/literals-string-1.js",
+    "baselineError": "Expected \")\" but found \"{\" (line 1)",
+    "original": {
+      "sha256": "c366fc72cde0dd0ed453f9094240e9002d996e286f791ceb02636ea29f96b391",
+      "status": 0,
+      "stdout": "αβγδ 中间来点中文 🐫 אבגד\n",
+      "stderr": ""
+    },
+    "javascript": {
+      "sha256": "d57208cacfc571997158b7c080bef2668d7a77f0dbb80eb4b319dc167992b8fe",
+      "status": 0,
+      "stdout": "αβγδ 中间来点中文 🐫 אבגד\n",
+      "stderr": ""
+    },
+    "rust": {
+      "sha256": "d57208cacfc571997158b7c080bef2668d7a77f0dbb80eb4b319dc167992b8fe",
+      "status": 0,
+      "stdout": "αβγδ 中间来点中文 🐫 אבגד\n",
+      "stderr": ""
+    }
+  },
+  {
+    "pageid": 748,
+    "title": "Sum and product of an array",
+    "revision": 418120,
+    "path": "Task/Sum-and-product-of-an-array/JavaScript/sum-and-product-of-an-array-2.js",
+    "baselineError": "Unexpected \",\" after statement (line 1)",
+    "original": {
+      "sha256": "08a89dbe7f901dec8ed1b5df70cef1f802ab153f33803557146613b4bee86cdd",
+      "status": 0,
+      "stdout": "15 120\n",
+      "stderr": ""
+    },
+    "javascript": {
+      "sha256": "87eacded80d8c450239e1f3c218e0e92ca5ae0de6869da32572bcea9fddcb205",
+      "status": 0,
+      "stdout": "15 120\n",
+      "stderr": ""
+    },
+    "rust": {
+      "sha256": "87eacded80d8c450239e1f3c218e0e92ca5ae0de6869da32572bcea9fddcb205",
+      "status": 0,
+      "stdout": "15 120\n",
+      "stderr": ""
+    }
+  },
+  {
+    "pageid": 953,
+    "title": "Detect division by zero",
+    "revision": 420025,
+    "path": "Task/Detect-division-by-zero/JavaScript/detect-division-by-zero.js",
+    "baselineError": "Expected \"{\" but found \"return\" (line 4)",
+    "original": {
+      "sha256": "996bd6da9c518bca718fd420e3ffe8f60ddcaff5f3d7f63bab8dea347e2c14bf",
+      "status": 0,
+      "stdout": "0\nInfinity,-Infinity,4\n",
+      "stderr": ""
+    },
+    "javascript": {
+      "sha256": "146019f3a64aa58937ef011447b09407ec1dbee92fb3416533132dbd3f270466",
+      "status": 0,
+      "stdout": "0\nInfinity,-Infinity,4\n",
+      "stderr": ""
+    },
+    "rust": {
+      "sha256": "146019f3a64aa58937ef011447b09407ec1dbee92fb3416533132dbd3f270466",
+      "status": 0,
+      "stdout": "0\nInfinity,-Infinity,4\n",
+      "stderr": ""
+    }
+  },
+  {
+    "pageid": 1022,
+    "title": "Fibonacci sequence",
+    "revision": 420295,
+    "path": "Task/Fibonacci-sequence/JavaScript/fibonacci-sequence-1.js",
+    "baselineError": "Unexpected \"?\" after statement (line 2)",
+    "original": {
+      "sha256": "1e978a275119bbfa5c19d155fcd1e83f0a24d66f9c6decaf92e2a5396c35d879",
+      "status": 0,
+      "stdout": "0,1,1,2,21,144\n",
+      "stderr": ""
+    },
+    "javascript": {
+      "sha256": "23c11c6025dd303e333c30eb008de971e6c50c139e720eb226e756fa675b1b42",
+      "status": 0,
+      "stdout": "0,1,1,2,21,144\n",
+      "stderr": ""
+    },
+    "rust": {
+      "sha256": "23c11c6025dd303e333c30eb008de971e6c50c139e720eb226e756fa675b1b42",
+      "status": 0,
+      "stdout": "0,1,1,2,21,144\n",
+      "stderr": ""
+    }
+  },
+  {
+    "pageid": 1130,
+    "title": "Non-continuous subsequences",
+    "revision": 418346,
+    "path": "Task/Non-continuous-subsequences/JavaScript/non-continuous-subsequences.js",
+    "baselineError": "Expected \"{\" but found \"return\" (line 13)",
+    "original": {
+      "sha256": "eca98b30ffd651843578770166c5577223898ef7b12423df2cafa9c0814ed54c",
+      "status": 0,
+      "stdout": "[[1,3],[1,4],[2,4],[1,2,4],[1,3,4]]\n",
+      "stderr": ""
+    },
+    "javascript": {
+      "sha256": "21d00830dca3418f9d5664747f74979f5a67eaf0f8c81c2968e9dacdc0e2e189",
+      "status": 0,
+      "stdout": "[[1,3],[1,4],[2,4],[1,2,4],[1,3,4]]\n",
+      "stderr": ""
+    },
+    "rust": {
+      "sha256": "21d00830dca3418f9d5664747f74979f5a67eaf0f8c81c2968e9dacdc0e2e189",
+      "status": 0,
+      "stdout": "[[1,3],[1,4],[2,4],[1,2,4],[1,3,4]]\n",
+      "stderr": ""
+    }
+  },
+  {
+    "pageid": 1219,
+    "title": "Variadic function",
+    "revision": 418131,
+    "path": "Task/Variadic-function/JavaScript/variadic-function-1.js",
+    "baselineError": "Expected \"{\" but found \"print\" (line 3)",
+    "original": {
+      "sha256": "2aa08d69cde984e80d20d4521a4845bc56cc15f5295c235459d2ccda4347a4ee",
+      "status": 0,
+      "stdout": "4\n3\n5\n6\n4\n3\n4\n3\n5\nRosetta\nCode\nIs\nAwesome!\n",
+      "stderr": ""
+    },
+    "javascript": {
+      "sha256": "974efec5828c392ff6e28c03a566bc891587eb47705f2a283c68ce04e6a2b5fd",
+      "status": 0,
+      "stdout": "4\n3\n5\n6\n4\n3\n4\n3\n5\nRosetta\nCode\nIs\nAwesome!\n",
+      "stderr": ""
+    },
+    "rust": {
+      "sha256": "974efec5828c392ff6e28c03a566bc891587eb47705f2a283c68ce04e6a2b5fd",
+      "status": 0,
+      "stdout": "4\n3\n5\n6\n4\n3\n4\n3\n5\nRosetta\nCode\nIs\nAwesome!\n",
+      "stderr": ""
+    }
+  },
+  {
+    "pageid": 1228,
+    "title": "Power set",
+    "revision": 418153,
+    "path": "Task/Power-set/JavaScript/power-set-1.js",
+    "baselineError": "Unexpected \",\" after statement (line 4)",
+    "original": {
+      "sha256": "ecae64ebbee6a58ea9d6eec41ec43e51e6b8cd4567febb042521ed2f5b318057",
+      "status": 0,
+      "stdout": "[[],[1],[2],[1,2],[3],[1,3],[2,3],[1,2,3],[4],[1,4],[2,4],[1,2,4],[3,4],[1,3,4],[2,3,4],[1,2,3,4]]\n",
+      "stderr": ""
+    },
+    "javascript": {
+      "sha256": "512178355b127824ffa96b9ad027726d7d9408f1ae7067171969460547059fe6",
+      "status": 0,
+      "stdout": "[[],[1],[2],[1,2],[3],[1,3],[2,3],[1,2,3],[4],[1,4],[2,4],[1,2,4],[3,4],[1,3,4],[2,3,4],[1,2,3,4]]\n",
+      "stderr": ""
+    },
+    "rust": {
+      "sha256": "512178355b127824ffa96b9ad027726d7d9408f1ae7067171969460547059fe6",
+      "status": 0,
+      "stdout": "[[],[1],[2],[1,2],[3],[1,3],[2,3],[1,2,3],[4],[1,4],[2,4],[1,2,4],[3,4],[1,3,4],[2,3,4],[1,2,3,4]]\n",
+      "stderr": ""
+    }
+  },
+  {
+    "pageid": 1357,
+    "title": "Sequence of non-squares",
+    "revision": 419249,
+    "path": "Task/Sequence-of-non-squares/JavaScript/sequence-of-non-squares-1.js",
+    "baselineError": "Expected \"{\" but found \"a\" (line 2)",
+    "original": {
+      "sha256": "01516fd190e2c350e89de4b7ceefafc85d485baf694aa7dc5aef77820597b4fa",
+      "status": 0,
+      "stdout": "[\n  <1 empty item>, 2,\n  3,              5,\n  6,              7,\n  8,              10,\n  11,             12,\n  13,             14,\n  15,             17,\n  18,             19,\n  20,             21,\n  22,             23,\n  24,             26,\n  27\n]\n",
+      "stderr": ""
+    },
+    "javascript": {
+      "sha256": "e48030764ce1252021649039fff86bbb8205ed1cf3c988bae7ebb43fdcad5c2d",
+      "status": 0,
+      "stdout": "[\n  <1 empty item>, 2,\n  3,              5,\n  6,              7,\n  8,              10,\n  11,             12,\n  13,             14,\n  15,             17,\n  18,             19,\n  20,             21,\n  22,             23,\n  24,             26,\n  27\n]\n",
+      "stderr": ""
+    },
+    "rust": {
+      "sha256": "e48030764ce1252021649039fff86bbb8205ed1cf3c988bae7ebb43fdcad5c2d",
+      "status": 0,
+      "stdout": "[\n  <1 empty item>, 2,\n  3,              5,\n  6,              7,\n  8,              10,\n  11,             12,\n  13,             14,\n  15,             17,\n  18,             19,\n  20,             21,\n  22,             23,\n  24,             26,\n  27\n]\n",
+      "stderr": ""
+    }
+  },
+  {
+    "pageid": 1473,
+    "title": "Sorting algorithms/Selection sort",
+    "revision": 414505,
+    "path": "Task/Sorting-algorithms-Selection-sort/JavaScript/sorting-algorithms-selection-sort.js",
+    "baselineError": "Expected \"{\" but found \"minAt\" (line 7)",
+    "original": {
+      "sha256": "5825b6c13e3ca8daa34d6c2c67d7c6b3a3169e58b5bd559548dcfdd6e11c29ec",
+      "status": 0,
+      "stdout": "[[],[5],[-2,0,1,3,3]]\n",
+      "stderr": ""
+    },
+    "javascript": {
+      "sha256": "22141d62e2aa4c680b1124bc997ef5715d1839a97a71a7367fee22c2f80c6bd2",
+      "status": 0,
+      "stdout": "[[],[5],[-2,0,1,3,3]]\n",
+      "stderr": ""
+    },
+    "rust": {
+      "sha256": "22141d62e2aa4c680b1124bc997ef5715d1839a97a71a7367fee22c2f80c6bd2",
+      "status": 0,
+      "stdout": "[[],[5],[-2,0,1,3,3]]\n",
+      "stderr": ""
+    }
+  },
+  {
+    "pageid": 1914,
+    "title": "Y combinator",
+    "revision": 420628,
+    "path": "Task/Y-combinator/JavaScript/y-combinator-8.js",
+    "baselineError": "Only named functions can be called (line 0)",
+    "original": {
+      "sha256": "4287e39d2bed70867d0278d5e78d90dd8002605083f6f8391663a5f09b9665de",
+      "status": 0,
+      "stdout": "1,1,6,720,3628800\n",
+      "stderr": ""
+    },
+    "javascript": {
+      "sha256": "1a037b10097c609001346e7ca3dc2e8dfe2745406eb72a74b161868630ea0e00",
+      "status": 0,
+      "stdout": "1,1,6,720,3628800\n",
+      "stderr": ""
+    },
+    "rust": {
+      "sha256": "1a037b10097c609001346e7ca3dc2e8dfe2745406eb72a74b161868630ea0e00",
+      "status": 0,
+      "stdout": "1,1,6,720,3628800\n",
+      "stderr": ""
+    }
+  },
+  {
+    "pageid": 1990,
+    "title": "Run-length encoding",
+    "revision": 419973,
+    "path": "Task/Run-length-encoding/JavaScript/run-length-encoding-3.js",
+    "baselineError": "Expected \")\" but found \"{\" (line 3)",
+    "original": {
+      "sha256": "963c54c52a5757066e3ee4dcdf8427bc8357a809b7affab0839878c28e0cad51",
+      "status": 0,
+      "stdout": "|AAABAA\n",
+      "stderr": ""
+    },
+    "javascript": {
+      "sha256": "21c3aaf31a2533bf681b3549a670324a6c80d8722ece93d75e93e0de25987b7b",
+      "status": 0,
+      "stdout": "|AAABAA\n",
+      "stderr": ""
+    },
+    "rust": {
+      "sha256": "21c3aaf31a2533bf681b3549a670324a6c80d8722ece93d75e93e0de25987b7b",
+      "status": 0,
+      "stdout": "|AAABAA\n",
+      "stderr": ""
+    }
+  },
+  {
+    "pageid": 2478,
+    "title": "Loop over multiple arrays simultaneously",
+    "revision": 420010,
+    "path": "Task/Loop-over-multiple-arrays-simultaneously/JavaScript/loop-over-multiple-arrays-simultaneously-1.js",
+    "baselineError": "Unexpected \",\" after statement (line 1)",
+    "original": {
+      "sha256": "580b9ca03c8f6a7b23f4496d890bba3849a88d3e3941ad35bd40fc7ebf34cbe1",
+      "status": 0,
+      "stdout": "aA1\nbB2\ncC3\n\n",
+      "stderr": ""
+    },
+    "javascript": {
+      "sha256": "c65cf039ae56e0d4d53fa6ee2da9720a9f327c0b94c12cd5c2bdf43b0825eb24",
+      "status": 0,
+      "stdout": "aA1\nbB2\ncC3\n\n",
+      "stderr": ""
+    },
+    "rust": {
+      "sha256": "c65cf039ae56e0d4d53fa6ee2da9720a9f327c0b94c12cd5c2bdf43b0825eb24",
+      "status": 0,
+      "stdout": "aA1\nbB2\ncC3\n\n",
+      "stderr": ""
+    }
+  },
+  {
+    "pageid": 2641,
+    "title": "Array concatenation",
+    "revision": 420357,
+    "path": "Task/Array-concatenation/JavaScript/array-concatenation-1.js",
+    "baselineError": "Unexpected \",\" after statement (line 1)",
+    "original": {
+      "sha256": "0d8c190549d6bae66eac0098f65c65777fbec9e2d81507409094ba0d6d28c98e",
+      "status": 0,
+      "stdout": "1,2,3,4,5,6\n",
+      "stderr": ""
+    },
+    "javascript": {
+      "sha256": "3ac782787bbbffe01a975760ca2f98ca16e24ef3b9bd38b0076e73a22427dd30",
+      "status": 0,
+      "stdout": "1,2,3,4,5,6\n",
+      "stderr": ""
+    },
+    "rust": {
+      "sha256": "3ac782787bbbffe01a975760ca2f98ca16e24ef3b9bd38b0076e73a22427dd30",
+      "status": 0,
+      "stdout": "1,2,3,4,5,6\n",
+      "stderr": ""
+    }
+  },
+  {
+    "pageid": 3026,
+    "title": "Find the missing permutation",
+    "revision": 417316,
+    "path": "Task/Find-the-missing-permutation/JavaScript/find-the-missing-permutation-2.js",
+    "baselineError": "Expected \")\" but found \"{\" (line 1)",
+    "original": {
+      "sha256": "6cb40c2c655c16967a402091242fb7b3c37ccc6ff30e7ed3d716f78a4ab608ac",
+      "status": 0,
+      "stdout": "[ 'DBAC' ]\n",
+      "stderr": ""
+    },
+    "javascript": {
+      "sha256": "5f2509a100d605e6277a5c70214f998a520383a1d23645ba9fceccc683bde428",
+      "status": 0,
+      "stdout": "[ 'DBAC' ]\n",
+      "stderr": ""
+    },
+    "rust": {
+      "sha256": "a8ea0a93a0c541135a5924126562427ead864179944148a38da9fe73d7ca3074",
+      "status": 0,
+      "stdout": "[ 'DBAC' ]\n",
+      "stderr": ""
+    }
+  },
+  {
+    "pageid": 3160,
+    "title": "Pangram checker",
+    "revision": 419980,
+    "path": "Task/Pangram-checker/JavaScript/pangram-checker-2.js",
+    "baselineError": "Unexpected \")\" in expression (line 1)",
+    "original": {
+      "sha256": "f6d76b9b6ae5530ce70855fbc2de7345c25827f0391ef7b84dceae3dd0204682",
+      "status": 0,
+      "stdout": "[ false, true ]\n",
+      "stderr": ""
+    },
+    "javascript": {
+      "sha256": "934b386df531b1574be910baf0c576313a7fa440eb279cdbafc66c797d901bf0",
+      "status": 0,
+      "stdout": "[ false, true ]\n",
+      "stderr": ""
+    },
+    "rust": {
+      "sha256": "934b386df531b1574be910baf0c576313a7fa440eb279cdbafc66c797d901bf0",
+      "status": 0,
+      "stdout": "[ false, true ]\n",
+      "stderr": ""
+    }
+  },
+  {
+    "pageid": 3839,
+    "title": "Averages/Root mean square",
+    "revision": 419878,
+    "path": "Task/Averages-Root-mean-square/JavaScript/averages-root-mean-square-1.js",
+    "baselineError": "Expected \")\" but found \"{\" (line 2)",
+    "original": {
+      "sha256": "9048314d00da97f6503c2519a3812188c059080078e064ed7bfacb2e2d87342a",
+      "status": 0,
+      "stdout": "6.2048368229954285\n",
+      "stderr": ""
+    },
+    "javascript": {
+      "sha256": "831ab8dffd83908c7b9cde2838523a0fcfe99a82df1da4941e0ab2c9fb135465",
+      "status": 0,
+      "stdout": "6.2048368229954285\n",
+      "stderr": ""
+    },
+    "rust": {
+      "sha256": "831ab8dffd83908c7b9cde2838523a0fcfe99a82df1da4941e0ab2c9fb135465",
+      "status": 0,
+      "stdout": "6.2048368229954285\n",
+      "stderr": ""
+    }
+  },
+  {
+    "pageid": 5877,
+    "title": "Permutations",
+    "revision": 420535,
+    "path": "Task/Permutations/JavaScript/permutations-6.js",
+    "baselineError": "Unexpected \")\" in expression (line 1)",
+    "original": {
+      "sha256": "cbe595f2231c2cbd751d4334106335810a110172c43d456a348fa2989b2507e6",
+      "status": 0,
+      "stdout": "[[\"Aardvarks\",\"eat\",\"ants\"],[\"Aardvarks\",\"ants\",\"eat\"],[\"eat\",\"Aardvarks\",\"ants\"],[\"eat\",\"ants\",\"Aardvarks\"],[\"ants\",\"Aardvarks\",\"eat\"],[\"ants\",\"eat\",\"Aardvarks\"]]\n",
+      "stderr": ""
+    },
+    "javascript": {
+      "sha256": "798569814e5618a67b5ae19771df76ea5b3e6d4edecad7b0fd1d3d5ef29c6426",
+      "status": 0,
+      "stdout": "[[\"Aardvarks\",\"eat\",\"ants\"],[\"Aardvarks\",\"ants\",\"eat\"],[\"eat\",\"Aardvarks\",\"ants\"],[\"eat\",\"ants\",\"Aardvarks\"],[\"ants\",\"Aardvarks\",\"eat\"],[\"ants\",\"eat\",\"Aardvarks\"]]\n",
+      "stderr": ""
+    },
+    "rust": {
+      "sha256": "798569814e5618a67b5ae19771df76ea5b3e6d4edecad7b0fd1d3d5ef29c6426",
+      "status": 0,
+      "stdout": "[[\"Aardvarks\",\"eat\",\"ants\"],[\"Aardvarks\",\"ants\",\"eat\"],[\"eat\",\"Aardvarks\",\"ants\"],[\"eat\",\"ants\",\"Aardvarks\"],[\"ants\",\"Aardvarks\",\"eat\"],[\"ants\",\"eat\",\"Aardvarks\"]]\n",
+      "stderr": ""
+    }
+  },
+  {
+    "pageid": 6686,
+    "title": "Sort disjoint sublist",
+    "revision": 414486,
+    "path": "Task/Sort-disjoint-sublist/JavaScript/sort-disjoint-sublist-2.js",
+    "baselineError": "Expected \")\" but found \"{\" (line 1)",
+    "original": {
+      "sha256": "5d19c32ce51acb4ee1993da33cc9f0203e4bee0bff7b6f30f1f368f41ab7b7de",
+      "status": 0,
+      "stdout": "[\n  7, 0, 5, 4,\n  3, 2, 1, 6\n]\n",
+      "stderr": ""
+    },
+    "javascript": {
+      "sha256": "2dbbdfbbbeead263092cbad935c1743179585fa18e5a64a6dcb308408c84f8d6",
+      "status": 0,
+      "stdout": "[\n  7, 0, 5, 4,\n  3, 2, 1, 6\n]\n",
+      "stderr": ""
+    },
+    "rust": {
+      "sha256": "2dbbdfbbbeead263092cbad935c1743179585fa18e5a64a6dcb308408c84f8d6",
+      "status": 0,
+      "stdout": "[\n  7, 0, 5, 4,\n  3, 2, 1, 6\n]\n",
+      "stderr": ""
+    }
+  },
+  {
+    "pageid": 6688,
+    "title": "Integer sequence",
+    "revision": 420839,
+    "path": "Task/Integer-sequence/JavaScript/integer-sequence-1.js",
+    "baselineError": "Expected \"{\" but found \"document\" (line 4)",
+    "original": {
+      "sha256": "327815ede45ac6b80e6fcda11553a27ed7e8cf3216d215c8657c2e02ffef092c",
+      "status": 0,
+      "stdout": "1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20 ",
+      "stderr": ""
+    },
+    "javascript": {
+      "sha256": "dd8a3ecb24c9febe6aebdc8264ae30895a309fa279fb101c207ee4cfdd379342",
+      "status": 0,
+      "stdout": "1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20 ",
+      "stderr": ""
+    },
+    "rust": {
+      "sha256": "dd8a3ecb24c9febe6aebdc8264ae30895a309fa279fb101c207ee4cfdd379342",
+      "status": 0,
+      "stdout": "1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20 ",
+      "stderr": ""
+    }
+  },
+  {
+    "pageid": 7241,
+    "title": "Strip a set of characters from a string",
+    "revision": 418119,
+    "path": "Task/Strip-a-set-of-characters-from-a-string/JavaScript/strip-a-set-of-characters-from-a-string-2.js",
+    "baselineError": "Unexpected \")\" in expression (line 1)",
+    "original": {
+      "sha256": "af5ed09b58a100b72cba6e009b141f08352452ba2e9cfdfbfb0d8109b58b579b",
+      "status": 0,
+      "stdout": "Sh ws  soul strppr. Sh took my hrt!\n",
+      "stderr": ""
+    },
+    "javascript": {
+      "sha256": "6b184d94d34c58926cbd272b5b173c63d3e5ed87e32c8d9d74fd9bc3cbcdfc3c",
+      "status": 0,
+      "stdout": "Sh ws  soul strppr. Sh took my hrt!\n",
+      "stderr": ""
+    },
+    "rust": {
+      "sha256": "6b184d94d34c58926cbd272b5b173c63d3e5ed87e32c8d9d74fd9bc3cbcdfc3c",
+      "status": 0,
+      "stdout": "Sh ws  soul strppr. Sh took my hrt!\n",
+      "stderr": ""
+    }
+  },
+  {
+    "pageid": 7255,
+    "title": "Kaprekar numbers",
+    "revision": 419505,
+    "path": "Task/Kaprekar-numbers/JavaScript/kaprekar-numbers-1.js",
+    "baselineError": "Expected \"{\" but found \"return\" (line 2)",
+    "original": {
+      "sha256": "a16581b8a27a27a48c9670d3ce83bdcda95f7c370dbbc30b5dd8937b0fbbd5ff",
+      "status": 0,
+      "stdout": "false,true,true,false,true,true,true,false\n",
+      "stderr": ""
+    },
+    "javascript": {
+      "sha256": "7742f45c0771fd8fa77198cbf35c5e6e5ce33ac37dcb8e2bc381712dfbf35305",
+      "status": 0,
+      "stdout": "false,true,true,false,true,true,true,false\n",
+      "stderr": ""
+    },
+    "rust": {
+      "sha256": "7742f45c0771fd8fa77198cbf35c5e6e5ce33ac37dcb8e2bc381712dfbf35305",
+      "status": 0,
+      "stdout": "false,true,true,false,true,true,true,false\n",
+      "stderr": ""
+    }
+  },
+  {
+    "pageid": 7293,
+    "title": "Count occurrences of a substring",
+    "revision": 419022,
+    "path": "Task/Count-occurrences-of-a-substring/JavaScript/count-occurrences-of-a-substring-1.js",
+    "baselineError": "Unexpected \"?\" after statement (line 3)",
+    "original": {
+      "sha256": "030f0625ab878d8d5004fb55773abc1a41ee00804aba1e11bc03b6c274dd60ea",
+      "status": 0,
+      "stdout": "2,3,0\n",
+      "stderr": ""
+    },
+    "javascript": {
+      "sha256": "b84f6247df736b031d44bcc4041a58144a3c1a158b73e69622bb7ae3407dd1df",
+      "status": 0,
+      "stdout": "2,3,0\n",
+      "stderr": ""
+    },
+    "rust": {
+      "sha256": "b84f6247df736b031d44bcc4041a58144a3c1a158b73e69622bb7ae3407dd1df",
+      "status": 0,
+      "stdout": "2,3,0\n",
+      "stderr": ""
+    }
+  },
+  {
+    "pageid": 7434,
+    "title": "Call a function",
+    "revision": 419821,
+    "path": "Task/Call-a-function/JavaScript/call-a-function-2.js",
+    "baselineError": "Expected \")\" but found \"{\" (line 1)",
+    "original": {
+      "sha256": "6aeddc3afc8fd50d9c905ac899e1a9507672a64c30c9491c5640c5083855d3fa",
+      "status": 0,
+      "stdout": "1,4,9\n",
+      "stderr": ""
+    },
+    "javascript": {
+      "sha256": "45d360d75a78f1ad74be9031d53e6f78487b7a50b4671cff2f662cd78690f143",
+      "status": 0,
+      "stdout": "1,4,9\n",
+      "stderr": ""
+    },
+    "rust": {
+      "sha256": "45d360d75a78f1ad74be9031d53e6f78487b7a50b4671cff2f662cd78690f143",
+      "status": 0,
+      "stdout": "1,4,9\n",
+      "stderr": ""
+    }
+  },
+  {
+    "pageid": 7461,
+    "title": "Closures/Value capture",
+    "revision": 420619,
+    "path": "Task/Closures-Value-capture/JavaScript/closures-value-capture-3.js",
+    "baselineError": "Expected a name but found \"++\" (line 3)",
+    "original": {
+      "sha256": "ae293fa65f9fff36337777131937ae596a7d9e21604e2149d6eaa021c37d487e",
+      "status": 0,
+      "stdout": "9\n",
+      "stderr": ""
+    },
+    "javascript": {
+      "sha256": "92513189f329b87ad88990df83cd7f9613c7a0718d000391c47065ba1f576fd6",
+      "status": 0,
+      "stdout": "9\n",
+      "stderr": ""
+    },
+    "rust": {
+      "sha256": "92513189f329b87ad88990df83cd7f9613c7a0718d000391c47065ba1f576fd6",
+      "status": 0,
+      "stdout": "9\n",
+      "stderr": ""
+    }
+  },
+  {
+    "pageid": 7977,
+    "title": "Count the coins",
+    "revision": 419839,
+    "path": "Task/Count-the-coins/JavaScript/count-the-coins-1.js",
+    "baselineError": "Unexpected \"?\" after statement (line 11)",
+    "original": {
+      "sha256": "bcddad37685a3bfb5f29af70116146c9f6a5bdcf7fc632616a71374924c32031",
+      "status": 0,
+      "stdout": "1,1,2,4,242\n",
+      "stderr": ""
+    },
+    "javascript": {
+      "sha256": "c4a56962e17f3334f83a75acb001eba6a3e74a8fd344e6744692a597a6e39bde",
+      "status": 0,
+      "stdout": "1,1,2,4,242\n",
+      "stderr": ""
+    },
+    "rust": {
+      "sha256": "c4a56962e17f3334f83a75acb001eba6a3e74a8fd344e6744692a597a6e39bde",
+      "status": 0,
+      "stdout": "1,1,2,4,242\n",
+      "stderr": ""
+    }
+  },
+  {
+    "pageid": 8617,
+    "title": "Word wrap",
+    "revision": 420154,
+    "path": "Task/Word-wrap/JavaScript/word-wrap-4.js",
+    "baselineError": "Expected \")\" but found \"{\" (line 1)",
+    "original": {
+      "sha256": "0fd66391e0dc770466fd8c1585f69a7b8805789e6bd4042e41d38e2374dbe4e7",
+      "status": 0,
+      "stderr": "",
+      "stdoutSha256": "f77f7b8bdea56bc51ab7fd91c3f73aeb60b80d678e2f26bb3d8829ee1d2eef62"
+    },
+    "javascript": {
+      "sha256": "1a03333fb0f4ba65a65a99432481864ffd9a7bfd9630ed8d4271dfd3ca8b4495",
+      "status": 0,
+      "stderr": "",
+      "stdoutSha256": "f77f7b8bdea56bc51ab7fd91c3f73aeb60b80d678e2f26bb3d8829ee1d2eef62"
+    },
+    "rust": {
+      "sha256": "1a03333fb0f4ba65a65a99432481864ffd9a7bfd9630ed8d4271dfd3ca8b4495",
+      "status": 0,
+      "stderr": "",
+      "stdoutSha256": "f77f7b8bdea56bc51ab7fd91c3f73aeb60b80d678e2f26bb3d8829ee1d2eef62"
+    }
+  },
+  {
+    "pageid": 8727,
+    "title": "Fibonacci n-step number sequences",
+    "revision": 419045,
+    "path": "Task/Fibonacci-n-step-number-sequences/JavaScript/fibonacci-n-step-number-sequences-1.js",
+    "baselineError": "Expected \"{\" but found \"sum\" (line 13)",
+    "original": {
+      "sha256": "ef87457710fe2fd220380cef83cee46c0a09bef9072461d7d74d658f14f8b140",
+      "status": 0,
+      "stderr": "",
+      "stdoutSha256": "8d43ea37e860b1a09fe4931d64a74d16c1e53ed422db5a6841a3b241ea1fa1de"
+    },
+    "javascript": {
+      "sha256": "59208e2416ba992b827fccd47f2ebf658120ed6c6df5df650812f6ea8f337dd2",
+      "status": 0,
+      "stderr": "",
+      "stdoutSha256": "8d43ea37e860b1a09fe4931d64a74d16c1e53ed422db5a6841a3b241ea1fa1de"
+    },
+    "rust": {
+      "sha256": "59208e2416ba992b827fccd47f2ebf658120ed6c6df5df650812f6ea8f337dd2",
+      "status": 0,
+      "stderr": "",
+      "stdoutSha256": "8d43ea37e860b1a09fe4931d64a74d16c1e53ed422db5a6841a3b241ea1fa1de"
+    }
+  },
+  {
+    "pageid": 9083,
+    "title": "Multifactorial",
+    "revision": 419214,
+    "path": "Task/Multifactorial/JavaScript/multifactorial-4.js",
+    "baselineError": "Unexpected \"?\" after statement (line 2)",
+    "original": {
+      "sha256": "ea0b2683bc76e685a56ea4e89be2cc7bf2ff56c7759c63a9dc256735acc2a6bf",
+      "status": 0,
+      "stdout": "3628800,3840,280,120\n",
+      "stderr": ""
+    },
+    "javascript": {
+      "sha256": "7c8b26d0fe9f168846ceef8866f65551b392385a7e98f90a8533d5a7f56ef077",
+      "status": 0,
+      "stdout": "3628800,3840,280,120\n",
+      "stderr": ""
+    },
+    "rust": {
+      "sha256": "7c8b26d0fe9f168846ceef8866f65551b392385a7e98f90a8533d5a7f56ef077",
+      "status": 0,
+      "stdout": "3628800,3840,280,120\n",
+      "stderr": ""
+    }
+  },
+  {
+    "pageid": 9224,
+    "title": "Middle three digits",
+    "revision": 419084,
+    "path": "Task/Middle-three-digits/JavaScript/middle-three-digits-1.js",
+    "baselineError": "Expected \"{\" but found \"throw\" (line 3)",
+    "original": {
+      "sha256": "cb23ecf2f2231afd81e768e13a46faad3cef9c653eabf05a7d95b6ac42b0d64b",
+      "status": 0,
+      "stdout": "123 123\n12345 234\n1234567 345\n987654321 654\n10001 000\n-10001 000\n-123 123\n-100 100\n100 100\n-12345 234\n",
+      "stderr": "1: Invalid length 1\n2: Invalid length 1\n-1: Invalid length 1\n-10: Invalid length 2\n2002: Invalid length 4\n-2002: Invalid length 4\n0: Invalid length 1\n"
+    },
+    "javascript": {
+      "sha256": "fd64e3f92fb87af0044f64347c7c254a6ddf5cfbef6c6260264fab73b08da0d4",
+      "status": 0,
+      "stdout": "123 123\n12345 234\n1234567 345\n987654321 654\n10001 000\n-10001 000\n-123 123\n-100 100\n100 100\n-12345 234\n",
+      "stderr": "1: Invalid length 1\n2: Invalid length 1\n-1: Invalid length 1\n-10: Invalid length 2\n2002: Invalid length 4\n-2002: Invalid length 4\n0: Invalid length 1\n"
+    },
+    "rust": {
+      "sha256": "fd64e3f92fb87af0044f64347c7c254a6ddf5cfbef6c6260264fab73b08da0d4",
+      "status": 0,
+      "stdout": "123 123\n12345 234\n1234567 345\n987654321 654\n10001 000\n-10001 000\n-123 123\n-100 100\n100 100\n-12345 234\n",
+      "stderr": "1: Invalid length 1\n2: Invalid length 1\n-1: Invalid length 1\n-10: Invalid length 2\n2002: Invalid length 4\n-2002: Invalid length 4\n0: Invalid length 1\n"
+    }
+  },
+  {
+    "pageid": 9566,
+    "title": "Sum multiples of 3 and 5",
+    "revision": 418398,
+    "path": "Task/Sum-multiples-of-3-and-5/JavaScript/sum-multiples-of-3-and-5-5.js",
+    "baselineError": "Cannot emit Function as a statement",
+    "original": {
+      "sha256": "d20b69414af2b8fed3603962d87d20ef81cfa7fa3333269fb44f595cdd5f7b65",
+      "status": 0,
+      "stdout": "0,23,60,233168\n",
+      "stderr": ""
+    },
+    "javascript": {
+      "sha256": "5c7d9cc9ef9657e5d2f810a492ec572c3d379c8f1c9f0cba140a2ca7045ee089",
+      "status": 0,
+      "stdout": "0,23,60,233168\n",
+      "stderr": ""
+    },
+    "rust": {
+      "sha256": "5c7d9cc9ef9657e5d2f810a492ec572c3d379c8f1c9f0cba140a2ca7045ee089",
+      "status": 0,
+      "stdout": "0,23,60,233168\n",
+      "stderr": ""
+    }
+  },
+  {
+    "pageid": 10409,
+    "title": "Phrase reversals",
+    "revision": 419932,
+    "path": "Task/Phrase-reversals/JavaScript/phrase-reversals-1.js",
+    "baselineError": "Expected \")\" but found \"{\" (line 1)",
+    "original": {
+      "sha256": "a88df59e55863b7ea0ca8f1e20ee4d4fdb7894b3983a49212d9fefa67b88addf",
+      "status": 0,
+      "stdout": "lasrever esarhp edoc attesor\nattesor edoc esarhp lasrever\nreversal phrase code rosetta\n",
+      "stderr": ""
+    },
+    "javascript": {
+      "sha256": "bbc2b416052d136c0b6aba6fa09003bd451a9209b5e36ad98de5f90263822319",
+      "status": 0,
+      "stdout": "lasrever esarhp edoc attesor\nattesor edoc esarhp lasrever\nreversal phrase code rosetta\n",
+      "stderr": ""
+    },
+    "rust": {
+      "sha256": "bbc2b416052d136c0b6aba6fa09003bd451a9209b5e36ad98de5f90263822319",
+      "status": 0,
+      "stdout": "lasrever esarhp edoc attesor\nattesor edoc esarhp lasrever\nreversal phrase code rosetta\n",
+      "stderr": ""
+    }
+  },
+  {
+    "pageid": 10466,
+    "title": "Abundant, deficient and perfect number classifications",
+    "revision": 419727,
+    "path": "Task/Abundant-deficient-and-perfect-number-classifications/JavaScript/abundant-deficient-and-perfect-number-classifications-2.js",
+    "baselineError": "Unexpected \",\" after statement (line 1)",
+    "original": {
+      "sha256": "d16cbbb757f83c488b609e0f5f320bc7bbba44a4917e557dd544f2f4c27745c6",
+      "status": 0,
+      "stdout": "Deficient:15043, Perfect:4, Abundant:4953<br>",
+      "stderr": ""
+    },
+    "javascript": {
+      "sha256": "84c9e0195f639532abedcbcfd8b3e2d1f58ee1313100ffb908b5c2378e1ce031",
+      "status": 0,
+      "stdout": "Deficient:15043, Perfect:4, Abundant:4953<br>",
+      "stderr": ""
+    },
+    "rust": {
+      "sha256": "84c9e0195f639532abedcbcfd8b3e2d1f58ee1313100ffb908b5c2378e1ce031",
+      "status": 0,
+      "stdout": "Deficient:15043, Perfect:4, Abundant:4953<br>",
+      "stderr": ""
+    }
+  },
+  {
+    "pageid": 10486,
+    "title": "Multi-dimensional array",
+    "revision": 417472,
+    "path": "Task/Multi-dimensional-array/JavaScript/multi-dimensional-array-1.js",
+    "baselineError": "Unexpected \",\" after statement (line 3)",
+    "original": {
+      "sha256": "d65dfc1e7d405f1ae3e7e7da1df0fd2ee0431e66f14c417fddc9e1f318f0852a",
+      "status": 0,
+      "stdout": "2x3x4=24\n",
+      "stderr": ""
+    },
+    "javascript": {
+      "sha256": "ef3cbdb5208d02229ea56ae6b569c6868550bc8621354bba9e761620612cc4ea",
+      "status": 0,
+      "stdout": "2x3x4=24\n",
+      "stderr": ""
+    },
+    "rust": {
+      "sha256": "ef3cbdb5208d02229ea56ae6b569c6868550bc8621354bba9e761620612cc4ea",
+      "status": 0,
+      "stdout": "2x3x4=24\n",
+      "stderr": ""
+    }
+  },
+  {
+    "pageid": 10539,
+    "title": "JortSort",
+    "revision": 415889,
+    "path": "Task/JortSort/JavaScript/jortsort.js",
+    "baselineError": "Unexpected \"{\" after statement (line 1)",
+    "original": {
+      "sha256": "0506f3ab43417167f88ad6cbe78a38baa2e6e81389a85be30830b3503c322f25",
+      "status": 0,
+      "stdout": "true,true,false,true\n",
+      "stderr": ""
+    },
+    "javascript": {
+      "sha256": "e4b70b8268b8522b52f453bc5b63dc0266c6c0f5c618f759eba25c29025d6e24",
+      "status": 0,
+      "stdout": "true,true,false,true\n",
+      "stderr": ""
+    },
+    "rust": {
+      "sha256": "e4b70b8268b8522b52f453bc5b63dc0266c6c0f5c618f759eba25c29025d6e24",
+      "status": 0,
+      "stdout": "true,true,false,true\n",
+      "stderr": ""
+    }
+  },
+  {
+    "pageid": 11415,
+    "title": "Nested function",
+    "revision": 417777,
+    "path": "Task/Nested-function/JavaScript/nested-function.js",
+    "baselineError": "Cannot emit Function as a statement",
+    "original": {
+      "sha256": "887281266841e41bb268b61563a280beab22117e30b7c3b2aea1f8117aa112a4",
+      "status": 0,
+      "stdout": "1. first\n2. second\n3. third\n\n",
+      "stderr": ""
+    },
+    "javascript": {
+      "sha256": "6e3ced8c7e4988ca638311a476e18c02bcda6b0e23ff68d344a69aa432e1c66f",
+      "status": 0,
+      "stdout": "1. first\n2. second\n3. third\n\n",
+      "stderr": ""
+    },
+    "rust": {
+      "sha256": "6e3ced8c7e4988ca638311a476e18c02bcda6b0e23ff68d344a69aa432e1c66f",
+      "status": 0,
+      "stdout": "1. first\n2. second\n3. third\n\n",
+      "stderr": ""
+    }
+  },
+  {
+    "pageid": 11650,
+    "title": "Cartesian product of two or more lists",
+    "revision": 418141,
+    "path": "Task/Cartesian-product-of-two-or-more-lists/JavaScript/cartesian-product-of-two-or-more-lists-4.js",
+    "baselineError": "Unexpected \")\" in expression (line 1)",
+    "original": {
+      "sha256": "cbf5aa47ecdc77adafc9dca5f32cecd955c9564115c3556d9d36857dff4f3e5e",
+      "status": 0,
+      "stderr": "",
+      "stdoutSha256": "b3b61f5464bd2d050804f2313692b6243d30c58b876c4c9a119a92055582a2e5"
+    },
+    "javascript": {
+      "sha256": "aecafa73bc3c2b77ec89eedf2c46755b54737b96f2ad10f1ea25d9b49a014c12",
+      "status": 0,
+      "stderr": "",
+      "stdoutSha256": "b3b61f5464bd2d050804f2313692b6243d30c58b876c4c9a119a92055582a2e5"
+    },
+    "rust": {
+      "sha256": "aecafa73bc3c2b77ec89eedf2c46755b54737b96f2ad10f1ea25d9b49a014c12",
+      "status": 0,
+      "stderr": "",
+      "stdoutSha256": "b3b61f5464bd2d050804f2313692b6243d30c58b876c4c9a119a92055582a2e5"
+    }
+  }
+]

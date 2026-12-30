@@ -7,6 +7,7 @@ import {
   programFiles,
   referencePrograms,
 } from '../../examples/programs/verify-native.mjs';
+import { checkEquivalence } from '../src/translation/equivalence.js';
 import { createGrammarTranslator } from '../src/translator.js';
 import { grammarLanguageIds } from '../src/formal/languages.js';
 import { meaningDifference, rewrite } from '../src/meta/tree.js';
@@ -38,7 +39,60 @@ it('reads fixed-width Unicode escapes in JavaScript and TypeScript text', () => 
   }
 });
 
+function assertNativeStatuses(main) {
+  for (const [to, required] of [
+    ['gml', '"ut_gml_exit", dll_cdecl, ty_real, 1, ty_real), 7);'],
+    ['swift', 'import Foundation'],
+    ['dart', "import 'dart:io';"],
+    ['d', 'import core.stdc.stdlib : exit;'],
+    ['zig', 'std.process.Init) u8'],
+    ['lean', 'IO UInt32 := do'],
+    ['ada', 'Ada.Command_Line.Set_Exit_Status (7);'],
+    ['fortran', 'stop 7, quiet=.true.'],
+    ['matlab', 'argument_values{3}'],
+  ]) {
+    const output = translator.fromMeta(main, to);
+    assert.ok(output.includes(required), output);
+  }
+  const fortran = translator.fromMeta(main, 'fortran');
+  assert.throws(() =>
+    translator.toMeta(
+      fortran.replace('quiet=.true.', 'quiet=.false.'),
+      'fortran'
+    )
+  );
+}
+
+it('recognizes managed process exits only in entry points', () => {
+  for (const [to, entry, exit] of [
+    ['jvm', 'main(', 'invokestatic java/lang/System/exit(I)V'],
+    [
+      'cil',
+      'Main(',
+      'call void [System.Runtime]System.Environment::Exit(int32)',
+    ],
+  ]) {
+    const output = translator.translate('int main(){return 7;}', 'c', to);
+    assert.ok(output.includes(exit), output);
+    assert.throws(() => translator.toMeta(output.replace(entry, 'other('), to));
+    assert.throws(() =>
+      translator.toMeta(output.replace(exit, `${exit}Other`), to)
+    );
+  }
+});
+
 describe('C-family entry point', () => {
+  it('returns the converted LLVM main status', () => {
+    const ir = translator.translate('int main(){return 7;}', 'c', 'llvm');
+    assert.ok(ir.includes('trunc i64 7 to i32'));
+    assert.ok(ir.includes('ret i32 %t.'));
+    const broken = ir.replace('ret i32 %t.', 'ret i32 %other.');
+    assert.throws(
+      () => translator.toMeta(broken, 'llvm'),
+      /expected a main status return/u
+    );
+  });
+
   it('retains argument bindings and text element types in C and C++', () => {
     const input = readFileSync(
       new URL(
@@ -63,9 +117,97 @@ describe('C-family entry point', () => {
       expect(readBack.main.statements.at(-1).value.type).toBe('text');
     }
     expect(translator.fromMeta(main, 'c')).toContain('printf("%s\\n",');
-    expect(() => translator.fromMeta(main, 'python')).toThrow(
-      'python does not support native-entry: C entry-point parameters require a target mapping'
+    const python = translator.fromMeta(main, 'python');
+    expect(python).toContain('argument_values = sys.argv');
+    expect(python).toContain('argument_count = len(argument_values)');
+    expect(python).toContain('sys.exit(7)');
+    for (const to of [
+      'python',
+      'javascript',
+      'typescript',
+      'rust',
+      'go',
+      'java',
+      'csharp',
+      'kotlin',
+      'scala',
+      'ruby',
+      'php',
+      'julia',
+      'nim',
+      'perl',
+      'lua',
+      'english',
+      'russian',
+      'swift',
+      'swift@1',
+      'dart',
+      'd',
+      'objc',
+      'vb',
+      'groovy',
+      'pascal',
+      'ada',
+      'elixir',
+      'fortran',
+      'matlab',
+      'rattle',
+      'crystal',
+      'r',
+      'bash',
+      'lean',
+      'zig',
+      'gml',
+      'wat',
+      'jvm',
+      'cil',
+      'llvm',
+      'arm64',
+      'gas',
+      'nasm',
+    ]) {
+      const check = checkEquivalence(translator, {
+        source: input,
+        from: 'c',
+        to,
+      });
+      assert.ok(check.equivalent, to);
+    }
+    assertNativeStatuses(main);
+    const changed = checkEquivalence(translator, {
+      source: input,
+      from: 'c',
+      to: 'python',
+      translation: python.replace('exit(7)', 'exit(0)'),
+    });
+    assert.equal(changed.equivalent, false);
+  });
+
+  it('requires positive in-range argument indexes on every path', () => {
+    const program = (body) =>
+      `#include <stdio.h>\nint main(int n, char **v) { ${body} }`;
+    const guarded = program(
+      'if (n > 1) { if (n >= 3) { puts(v[2]); } puts(v[1]); }'
     );
+    assert.ok(
+      checkEquivalence(translator, { source: guarded, from: 'c', to: 'python' })
+        .equivalent
+    );
+    for (const body of [
+      'if (n > 0) { puts(v[0]); }',
+      'if (n < 2) { puts("bad"); } puts(v[1]);',
+      'if (n == 2) { puts(v[2]); }',
+      'if (n > 1) { v[1] = "changed"; }',
+      'if (n < 2) { return 256; } puts(v[1]);',
+      'n = 4; puts(v[3]);',
+      'leak(v);',
+    ]) {
+      assert.throws(
+        () => translator.translate(program(body), 'c', 'python'),
+        /native-entry/u,
+        body
+      );
+    }
   });
 
   it('keeps an assignment to argc as a binding update', () => {
@@ -217,6 +359,26 @@ describe('grammar translator: target conventions', () => {
     );
     expect(translator.translate(gcd, 'javascript', 'python')).not.toContain(
       'first = first'
+    );
+  });
+
+  it('copies only Lean array parameters updated by indexed writes', () => {
+    const source =
+      'function update(a, b) { a[0] = b[0]; return a[0]; } console.log(update([1], [2]));';
+    const lean = translator.translate(source, 'javascript', 'lean');
+    expect(lean).toContain('let mut a : Array Int := a');
+    expect(lean).not.toContain('let mut b');
+  });
+
+  it('adds a Lean fallback only when a branch can fall through', () => {
+    const complete =
+      'function sign(n) { if (n < 0) { return -1; } else if (n > 0) { return 1; } else { return 0; } } console.log(sign(-2));';
+    const partial = complete.replace(' else { return 0; }', '');
+    expect(translator.translate(complete, 'javascript', 'lean')).not.toContain(
+      'return default'
+    );
+    expect(translator.translate(partial, 'javascript', 'lean')).toContain(
+      'return default'
     );
   });
 
@@ -433,7 +595,7 @@ describe('machine targets', () => {
     assert.throws(
       () =>
         translator.translate(
-          'const first = (value) => value; const copy = first; console.log(copy(1));\n',
+          'const add = (x, y) => x + y; const copy = add; console.log(copy(1, 2));\n',
           'javascript',
           'nasm'
         ),

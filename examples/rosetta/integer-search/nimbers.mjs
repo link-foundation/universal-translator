@@ -34,6 +34,7 @@ const basis = powers.map((i) =>
 );
 export const nimbers = {
   pageid: 12904,
+  narrowRocqState: true,
   revision: 420450,
   expected: [...rows, 1, 32768],
   js: `for (let index = 0; index <= 256; index++) {

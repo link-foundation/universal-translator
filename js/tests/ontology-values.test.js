@@ -35,9 +35,11 @@ describe('library members', () => {
       )
     ).toBe(true);
     expect(
-      translator.unsupportedConcepts('print(abs(-4))', 'python', 'bash')[0]
-        .reason
-    ).toContain('"abs"');
+      translator.unsupportedConcepts('print(abs(-4))', 'python', 'bash')
+    ).toEqual([]);
+    expect(translator.translate('print(abs(-4))', 'python', 'bash')).toContain(
+      'ut_integer_abs'
+    );
   });
 
   it('records array construction, division wrappers, and introspection as library operations', () => {
@@ -217,11 +219,59 @@ console.log(total(), scalar());
     ).toBe(true);
     expect(
       translator.unsupportedConcepts(source, 'javascript', 'c', options)
+    ).toEqual([]);
+    expect(
+      translator.unsupportedConcepts(
+        source,
+        'javascript',
+        'javascript@es5',
+        options
+      )
+    ).toEqual([]);
+    expect(
+      translator.unsupportedConcepts(source, 'javascript', 'agda')
+    ).toEqual([]);
+    const withPower = `${source}\nconsole.log(2 ** 3);`;
+    expect(
+      translator.unsupportedConcepts(withPower, 'javascript', 'agda')
+    ).toEqual([]);
+    // The equation runtime cannot preserve a signed zero.
+    const unsupported = `${source}\nconsole.log(-0.0);`;
+    expect(
+      translator
+        .unsupportedConcepts(unsupported, 'javascript', 'agda')
+        .filter(({ concept }) => concept === 'common-collections')
     ).toEqual([
       {
         concept: 'common-collections',
-        reason: `${unsupportedReason('common-collections', 'c')}: "stackCreate", "stackPeek", "stackPop", "stackPush", "stackSize"`,
+        reason: `${unsupportedReason('common-collections', 'agda')}: "stackCreate", "stackPeek", "stackPop", "stackPush", "stackSize"`,
       },
     ]);
   });
+});
+
+it('validates the operation and arity of every collection phrase', async () => {
+  const { collectionOperations } = await import('../src/meta/collections.js');
+  const { collectionPhrase, collectionNode } =
+    await import('../src/meta/collection-phrases.js');
+  const { productionSchema } = await import('../src/meta/natural-syntax.js');
+  for (const [operation, { arity }] of collectionOperations) {
+    const input = {
+      kind: 'CollectionCall',
+      operation,
+      arguments: Array.from({ length: arity }, (_, value) => ({
+        kind: 'Number',
+        value,
+      })),
+    };
+    const { key, slots } = collectionPhrase(input);
+    expect(key).toBe(operation);
+    expect(Object.keys(slots)).toEqual([
+      ...productionSchema.get(key).captures.keys(),
+    ]);
+    expect(collectionNode(key, slots)).toEqual(input);
+    expect(() =>
+      collectionPhrase({ ...input, arguments: [...input.arguments, input] })
+    ).toThrow('Invalid arguments');
+  }
 });

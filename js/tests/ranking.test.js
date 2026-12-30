@@ -109,6 +109,32 @@ describe('ranking', () => {
     ).toBe(0.666667);
   });
 
+  it('uses measured lexical priors in both directions and records the winning concept', () => {
+    for (const [form, concept, first, second, frequency] of [
+      ['work', 'job', 'работа', 'работать', 0.706667],
+      ['beginning', 'beginning', 'начало', 'начинать', 0.777778],
+      ['спасибо', 'thank-you', 'thank you', 'thanks', 0.507692],
+      ['благодарю', 'thank-you', 'thank you', 'thanks', 0.507692],
+      ['хорошо', 'well', 'well', 'okay', 0.927273],
+      ['хранить', 'keep', 'keep', 'to store', 0.6],
+    ]) {
+      const [from, to] = /^[a-z]/u.test(form)
+        ? ['english', 'russian']
+        : ['russian', 'english'];
+      expect(rankProse(form, { from, to })).toEqual([
+        { text: first, frequency, probability: frequency, roundTrip: 1 },
+        {
+          text: second,
+          frequency: truth(1 - frequency),
+          probability: 0,
+          roundTrip: 0,
+        },
+      ]);
+      const [word] = readProse(form, from).sentences[0].words;
+      expect([word.concept, word.probability]).toEqual([concept, frequency]);
+    }
+  });
+
   it('keeps prose in its own language as it is', () => {
     expect(
       rankProse('Hello world', { from: 'english', to: 'english' })

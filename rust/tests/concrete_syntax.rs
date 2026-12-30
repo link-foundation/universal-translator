@@ -33,6 +33,9 @@ fn concrete_tokens_partition_every_source_byte() {
         let mut end = 0;
         for child in syntax.nodes("children") {
             assert_eq!(child.number("start"), Some(end as f64));
+            if child.str("type") == Some("comment") {
+                assert!(!child.str("text").unwrap().ends_with('\r'));
+            }
             end += child.str("text").unwrap().len();
             assert_eq!(child.number("end"), Some(end as f64));
         }
@@ -53,6 +56,30 @@ fn concrete_tokens_partition_every_source_byte() {
             assert!(production.number("start").unwrap() >= 0.0);
             assert!(production.number("end").unwrap() <= end as f64);
         }
+    }
+}
+
+#[test]
+fn lua_long_comments_end_at_the_matching_bracket_level() {
+    for comment in ["--[[π]]", "--[==[ π ]]\r\n ]=] tail ]==]"] {
+        let source = format!("{comment} print(1)\n");
+        let tree = parse_program(&source, &language_syntax("lua").unwrap()).unwrap();
+        let syntax = tree.node("syntax").unwrap();
+        assert_eq!(reconstruct_concrete(syntax).unwrap(), source);
+        let children = syntax.nodes("children");
+        assert_eq!(children[0].str("text"), Some(comment));
+        let view = syntax
+            .nodes("productions")
+            .into_iter()
+            .find(|p| p.str("concept") == Some("Comment"))
+            .unwrap();
+        assert_eq!(view.number("start"), Some(0.0));
+        assert_eq!(view.number("end"), Some(comment.len() as f64));
+        let print = children
+            .iter()
+            .find(|c| c.str("text") == Some("print"))
+            .unwrap();
+        assert_eq!(print.number("start"), Some((comment.len() + 1) as f64));
     }
 }
 
@@ -144,3 +171,6 @@ fn empty_and_whitespace_input_have_lossless_records() {
         assert!(reading.syntax.nodes("productions").is_empty());
     }
 }
+
+#[path = "concrete_syntax/formal_readings.rs"]
+mod formal_readings;

@@ -16,12 +16,38 @@ const RADIX_MARKER: &str = "Universal Translator integer radix operation:";
 const RANDOM_MARKER: &str = "Universal Translator bounded random operation:";
 const ROUNDING_MARKER: &str = "Universal Translator rounding operation:";
 const IO_MARKER: &str = "Universal Translator I/O operation:";
-const IO_HELPERS: [(&str, &str); 6] = [
+const IO_HELPERS: [(&str, &str); 32] = [
+    ("ThreadStart", "ut_thread_start"),
+    ("ThreadJoin", "ut_thread_join"),
+    ("TcpListen", "ut_tcp_listen"),
+    ("TcpLocalPort", "ut_tcp_local_port"),
+    ("TcpConnect", "ut_tcp_connect"),
+    ("TcpAccept", "ut_tcp_accept"),
+    ("TcpSend", "ut_tcp_send"),
+    ("TcpReceive", "ut_tcp_receive"),
+    ("TcpClose", "ut_tcp_close"),
     ("PrintInteger", "ut_print_integer"),
     ("IntegerText", "ut_integer_text"),
     ("ProcessArguments", "ut_process_arguments"),
+    ("ReadCharacter", "ut_read_character"),
     ("ReadLine", "ut_read_line"),
+    ("ReadFile", "ut_read_file"),
+    ("ReadFileLines", "ut_read_file_lines"),
+    ("WriteFile", "ut_write_file"),
+    ("AppendFile", "ut_append_file"),
+    ("IsFile", "ut_is_file"),
+    ("IsDirectory", "ut_is_directory"),
+    ("IsSymlink", "ut_is_symlink"),
+    ("ListDirectory", "ut_list_directory"),
+    ("RealPath", "ut_real_path"),
+    ("FileSize", "ut_file_size"),
+    ("MakeDirectory", "ut_make_directory"),
+    ("RemoveFile", "ut_remove_file"),
+    ("RemoveDirectory", "ut_remove_directory"),
+    ("RenamePath", "ut_rename_path"),
+    ("TryTruncateFile", "ut_try_truncate_file"),
     ("ReadFileBytes", "ut_read_file_bytes"),
+    ("CollectionCall", "ut_collection"),
     ("WriteFileBytes", "ut_write_file_bytes"),
 ];
 const MARKERS: [&str; 8] = [
@@ -35,16 +61,66 @@ const MARKERS: [&str; 8] = [
     RANDOM_MARKER,
 ];
 
+pub(super) fn abs_helper(node: &Node) -> &'static str {
+    if node.str("type") == Some("real") {
+        "RealAbs"
+    } else {
+        "IntegerAbs"
+    }
+}
+fn read_arithmetic(kind: &str, args: &[Node]) -> Option<Node> {
+    if matches!(kind, "RealRemainder" | "IntegerPower") {
+        let operator = if kind == "IntegerPower" {
+            "power"
+        } else {
+            "remainder"
+        };
+        let [left, right] = args else { return None };
+        return Some(
+            crate::meta::binary(operator, left.clone(), right.clone()).with("type", "real"),
+        );
+    }
+    let (code, operands) = args.split_first()?;
+    if !code.is("Number") {
+        return None;
+    }
+    let operator = crate::meta::real_reductions::bash_operators(kind)
+        .iter()
+        .enumerate()
+        .find_map(|(i, op)| (code.number("value") == Some((i + 1) as f64)).then_some(*op))?;
+    if operator == "negate" {
+        let [operand] = operands else {
+            return None;
+        };
+        return Some(
+            Node::new("Unary")
+                .with("operator", operator)
+                .with("operand", operand.clone())
+                .with("type", "real"),
+        );
+    }
+    let [left, right] = operands else {
+        return None;
+    };
+    let result = if kind == "RealArithmetic" || matches!(operator, "power" | "remainder") {
+        "real"
+    } else {
+        "boolean"
+    };
+    Some(crate::meta::binary(operator, left.clone(), right.clone()).with("type", result))
+}
+
 fn marker_for(kind: &str) -> &'static str {
     match kind {
-        "Truncate" => ROUNDING_MARKER,
+        "IntegerAbs" | "RealAbs" | "Truncate" => ROUNDING_MARKER,
         "ParseIntegerRadix" | "FormatIntegerRadix" => RADIX_MARKER,
+        "ReadByte" | "WriteByte" => IO_MARKER,
         "RandomBelow" => RANDOM_MARKER,
         "TextUtf16Length" => UTF16_MARKER,
         "TextUtf8Length" | "TextUtf8Byte" => UTF8_MARKER,
-        "DecodeFloat64LE" | "EncodeFloat64LE" => BINARY64_MARKER,
-        "ProcessArguments" | "PrintInteger" | "IntegerText" | "ReadLine" | "ReadFileBytes"
-        | "WriteFileBytes" => IO_MARKER,
+        "DecodeFloat64LE" | "EncodeFloat64LE" | "RealArithmetic" | "RealScalar"
+        | "RealRemainder" | "IntegerPower" => BINARY64_MARKER,
+        _ if IO_HELPERS.iter().any(|&(name, _)| name == kind) => IO_MARKER,
         _ => MARKER,
     }
 }
@@ -62,16 +138,22 @@ static RUNTIMES: LazyLock<HashMap<String, HashMap<String, String>>> = LazyLock::
 
 fn runtime(target: &str) -> Option<&'static HashMap<String, String>> {
     let (id, _) = split_version(target);
-    RUNTIMES
-        .get(target)
-        .or_else(|| RUNTIMES.get(if id == "objc" { "c" } else { id }))
+    RUNTIMES.get(target).or_else(|| {
+        RUNTIMES.get(match id {
+            "objc" => "c",
+            "rattle" => "rust",
+            _ => id,
+        })
+    })
 }
 
 fn runtime_body(target: &str, kind: &str) -> Option<&'static str> {
     runtime(target)
         .and_then(|operations| operations.get(kind))
         .or_else(|| {
-            if target == "cpp" && kind == "RandomBelow" {
+            if target == "rattle" {
+                RUNTIMES.get("rust")?.get(kind)
+            } else if target == "cpp" && matches!(kind, "RandomBelow" | "ReadByte" | "WriteByte") {
                 RUNTIMES.get("c")?.get(kind)
             } else {
                 None
@@ -83,6 +165,7 @@ fn runtime_body(target: &str, kind: &str) -> Option<&'static str> {
 fn input_runtime(target: &str) -> Option<&'static str> {
     match target {
         "r" => Some("r-input"),
+        "gml" => Some("gml-input"),
         "c" | "objc" => Some("c-input"),
         _ => None,
     }
@@ -97,6 +180,12 @@ fn runtime_target(syntax: &Syntax) -> &'static str {
     }
 }
 
+fn rocq_host_operation(kind: &str) -> bool {
+    matches!(
+        kind,
+        "RandomBelow" | "ReadByte" | "ReadCharacter" | "WriteByte"
+    )
+}
 pub(crate) fn supports(kind: &str, target: &str) -> bool {
     if super::machine_io::supports(target) {
         return super::machine_io::HostIo::for_target(kind, target).is_some();
@@ -104,7 +193,10 @@ pub(crate) fn supports(kind: &str, target: &str) -> bool {
     if target == "sql" {
         return matches!(kind, "TextLength" | "TextUtf8Length");
     }
-    if target == "rocq" && kind == "RandomBelow" {
+    if target == "agda" && matches!(kind, "ReadByte" | "WriteByte") {
+        return true;
+    }
+    if target == "rocq" && rocq_host_operation(kind) {
         return true; // A HostIO action, supplied by the common library.
     }
     runtime_body(target, kind).is_some()
@@ -126,11 +218,12 @@ fn definition(target: &str, kind: &str, binding: &str, text_builder: &str) -> Op
     )
 }
 
-pub(super) fn integer_fragment(node: &Node) -> bool {
+pub(super) fn gml_fragment(node: &Node) -> bool {
     node.is("Print")
         && node.flag("newline") == Some(false)
         && node.node("value").is_some_and(|value| {
             value.str("type") == Some("integer")
+                || (value.is("Name") && value.str("type") == Some("text"))
                 || value.is("Number")
                     && value.number("value").is_some_and(|n| {
                         n.fract() == 0.0 && n.abs() <= crate::meta::MAX_SAFE_INTEGER
@@ -142,8 +235,22 @@ fn helpers() -> impl Iterator<Item = (&'static str, &'static str)> {
     OPERATIONS
         .iter()
         .map(|op| (op.kind, op.native))
-        .chain([("Truncate", "ut_trunc")])
+        .chain([
+            ("Truncate", "ut_trunc"),
+            ("IntegerAbs", "ut_integer_abs"),
+            ("RealAbs", "ut_real_abs"),
+            ("IntegerPower", "ut_integer_power"),
+            ("RealRemainder", "ut_real_remainder"),
+            ("RealArithmetic", "ut_real_arithmetic"),
+            ("RealScalar", "ut_real_scalar"),
+        ])
         .chain(IO_HELPERS)
+}
+
+pub(super) fn is_path_operation(kind: &str) -> bool {
+    crate::meta::io::OPERATIONS
+        .get(kind)
+        .is_some_and(|spec| spec.parameters.first().is_some_and(|p| p == "path"))
 }
 
 pub(super) fn binding_operation(binding: &str) -> Option<&'static str> {
@@ -207,6 +314,13 @@ pub(crate) fn prepare_source(
             .chain(text_builders.iter().map(String::as_str))
             .filter_map(|builder| definition(target, kind, binding, builder))
             .chain(input_runtime(target).and_then(|input| definition(input, kind, binding, "")))
+            // Earlier Bash comparisons printed their result. Keep matching
+            // the complete legacy definition, as for Kova collection methods.
+            .chain(match target {
+                "kova" => definition("kova-legacy", kind, binding, ""),
+                "bash" => definition("bash-legacy", kind, binding, ""),
+                _ => None,
+            })
             .find(|body| {
                 body.lines().enumerate().all(|(offset, expected)| {
                     lines.get(index + offset + 1).is_some_and(|&(_, line)| {
@@ -254,10 +368,16 @@ fn simple_operand(value: &Node, functions: &HashSet<String>) -> bool {
 }
 
 fn isolated_draw(
+    target: &str,
     value: &Node,
     is_draw: &impl Fn(&Node) -> bool,
     functions: &HashSet<String>,
 ) -> bool {
+    // Fortran may skip an operand when the result does not depend on it.
+    // Addition and subtraction require the draw even for a zero offset.
+    if target == "fortran" && !matches!(value.str("operator"), Some("add" | "subtract")) {
+        return false;
+    }
     let (Some(left), Some(right)) = (value.node("left"), value.node("right")) else {
         return false;
     };
@@ -311,10 +431,9 @@ pub(crate) fn assert_complete_draws(
         let value = match current.kind.as_str() {
             "Assignment" | "Declaration" | "Print" | "Return" => current.node("value"),
             "IndexAssignment"
-                if target != "fortran"
-                    && current
-                        .node("index")
-                        .is_some_and(|index| simple_operand(index, &functions)) =>
+                if current
+                    .node("index")
+                    .is_some_and(|index| simple_operand(index, &functions)) =>
             {
                 current.node("value")
             }
@@ -337,7 +456,7 @@ pub(crate) fn assert_complete_draws(
             _ => None,
         };
         complete += usize::from(value.is_some_and(|item| {
-            is_draw(item) || (target != "fortran" && isolated_draw(item, &is_draw, &functions))
+            is_draw(item) || isolated_draw(target, item, &is_draw, &functions)
         }));
     });
     if draws != complete || source_draws.is_some_and(|count| count != complete) {
@@ -361,7 +480,46 @@ pub(super) fn recognize(mut program: Node) -> Node {
         .iter()
         .filter_map(|binding| Some((binding.as_str(), binding_operation(binding)?)))
         .collect();
+    let language = program.str("language").unwrap_or_default().to_owned();
+    let prefix = bindings
+        .iter()
+        .find_map(|(binding, kind)| (*kind == "CollectionCall").then(|| format!("{binding}_")));
     rewrite(program, |node| {
+        if language == "ada"
+            && node.is("Name")
+            && let Some(binding) = node.str("name")
+            && bindings.get(binding.to_ascii_lowercase().as_str()) == Some(&"ReadByte")
+            && let Some(read) = operation("ReadByte").and_then(|op| op.expression(vec![]))
+        {
+            return read;
+        }
+        if language == "elixir"
+            && node.is("Return")
+            && let Some(action) = node.node("value")
+            && crate::meta::io::OPERATIONS
+                .get(&action.kind)
+                .is_some_and(|spec| spec.result == "nothing")
+        {
+            return Node::new("Evaluate").with("expression", action.clone());
+        }
+        if node.is("Call")
+            && let Some(prefix) = prefix.as_deref()
+            && let Some(callee) = node.str("callee")
+            && let Some(spelling) = callee.strip_prefix(prefix)
+        {
+            let spelling = spelling.replace('_', "-");
+            if let Some(operation) =
+                super::collection_writer::read_name(&language, callee, &spelling, true)
+                && crate::meta::collections::OPERATIONS
+                    .get(operation)
+                    .is_some_and(|contract| contract.arity == node.nodes("arguments").len())
+            {
+                return Node::new("CollectionCall")
+                    .with("operation", operation.to_owned())
+                    .with("arguments", node.node_list("arguments"))
+                    .with("sourceMember", callee.to_owned());
+            }
+        }
         if node.is("Evaluate")
             && let Some(call) = node.node("expression").filter(|call| call.is("Call"))
             && call.str("callee").and_then(|name| bindings.get(name)) == Some(&"PrintInteger")
@@ -380,6 +538,30 @@ pub(super) fn recognize(mut program: Node) -> Node {
             }
         {
             let args = node.node_list("arguments");
+            if kind == "ThreadStart"
+                && let [worker] = args.as_slice()
+                && let Some(name) = match worker.kind.as_str() {
+                    "Name" | "FunctionReference"
+                        if matches!(language.as_str(), "kova" | "blood" | "gml") =>
+                    {
+                        worker.str("name")
+                    }
+                    "Text" if !matches!(language.as_str(), "kova" | "blood" | "gml") => {
+                        worker.str("value")
+                    }
+                    _ => None,
+                }
+            {
+                return Node::new(kind)
+                    .with(
+                        "arguments",
+                        vec![Node::new("FunctionReference").with("name", name)],
+                    )
+                    .with("sourceMember", binding);
+            }
+            if kind == "ThreadStart" {
+                return node;
+            }
             if kind == "ProcessArguments"
                 && let [flag] = args.as_slice()
                 && flag.is("Boolean")
@@ -388,6 +570,12 @@ pub(super) fn recognize(mut program: Node) -> Node {
                 return Node::new(kind)
                     .with("includeProgram", include)
                     .with("sourceMember", binding);
+            }
+            if matches!(kind, "IntegerAbs" | "RealAbs") && args.len() == 1 {
+                return Node::new("AbsoluteValue").with("arguments", args);
+            }
+            if let Some(value) = read_arithmetic(kind, &args) {
+                return value;
             }
             if kind == "Truncate" && args.len() == 1 {
                 return node.with("callee", "Math.trunc");
@@ -424,7 +612,36 @@ fn native_cpp_length_receiver<'a>(target: &str, expression: &'a Node) -> Option<
     if expression.is("TextLength") {
         return (spelling == ".from_bytes().size()").then_some(receiver);
     }
-    (receiver.str("name") == Some(spelling.strip_suffix(".size")?)).then_some(receiver)
+    let owner = spelling
+        .strip_suffix(".size")
+        .or_else(|| spelling.strip_suffix(".length"))?;
+    (receiver.str("name") == Some(owner)).then_some(receiver)
+}
+
+// Ada's ** takes a Standard.Integer exponent. Keep static powers native,
+// but allow a computed exponent the full signed range, including negatives.
+pub(super) fn needs_integer_power(node: &Node) -> bool {
+    if !node.is("Binary") || node.str("operator") != Some("power") {
+        return false;
+    }
+    let (Some(left), Some(right)) = (node.node("left"), node.node("right")) else {
+        return false;
+    };
+    if left.str("type") != Some("integer") || right.str("type") != Some("integer") {
+        return false;
+    }
+    let mut dynamic = false;
+    walk(right, |part| {
+        dynamic |= !matches!(part.kind.as_str(), "Binary" | "Unary" | "Number");
+    });
+    dynamic
+}
+
+pub(super) fn needs_real_remainder(emitter: &Emitter, node: &Node) -> bool {
+    node.is("Binary")
+        && node.str("operator") == Some("remainder")
+        && node.str("type") == Some("real")
+        && runtime_body(runtime_target(&emitter.syntax), "RealRemainder").is_some()
 }
 
 pub(super) fn prepare(emitter: &mut Emitter, program: &Node) -> Result<(), GrammarError> {
@@ -436,6 +653,24 @@ pub(super) fn prepare(emitter: &mut Emitter, program: &Node) -> Result<(), Gramm
             || node.is("ReadLine")
             || node.is("ReadFile")
             || node.is("ReadFileLines");
+        if node.is("Call") {
+            match (emitter.id(), node.str("callee")) {
+                ("go", Some("os.Exit")) => {
+                    emitter.uses.insert("os");
+                }
+                ("ada", Some("Ada.Command_Line.Set_Exit_Status")) => {
+                    emitter.uses.insert("ada-command-line");
+                }
+                _ => {}
+            }
+        }
+        // Free Pascal re-encodes unmarked source bytes in UTF8String arrays.
+        if emitter.id() == "pascal"
+            && node.is("Text")
+            && node.str("value").is_some_and(|s| !s.is_ascii())
+        {
+            emitter.uses.insert("utf8-strings");
+        }
         if emitter.id() == "perl"
             && crate::meta::io::OPERATIONS
                 .get(&node.kind)
@@ -443,13 +678,29 @@ pub(super) fn prepare(emitter: &mut Emitter, program: &Node) -> Result<(), Gramm
         {
             emitter.uses.insert("perl-utf8");
         }
+        if emitter.id() == "ada" && needs_integer_power(node) {
+            used.insert("IntegerPower");
+        }
+        if needs_real_remainder(emitter, node) {
+            used.insert("RealRemainder");
+        }
+        if emitter.id() == "bash"
+            && let Some((helper, _)) = crate::meta::real_reductions::bash_real_helper(node)
+        {
+            used.insert(helper);
+        }
+        if node.is("AbsoluteValue")
+            && runtime_body(runtime_target(&emitter.syntax), abs_helper(node)).is_some()
+        {
+            used.insert(abs_helper(node));
+        }
         if let Some(IntegerDivision::RuntimeWrapper(kind)) = emitter.syntax.integer_division
             && node.is("Binary")
             && matches!(node.str("operator"), Some("divide" | "floorDivide"))
         {
             used.insert(kind);
         }
-        if emitter.syntax.id == "gml" && integer_fragment(node) {
+        if emitter.syntax.id == "gml" && gml_fragment(node) {
             used.insert("PrintInteger");
         }
         if (emitter.syntax.print_line_with_io || emitter.syntax.id == "r")
@@ -467,7 +718,7 @@ pub(super) fn prepare(emitter: &mut Emitter, program: &Node) -> Result<(), Gramm
         }
         if let Some(operation) = operation(&node.kind)
             && native_cpp_length_receiver(emitter.id(), node).is_none()
-            && !(emitter.id() == "rocq" && node.is("RandomBelow"))
+            && !(emitter.id() == "rocq" && rocq_host_operation(&node.kind))
         {
             used.insert(operation.kind);
         } else if let Some(&(kind, _)) = IO_HELPERS.iter().find(|(kind, _)| node.is(kind))
@@ -496,6 +747,10 @@ pub(super) fn prepare(emitter: &mut Emitter, program: &Node) -> Result<(), Gramm
             while symbols
                 .iter()
                 .any(|symbol| taken.contains(&format!("{binding}{symbol}")))
+                || (kind == "CollectionCall"
+                    && taken
+                        .iter()
+                        .any(|name| name.starts_with(&format!("{binding}_"))))
             {
                 binding = format!("{native}{suffix}");
                 suffix += 1;
@@ -519,7 +774,9 @@ pub(super) fn prepare(emitter: &mut Emitter, program: &Node) -> Result<(), Gramm
     if emitter.id() == "ada" && used.contains("RandomBelow") {
         emitter.uses.insert("ada-discrete-random");
     }
-    if runtime_target(&emitter.syntax) == "swift@1" && used.contains("RandomBelow") {
+    if runtime_target(&emitter.syntax) == "swift@1"
+        && (used.contains("RandomBelow") || used.contains("RealRemainder"))
+    {
         emitter.uses.insert("Darwin");
     }
     if emitter.id() == "go"
@@ -530,13 +787,46 @@ pub(super) fn prepare(emitter: &mut Emitter, program: &Node) -> Result<(), Gramm
     if emitter.id() == "c" && used.contains("TextCharacters") {
         emitter.uses.insert("common_library.h");
     }
+    if used.contains("ReadByte") || used.contains("WriteByte") {
+        for (id, import) in [
+            ("go", "os"),
+            ("swift", "Foundation"),
+            ("dart", "dart:io"),
+            ("c", "stdio"),
+            ("cpp", "stdio"),
+            ("objc", "stdio"),
+        ] {
+            if emitter.id() == id {
+                emitter.uses.insert(import);
+            }
+        }
+    }
+    if used.contains("RealRemainder") {
+        match emitter.id() {
+            "go" => {
+                emitter.uses.insert("math");
+            }
+            "c" | "objc" => {
+                emitter.uses.insert("math.h");
+            }
+            "cpp" => {
+                emitter.uses.insert("cmath");
+            }
+            _ => {}
+        }
+    }
     if emitter.id() == "go" && used.contains("RandomBelow") {
         emitter.uses.insert("math/rand");
     }
     if emitter.id() == "cpp" && !used.is_empty() {
         emitter.uses.insert("string");
     }
-    if reads_text && (emitter.id() == "bash" || input_runtime(emitter.id()).is_some()) {
+    // Only mixed GML input needs a line reader sharing the scalar adapter's stdin.
+    let input_lines = match emitter.syntax.id {
+        "gml" => used.contains("ReadCharacter") || used.contains("ReadByte"),
+        id => reads_text && (id == "bash" || input_runtime(id).is_some()),
+    };
+    if input_lines {
         emitter.uses.insert("input-lines");
     }
     if emitter.id() == "pascal"
@@ -589,6 +879,12 @@ pub(super) fn definitions(emitter: &Emitter) -> Vec<String> {
     lines
 }
 
+fn worker_identifier(name: &str) -> bool {
+    static NAME: LazyLock<regex::Regex> =
+        LazyLock::new(|| regex::Regex::new(r"^[\p{L}_][\p{L}\p{M}\p{N}_]*\z").unwrap());
+    NAME.is_match(name)
+}
+
 pub(super) fn write(emitter: &mut Emitter, expression: &Node) -> Result<String, GrammarError> {
     if let Some(receiver) = native_cpp_length_receiver(emitter.id(), expression) {
         let text = emitter.expression(receiver)?;
@@ -596,16 +892,26 @@ pub(super) fn write(emitter: &mut Emitter, expression: &Node) -> Result<String, 
             format!(
                 "std::wstring_convert<std::codecvt_utf8<char32_t>, char32_t>().from_bytes({text}.data(), {text}.data() + {text}.size()).size()"
             )
+        } else if expression
+            .str("sourceMember")
+            .is_some_and(|s| s.ends_with(".length"))
+        {
+            format!("{text}.length()")
         } else {
             format!("{text}.size()")
         });
     }
     let target = runtime_target(&emitter.syntax);
+    let operation = if expression.is("AbsoluteValue") {
+        abs_helper(expression)
+    } else {
+        expression.kind.as_str()
+    };
     let binding = emitter
         .runtime_operations
         .iter()
         .find_map(|(kind, name)| {
-            (expression.is(kind) && supports(kind, target)).then(|| name.clone())
+            (operation == *kind && supports(kind, target)).then(|| name.clone())
         })
         .ok_or_else(|| {
             GrammarError::new(format!(
@@ -613,7 +919,36 @@ pub(super) fn write(emitter: &mut Emitter, expression: &Node) -> Result<String, 
                 expression.kind, emitter.syntax.id
             ))
         })?;
+    if emitter.id() == "ada" && expression.is("ReadByte") {
+        return Ok(binding);
+    }
+    if expression.is("ThreadStart") {
+        let name = expression
+            .nodes("arguments")
+            .first()
+            .filter(|arg| {
+                arg.is("FunctionReference") && arg.str("type") == Some("function<;integer>")
+            })
+            .and_then(|arg| arg.str("name"))
+            .filter(|name| worker_identifier(name))
+            .ok_or_else(|| GrammarError::new("thread-start requires a named worker"))?;
+        return Ok(match emitter.syntax.id {
+            "blood" => format!("{binding}({name})?"),
+            "kova" | "gml" => format!("{binding}({name})"),
+            _ => format!(r#"{binding}("{name}")"#),
+        });
+    }
     if expression.is("ProcessArguments") {
+        if emitter.id() != "ada" {
+            let include = expression.flag("includeProgram") == Some(true);
+            let args = if emitter.id() == "kova" {
+                "ut_args, "
+            } else {
+                ""
+            };
+            let suffix = if emitter.id() == "blood" { "?" } else { "" };
+            return Ok(format!("{binding}({args}{include}){suffix}"));
+        }
         let include = if expression.flag("includeProgram") == Some(true) {
             "True"
         } else {
@@ -636,7 +971,7 @@ pub(super) fn write(emitter: &mut Emitter, expression: &Node) -> Result<String, 
         );
     }
     if emitter.id() == "lean" {
-        if expression.is("RandomBelow") {
+        if expression.is("RandomBelow") || expression.is("ReadByte") {
             let written = super::dialects::lean::call(
                 emitter,
                 &binding,
@@ -652,10 +987,14 @@ pub(super) fn write(emitter: &mut Emitter, expression: &Node) -> Result<String, 
     }
     let mut args = Vec::new();
     for (index, value) in expression.nodes("arguments").into_iter().enumerate() {
-        let written = if emitter.id() == "rust"
+        let written = if emitter.id() == "rust" && expression.is("WriteFileBytes") && index == 1 {
+            emitter.expression(&Node::new("RustBorrow").with("operand", value.clone()))?
+        } else if emitter.id() == "rust"
+            && !expression.is("AbsoluteValue")
+            && !expression.is("WriteByte")
             && !expression.is("RandomBelow")
             && !expression.is("FormatIntegerRadix")
-            && (index == 0 || expression.is("TextCompare"))
+            && (index == 0 || expression.is("TextCompare") || expression.is("WriteFile"))
         {
             let value = super::dialects::rust::borrowed(emitter, value);
             emitter.expression(&value)?
@@ -668,6 +1007,7 @@ pub(super) fn write(emitter: &mut Emitter, expression: &Node) -> Result<String, 
                 && (index == 0 || expression.is("TextCompare"))
                 && !expression.is("RandomBelow")
                 && !expression.is("FormatIntegerRadix")
+                && !expression.is("IntegerPower")
             {
                 format!("Ada.Strings.Unbounded.To_String ({written})")
             } else {
@@ -675,7 +1015,35 @@ pub(super) fn write(emitter: &mut Emitter, expression: &Node) -> Result<String, 
             },
         );
     }
+    if expression.is("ThreadJoin")
+        || (emitter.id() == "kova" && (expression.is("TcpClose") || expression.is("TcpLocalPort")))
+    {
+        return Ok(format!("{binding}({})", args.join(", ")));
+    }
+    if emitter.id() == "kova"
+        && (crate::meta::io::OPERATIONS.contains_key(&expression.kind)
+            || matches!(
+                expression.kind.as_str(),
+                "RandomBelow" | "ReadByte" | "WriteByte"
+            ))
+    {
+        if is_path_operation(&expression.kind) || expression.is("RandomBelow") {
+            args.push("io".to_owned());
+        } else {
+            args.insert(0, "io".to_owned());
+        }
+        return Ok(format!("try {binding}({})", args.join(", ")));
+    }
     let call = format!("{binding}({})", args.join(", "));
+    if emitter.id() == "blood"
+        && (crate::meta::io::OPERATIONS.contains_key(&expression.kind)
+            || matches!(
+                expression.kind.as_str(),
+                "RandomBelow" | "ReadByte" | "WriteByte"
+            ))
+    {
+        return Ok(format!("{call}?"));
+    }
     if emitter.id() == "ada"
         && emitter.built_text
         && matches!(
@@ -744,35 +1112,47 @@ pub(crate) fn check_python_slices(program: Node, from: &str) -> Result<Node, Gra
     Ok(checked)
 }
 
+fn comparison(node: &Node) -> bool {
+    matches!(
+        node.str("operator"),
+        Some("equal" | "notEqual" | "less" | "lessOrEqual" | "greater" | "greaterOrEqual")
+    )
+}
+
+fn recognize_text_comparison(node: Node) -> Node {
+    if node.is("Binary")
+        && comparison(&node)
+        && let (Some(left), Some(right)) = (node.node("left"), node.node("right"))
+        && left.str("type") == Some("text")
+        && right.str("type") == Some("text")
+        && let Some(compare) =
+            operation("TextCompare").and_then(|op| op.expression(vec![left.clone(), right.clone()]))
+    {
+        return node
+            .with("left", compare)
+            .with("right", number(0.0).with("type", "integer"));
+    }
+    node
+}
+
+pub(crate) fn recognize_abstract_text_comparisons(program: Node) -> Node {
+    rewrite(program, recognize_text_comparison)
+}
+
 pub(super) fn recognize_receivers(program: Node, from: &str) -> Node {
     if uses_native_byte_text(from) {
         return program;
     }
     rewrite(program, |node| {
-        if node.is("Binary")
-            && matches!(
-                node.str("operator"),
-                Some("equal" | "notEqual" | "less" | "lessOrEqual" | "greater" | "greaterOrEqual")
-            )
-            && let (Some(left), Some(right)) = (node.node("left"), node.node("right"))
-            && left.str("type") == Some("text")
-            && right.str("type") == Some("text")
-            && let Some(compare) = operation("TextCompare")
-                .and_then(|op| op.expression(vec![left.clone(), right.clone()]))
-        {
-            return node
-                .with("left", compare)
-                .with("right", number(0.0).with("type", "integer"));
-        }
         let Some(array) = node
             .node("array")
             .filter(|value| value.str("type") == Some("text"))
         else {
-            return node;
+            return recognize_text_comparison(node);
         };
         let (kind, args) = match node.kind.as_str() {
             "Length" => ("TextLength", vec![array.clone()]),
-            "Index" => {
+            "Index" if from != "sql" || node.str("type") != Some("integer") => {
                 let Some(index) = node.node("index") else {
                     return node;
                 };
@@ -789,12 +1169,15 @@ pub(super) fn recognize_receivers(program: Node, from: &str) -> Node {
 // Lean and Rocq use native string equality. Machine runtimes intern text, so
 // their handle equality also compares the exact contents.
 pub(super) fn lower_equality(program: Node, to: &str) -> Node {
-    if !matches!(to, "lean" | "rocq") && !super::machine_io::supports(to) {
+    // Native Rattle orders UTF-8 strings by Unicode scalar value.
+    let native = to == "rattle" && program.node("rattle").is_some();
+    if !native && !matches!(to, "lean" | "rocq") && !super::machine_io::supports(to) {
         return program;
     }
     rewrite(program, |mut node| {
         if node.is("Binary")
-            && matches!(node.str("operator"), Some("equal" | "notEqual"))
+            && (matches!(node.str("operator"), Some("equal" | "notEqual"))
+                || native && comparison(&node))
             && let Some(compare) = node.node("left").filter(|left| left.is("TextCompare"))
             && node
                 .node("right")
@@ -806,4 +1189,25 @@ pub(super) fn lower_equality(program: Node, to: &str) -> Node {
         }
         node
     })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::worker_identifier;
+    #[test]
+    fn named_workers_use_identifiers() {
+        for name in ["compute_2", "_first", "λ"] {
+            assert!(worker_identifier(name));
+        }
+        for name in [
+            "",
+            "two words",
+            "call()",
+            "\"quoted\"",
+            "#{name}",
+            "line\nbreak",
+        ] {
+            assert!(!worker_identifier(name));
+        }
+    }
 }

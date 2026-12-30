@@ -7,6 +7,7 @@
 // - below the editors, how to translate and what to show.
 
 import { createElement as h } from 'react';
+import { cppMacroStrategies } from '../../../js/src/formal/c-macros.js';
 
 export const modes = ['context-dependent', 'literal', 'same-effect'];
 
@@ -59,7 +60,11 @@ function Select({ id, label, value, first, natural, onChange }) {
       { id, value, onChange: (event) => onChange(event.target.value) },
       h('option', { value: '' }, first),
       natural.map((entry) =>
-        h('option', { key: entry.id, value: entry.id }, entry.label)
+        h(
+          'option',
+          { key: entry.id, value: entry.id },
+          entry.option ?? entry.label
+        )
       )
     )
   );
@@ -158,9 +163,29 @@ export function Options({ state, update, wrap, onWrap, t }) {
       id: 'mode',
       label: t('options.mode'),
       value: mode,
-      choices: modes.map((name) => [name, name]),
+      choices: modes.map((name) => [name, t(`options.${name}`)]),
       onChange: (value) => update({ mode: value }),
     }),
+    (state.from === 'rattle' || state.to === 'rattle') &&
+      h(
+        'a',
+        {
+          id: 'rattle-checks',
+          href: 'https://github.com/link-foundation/universal-translator/tree/main/examples/rattle',
+          target: '_blank',
+          rel: 'noreferrer',
+        },
+        t('options.rattle')
+      ),
+    state.to === 'cpp' &&
+      ['c', 'cpp', 'auto'].includes(state.from) &&
+      h(Choice, {
+        id: 'cpp-macros',
+        label: 'C++ #define',
+        value: state.cppMacros ?? 'preserve',
+        choices: cppMacroStrategies.map((name) => [name, name]),
+        onChange: (cppMacros) => update({ cppMacros }),
+      }),
     ...StyleOptions({ state, update, t }),
     h(Check, {
       id: 'fragment',

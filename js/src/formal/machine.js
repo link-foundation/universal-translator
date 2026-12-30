@@ -5,6 +5,7 @@
 // by the context rules (comment adaptation, naming) like any language
 // description.
 
+import { scalarSelection } from '../meta/scalar-selections.js';
 import cilWords from '../../../data/runtime/cil-words.json' with { type: 'json' };
 import managedRealPrinting from '../../../data/runtime/managed-real-printing.json' with { type: 'json' };
 import {
@@ -453,6 +454,18 @@ const needs = (program, op, operand) =>
     item.code.some(([name, value]) => name === op && value === operand)
   );
 
+export const cilExit = [
+  'conv.i4',
+  'call void [System.Runtime]System.Environment::Exit(int32)',
+  'ret',
+];
+
+export const jvmExit = [
+  'l2i',
+  'invokestatic java/lang/System/exit(I)V',
+  'return',
+];
+
 function cilMethod(item, signatures, initializeArguments) {
   const isMain = item.name === 'main';
   const name = isMain ? 'Main' : cilName(item.name);
@@ -488,7 +501,7 @@ function cilMethod(item, signatures, initializeArguments) {
     jump: (label) => [`br ${label}`],
     'compare-jump': (relation, label) => [`${cilJumps[relation]} ${label}`],
     call: (callee) => [`call ${signatures.get(callee)}`],
-    return: () => ['ret'],
+    return: () => (isMain && !item.returns ? cilExit : ['ret']),
     trap: () => ['ldnull', 'throw'],
     'return-nothing': () => ['ret'],
     'print-integer': () => [
@@ -533,6 +546,10 @@ function cilMethod(item, signatures, initializeArguments) {
   for (const instruction of item.code) {
     const [operation, ...operands] = instruction;
     body.push(...mapInstructions(write[operation](...operands), instruction));
+  }
+  // Even unreachable branches must target an instruction inside the method.
+  if (item.code.at(-1)?.[0] === 'label') {
+    body.push(...write.trap(), '// @join-trap');
   }
   return [
     ...comments('//', item.comments, '    '),
@@ -684,13 +701,16 @@ function jvmMethod(item, descriptors, initializeArguments) {
       `${jvmJumps[relation]} ${label}`,
     ],
     call: (callee) => [`invokestatic Program/${descriptors.get(callee)}`],
-    return: () => [
-      jvmType(item.returnType).startsWith('[')
-        ? 'areturn'
-        : item.returnType === 'real'
-          ? 'dreturn'
-          : 'lreturn',
-    ],
+    return: () =>
+      isMain
+        ? jvmExit
+        : [
+            jvmType(item.returnType).startsWith('[')
+              ? 'areturn'
+              : item.returnType === 'real'
+                ? 'dreturn'
+                : 'lreturn',
+          ],
     trap: () => ['aconst_null', 'athrow'],
     'return-nothing': () => ['return'],
     'print-integer': () => [
@@ -743,6 +763,10 @@ function jvmMethod(item, descriptors, initializeArguments) {
   for (const instruction of item.code) {
     const [operation, ...operands] = instruction;
     body.push(...mapInstructions(write[operation](...operands), instruction));
+  }
+  // Even unreachable branches must target an instruction inside the method.
+  if (item.code.at(-1)?.[0] === 'label') {
+    body.push(...write.trap(), '; @join-trap');
   }
   return [
     ...comments(';', item.comments),
@@ -819,5 +843,8 @@ const writers = {
 
 // Lower an adapted meta program and write it for a machine target.
 export function emitMachine(program, target) {
-  return writers[target](lowerProgram(program, { target }));
+  return (
+    scalarSelection(program, target) ??
+    writers[target](lowerProgram(program, { target }))
+  );
 }

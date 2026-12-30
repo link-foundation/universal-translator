@@ -90,7 +90,25 @@ fn breaks_code_ties_by_corpus_presence_after_checking_whole_readings() {
             ("java", true, 100.0)
         ]
     );
+    // A line-leading remainder operator is legal in Rust and Rattle.
+    // Both complete readings outrank Python's first-line assignment.
     let detected = translator.detect_language("x = 1\n% hello", 5);
+    let readings: Vec<_> = detected
+        .iter()
+        .take(4)
+        .map(|d| (d.id.as_str(), d.reads))
+        .collect();
+    assert_eq!(
+        readings,
+        [
+            ("matlab", true),
+            ("rust", true),
+            ("rattle", true),
+            ("python", false)
+        ]
+    );
+    // The period rules out a complete remainder expression.
+    let detected = translator.detect_language("x = 1\n% done.", 5);
     assert_eq!(
         (detected[0].id.as_str(), detected[0].reads),
         ("matlab", true)

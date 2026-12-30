@@ -51,7 +51,15 @@ jobs:
     steps:
       - uses: actions/checkout@v7
         with:
+          # Keep the graph for ancestry and merge-tree. Only materialize
+          # the detector and the two supported package layouts.
           fetch-depth: 0
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /scripts/detect-code-changes.mjs
+            /scripts/js-paths.mjs
+            /package.json
+            /js/package.json
           persist-credentials: false
       - name: Check the prior revision and merge inputs
         id: inputs
@@ -76,9 +84,16 @@ jobs:
       group: check-${{ github.workflow }}-${{ (github.event_name == 'pull_request' && github.event.action == 'synchronize' && github.ref) || github.run_id }}-actionlint
       cancel-in-progress: ${{ github.event_name == 'pull_request' && github.event.action == 'synchronize' }}
     steps:
+      # A stalled Git fetch can otherwise consume the entire job budget.
       - uses: actions/checkout@v7
-        with:
+        id: source-checkout
+        timeout-minutes: 2
+        continue-on-error: true
+        with: &source-inputs
           persist-credentials: false
+      - uses: actions/checkout@v7
+        if: steps.source-checkout.outcome == 'failure'
+        with: *source-inputs
 
       # Pin the upstream archive and verify it before extraction. Docker Hub
       # rate limits can stop container actions before any job step runs.
@@ -138,6 +153,12 @@ jobs:
     steps:
       - uses: actions/checkout@v7
         with:
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /.github/workflows/
+            /.github/actions/
+            /scripts/check-ci-workflows.mjs
+            /scripts/check-status-gate-covers-all-jobs.mjs
           persist-credentials: false
 
       - name: Check pinned workflow tooling and hosted runners

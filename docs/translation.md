@@ -104,13 +104,35 @@ Run WebAssembly text with WABT and
 The runner supplies stdin, files, and arguments through WebAssembly host imports.
 Native Linux assembly and LLVM IR translations link with
 `common-library/machine_host_io.c` using the System V x86-64 or AArch64 ABI.
+Link with `-pthread -lm` for threading and real-valued powers.
 The [native verifier](../examples/programs/verify-native.mjs) provides the matching
 assembler and linker commands, including loading the runtime with `lli`.
 CIL and Jasmin JVM translations run with `common-library/MachineHostIO.cs`
-and `common-library/MachineHostIO.java`, respectively. The native verifier
+and `common-library/MachineHostIO.java`, respectively. Compile the host with
+`CommonLibrary.cs` or `CommonLibrary.java` from the same directory. The native verifier
 compiles the matching library and places it alongside the generated program.
 Rocq programs that use host I/O run through OCaml extraction. See the
 [Rocq execution instructions](../common-library/README.md#rocq-host-io).
+
+## Translate a regex validator
+
+```sh
+printf '%s\n' 'const pattern = /^[A-Za-z0-9_-]+$/u;' |
+  node bin/universal-translator.js translate typescript elixir - --all-or-nothing
+```
+
+This emits `pattern = ~r/\A[A-Za-z0-9_-]+\z/u`. The absolute end anchor
+rejects a trailing newline. Inside a function, `pattern.test(value)` becomes
+a boolean match. You can use a local constant, a module constant or an
+inline literal.
+
+The portable subset accepts one printable ASCII character or positive
+character class, optional `^` and `$` anchors, an optional repetition
+(`?`, `*`, `+`, `{n}`, `{n,}` or `{n,m}`) and the optional `u` flag.
+Counts are limited to 65,535. Other constructs, including escapes, groups
+and stateful flags, report the literal and source line. A target without
+regex syntax can represent the validator as a function of one text value.
+See the [behavior checks](../dev/log/issues/89/pulls/91/regex.md).
 
 ## Translate a statement or a function on its own
 

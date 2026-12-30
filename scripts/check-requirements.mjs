@@ -35,6 +35,21 @@ export function readEntries(file) {
 
 const files = (path) => readdirSync(join(root, path));
 
+// A source layer may contain nested modules or empty directories left
+// behind by a refactor. Check every source file without following symlinks.
+export function layerSources(directory) {
+  return readdirSync(directory, { withFileTypes: true }).flatMap((entry) => {
+    if (entry.isDirectory()) {
+      return layerSources(join(directory, entry.name)).map((file) =>
+        join(entry.name, file)
+      );
+    }
+    return entry.isFile() && /\.(?:js|rs)$/u.test(entry.name)
+      ? [entry.name]
+      : [];
+  });
+}
+
 async function load() {
   const { grammarLanguageIds } = await import('../js/src/formal/languages.js');
   const { machineTargetIds } = await import('../js/src/formal/machine.js');
@@ -365,7 +380,7 @@ const checks = {
       ['js/src/natural', /from '\.\.\/formal\//],
       ['rust/src/natural', /crate::formal\b/],
     ].flatMap(([path, outward]) =>
-      files(path).filter((file) =>
+      layerSources(join(root, path)).filter((file) =>
         outward.test(readFileSync(join(root, path, file), 'utf8'))
       )
     );

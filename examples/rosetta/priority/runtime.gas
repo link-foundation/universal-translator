@@ -1,0 +1,43 @@
+print_integer:
+  pushq %rbp
+  movq %rsp, %rbp
+  andq $-16, %rsp
+  movq %rdi, %rsi
+  leaq integer_format(%rip), %rdi
+  xorl %eax, %eax
+  call printf@PLT
+  leave
+  ret
+print_newline:
+  pushq %rbp
+  movq %rsp, %rbp
+  andq $-16, %rsp
+  movl $10, %edi
+  call putchar@PLT
+  leave
+  ret
+new_array:
+  pushq %rbp
+  movq %rsp, %rbp
+  andq $-16, %rsp
+  pushq %rdi
+  pushq %rsi
+  addq $1, %rdi
+  movl $8, %esi
+  call calloc@PLT
+  popq %rdx
+  popq %rcx
+  movq %rcx, (%rax)
+  addq $8, %rax
+  testq %rdx, %rdx
+  jz .Ldone
+.Lfill:
+  testq %rcx, %rcx
+  jz .Ldone
+  decq %rcx
+  movq %rdx, (%rax,%rcx,8)
+  jmp .Lfill
+.Ldone:
+  leave
+  ret
+.section .note.GNU-stack,"",@progbits

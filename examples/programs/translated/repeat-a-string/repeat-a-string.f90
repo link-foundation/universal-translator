@@ -7,15 +7,15 @@ program main
 contains
 
     ! Repeat a text a given number of times
-    recursive function repeat_(text, count) result(repeat__result)
+    recursive function repeat_(text, count_) result(repeat__result)
         character(len=*), intent(in) :: text
-        integer(8), value :: count
+        integer(8), value :: count_
         character(len=:), allocatable :: repeat__result
         character(len=:), allocatable :: result_
         integer(8) :: index
 
         result_ = ''
-        do index = 0, count - 1
+        do index = 0, count_ - 1
             result_ = (result_ // text)
         end do
         repeat__result = result_

@@ -1,3 +1,7 @@
+import { inheritOrigin } from '../translation/source-origins.js';
+import { cppStringPointerArgument } from './cpp-library.js';
+import { SyntaxError } from './lexer.js';
+import { restArguments } from './variadic.js';
 import { block, node } from '../meta/tree.js';
 import { prototypeLength, typeHeadLength } from './annotations.js';
 import { javaThrowsEnd } from './exception-parser.js';
@@ -257,3 +261,41 @@ export class FunctionParser {
   }
 }
 export { arrowLanguages, modifiers };
+
+// Constructing the node outside the parser leaves the entire postfix
+// expression, including its callee, as the observed concrete production.
+export function postfixCall(parser, expression, typeArguments) {
+  const pointerArgument = typeArguments
+    ? undefined
+    : cppStringPointerArgument(parser, expression);
+  const values = restArguments(parser, expression) ?? parser.callArguments();
+  if (pointerArgument?.kind === 'Text') {
+    return pointerArgument;
+  }
+  if (pointerArgument) {
+    values[0] = inheritOrigin(pointerArgument, values[0]);
+  }
+  const member = expression.kind === 'Method';
+  if (!member && expression.kind !== 'Name') {
+    return node('Invoke', { target: expression, arguments: values });
+  }
+  const callee = member ? `.${expression.name}` : calleeName(expression);
+  // An owned argument nested inside another call has no return slot
+  // where the text writer could restore its String constructor.
+  const owned =
+    parser.syntax.preserveBorrows &&
+    ['String::new', 'String::from'].includes(callee);
+  return node(typeArguments ? 'CppTemplateCall' : 'Call', {
+    callee,
+    ...(owned && { type: 'source:String' }),
+    arguments: member ? [expression.receiver, ...values] : values,
+    ...(typeArguments ? { typeArguments } : {}),
+  });
+}
+
+export function calleeName(expression) {
+  if (expression.kind !== 'Name') {
+    throw new SyntaxError('Only named functions can be called', 0);
+  }
+  return expression.name;
+}

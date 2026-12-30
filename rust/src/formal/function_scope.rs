@@ -1,8 +1,8 @@
 //! Preserve the evaluation point of a local initialized inside a branch.
 //! Use JS function scope for implicit locals read after their block closes.
 use super::names::neutral_name;
-use crate::meta::{Node, Settings, block, number, rewrite, walk};
-use std::collections::HashSet;
+use crate::meta::{Node, Settings, Value, block, number, rewrite, walk};
+use std::collections::{HashMap, HashSet};
 
 fn shared_locals(body: &Node) -> HashSet<String> {
     let mut closed = HashSet::new();
@@ -361,6 +361,7 @@ struct Declarer {
     block_scoped: bool,
     scope: HashSet<String>,
     read: HashSet<String>,
+    tuple_names: HashSet<String>,
 }
 
 impl Declarer {
@@ -374,7 +375,11 @@ impl Declarer {
             );
         Declarer {
             // A classic for initializer may become an assignment before a while loop.
-            fresh_counters: block_scoped || matches!(id, "python" | "ruby" | "php" | "julia" | "r"),
+            fresh_counters: block_scoped
+                || matches!(
+                    id,
+                    "python" | "ruby" | "crystal" | "matlab" | "php" | "julia" | "r" | "fortran"
+                ),
             block_scoped,
             counters: if lexical {
                 CounterBindings::new(body, &scope)
@@ -383,17 +388,62 @@ impl Declarer {
             },
             scope,
             read: HashSet::new(),
+            tuple_names: HashSet::new(),
         }
+    }
+
+    // Writes to tuple bindings must not introduce another declaration
+    // or a mutable copy of a parameter hidden by the binding.
+    fn tuple_store(&mut self, statement: Node, added: &mut Vec<String>) -> Node {
+        if statement.is("RattlePatternBinding")
+            && let Some(pattern) = statement.node("pattern")
+        {
+            walk(pattern, |item| {
+                if matches!(item.str("mode"), Some("name" | "bind"))
+                    && let Some(name) = item.str("name")
+                    && name != "_"
+                    && self.tuple_names.insert(name.to_owned())
+                {
+                    added.push(name.to_owned());
+                }
+            });
+        }
+        if statement.is("RattleTupleBinding") {
+            for binding in statement.nodes("bindings") {
+                if let Some(name) = binding.str("name")
+                    && name != "_"
+                    && self.tuple_names.insert(name.to_owned())
+                {
+                    added.push(name.to_owned());
+                }
+            }
+        }
+        if statement.is("Assignment")
+            && statement.str("operator") == Some("=")
+            && let Some(name) = statement.str("name")
+            && self.tuple_names.contains(name)
+            && let Some(value) = statement.node("value")
+        {
+            return crate::source_origins::inherit(
+                Node::new("RattleStore")
+                    .with("target", crate::meta::name(name))
+                    .with("value", value.clone()),
+                &statement,
+            );
+        }
+        statement
     }
 
     fn visit_block(&mut self, mut current: Node) -> Node {
         // A later initializer cannot reuse a declaration from a closed
         // block. Keep existing outer bindings and preceding reads.
         let mut introduced = Vec::new();
+        let mut added = Vec::new();
         let statements: Vec<Node> = current
             .node_list("statements")
             .into_iter()
             .map(|statement| {
+                let statement = self.tuple_store(statement, &mut added);
                 let local = self.block_scoped
                     && statement.is("Declaration")
                     && statement.flag("functionScoped") != Some(true)
@@ -408,6 +458,9 @@ impl Declarer {
                 next
             })
             .collect();
+        for name in added {
+            self.tuple_names.remove(&name);
+        }
         for name in introduced {
             self.scope.remove(&name);
             self.read.remove(&name);
@@ -523,5 +576,142 @@ pub(super) fn declare_bindings(program: Node, from: &str) -> Node {
         let main = Declarer::new(scope, &main, from).visit_block(main);
         program.set("main", main);
     }
+    program
+}
+
+// The flat targets allocate one slot per local. Resolve duplicate names with
+// incompatible storage after inference, when both types are available.
+fn typed_conflicts(body: &Node) -> HashSet<String> {
+    let mut types = HashMap::new();
+    let mut conflicts = HashSet::new();
+    let mut other_bindings = HashSet::new();
+    walk(body, |item| {
+        if let Some(id) = item.str("name") {
+            if item.is("Declaration")
+                && item.flag("functionScoped") != Some(true)
+                && let Some(ty) = item.str("type")
+            {
+                if types
+                    .insert(id.to_owned(), ty.to_owned())
+                    .is_some_and(|prev| prev != ty)
+                {
+                    conflicts.insert(id.to_owned());
+                }
+            } else if item.is("Catch") || item.is("Declaration") {
+                other_bindings.insert(id.to_owned());
+            }
+        }
+        other_bindings.extend(item.str("variable").map(str::to_owned));
+        other_bindings.extend(item.texts("parameters"));
+        other_bindings.extend(parameter_names(item));
+    });
+    conflicts.retain(|id| !other_bindings.contains(id));
+    conflicts
+}
+
+struct LocalBindings<'a> {
+    conflicts: HashSet<String>,
+    seen: HashSet<String>,
+    reserved: &'a mut HashSet<String>,
+}
+
+impl LocalBindings<'_> {
+    fn value(&mut self, value: &mut Value, scope: &mut HashMap<String, String>) {
+        match value {
+            Value::Node(node) => self.visit(node, scope),
+            Value::List(list) => {
+                for item in list {
+                    self.value(item, scope);
+                }
+            }
+            _ => {}
+        }
+    }
+
+    fn visit(&mut self, item: &mut Node, scope: &mut HashMap<String, String>) {
+        let mut inner;
+        let scope = if item.is("Block") {
+            inner = scope.clone();
+            &mut inner
+        } else {
+            scope
+        };
+        for value in item.fields.values_mut() {
+            self.value(value, scope);
+        }
+        // An initializer can still refer to the previous binding in Rust.
+        let Some(id) = item.str("name") else { return };
+        if item.is("Declaration") && self.conflicts.contains(id) {
+            if !self.seen.insert(id.to_owned()) {
+                let base = format!("{id}-local");
+                let mut fresh = base.clone();
+                let mut suffix = 2;
+                while self.reserved.contains(&fresh) {
+                    fresh = format!("{base}{suffix}");
+                    suffix += 1;
+                }
+                self.reserved.insert(fresh.clone());
+                scope.insert(id.to_owned(), fresh.clone());
+                item.set("name", fresh);
+            }
+        } else if matches!(
+            item.kind.as_str(),
+            "Name" | "Assignment" | "AssignmentExpression" | "IndexAssignment"
+        ) && let Some(fresh) = scope.get(id)
+        {
+            item.set("name", fresh.clone());
+        }
+    }
+}
+
+pub(super) fn separate_typed_locals(mut program: Node, settings: &Settings) -> Node {
+    let (id, version) = super::versions::split_version(&settings.from);
+    if version == Some("es5")
+        || !matches!(
+            id,
+            "rust"
+                | "javascript"
+                | "typescript"
+                | "go"
+                | "c"
+                | "cpp"
+                | "objc"
+                | "csharp"
+                | "java"
+                | "dart"
+                | "d"
+                | "swift"
+                | "kotlin"
+                | "zig"
+        )
+    {
+        return program;
+    }
+    let mut reserved = super::names::declared_names(&program);
+    let mut separate = |owner: &mut Node, key: &str| {
+        if let Some(Value::Node(body)) = owner.fields.get_mut(key) {
+            let conflicts = typed_conflicts(body);
+            if !conflicts.is_empty() {
+                walk(body, |item| {
+                    reserved.extend(item.str("name").map(str::to_owned));
+                    reserved.extend(item.str("callee").map(str::to_owned));
+                });
+                let mut bindings = LocalBindings {
+                    conflicts,
+                    seen: HashSet::new(),
+                    reserved: &mut reserved,
+                };
+                bindings.visit(body, &mut HashMap::new());
+            }
+        }
+    };
+    if let Some(Value::List(functions)) = program.fields.get_mut("functions") {
+        for item in functions {
+            if let Value::Node(function) = item {
+                separate(function, "body");
+            }
+        }
+    }
+    separate(&mut program, "main");
     program
 }

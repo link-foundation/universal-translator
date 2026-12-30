@@ -582,7 +582,11 @@ impl EmitterDialect for VisualBasic {
             Some(value) => e.initial_value(value, kind)?,
             None => e.initial_value(&default_value(kind), kind)?,
         };
-        let written = e.type_name(kind);
+        let written = if matches!(kind, "map" | "stack" | "queue") {
+            "Object".to_owned()
+        } else {
+            e.type_name(kind)
+        };
         Ok(format!("Dim {name} As {written} = {initial}"))
     }
 

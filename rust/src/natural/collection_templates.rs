@@ -1,9 +1,16 @@
 //! Quoted operation labels compose with every controlled language's expression syntax.
 use super::catalog::Language;
+use crate::meta::collections::{OPERATIONS as COLLECTIONS, Operation};
 use crate::meta::io::OPERATIONS;
 use crate::meta::{Node, number};
 
-const KEYS: [&str; 17] = [
+const KEYS: [&str; 23] = [
+    "object-self",
+    "object-get",
+    "object-new",
+    "object-new-without-arguments",
+    "object-call",
+    "object-call-without-arguments",
     "function-reference",
     "invoke",
     "invoke-without-arguments",
@@ -26,6 +33,14 @@ const KEYS: [&str; 17] = [
 pub(super) fn keys() -> impl Iterator<Item = &'static str> {
     KEYS.into_iter()
         .chain(OPERATIONS.values().map(|op| op.name.as_str()))
+        .chain(COLLECTIONS.keys().map(String::as_str))
+}
+
+pub(super) fn roles(op: &Operation) -> impl Iterator<Item = &'static str> {
+    ["collection", "key", "value"]
+        .into_iter()
+        .filter(move |name| *name != "key" || op.key)
+        .take(op.arity)
 }
 
 pub(super) fn derive(language: &mut Language) {
@@ -49,6 +64,12 @@ pub(super) fn derive(language: &mut Language) {
         ("sql-truth", vec!["operand"]),
     ]
     .into_iter()
+    .chain(super::schema::object_templates())
+    .chain(
+        COLLECTIONS
+            .iter()
+            .map(|(key, op)| (key.as_str(), roles(op).collect())),
+    )
     .chain(OPERATIONS.values().map(|op| {
         (
             op.name.as_str(),
@@ -72,6 +93,17 @@ pub(super) fn derive(language: &mut Language) {
 type Phrase = (&'static str, Vec<(&'static str, Node)>);
 
 pub(super) fn phrase(expression: &Node) -> Result<Option<Phrase>, String> {
+    if expression.is("CollectionCall") {
+        let key = expression.str("operation").unwrap_or_default();
+        let (name, op) = COLLECTIONS
+            .get_key_value(key)
+            .ok_or_else(|| format!("Unknown collection operation {key}"))?;
+        let arguments = expression.node_list("arguments");
+        if arguments.len() != op.arity {
+            return Err(format!("Wrong number of arguments for {key}"));
+        }
+        return Ok(Some((name, roles(op).zip(arguments).collect())));
+    }
     if let Some(operation) = OPERATIONS.get(&expression.kind) {
         let arguments = expression.node_list("arguments");
         if arguments.len() != operation.parameters.len() {

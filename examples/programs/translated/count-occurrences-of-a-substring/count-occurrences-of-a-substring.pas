@@ -77,7 +77,7 @@ begin
 end;
 
 begin
-    WriteLn(Occurrences('😀a😀a😀', '😀a'));
+    WriteLn(Occurrences(System.UTF8String('😀a😀a😀'), System.UTF8String('😀a')));
     WriteLn(Occurrences('aaaaa', 'aa'));
-    WriteLn(Occurrences('😀', ''));
+    WriteLn(Occurrences(System.UTF8String('😀'), ''));
 end.

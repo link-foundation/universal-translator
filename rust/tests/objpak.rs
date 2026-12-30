@@ -506,6 +506,24 @@ fn argument_helpers_keep_program_name_inclusion_and_native_bindings_distinct() {
 }
 
 #[test]
+fn objc_library_registration_rejects_mixed_argv_access() {
+    let source = r#"#import "CommonLibrary.h"
+int main(int count, char **args) {
+  ut_set_process_arguments(count, args);
+  ut_file_lines words = process_arguments(false);
+  printLine(words[0]);
+  return 0;
+}"#;
+    let t = Translator::new();
+    let tree = t.to_meta(source, "objc").unwrap();
+    let args = kinds(&tree, "ProcessArguments");
+    assert_eq!(args.len(), 1);
+    assert_eq!(args[0].flag("includeProgram"), Some(false));
+    let mixed = source.replace("printLine(words[0])", "printLine(*args)");
+    assert!(t.to_meta(&mixed, "objc").is_err());
+}
+
+#[test]
 fn argument_helpers_require_the_real_entry_parameters() {
     let t = Translator::new();
     let source = t

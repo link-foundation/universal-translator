@@ -1,3 +1,4 @@
+import { itNative as test } from './translation-only.js';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { expect, it } from 'test-anywhere';
@@ -17,7 +18,7 @@ it('counts unordered pairs once, including identical primes', () => {
   expect(counts[998]).toBe(37);
   expect(counts[999]).toBe(5402);
 });
-it('plots through 2,000 and displays exactly ten rows and the separate million count', () => {
+test('plots through 2,000 and displays exactly ten rows and the separate million count', () => {
   const { status, stdout } = render(goldbach.expected[0]);
   expect(status).toBe(0);
   expect(stdout.match(/<circle /gu).length).toBe(999);

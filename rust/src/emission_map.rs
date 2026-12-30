@@ -5,6 +5,7 @@ use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::ops::{Deref, DerefMut};
 use std::sync::Arc;
 
+use crate::formal::{languages::Syntax, runtime_operations, text_building};
 use crate::meta::Node;
 use crate::source_origins::{SourceLocator, SourceOrigin, expression_origins};
 
@@ -450,16 +451,70 @@ pub(crate) fn emitted_map(
     result.into_iter().collect()
 }
 
+// Verify a whole runtime definition before layout can adjust its indentation.
+// Layout can insert blank lines but preserves the order of nonblank lines.
+pub(crate) fn runtime_rows(
+    original: &str,
+    placed: &str,
+    syntax: &Syntax,
+) -> HashMap<usize, String> {
+    let mut rows = HashMap::new();
+    if !original.contains("Universal Translator ") {
+        return rows;
+    }
+    let builder = text_building::prepare_source(original, syntax);
+    let runtime = runtime_operations::prepare_source(original, syntax, &builder.bindings);
+    let mut positions = placed
+        .lines()
+        .enumerate()
+        .filter(|(_, line)| !line.trim().is_empty());
+    let mut index = 0;
+    let mut offset = 0;
+    for line in original.split_inclusive('\n') {
+        let start = offset;
+        offset += line.len();
+        if line.trim().is_empty() {
+            continue;
+        }
+        while index < runtime.definitions.len() && start >= runtime.definitions[index].1 {
+            index += 1;
+        }
+        let (Some(&(first, _)), Some((row, _))) =
+            (runtime.definitions.get(index), positions.next())
+        else {
+            break;
+        };
+        if start >= first {
+            rows.insert(row, runtime.bindings[index].clone());
+        }
+    }
+    rows
+}
+
 pub(crate) fn merge(
     semantic: Vec<(usize, usize)>,
     lexical: Vec<(usize, usize)>,
+    errors: &[crate::partial::PartError],
 ) -> Vec<(usize, usize)> {
-    let targets: BTreeSet<_> = semantic.iter().map(|(_, target)| *target).collect();
+    // Once recovery assigns a diagnostic, matching punctuation must not
+    // also attach its source to a neighbouring executable statement.
+    let rejected: BTreeSet<_> = errors
+        .iter()
+        .flat_map(|error| error.line - 1..error.end_line)
+        .collect();
+    let mut assigned = BTreeSet::new();
+    let mut targets = BTreeSet::new();
+    for &(source, target) in &semantic {
+        targets.insert(target);
+        if rejected.contains(&source) {
+            assigned.insert(source);
+        }
+    }
     let mut result = semantic;
     result.extend(
         lexical
             .into_iter()
-            .filter(|(_, target)| !targets.contains(target)),
+            .filter(|(source, target)| !targets.contains(target) && !assigned.contains(source)),
     );
     result.sort_unstable();
     result

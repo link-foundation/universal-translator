@@ -26,6 +26,12 @@ export async function binaries(sources, { machineHost = false } = {}) {
         ? [
             fileURLToPath(
               new URL(
+                '../../common-library/CommonLibrary.java',
+                import.meta.url
+              )
+            ),
+            fileURLToPath(
+              new URL(
                 '../../common-library/MachineHostIO.java',
                 import.meta.url
               )

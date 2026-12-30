@@ -1,0 +1,51 @@
+array-operations:
+  zero:
+    Number (value 0) (type integer)
+  one:
+    Number (value 1) (type integer)
+  used:
+    Name (name used) (type integer)
+  array:
+    Name (name array) (type array)
+  index:
+    Name (name index) (type integer)
+  capacity:
+    Length (array array) (type integer)
+  start:
+    Declaration (name used) (type integer) (mutable true) (value capacity)
+  advance:
+    Assignment (name used) (operator =) (value (Binary (operator add) (type integer) (left used) (right one)))
+  copy-used:
+    CountingLoop (variable index) (start zero) (end used)
+      body
+        Block
+          statements
+            IndexAssignment (name next) (index index)
+              value (Index (array array) (index index) (type integer))
+  replace:
+    Assignment (name array) (operator =) (value (Name (name next) (type array)))
+  grow:
+    If
+      condition (Binary (operator equal) (type boolean) (left used) (right capacity))
+      then
+        Block
+          statements
+            Declaration (name next) (type array) (mutable false)
+              value
+                NewArray (type array) (fill zero)
+                  length
+                    Binary (operator add) (type integer)
+                      left (Binary (operator multiply) (type integer) (left used) (right (Number (value 2) (type integer))))
+                      right one
+            copy-used
+            replace
+  trim:
+    If
+      condition (Binary (operator less) (type boolean) (left used) (right capacity))
+      then
+        Block
+          statements
+            Declaration (name next) (type array) (mutable false)
+              value (NewArray (type array) (fill zero) (length used))
+            copy-used
+            replace

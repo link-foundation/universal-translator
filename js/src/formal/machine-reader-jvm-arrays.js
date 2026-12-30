@@ -27,3 +27,26 @@ export function jvmArrayIndexProcedure() {
     ],
   };
 }
+
+export const jvmArrayLength = 'jvm_array_length';
+
+export function jvmArrayLengthProcedure() {
+  return {
+    name: jvmArrayLength,
+    parameterCount: 1,
+    slotNames: ['length'],
+    returns: true,
+    comments: [],
+    code: [
+      ['load', 0],
+      ['push', 0],
+      ['compare-jump', 'greaterOrEqual', 'nonnegative'],
+      ['trap'],
+      ['jump', 'lower_done'],
+      ['label', 'nonnegative'],
+      ['label', 'lower_done'],
+      ['load', 0],
+      ['return'],
+    ],
+  };
+}

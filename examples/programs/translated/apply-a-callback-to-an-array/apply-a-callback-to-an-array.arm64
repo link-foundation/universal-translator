@@ -1,0 +1,289 @@
+    .global main
+    .section .rodata
+integer_format: .asciz "%lld"
+text_format: .asciz "%s"
+newline_format: .asciz "\n"
+text_0: .asciz "tag"
+
+    .text
+.type ut_fn_apply, %function
+ut_fn_apply:
+    .set ut_fn_apply.ut_fn_env, 0
+    .set ut_fn_apply.ut_fn_arg, 8
+    stp x29, x30, [sp, #-16]!
+    sub sp, sp, #16
+    mov x29, sp
+    str x0, [x29, #ut_fn_apply.ut_fn_env]
+    str x1, [x29, #ut_fn_apply.ut_fn_arg]
+    ldr x0, [x29, #ut_fn_apply.ut_fn_env]
+    str x0, [sp, #-16]!
+    adrp x0, text_0
+    add x0, x0, :lo12:text_0
+    ldr x1, =3
+    bl ut_host_text_value
+    str x0, [sp, #-16]!
+    ldr x1, [sp], #16
+    ldr x0, [sp], #16
+    bl ut_host_map_get
+    str x0, [sp, #-16]!
+    mov x0, #0
+    str x0, [sp, #-16]!
+    ldr x1, [sp], #16
+    ldr x0, [sp], #16
+    cmp x0, x1
+    b.ne .Lut_fn_apply_L1
+    ldr x0, [x29, #ut_fn_apply.ut_fn_env]
+    str x0, [sp, #-16]!
+    ldr x0, [x29, #ut_fn_apply.ut_fn_arg]
+    str x0, [sp, #-16]!
+    ldr x1, [sp], #16
+    ldr x0, [sp], #16
+    bl ut_fn_eval0
+    str x0, [sp, #-16]!
+    ldr x0, [sp], #16
+    mov sp, x29
+    add sp, sp, #16
+    ldp x29, x30, [sp], #16
+    ret
+    b .Lut_fn_apply_L2
+.Lut_fn_apply_L1:
+.Lut_fn_apply_L2:
+    mov x0, #0
+    str x0, [sp, #-16]!
+    ldr x0, [sp], #16
+    mov sp, x29
+    add sp, sp, #16
+    ldp x29, x30, [sp], #16
+    ret
+.size ut_fn_apply, .-ut_fn_apply
+
+.type ut_fn_make0, %function
+ut_fn_make0:
+    .set ut_fn_make0.ut_fn_env, 0
+    stp x29, x30, [sp, #-16]!
+    sub sp, sp, #16
+    mov x29, sp
+    bl ut_host_map_create
+    str x0, [sp, #-16]!
+    ldr x0, [sp], #16
+    str x0, [x29, #ut_fn_make0.ut_fn_env]
+    ldr x0, [x29, #ut_fn_make0.ut_fn_env]
+    str x0, [sp, #-16]!
+    adrp x0, text_0
+    add x0, x0, :lo12:text_0
+    ldr x1, =3
+    bl ut_host_text_value
+    str x0, [sp, #-16]!
+    mov x0, #0
+    str x0, [sp, #-16]!
+    ldr x2, [sp], #16
+    ldr x1, [sp], #16
+    ldr x0, [sp], #16
+    bl ut_host_map_set
+    str x0, [sp, #-16]!
+    add sp, sp, #16
+    ldr x0, [x29, #ut_fn_make0.ut_fn_env]
+    str x0, [sp, #-16]!
+    ldr x0, [sp], #16
+    mov sp, x29
+    add sp, sp, #16
+    ldp x29, x30, [sp], #16
+    ret
+.size ut_fn_make0, .-ut_fn_make0
+
+.type ut_fn_eval0, %function
+ut_fn_eval0:
+    .set ut_fn_eval0.ut_fn_env, 0
+    .set ut_fn_eval0.value, 8
+    stp x29, x30, [sp, #-16]!
+    sub sp, sp, #16
+    mov x29, sp
+    str x0, [x29, #ut_fn_eval0.ut_fn_env]
+    str x1, [x29, #ut_fn_eval0.value]
+    ldr x0, [x29, #ut_fn_eval0.value]
+    str x0, [sp, #-16]!
+    mov x0, #3
+    str x0, [sp, #-16]!
+    ldr x1, [sp], #16
+    ldr x0, [sp], #16
+    mul x0, x0, x1
+    str x0, [sp, #-16]!
+    ldr x0, [sp], #16
+    mov sp, x29
+    add sp, sp, #16
+    ldp x29, x30, [sp], #16
+    ret
+.size ut_fn_eval0, .-ut_fn_eval0
+
+.type apply_to_each, %function
+apply_to_each:
+    .set apply_to_each.callback, 0
+    .set apply_to_each.values, 8
+    .set apply_to_each.index, 16
+    .set apply_to_each.value, 24
+    stp x29, x30, [sp, #-16]!
+    sub sp, sp, #32
+    mov x29, sp
+    str x0, [x29, #apply_to_each.callback]
+    mov x0, #3
+    str x0, [sp, #-16]!
+    mov x0, #0
+    str x0, [sp, #-16]!
+    ldr x1, [sp], #16
+    ldr x0, [sp], #16
+    bl new_array
+    str x0, [sp, #-16]!
+    ldr x0, [sp]
+    str x0, [sp, #-16]!
+    mov x0, #0
+    str x0, [sp, #-16]!
+    mov x0, #1
+    str x0, [sp, #-16]!
+    ldr x2, [sp], #16
+    ldr x1, [sp], #16
+    ldr x0, [sp], #16
+    str x2, [x0, x1, lsl #3]
+    ldr x0, [sp]
+    str x0, [sp, #-16]!
+    mov x0, #1
+    str x0, [sp, #-16]!
+    mov x0, #2
+    str x0, [sp, #-16]!
+    ldr x2, [sp], #16
+    ldr x1, [sp], #16
+    ldr x0, [sp], #16
+    str x2, [x0, x1, lsl #3]
+    ldr x0, [sp]
+    str x0, [sp, #-16]!
+    mov x0, #2
+    str x0, [sp, #-16]!
+    mov x0, #3
+    str x0, [sp, #-16]!
+    ldr x2, [sp], #16
+    ldr x1, [sp], #16
+    ldr x0, [sp], #16
+    str x2, [x0, x1, lsl #3]
+    ldr x0, [sp], #16
+    str x0, [x29, #apply_to_each.values]
+    mov x0, #0
+    str x0, [sp, #-16]!
+    ldr x0, [sp], #16
+    str x0, [x29, #apply_to_each.index]
+.Lapply_to_each_L1:
+    ldr x0, [x29, #apply_to_each.index]
+    str x0, [sp, #-16]!
+    ldr x0, [x29, #apply_to_each.values]
+    str x0, [sp, #-16]!
+    ldr x0, [sp], #16
+    ldr x0, [x0, #-8]
+    str x0, [sp, #-16]!
+    ldr x1, [sp], #16
+    ldr x0, [sp], #16
+    cmp x0, x1
+    b.ge .Lapply_to_each_L2
+    ldr x0, [x29, #apply_to_each.values]
+    str x0, [sp, #-16]!
+    ldr x0, [x29, #apply_to_each.index]
+    str x0, [sp, #-16]!
+    ldr x1, [sp], #16
+    ldr x0, [sp], #16
+    ldr x0, [x0, x1, lsl #3]
+    str x0, [sp, #-16]!
+    ldr x0, [sp], #16
+    str x0, [x29, #apply_to_each.value]
+    ldr x0, [x29, #apply_to_each.callback]
+    str x0, [sp, #-16]!
+    ldr x0, [x29, #apply_to_each.value]
+    str x0, [sp, #-16]!
+    ldr x1, [sp], #16
+    ldr x0, [sp], #16
+    bl ut_fn_apply
+    str x0, [sp, #-16]!
+    ldr x0, [sp], #16
+    bl print_integer
+    bl print_newline
+    ldr x0, [x29, #apply_to_each.index]
+    str x0, [sp, #-16]!
+    mov x0, #1
+    str x0, [sp, #-16]!
+    ldr x1, [sp], #16
+    ldr x0, [sp], #16
+    add x0, x0, x1
+    str x0, [sp, #-16]!
+    ldr x0, [sp], #16
+    str x0, [x29, #apply_to_each.index]
+    b .Lapply_to_each_L1
+.Lapply_to_each_L2:
+    mov sp, x29
+    add sp, sp, #32
+    ldp x29, x30, [sp], #16
+    ret
+.size apply_to_each, .-apply_to_each
+
+.type main, %function
+main:
+    stp x29, x30, [sp, #-16]!
+    sub sp, sp, #0
+    mov x29, sp
+    bl ut_fn_make0
+    str x0, [sp, #-16]!
+    ldr x0, [sp], #16
+    bl apply_to_each
+    mov x0, #0
+    mov sp, x29
+    add sp, sp, #0
+    ldp x29, x30, [sp], #16
+    ret
+.size main, .-main
+
+new_array:
+    stp x29, x30, [sp, #-32]!
+    mov x29, sp
+    stp x0, x1, [sp, #16]
+    lsl x0, x0, #3
+    add x0, x0, #8
+    bl malloc
+    ldp x1, x2, [sp, #16]
+    str x1, [x0]
+    add x0, x0, #8
+    mov x3, #0
+.Lnew_array_fill:
+    cmp x3, x1
+    b.ge .Lnew_array_done
+    str x2, [x0, x3, lsl #3]
+    add x3, x3, #1
+    b .Lnew_array_fill
+.Lnew_array_done:
+    ldp x29, x30, [sp], #32
+    ret
+
+print_integer:
+    stp x29, x30, [sp, #-16]!
+    mov x29, sp
+    mov x1, x0
+    adrp x0, integer_format
+    add x0, x0, :lo12:integer_format
+    bl printf
+    ldp x29, x30, [sp], #16
+    ret
+
+print_text:
+    stp x29, x30, [sp, #-16]!
+    mov x29, sp
+    mov x1, x0
+    adrp x0, text_format
+    add x0, x0, :lo12:text_format
+    bl printf
+    ldp x29, x30, [sp], #16
+    ret
+
+print_newline:
+    stp x29, x30, [sp, #-16]!
+    mov x29, sp
+    adrp x0, newline_format
+    add x0, x0, :lo12:newline_format
+    bl printf
+    ldp x29, x30, [sp], #16
+    ret
+
+    .section .note.GNU-stack,"",%progbits

@@ -7,6 +7,7 @@ pub(super) fn type_depth(value: &str) -> i64 {
     match value {
         "<" | "[" => 1,
         ">" | "]" => -1,
+        "<<" => 2,
         ">>" => -2,
         _ => 0,
     }
@@ -254,17 +255,27 @@ impl Parser {
         Ok(parameters)
     }
 
-    pub(crate) fn annotated_hint(&self, parameter: Node) -> Parsed {
-        let Some(kind) = parameter.str("type") else {
-            return Ok(parameter);
+    pub(crate) fn python_parameter(&mut self, name: String) -> Parsed {
+        let parameter = Node::new("Parameter").with("name", name);
+        // Inline metadata needs the original token kinds for string arguments.
+        // Only quoted annotations require a second lexer pass.
+        let mut quoted;
+        let parser = if self.is("Annotated") && self.is_at("[", 1) {
+            self
+        } else {
+            let kind = self.type_hint()?;
+            let Some(hint) = kind
+                .as_deref()
+                .filter(|s| s.starts_with("source:Annotated["))
+            else {
+                return Ok(parameter.with_opt("type", kind));
+            };
+            quoted = Parser::new(
+                tokenize(&hint["source:".len()..], &self.syntax)?,
+                self.syntax.clone(),
+            );
+            &mut quoted
         };
-        if self.syntax.id != "python" || !kind.starts_with("source:Annotated[") {
-            return Ok(parameter);
-        }
-        let mut parser = Parser::new(
-            tokenize(&kind["source:".len()..], &self.syntax)?,
-            self.syntax.clone(),
-        );
         parser.expect("Annotated")?;
         parser.expect("[")?;
         let kind = parser.type_hint()?;

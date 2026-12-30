@@ -1,3 +1,4 @@
+import { itNative } from './translation-only.js';
 import { spawnSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'test-anywhere';
@@ -114,6 +115,35 @@ describe('file buffers', () => {
         expect(meaningDifference(meta, back)).toBe(undefined);
       }
     });
+  }
+});
+
+function readStdin(source, input) {
+  const evaluate = process.versions.deno
+    ? ['eval']
+    : ['--input-type=module', '-e'];
+  const result = spawnSync(process.execPath, [...evaluate, source], {
+    input,
+    encoding: 'utf8',
+  });
+  expect(result.status).toBe(0);
+  return JSON.parse(result.stdout);
+}
+
+it('propagates Lean output effects through value-returning calls', () => {
+  for (const output of ['console.log(n)', 'console.error("hello")']) {
+    const source = `function report(n) { ${output}; return n; }
+function outer(n) { return report(n); }
+console.log(outer(2));`;
+    const meta = translator.toMeta(source, 'javascript');
+    const lean = translator.fromMeta(meta, 'lean', { from: 'javascript' });
+    expect(lean).toContain('def report (n : Int) : IO Int := do');
+    expect(lean).toContain('def outer (n : Int) : IO Int := do');
+    expect(lean).toContain('return (← report n)');
+    expect(lean).toContain('IO.println (← outer 2)');
+    expect(meaningDifference(meta, translator.toMeta(lean, 'lean'))).toBe(
+      undefined
+    );
   }
 });
 
@@ -235,27 +265,34 @@ describe('program input and output', () => {
     );
   });
 
-  it('retains unread stdin, including empty lines, a bare CR and EOF', () => {
-    const evaluate = process.versions.deno
-      ? ['eval']
-      : ['--input-type=module', '-e'];
-    const result = spawnSync(
-      process.execPath,
-      [
-        ...evaluate,
-        'import { readLine } from "./common-library/common-library.mjs"; console.log(JSON.stringify(Array.from({ length: 5 }, readLine)));',
-      ],
-      { input: '\r\ncafé\nfirst\rsecond\rlast\r', encoding: 'utf8' }
+  for (const [extension, binding] of [
+    ['mjs', '* as io'],
+    ['cjs', 'io'],
+  ]) {
+    itNative(
+      `shares stdin across line, byte and character reads in ${extension}`,
+      () => {
+        const values = readStdin(
+          `import ${binding} from "./common-library/common-library.${extension}";
+        console.log(JSON.stringify([io.readLine(), io.readByte(), io.readByte(),
+          io.readCharacter(), io.readByte()]));`,
+          Uint8Array.of(65, 10, 0, 255, 195, 169)
+        );
+        expect(values).toEqual(['A', 0, 255, 'é', -1]);
+      }
     );
-    expect(result.status).toBe(0);
-    expect(JSON.parse(result.stdout)).toEqual([
-      '',
-      'café',
-      'first\rsecond\rlast\r',
-      '',
-      '',
-    ]);
-  });
+  }
+
+  itNative(
+    'retains unread stdin, including empty lines, a bare CR and EOF',
+    () => {
+      const lines = readStdin(
+        'import { readLine } from "./common-library/common-library.mjs"; console.log(JSON.stringify(Array.from({ length: 5 }, readLine)));',
+        '\r\ncafé\nfirst\rsecond\rlast\r'
+      );
+      expect(lines).toEqual(['', 'café', 'first\rsecond\rlast\r', '', '']);
+    }
+  );
 });
 
 it('materializes SQLite BLOB snapshots and preserves a file status fragment', () => {

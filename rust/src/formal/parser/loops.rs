@@ -6,10 +6,10 @@ use super::{ADDITIVE, Parsed, Parser};
 use crate::formal::languages::Blocks;
 use crate::formal::lexer::{TokenType, tokenize};
 use crate::formal::stepped_range::{
-    JULIA_RANGE_ERROR, KOTLIN_RANGE_ERROR, LUA_RANGE_ERROR, R_DYNAMIC_RANGE, R_RANGE_ERROR,
-    RUBY_RANGE_ERROR, RUST_RANGE_ERROR, SCALA_RANGE_ERROR, SWIFT_RANGE_ERROR, empty_r_range,
-    integer_literal, kotlin_range_bound, literal_range_bound, lua_range_bound, r_range_bound,
-    rust_stride, scala_range_end,
+    GROOVY_DYNAMIC_RANGE, JULIA_RANGE_ERROR, KOTLIN_RANGE_ERROR, LUA_RANGE_ERROR, R_DYNAMIC_RANGE,
+    R_RANGE_ERROR, RUBY_RANGE_ERROR, RUST_RANGE_ERROR, SCALA_RANGE_ERROR, SWIFT_DYNAMIC_RANGE,
+    SWIFT_RANGE_ERROR, empty_r_range, integer_literal, kotlin_range_bound, literal_range_bound,
+    lua_range_bound, r_range_bound, rust_stride, scala_range_end,
 };
 use crate::meta::GrammarError;
 use crate::meta::names::neutral_name;
@@ -120,6 +120,12 @@ impl Parser {
 
     pub(crate) fn for_statement(&mut self) -> Parsed {
         self.position += 1;
+        if self.syntax.id == "kova" && !self.is_at("in", 1) {
+            let condition = self.expression()?;
+            return Ok(Node::new("While")
+                .with("condition", condition)
+                .with("body", self.block()?));
+        }
         let parenthesized = self.syntax.id != "go"
             && self.is("(")
             && (self.syntax.id == "kotlin" || self.syntax.blocks == Blocks::Braces);
@@ -149,7 +155,7 @@ impl Parser {
         // The loop variable may follow a declaration or a type: for my $i
         // (...), for (const x of ...), for (int x : ...)
         self.skip_declarators();
-        if self.syntax.id == "rust" {
+        if self.syntax.family.unwrap_or(self.syntax.id) == "rust" {
             self.accept("&");
         }
         if self.syntax.id == "python" && self.is_at(",", 1) {
@@ -327,7 +333,7 @@ impl Parser {
             .filter(|each| each != opener && self.is(each))
             .unwrap_or_else(|| opener.to_owned());
         self.expect(&over)?;
-        if self.syntax.id == "rust" {
+        if self.syntax.family.unwrap_or(self.syntax.id) == "rust" {
             self.accept("&");
         }
         let conversion = ["base", "::", "as", ".", "double", "("];
@@ -362,6 +368,10 @@ impl Parser {
 
     /// JavaScript and TypeScript can use one statement in place of a block.
     pub(super) fn control_body(&mut self) -> Parsed {
+        // A native method may return a value through a final if/else.
+        if self.rattle_native {
+            return self.rattle_value_branch();
+        }
         if !matches!(self.syntax.id, "javascript" | "typescript") {
             return self.block();
         }
@@ -408,14 +418,9 @@ impl Parser {
     pub(crate) fn ruby_loop(&mut self, method: &str) -> Parsed {
         self.expect("(")?;
         let range = if method == "step" {
-            self.ruby_stepped_range()?
+            Over::Range(self.ruby_stepped_range()?)
         } else {
-            let Over::Range(range) = self.range_expression(false)? else {
-                return Err(GrammarError::syntax(
-                    "Expected a range",
-                    self.current().line,
-                ));
-            };
+            let range = self.range_expression(false)?;
             for word in [")", ".", "each"] {
                 self.expect(word)?;
             }
@@ -427,7 +432,10 @@ impl Parser {
         self.expect("|")?;
         let body = self.block()?;
         self.close_keyword_block()?;
-        Ok(counting_node(variable, range, body))
+        Ok(match range {
+            Over::Array(array) => for_each_node(variable, array, body),
+            Over::Range(range) => counting_node(variable, range, body),
+        })
     }
 
     fn ruby_stepped_range(&mut self) -> Parsed<Range> {
@@ -742,8 +750,14 @@ impl Parser {
         if is_array {
             return Ok(Over::Array(self.expression()?));
         }
-        if self.syntax.id == "r" && self.is("(") && self.is_at("function", 1) {
-            let expected = tokenize(&format!("{R_DYNAMIC_RANGE}("), &self.syntax)?;
+        let dynamic_range = match self.syntax.id {
+            "r" if self.is("(") && self.is_at("function", 1) => Some(R_DYNAMIC_RANGE),
+            "swift" if self.is("(") && self.is_at("{", 1) => Some(SWIFT_DYNAMIC_RANGE),
+            "groovy" if self.is("(") && self.is_at("{", 1) => Some(GROOVY_DYNAMIC_RANGE),
+            _ => None,
+        };
+        if let Some(source) = dynamic_range {
+            let expected = tokenize(&format!("{source}("), &self.syntax)?;
             let prefix: Vec<_> = expected
                 .iter()
                 .filter(|token| !matches!(token.kind, TokenType::Newline | TokenType::End))
@@ -752,9 +766,15 @@ impl Parser {
                 self.peek(i).kind == token.kind && self.peek(i).value == token.value
             }) {
                 self.position += prefix.len();
+                if source == GROOVY_DYNAMIC_RANGE {
+                    self.expect("[")?;
+                }
                 let start = self.expression()?;
                 self.expect(",")?;
                 let end = self.expression()?;
+                if source == GROOVY_DYNAMIC_RANGE {
+                    self.expect("]")?;
+                }
                 self.expect(")")?;
                 return Ok(Over::Range(Range {
                     start,
@@ -873,8 +893,14 @@ impl Parser {
         let inclusive = |last: Node| add(last, number(1.0));
         let end = match operator.as_str() {
             "until" | "..<" => last,
-            "..." if self.syntax.id == "ruby" => last,
-            ".." if self.syntax.id == "rust" => last,
+            "..." if self.syntax.family.unwrap_or(self.syntax.id) == "ruby" => last,
+            ".." if matches!(
+                self.syntax.family.unwrap_or(self.syntax.id),
+                "rust" | "blood"
+            ) =>
+            {
+                last
+            }
             "..." | ".." | "..=" => inclusive(last),
             // Scala's `to`, and Julia's and R's `:`
             "to" | ":" => inclusive(last),

@@ -8,6 +8,11 @@ function bufferOf(bytes) {
   return Buffer.from ? Buffer.from(bytes) : new Buffer(bytes);
 }
 
+function readByte() {
+  var byte = bufferOf([0]);
+  return fs.readSync(0, byte, 0, 1, null) ? byte[0] : -1;
+}
+
 function readCharacter() {
   var bytes = bufferOf([0, 0, 0, 0]);
   if (!fs.readSync(0, bytes, 0, 1, null)) {
@@ -168,7 +173,83 @@ function tryTruncateFile(path, size) {
   }
 }
 
+function mapHas(map, key) {
+  return Object.prototype.hasOwnProperty.call(map, key);
+}
+
+function compareKeys(left, right) {
+  var a = bufferOf(left);
+  var b = bufferOf(right);
+  for (var i = 0; i < Math.min(a.length, b.length); i++) {
+    if (a[i] !== b[i]) {
+      return a[i] - b[i];
+    }
+  }
+  return a.length - b.length;
+}
+
+function requireItem(items) {
+  if (!items.length) {
+    throw new RangeError('Collection is empty');
+  }
+}
+
 module.exports = {
+  mapCreate: function () {
+    return Object.create(null);
+  },
+  mapSet: function (map, key, value) {
+    map[key] = value;
+  },
+  mapHas: mapHas,
+  mapGet: function (map, key) {
+    if (!mapHas(map, key)) {
+      throw new RangeError('Map key is absent');
+    }
+    return map[key];
+  },
+  mapKeys: function (map) {
+    return Object.keys(map).sort(compareKeys);
+  },
+  mapSize: function (map) {
+    return Object.keys(map).length;
+  },
+  stackCreate: function () {
+    return [];
+  },
+  stackPush: function (items, value) {
+    items.push(value);
+  },
+  stackPop: function (items) {
+    requireItem(items);
+    return items.pop();
+  },
+  stackPeek: function (items) {
+    requireItem(items);
+    return items[items.length - 1];
+  },
+  stackSize: function (items) {
+    return items.length;
+  },
+  queueCreate: function () {
+    return [];
+  },
+  queueEnqueue: function (items, value) {
+    items.push(value);
+  },
+  queueDequeue: function (items) {
+    requireItem(items);
+    return items.shift();
+  },
+  queuePeek: function (items) {
+    requireItem(items);
+    return items[0];
+  },
+  queueSize: function (items) {
+    return items.length;
+  },
+
+  readByte: readByte,
   readCharacter: readCharacter,
   readLine: readLine,
   readFile: readFile,
@@ -188,4 +269,32 @@ module.exports = {
   tryTruncateFile: tryTruncateFile,
   readFileBytes: readFileBytes,
   writeFileBytes: writeFileBytes,
+};
+
+module.exports.threadStart = function (work) {
+  return require('./system.cjs').threadStart(work);
+};
+module.exports.threadJoin = function (handle) {
+  return require('./system.cjs').threadJoin(handle);
+};
+module.exports.tcpListen = function (host, port) {
+  return require('./system.cjs').tcpListen(host, port);
+};
+module.exports.tcpConnect = function (host, port) {
+  return require('./system.cjs').tcpConnect(host, port);
+};
+module.exports.tcpLocalPort = function (listener) {
+  return require('./system.cjs').tcpLocalPort(listener);
+};
+module.exports.tcpAccept = function (listener) {
+  return require('./system.cjs').tcpAccept(listener);
+};
+module.exports.tcpSend = function (stream, text) {
+  return require('./system.cjs').tcpSend(stream, text);
+};
+module.exports.tcpReceive = function (stream, count) {
+  return require('./system.cjs').tcpReceive(stream, count);
+};
+module.exports.tcpClose = function (socket) {
+  return require('./system.cjs').tcpClose(socket);
 };

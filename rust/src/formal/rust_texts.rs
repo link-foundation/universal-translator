@@ -39,17 +39,19 @@ impl BuiltTexts {
     /// Whether the value, read in a scope, is a built text.
     pub(crate) fn is_built(&self, scope: &str, value: &Node) -> bool {
         match value.kind.as_str() {
-            "Interpolation" | "ReadCharacter" | "ReadLine" | "ReadFile" | "TcpReceive"
-            | "TextItem" | "TextSlice" => true,
+            "Interpolation" | "ReadCharacter" | "ReadLine" | "ReadFile" | "RealPath"
+            | "TcpReceive" | "TextItem" | "TextSlice" => true,
             "Index" => {
                 value.node("array").and_then(|array| array.str("type")) == Some("array<text>")
             }
             "Name" => value
                 .str("name")
                 .is_some_and(|identifier| self.is_variable(scope, identifier)),
-            "Call" => value
-                .str("callee")
-                .is_some_and(|callee| self.returns(callee)),
+            "Call" if value.str("type") == Some("source:String") => true,
+            "Call" => value.str("callee").is_some_and(|callee| {
+                matches!(callee, "format!" | "std::format!" | "alloc::format!")
+                    || self.returns(callee)
+            }),
             _ => false,
         }
     }
@@ -215,6 +217,9 @@ fn formatted_text(current: &Node) -> Option<Node> {
 }
 
 fn owned_text(current: Node) -> Node {
+    if current.str("type") == Some("source:String") {
+        return current;
+    }
     let callee = current.str("callee").unwrap_or_default();
     let values = current.nodes("arguments");
     match (callee, values.as_slice()) {
@@ -268,7 +273,10 @@ fn callback_value(value: &Node, functions: &HashMap<String, Vec<bool>>) -> Optio
 
 /// Read the owned spellings of Rust as the texts they hold.
 pub(super) fn recognize_owned_texts(program: Node, settings: &Settings) -> Node {
-    if split_version(&settings.from).0 != "rust" {
+    // A native formatter's push_str can mutate a receiver of any type.
+    if program.flag("nativeRattle") == Some(true)
+        || !matches!(split_version(&settings.from).0, "rust" | "rattle")
+    {
         return program;
     }
     let callbacks: HashMap<_, Vec<_>> = program
@@ -371,7 +379,7 @@ fn vector_copy(statement: &mut Node, variable: &str) -> Option<Node> {
 }
 
 pub(super) fn lower_vector_clones(program: Node, settings: &Settings) -> Node {
-    if split_version(&settings.from).0 != "rust" {
+    if !matches!(split_version(&settings.from).0, "rust" | "rattle") {
         return program;
     }
     let mut marked = false;

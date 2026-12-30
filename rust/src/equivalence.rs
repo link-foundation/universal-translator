@@ -58,8 +58,8 @@ fn value_effect(value: &Value) -> Value {
     }
 }
 
-// Machine branches encode literal Boolean loop guards as a test against zero.
-fn loop_guard(node: &Node) -> Option<Node> {
+// Machine branches encode literal Boolean guards as a test against zero.
+fn boolean_guard(node: &Node) -> Option<Node> {
     let operator = node.str("operator")?;
     let left = node.node("left")?;
     if node.is("Binary")
@@ -126,9 +126,9 @@ pub fn effect_of(node: &Node) -> Node {
             .filter(|(field, _)| !WITHOUT_EFFECT.contains(&field.as_str()))
             .map(|(field, value)| {
                 if field == "condition"
-                    && node.is("While")
+                    && (node.is("While") || node.is("If"))
                     && let Value::Node(condition) = value
-                    && let Some(literal) = loop_guard(condition)
+                    && let Some(literal) = boolean_guard(condition)
                 {
                     return (field.clone(), Value::Node(literal));
                 }
@@ -193,15 +193,26 @@ pub fn check_equivalence(
     (translation, to): (Option<&str>, &str),
     options: Options,
 ) -> Result<Equivalence, GrammarError> {
-    let translation = match translation {
-        Some(text) => text.to_owned(),
-        None => translator.translate_with(source, from, to, options)?,
+    let (translation, program) = match translation {
+        Some(text) => (text.to_owned(), translator.to_meta(source, from)?),
+        None if matches!(from, "wat" | "jvm") && from != to => {
+            let program = translator.to_meta(source, from)?;
+            (
+                translator.write_typed(&program, from, to, options)?,
+                program,
+            )
+        }
+        None => (
+            translator.translate_with(source, from, to, options)?,
+            translator.to_meta(source, from)?,
+        ),
     };
-    let program = normalize_source_integer_zero(
-        translator.to_meta(source, from)?,
-        split_version(from).0,
-        split_version(to).0,
-    );
+    let program =
+        normalize_source_integer_zero(program, split_version(from).0, split_version(to).0);
+    let program = crate::formal::record_scalars::lower(program, to);
+    let program = crate::meta::named_actions::lower(program, split_version(to).0);
+    let program = crate::formal::cpp_library::lower_cpp_program(program, split_version(to).0);
+    let program = crate::formal::c_entry::lower(program, split_version(to).0, false);
     let program = crate::formal::function_scope::lower_branch_locals(
         program,
         split_version(from).0,
@@ -216,7 +227,9 @@ pub fn check_equivalence(
     {
         crate::meta::sqlite_lookup::lift(&plan)
     } else if split_version(to).0 == "sql" {
-        crate::meta::sqlite_recurrence::normalize(crate::meta::sql_values::lower_output(program))
+        crate::meta::sqlite_recurrence::normalize(crate::meta::sql_values::lower_output(
+            crate::formal::c_array_growth::bounded_growth(program, false),
+        ))
     } else {
         program
     };
@@ -230,27 +243,21 @@ pub fn check_binary_equivalence(
     (translation, to): (Option<&str>, &str),
     options: Options,
 ) -> Result<Equivalence, GrammarError> {
-    let program = match from {
-        "wasm" => translator.to_meta_wasm(source)?,
-        "jvm-class" => translator.to_meta_jvm_class(source)?,
+    let (program, syntax) = match from {
+        "wasm" => (translator.to_meta_wasm(source)?, "wat"),
+        "jvm-class" => (translator.to_meta_jvm_class(source)?, "jvm"),
         _ => {
             return Err(GrammarError::new(format!(
                 "Unsupported binary input {from}"
             )));
         }
     };
+    let program = normalize_machine_integer_zero(program, split_version(to).0);
     let translation = match translation {
         Some(text) => text.to_owned(),
-        None if from == "wasm" => translator.translate_wasm(source, to, options)?,
-        None => translator.translate_jvm_class(source, to, options)?,
+        None => translator.write_typed(&program, syntax, to, options)?,
     };
-    check_read_back(
-        translator,
-        normalize_machine_integer_zero(program, split_version(to).0),
-        translation,
-        from,
-        to,
-    )
+    check_read_back(translator, program, translation, from, to)
 }
 
 fn check_read_back(

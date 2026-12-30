@@ -1,0 +1,131 @@
+{
+  "lean": {
+    "thread-handle": "UtThreadHandle",
+    "tcp-listener": "UtTcpListener",
+    "tcp-stream": "UtTcpStream"
+  },
+  "rocq": {
+    "thread-handle": "UtThreadHandle",
+    "tcp-listener": "UtTcpListener",
+    "tcp-stream": "UtTcpStream"
+  },
+  "python": {},
+  "ruby": {},
+  "perl": {},
+  "rust": {},
+  "c": {
+    "thread-handle": "ut_thread_handle",
+    "tcp-listener": "ut_tcp_listener",
+    "tcp-stream": "ut_tcp_stream"
+  },
+  "objc": {
+    "thread-handle": "ut_thread_handle",
+    "tcp-listener": "ut_tcp_listener",
+    "tcp-stream": "ut_tcp_stream"
+  },
+  "cpp": {
+    "thread-handle": "ut_thread_handle",
+    "tcp-listener": "ut_tcp_listener",
+    "tcp-stream": "ut_tcp_stream"
+  },
+  "go": {
+    "thread-handle": "UtThreadHandle",
+    "tcp-listener": "UtTcpListener",
+    "tcp-stream": "UtTcpStream"
+  },
+  "java": {
+    "thread-handle": "UtThreadHandle",
+    "tcp-listener": "UtTcpListener",
+    "tcp-stream": "UtTcpStream"
+  },
+  "scala": {
+    "thread-handle": "UtThreadHandle",
+    "tcp-listener": "UtTcpListener",
+    "tcp-stream": "UtTcpStream"
+  },
+  "groovy": {
+    "thread-handle": "Thread",
+    "tcp-listener": "ServerSocket",
+    "tcp-stream": "Socket"
+  },
+  "kotlin": {
+    "thread-handle": "UtThreadHandle",
+    "tcp-listener": "UtTcpListener",
+    "tcp-stream": "UtTcpStream"
+  },
+  "csharp": {
+    "thread-handle": "UtThreadHandle",
+    "tcp-listener": "UtTcpListener",
+    "tcp-stream": "UtTcpStream"
+  },
+  "vb": {
+    "thread-handle": "UtThreadHandle",
+    "tcp-listener": "UtTcpListener",
+    "tcp-stream": "UtTcpStream"
+  },
+  "nasm": {},
+  "gas": {},
+  "arm64": {},
+  "cil": {},
+  "jvm": {},
+  "llvm": {},
+  "wat": {},
+  "javascript": {},
+  "typescript": {},
+  "php": {},
+  "lua": {},
+  "julia": {},
+  "r": {},
+  "swift": {
+    "thread-handle": "UtThreadHandle",
+    "tcp-listener": "UtTcpListener",
+    "tcp-stream": "UtTcpStream"
+  },
+  "dart": {
+    "thread-handle": "UtThreadHandle",
+    "tcp-listener": "UtTcpListener",
+    "tcp-stream": "UtTcpStream"
+  },
+  "nim": {
+    "thread-handle": "UtThreadHandle",
+    "tcp-listener": "UtTcpListener",
+    "tcp-stream": "UtTcpStream"
+  },
+  "d": {
+    "thread-handle": "UtThreadHandle",
+    "tcp-listener": "UtTcpListener",
+    "tcp-stream": "UtTcpStream"
+  },
+  "crystal": {},
+  "elixir": {},
+  "rattle": {
+    "thread-handle": "common_library::ThreadHandle",
+    "tcp-listener": "common_library::TcpListener",
+    "tcp-stream": "common_library::TcpStream"
+  },
+  "blood": {},
+  "kova": {},
+  "bash": {},
+  "gml": {},
+  "matlab": {},
+  "pascal": {
+    "thread-handle": "UtThreadHandle",
+    "tcp-listener": "UtTcpListener",
+    "tcp-stream": "UtTcpStream"
+  },
+  "ada": {
+    "thread-handle": "UtThreadHandle",
+    "tcp-listener": "UtTcpListener",
+    "tcp-stream": "UtTcpStream"
+  },
+  "zig": {
+    "thread-handle": "common_library.UtThreadHandle",
+    "tcp-listener": "common_library.UtTcpListener",
+    "tcp-stream": "common_library.UtTcpStream"
+  },
+  "fortran": {
+    "thread-handle": "integer",
+    "tcp-listener": "integer",
+    "tcp-stream": "integer"
+  }
+}

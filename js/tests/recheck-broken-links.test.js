@@ -14,6 +14,7 @@ import path from 'node:path';
 import { describe, expect, it } from 'test-anywhere';
 import {
   allFailuresRecovered,
+  challengedOnlyUrls,
   extractLycheeRequestOptions,
   parseAcceptRanges,
   parseLycheeFailures,
@@ -48,6 +49,7 @@ describe('pinned Rosetta Code URLs', () => {
     for (const file of [
       'README.md',
       'priority.md',
+      'hello-world.md',
       'integer-search/text-scalars.md',
     ]) {
       const doc = readFileSync(`examples/rosetta/${file}`, 'utf8');
@@ -145,6 +147,10 @@ describe('pinned Rosetta Code URLs', () => {
     });
     expect(review.recovered.size).toBe(0);
     expect(review.blocked.size).toBe(2);
+    // The 404 for the same URL must still reach the archive report.
+    expect(challengedOnlyUrls(failures, review.blocked)).toEqual([
+      url.replace('420285', '418313'),
+    ]);
     const counts = {
       blockedCount: review.blocked.size,
       finalFailureCount: 0,

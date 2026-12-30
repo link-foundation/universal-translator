@@ -41,6 +41,26 @@ pub(crate) fn concrete_syntax(
             production.set(field, offsets[character] as f64);
         }
     }
+    // Some dialects attach comments as text instead of a separate node.
+    let covered: std::collections::HashSet<_> = productions
+        .iter()
+        .filter(|view| view.str("concept") == Some("Comment"))
+        .filter_map(|view| view.number("start").map(|start| start as usize))
+        .collect();
+    for child in &children {
+        if child.str("type") == Some("comment")
+            && let (Some(start), Some(end)) = (child.number("start"), child.number("end"))
+            && !covered.contains(&(start as usize))
+        {
+            productions.push(
+                Node::new("Production")
+                    .with("rule", "lexical-comment")
+                    .with("concept", "Comment")
+                    .with("start", start)
+                    .with("end", end),
+            );
+        }
+    }
     record(source, language, children, productions)
 }
 

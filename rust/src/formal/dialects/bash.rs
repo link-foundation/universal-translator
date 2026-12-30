@@ -4,14 +4,16 @@
 //! becomes `g "$x"` and then `f "$REPLY"`. A value is a word: a number,
 //! literal text, "$name" or $((arithmetic)).
 
+mod conditions;
 mod words;
-use words::{integer_vector, quoted, word};
+pub(crate) use words::text_arguments;
+use words::{adjacent, numeric_vector, quoted, validate_length_bindings, word};
 
 use std::collections::{HashMap, HashSet};
 
 use super::{EmitterDialect, ParserDialect};
 use crate::formal::emitter::{Emitter, Result, field};
-use crate::formal::lexer::{Token, TokenType};
+use crate::formal::lexer::TokenType;
 use crate::formal::numbers::number_text;
 use crate::formal::parser::{Parsed, Parser, counting_loop};
 use crate::meta::GrammarError;
@@ -27,12 +29,13 @@ const REPLY: &str = "REPLY";
 const BYTE_REPLY: &str = "REPLY_BYTES";
 
 /// The statements whose values may use REPLY, and the fields that hold them.
-const STATEMENT_KINDS: [&str; 9] = [
+const STATEMENT_KINDS: [&str; 10] = [
     "Print",
     "Return",
     "Declaration",
     "Assignment",
     "IndexAssignment",
+    "ArrayAppend",
     "Evaluate",
     "If",
     "While",
@@ -110,11 +113,11 @@ fn restore(expression: &Node, values: &mut Replies) -> Node {
                 restored.set("operand", restore(operand, values));
             }
         }
-        "Call" | "Interpolation" => {
-            let key = if expression.is("Call") {
-                "arguments"
-            } else {
-                "parts"
+        "Call" | "Interpolation" | "ArrayLiteral" => {
+            let key = match expression.kind.as_str() {
+                "Call" => "arguments",
+                "ArrayLiteral" => "elements",
+                _ => "parts",
             };
             let parts: Vec<Node> = expression
                 .nodes(key)
@@ -162,6 +165,15 @@ fn join_replies(statements: Vec<Node>) -> Vec<Node> {
         }
         values.used = false;
         let mut restored = statement.clone();
+        // Joining REPLY must preserve the distinction between a whole
+        // array copy and a scalar read.
+        if statement
+            .node("value")
+            .and_then(|v| v.flag("bashArrayCopy"))
+            == Some(true)
+        {
+            restored.set("bashArrayCopy", true);
+        }
         for key in VALUE_FIELDS {
             if let Some(value) = statement.node(key) {
                 restored.set(key, restore(value, &mut values));
@@ -188,6 +200,7 @@ fn join_replies(statements: Vec<Node>) -> Vec<Node> {
 struct ReadScope {
     scalar_parameters: HashSet<String>,
     random_draw_bindings: HashSet<String>,
+    text_vectors: HashMap<String, HashSet<usize>>,
     vector_positions: HashMap<String, HashSet<usize>>,
 }
 
@@ -257,35 +270,6 @@ fn read_scoped_length(p: &mut Parser) -> Option<Node> {
     Some(expression)
 }
 
-fn validate_length_bindings(body: &Node, line: usize) -> Parsed<()> {
-    let mut updated = HashSet::new();
-    let mut measured = Vec::new();
-    walk(body, |term| match term.kind.as_str() {
-        "Declaration" | "Assignment" | "IndexAssignment" | "CountingLoop" => {
-            if let Some(binding) = term.str("name").or_else(|| term.str("variable")) {
-                updated.insert(binding.to_owned());
-            }
-        }
-        "TextLength" | "TextUtf8Length" => {
-            if let Some(binding) = term
-                .node_list("arguments")
-                .first()
-                .and_then(|arg| arg.str("name"))
-            {
-                measured.push(binding.to_owned());
-            }
-        }
-        _ => {}
-    });
-    if let Some(binding) = measured.iter().find(|binding| updated.contains(*binding)) {
-        return Err(GrammarError::syntax(
-            format!("Bash text length requires an unchanged scalar parameter \"{binding}\""),
-            line,
-        ));
-    }
-    Ok(())
-}
-
 /// $((arithmetic)), $(command; echo $REPLY), $name, ${name} and $'text'.
 fn substitution(p: &mut Parser) -> Parsed {
     p.expect("$")?;
@@ -331,6 +315,12 @@ fn substitution(p: &mut Parser) -> Parsed {
             return Ok(Node::new("Length").with("array", array));
         }
         let found = name(p.expect_name()?);
+        if p.accept("[") {
+            let index = p.expression()?;
+            p.expect("]")?;
+            p.expect("}")?;
+            return Ok(Node::new("Index").with("array", found).with("index", index));
+        }
         p.expect("}")?;
         return Ok(found);
     }
@@ -355,22 +345,25 @@ fn substitution(p: &mut Parser) -> Parsed {
     ))
 }
 
-fn positional_local(p: &Parser) -> bool {
-    let start = if p.is_at("(", 3) { 4 } else { 3 };
-    p.is("local") && p.is_at("$", start) && p.kind(start + 1) == TokenType::Number
-}
-
 /// A command and its arguments, up to the end of the command.
 fn command(p: &mut Parser) -> Parsed {
     let callee = p.expect_name()?;
     let mut values = Vec::new();
     while !p.is(")") && !at_command_end(p) {
+        if p.state::<ReadScope>()
+            .text_vectors
+            .get(&callee)
+            .is_some_and(|indices| indices.contains(&values.len()))
+        {
+            values.push(words::text_vector(p)?);
+            continue;
+        }
         let vector = p
             .state::<ReadScope>()
             .vector_positions
             .get(&callee)
             .is_some_and(|indices| indices.contains(&values.len()));
-        values.push(if vector { integer_vector(p)? } else { word(p)? });
+        values.push(if vector { numeric_vector(p)? } else { word(p)? });
     }
     Ok(Node::new("Call")
         .with("callee", callee)
@@ -385,12 +378,6 @@ fn at_command_end(p: &Parser) -> bool {
             p.kind(0),
             TokenType::Newline | TokenType::End | TokenType::Comment
         )
-}
-
-fn adjacent(left: &Token, right: &Token) -> bool {
-    left.raw_span
-        .zip(right.raw_span)
-        .is_some_and(|((_, end), (start, _))| end == start)
 }
 
 // A shell function can override the bare builtin spelling.
@@ -592,7 +579,7 @@ fn do_block(p: &mut Parser) -> Parsed {
 
 /// if condition; then ... elif condition; then ... else ... fi
 fn bash_if(p: &mut Parser) -> Parsed {
-    let condition = read_condition(p)?;
+    let condition = conditions::read(p)?;
     p.skip_lines();
     p.expect("then")?;
     let then = up_to(p, &["elif", "else", "fi"])?;
@@ -676,6 +663,9 @@ impl ParserDialect for Bash {
         let source = Node::new("SourceProgram")
             .with("language", p.syntax.id)
             .with("items", items);
+        if p.tokens.iter().any(|token| token.value == "+=") {
+            words::validate_appends(source.nodes("items"), p.current().line)?;
+        }
         let bindings = &p.state::<ReadScope>().random_draw_bindings;
         if !bindings.is_empty() {
             let mut found = false;
@@ -691,7 +681,10 @@ impl ParserDialect for Bash {
                 return Err(GrammarError::syntax(LAZY_DRAW_ERROR, p.current().line));
             }
         }
-        Ok(source)
+        Ok(crate::meta::rewrite(source, |mut term| {
+            term.remove("bashArrayCopy");
+            term
+        }))
     }
 
     /// The leading local commands bind the function's positional arguments.
@@ -701,59 +694,7 @@ impl ParserDialect for Bash {
         p.expect(")")?;
         p.expect("{")?;
         p.skip_lines();
-        let mut parameters = Vec::new();
-        let mut statements = Vec::new();
-        p.gather_comments(&mut statements);
-        let mut scalar_parameters = HashSet::new();
-        let mut vectors = HashSet::new();
-        let mut names = HashSet::new();
-        while positional_local(p) {
-            p.position += 1;
-            while p.kind(0) == TokenType::Name && p.is_at("=", 1) {
-                let parameter = p.next()?.value;
-                p.expect("=")?;
-                let vector = p.accept("(");
-                p.expect("$")?;
-                let argument = p.next()?;
-                let expected = parameters.len() + 1;
-                if expected > 9
-                    || argument.kind != TokenType::Number
-                    || argument.value != expected.to_string()
-                {
-                    return Err(GrammarError::syntax(
-                        format!("Expected Bash positional argument ${expected}"),
-                        argument.line,
-                    ));
-                }
-                if !names.insert(parameter.clone()) {
-                    return Err(GrammarError::syntax(
-                        format!("Duplicate Bash parameter \"{parameter}\""),
-                        argument.line,
-                    ));
-                }
-                let binding = Node::new("Parameter").with("name", parameter.clone());
-                if vector {
-                    p.expect(")")?;
-                    vectors.insert(parameters.len());
-                    parameters.push(binding.with("type", "array"));
-                } else {
-                    scalar_parameters.insert(parameter);
-                    parameters.push(binding);
-                }
-            }
-            if !p.is(";") && !matches!(p.kind(0), TokenType::Newline | TokenType::Comment) {
-                return Err(GrammarError::syntax(
-                    "Expected end of Bash local declaration",
-                    p.current().line,
-                ));
-            }
-            p.skip_lines_keeping(&mut statements);
-            p.gather_comments(&mut statements);
-        }
-        p.state::<ReadScope>()
-            .vector_positions
-            .insert(function.clone(), vectors);
-        p.state::<ReadScope>().scalar_parameters = scalar_parameters;
+        let (parameters, mut statements) = words::parameters(p, &function)?;
         statements.extend(p.statements_until(&|parser| parser.is("}"))?);
         let body = block(join_replies(statements));
         p.state::<ReadScope>().scalar_parameters.clear();
@@ -772,7 +713,7 @@ impl ParserDialect for Bash {
             return bash_if(p);
         }
         if p.accept("while") {
-            let condition = read_condition(p)?;
+            let condition = conditions::read(p)?;
             return Ok(Node::new("While")
                 .with("condition", condition)
                 .with("body", do_block(p)?));
@@ -807,6 +748,14 @@ impl ParserDialect for Bash {
                 .with("name", variable)
                 .with("index", index)
                 .with("value", word(p)?));
+        }
+        if p.kind(0) == TokenType::Name
+            && p.is_at("+=", 1)
+            && p.is_at("(", 2)
+            && adjacent(p.peek(0), p.peek(1))
+            && adjacent(p.peek(1), p.peek(2))
+        {
+            return words::append(p);
         }
         if p.kind(0) == TokenType::Name && p.is_at("=", 1) {
             let variable = p.next()?.value;
@@ -847,11 +796,19 @@ impl ParserDialect for Bash {
         }
         if p.kind(0) == TokenType::Text {
             let token = p.next()?;
-            return if token.quote == Some('\'') {
-                Ok(text(token.value))
-            } else {
-                quoted(p, &token)
-            };
+            if token.quote == Some('\'') {
+                return Ok(text(token.value));
+            }
+            let part = quoted(p, &token)?;
+            let suffix = p.peek(0);
+            // An adjacent empty literal belongs to the same text word.
+            if suffix.quote == Some('\'') && suffix.value.is_empty() && adjacent(&token, suffix) {
+                p.next()?;
+                if !part.is("Interpolation") {
+                    return Ok(Node::new("Interpolation").with("parts", vec![part]));
+                }
+            }
+            return Ok(part);
         }
         p.base_primary()
     }
@@ -867,7 +824,7 @@ impl ParserDialect for Bash {
 struct Script {
     in_function: bool,
     pending: Option<String>,
-    pending_array: bool,
+    pending_array: Option<&'static str>,
     kept: usize,
     placeholders: usize,
     moved: HashMap<String, String>,
@@ -892,28 +849,36 @@ fn resolve(e: &mut Emitter, identifier: &str) -> String {
 fn command_line(e: &mut Emitter, call: &Node, nested: bool) -> Result<String> {
     let mut pieces = vec![call.str("callee").unwrap_or_default().to_owned()];
     for value in call.nodes("arguments") {
-        if value.is("Name") && value.str("type") == Some("array") {
+        if value.str("type") == Some("array<text>") && value.is("Name") {
+            let identifier = resolve(e, value.str("name").unwrap_or_default());
+            pieces.push(format!(
+                "\"${{#{identifier}[@]}}\" \"${{{identifier}[@]}}\""
+            ));
+        } else if value.str("type") == Some("array<text>") && value.is("ArrayLiteral") {
+            let elements = value.nodes("elements");
+            pieces.push(elements.len().to_string());
+            for element in elements {
+                pieces.push(word_of(e, element, false)?);
+            }
+        } else if value.is("Name") && matches!(value.str("type"), Some("array" | "array<real>")) {
             let identifier = resolve(e, value.str("name").unwrap_or_default());
             pieces.push(format!("\"${{{identifier}[*]}}\""));
-        } else if value.is("ArrayLiteral")
-            && value.nodes("elements").iter().all(|item| {
-                item.is("Number")
-                    && item
-                        .number("value")
-                        .is_some_and(|n| n.fract() == 0.0 && n.abs() <= 9_007_199_254_740_991.0)
-            })
-        {
-            let words = value
-                .nodes("elements")
-                .into_iter()
-                .map(number_text)
-                .collect::<Vec<_>>();
-            pieces.push(format!("'{}'", words.join(" ")));
+        } else if let Some(literal) = words::packed_literal(value) {
+            pieces.push(literal);
         } else {
             pieces.push(word_of(e, value, nested)?);
         }
     }
     Ok(pieces.join(" "))
+}
+
+fn boolean_word(e: &Emitter, value: &Node) -> &'static str {
+    let (yes, no) = e.syntax.words.unwrap_or(("1", "0"));
+    if value.flag("value") == Some(true) {
+        yes
+    } else {
+        no
+    }
 }
 
 /// A value as one word.
@@ -926,27 +891,22 @@ fn word_of(e: &mut Emitter, value: &Node, nested: bool) -> Result<String> {
         }
     };
     Ok(match value.kind.as_str() {
-        "Number" => number_text(value),
-        "Boolean" => {
-            let (yes, no) = e.syntax.words.unwrap_or(("true", "false"));
-            if value.flag("value") == Some(true) {
-                yes
-            } else {
-                no
-            }
-            .to_owned()
+        "Number" if value.str("type") == Some("real") && value.number("value").is_some() => {
+            crate::formal::numbers::real_text(value.number("value").unwrap_or_default())
         }
+        "Number" => number_text(value),
+        "Boolean" => format!("$((!!{}))", boolean_word(e, value)),
         "Text" => e.quote(value.str("value").unwrap_or_default()),
         "Name" => {
             let identifier = resolve(e, value.str("name").unwrap_or_default());
-            if nested && value.str("type") == Some("array") {
+            if nested && matches!(value.str("type"), Some("array" | "array<real>")) {
                 format!("(\"${{{identifier}[@]}}\")")
             } else {
                 quoted(format!("${identifier}"))
             }
         }
         "Call" | "RandomBelow" | "TextLength" | "TextUtf8Length" | "TextUtf16Length"
-        | "TextCompare" => quoted(e.expression(value)?),
+        | "AbsoluteValue" | "TextCompare" => quoted(e.expression(value)?),
         "Interpolation" => e.interpolation(&value.node_list("parts"))?,
         "ArrayLiteral" => {
             let mut words = Vec::new();
@@ -954,6 +914,9 @@ fn word_of(e: &mut Emitter, value: &Node, nested: bool) -> Result<String> {
                 words.push(word_of(e, element, false)?);
             }
             format!("({})", words.join(" "))
+        }
+        "Index" if matches!(value.str("type"), Some("text" | "real")) => {
+            quoted(format!("${{{}}}", e.expression(value)?))
         }
         "Length" => quoted(e.expression(value)?),
         _ => {
@@ -968,42 +931,100 @@ fn word_of(e: &mut Emitter, value: &Node, nested: bool) -> Result<String> {
     })
 }
 
-fn random_call(e: &Emitter, expression: &Node) -> Result<Node> {
-    let (_, binding) = e
-        .runtime_operations
+fn is_command(expression: &Node) -> bool {
+    matches!(
+        expression.kind.as_str(),
+        "Call"
+            | "TextCharacters"
+            | "ProcessArguments"
+            | "WriteByte"
+            | "ThreadStart"
+            | "ThreadJoin"
+            | "TcpListen"
+            | "TcpLocalPort"
+            | "TcpConnect"
+            | "TcpAccept"
+            | "TcpSend"
+            | "TcpReceive"
+            | "TcpClose"
+    ) || crate::meta::io::OPERATIONS
+        .get(&expression.kind)
+        .is_some_and(|spec| spec.stream || spec.filesystem)
+}
+
+fn runtime_binding(e: &Emitter, kind: &str) -> Result<String> {
+    e.runtime_operations
         .iter()
-        .find(|(kind, _)| *kind == "RandomBelow")
-        .ok_or_else(|| GrammarError::new("Missing Bash bounded random helper"))?;
+        .find_map(|(name, binding)| (*name == kind).then(|| binding.clone()))
+        .ok_or_else(|| GrammarError::new("Missing Bash runtime helper"))
+}
+
+fn runtime_call(e: &Emitter, expression: &Node) -> Result<Node> {
     Ok(Node::new("Call")
-        .with("callee", binding.clone())
+        .with("callee", runtime_binding(e, &expression.kind)?)
         .with("arguments", expression.node_list("arguments")))
 }
 
 /// Calls inside a value run first, innermost first; each leaves its value
 /// in REPLY, which the next call or the statement reads.
 fn lift(e: &mut Emitter, expression: &Node) -> Result<Node> {
+    if let Some((kind, code)) = crate::meta::real_reductions::bash_real_helper(expression) {
+        let binding = runtime_binding(e, kind)?;
+        let mut args = vec![number(code as f64)];
+        if expression.is("Unary") {
+            args.push(field(expression, "operand")?.clone());
+        } else {
+            args.push(field(expression, "left")?.clone());
+            args.push(field(expression, "right")?.clone());
+        }
+        let call = Node::new("Call")
+            .with("callee", binding)
+            .with("arguments", args);
+        return lift(e, &call);
+    }
     let mut lifted = expression.clone();
     match expression.kind.as_str() {
-        "TextItem" | "TextSlice" => {
-            let (_, binding) = e
-                .runtime_operations
-                .iter()
-                .find(|(kind, _)| *kind == expression.kind.as_str())
-                .ok_or_else(|| GrammarError::new("Missing Bash scalar text helper"))?;
-            let call = Node::new("Call")
-                .with("callee", binding.clone())
-                .with("arguments", expression.node_list("arguments"));
+        "TextItem" | "TextSlice" | "TextCompare" | "ReadByte" | "WriteByte" => {
+            let call = runtime_call(e, expression)?;
             return lift(e, &call);
         }
-        "TextLength" | "TextUtf8Length" | "TextUtf16Length" | "TextCompare" | "Call"
-        | "ReadLine" | "ReadFileBytes" | "WriteFileBytes" => {
+        _ if is_command(expression)
+            || matches!(
+                expression.kind.as_str(),
+                "AbsoluteValue" | "TextLength" | "TextUtf8Length" | "TextUtf16Length"
+            ) =>
+        {
             let values = expression
                 .nodes("arguments")
                 .into_iter()
                 .map(|part| lift(e, part))
                 .collect::<Result<Vec<_>>>()?;
-            lifted.set("arguments", values);
-            if expression.kind.starts_with("Text") {
+            if expression.is("TcpReceive") {
+                e.uses.insert("input-lines");
+            }
+            if expression.is("ThreadStart") {
+                let worker = values
+                    .first()
+                    .filter(|v| v.is("FunctionReference"))
+                    .and_then(|v| v.str("name"))
+                    .ok_or_else(|| GrammarError::new("Bash needs a named worker"))?;
+                lifted.set("arguments", vec![text(worker)]);
+            } else if expression.is("ProcessArguments") {
+                e.uses.insert("input-lines");
+                lifted.set(
+                    "arguments",
+                    vec![number(if expression.flag("includeProgram") == Some(true) {
+                        1.0
+                    } else {
+                        0.0
+                    })],
+                );
+            } else {
+                lifted.set("arguments", values);
+            }
+            if expression.is("TextCharacters") {
+                lifted.set("callee", runtime_binding(e, "TextCharacters")?);
+            } else if expression.kind.starts_with("Text") || expression.is("AbsoluteValue") {
                 return Ok(lifted);
             }
             run(e, &lifted)?;
@@ -1011,11 +1032,23 @@ fn lift(e: &mut Emitter, expression: &Node) -> Result<Node> {
             state.placeholders += 1;
             let placeholder = format!("{PLACEHOLDER}{}", state.placeholders);
             state.pending = Some(placeholder.clone());
-            state.pending_array = expression.is("ReadFileBytes");
-            return Ok(if state.pending_array {
-                state
-                    .moved
-                    .insert(placeholder.clone(), BYTE_REPLY.to_owned());
+            state.pending_array = if expression.is("ReadFileBytes")
+                || expression.is("ReadFileLines")
+                || expression.is("ListDirectory")
+                || expression.is("TextCharacters")
+                || expression.is("ProcessArguments")
+                || expression.str("operation") == Some("map-keys")
+            {
+                Some(BYTE_REPLY)
+            } else if expression.is("Call")
+                && matches!(expression.str("type"), Some("array" | "array<real>"))
+            {
+                Some(REPLY)
+            } else {
+                None
+            };
+            return Ok(if let Some(binding) = state.pending_array {
+                state.moved.insert(placeholder.clone(), binding.to_owned());
                 name(placeholder).with("type", "array")
             } else {
                 name(placeholder)
@@ -1072,10 +1105,10 @@ fn keep(e: &mut Emitter) {
     if let Some(pending) = state.pending.take() {
         state.moved.insert(pending, kept.clone());
     }
-    let value = if state.pending_array {
-        r#"("${REPLY_BYTES[@]}")"#
-    } else {
-        "$REPLY"
+    let value = match state.pending_array {
+        Some(BYTE_REPLY) => r#"("${REPLY_BYTES[@]}")"#,
+        Some(_) => r#"("${REPLY[@]}")"#,
+        None => "$REPLY",
     };
     e.line(&format!("{local}{kept}={value}"));
 }
@@ -1137,26 +1170,33 @@ impl EmitterDialect for Bash {
             return Err(GrammarError::new(LAZY_DRAW_ERROR));
         }
         match expression.kind.as_str() {
+            "Boolean" => Ok(format!("(!!{})", boolean_word(e, expression))),
             "RandomBelow" => {
-                let call = random_call(e, expression)?;
+                let call = runtime_call(e, expression)?;
                 self.expression_in(e, &call, parent)
             }
-            "Call" => Ok(format!(
+            "Call" | "IsFile" | "IsDirectory" | "IsSymlink" | "FileSize" => Ok(format!(
                 "$({}; echo ${REPLY})",
-                command_line(e, expression, true)?
+                command_line(e, expression, expression.is("Call"))?
             )),
-            "TextLength" | "TextUtf8Length" | "TextUtf16Length" | "TextCompare" => {
-                let Some((_, binding)) = e
-                    .runtime_operations
-                    .iter()
-                    .find(|(kind, _)| expression.is(kind))
-                else {
+            "AbsoluteValue" | "TextLength" | "TextUtf8Length" | "TextUtf16Length"
+            | "TextCompare" => {
+                let Some((_, binding)) = e.runtime_operations.iter().find(|(kind, _)| {
+                    expression.is(kind)
+                        || (*kind == super::super::runtime_operations::abs_helper(expression)
+                            && expression.is("AbsoluteValue"))
+                }) else {
                     return e.base_expression_in(expression, parent);
                 };
                 let call = Node::new("Call")
                     .with("callee", binding.clone())
                     .with("arguments", expression.node_list("arguments"));
-                Ok(format!("$({})", command_line(e, &call, false)?))
+                let command = command_line(e, &call, false)?;
+                if expression.is("TextCompare") {
+                    Ok(format!("$({command}; echo ${REPLY})"))
+                } else {
+                    Ok(format!("$({command})"))
+                }
             }
             "Text" | "Interpolation" => Err(GrammarError::new("Bash arithmetic cannot hold text")),
             "Name" => Ok(resolve(e, expression.str("name").unwrap_or_default())),
@@ -1170,6 +1210,15 @@ impl EmitterDialect for Bash {
         for (index, part) in parts.iter().enumerate() {
             match part.kind.as_str() {
                 "Text" => pieces.push_str(&escape_quoted(part.str("value").unwrap_or_default())),
+                // A bare digit after $name becomes part of the variable name.
+                "Number"
+                    if part.str("type") == Some("integer")
+                        && part.number("value").is_some_and(|n| {
+                            n.fract() == 0.0 && n.abs() <= 9_007_199_254_740_991.0
+                        }) =>
+                {
+                    pieces.push_str(&format!("$(({}))", number_text(part)));
+                }
                 "Name" => {
                     let identifier = resolve(e, part.str("name").unwrap_or_default());
                     let joined = parts.get(index + 1).is_some_and(|following| {
@@ -1191,7 +1240,12 @@ impl EmitterDialect for Bash {
                 _ => pieces.push_str(&word_of(e, part, true)?),
             }
         }
-        Ok(format!("\"{pieces}\""))
+        let suffix = if matches!(parts, [part] if !part.is("Text")) {
+            "''"
+        } else {
+            ""
+        };
+        Ok(format!("\"{pieces}\"{suffix}"))
     }
 
     fn statement(&self, e: &mut Emitter, statement: &Node) -> Result<()> {
@@ -1202,17 +1256,12 @@ impl EmitterDialect for Bash {
         }
         match statement.kind.as_str() {
             "Evaluate" if field(statement, "expression")?.is("RandomBelow") => {
-                let call = random_call(e, field(statement, "expression")?)?;
+                let call = runtime_call(e, field(statement, "expression")?)?;
                 let line = command_line(e, &call, false)?;
                 e.line(&line);
                 Ok(())
             }
-            "Evaluate"
-                if matches!(
-                    field(statement, "expression")?.kind.as_str(),
-                    "Call" | "ReadLine" | "ReadFileBytes" | "WriteFileBytes"
-                ) =>
-            {
+            "Evaluate" if is_command(field(statement, "expression")?) => {
                 lift(e, field(statement, "expression")?)?;
                 e.state::<Script>().pending = None;
                 Ok(())
@@ -1258,7 +1307,11 @@ impl EmitterDialect for Bash {
         if statement.flag("newline") == Some(true) {
             if matches!(
                 value.kind.as_str(),
-                "TextLength" | "TextUtf8Length" | "TextUtf16Length" | "TextCompare"
+                "AbsoluteValue"
+                    | "TextLength"
+                    | "TextUtf8Length"
+                    | "TextUtf16Length"
+                    | "TextCompare"
             ) {
                 return Ok(format!("printf '%s\\n' {}", word_of(e, value, false)?));
             }
@@ -1310,6 +1363,11 @@ impl EmitterDialect for Bash {
     }
 
     fn assignment(&self, e: &mut Emitter, statement: &Node) -> Result<String> {
+        if statement.str("operator") == Some("+=") {
+            let value = word_of(e, field(statement, "value")?, false)?;
+            let id = statement.str("name").unwrap_or_default();
+            return Ok(format!("{id}+=({value})"));
+        }
         let written = word_of(e, field(statement, "value")?, true)?;
         Ok(format!(
             "{}={written}",
@@ -1324,8 +1382,7 @@ impl EmitterDialect for Bash {
         indented(e, field(current, "then")?)?;
         while let Some(otherwise) = current.node("otherwise").filter(|inner| inner.is("If")) {
             current = otherwise;
-            let condition = e.expression(field(current, "condition")?)?;
-            e.line(&format!("elif (( {condition} )); then"));
+            conditions::write(e, "elif", field(current, "condition")?, "then")?;
             indented(e, field(current, "then")?)?;
         }
         if let Some(otherwise) = current.node("otherwise") {
@@ -1337,8 +1394,7 @@ impl EmitterDialect for Bash {
     }
 
     fn while_statement(&self, e: &mut Emitter, statement: &Node) -> Result<()> {
-        let condition = e.expression(field(statement, "condition")?)?;
-        e.line(&format!("while (( {condition} )); do"));
+        conditions::write(e, "while", field(statement, "condition")?, "do")?;
         indented(e, field(statement, "body")?)?;
         e.line("done");
         Ok(())
@@ -1369,24 +1425,7 @@ impl EmitterDialect for Bash {
     fn function_definition(&self, e: &mut Emitter, item: &Node) -> Result<()> {
         e.comments(item, "comments");
         e.line(&format!("{}() {{", item.str("name").unwrap_or_default()));
-        let parameters = item.nodes("parameters");
-        if !parameters.is_empty() {
-            let locals = parameters
-                .iter()
-                .enumerate()
-                .map(|(index, parameter)| {
-                    let identifier = parameter.str("name").unwrap_or_default();
-                    let position = index + 1;
-                    if parameter.str("type") == Some("array") {
-                        format!("{identifier}=(${position})")
-                    } else {
-                        format!("{identifier}=${position}")
-                    }
-                })
-                .collect::<Vec<_>>();
-            let line = format!("{}local {}", e.unit, locals.join(" "));
-            e.line(&line);
-        }
+        words::emit_parameters(e, item);
         e.state::<Script>().in_function = true;
         indented(e, field(item, "body")?)?;
         e.state::<Script>().in_function = false;
@@ -1395,7 +1434,16 @@ impl EmitterDialect for Bash {
     }
 
     fn program(&self, e: &mut Emitter, program: &Node) -> Result<String> {
-        Ok(format!("#!/usr/bin/env bash\n{}", e.base_program(program)?))
+        let program = crate::meta::rewrite(program.clone(), |mut item| {
+            if item.is("CollectionCall") {
+                item.kind = "Call".into();
+            }
+            item
+        });
+        Ok(format!(
+            "#!/usr/bin/env bash\n{}",
+            e.base_program(&program)?
+        ))
     }
 }
 

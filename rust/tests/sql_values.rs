@@ -1,3 +1,10 @@
+#[path = "sql_values/sqlite_actions.rs"]
+mod sqlite_actions;
+#[path = "sql_values/sqlite_loops.rs"]
+mod sqlite_loops;
+#[path = "sql_values/sqlite_native.rs"]
+mod sqlite_native;
+
 use universal_translator::formal::{
     emitter::emit_program, languages::language_syntax, parser::parse_program,
 };
@@ -1137,27 +1144,61 @@ fn sqlite_terminal_bytes_use_print_commands() {
 }
 
 #[test]
-fn sqlite_round_trips_32_state_columns_and_rejects_further_growth() {
+fn sqlite_bounds_wide_plans_by_total_state_cells() {
     let translator = Translator::new();
-    let mut source = (0..32)
-        .map(|i| format!("let x{i} = {i};\n"))
-        .collect::<String>();
-    source.push_str("while (x0 < x31) { x0++; }\nconsole.log(x0);");
-    let result = check_equivalence(
-        &translator,
-        (&source, "javascript"),
-        (None, "sql"),
-        Options::default(),
-    )
-    .unwrap();
-    assert!(result.equivalent, "{:?}", result.differences);
-    assert!(result.translation.contains("WITH RECURSIVE ut_run"));
-    source.insert_str(0, "let extra = 1;\n");
-    assert!(
-        translator
-            .translate(&source, "javascript", "sql", Mode::default())
-            .is_err()
-    );
+    for width in [32, 62] {
+        let mut source = (0..width)
+            .map(|i| format!("let x{i} = {i};\n"))
+            .collect::<String>();
+        source.push_str("while (x0 < x31) { x0++; }\nconsole.log(x0);");
+        let result = check_equivalence(
+            &translator,
+            (&source, "javascript"),
+            (None, "sql"),
+            Options::default(),
+        )
+        .unwrap();
+        assert!(result.equivalent, "{:?}", result.differences);
+        assert!(result.translation.contains("WITH RECURSIVE ut_run"));
+        if width == 62 {
+            source.insert_str(0, "let extra = 1;\n");
+            assert!(
+                translator
+                    .translate(&source, "javascript", "sql", Mode::default())
+                    .is_err()
+            );
+        }
+    }
+}
+
+#[test]
+fn sqlite_charges_decimal_storage_after_vector_writes() {
+    let source = "const cells = new Array(1024).fill(0);
+let i = 0;
+while (i < 9000) {
+  cells[i % 1024] = i % 2;
+  i++;
+}
+console.log(cells[1]);";
+    let translator = Translator::new();
+    let compile = |code: &str| translator.translate(code, "javascript", "sql", Mode::default());
+    assert!(compile(source).unwrap().contains("WITH RECURSIVE ut_run"));
+    assert!(compile(&source.replace("i % 2;", "9007199254740991;")).is_err());
+}
+
+#[test]
+fn sqlite_checks_tiny_vectors_through_the_final_transition_of_long_loops() {
+    let source = "const cells = [1, 2];
+let i = 0;
+while (i < 40001) {
+  cells[i % 2] = i;
+  i++;
+}
+console.log(cells[0]);";
+    let translator = Translator::new();
+    let compile = |code: &str| translator.translate(code, "javascript", "sql", Mode::default());
+    assert!(compile(source).unwrap().contains("WITH RECURSIVE ut_run"));
+    assert!(compile(&source.replace("i % 2", "Math.trunc(i / 20000)")).is_err());
 }
 
 #[test]
@@ -1973,6 +2014,30 @@ for (let value = 0; value < 3; value++) {
 }
 
 #[test]
+fn sqlite_rebuilds_a_private_accumulator_at_each_call_site() {
+    let task: serde_json::Value =
+        serde_json::from_str(include_str!("../../examples/rosetta/2312.json")).unwrap();
+    let source = task["source"].as_str().unwrap();
+    let translator = Translator::new();
+    let result = check_equivalence(
+        &translator,
+        (source, "javascript"),
+        (None, "sql"),
+        Options::default(),
+    )
+    .unwrap();
+    assert!(result.equivalent, "{:?}", result.differences);
+    for update in ["local += saved;", "local = 1;", "console.log(local);"] {
+        let changed = source.replace("local += 1;", update);
+        assert!(
+            translator
+                .translate(&changed, "javascript", "sql", Mode::default())
+                .is_err()
+        );
+    }
+}
+
+#[test]
 fn sqlite_specializes_several_pure_arithmetic_helpers_at_their_original_call_sites() {
     let source = "function add(a,b){return a+b;}\nfunction diff(a,b){return a-b;}\nfor(let i=0;i<2;i++){console.log(add(i,3));console.log(diff(i,0-i));}";
     let t = Translator::new();
@@ -2016,4 +2081,72 @@ fn sqlite_roundtrips_128_integer_steps_but_rejects_a_129th_step() {
             .translate(&longer, "javascript", "sql", Mode::default())
             .is_err()
     );
+}
+
+#[test]
+fn closed_decisions_do_not_need_a_dummy_sqlite_binding() {
+    let t = Translator::new();
+    for op in ["<", ">"] {
+        let source =
+            format!(r#"if (1 {op} 2) {{ console.log("yes"); }} else {{ console.log("no"); }}"#);
+        let result = check_equivalence(
+            &t,
+            (&source, "javascript"),
+            (None, "sql"),
+            Options::default(),
+        )
+        .unwrap();
+        assert!(result.equivalent, "{:?}", result.differences);
+        assert!(
+            result
+                .translation
+                .contains("ut_run(ut_tick, ut_pc, ut_row) AS")
+        );
+    }
+}
+
+#[test]
+fn closed_sqlite_predicates_render_boolean_text_and_preserve_the_expression() {
+    let source = r#"
+console.log(7 < 9);
+console.log(true);
+console.log(false);
+console.log((4 + 3) >= 8 || !true);
+console.log((2 !== 3) && (6 % 4 === 2));
+console.log((7 <= 9) === (8 > 9));
+"#;
+    let result = check_equivalence(
+        &Translator::new(),
+        (source, "javascript"),
+        (None, "sql"),
+        Options::default(),
+    )
+    .unwrap();
+    assert!(result.equivalent, "{:?}", result.differences);
+    assert!(
+        result
+            .translation
+            .contains("SELECT iif((7 < 9), 'true', 'false');")
+    );
+}
+
+#[test]
+fn sqlite_boolean_output_requires_exact_text_branches_and_safe_operands() {
+    let translator = Translator::new();
+    for projection in [
+        "7 < 9",
+        "TRUE",
+        "iif(7 < 9, 'false', 'true')",
+        "iif(NULL = 1, 'true', 'false')",
+        "iif(3 % 0 = 0, 'true', 'false')",
+        "iif(9007199254740991 + 1 > 0, 'true', 'false')",
+        "iif(3, 'true', 'false')",
+    ] {
+        assert!(
+            translator
+                .to_meta(&format!("SELECT {projection};"), "sql")
+                .is_err(),
+            "{projection}"
+        );
+    }
 }

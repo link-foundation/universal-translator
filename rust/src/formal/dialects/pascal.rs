@@ -58,6 +58,9 @@ impl ParserDialect for Pascal {
         if p.accept("@") {
             return Ok(Node::new("FunctionReference").with("name", p.expect_name()?));
         }
+        if let Some(literal) = read_utf8_literal(p)? {
+            return Ok(text(literal));
+        }
         p.base_primary()
     }
 
@@ -194,6 +197,17 @@ impl ParserDialect for Pascal {
     }
 }
 
+fn read_utf8_literal(p: &mut Parser) -> Parsed<Option<String>> {
+    let prefix = ["system", ".", "utf8string", "("];
+    if !matches_prefix(p, &prefix) || p.peek(4).kind != TokenType::Text {
+        return Ok(None);
+    }
+    p.position += prefix.len();
+    let literal = p.next()?;
+    p.expect(")")?;
+    Ok(Some(literal.value))
+}
+
 fn read_diagnostic_output(p: &mut Parser) -> Parsed<Option<Node>> {
     let action = p.value(2).to_ascii_lowercase();
     let prefix = ["system", ".", &action, "(", "system", ".", "stderr", ","];
@@ -203,7 +217,9 @@ fn read_diagnostic_output(p: &mut Parser) -> Parsed<Option<Node>> {
     p.position += prefix.len();
     let mut output = String::new();
     loop {
-        if matches_prefix(p, &["system", ".", "chr", "("]) {
+        if let Some(literal) = read_utf8_literal(p)? {
+            output.push_str(&literal);
+        } else if matches_prefix(p, &["system", ".", "chr", "("]) {
             p.position += 4;
             let code = p.next()?;
             let character = match (code.kind, code.value.as_str()) {
@@ -529,7 +545,14 @@ fn routine(p: &mut Parser) -> Parsed<Option<Node>> {
 // ---- writing ----
 
 fn literal_parts(literal: &str) -> Vec<String> {
-    let encode = |part: &str| format!("'{}'", part.replace('\'', "''"));
+    let encode = |part: &str| {
+        let literal = format!("'{}'", part.replace('\'', "''"));
+        if part.is_ascii() {
+            literal
+        } else {
+            format!("System.UTF8String({literal})")
+        }
+    };
     let mut parts = Vec::new();
     let mut start = 0;
     for (end, character) in literal.match_indices(['\0', '\n', '\r']) {
@@ -566,6 +589,10 @@ impl EmitterDialect for Pascal {
     /// `(A and B) or C` reads the same everywhere.
     fn binary(&self, e: &mut Emitter, expression: &Node, parent: f64) -> Result<String> {
         let operator = expression.str("operator").unwrap_or_default();
+        // Exponentiation is a Math call, outside Pascal's infix grammar.
+        if operator == "power" {
+            return e.base_binary(expression, parent);
+        }
         let level = level(operator);
         let inner = if operator == "or" {
             self::level("and") + 1.0
@@ -608,17 +635,18 @@ impl EmitterDialect for Pascal {
     }
 
     fn prelude(&self, e: &mut Emitter, program: &Node) -> Vec<String> {
-        let mut lines = if e.uses.contains("text-sysutils") {
-            let mut imports = program.texts("libraryImports");
-            if let Some(line) = imports.iter_mut().find(|line| line.starts_with("uses ")) {
-                *line = format!("{}, SysUtils;", line.trim_end_matches(';'));
-            } else {
-                imports.push("uses SysUtils;".into());
+        let mut imports = program.texts("libraryImports");
+        for (key, unit) in [("Math", "Math"), ("text-sysutils", "SysUtils")] {
+            if !e.uses.contains(key) {
+                continue;
             }
-            e.base_prelude(&program.clone().with("libraryImports", imports))
-        } else {
-            e.base_prelude(program)
-        };
+            if let Some(line) = imports.iter_mut().find(|line| line.starts_with("uses ")) {
+                *line = format!("{}, {unit};", line.trim_end_matches(';'));
+            } else {
+                imports.push(format!("uses {unit};"));
+            }
+        }
+        let mut lines = e.base_prelude(&program.clone().with("libraryImports", imports));
         for (kind, name) in RESULT_ARRAYS {
             if e.uses.contains(name)
                 || program

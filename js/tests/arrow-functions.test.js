@@ -4,8 +4,9 @@
 import { describe, expect, it } from 'test-anywhere';
 import { readdirSync, readFileSync } from 'node:fs';
 
-import { createTranslator } from '../../js/src/index.js';
+import { checkEquivalence, createTranslator } from '../../js/src/index.js';
 import { createGrammarTranslator } from '../src/translator.js';
+import { machineTargetIds } from '../src/formal/machine-targets.js';
 import { meaningDifference, walk } from '../src/meta/tree.js';
 
 const translator = createTranslator();
@@ -108,6 +109,97 @@ it('restores typed subprogram environments and rejects edited captures', () => {
   }
 });
 
+it('unwraps a fallible Kova receiver before the method call', () => {
+  const source = `import { mapCreate, mapSet, mapSize } from '../../common-library/common-library.mjs';
+function make() {
+  console.log(7);
+  const m = mapCreate();
+  mapSet(m, "x", 1);
+  return m;
+}
+function size(m) {
+  console.log(8);
+  return mapSize(m);
+}
+console.log(mapSize(make()));
+console.log(size(make()));`;
+  const code = translator.translate(source, 'javascript', 'kova');
+  expect(code).toContain('(try make(io)).ut_collection_map_size()');
+  expect(code).toContain('try (try make(io)).size(io)');
+  expect(
+    meaningDifference(
+      translator.toMeta(source, 'javascript'),
+      translator.toMeta(code, 'kova')
+    )
+  ).toBe(undefined);
+});
+
+it('keeps nested callable slots separate from scalar captures', () => {
+  const source = readFileSync(
+    new URL(
+      '../../examples/programs/callables/function-composition.js',
+      import.meta.url
+    ),
+    'utf8'
+  );
+  for (const target of ['blood', 'kova', 'crystal']) {
+    const code = translator.translate(source, 'javascript', target);
+    if (target === 'kova') {
+      expect(code).toContain('ut_fn_env.ut_collection_map_get_map("1")');
+      expect(code).toContain(
+        'ut_fn_env->ut_collection_map_set_map("0", ut_fn_slot0)'
+      );
+      expect(code).toContain(
+        'fn (outer: UtCollection).compose(inner: UtCollection)'
+      );
+      continue;
+    }
+    expect(code).toContain('ut_collection_map_get_map(ut_fn_env, "1")');
+    if (target !== 'crystal') {
+      expect(code).toContain(
+        'ut_collection_map_set_map(mut ut_fn_env, "0", ut_fn_slot0)'
+      );
+      expect(code).toContain(
+        'compose(outer: UtCollection, inner: UtCollection)'
+      );
+    }
+  }
+});
+const environmentReaders = [
+  'blood',
+  'kova',
+  'crystal',
+  'objc',
+  'fortran',
+  'gml',
+  'bash',
+  'elixir',
+  'rattle',
+];
+it('omits empty Fortran environments and reads earlier C closure headers', () => {
+  const source = readFileSync(
+    'examples/programs/callables/higher-order-functions.js',
+    'utf8'
+  );
+  const meta = translator.toMeta(source, 'javascript');
+  const code = translator.fromMeta(meta, 'fortran', { from: 'javascript' });
+  expect(code).toContain('ut_fn_eval0(ut_fn_arg)');
+  expect(code).not.toContain('ut_fn_eval0(ut_fn_env,');
+  expect(
+    meaningDifference(meta, translator.toMeta(code, 'fortran'))
+  ).toBeUndefined();
+  for (const target of ['c', 'objc']) {
+    const output = translator.fromMeta(meta, target, { from: 'javascript' });
+    const earlier = output.replaceAll(
+      '#ifdef __GNUC__\n__attribute__((unused))\n#endif\n',
+      ''
+    );
+    expect(earlier).not.toEqual(output);
+    expect(
+      meaningDifference(meta, translator.toMeta(earlier, target))
+    ).toBeUndefined();
+  }
+});
 describe('callable values', () => {
   const grammar = createGrammarTranslator();
   const folder = new URL('../../examples/programs/callables/', import.meta.url);
@@ -132,6 +224,8 @@ describe('callable values', () => {
         'd',
         'nim',
         ...managedAndSwiftReaders,
+        ...environmentReaders,
+        ...machineTargetIds,
       ]) {
         const translated = grammar.fromMeta(meta, language);
         expect([
@@ -180,11 +274,13 @@ describe('callable values', () => {
         /Invalid C closure/u
       );
     }
-    for (const target of ['fortran', 'llvm']) {
-      expect(
-        grammar.unsupportedConcepts(source, 'javascript', target)[0].concept
-      ).toBe('function-value');
-    }
+    expect(
+      grammar.unsupportedConcepts(
+        'function make(n){return ()=>n;} const f=make(1); console.log(f());',
+        'javascript',
+        'fortran'
+      )[0].concept
+    ).toBe('function-value');
   });
 
   it('keeps function values distinct from lazy C choices', () => {
@@ -971,4 +1067,112 @@ it('rejects escaping, captured or incomplete typed records', () => {
   ]) {
     expect(() => translator.toMeta(invalid, 'rust')).toThrow();
   }
+});
+
+it('checks machine closure tags, captures and direct calls before readback', () => {
+  const grammar = createGrammarTranslator();
+  const source = readFileSync(
+    new URL(
+      '../../examples/programs/callables/function-composition.js',
+      import.meta.url
+    ),
+    'utf8'
+  );
+  const meta = grammar.toMeta(source, 'javascript');
+  const wat = grammar.fromMeta(meta, 'wat');
+  for (const [needle, change] of [
+    ['i64.const 0\n    i64.ne', 'i64.const 1\n    i64.ne'],
+    ['local.get $ut_fn_slot1', 'local.get $ut_fn_slot0'],
+    ['call $square', 'call $add_one'],
+  ]) {
+    expect(wat).toContain(needle);
+    expect(() => grammar.toMeta(wat.replace(needle, change), 'wat')).toThrow(
+      /machine closure/u
+    );
+  }
+});
+
+it('reads machine callbacks even when only named functions are passed', () => {
+  const grammar = createGrammarTranslator();
+  const source =
+    'function inc(x){return x+1;} function run(f,n){return f(n);} console.log(run(inc,4));';
+  const meta = grammar.toMeta(source, 'javascript');
+  for (const target of machineTargetIds) {
+    expect(
+      meaningDifference(
+        meta,
+        grammar.toMeta(grammar.fromMeta(meta, target), target)
+      )
+    ).toBeUndefined();
+  }
+});
+
+it('checks callable equivalents in MATLAB, R, Lean and Rocq', () => {
+  const folder = new URL('../../examples/programs/callables/', import.meta.url);
+  for (const file of readdirSync(folder).filter((item) =>
+    item.endsWith('.js')
+  )) {
+    const source = readFileSync(new URL(file, folder), 'utf8');
+    for (const to of ['matlab', 'r', 'lean', 'rocq']) {
+      const result = checkEquivalence(translator, {
+        source,
+        from: 'javascript',
+        to,
+      });
+      expect([file, to, result.equivalent]).toEqual([file, to, true]);
+    }
+  }
+});
+
+it('binds Crystal proc parameters and references without rewriting unrelated calls', () => {
+  const source = `def twice(f, x)
+  return f.call(f.call(x))
+end
+def inc(x)
+  return x + 1
+end
+add = ->(x : Int64) { x + 2 }
+puts(twice(->inc(Int64), add.call(3)))
+`;
+  const result = translator.translate(source, 'crystal', 'javascript');
+  expect(result).toContain('f(f(x))');
+  expect(result).toContain('twice(inc, add(3))');
+  expect(() =>
+    translator.toMeta(source.replace('->inc(Int64)', '->inc'), 'crystal')
+  ).toThrow();
+  expect(() =>
+    translator.toMeta(source.replace('x : Int64', 'x'), 'crystal')
+  ).toThrow();
+  expect(
+    translator.translate('puts(other.call(1))\n', 'crystal', 'javascript')
+  ).toContain('other.call(1)');
+});
+
+it('reads Rattle procedure pointers and returned move closures', () => {
+  const source = `fn ping() {
+    println!("{}", "ping");
+}
+fn twice(n: i64) -> i64 {
+    return n * 2;
+}
+fn apply(f: fn(), g: fn(i64) -> i64) -> i64 {
+    f();
+    return g(3);
+}
+fn compose(f: impl Fn(i64) -> i64, g: impl Fn(i64) -> i64) -> impl Fn(i64) -> i64 {
+    return move |x| f(g(x));
+}
+fn main() {
+    let both = compose(twice, twice);
+    println!("{}", both(apply(ping, twice)));
+}`;
+  const meta = translator.toMeta(source, 'rattle');
+  const params = meta.functions[2].parameters;
+  expect(params[0].type).toBe('function<;nothing>');
+  expect(params[1].type).toBe('function<integer;integer>');
+  const js = translator.translate(source, 'rattle', 'javascript');
+  expect(js).toContain('return (x) => f(g(x));');
+  expect(js).toContain('both(apply(ping, twice))');
+  const invalid = source.replace('fn(i64) -> i64', 'fn(i64) ->');
+  expect(() => translator.toMeta(invalid, 'rattle')).toThrow();
 });

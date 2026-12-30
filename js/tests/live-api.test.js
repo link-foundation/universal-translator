@@ -1,3 +1,4 @@
+import { itNative, translationOnly } from './translation-only.js';
 import { describe, expect, it } from 'test-anywhere';
 import { execFileSync } from 'node:child_process';
 import { runCli } from '../../bin/universal-translator.js';
@@ -99,19 +100,25 @@ describe('live translation outside the editor', () => {
   });
 
   it('executes both readings of a reverse edit through the CLI', async () => {
-    const request = { source: 'print(42)', reverse: true };
+    const request = {
+      source: 'print(42)',
+      reverse: true,
+      execute: !translationOnly,
+    };
     const pair = JSON.parse(await cli(['live', '-'], JSON.stringify(request)));
     expect(pair.left.trim()).toBe('console.log(42);');
     expect(pair.right).toBe(request.source);
-    expect(
-      pair.results.map(({ backend, output }) => [backend, output])
-    ).toEqual([
-      ['wasm', '42\n'],
-      ['wasm', '42\n'],
-    ]);
+    if (!translationOnly) {
+      expect(
+        pair.results.map(({ backend, output }) => [backend, output])
+      ).toEqual([
+        ['wasm', '42\n'],
+        ['wasm', '42\n'],
+      ]);
+    }
   });
 
-  it('uses the requested backend and captures an SVG', async () => {
+  itNative('uses the requested backend and captures an SVG', async () => {
     const result = JSON.parse(
       await cli(
         [

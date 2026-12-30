@@ -5,7 +5,7 @@ use std::sync::LazyLock;
 
 use regex::Regex;
 
-use crate::meta::{Node, Settings};
+use crate::meta::{Node, Settings, rewrite};
 
 use super::emitter::{Emitter, Result, field};
 
@@ -208,7 +208,48 @@ fn keep_cpp_file_scope(mut program: Node, settings: &Settings) -> Node {
 }
 
 pub(crate) fn adapt_native_c_program(program: Node, settings: &Settings) -> Node {
-    keep_cpp_file_scope(keep_native_imports(program, settings), settings)
+    let family = ["c", "cpp", "objc"];
+    if !family.contains(&settings.from.as_str()) || !family.contains(&settings.to.as_str()) {
+        return program;
+    }
+    // Preserve absent initializers only between native C-family profiles.
+    let mut stream = false;
+    let native = rewrite(program, |mut item| {
+        if item.is("Declaration")
+            && item.node("value").is_none()
+            && matches!(item.str("type"), Some("integer" | "real" | "boolean"))
+        {
+            item.set("uninitializedScalar", true);
+        }
+        stream |= item.is("Call")
+            && matches!(
+                item.str("callee"),
+                Some("getchar" | "putchar" | "getc" | "putc" | "fgetc" | "fputc" | "ungetc")
+            )
+            || item.is("Name")
+                && matches!(
+                    item.str("name"),
+                    Some("EOF" | "stdin" | "stdout" | "stderr")
+                );
+        item
+    });
+    let mut adapted = keep_native_imports(native, settings);
+    if stream
+        && adapted
+            .texts("imports")
+            .iter()
+            .any(|line| native_import_key(&line.replacen("#import", "#include", 1)) == "<stdio.h>")
+    {
+        let mut imports = adapted.texts("libraryImports");
+        if !imports
+            .iter()
+            .any(|line| native_import_key(line) == "<stdio.h>")
+        {
+            imports.insert(0, "#include <stdio.h>".into());
+            adapted.set("libraryImports", imports);
+        }
+    }
+    keep_cpp_file_scope(adapted, settings)
 }
 
 pub(crate) fn cpp_file_items(program: &Node) -> Vec<&Node> {
@@ -220,4 +261,24 @@ pub(crate) fn cpp_file_items(program: &Node) -> Vec<&Node> {
     let order = |item: &Node| item.number("cppFileOrder").unwrap_or(f64::MAX);
     items.sort_by(|left, right| order(left).total_cmp(&order(right)));
     items
+}
+
+pub(crate) fn lower_cpp_program(program: Node, to: &str) -> Node {
+    if to == "sql"
+        && !program.texts("imports").is_empty()
+        && crate::meta::sqlite_recursions::plan(&program).is_some()
+    {
+        return program;
+    }
+    let program = super::c_stdio::lower(program, to);
+    let program = super::cpp_characters::lower(program, to);
+    let program = super::cpp_strings::lower(program, to);
+    let program = super::cpp_string_views::lower(program, to);
+    let program = super::cpp_sizes::lower(program, to);
+    let program = super::cpp_constants::lower(program, to);
+    let program = super::cpp_fixed_arrays::lower(program, to);
+    let program = super::cpp_optionals::lower(program, to);
+    let program =
+        super::cpp_globals::lower_globals(super::cpp_scoped::lower_scoped(program, to), to);
+    super::cpp_extraction::lower(super::cpp_streams::lower(program, to), to)
 }

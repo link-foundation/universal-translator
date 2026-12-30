@@ -1,0 +1,69 @@
+name: Publish Docker Hub manifest
+description: Combine the two platform digests and verify both published tags.
+
+inputs:
+  image:
+    description: Docker Hub image name.
+    required: true
+  version:
+    description: Published npm package version.
+    required: true
+  username:
+    description: Docker Hub username.
+    required: true
+  token:
+    description: Docker Hub access token.
+    required: true
+
+runs:
+  using: composite
+  steps:
+    - name: Set up Docker Buildx (resilient)
+      uses: ./.github/actions/setup-buildx-resilient
+    - name: Log in to Docker Hub
+      uses: docker/login-action@v4
+      with:
+        username: ${{ inputs.username }}
+        password: ${{ inputs.token }}
+    - name: Download image digests
+      uses: actions/download-artifact@v8
+      env: { NODE_OPTIONS: --disable-warning=DEP0005 }
+      with:
+        path: /tmp/digests
+        pattern: docker-digest-*
+        merge-multiple: true
+    - name: Create multi-architecture manifest
+      working-directory: /tmp/digests
+      env:
+        IMAGE: ${{ inputs.image }}
+        VERSION: ${{ inputs.version }}
+      shell: bash
+      run: |
+        # Expand each digest as a separate argument.
+        mapfile -t digests < <(printf "${IMAGE}@sha256:%s\n" *)
+        if [[ "${#digests[@]}" -ne 2 ]]; then
+          echo "Expected 2 platform digests, found ${#digests[@]}." >&2
+          exit 1
+        fi
+        docker buildx imagetools create \
+          --tag "${IMAGE}:latest" \
+          --tag "${IMAGE}:${VERSION}" \
+          "${digests[@]}"
+    - name: Verify published multi-architecture manifests
+      env:
+        IMAGE: ${{ inputs.image }}
+        VERSION: ${{ inputs.version }}
+      shell: bash
+      run: |
+        for tag in latest "${VERSION}"; do
+          if ! manifest="$(docker buildx imagetools inspect "${IMAGE}:${tag}")"; then
+            echo "Unable to read back published manifest ${IMAGE}:${tag}" >&2
+            exit 1
+          fi
+          for platform in linux/amd64 linux/arm64; do
+            if ! grep -Eq "Platform:[[:space:]]+${platform}" <<<"${manifest}"; then
+              echo "Published manifest ${IMAGE}:${tag} is missing ${platform}" >&2
+              exit 1
+            fi
+          done
+        done

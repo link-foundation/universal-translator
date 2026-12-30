@@ -1,3 +1,4 @@
+import { emitOutputImports } from './fortran/output-imports.js';
 // Fortran (free form, Fortran 2018): a main program whose variables are
 // declared before its statements, and procedures after `contains`.
 
@@ -12,9 +13,11 @@ import {
   number,
   subtract,
   text as textNode,
-  walk,
 } from '../../meta/tree.js';
+import { integerAppendValue } from '../c-array-growth.js';
 import { offset } from '../arrays.js';
+import { guardedAccess, readGuard } from './fortran/guards.js';
+import { arrayArguments, readArrayBlock } from './fortran/arguments.js';
 import { nameTextBuilder, textRuntimeLines } from '../text-building.js';
 import {
   prepareRuntimeOperations,
@@ -23,133 +26,156 @@ import {
 import { SyntaxError } from '../lexer.js';
 import { commentNode, declaredVariables, keywordParser } from './shared.js';
 
-// The meta type of a declaration's first word.
-const typeWords = {
-  integer: 'integer',
-  real: 'real',
-  logical: 'boolean',
-  character: 'text',
-};
+import {
+  typeWords,
+  controlCharacters,
+  fortranScope,
+  readCharacterImport,
+  readErrorImport,
+  readDeclaration,
+} from './fortran/declarations.js';
+
 const format = "'(*(g0))'";
 
-const assumedLengthCharacter = /^\((?:len=)?\*\)(?:,intent\(in\))?$/u;
-const nullImportPrefix = [
-  ',',
-  'intrinsic',
-  '::',
-  'iso_c_binding',
-  ',',
-  'only',
-  ':',
-];
-
-const fortranScope = (hostScope) => ({
-  types: Object.create(null),
-  byteText: new Set(),
-  defaultIntegers: new Set(),
-  intrinsics: new Set(),
-  nullAliases: new Set(hostScope?.nullAliases),
-  errorAliases: new Set(hostScope?.errorAliases),
-  ordinaryDo: new Set(),
-  steppedDo: new Set(),
-});
-
-function readNullImport(parser, scope) {
-  const alias = parser.peek(nullImportPrefix.length);
-  const suffix = nullImportPrefix.length + 1;
+// A typed constructor admits an empty integer vector and widens integer
+// literals when concatenating a vector with a single scalar.
+function integerConstructor(parser) {
   if (
-    !nullImportPrefix.every((token, offset) => parser.is(token, offset)) ||
-    alias.type !== 'name' ||
-    !parser.is('=>', suffix) ||
-    !parser.is('c_null_char', suffix + 1) ||
-    !['newline', 'comment'].includes(parser.peek(suffix + 2).type)
-  ) {
-    return false;
-  }
-  scope.nullAliases.add(alias.value.toLowerCase());
-  parser.position += suffix + 2;
-  return true;
-}
-
-function readErrorImport(parser, scope) {
-  const moduleOffset = parser.is(',') ? 3 : Number(parser.is('::'));
-  if (
-    (moduleOffset === 3 &&
-      (!parser.is('intrinsic', 1) || !parser.is('::', 2))) ||
-    !['iso_fortran_env', ',', 'only', ':'].every((token, offset) =>
-      parser.is(token, moduleOffset + offset)
+    !['[', 'integer', '(', '8', ')', '::'].every((token, i) =>
+      i === 3
+        ? parser.peek(i).type === 'number' && parser.peek(i).value === '8'
+        : parser.is(token, i)
     )
   ) {
-    return false;
+    return;
   }
-  const aliasOffset = moduleOffset + 4;
-  const alias = parser.peek(aliasOffset);
-  const renamed = parser.is('=>', aliasOffset + 1);
-  const unitOffset = aliasOffset + (renamed ? 2 : 0);
+  parser.position += 6;
+  const elements = parser.elementList(']');
+  if (!elements.length) {
+    return node('ArrayLiteral', { elements });
+  }
+  const [array, value] = elements;
+  const typeOf = (item) => {
+    if (item?.kind === 'Call') {
+      parser.fortranAppendCalls.push([
+        item.callee.toLowerCase(),
+        item.arguments.length,
+        parser.peek().line,
+      ]);
+      return 'integer';
+    }
+    return (
+      item?.kind === 'Name' &&
+      parser.fortranTextScope?.types[item.name.toLowerCase()]
+    );
+  };
   if (
-    alias.type !== 'name' ||
-    !parser.is('error_unit', unitOffset) ||
-    !['newline', 'comment'].includes(parser.peek(unitOffset + 1).type)
+    elements.length !== 2 ||
+    typeOf(array) !== 'array' ||
+    !integerAppendValue(value, typeOf)
   ) {
-    return false;
+    throw new SyntaxError(
+      'Expected an integer array and scalar',
+      parser.peek().line
+    );
   }
-  scope.errorAliases.add(alias.value.toLowerCase());
-  parser.position += unitOffset + 1;
-  return true;
+  return node('Call', {
+    callee: '$fortranAppend',
+    arguments: elements,
+    type: 'array',
+  });
 }
 
-function isArrayShape(parser) {
-  return parser.is('(') && parser.is(':', 1) && parser.is(')', 2);
+// A constructor can call an integer procedure declared later in CONTAINS.
+// Check its full signature before treating the constructor as an append.
+function checkAppendCalls(calls, items) {
+  if (!calls.length) {
+    return;
+  }
+  const arities = new Map();
+  for (const item of items) {
+    if (item.kind === 'Function') {
+      const key = item.name.toLowerCase();
+      const valid =
+        !arities.has(key) &&
+        item.returnType === 'integer' &&
+        item.parameters.every((p) => p.type === 'integer');
+      arities.set(key, valid ? item.parameters.length : -1);
+    }
+  }
+  for (const [key, count, line] of calls) {
+    if (arities.get(key) !== count) {
+      throw new SyntaxError('Expected an integer array and scalar', line);
+    }
+  }
 }
 
-function readDeclaration(parser, scope) {
-  const {
-    types,
-    byteText,
-    defaultIntegers,
-    intrinsics,
-    nullAliases,
-    errorAliases,
-  } = scope;
-  const head = parser.next().value.toLowerCase();
-  const type = typeWords[head];
-  let modifiers = '';
-  while (!parser.accept('::')) {
-    modifiers += parser.next().value.toLowerCase();
+function readSubroutine(parser) {
+  const expression = parser.called(parser.expression());
+  if (
+    !parser.commonLibrary ||
+    expression.callee?.toLowerCase() !== 'ut_append_text'
+  ) {
+    return node('Evaluate', { expression });
   }
-  const byteCharacter =
-    head === 'character' && assumedLengthCharacter.test(modifiers);
-  const arrayType = {
-    integer: 'array',
-    real: 'array<real>',
-    character: 'array<text>',
-  }[head];
-  do {
-    const binding = parser.expectName().toLowerCase();
-    const shapeSuffix = arrayType && isArrayShape(parser);
-    if (shapeSuffix) {
-      parser.position += 3;
-    }
-    const bindingType =
-      arrayType && (shapeSuffix || modifiers.includes(',dimension(:)'))
-        ? arrayType
-        : type;
-    types[binding] = bindingType;
-    nullAliases.delete(binding);
-    errorAliases.delete(binding);
-    if (bindingType === 'integer' && modifiers === '') {
-      defaultIntegers.add(binding);
-    }
-    if (head === 'intrinsic') {
-      intrinsics.add(binding);
-    }
-    if (byteCharacter && bindingType === 'text') {
-      byteText.add(binding);
-    }
-  } while (parser.accept(','));
+  const [array] = expression.arguments;
+  if (
+    expression.arguments.length !== 2 ||
+    array.kind !== 'Name' ||
+    !parser.fortranTextScope.boxedArrays.has(array.name.toLowerCase())
+  ) {
+    throw new SyntaxError(
+      'Expected a ut_key array and text',
+      parser.peek().line
+    );
+  }
+  return node('Assignment', {
+    name: array.name,
+    operator: '=',
+    value: node('Call', {
+      callee: '$fortranAppend',
+      arguments: expression.arguments,
+      type: 'array<text>',
+    }),
+  });
 }
 
 function readArrayIndex(parser) {
+  if (
+    parser.commonLibrary &&
+    ['[', 'ut_key', '::'].every((token, i) => parser.is(token, i))
+  ) {
+    parser.position += 3;
+    if (parser.accept(']')) {
+      return node('ArrayLiteral', { elements: [] });
+    }
+    const array = parser.expectName();
+    if (!parser.fortranTextScope.boxedArrays.has(array.toLowerCase())) {
+      throw new SyntaxError('Expected a ut_key array', parser.peek().line);
+    }
+    parser.expect(',');
+    parser.expect('ut_key');
+    parser.expect('(');
+    const value = parser.expression();
+    parser.expect(')');
+    parser.expect(']');
+    return node('Call', {
+      callee: '$fortranAppend',
+      arguments: [name(array), value],
+      type: 'array<text>',
+    });
+  }
+  if (
+    (parser.is('ut_map_key_text') ||
+      (parser.commonLibrary && parser.is('ut_key'))) &&
+    parser.is('(', 1)
+  ) {
+    parser.position += 2;
+    const element = parser.expression();
+    parser.expect(')');
+    return element;
+  }
+
   const token = parser.peek();
   const binding = token.value.toLowerCase();
   if (
@@ -504,17 +530,42 @@ function readControlStatement(parser) {
   return undefined;
 }
 
-// Statements: if, do while, counted do, print, write, call and assignments.
+function readStatement(parser) {
+  if (parser.is('block') && parser.peek(1).type === 'newline') {
+    return parser.is('logical', 2) ? readGuard(parser) : readArrayBlock(parser);
+  }
+  if (parser.accept('if')) {
+    return parser.fortranIf();
+  }
+  if (parser.accept('do')) {
+    return parser.fortranDo();
+  }
+  return parser.actionStatement();
+}
+
+function quietStop(parser) {
+  if (
+    parser.result !== undefined ||
+    !parser.is('stop') ||
+    parser.peek(1).type !== 'number' ||
+    !parser.is(',', 2)
+  ) {
+    return undefined;
+  }
+  parser.next();
+  const value = parser.expression();
+  parser.expect(',');
+  parser.expect('quiet');
+  parser.expect('=');
+  parser.expect('.true.');
+  return node('Return', { value });
+}
+
+// Free-form statements and procedures.
 const statements = (Base) =>
   class FortranStatements extends output(Base) {
     statement() {
-      if (this.accept('if')) {
-        return this.fortranIf();
-      }
-      if (this.accept('do')) {
-        return this.fortranDo();
-      }
-      return this.actionStatement();
+      return quietStop(this) ?? readStatement(this);
     }
 
     actionStatement(conditional = false) {
@@ -530,7 +581,7 @@ const statements = (Base) =>
         return this.fortranWrite();
       }
       if (this.accept('call')) {
-        return node('Evaluate', { expression: this.called(this.expression()) });
+        return readSubroutine(this);
       }
       if (this.accept('return')) {
         return node('Return', {});
@@ -628,17 +679,22 @@ const statements = (Base) =>
 
     // mod(a, b) is the remainder, and logical constants are dotted words.
     primary() {
-      const expression = readTextIntrinsic(this) ?? readArrayIndex(this);
+      const expression =
+        integerConstructor(this) ??
+        readTextIntrinsic(this) ??
+        readArrayIndex(this);
       if (expression) {
         return expression;
       }
       const token = this.peek();
       if (
         token.type === 'name' &&
-        this.fortranTextScope?.nullAliases.has(token.value.toLowerCase())
+        this.fortranTextScope?.characterAliases.has(token.value.toLowerCase())
       ) {
         this.next();
-        return textNode('\0');
+        return textNode(
+          this.fortranTextScope.characterAliases.get(token.value.toLowerCase())
+        );
       }
       if (token.type === 'symbol' && /^\.(true|false)\.$/i.test(token.value)) {
         this.next();
@@ -665,6 +721,67 @@ const statements = (Base) =>
     }
   };
 
+// gfortran warns about implicit truncation of constant integer quotients.
+// Subtract the remainder first, then recover the original division on input.
+function integerConstant(value) {
+  if (value.type === 'real') {
+    return null;
+  }
+  if (value.kind === 'Number' && /^\d+(?:_8)?$/u.test(value.value)) {
+    return BigInt(String(value.value).replace(/_8$/u, ''));
+  }
+  if (
+    value.kind !== 'Binary' ||
+    !['add', 'subtract', 'multiply'].includes(value.operator)
+  ) {
+    return null;
+  }
+  const a = integerConstant(value.left);
+  const b = integerConstant(value.right);
+  if (a === null || b === null) {
+    return null;
+  }
+  const result =
+    value.operator === 'add'
+      ? a + b
+      : value.operator === 'subtract'
+        ? a - b
+        : a * b;
+  return BigInt.asIntN(64, result) === result ? result : null;
+}
+
+function needsRemainder(left, right) {
+  const a = integerConstant(left);
+  const b = integerConstant(right);
+  return a !== null && b !== null && b !== 0n && a % b !== 0n;
+}
+
+function readQuotient(value) {
+  const { left, right } = value;
+  const mod = left?.right;
+  if (
+    value.operator === 'divide' &&
+    left?.operator === 'subtract' &&
+    mod?.operator === 'remainder' &&
+    needsRemainder(left.left, right) &&
+    integerConstant(left.left) === integerConstant(mod.left) &&
+    integerConstant(right) === integerConstant(mod.right)
+  ) {
+    return { ...value, left: left.left };
+  }
+  return value;
+}
+
+function readProcedures(parser, items) {
+  if (parser.accept('contains')) {
+    parser.gatherComments(items);
+    while (!parser.is('end')) {
+      items.push(parser.procedure());
+      parser.gatherComments(items);
+    }
+  }
+}
+
 const parser = (Base) =>
   class FortranParser extends statements(keywordParser(Base)) {
     // Logical equivalence binds less tightly than OR and AND in Fortran.
@@ -675,10 +792,11 @@ const parser = (Base) =>
           this.next().value.toLowerCase() === '.eqv.' ? 'equal' : 'notEqual';
         left = node('Binary', { operator, left, right: super.expression() });
       }
-      return left;
+      return readQuotient(left);
     }
     program() {
       this.formats = this.formatStatements();
+      this.fortranAppendCalls = [];
       const items = [];
       this.gatherComments(items);
       this.expect('program');
@@ -691,16 +809,11 @@ const parser = (Base) =>
           true
         )
       );
-      if (this.accept('contains')) {
-        this.gatherComments(items);
-        while (!this.is('end')) {
-          items.push(this.procedure());
-          this.gatherComments(items);
-        }
-      }
+      readProcedures(this, items);
       this.expect('end');
       this.skipLine();
       this.skipLines();
+      checkAppendCalls(this.fortranAppendCalls, items);
       return node('SourceProgram', { language: this.syntax.id, items });
     }
 
@@ -752,8 +865,13 @@ const parser = (Base) =>
       while (true) {
         this.skipLines();
         if (this.accept('use')) {
-          if (!readNullImport(this, scope) && !readErrorImport(this, scope)) {
-            items.push(node('Import', { text: `use ${this.expectName()}` }));
+          if (
+            !readCharacterImport(this, scope) &&
+            !readErrorImport(this, scope)
+          ) {
+            const module = this.expectName();
+            this.commonLibrary ||= module.toLowerCase() === 'common_library';
+            items.push(node('Import', { text: `use ${module}` }));
           }
         } else if (this.is('implicit')) {
           this.skipLine();
@@ -767,7 +885,7 @@ const parser = (Base) =>
 
     lineHas(symbol) {
       for (let offset = 0; this.peek(offset).type !== 'newline'; offset += 1) {
-        if (this.peek(offset).type === 'end') {
+        if (this.peek(offset).type === 'end' || this.is('[', offset)) {
           return false;
         }
         if (this.is(symbol, offset)) {
@@ -802,7 +920,7 @@ const parser = (Base) =>
       }
       const types = this.specification([]);
       for (const local of [...names, this.result]) {
-        this.fortranTextScope.nullAliases.delete(local.toLowerCase());
+        this.fortranTextScope.characterAliases.delete(local.toLowerCase());
         this.fortranTextScope.errorAliases.delete(local.toLowerCase());
       }
       const body = this.statementsUntil(() => this.is('end'));
@@ -825,6 +943,12 @@ const parser = (Base) =>
 
 // Declared types: deferred-length text is allocated by its assignment.
 const declaredTypes = {
+  'thread-handle': 'integer(8)',
+  'tcp-listener': 'integer(8)',
+  'tcp-stream': 'integer(8)',
+  map: 'integer(8)',
+  stack: 'integer(8)',
+  queue: 'integer(8)',
   integer: 'integer(8)',
   real: 'real(8)',
   boolean: 'logical',
@@ -832,10 +956,11 @@ const declaredTypes = {
   // An array is allocated by its first assignment.
   array: 'integer(8), allocatable, dimension(:)',
   'array<real>': 'real(8), allocatable, dimension(:)',
+  'array<ut-key>': 'type(ut_key), allocatable, dimension(:)',
   'array<text>': 'character(len=:), allocatable, dimension(:)',
 };
 
-function parameterType(type) {
+function parameterType(type, boxTextArrays) {
   switch (type) {
     case 'text':
       return 'character(len=*), intent(in)';
@@ -844,16 +969,24 @@ function parameterType(type) {
     case 'array<real>':
       return 'real(8), dimension(:)';
     case 'array<text>':
-      return 'character(len=*), dimension(:)';
+      return boxTextArrays
+        ? 'type(ut_key), dimension(:)'
+        : 'character(len=*), dimension(:)';
     default:
       return `${declaredTypes[type]}, value`;
   }
 }
 
 // Free-form Fortran 2018 limits a physical line to 132 characters.
-// Only break between tokens. Two consecutive apostrophes inside a
+// Prefer breaks between tokens. Two consecutive apostrophes inside a
 // literal toggle the quote state twice without exposing a break point.
 const encoding = new globalThis.TextEncoder();
+
+// A continued literal needs adjacent ampersands without added spaces.
+// Leave room for the rest of a UTF-8 scalar or a doubled quote.
+function literalBreak(bytes, index, width, quote, hasSpace) {
+  return quote && !hasSpace && width >= 126 && (bytes[index] & 0xc0) !== 0x80;
+}
 
 function wrapFortran(line) {
   const parts = [];
@@ -865,22 +998,35 @@ function wrapFortran(line) {
   if (bytes.length <= 132 || /^\s*[!#]/u.test(line)) {
     return [line];
   }
-  const decoder = new globalThis.TextDecoder();
+  const decoder = new globalThis.TextDecoder('utf-8', { ignoreBOM: true });
   const slice = (end) => decoder.decode(bytes.subarray(start, end));
   for (let i = 0; i < bytes.length; i++) {
+    if (
+      literalBreak(
+        bytes,
+        i,
+        prefix.length + i - start,
+        quote,
+        lastSpace > start
+      )
+    ) {
+      parts.push(`${prefix}${slice(i)}&`);
+      start = i;
+      prefix = '    &';
+    }
     const ch = String.fromCharCode(bytes[i]);
     if (quote) {
       if (ch === quote) {
         quote = '';
       }
-    } else if (ch === "'" || ch === '"') {
+    } else if (['"', "'"].includes(ch)) {
       quote = ch;
     } else if (ch === '!') {
       break;
     } else if (ch === ' ' && i > start && bytes[i - 1] !== 32) {
       lastSpace = i;
     }
-    if (prefix.length + i - start >= 130 && lastSpace > start) {
+    if (prefix.length + i - start >= (quote ? 126 : 130) && lastSpace > start) {
       parts.push(`${prefix}${slice(lastSpace)} &`);
       start = lastSpace + 1;
       prefix = '    & ';
@@ -900,6 +1046,16 @@ function physicalLines(line) {
 const statementEmitter = (Base) =>
   class FortranStatementEmitter extends Base {
     print({ value, newline }) {
+      // Evaluate a function which can itself print before opening the
+      // output record. Recursive I/O on the same unit can deadlock.
+      if (
+        this.separateOutput &&
+        value.kind === 'Call' &&
+        ['text', 'integer'].includes(value.type)
+      ) {
+        const write = value.type === 'integer' ? 'write_integer' : 'write_text';
+        return `call ${newline ? 'print_line' : write}(${this.expression(value)})`;
+      }
       const parts = value.kind === 'Interpolation' ? value.parts : [value];
       const items = parts.map((part) => this.printed(part)).join(', ');
       return newline
@@ -918,6 +1074,9 @@ const statementEmitter = (Base) =>
     }
 
     statement(statement) {
+      if (guardedAccess(this, statement) || arrayArguments(this, statement)) {
+        return;
+      }
       if (statement.kind === 'Evaluate') {
         return this.line(`call ${this.expression(statement.expression)}`);
       }
@@ -925,6 +1084,16 @@ const statementEmitter = (Base) =>
     }
 
     returnStatement({ value }) {
+      // Fortran 2018 quiet termination sets the status without an extra diagnostic.
+      if (
+        this.result === undefined &&
+        value?.kind === 'Number' &&
+        Number.isInteger(value.value) &&
+        value.value >= 0 &&
+        value.value <= 255
+      ) {
+        return `stop ${value.value}, quiet=.true.`;
+      }
       if (value) {
         this.line(`${this.result} = ${this.expression(value)}`);
       }
@@ -983,14 +1152,18 @@ const textEmitter = (Base) =>
       }
     }
 
-    // A line end and a null character must be assembled outside a literal.
+    // Keep record separators and tabs out of physical source lines.
     quote(value) {
       const characters = new Map([
         ['\n', "new_line('a')"],
-        ['\0', this.nullAlias ?? 'achar(0)'],
+        ...controlCharacters.map(([character]) => [
+          character,
+          this.controlAliases?.get(character) ??
+            `achar(${character.charCodeAt(0)})`,
+        ]),
       ]);
       return value
-        .split(/([\n\0])/u)
+        .split(/([\n\0\r\t])/u)
         .filter((part) => part || !value)
         .map((part) => characters.get(part) ?? `'${part.replace(/'/g, "''")}'`)
         .join(` ${this.syntax.operators.concatenate} `);
@@ -1023,8 +1196,8 @@ const textEmitter = (Base) =>
     }
   };
 
-const emitter = (Base) =>
-  class FortranEmitter extends textEmitter(Base) {
+const expressionEmitter = (Base) =>
+  class FortranExpressionEmitter extends textEmitter(Base) {
     unary(expression, parent) {
       if (expression.operator !== 'not') {
         return super.unary(expression, parent);
@@ -1041,6 +1214,14 @@ const emitter = (Base) =>
         const operator = expression.operator === 'equal' ? '.eqv.' : '.neqv.';
         return `(${this.expression(expression.left)} ${operator} ${this.expression(expression.right)})`;
       }
+      if (
+        expression.operator === 'divide' &&
+        needsRemainder(expression.left, expression.right)
+      ) {
+        const a = this.expression(expression.left, 7);
+        const b = this.expression(expression.right, 7);
+        return `((${a} - mod(${a}, ${b})) / ${b})`;
+      }
       if (expression.operator !== 'remainder') {
         return super.binary(expression, parent);
       }
@@ -1048,24 +1229,61 @@ const emitter = (Base) =>
       return `mod(${this.argument(left)}, ${this.argument(right)})`;
     }
 
-    // Literal arguments are written with the kind of the integer(8)
-    // arguments they are passed to.
+    // A constant expression such as 0 - 100 needs the same kind as a
+    // bare literal. Let the ordinary expression writer handle precedence.
     argument(value) {
-      return value.kind === 'Number' &&
-        value.type !== 'real' &&
-        (typeof value.value === 'string' || Number.isInteger(value.value))
-        ? `${value.value}_8`
-        : this.expression(value);
+      return this.expression(argumentKinds(value));
+    }
+
+    appendConstructor(expression) {
+      return `[integer(8) :: ${expression.arguments
+        .map((item) => this.expression(item))
+        .join(', ')}]`;
     }
 
     expression(expression, parent = 0) {
-      if (expression.kind !== 'Call') {
+      // Variables are integer(8). A constructor mixing variables and default
+      // literals is invalid even when assigned to an integer(8) vector.
+      if (expression.kind === 'ArrayLiteral' && expression.type === 'array') {
+        const items = expression.elements.map((value) => this.argument(value));
+        return items.length ? `[${items.join(', ')}]` : '[integer(8) ::]';
+      }
+      if (
+        expression.kind === 'Call' &&
+        expression.callee === '$fortranAppend'
+      ) {
+        return this.appendConstructor(expression);
+      }
+      if (
+        this.boxTextArrays &&
+        expression.kind === 'ArrayLiteral' &&
+        expression.type === 'array<text>'
+      ) {
+        const keys = expression.elements.map(
+          (item) => `ut_key(${this.expression(item)})`
+        );
+        return keys.length ? `[${keys.join(', ')}]` : '[ut_key ::]';
+      }
+      if (
+        ['Index', 'Length'].includes(expression.kind) &&
+        ['ProcessArguments', 'ReadFileLines', 'TextCharacters'].includes(
+          expression.array?.kind
+        )
+      ) {
+        throw new Error(
+          'Fortran requires a named text array before indexing or iteration'
+        );
+      }
+      if (!['Call', 'CollectionCall'].includes(expression.kind)) {
         return super.expression(expression, parent);
       }
       const values = expression.arguments.map((value) => this.argument(value));
       return `${expression.callee}(${values.join(', ')})`;
     }
+  };
 
+const emitter = (Base) =>
+  class FortranEmitter extends expressionEmitter(Base) {
     // integer(8) :: name, one declaration per variable.
     variables(body, known = []) {
       const variables = declaredVariables(body);
@@ -1081,20 +1299,24 @@ const emitter = (Base) =>
       const list = item.parameters.map(({ name }) => name).join(', ');
       const subroutine = item.returnType === 'nothing';
       const kind = subroutine ? 'subroutine' : 'function';
-      // Deferred-length text cannot be named before `function`.
+      // Allocatable results need a separate declaration with their attributes.
+      const declareResult =
+        item.returnType === 'text' || item.returnType.startsWith('array');
       const prefix =
-        subroutine || item.returnType === 'text'
-          ? ''
-          : `${declaredTypes[item.returnType]} `;
+        subroutine || declareResult ? '' : `${declaredTypes[item.returnType]} `;
       this.result = `${item.name}_result`;
       const result = subroutine ? '' : ` result(${this.result})`;
       this.line(`recursive ${prefix}${kind} ${item.name}(${list})${result}`);
       this.depth += 1;
       for (const { name, type } of item.parameters) {
-        this.line(`${parameterType(type)} :: ${name}`);
+        this.line(`${parameterType(type, this.boxTextArrays)} :: ${name}`);
       }
-      if (item.returnType === 'text') {
-        this.line(`${declaredTypes.text} :: ${this.result}`);
+      if (declareResult) {
+        const type =
+          this.boxTextArrays && item.returnType === 'array<text>'
+            ? 'array<ut-key>'
+            : item.returnType;
+        this.line(`${declaredTypes[type]} :: ${this.result}`);
       }
       const names = item.parameters.map(({ name }) => name);
       if (item.parameters.length + this.variables(item.body, names)) {
@@ -1171,48 +1393,26 @@ const emitter = (Base) =>
     }
   };
 
-function emitOutputImports(emitter, program) {
-  emitter.nullAlias = outputAlias(
-    program,
-    'ut_text_nul',
-    (item) => item.kind === 'Text' && item.value.includes('\0')
-  );
-  emitter.errorAlias = outputAlias(
-    program,
-    'ut_error_unit',
-    (item) => item.kind === 'PrintError'
-  );
-  if (emitter.nullAlias) {
-    emitter.line(
-      `use, intrinsic :: iso_c_binding, only: ${emitter.nullAlias} => c_null_char`
-    );
-  }
-  if (emitter.errorAlias) {
-    emitter.line(
-      `use, intrinsic :: iso_fortran_env, only: ${emitter.errorAlias} => error_unit`
-    );
-  }
-}
-
-function outputAlias(program, base, isNeeded) {
-  const names = new Set();
-  let needed = false;
-  walk(program, (item) => {
-    needed ||= isNeeded(item);
-    for (const binding of [item.name, item.callee, item.variable]) {
-      if (typeof binding === 'string') {
-        names.add(binding.toLowerCase());
-      }
-    }
-  });
-  if (!needed) {
-    return undefined;
-  }
-  let alias = base;
-  for (let index = 2; names.has(alias); index += 1) {
-    alias = base + index;
-  }
-  return alias;
-}
-
 export const fortran = { parser, emitter };
+
+function argumentKinds(value) {
+  if (
+    value.kind === 'Number' &&
+    value.type !== 'real' &&
+    (typeof value.value === 'string' || Number.isInteger(value.value))
+  ) {
+    return { ...value, value: `${value.value}_8` };
+  }
+  if (value.kind === 'Unary') {
+    return { ...value, operand: argumentKinds(value.operand) };
+  }
+  // MOD emits its operands as separate arguments.
+  if (value.kind === 'Binary' && value.operator !== 'remainder') {
+    return {
+      ...value,
+      left: argumentKinds(value.left),
+      right: argumentKinds(value.right),
+    };
+  }
+  return value;
+}

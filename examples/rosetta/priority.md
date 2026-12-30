@@ -2,14 +2,182 @@
 
 See the [generation and verification commands](more-examples.md#four-language-functions).
 Each row records the behavior checked by programs in Python, JavaScript, Rust and Go.
-The full inventory still counts every priority-only task as incomplete.
+The inventory counts a task as populated once it has every required source,
+binary and run. Translation and native behavior are checked separately.
 
-The 48 priority jobs use [measured seconds per page](../../scripts/rosetta-priority-seconds.json)
+The 48 optional native priority jobs use [measured seconds per page](../../scripts/rosetta-priority-seconds.json)
 to distribute slow probes across runners. A new page starts at 50 seconds.
 To refresh the estimates, concatenate successful priority job logs from one
 run in job order, keeping the timestamps, and pipe the result through
 [`priority-timings.mjs`](../../experiments/issue-56/priority-timings.mjs)
 with Node. The unsharded command still visits every page.
+
+## Controlled input checks
+
+Run `bun experiments/issue-89/priority-inputs.mjs elixir 245 1917` to
+translate two independent callback examples and check their behavior.
+Omit the page numbers for all controlled inputs. Set `UT_RUST` to the Rust
+CLI path to check both engines. All 569 pages in the controlled manifest
+passed JavaScript and Rust readback for Ada, Agda, Blood, Crystal, Elixir, Kova, Lean, MATLAB, Rattle,
+Rocq and Zig.
+Set `UT_TRANSLATION_ONLY=1` to reproduce routine CI. This checks translation
+and readback without executing the independent or generated programs.
+The optional native workflow also compares observable behavior.
+The [profile list](priority/readback-profiles.mjs) identifies unavailable
+inputs. On page 6667 the Ada bindings encode each letter as a hexadecimal
+code point so the compiler distinguishes `dog`, `Dog` and `DOG`. MATLAB uses
+the same encoding for Δ on page 7361. The JavaScript readback tests check
+both spelling and output. These examples preserve the bindings without
+requiring the target to accept the original spelling.
+The three proof languages support all ten character input examples.
+The independent recipes express
+base conversion with arithmetic and scalar access on Lean, Rocq and Agda.
+For callback types outside Agda's unary integer interface, the recipe
+compiler shares the same function dispatch as Blood and Kova. On page
+1917 the Blood and Kova programs capture known function identities by
+value and compose the resulting functions again.
+
+Native checks run separately. Run
+`bun experiments/issue-89/rocq-recipes.mjs --native` for a compiled
+text-list example on page 377 in addition to the focused readbacks. With Elixir installed, run
+`bun experiments/issue-89/elixir-recipes.mjs --native` for callback and
+control flow examples and `bun experiments/issue-89/elixir-runtime.mjs`
+for Unicode input, filesystem operations and numeric conversions.
+
+Run `bun experiments/issue-89/path-recipes.mjs lean --native` to execute
+15 filesystem examples, both as independent inputs and as translations of
+the JavaScript fixtures. Substitute `rocq`, `agda`, `bash`, `blood`, `kova`,
+`elixir` or `rattle` for `lean` to check the same observations. The Agda runner needs GHC and the Agda
+standard library. Bash uses GNU realpath and stat, plus Python 3 for rename
+and shrink-only truncation. Omit `--native` to check both readbacks alone.
+
+## SQLite scripts
+
+Run `bun experiments/issue-89/priority-inputs.mjs sql` for the 245 reviewed
+SQLite programs and 336 runs. They include argument handling, early returns,
+recursive queries, Unicode line scanners, indexed text arrays and appends.
+[Maximum concurrent licenses](1404.json) scans a UTF-8 log twice.
+[CSV data manipulation](9630.json) checks that a header exists before
+reading it and writes the row sums back to the file. Both examples use
+`ut_read_file_lines`, which recognizes LF and CRLF and retains bare CR.
+Seven word filters pass the current line to a predicate before reading again.
+[The substring filter](13296.json) visits Unicode slices in reverse order.
+[The vowel counter](13412.json) uses five independent counters per word.
+[Huffman coding](1952.json) indexes a growing sequence of Unicode scalars.
+The selector checks the candidate index before it reads the weight.
+[Block comments](6124.json) compares delimiters after each cursor advance.
+[Reversed words](10065.json) counts the scalars actually appended from a
+slice before deciding whether to insert a space.
+The number-spelling example prepends words from a 68-entry table. The
+Mayan calendar converts individual integers to strings before joining dates.
+A bounded in-order traversal keeps pending right branches on a stack.
+The tests check argument permutations and distinct separators between children.
+Mutually recursive integer calls use one lookup table per function. The
+planner checks for cycles and schedules the required entries in dependency
+order. Counted input loops read each record inside the loop. A closed loop
+can accumulate fragments until a final newline. The flow planner checks the
+text and step limits before the writer projects the completed line.
+For increasing calls such as [Van Eck sequence](12412.json), the planner
+checks the bounds of each original call before sharing a scratch table and
+resuming the loop. The independent input checks subscripts against the
+current request even when a later request needs more space.
+[Input loop](955.json) counts words while consuming a single UTF-8 scalar
+at a time. The empty string marks EOF, so an embedded zero byte remains
+a character. [Copy stdin](12142.json) uses `ut_write` without a newline
+while [reading character by character](9350.json) uses `ut_emit` to add
+one newline per character.
+Whole-file output uses `ut_emit` to retain embedded NULs, Unicode and final
+line endings. A missing file fails before the script writes anything.
+[Reverse line output](13766.json) splits the file as bytes after CRLF
+normalization. It preserves empty and unterminated lines and emits nothing
+for an empty file.
+Each source comes from the controlled recipe. The check runs the SQLite
+script and its JavaScript readback against the pinned observations.
+It requires the SQLite CLI, its development headers and a C compiler.
+
+## Additional typed inputs
+
+The [reviewed pages](priority/verified-recipes.mjs) use the Python recipe
+trees and shared type inference. Run the commands below to verify every
+reviewed source in one profile or just the given pages. Set `UT_RUST` to
+the Rust translator executable to check both readers. The default checks the
+JavaScript reader and runs both the translated and native programs.
+
+```sh
+node experiments/issue-89/priority-inputs.mjs bash
+node experiments/issue-89/priority-inputs.mjs bash 250 403 423 889 2330 7194 7921 10848 11503
+node experiments/issue-89/priority-inputs.mjs llvm
+node experiments/issue-89/priority-inputs.mjs arm64
+node experiments/issue-89/priority-inputs.mjs gas
+node experiments/issue-89/priority-inputs.mjs nasm
+node experiments/issue-89/priority-inputs.mjs jvm
+node experiments/issue-89/priority-inputs.mjs cil
+```
+
+The typed manifest records `wide: true` when intermediate results require
+more than 32 bits. The choice is part of the digest. For example, the
+shuffle on [8804](8804.json) multiplies the previous state by 48271 before
+taking the remainder. A 32-bit product can make the next index negative.
+The [largest-number task](9408.json) requires wide array elements as well.
+The JVM inputs check that an array position fits an Int before indexing.
+
+```sh
+bun experiments/issue-89/typed-candidates.mjs --wide 8804 9408 --native=c --native=cpp --native=java --native=kotlin
+```
+
+The 439 Bash inputs include file operations, numeric array results and
+functions that return more than one value. Run
+`bun experiments/issue-89/bash-recipes.mjs` to check appends of binary
+data, numbers and text containing spaces and shell metacharacters.
+Pages [6667](6667.json) and
+[7361](7361.json) use scoped aliases for names outside Bash’s identifier syntax.
+Page [7921](7921.json) checks both elements after two function calls.
+Copying only `$REPLY` used to lose the second value before destructuring.
+The emitters now copy all elements with `("${REPLY[@]}")`.
+
+The 399 assembled Jasmin inputs are tested separately in
+`js/tests/rosetta-jvm.test.js`. The Jasmin and IL inputs share the same recipe tree, control flow and stack
+operations as the native assembly profiles. Each uses its own calling
+conventions and array instructions. The managed inputs cover integer words, real literal output,
+text handles and vectors. They require Jasmin and Java or ILAsm and .NET.
+Specify `JASMIN_CLASSPATH` (Jasmin and Java CUP) or `ILASM` when needed.
+For repeated local checks, `UT_MACHINE_HOST_DIR` can point to the compiled
+common library classes for Java or to a directory with `MachineHostIO.dll`
+and the matching `Program.runtimeconfig.json` for .NET. Each observation
+still starts a fresh process with isolated fixture files.
+
+The GAS and NASM commands use GCC on x86-64 Linux. Install NASM for the
+Intel syntax inputs. To check these profiles on a different Linux architecture
+with `priority-inputs.mjs`, set `X86_SYSROOT` to a sysroot containing
+`usr/include` and `usr/lib/x86_64-linux-gnu`. This uses Clang, LLD and
+`qemu-x86_64` (override with `QEMU_X86_64`). ARM64 uses GCC on AArch64 Linux. Other Linux hosts need
+`aarch64-linux-gnu-gcc`, static AArch64 libc and `qemu-aarch64`. Use
+`ARM64_CC` and `ARM64_RUN` to override the cross compiler and emulator.
+
+Explicit page numbers can also screen new candidates from the typed manifest.
+Run `bun experiments/issue-89/machine-candidates.mjs 377 783` to identify
+rendering or readback errors across the seven machine profiles without running
+any candidate. Review the generated code and execution before adding page numbers. Regenerate
+the shared digests with `node experiments/issue-89/rosetta-inputs.mjs --write`
+and omit `--write` to verify them.
+
+The seven machine profiles lower integer radix operations through the same
+ordinary procedures as the proof languages. Page [1658](1658.json) checks
+binary, octal, decimal and hexadecimal output. Page [2221](2221.json) parses
+signed digits, including the largest safe integer and the first overflow.
+Page [6131](6131.json) prints
+positive and negative binary64 constants through the target runtime.
+Run `bun experiments/issue-89/wasm-stack-candidates.mjs 1658 2221 6131` to check
+the text and binary WebAssembly inputs and their observed behavior.
+
+## WebAssembly inputs
+
+The [manifest](priority/wasm-inputs.jsonl) contains 149 structured modules
+and 302 modules compiled from the shared machine control flow. Each entry
+binds the task revision, recipe, WAT and assembled bytes. Rebuild with
+`node experiments/issue-89/build-wasm-inputs.mjs`. Check the bytes, native
+observations and both input formats with `bun test js/tests/rosetta-wasm.test.js`.
+Set `WASM_RUST_TRANSLATOR` to the Rust CLI path to test both readers.
 
 ## Controlled inputs
 
@@ -182,10 +350,33 @@ the meaning and output of the translation into JavaScript. Append page
 numbers to check a subset. The priority jobs also check the reverse
 direction and run both translation engines.
 
+## Compile-time calculation and Code Golf
+
+Run `bun --smol experiments/issue-89/compile-and-golf.mjs` with Python 3
+available to check the task requirements beyond the shared output runs.
+
+[Compile-time calculation](3157.json) uses a product of ten integer
+literals. The probe checks that Bun with syntax minification enabled emits
+only a call that prints the folded constant. It also inspects the compiled
+Python instructions for the value of `math.factorial(10)` and checks that
+no multiplication remains. These checks depend on the compiler and its
+settings. JavaScript does not require this optimization, and this example
+does not establish folding for loops, arbitrary calls or runtime inputs.
+The other profiles check the numerical result only.
+
+[Code Golf](14052.json) checks the exact nine bytes with no trailing
+newline. The shared inputs use literals. The probe also runs two compact
+Bun programs with empty environments and no input, one with a string and
+one using only numeric bytes for the message. It reports their source
+sizes without claiming a minimum. The numeric variant uses Bun and Buffer
+APIs outside the shared translation cases.
+
 ## Programs
 
 | Page                | Required behavior and input choices                                                                                                                                                         |
 | ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| [3157](3157.json)   | Compute 10! from literal factors. Check constant folding with the separate Bun and Python probe.                                                                                            |
+| [14052](14052.json) | Emit Code Golf without a newline. Check the literal-free Bun variant separately.                                                                                                            |
 | [657](657.json)     | Return a boolean by trial division. Print 1 or 0 for each result, including negative inputs, zero, one, two, squares of primes and a product of distinct primes.                            |
 | [1216](1216.json)   | Find the greatest element of a nonempty collection of runtime length. Include a singleton, negative values, ties and both endpoints.                                                        |
 | [1390](1390.json)   | Compute the Ackermann function on nonnegative arguments through (3, 2). The expected rows for levels 0 through 3 are n+1, n+2, 2n+3 and 2^(n+3)−3.                                          |
@@ -835,6 +1026,7 @@ The file assertion checks all three records even if the last line looks correct.
 | Python     | Text and integer arguments         | UTF-8 passwd | `open(path, "ab")`            | Yes              | Per write on local POSIX files |
 | Rust       | String slices and signed IDs       | UTF-8 passwd | `OpenOptions::append(true)`   | Yes              | Per write on local POSIX files |
 | Go         | Strings and integers               | UTF-8 passwd | `os.OpenFile` with `O_APPEND` | Yes              | Per write on local POSIX files |
+| Fortran    | Text fields and IDs                | UTF-8 passwd | C `fopen` with `ab`           | Yes              | Per write on local POSIX files |
 
 Colon separates the seven fields. Comma separates the five GECOS values.
 Native append selects the end at each system write, avoiding a race between

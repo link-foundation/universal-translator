@@ -116,6 +116,29 @@ it('maps independent statements to their full expansion in every machine target'
   }
 });
 
+it('keeps nested array instructions with their literal when a stack slot is reused', () => {
+  const source = 'const a = [[11, 12], [21, 22]];\nconst b = [31, 32];\n';
+  const options = { layout: 'target' };
+  const machine = translator.translatePartial(
+    source,
+    'javascript',
+    'arm64',
+    options
+  );
+  expect(machine.complete).toBe(true);
+  const restored = translator.translatePartial(
+    machine.text,
+    'arm64',
+    'javascript',
+    options
+  );
+  expect(restored.complete).toBe(true);
+  expect(restored.text).toBe(source);
+  expect(restored.lineMap).toEqual(
+    machine.lineMap.map(([statement, instruction]) => [instruction, statement])
+  );
+});
+
 it('retains ownership through machine arrays, conditions, loops and interpolated calls', () => {
   const source = readFileSync(
     'examples/translation/machine-mapping.js',
@@ -307,4 +330,127 @@ describe('semantic many-to-many line mapping', () => {
       newline: true,
     });
   });
+});
+
+it('maps repeated SQL recovery comments to their original byte ranges', () => {
+  const source = 'console.log(17);\r\nconst broken = ;\r\n'.repeat(2);
+  const result = translator.translatePartial(source, 'javascript', 'sql', {
+    layout: 'target',
+  });
+  expect(result.complete).toBe(false);
+  expect(result.lineMap).toEqual([
+    [0, 0],
+    [1, 1],
+    [2, 2],
+    [3, 3],
+  ]);
+  const original = Buffer.from(source);
+  const output = Buffer.from(result.text);
+  const notes = result.regionMap.filter(({ target }) =>
+    output
+      .subarray(target.start, target.end)
+      .toString()
+      .includes('const broken = ;')
+  );
+  expect(notes.map(({ source }) => source.start)).toEqual([18, 54]);
+  for (const { source: range } of notes) {
+    expect(original.subarray(range.start, range.end).toString()).toBe(
+      'const broken = ;'
+    );
+  }
+});
+
+it('keeps equal arguments, chained operands and interpolated fields distinct in every registered profile', () => {
+  const source =
+    'function delta(a, b) { return a - b; }\nconst alpha = 17;\nconsole.log(delta(alpha, alpha));\nconsole.log(alpha - alpha + alpha - alpha);\nconsole.log(`a=${alpha}, b=${alpha}, diff=${alpha - alpha}`);\n';
+  const references = (text) =>
+    [...text.matchAll(/alpha/gu)].slice(1).map((match) => match.index);
+  const options = { layout: 'target' };
+  const profiles = [
+    ...translator.languages(),
+    ...translator.naturalLanguages(),
+  ].flatMap(({ id, versions = [] }) => [
+    id,
+    ...versions.map(({ version }) => `${id}@${version}`),
+  ]);
+  for (const language of profiles) {
+    const forward = translator.translatePartial(
+      source,
+      'javascript',
+      language,
+      options
+    );
+    const back = translator.translatePartial(
+      forward.text,
+      language,
+      'javascript',
+      options
+    );
+    const actual = references(back.text);
+    expect(actual.length).toBe(10);
+    for (const [index, start] of references(source).entries()) {
+      const expanded = forward.regionMap.filter(
+        (p) => p.source.start === start && p.source.end === start + 5
+      );
+      const matches = back.regionMap.filter(
+        (p) =>
+          actual.includes(p.target.start) &&
+          p.target.end === p.target.start + 5 &&
+          expanded.some(
+            (q) =>
+              p.source.start === q.target.start && p.source.end === q.target.end
+          )
+      );
+      expect([...new Set(matches.map((p) => p.target.start))]).toEqual([
+        actual[index],
+      ]);
+    }
+  }
+});
+
+it('tracks indented natural expressions after Unicode and CRLF in bytes', () => {
+  const source =
+    'Если истина, сделать это:\r\n  Написать «😀猫» и закончить строку.\r\n  Написать 19 плюс 19 и закончить строку.\r\n';
+  const result = translator.translatePartial(source, 'russian', 'javascript', {
+    layout: 'target',
+  });
+  const occurrences = (text) => {
+    const bytes = Buffer.from(text);
+    return [bytes.indexOf('19'), bytes.lastIndexOf('19')];
+  };
+  const targets = occurrences(result.text);
+  expect(targets[0] < targets[1]).toBe(true);
+  for (const [index, start] of occurrences(source).entries()) {
+    const pairs = result.regionMap.filter(
+      (p) => p.source.start === start && p.source.end === start + 2
+    );
+    expect(pairs.map((p) => p.target)).toEqual([
+      { start: targets[index], end: targets[index] + 2 },
+    ]);
+  }
+});
+
+it('keeps generated integer helpers out of lexical fallback mappings', () => {
+  const partial =
+    'console.log(17);\r\nconst broken = ;\r\nconsole.log(17);\r\n';
+  const authored =
+    'function ut_integer_text(value) {\n  return value;\n}\nconsole.log(ut_integer_text(17));\n';
+  for (const target of ['r', 'lua@5.1']) {
+    const result = translator.translatePartial(partial, 'javascript', target, {
+      layout: 'target',
+    });
+    expect(result.complete).toBe(false);
+    expect(result.lineMap).toEqual([
+      [0, 6],
+      [1, 7],
+      [2, 8],
+    ]);
+    const normal = translator.translatePartial(authored, 'javascript', target);
+    expect(normal.complete).toBe(true);
+    const lines = normal.text.split('\n');
+    expect(lines[0].includes('ut_integer_text2')).toBe(true);
+    expect(normal.lineMap.every(([, row]) => row >= 6)).toBe(true);
+    expect(normal.lineMap.some(([a, b]) => a === 0 && b === 6)).toBe(true);
+    expect(normal.lineMap.some(([a, b]) => a === 1 && b === 7)).toBe(true);
+  }
 });

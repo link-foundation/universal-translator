@@ -9,7 +9,7 @@ program main
     integer(8) :: index
     integer(8) :: number
 
-    numbers = [31, 41, 59, 26, 53, 58, 97, 93]
+    numbers = [31_8, 41_8, 59_8, 26_8, 53_8, 58_8, 97_8, 93_8]
     wanted = 53
     position = -1
     current = 0

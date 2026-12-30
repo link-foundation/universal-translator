@@ -27,12 +27,15 @@ export function usedNames(body, parameters = []) {
 // A name for a loop index that is not in `used`.
 export function freshName(used) {
   const candidates = ['index', 'position', 'slot', 'place'];
-  return (
-    candidates.find((candidate) => !used.has(candidate)) ??
-    [2, 3, 4, 5, 6, 7, 8, 9]
-      .map((count) => `index-${count}`)
-      .find((candidate) => !used.has(candidate))
-  );
+  const free = candidates.find((candidate) => !used.has(candidate));
+  if (free) {
+    return free;
+  }
+  let count = 2;
+  while (used.has(`index-${count}`)) {
+    count++;
+  }
+  return `index-${count}`;
 }
 
 const mentions = (tree, identifier) => {
@@ -89,12 +92,49 @@ function lowered(loop, index, body) {
 // differs from every name of the function and from the index of the loops
 // around it.
 export function lowerForEach(program, keep) {
+  // A counting loop reads the length and indexes the same array.
+  // Evaluate literal elements once, even if the loop changes their inputs.
+  let reserved;
+  let next = 1;
+  const bindLiteral = (loop) => {
+    if (
+      loop.kind !== 'ForEach' ||
+      loop.array.kind !== 'ArrayLiteral' ||
+      keep(loop)
+    ) {
+      return [loop];
+    }
+    reserved ??= usedNames(program);
+    let name;
+    do {
+      name = `utiteration${next++}`;
+    } while (reserved.has(name));
+    const value = loop.array;
+    const type = value.type ?? 'array';
+    return [
+      node('Declaration', { name, value, type, mutable: false }),
+      inheritOrigin({ ...loop, array: node('Name', { name, type }) }, loop),
+    ];
+  };
   const expand = (tree, used, around) => {
     if (Array.isArray(tree)) {
       return tree.map((item) => expand(item, used, around));
     }
     if (!tree || typeof tree !== 'object' || !tree.kind) {
       return tree;
+    }
+    if (tree.kind === 'Block') {
+      return inheritOrigin(
+        {
+          ...tree,
+          statements: expand(
+            tree.statements.flatMap(bindLiteral),
+            used,
+            around
+          ),
+        },
+        tree
+      );
     }
     if (tree.kind === 'ForEach' && !keep(tree)) {
       const index = freshName(new Set([...used, ...around]));
@@ -147,7 +187,11 @@ function sameIterationArray(array, indexed) {
       Boolean(array.includeProgram) === Boolean(indexed.includeProgram)
     );
   }
-  return array.name === indexed.name;
+  return (
+    array.kind === 'Name' &&
+    indexed.kind === 'Name' &&
+    array.name === indexed.name
+  );
 }
 
 // `for index in 0..len(a): x = a[index]; ...` where the index is used for
@@ -180,10 +224,48 @@ function raised(counting) {
       });
 }
 
+const snapshot = /^utiteration[1-9][0-9]*$/u;
+
 export function raiseForEach(program) {
-  return rewrite(program, (current) =>
-    current.kind === 'CountingLoop' && !current.step
+  let possible = false;
+  const raisedLoops = rewrite(program, (current) => {
+    possible ||= current.kind === 'Declaration' && snapshot.test(current.name);
+    return current.kind === 'CountingLoop' && !current.step
       ? (raised(current) ?? current)
-      : current
-  );
+      : current;
+  });
+  if (!possible) {
+    return raisedLoops;
+  }
+  // A later use, mutation or shadowing declaration needs the named binding.
+  const occurrences = new Map();
+  walk(raisedLoops, (item) => {
+    for (const id of [item.name, item.variable, item.callee]) {
+      if (id && snapshot.test(id)) {
+        occurrences.set(id, (occurrences.get(id) ?? 0) + 1);
+      }
+    }
+  });
+  return rewrite(raisedLoops, (item) => {
+    if (item.kind !== 'Block') {
+      return item;
+    }
+    const statements = [];
+    for (const loop of item.statements) {
+      const binding = statements.at(-1);
+      if (
+        loop.kind === 'ForEach' &&
+        loop.array.kind === 'Name' &&
+        binding?.kind === 'Declaration' &&
+        binding.value?.kind === 'ArrayLiteral' &&
+        binding.name === loop.array.name &&
+        occurrences.get(binding.name) === 2
+      ) {
+        loop.array = statements.pop().value;
+      }
+      statements.push(loop);
+    }
+    item.statements = statements;
+    return item;
+  });
 }

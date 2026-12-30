@@ -11,7 +11,9 @@ import { translateDeclarations } from './declaration-exports.mjs';
 function declarations(path) {
   const source = readSource(path);
   const rust = translateDeclarations(source, 'typescript', path);
+  assert.ok(rust, `Cannot lower ${path} to Rust`);
   const returned = translateDeclarations(rust.output, 'rust', path);
+  assert.ok(returned, `Cannot recover ${path} from Rust`);
   assert.equal(returned.meta, rust.meta);
   assert.equal(returned.output, source);
   return rust.output;
@@ -55,28 +57,32 @@ assert!(node.externals.is_none());
  assert!(matches!(mapping.get("z"),Some(Both {concept,surface}) if concept=="sum" && surface=="+"));
  assert_eq!(mapping.entries().iter().map(|(key,_)|key.as_str()).collect::<Vec<_>>(),["z","a"]);
  assert!(matches!(mapping.remove("a"),Some(Surface {surface}) if surface=="+"));
+ mapping.set("b".into(), SyntaxRole { syntax_role:"delimiter".into() });
+ assert!(matches!(mapping.get("b"),Some(SyntaxRole {syntax_role}) if syntax_role=="delimiter"));
 }
 `;
-const temp = mkdtempSync(join(tmpdir(), 'check-declarations-'));
-try {
-  const binary = join(temp, 'check');
-  execFileSync(
-    'rustc',
-    [
-      '--edition=2021',
-      '-Dwarnings',
-      '-Cpanic=abort',
-      '-Ccodegen-units=1',
-      '-',
-      '-o',
-      binary,
-    ],
-    { input, timeout: 30000 }
-  );
-  execFileSync(binary, [], { timeout: 30000 });
-  console.log(
-    'Verified five declaration modules, method and parser types and ordered union maps'
-  );
-} finally {
-  rmSync(temp, { recursive: true, force: true });
+if (process.env.UT_TRANSLATION_ONLY !== '1') {
+  const temp = mkdtempSync(join(tmpdir(), 'check-declarations-'));
+  try {
+    const binary = join(temp, 'check');
+    execFileSync(
+      'rustc',
+      [
+        '--edition=2021',
+        '-Dwarnings',
+        '-Cpanic=abort',
+        '-Ccodegen-units=1',
+        '-',
+        '-o',
+        binary,
+      ],
+      { input, timeout: 30000 }
+    );
+    execFileSync(binary, [], { timeout: 30000 });
+    console.log(
+      'Verified five declaration modules, method and parser types and ordered union maps'
+    );
+  } finally {
+    rmSync(temp, { recursive: true, force: true });
+  }
 }

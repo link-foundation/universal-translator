@@ -1,12 +1,10 @@
 // Java class files, JVMS §4, with a subset of §6 instructions.
+import { readTypedClass, typedPrefix } from './machine-reader-jvm-typed.js';
+import { program } from './machine-reader-shared.js';
 import {
-  i32AddProcedure,
-  i32SubtractProcedure,
-  program,
-  signedRemainderProcedure,
-} from './machine-reader-shared.js';
-import { i32MultiplyProcedure, i32Procedure } from './machine-reader-i32.js';
-import { jvmArrayIndexProcedure } from './machine-reader-jvm-arrays.js';
+  jvmArrayIndexProcedure,
+  jvmArrayLengthProcedure,
+} from './machine-reader-jvm-arrays.js';
 import {
   invokeJvmFileMethod,
   jvmFileLocal,
@@ -25,6 +23,15 @@ import {
   requireEmptyJvmStack,
 } from './machine-reader-jvm-flow.js';
 import {
+  addHelper,
+  subtractHelper,
+  multiplyHelper,
+  divideHelper,
+  remainderHelper,
+  binaryOperations,
+  doubleOperators,
+  wrappingI32Opcodes,
+  jvmArithmeticProcedures,
   pushJvmLongBounds,
   readJvmIntegerConversion,
   readJvmLongAddition,
@@ -84,12 +91,6 @@ const machineType = (type) =>
     : type === 'text' || type === 'text-handle'
       ? 'text'
       : undefined;
-const addHelper = 'jvm_i32_add';
-const subtractHelper = 'jvm_i32_subtract';
-const multiplyHelper = 'jvm_i32_multiply';
-const divideHelper = 'jvm_i32_divide';
-const remainderHelper = 'jvm_i32_remainder';
-
 function staticSignature(descriptor) {
   const [signature, parameters, result] =
     /^\(((?:\[[IZD]|[IJD]|Ljava\/lang\/String;)*)\)([IJD]|Ljava\/lang\/String;|V)$/u.exec(
@@ -122,53 +123,6 @@ function methodLocals(method) {
             ? `class:${type}`
             : verificationKind({ type })
         );
-}
-
-const binaryOperations = new Map([
-  [0x60, ['add', (a, b) => a + b]],
-  [0x64, ['subtract', (a, b) => a - b]],
-  [0x68, ['multiply', (a, b) => a * b]],
-  [0x6c, ['divide', (a, b) => a / b]],
-  [0x70, ['remainder', (a, b) => a % b]],
-]);
-const wrappingI32Opcodes = new Set([0x60, 0x64, 0x68]);
-const doubleOperators = new Map([
-  [0x63, 'add'],
-  [0x67, 'subtract'],
-  [0x6b, 'multiply'],
-]);
-
-function jvmIntegerDivision() {
-  return i32Procedure(
-    divideHelper,
-    ['dividend', 'divisor'],
-    [
-      ['load', 1],
-      ['push', 0],
-      ['compare-jump', 'notEqual', 'nonzero'],
-      ['trap'],
-      ['jump', 'checked'],
-      ['label', 'nonzero'],
-      ['label', 'checked'],
-      // The JVM wraps this quotient to the signed minimum.
-      ['load', 1],
-      ['push', -1],
-      ['compare-jump', 'notEqual', 'ordinary'],
-      ['push', 0],
-      ['load', 0],
-      ['call', subtractHelper, 2],
-      ['return'],
-      ['jump', 'finished'],
-      ['label', 'ordinary'],
-      ['label', 'finished'],
-      ['load', 0],
-      ['load', 1],
-      ['arithmetic', 'divide'],
-      ['push', 0],
-      ['arithmetic', 'add'],
-      ['return'],
-    ]
-  );
 }
 
 const integerBranches = [
@@ -355,6 +309,11 @@ class MethodBody extends JvmArrayOperations {
   }
 
   integerInstruction(opcode) {
+    if (opcode === 0x58) {
+      this.pop('long');
+      this.code.push(['pop']);
+      return;
+    }
     if (opcode === 0x94) {
       readJvmLongComparison(this);
       return;
@@ -395,7 +354,13 @@ class MethodBody extends JvmArrayOperations {
     }
     if (type === 'builder') {
       if (write) {
-        this.locals[slot] = this.pop(type);
+        const builder = this.pop(type);
+        if (builder.temporary) {
+          throw this.reader.error(
+            'a branch-local StringBuilder must stay on the operand stack'
+          );
+        }
+        this.locals[slot] = builder;
       } else {
         this.push(previous);
       }
@@ -685,11 +650,17 @@ class MethodBody extends JvmArrayOperations {
   newBuilder() {
     const offset = this.reader.offset - 1;
     const owner = className(this.reader, this.pool, this.reader.u2());
-    if (owner !== stringBuilder || this.branchDepth) {
+    if (owner !== stringBuilder) {
       throw this.reader.error(`unsupported object allocation ${owner}`);
     }
     const slot = this.textSlot('jvm_builder');
-    const builder = { type: 'builder', width: 1, slot, offset };
+    const builder = {
+      type: 'builder',
+      width: 1,
+      slot,
+      offset,
+      temporary: this.branchDepth > 0,
+    };
     this.pendingBuilder = builder;
     this.push(builder);
   }
@@ -718,11 +689,15 @@ class MethodBody extends JvmArrayOperations {
   }
 
   builderCall(name, descriptor) {
+    const integer = descriptor === `(I)L${stringBuilder};`;
     if (
       name === 'append' &&
-      descriptor === `(Ljava/lang/String;)L${stringBuilder};`
+      (integer || descriptor === `(Ljava/lang/String;)L${stringBuilder};`)
     ) {
-      this.pop('text');
+      this.pop(integer ? 'int' : 'text');
+      if (integer) {
+        this.code.push(['host-io', 'show_integer']);
+      }
       const builder = this.pop('builder');
       // The argument has already been evaluated. The builder may have changed.
       const argument = this.textSlot('jvm_append_argument');
@@ -849,21 +824,9 @@ class MethodBody extends JvmArrayOperations {
         ...this.code,
       ],
     };
-    const procedures = [procedure];
-    if (this.usesI32Add) {
-      procedures.push(i32AddProcedure(addHelper));
-    }
-    if (this.usesI32Subtract) {
-      procedures.push(i32SubtractProcedure(subtractHelper, addHelper));
-    }
-    if (this.usesI32Multiply) {
-      procedures.push(i32MultiplyProcedure(multiplyHelper, addHelper));
-    }
-    if (this.usesI32Divide) {
-      procedures.push(jvmIntegerDivision());
-    }
-    if (this.usesI32Remainder) {
-      procedures.push(signedRemainderProcedure(remainderHelper));
+    const procedures = [procedure, ...jvmArithmeticProcedures(this)];
+    if (this.usesArrayLength) {
+      procedures.push(jvmArrayLengthProcedure());
     }
     if (this.usesArrayIndex) {
       procedures.push(jvmArrayIndexProcedure());
@@ -917,7 +880,7 @@ class MethodBody extends JvmArrayOperations {
       opcode === 0x75
     ) {
       this.arithmetic(opcode);
-    } else if ([0x84, 0x85, 0x88, 0x94, 0xc4].includes(opcode)) {
+    } else if ([0x58, 0x84, 0x85, 0x88, 0x94, 0xc4].includes(opcode)) {
       this.integerInstruction(opcode);
     } else if (
       opcode === 0xbc ||
@@ -1228,7 +1191,7 @@ function readMethod(reader, pool, index, names) {
   const constructorBody =
     name === '<init>' && [0, 1, 2, 4].includes(flags) && descriptor === '()V';
   const signature =
-    flags === 10 &&
+    [8, 9, 10, 12].includes(flags) &&
     name.length &&
     ![...'.;[/<>()'].some((char) => name.includes(char))
       ? staticSignature(descriptor)
@@ -1317,10 +1280,16 @@ export function readJvmClass(source) {
   );
   reader.expect(reader.u2(), 0, 'interfaces are unsupported');
   reader.expect(reader.u2(), 0, 'fields are unsupported');
-  const methods = readMethods(reader, pool, thisClass, major);
+  const typed =
+    major === 46 &&
+    thisClass === 'Program' &&
+    pool.some((entry) => entry?.[0] === 1 && entry[1].startsWith(typedPrefix));
+  const result = typed
+    ? readTypedClass(reader, pool, localOperation, maxBytes)
+    : program([], readMethods(reader, pool, thisClass, major));
   attributes(reader, pool, (body, name) =>
     debugAttribute(body, name, pool, 'class')
   );
   reader.finish();
-  return program([], methods);
+  return result;
 }

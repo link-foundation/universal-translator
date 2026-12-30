@@ -1,0 +1,4 @@
+pub struct Even {
+    n: u8,
+    ghost even: { n % 2 ≡ 0 },
+}

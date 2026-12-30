@@ -1,4 +1,7 @@
 /* global Worker */
+export const translationOnly =
+  import.meta.env?.VITE_UT_TRANSLATION_ONLY === '1';
+
 // One dedicated worker per run. A timer inside the worker could never
 // interrupt a tight loop in either engine.
 function startWorker() {
@@ -55,4 +58,14 @@ export function runExecution(
     finish({ ...current, error: error.message });
   }
   return cancel;
+}
+
+export function sameOutput(a, b) {
+  return (
+    a.output === b.output &&
+    a.image === b.image &&
+    JSON.stringify(a.files) === JSON.stringify(b.files) &&
+    a.error === b.error &&
+    a.backend === b.backend
+  );
 }

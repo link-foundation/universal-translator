@@ -60,6 +60,8 @@ describe('static target pages', () => {
       expect(html).toContain(`name="theme-color" content="${brand.color}"`);
       expect(html.match(/<section class="panel">/gu).length).toBe(4);
       expect(html).toContain('<h2>Typed meta language</h2>');
+      expect(html).toContain('call print-line');
+      expect(html).toContain('concrete-syntax');
       expect(html).toContain('<h2>Output</h2><pre><code>42</code>');
       expect(html.includes('<pre><code></code>')).toBe(false);
       if (entry.group === 'natural') {

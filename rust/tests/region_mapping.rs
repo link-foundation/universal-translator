@@ -211,3 +211,196 @@ fn supplies_valid_regions_for_all_reader_and_writer_families() {
         }
     }
 }
+
+#[test]
+fn keeps_equal_operands_separate_when_sql_inlines_a_literal_elsewhere() {
+    let source = "function delta(a, b) {\n    return a - b + 17;\n}\n\
+                  const alpha = 17;\nconst beta = 23;\n\
+                  console.log(delta(alpha, beta));\nconsole.log(delta(beta, alpha));\n\
+                  console.log(17 - 17);\nconsole.log(17 - 17); console.log(17 - 17);\n";
+    let result = Translator::new()
+        .translate_partial(
+            source,
+            "javascript",
+            "sql",
+            Options {
+                layout: TextLayout::Target,
+                ..Options::default()
+            },
+            false,
+        )
+        .unwrap();
+    assert!(result.complete);
+    let inputs: Vec<_> = source.match_indices("17").map(|(i, _)| i).collect();
+    let outputs: Vec<_> = result.text.match_indices("17").map(|(i, _)| i).collect();
+    assert_eq!(outputs.len(), 9);
+    let links: Vec<_> = matching(&result.region_map, source, "17")
+        .into_iter()
+        .filter(|pair| spelling(&result.text, pair.target) == "17")
+        .map(|pair| {
+            (
+                inputs.binary_search(&pair.source.start).unwrap(),
+                outputs.binary_search(&pair.target.start).unwrap(),
+            )
+        })
+        .collect();
+    assert_eq!(
+        links,
+        [
+            (0, 1),
+            (0, 2),
+            (1, 0),
+            (2, 3),
+            (3, 4),
+            (4, 5),
+            (5, 6),
+            (6, 7),
+            (7, 8)
+        ]
+    );
+}
+
+#[test]
+fn follows_each_argument_through_reordered_and_repeated_sql_parameter_uses() {
+    let source = "function delta(a, b) { return b - a + b; }\n\
+                  function same(n) { return n; }\n\
+                  const alpha = 17;\nconst beta = 23;\n\
+                  console.log(delta(alpha, alpha));\nconsole.log(delta(beta, alpha));\n\
+                  console.log(same(alpha));\n";
+    let translator = Translator::new();
+    let options = Options {
+        layout: TextLayout::Target,
+        ..Options::default()
+    };
+    let result = translator
+        .translate_partial(source, "javascript", "sql", options, false)
+        .unwrap();
+    assert!(result.complete);
+    let inverse = translator
+        .translate_partial(&result.text, "sql", "javascript", options, false)
+        .unwrap();
+    assert!(inverse.complete);
+    let targets: Vec<_> = inverse
+        .text
+        .match_indices("alpha")
+        .skip(1)
+        .map(|(i, _)| i)
+        .collect();
+    assert_eq!(targets.len(), 6);
+    let links: Vec<Vec<_>> = source
+        .match_indices("alpha")
+        .skip(1)
+        .map(|(start, _)| {
+            let uses: Vec<_> = matching(&result.region_map, source, "alpha")
+                .into_iter()
+                .filter(|p| p.source.start == start)
+                .map(|p| p.target)
+                .collect();
+            targets
+                .iter()
+                .enumerate()
+                .filter_map(|(i, &at)| {
+                    inverse
+                        .region_map
+                        .iter()
+                        .any(|p| {
+                            p.target.start == at
+                                && p.target.end == at + 5
+                                && uses.contains(&p.source)
+                        })
+                        .then_some(i)
+                })
+                .collect()
+        })
+        .collect();
+    assert_eq!(links, [vec![1], vec![0, 2], vec![3, 4], vec![5]]);
+}
+
+#[test]
+fn preserves_whole_compound_arguments_and_their_separate_operands_through_sql() {
+    let source = "function delta(alpha, beta) { return beta - alpha + beta; }\n\
+                  const alpha = 17;\nconst beta = 23;\n\
+                  console.log(delta(0 - alpha, 0 - alpha));\nconsole.log(delta(beta, alpha));\n";
+    let translator = Translator::new();
+    let options = Options {
+        layout: TextLayout::Target,
+        ..Options::default()
+    };
+    let forward = translator
+        .translate_partial(source, "javascript", "sql", options, false)
+        .unwrap();
+    let inverse = translator
+        .translate_partial(&forward.text, "sql", "javascript", options, false)
+        .unwrap();
+    assert!(forward.complete && inverse.complete);
+    let inputs: Vec<_> = source.match_indices("0 - alpha").map(|(i, _)| i).collect();
+    let leaves: Vec<_> = inverse
+        .text
+        .match_indices("0 - alpha")
+        .flat_map(|(i, _)| [(i, i + 1), (i + 4, i + 9)])
+        .collect();
+    assert_eq!(inputs.len(), 2);
+    assert_eq!(leaves.len(), 6);
+    let links = |start: usize, end: usize| {
+        let uses: Vec<_> = forward
+            .region_map
+            .iter()
+            .filter(|p| p.source.start == start && p.source.end == end)
+            .map(|p| p.target)
+            .collect();
+        leaves
+            .iter()
+            .enumerate()
+            .filter_map(|(i, &(a, b))| {
+                inverse
+                    .region_map
+                    .iter()
+                    .any(|q| q.target.start == a && q.target.end == b && uses.contains(&q.source))
+                    .then_some(i)
+            })
+            .collect::<Vec<_>>()
+    };
+    let (first, second) = (inputs[0], inputs[1]);
+    assert_eq!(links(first, first + 9), [2, 3]);
+    assert_eq!(links(second, second + 9), [0, 1, 4, 5]);
+    assert_eq!(links(first, first + 1), [2]);
+    assert_eq!(links(second, second + 1), [0, 4]);
+    assert_eq!(links(first + 4, first + 9), [3]);
+    assert_eq!(links(second + 4, second + 9), [1, 5]);
+}
+
+#[test]
+fn maps_both_sql_bindings_when_a_helper_returns_its_second_parameter() {
+    let source = "function second(a, b) { return b; }\nconst alpha = 17;\n\
+                  console.log(second(alpha, alpha));\n";
+    let sql = Translator::new()
+        .translate_partial(
+            source,
+            "javascript",
+            "sql",
+            Options {
+                layout: TextLayout::Target,
+                ..Options::default()
+            },
+            true,
+        )
+        .unwrap();
+    assert!(sql.complete);
+    let links: Vec<_> = matching(&sql.region_map, source, "alpha")
+        .into_iter()
+        .map(|p| (p.source.start, p.target.start))
+        .collect();
+    assert_eq!(
+        links,
+        [
+            (
+                source.find("alpha,").unwrap(),
+                sql.text.find("v_alpha, v_b, v_utresult").unwrap()
+            ),
+            (
+                source.rfind("alpha").unwrap(),
+                sql.text.find("v_alpha, v_utresult").unwrap()
+            )
+        ]
+    );
+}

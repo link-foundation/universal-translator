@@ -1,14 +1,41 @@
 // Layout is orthogonal to meaning. Non-enumerable accessors keep tokens
 // out of semantic walkers and equality checks. materializeMeta exposes a
 // plain, serializable representation when a client wants the layout data.
-import { sourceOrigin, commentOrigins } from '../translation/source-origins.js';
+import {
+  sourceOrigin,
+  commentOrigins,
+  inheritOrigin,
+  sourceLocator,
+  trackComments,
+  withOrigin,
+} from '../translation/source-origins.js';
+import { reconstructConcrete } from '../translation/concrete-syntax.js';
 import { sourceSyntax } from '../translation/source-syntax.js';
+import { byteOffsets } from '../translation/source-spans.js';
+
+// Keep display ranges separate from translation spans. Line readers can
+// lift one statement from several instructions that do not form one span.
+const lineBounds = new WeakMap();
+
+// Match SourceLocator::line in Rust. Count indentation and trailing space
+// in the next line's offset, but exclude them from this statement's range.
+function statementLines(source) {
+  const offsets = byteOffsets(source);
+  let at = 0;
+  return source.split('\n').map((line) => {
+    const text = line.trimEnd();
+    const start = offsets[at + text.length - text.trimStart().length];
+    const end = offsets[at + text.length];
+    at += line.length + 1;
+    return { start, end };
+  });
+}
 
 function bounds(origin) {
   const spans = origin?.covered ?? origin?.spans;
   return spans?.length
     ? { start: spans[0][0], end: spans.at(-1)[1] }
-    : undefined;
+    : lineBounds.get(origin);
 }
 
 function boundsOfBlock(block) {
@@ -42,6 +69,20 @@ function importRanges(value, syntax) {
     : [];
 }
 
+// Lifted functions may have no span of their own. Use the first known
+// declaration comment to order the group without assigning its byte range
+// to a function or moving undocumented siblings past it.
+function functionGroupStart(value) {
+  for (const fn of value.functions ?? []) {
+    for (const origin of commentOrigins(fn.comments)) {
+      const first = bounds(origin);
+      if (first) {
+        return first.start;
+      }
+    }
+  }
+}
+
 function references(value, syntax) {
   const result = [];
   for (const [key, child] of Object.entries(value)) {
@@ -67,7 +108,13 @@ function references(value, syntax) {
       result.push(reference(key, undefined, child));
     }
   }
-  return result.sort((a, b) => (a.start ?? Infinity) - (b.start ?? Infinity));
+  const groupStart =
+    value.kind === 'Program' ? functionGroupStart(value) : undefined;
+  const position = (ref) =>
+    ref.start ??
+    (ref.field === 'functions' ? groupStart : undefined) ??
+    Infinity;
+  return result.sort((a, b) => position(a) - position(b));
 }
 
 function nodeLayout() {
@@ -82,12 +129,12 @@ function nodeLayout() {
     : {};
   return { kind: 'Layout', ...(origin ?? inherited), references: refs };
 }
-function attach(item) {
+function attach(item, record) {
   if (!item || typeof item !== 'object') {
     return;
   }
   if (Array.isArray(item)) {
-    item.forEach(attach);
+    item.forEach((child) => attach(child, record));
     return;
   }
   if (
@@ -100,12 +147,40 @@ function attach(item) {
       configurable: true,
     });
   }
-  Object.values(item).forEach(attach);
+  record(sourceOrigin(item));
+  for (const key of ['comments', 'mainComments']) {
+    commentOrigins(item[key]).forEach(record);
+  }
+  Object.values(item).forEach((child) => attach(child, record));
 }
 
 export function retainLayout(program, source, language, syntax) {
-  attach(program);
-  let concrete = syntax;
+  let lines;
+  attach(program, (origin) => {
+    if (
+      !origin?.lines?.length ||
+      source === undefined ||
+      origin.source !== source ||
+      origin.spans !== undefined ||
+      origin.covered?.length
+    ) {
+      return;
+    }
+    lines ??= statementLines(source);
+    const first = lines[origin.lines[0]];
+    const last = lines[origin.lines.at(-1)];
+    if (first && last) {
+      lineBounds.set(origin, {
+        start: first.start,
+        end: last.end,
+      });
+    }
+  });
+  // The parser knows the base grammar. Retain the requested edition too.
+  let concrete =
+    syntax && language.startsWith(`${syntax.language}@`)
+      ? { ...syntax, language }
+      : syntax;
   Object.defineProperty(program, 'layout', {
     configurable: true,
     get() {
@@ -151,18 +226,48 @@ function ordered(program) {
   return { ...rest, kind: 'SequenceProgram', items };
 }
 
-function copy(tree, include) {
+// Grouped comments are strings. Only their parent's layout survives JSON,
+// and identical text can occur at several different byte offsets.
+function restoreComments(tree, references, locate) {
+  if (!Array.isArray(references)) {
+    return;
+  }
+  for (const key of ['comments', 'mainComments']) {
+    const texts = tree[key];
+    if (
+      !Array.isArray(texts) ||
+      !texts.length ||
+      commentOrigins(texts).length
+    ) {
+      continue;
+    }
+    const positions = new Array(texts.length);
+    for (const ref of references) {
+      if (
+        ref?.field === key &&
+        Number.isInteger(ref.index) &&
+        ref.index >= 0 &&
+        ref.index < texts.length
+      ) {
+        positions[ref.index] = locate(ref.start, ref.end);
+      }
+    }
+    trackComments(texts, positions);
+  }
+}
+
+function copy(tree, include, locate) {
   if (!tree || typeof tree !== 'object') {
     return tree;
   }
   if (Array.isArray(tree)) {
-    return tree.map((item) => copy(item, include));
+    return tree.map((item) => copy(item, include, locate));
   }
   const result = {};
   for (const [key, value] of Object.entries(tree)) {
     if (key !== 'layout') {
       Object.defineProperty(result, key, {
-        value: copy(value, include),
+        value: copy(value, include, locate),
         enumerable: true,
         writable: true,
         configurable: true,
@@ -174,6 +279,14 @@ function copy(tree, include) {
     if (layout) {
       result.layout = layout;
     }
+  }
+  inheritOrigin(result, tree);
+  if (locate && tree.layout?.kind === 'Layout') {
+    const { start, end, references } = tree.layout;
+    if (!sourceOrigin(result)) {
+      withOrigin(result, locate(start, end));
+    }
+    restoreComments(result, references, locate);
   }
   return result;
 }
@@ -216,9 +329,18 @@ export function materializeMeta(
 
 export function dictionaryMeta(meta) {
   if (meta.kind !== 'SequenceProgram') {
-    return Object.prototype.propertyIsEnumerable.call(meta, 'layout')
-      ? copy(meta, false)
-      : meta;
+    if (!Object.prototype.propertyIsEnumerable.call(meta, 'layout')) {
+      return meta;
+    }
+    // JSON retains the byte ranges but loses the parser's weak origin map.
+    // Recover positions on the copy. Edits to the saved nodes take priority
+    // over the original text, which is never parsed a second time.
+    const syntax = meta.layout?.syntax;
+    const locate =
+      meta.kind === 'SourceProgram' && syntax?.unit === 'utf8'
+        ? sourceLocator(reconstructConcrete(syntax), 'utf8')
+        : undefined;
+    return copy(meta, false, locate);
   }
   const { items, ...rest } = copy(meta, false);
   const program = {

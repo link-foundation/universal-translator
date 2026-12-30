@@ -17,6 +17,7 @@ use super::agreement::{normalize, slot_case};
 use super::catalog::{Language, natural_language};
 use super::levels::{Associativity, LEVELS, level_index, operator_of_template};
 use super::lines::{note_pattern, sentence_lines};
+use super::objects;
 use super::tokens::{Kind, LITERAL_NAME_PREFIX, Token};
 use crate::meta::counting_loops::{capture_range_bounds, raise_counting_loops};
 use crate::meta::for_each::raise_for_each;
@@ -25,7 +26,8 @@ use crate::meta::{MAX_SAFE_INTEGER, Node, Value, add, binary, block, name, numbe
 
 const ARRAY_KEYS: [&str; 4] = ["array", "new-array", "element", "length"];
 
-const STATEMENT_KEYS: [&str; 23] = [
+const STATEMENT_KEYS: [&str; 24] = [
+    "object-set",
     "question-query",
     "question-deferred-query",
     "question-type",
@@ -59,7 +61,13 @@ const BLOCK_KEYS: [&str; 7] = [
     "for",
     "for-each",
 ];
-const FUNCTION_KEYS: [&str; 2] = ["function", "function-without-parameters"];
+const FUNCTION_KEYS: [&str; 5] = [
+    "object-class",
+    "object-class-with-constructor",
+    "object-class-with-empty-constructor",
+    "function",
+    "function-without-parameters",
+];
 
 static NAME_START: LazyLock<Regex> =
     LazyLock::new(|| Regex::new(r"^[\p{L}_]").expect("name start pattern"));
@@ -118,9 +126,15 @@ fn same_literal(template: &Token, token: &Token) -> bool {
         }
 }
 
+type TokenLocation<'a> = (
+    &'a crate::source_origins::SourceLocator,
+    &'a [(usize, usize)],
+);
+
 /// Reads one sentence against the templates of a language.
 pub struct SentenceReader<'a> {
     language: &'a Language,
+    location: Option<TokenLocation<'a>>,
     memo: RefCell<HashMap<(usize, usize, usize), Option<Node>>>,
     definition_error: RefCell<Option<String>>,
 }
@@ -131,6 +145,7 @@ impl<'a> SentenceReader<'a> {
     pub fn new(language: &'a Language) -> Self {
         SentenceReader {
             language,
+            location: None,
             memo: RefCell::new(HashMap::new()),
             definition_error: RefCell::new(None),
         }
@@ -284,7 +299,13 @@ impl<'a> SentenceReader<'a> {
             return known.clone();
         }
         self.memo.borrow_mut().insert(key, None);
-        let result = self.parse_expression(tokens, start, end, level);
+        let mut result = self.parse_expression(tokens, start, end, level);
+        // Keep the innermost span when grouping returns a child unchanged.
+        if let (Some(item), Some((locator, spans))) = (&mut result, self.location)
+            && item.origin.is_none()
+        {
+            item.origin = Some(locator.range(spans[start].0, spans[end - 1].1));
+        }
         self.memo.borrow_mut().insert(key, result.clone());
         result
     }
@@ -326,6 +347,7 @@ impl<'a> SentenceReader<'a> {
         let slot_level = |slot: &str| match associativity {
             Associativity::Prefix => level,
             Associativity::Left if slot == "left" => level,
+            Associativity::Right if slot == "right" => level,
             _ => level + 1,
         };
         let mut reader = |template: &[Token], slot: &str, from: usize, to: usize| {
@@ -524,7 +546,11 @@ impl<'a> SentenceReader<'a> {
             return expression;
         }
         let normalized = normalize(&tokens[from..to], self.language, case);
-        Self::new(self.language).expression(&normalized, 0, normalized.len(), level)
+        let mut nested = Self::new(self.language);
+        nested.location = self
+            .location
+            .map(|(locator, spans)| (locator, &spans[from..to]));
+        nested.expression(&normalized, 0, normalized.len(), level)
     }
 
     fn names(&self, tokens: &[Token], start: usize, end: usize) -> Option<Vec<String>> {
@@ -605,16 +631,23 @@ impl<'a> SentenceReader<'a> {
         text: &str,
         keys: &[&'static str],
     ) -> Result<Option<(&'static str, Captured)>, String> {
-        let tokens = self.language.tokenize(text)?;
+        self.read_tokens(&self.language.tokenize(text)?, keys)
+    }
+
+    fn read_tokens(
+        &self,
+        tokens: &[Token],
+        keys: &[&'static str],
+    ) -> Result<Option<(&'static str, Captured)>, String> {
         self.memo.borrow_mut().clear();
         *self.definition_error.borrow_mut() = None;
         for key in keys {
             for template in self.language.variants(key) {
                 let mut reader = |template: &[Token], slot: &str, from: usize, to: usize| {
-                    self.slot(&tokens, slot, from, to, template)
+                    self.slot(tokens, slot, from, to, template)
                 };
                 if let Some(slots) =
-                    self.match_template(template, &tokens, 0, tokens.len(), &mut reader)
+                    self.match_template(template, tokens, 0, tokens.len(), &mut reader)
                 {
                     return Ok(Some((key, slots)));
                 }
@@ -632,6 +665,19 @@ fn expression_slot(slots: &mut Captured, name: &str) -> Option<Node> {
 }
 
 fn collection_node(key: &str, mut slots: Captured) -> Option<Node> {
+    if key.starts_with("object-") {
+        return objects::expression(key, slots);
+    }
+    if let Some(op) = crate::meta::collections::OPERATIONS.get(key) {
+        let arguments = super::collection_templates::roles(op)
+            .map(|slot| expression_slot(&mut slots, slot))
+            .collect::<Option<Vec<_>>>()?;
+        return Some(
+            Node::new("CollectionCall")
+                .with("operation", key)
+                .with("arguments", arguments),
+        );
+    }
     if let Some((kind, operation)) = crate::meta::io::OPERATIONS
         .iter()
         .find(|(_, op)| op.name == key)
@@ -782,6 +828,14 @@ fn query_node(key: &str, mut slots: Captured) -> Option<Node> {
 }
 
 fn statement_from_sentence(key: &str, mut slots: Captured) -> Option<Node> {
+    if key == "object-set" {
+        return Some(
+            Node::new("ObjectFieldWrite")
+                .with("property", objects::member(&slots)?)
+                .with("object", expression_slot(&mut slots, "object")?)
+                .with("value", expression_slot(&mut slots, "value")?),
+        );
+    }
     if crate::meta::queries::KEYS.contains(&key) {
         return Some(Node::new("Evaluate").with("expression", query_node(key, slots)?));
     }
@@ -857,6 +911,7 @@ fn statement_from_sentence(key: &str, mut slots: Captured) -> Option<Node> {
 /// it opens a block.
 struct Line {
     index: usize,
+    indentation: usize,
     depth: f64,
     note: Option<String>,
     text: String,
@@ -898,6 +953,7 @@ fn read_lines(source: &str, language: &Language) -> Vec<Line> {
             if let Some(note) = pattern.captures(text) {
                 return Line {
                     index,
+                    indentation,
                     depth,
                     note: Some(note[1].to_owned()),
                     text: text.to_owned(),
@@ -919,6 +975,7 @@ fn read_lines(source: &str, language: &Language) -> Vec<Line> {
                 .map_or(text, |sentence| sentence.trim_matches(is_space));
             Line {
                 index,
+                indentation,
                 depth,
                 note: None,
                 text: sentence.to_owned(),
@@ -944,13 +1001,30 @@ fn comment(text: &str) -> Node {
 
 struct ProgramReader<'a> {
     language: &'a Language,
-    sentences: SentenceReader<'a>,
     lines: Vec<Line>,
     position: usize,
     source: crate::source_origins::SourceLocator,
 }
 
 impl ProgramReader<'_> {
+    fn sentence(
+        &self,
+        line: &Line,
+        keys: &[&'static str],
+    ) -> Result<Option<(&'static str, Captured)>, String> {
+        let offset = self.source.line_start(line.index) + line.indentation;
+        let mut spans = Vec::new();
+        let tokens = super::tokens::tokenize_with_spans(
+            &line.text,
+            &self.language.spelling(),
+            false,
+            |start, end| spans.push((offset + start, offset + end)),
+        )?;
+        let mut reader = SentenceReader::new(self.language);
+        reader.location = Some((&self.source, &spans));
+        reader.read_tokens(&tokens, keys)
+    }
+
     fn fail<T>(&self, line: &Line, message: &str) -> Result<T, String> {
         Err(format!(
             "{}, line {}: {message}: \"{}\"",
@@ -1009,7 +1083,7 @@ impl ProgramReader<'_> {
     ) -> Result<Option<Node>, String> {
         let line = &self.lines[index];
         if !line.opens_block {
-            return match self.sentences.sentence(&line.text, &STATEMENT_KEYS)? {
+            return match self.sentence(line, &STATEMENT_KEYS)? {
                 None => self.fail(line, "No sentence template matches"),
                 Some(("nothing", _)) => Ok(None),
                 Some((key, slots)) => match statement_from_sentence(key, slots) {
@@ -1018,7 +1092,7 @@ impl ProgramReader<'_> {
                 },
             };
         }
-        let Some((key, mut slots)) = self.sentences.sentence(&line.text, &BLOCK_KEYS)? else {
+        let Some((key, mut slots)) = self.sentence(line, &BLOCK_KEYS)? else {
             return self.fail(line, "No block template matches");
         };
         let body = self.block(depth + 1.0)?;
@@ -1092,6 +1166,7 @@ impl ProgramReader<'_> {
     fn read(mut self) -> Result<Node, String> {
         let mut comments = Vec::new();
         let mut functions = Vec::new();
+        let mut definitions = Vec::new();
         let mut main = Vec::new();
         let mut first = true;
         while self.position < self.lines.len() {
@@ -1103,7 +1178,11 @@ impl ProgramReader<'_> {
             if first && paragraph.notes_only {
                 comments = paragraph.notes;
             } else if let Some(function) = paragraph.function {
-                functions.push(function);
+                if function.is("ClassDefinition") {
+                    definitions.push(function)
+                } else {
+                    functions.push(function)
+                }
             } else {
                 main.extend(paragraph.statements);
             }
@@ -1112,11 +1191,65 @@ impl ProgramReader<'_> {
         Ok(crate::source_origins::attach_comments(
             Node::new("Program")
                 .with("imports", Value::List(Vec::new()))
+                .with_opt(
+                    "definitions",
+                    (!definitions.is_empty()).then_some(definitions),
+                )
                 .with("functions", functions)
                 .with("main", block(main)),
             "comments",
             &comments,
         ))
+    }
+
+    fn class_body(&mut self) -> Result<Vec<Node>, String> {
+        let mut items = Vec::new();
+        while let Some(line) = self.lines.get(self.position) {
+            if line.blank {
+                self.position += 1;
+                continue;
+            }
+            if line.depth == 0.0 {
+                break;
+            }
+            if line.depth != 1.0 {
+                return self.fail(line, "Unexpected class indentation");
+            }
+            self.position += 1;
+            let index = line.index;
+            if let Some(note) = &line.note {
+                items.push(self.source.at_line(comment(note), index));
+                continue;
+            }
+            let keys = if line.opens_block {
+                ["object-method", "object-method-without-parameters"]
+            } else {
+                ["object-field", "nothing"]
+            };
+            let Some((key, mut slots)) = self.sentence(line, &keys)? else {
+                return self.fail(line, "Expected a field or method");
+            };
+            if key == "nothing" {
+                continue;
+            }
+            let name = objects::member(&slots).ok_or("Expected a portable member name")?;
+            let item = if line.opens_block {
+                let args: Vec<Node> = objects::parameters(slots)
+                    .into_iter()
+                    .map(|arg| Node::new("Parameter").with("name", arg))
+                    .collect();
+                Node::new("InstanceMethod")
+                    .with("name", name)
+                    .with("parameters", args)
+                    .with("body", self.block(2.0)?)
+            } else {
+                Node::new("RecordField")
+                    .with("name", name)
+                    .with("parameter", name_slot(&mut slots, "name"))
+            };
+            items.push(self.source.at_line(item, index));
+        }
+        Ok(items)
     }
 
     fn paragraph(&mut self) -> Result<Paragraph, String> {
@@ -1142,13 +1275,27 @@ impl ProgramReader<'_> {
             });
         };
         let heading = if line.opens_block {
-            self.sentences.sentence(&line.text, &FUNCTION_KEYS)?
+            self.sentence(line, &FUNCTION_KEYS)?
         } else {
             None
         };
-        if let Some((_, mut slots)) = heading.filter(|_| line.depth == 0.0) {
+        if let Some((key, mut slots)) = heading.filter(|_| line.depth == 0.0) {
             let heading_line = line.index;
             self.position += 1;
+            if key.starts_with("object-class") {
+                let class = objects::class(key, slots, self.class_body()?)?;
+                let definition = crate::source_origins::attach_comments(
+                    self.source.at_line(class, heading_line),
+                    "comments",
+                    &notes,
+                );
+                return Ok(Paragraph {
+                    notes_only: false,
+                    notes: Vec::new(),
+                    function: Some(definition),
+                    statements: Vec::new(),
+                });
+            }
             let mut body = self.block(1.0)?;
             let mut statements = body.node_list("statements");
             let documentation = if statements
@@ -1208,7 +1355,7 @@ pub fn read_natural_with(source: &str, language: &Language) -> Result<Node, Stri
     if !source.trim().contains('\n') {
         let tokens = super::tokens::tokenize(source.trim(), &language.spelling(), false)?;
         if tokens.len() == 1
-            && let Some(expression) =
+            && let Some(mut expression) =
                 SentenceReader::new(language).expression(&tokens, 0, tokens.len(), 0)
             && (!expression.is("Name")
                 || source
@@ -1217,22 +1364,21 @@ pub fn read_natural_with(source: &str, language: &Language) -> Result<Node, Stri
                     .next()
                     .is_some_and(char::is_alphabetic))
         {
+            let locator = crate::source_origins::SourceLocator::new(source);
+            let start = source.chars().take_while(|c| c.is_whitespace()).count();
+            let origin = locator.range(start, start + source.trim().chars().count());
+            let line = origin.lines[0];
+            expression.origin = Some(origin);
             return Ok(Node::new("Program")
                 .with("comments", Value::List(Vec::new()))
                 .with("imports", Value::List(Vec::new()))
                 .with("functions", Value::List(Vec::new()))
                 .with(
                     "main",
-                    block(vec![
-                        crate::source_origins::SourceLocator::new(source).at_line(
-                            Node::new("Evaluate").with("expression", expression),
-                            source
-                                .chars()
-                                .take_while(|c| c.is_whitespace())
-                                .filter(|c| *c == '\n')
-                                .count(),
-                        ),
-                    ]),
+                    block(vec![locator.at_line(
+                        Node::new("Evaluate").with("expression", expression),
+                        line,
+                    )]),
                 ));
         }
     }
@@ -1240,7 +1386,6 @@ pub fn read_natural_with(source: &str, language: &Language) -> Result<Node, Stri
     // index; it is read back as the loop over the elements it stands for.
     ProgramReader {
         language,
-        sentences: SentenceReader::new(language),
         lines: read_lines(source, language),
         position: 0,
         source: crate::source_origins::SourceLocator::new(source),

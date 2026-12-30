@@ -2,6 +2,7 @@
 // independent, executable Python solution. Only simple integer expressions,
 // assignments, pre-tested loops, one-sided branches and printing are allowed.
 // No production translator or grammar is involved in these templates.
+import { operation } from '../../examples/rosetta/priority/recipe-operations.mjs';
 import controlledProfiles from '../../examples/rosetta/priority/controlled-profiles.mjs';
 import { naturalLanguage } from '../../js/src/natural/catalog.js';
 import { fixtureLocals } from './integer-locals.mjs';
@@ -54,7 +55,7 @@ function statement(line, names, index, depth) {
   return { control, output, name, left, op, right, index, depth };
 }
 
-function instructions(python) {
+export function instructions(python, readExtra) {
   const names = new Set();
   const statements = [];
   const stack = [];
@@ -69,7 +70,9 @@ function instructions(python) {
     if (!line) {
       continue;
     }
-    const stmt = statement(line, names, index, depth);
+    const stmt =
+      readExtra?.(line, index, depth, names) ??
+      statement(line, names, index, depth);
     statements.push(stmt);
     if (stmt.control) {
       stack.push(stmt);
@@ -78,8 +81,8 @@ function instructions(python) {
   return { statements, names: [...names] };
 }
 
-function sentences({ statements, names }, profile) {
-  const { name, phrase, block, line } = render(profile);
+export function sentences({ statements, names }, profile) {
+  const { name, phrase, block, line, text } = render(profile);
   const atom = (v) => (number(v) ? v : name(v));
   const rows = names.map((key) =>
     line(0, 'declare', { name: name(key), value: 0 })
@@ -87,6 +90,9 @@ function sentences({ statements, names }, profile) {
   for (const {
     end,
     depth,
+    literal,
+    expression,
+    newline,
     control,
     output,
     name: key,
@@ -97,13 +103,23 @@ function sentences({ statements, names }, profile) {
     if (end) {
       continue;
     }
-    const value = op
-      ? phrase(operators[op][0], { left: atom(left), right: atom(right) })
-      : atom(left);
+    if (literal !== undefined) {
+      rows.push(
+        line(depth, newline ? 'print-line' : 'print', { value: text(literal) })
+      );
+      continue;
+    }
+    const value =
+      expression ??
+      (op
+        ? phrase(operators[op][0], { left: atom(left), right: atom(right) })
+        : atom(left));
     if (control) {
       rows.push(block(depth, control, { condition: value }));
     } else if (output) {
-      rows.push(line(depth, 'print-line', { value }));
+      rows.push(
+        line(depth, newline === false ? 'print' : 'print-line', { value })
+      );
     } else {
       rows.push(line(depth, 'assign', { name: name(key), value }));
     }
@@ -406,6 +422,7 @@ export const aliases = {
 // The fixture domain is nonnegative, with a strictly positive divisor.
 // This keeps floor and truncation identical in the older language editions.
 const quotient = {
+  crystal: 'A // B',
   dart: 'A ~/ B',
   gml: 'A div B',
   groovy: 'A.intdiv(B)',
@@ -428,6 +445,15 @@ const quotient = {
 
 function formalValue(left, op, right, syntax, atom, id) {
   if (op === '//') {
+    // Make truncation explicit for constant Fortran integer division.
+    if (
+      id === 'fortran' &&
+      number(left) &&
+      number(right) &&
+      BigInt(left) % BigInt(right) !== 0n
+    ) {
+      return `((${left} - mod(${left}, ${right})) / ${right})`;
+    }
     return (quotient[id] ?? 'A / B')
       .replace('A', atom(left))
       .replace('B', atom(right));
@@ -451,7 +477,8 @@ function formalStatement(
   { control, output, name, left, op, right, end },
   id,
   syntax,
-  atom
+  atom,
+  dynamic
 ) {
   if (end) {
     const close = control === 'if' ? syntax.endIf : syntax.endWhile;
@@ -467,18 +494,62 @@ function formalStatement(
   if (id === 'bash') {
     return `${name}=$((${value}))`;
   }
-  return `${atom(name)} ${syntax.assign ?? '='} ${value}${syntax.term ?? ';'}`;
+  const rhs =
+    dynamic && name === dynamic ? `Ut_Input_integer (${value})` : value;
+  return `${atom(name)} ${syntax.assign ?? '='} ${rhs}${syntax.term ?? ';'}`;
 }
 
-function structured(program, id, syntax) {
+function initializeJuliaLocals(statements, add) {
+  // Julia gives new loop locals a fresh binding on each iteration. An
+  // update outside the branch that first supplies its value may need
+  // the previous iteration's value when the branch is skipped.
+  const depths = new Map();
+  for (const { name, depth, left, right } of statements) {
+    if (!name) {
+      continue;
+    }
+    const previous = depths.get(name) ?? depth;
+    if (depth < previous && (left === name || right === name)) {
+      add(0, `${name} = 0`);
+      depths.set(name, 0);
+    } else {
+      depths.set(name, Math.min(previous, depth));
+    }
+  }
+}
+
+function dynamicAdaOperand(statements, names) {
+  // GNAT diagnoses a comparison of two statically initialized locals as
+  // constant. Keep one operand dynamic without changing its integer value.
+  const firstGuard = statements.find((row) => row.control);
+  return firstGuard?.control === 'if' &&
+    names.includes(firstGuard.right) &&
+    names.includes(firstGuard.left)
+    ? firstGuard.left
+    : undefined;
+}
+
+export function structured(program, id, syntax) {
   const { statements, names } = fixtureLocals(program, id);
   const rows = syntax.head ? [syntax.head] : [];
   const level = syntax.level ?? rows.length;
-  const atom = (v) => (number(v) ? v : (syntax.prefix ?? '') + v);
+  const atom = (v) =>
+    number(v) ? v + (syntax.integerSuffix ?? '') : (syntax.prefix ?? '') + v;
   function add(depth, value) {
     if (value) {
       rows.push('    '.repeat(level + depth) + value);
     }
+  }
+  if (id === 'julia') {
+    initializeJuliaLocals(statements, add);
+  }
+  const dynamic =
+    id === 'ada' ? dynamicAdaOperand(statements, names) : undefined;
+  if (dynamic) {
+    add(
+      0,
+      'function Ut_Input_integer (Item : Long_Long_Integer) return Long_Long_Integer is (Item);'
+    );
   }
   if (syntax.declare) {
     for (const name of names) {
@@ -489,7 +560,19 @@ function structured(program, id, syntax) {
     rows.push(syntax.begin);
   }
   for (const item of statements) {
-    add(item.depth, formalStatement(item, id, syntax, atom));
+    const value =
+      item.literal === undefined
+        ? formalStatement(
+            item,
+            id,
+            item.newline === false
+              ? { ...syntax, print: syntax.inline }
+              : syntax,
+            atom,
+            dynamic
+          )
+        : syntax.printLiteral(item.literal, item.newline);
+    add(item.depth, value);
   }
   if (syntax.tail) {
     rows.push(syntax.tail);
@@ -497,15 +580,29 @@ function structured(program, id, syntax) {
   return [...rows, ''].join('\n');
 }
 
-export function independentSources(python, sqlTemporaries) {
+// R's cat can switch to scientific notation. Choose decimal output from
+// the integer program type alone, independently of the expected output.
+function rSyntax() {
+  const helpers = new Map();
+  const fn = operation('integer-text', 'r', helpers, '#');
+  return {
+    ...languages.r,
+    head: helpers.get(fn),
+    level: 0,
+    print: languages.r.print.replace('%s', `${fn}(%s)`),
+  };
+}
+
+export function independentSources(python, sqlTemporaries, narrowRocqState) {
   const program = instructions(python);
   const sources = {
     python: `${python}\n`,
     wat: wat(program),
-    ...machineSources(program, sqlTemporaries),
+    ...machineSources(program, sqlTemporaries, narrowRocqState),
   };
   for (const [id, syntax] of Object.entries(languages)) {
-    sources[id] = structured(program, id, syntax);
+    const profile = id === 'r' ? rSyntax() : syntax;
+    sources[id] = structured(program, id, profile);
   }
   sources['swift@1'] = structured(program, 'swift@1', {
     ...languages.swift,

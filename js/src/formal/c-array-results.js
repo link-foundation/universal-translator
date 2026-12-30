@@ -471,9 +471,11 @@ function adaptLocals(program, functions, reading) {
 }
 
 export function lowerCArrayResults(program, { to }) {
-  return to === 'c' ? adapt(program, false) : program;
+  return ['c', 'objc'].includes(to) ? adapt(program, false) : program;
 }
 
 export function raiseCArrayResults(program, { from } = {}) {
-  return from && splitVersion(from).id === 'c' ? adapt(program, true) : program;
+  return from && ['c', 'objc'].includes(splitVersion(from).id)
+    ? adapt(program, true)
+    : program;
 }

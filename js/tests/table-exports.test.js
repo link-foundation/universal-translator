@@ -1,3 +1,4 @@
+import { translationOnly } from './translation-only.js';
 import { readModules } from '../../experiments/issue-57-session/module-links.mjs';
 import assert from 'node:assert/strict';
 import { Buffer } from 'node:buffer';
@@ -44,7 +45,11 @@ describe('closed, ordered lookup tables', () => {
     assert.equal(result.profile, 'ordered-table-lookups');
   });
   it('searches by name or member with distinct defaults and first-match precedence', async () => {
-    const api = await run(reverse(source).output);
+    const { output } = reverse(source);
+    if (translationOnly) {
+      return;
+    }
+    const api = await run(output);
     assert.deepEqual(Object.keys(api), [
       'Associativity',
       'LEVELS',
@@ -56,10 +61,10 @@ describe('closed, ordered lookup tables', () => {
       'unaryTemplate',
     ]);
     assert.equal(api.levelIndex('comparison'), 4);
-    assert.equal(api.levelIndex('missing'), 8);
+    assert.equal(api.levelIndex('missing'), 9);
     assert.equal(api.levelOfTemplate('greater-or-equal'), 4);
     assert.equal(api.levelOfTemplate('missing'), undefined);
-    assert.equal(api.binaryTemplate('realDivide'), 'divide');
+    assert.equal(api.binaryTemplate('realDivide'), 'real-divide');
     assert.equal(api.operatorOfTemplate('divide'), 'divide');
     assert.equal(api.operatorOfTemplate('not'), 'not');
     assert.equal(api.unaryTemplate('divide'), undefined);
@@ -81,9 +86,11 @@ pub fn skin_color(fruit: &str) -> Option<&'static str> {
 }
 `;
     const { output } = reverse(rust);
-    const api = await run(output);
-    assert.equal(api.skinColor('fig'), 'black');
-    assert.equal(api.skinColor('pear'), undefined);
+    if (!translationOnly) {
+      const api = await run(output);
+      assert.equal(api.skinColor('fig'), 'black');
+      assert.equal(api.skinColor('pear'), undefined);
+    }
     const changed = output.replace('black', 'purple');
     const result = forward(changed);
     assert.equal(result.output, rust.replace('black', 'purple'));
@@ -97,7 +104,7 @@ pub fn skin_color(fruit: &str) -> Option<&'static str> {
       source
         .replace('BINARY.iter()', 'NOTHING.iter()')
         .replace('UNARY.iter()', 'NOTHING.iter()'),
-      source.replace('(&str, &str); 14', '(&str, &str); 11'),
+      source.replace('(&str, &str); 15', '(&str, &str); 11'),
       source.replace('unwrap_or(LEVELS.len() - 1)', 'unwrap_or(0)'),
       source.replaceAll('Associativity', 'Object'),
       source

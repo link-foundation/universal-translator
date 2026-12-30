@@ -11,6 +11,10 @@ use std::sync::{LazyLock, Mutex, PoisonError};
 
 mod hex_real;
 mod python;
+mod regex;
+mod zig;
+
+pub(super) use zig::zig_text;
 
 const SYMBOLS: [&str; 55] = [
     "...", "..<", "..=", "===", "!==", "**", "//=", "//", "<<", ">>", "::", "->", "=>", ":=", "==",
@@ -28,6 +32,13 @@ pub enum TokenType {
     Directive,
     Text,
     InlineText,
+    Bytes,
+    CString,
+    MacroTree,
+    LocalItem,
+    RattleClause,
+    Attribute,
+    Regex,
     Number,
     Name,
     Symbol,
@@ -44,6 +55,13 @@ impl TokenType {
             TokenType::Directive => "directive",
             TokenType::Text => "text",
             TokenType::InlineText => "inlineText",
+            TokenType::Bytes => "bytes",
+            TokenType::CString => "cString",
+            TokenType::MacroTree => "macroTree",
+            TokenType::LocalItem => "localItem",
+            TokenType::RattleClause => "rattleClause",
+            TokenType::Attribute => "attribute",
+            TokenType::Regex => "regex",
             TokenType::Number => "number",
             TokenType::Name => "name",
             TokenType::Symbol => "symbol",
@@ -74,6 +92,7 @@ pub struct Token {
     pub span: Option<(usize, usize)>,
     /// Entire source spelling, including comment markers and quote delimiters.
     pub raw_span: Option<(usize, usize)>,
+    /// Original numeric width. Native Rattle also retains f32 and f64 here.
     pub rust_integer_suffix: Option<&'static str>,
 }
 
@@ -109,11 +128,11 @@ pub(crate) fn bash_delimiter_end(
             if pending.is_empty() {
                 return Some(end);
             }
-        } else if matches!(context, ')' | '"') {
+        } else if matches!(context, ')' | '}' | '"') {
             let next = characters.peek().map(|(_, next)| *next);
             match (context, character, next) {
-                (_, '$', Some('(')) => {
-                    pending.push((')', true));
+                (_, '$', Some(open @ ('(' | '{'))) => {
+                    pending.push((if open == '(' { ')' } else { '}' }, true));
                     characters.next();
                 }
                 (')', '$', Some('\'')) => {
@@ -131,12 +150,24 @@ pub(crate) fn bash_delimiter_end(
 
 /// Decode escapes in order so an escaped backslash before a newline remains
 /// literal. A continuation skips ASCII indentation and blank lines.
-fn rust_string(raw: &str) -> Option<String> {
+pub(super) fn rust_string(raw: &str) -> Option<String> {
+    rust_escapes(raw, TokenType::Text)
+}
+
+// C strings mix UTF-8 scalars with octets written as hex escapes.
+fn rust_escapes(raw: &str, kind: TokenType) -> Option<String> {
+    let push_scalar = |value: &mut String, c: char| {
+        if kind == TokenType::CString {
+            value.extend(c.encode_utf8(&mut [0; 4]).bytes().map(char::from));
+        } else {
+            value.push(c);
+        }
+    };
     let mut chars = raw.chars().peekable();
     let mut value = String::new();
     while let Some(c) = chars.next() {
         if c != '\\' {
-            value.push(c);
+            push_scalar(&mut value, c);
             continue;
         }
         let next = chars.next()?;
@@ -157,13 +188,22 @@ fn rust_string(raw: &str) -> Option<String> {
             },
             _ => {}
         }
-        value.push(rust_character(&escape)?);
+        if kind != TokenType::Text && next == 'x' {
+            if escape.len() != 4 || !escape[2..].bytes().all(|b| b.is_ascii_hexdigit()) {
+                return None;
+            }
+            value.push(char::from(u8::from_str_radix(&escape[2..], 16).ok()?));
+        } else if kind == TokenType::Bytes && next == 'u' {
+            return None;
+        } else {
+            push_scalar(&mut value, rust_character(&escape)?);
+        }
     }
     Some(value)
 }
 
 /// Rust characters contain one Unicode scalar. Hex byte escapes are ASCII.
-fn rust_character(raw: &str) -> Option<char> {
+pub(super) fn rust_character(raw: &str) -> Option<char> {
     let Some(escape) = raw.strip_prefix('\\') else {
         let mut chars = raw.chars();
         let value = chars.next()?;
@@ -279,51 +319,22 @@ pub fn decode_escapes(raw: &str) -> String {
     decode_escapes_for(raw, "")
 }
 
-/// Zig hex escapes are bytes, so their UTF-8 validity is determined together.
-pub(super) fn zig_text(mut raw: &str) -> Option<String> {
-    let mut bytes = Vec::with_capacity(raw.len());
-    while let Some((literal, escape)) = raw.split_once('\\') {
-        bytes.extend(literal.as_bytes());
-        let (kind, remainder) = escape.split_at_checked(1)?;
-        raw = match kind {
-            "x" => {
-                let (hex, rest) = remainder.split_at_checked(2)?;
-                if !hex.bytes().all(|byte| byte.is_ascii_hexdigit()) {
-                    return None;
-                }
-                bytes.push(u8::from_str_radix(hex, 16).ok()?);
-                rest
-            }
-            "u" => {
-                let (hex, rest) = remainder.strip_prefix('{')?.split_once('}')?;
-                if !hex.bytes().all(|byte| byte.is_ascii_hexdigit()) {
-                    return None;
-                }
-                let scalar = char::from_u32(u32::from_str_radix(hex, 16).ok()?)?;
-                bytes.extend(scalar.encode_utf8(&mut [0; 4]).as_bytes());
-                rest
-            }
-            "n" | "r" | "t" | "\\" | "\"" | "'" => {
-                bytes.push(match kind {
-                    "n" => b'\n',
-                    "r" => b'\r',
-                    "t" => b'\t',
-                    _ => kind.as_bytes()[0],
-                });
-                remainder
-            }
-            _ => return None,
-        };
-    }
-    bytes.extend(raw.as_bytes());
-    String::from_utf8(bytes).ok()
+pub(super) fn decode_escapes_for(raw: &str, language: &str) -> String {
+    decode_positioned(raw, language, None)
 }
 
-pub(super) fn decode_escapes_for(raw: &str, language: &str) -> String {
+// Optionally record the original character boundaries for a decoded format
+// string. This uses the same escape grammar as ordinary literal evaluation.
+pub(super) fn decode_positioned(
+    raw: &str,
+    language: &str,
+    mut offsets: Option<&mut Vec<usize>>,
+) -> String {
     let characters: Vec<char> = raw.chars().collect();
     let mut result = String::new();
     let mut index = 0;
     while index < characters.len() {
+        let output_start = result.len();
         let character = characters[index];
         let following = characters.get(index + 1).copied();
         let ecmascript = matches!(language, "javascript" | "typescript");
@@ -353,20 +364,29 @@ pub(super) fn decode_escapes_for(raw: &str, language: &str) -> String {
                 if let Some((decoded, length)) = escape {
                     result.push(decoded);
                     index += 1 + length;
-                    continue;
+                } else {
+                    result.push(match code {
+                        'n' => '\n',
+                        't' => '\t',
+                        'r' => '\r',
+                        '0' => '\0',
+                        other => other,
+                    });
+                    index += 2;
                 }
-                result.push(match code {
-                    'n' => '\n',
-                    't' => '\t',
-                    'r' => '\r',
-                    '0' => '\0',
-                    other => other,
-                });
-                index += 2;
             }
             _ => {
                 result.push(character);
                 index += 1;
+            }
+        }
+        if let Some(map) = &mut offsets {
+            if output_start == result.len() {
+                if let Some(end) = map.last_mut() {
+                    *end = index;
+                }
+            } else {
+                map.push(index);
             }
         }
     }
@@ -476,6 +496,9 @@ pub(crate) fn with_symbols(syntax: &Syntax, symbols: &'static [&'static str]) ->
 
 pub fn tokenize(source: &str, syntax: &Syntax) -> Result<Vec<Token>, GrammarError> {
     let tokens = Lexer::new(source, syntax).run()?;
+    if syntax.id == "rattle" && syntax.preserve_borrows {
+        return super::rattle_contracts::macro_values(tokens, source);
+    }
     let Some(header) = syntax
         .header
         .filter(|header| syntax.id == "rocq" && !source.starts_with(header))
@@ -590,11 +613,12 @@ impl<'a> Lexer<'a> {
     }
 
     fn run(mut self) -> Result<Vec<Token>, GrammarError> {
-        let readers: [Reader<'a>; 11] = [
+        let readers: [Reader<'a>; 12] = [
             Self::newline,
             |lexer| Ok(lexer.space()),
             Self::block_comment,
             |lexer| Ok(lexer.line_comment()),
+            Self::regex_literal,
             |lexer| Ok(lexer.directive()),
             Self::go_literal,
             Self::text,
@@ -896,7 +920,6 @@ impl<'a> Lexer<'a> {
     fn line_comment(&mut self) -> bool {
         let marker = self.comment_marker();
         if !self.starts_with(marker, self.index)
-            || (self.syntax.id == "lua" && self.starts_with("--[[", self.index))
             // Bash: ${#a[@]} is the length of a, not a comment.
             || (self.syntax.id == "bash"
                 && self.index > 0
@@ -905,6 +928,10 @@ impl<'a> Lexer<'a> {
             return false;
         }
         let mut stop = self.until_line_end();
+        // Leave both bytes of CRLF outside the comment's concrete range.
+        if stop > self.index && self.source[stop - 1] == '\r' {
+            stop -= 1;
+        }
         if self.syntax.id == "php"
             && let Some(closing) = (self.index..stop).find(|at| self.starts_with("?>", *at))
         {
@@ -951,7 +978,23 @@ impl<'a> Lexer<'a> {
     }
 
     fn block_comment(&mut self) -> Result<bool, GrammarError> {
-        let Some((open, close)) = self.syntax.block_comment else {
+        // Lua long brackets must close with the same number of equals signs.
+        let lua_brackets;
+        let (open, close) = if self.syntax.id == "lua" && self.starts_with("--[", self.index) {
+            let start = self.index + 3;
+            let level = self.source[start..]
+                .iter()
+                .take_while(|&&c| c == '=')
+                .count();
+            if self.source.get(start + level) != Some(&'[') {
+                return Ok(false);
+            }
+            let equals = "=".repeat(level);
+            lua_brackets = (format!("--[{equals}["), format!("]{equals}]"));
+            (lua_brackets.0.as_str(), lua_brackets.1.as_str())
+        } else if let Some(pair) = self.syntax.block_comment {
+            pair
+        } else {
             return Ok(false);
         };
         if !self.starts_with(open, self.index) {
@@ -1068,7 +1111,13 @@ impl<'a> Lexer<'a> {
         Ok(true)
     }
 
-    fn rust_text(&mut self, verbatim: bool) -> Result<bool, GrammarError> {
+    fn rust_text(&mut self, verbatim: bool, kind: TokenType) -> Result<bool, GrammarError> {
+        let bytes = kind == TokenType::Bytes;
+        let quote = if verbatim {
+            '"'
+        } else {
+            self.source[self.index]
+        };
         let (raw, end) = if verbatim {
             let hashes = self.source[self.index + 1..]
                 .iter()
@@ -1090,7 +1139,15 @@ impl<'a> Lexer<'a> {
                 .ok_or_else(|| GrammarError::syntax("Unterminated Rust raw string", self.line))?;
             (self.slice(start, start + width), start + width + hashes + 1)
         } else {
-            read_quoted(&self.source, self.index, '"', self.line, false, false, true)?
+            read_quoted(
+                &self.source,
+                self.index,
+                quote,
+                self.line,
+                false,
+                false,
+                quote == '"',
+            )?
         };
         let raw = raw.replace("\r\n", "\n");
         if raw.contains('\r') {
@@ -1100,25 +1157,81 @@ impl<'a> Lexer<'a> {
             ));
         }
         let lines = raw.matches('\n').count();
-        let value = if verbatim {
+        if bytes && (!raw.is_ascii() || quote == '\'' && raw.contains(['\n', '\t'])) {
+            return Err(GrammarError::syntax("Invalid Rust byte literal", self.line));
+        }
+        let value = if verbatim && kind == TokenType::CString {
+            raw.bytes().map(char::from).collect()
+        } else if verbatim {
             raw
         } else {
-            rust_string(&raw)
+            rust_escapes(&raw, kind)
                 .ok_or_else(|| GrammarError::syntax("Invalid Rust text escape", self.line))?
         };
-        self.push_text(
-            TokenType::Text,
-            &value,
-            Some('"'),
-            InterpolationStyle::Plain,
-        );
+        if bytes && quote == '\'' && value.chars().count() != 1 {
+            return Err(GrammarError::syntax("Invalid Rust byte literal", self.line));
+        }
+        if kind == TokenType::CString && value.contains('\0') {
+            return Err(GrammarError::syntax("NUL in Rattle C string", self.line));
+        }
+        self.push_text(kind, &value, Some(quote), InterpolationStyle::Plain);
         self.tokens.last_mut().expect("pushed").decoded = true;
         self.line += lines;
         self.index = end;
         Ok(true)
     }
 
+    fn rattle_lifetime(&mut self) -> bool {
+        if !self.syntax.preserve_borrows
+            || self.at(0) != Some('\'')
+            || !self
+                .at(1)
+                .is_some_and(|c| c.is_ascii_alphabetic() || c == '_')
+        {
+            return false;
+        }
+        let len = 1 + self.source[self.index + 1..]
+            .iter()
+            .take_while(|c| c.is_ascii_alphanumeric() || **c == '_')
+            .count();
+        if self.at(len) == Some('\'') {
+            return false;
+        }
+        let name = self.slice(self.index, self.index + len);
+        self.push(TokenType::Name, &name);
+        self.index += len;
+        true
+    }
+
     fn text(&mut self) -> Result<bool, GrammarError> {
+        if self.rattle_lifetime() {
+            return Ok(true);
+        }
+        if self.syntax.id == "zig" && self.starts_with("@\"", self.index) {
+            let (raw, end) = read_quoted(
+                &self.source,
+                self.index + 1,
+                '"',
+                self.line,
+                false,
+                false,
+                false,
+            )?;
+            let value = zig_text(&raw)
+                .filter(|name| !name.is_empty() && !name.contains('\0'))
+                .ok_or_else(|| GrammarError::syntax("Invalid Zig identifier", self.line))?;
+            self.push_text(
+                TokenType::Name,
+                &value,
+                Some('"'),
+                InterpolationStyle::Plain,
+            );
+            let token = self.tokens.last_mut().expect("just pushed");
+            token.span = Some((self.index + 2, end - 1));
+            token.decoded = true;
+            self.index = end;
+            return Ok(true);
+        }
         if self.syntax.id == "python" && self.python_literal()? {
             return Ok(true);
         }
@@ -1135,10 +1248,26 @@ impl<'a> Lexer<'a> {
         let Some(character) = self.at(0) else {
             return Ok(false);
         };
-        if self.syntax.id == "rust" && matches!(character, 'r' | '"') {
-            return self.rust_text(character == 'r');
+        if self.syntax.id == "rattle"
+            && matches!(character, 'b' | 'c')
+            && (matches!(self.at(1), Some('r' | '"'))
+                || character == 'b' && self.at(1) == Some('\''))
+        {
+            let kind = if character == 'b' {
+                TokenType::Bytes
+            } else {
+                TokenType::CString
+            };
+            self.index += 1;
+            if self.rust_text(self.at(0) == Some('r'), kind)? {
+                return Ok(true);
+            }
+            self.index -= 1;
         }
-        if self.syntax.id == "rust" && character == '\'' {
+        if matches!(self.syntax.id, "rust" | "rattle") && matches!(character, 'r' | '"') {
+            return self.rust_text(character == 'r', TokenType::Text);
+        }
+        if matches!(self.syntax.id, "rust" | "rattle") && character == '\'' {
             let (raw, end) = read_quoted(
                 &self.source,
                 self.index,
@@ -1175,10 +1304,12 @@ impl<'a> Lexer<'a> {
         let quote = self.source[start];
         let doubled =
             self.syntax.doubled_quotes || (self.syntax.id == "nim" && prefix == Some("fmt"));
-        let multiline = quote == '`' || matches!(self.syntax.id, "rocq" | "sql" | "vb");
+        let multiline = quote == '`' || matches!(self.syntax.id, "fortran" | "rocq" | "sql" | "vb");
         let raw_gml = self.syntax.id == "gml" && prefix.is_none();
         let style = interpolation_style(self.syntax, quote, prefix);
-        let (raw, end) = if super::interpolation::has_nested_quotes(style) {
+        let (raw, end) = if super::interpolation::has_nested_quotes(style)
+            || (self.syntax.id == "lean" && style == InterpolationStyle::Braces)
+        {
             let end =
                 super::interpolation::braced_delimiter_end(&self.source, start + 1, quote, style)
                     .ok_or_else(|| {
@@ -1194,14 +1325,18 @@ impl<'a> Lexer<'a> {
             let end = bash_delimiter_end(indexes, quote)
                 .ok_or_else(|| GrammarError::syntax("Unterminated Bash text literal", self.line))?;
             (self.slice(start + 1, end - 1), end)
-        } else if raw_gml {
+        } else if raw_gml || (self.syntax.id == "sql" && quote == '[') {
+            // SQLite bracketed names end at the first closing bracket.
+            let (close, error) = if raw_gml {
+                (quote, "Unterminated GameMaker text literal")
+            } else {
+                (']', "Unterminated SQL identifier")
+            };
             let contents = &self.source[start + 1..];
             let width = contents
                 .iter()
-                .position(|character| *character == quote)
-                .ok_or_else(|| {
-                    GrammarError::syntax("Unterminated GameMaker text literal", self.line)
-                })?;
+                .position(|character| *character == close)
+                .ok_or_else(|| GrammarError::syntax(error, self.line))?;
             (contents[..width].iter().collect(), start + width + 2)
         } else {
             read_quoted(
@@ -1214,23 +1349,58 @@ impl<'a> Lexer<'a> {
                 multiline,
             )?
         };
-        let kind = if self.syntax.id == "sql" && quote == '"' {
+        let kind = if self.syntax.id == "sql" && quote != '\'' {
             TokenType::Name
         } else {
             TokenType::Text
         };
+        let lines = raw.matches('\n').count();
+        let raw = if self.syntax.id == "fortran" && lines > 0 {
+            let mut value = String::new();
+            let mut rest = raw.as_str();
+            while let Some((head, tail)) = rest.split_once('\n') {
+                let head = head.trim_end_matches([' ', '\t', '\r']).strip_suffix('&');
+                let tail = tail.trim_start_matches([' ', '\t']).strip_prefix('&');
+                let (Some(head), Some(tail)) = (head, tail) else {
+                    return Err(GrammarError::syntax("Unterminated text literal", self.line));
+                };
+                value.push_str(head);
+                rest = tail;
+            }
+            value.push_str(rest);
+            value
+        } else {
+            raw
+        };
         self.push_text(kind, &raw, Some(quote), style);
         // Doubled quotes are already read, so the text has no escapes left.
         self.tokens.last_mut().expect("pushed").decoded = doubled || raw_gml;
-        self.line += raw.matches('\n').count();
+        self.line += lines;
         self.index = end;
         Ok(true)
     }
 
     // Consume the source spelling, but pass an exact decimal to the parser.
-    fn based_integer(&self) -> Option<(usize, u64)> {
+    fn integer_widths(&self) -> &'static [&'static str] {
+        if self.syntax.preserve_borrows {
+            &[
+                "i8", "u8", "i16", "u16", "i32", "u32", "i64", "u64", "i128", "u128", "isize",
+                "usize",
+            ]
+        } else if self.syntax.id == "rust" {
+            &["i64", "usize"]
+        } else {
+            &[]
+        }
+    }
+
+    fn based_integer(&self) -> Option<(usize, u128)> {
         let rest = &self.source[self.index..];
-        let id = self.syntax.id;
+        let id = if self.syntax.preserve_borrows {
+            "rust"
+        } else {
+            self.syntax.id
+        };
         let prefix = rest[1];
         if id == "rust" && prefix.is_ascii_uppercase() {
             return None;
@@ -1247,28 +1417,30 @@ impl<'a> Lexer<'a> {
             .count();
         let digits = self.slice(self.index + 2, self.index + length);
         // Leave the suffix for the same type check as a decimal integer.
-        let digits = if id == "rust" {
-            digits
-                .strip_suffix("i64")
-                .or_else(|| digits.strip_suffix("usize"))
-                .unwrap_or(&digits)
-        } else {
-            &digits
-        };
+        let digits = self
+            .integer_widths()
+            .iter()
+            .find_map(|width| digits.strip_suffix(*width))
+            .unwrap_or(&digits);
         if (matches!(id, "javascript" | "typescript") && digits.starts_with('_'))
             || (id != "rust" && (digits.ends_with('_') || digits.contains("__")))
         {
             return None;
         }
-        let value = u64::from_str_radix(&digits.replace('_', ""), base).ok()?;
-        (value <= crate::meta::MAX_SAFE_INTEGER as u64).then_some((2 + digits.len(), value))
+        let value = u128::from_str_radix(&digits.replace('_', ""), base).ok()?;
+        (self.syntax.preserve_borrows || value <= crate::meta::MAX_SAFE_INTEGER as u128)
+            .then_some((2 + digits.len(), value))
     }
 
     fn number(&mut self) -> bool {
         let rest = &self.source[self.index..];
-        let id = self.syntax.id;
+        let id = if self.syntax.preserve_borrows {
+            "rust"
+        } else {
+            self.syntax.id
+        };
         let separated = matches!(id, "javascript" | "typescript" | "go" | "python" | "rust");
-        let mut length = decimal_digits(rest, separated);
+        let mut length = decimal_digits(rest, separated || id == "crystal", id == "rust");
         if length == 0
             && !(separated
                 && id != "rust"
@@ -1309,10 +1481,12 @@ impl<'a> Lexer<'a> {
             return true;
         }
         if rest.get(length) == Some(&'.') {
-            let fraction = decimal_digits(&rest[length + 1..], separated);
+            let fraction = decimal_digits(&rest[length + 1..], separated, id == "rust");
             // Do not swallow the start of a range or member access.
             if fraction > 0
-                || (separated && id != "rust" && exponent(&rest[length + 1..], false, true) > 0)
+                || (separated
+                    && id != "rust"
+                    && exponent(&rest[length + 1..], false, true, false) > 0)
                 || (separated
                     && !rest
                         .get(length + 1)
@@ -1323,14 +1497,15 @@ impl<'a> Lexer<'a> {
         }
         // Fortran writes the exponent of a double precision real with d: 1.5d-7.
         let fortran = self.syntax.id == "fortran";
-        length += exponent(&rest[length..], fortran, separated);
+        length += exponent(&rest[length..], fortran, separated, id == "rust");
         let mut value = self.slice(self.index, self.index + length);
         if value.contains('_') {
             value = value.replace('_', "");
             if (!matches!(id, "rust" | "go")
                 && value.starts_with('0')
                 && value.as_bytes().get(1).is_some_and(u8::is_ascii_digit))
-                || (id != "python"
+                || (!self.syntax.preserve_borrows
+                    && id != "python"
                     && !(id == "go" && value.starts_with('0'))
                     && value.bytes().all(|c| c.is_ascii_digit())
                     && !value
@@ -1357,22 +1532,43 @@ impl<'a> Lexer<'a> {
         if fortran {
             value = value.replacen(['d', 'D'], "e", 1);
         }
-        if id == "rust" && !value.ends_with('.') {
+        let mut real_width = None;
+        if matches!(id, "rust" | "blood") && !value.ends_with('.') {
             let suffix = length + rest[length..].iter().take_while(|&&ch| ch == '_').count();
-            if rest[suffix..].starts_with(&['f', '6', '4'])
+            let width = match rest.get(suffix..suffix + 3) {
+                Some(['f', '3', '2']) if self.syntax.preserve_borrows => Some("f32"),
+                Some(['f', '6', '4']) if id == "rust" || length == suffix => Some("f64"),
+                _ => None,
+            };
+            if let Some(width) = width
                 && !rest.get(suffix + 3).is_some_and(|c| is_word(*c))
             {
                 if !value.contains(['.', 'e', 'E']) {
                     value.push_str(".0");
+                }
+                if self.syntax.preserve_borrows {
+                    real_width = Some(width);
                 }
                 length = suffix + 3;
             }
         }
         self.push(TokenType::Number, &value);
         self.index += length;
-        if matches!(self.syntax.id, "java" | "csharp" | "kotlin")
+        let wide_suffix = if id == "blood" { "i64" } else { "_i64" };
+        if matches!(id, "crystal" | "blood")
             && value.bytes().all(|b| b.is_ascii_digit())
-            && (self.at(0) == Some('L') || (self.syntax.id != "kotlin" && self.at(0) == Some('l')))
+            && self.starts_with(wide_suffix, self.index)
+            && !self.at(wide_suffix.len()).is_some_and(is_word)
+        {
+            self.index += wide_suffix.len();
+            return true;
+        }
+        if matches!(
+            self.syntax.id,
+            "java" | "csharp" | "kotlin" | "groovy" | "d"
+        ) && value.bytes().all(|b| b.is_ascii_digit())
+            && (self.at(0) == Some('L')
+                || (!matches!(self.syntax.id, "kotlin" | "d") && self.at(0) == Some('l')))
             && !self
                 .at(1)
                 .is_some_and(|next| next == '_' || next.is_alphanumeric())
@@ -1392,7 +1588,7 @@ impl<'a> Lexer<'a> {
         }
         let rust_suffix = self.rust_integer_suffix(&value);
         if let Some(token) = self.tokens.last_mut() {
-            token.rust_integer_suffix = rust_suffix;
+            token.rust_integer_suffix = real_width.or(rust_suffix);
         }
         let suffix = rust_suffix
             .or(self.syntax.number_suffix)
@@ -1404,10 +1600,10 @@ impl<'a> Lexer<'a> {
     }
 
     fn rust_integer_suffix(&self, value: &str) -> Option<&'static str> {
-        if self.syntax.id != "rust" || !value.bytes().all(|byte| byte.is_ascii_digit()) {
+        if !value.bytes().all(|byte| byte.is_ascii_digit()) {
             return None;
         }
-        ["i64", "usize"].into_iter().find(|suffix| {
+        self.integer_widths().iter().copied().find(|suffix| {
             self.starts_with(suffix, self.index)
                 && !self
                     .at(suffix.len())
@@ -1425,10 +1621,20 @@ impl<'a> Lexer<'a> {
         {
             return false;
         }
-        let mut length = self.source[self.index..]
-            .iter()
-            .take_while(|c| is_word(**c) || (java && **c == '$'))
-            .count();
+        let prefix = if self.syntax.id == "rattle"
+            && self.at(0) == Some('r')
+            && self.at(1) == Some('#')
+            && self.at(2).is_some_and(is_name_start)
+        {
+            2
+        } else {
+            0
+        };
+        let mut length = prefix
+            + self.source[self.index + prefix..]
+                .iter()
+                .take_while(|c| is_word(**c) || (java && **c == '$'))
+                .count();
         if !java
             && self.syntax.line_comment != "!"
             && self.at(length) == Some('!')
@@ -1442,6 +1648,19 @@ impl<'a> Lexer<'a> {
         } else {
             value
         };
+        if self.syntax.id == "rattle"
+            && self.syntax.preserve_borrows
+            && let Some(clause) = super::rattle_contracts::closure_clause(
+                &value,
+                &self.tokens,
+                &self.source[self.index..],
+            )
+        {
+            self.push(TokenType::RattleClause, &clause);
+            self.line += clause.matches('\n').count();
+            self.index += clause.chars().count();
+            return true;
+        }
         self.push(TokenType::Name, &value);
         // Where the name stands, so identifiers can be renamed in place.
         self.tokens.last_mut().expect("pushed").span = Some((self.index, self.index + length));
@@ -1462,12 +1681,23 @@ impl<'a> Lexer<'a> {
     }
 
     fn symbol(&mut self) -> Result<bool, GrammarError> {
-        let Some(symbol) = self
-            .syntax
-            .symbols
+        let power = super::power::power_symbol(self.syntax.id);
+        let xor = matches!(self.syntax.id, "rust" | "rattle").then_some("^");
+        let native: &[&str] = if self.syntax.preserve_borrows {
+            &["<<=", ">>=", "&=", "|=", "^=", "~", "@", "$"]
+        } else {
+            &[]
+        };
+        let Some(symbol) = native
             .iter()
+            .chain(self.syntax.symbols.iter())
+            .chain(power.iter())
+            .chain(xor.iter())
             .chain(SYMBOLS.iter())
-            .find(|candidate| self.starts_with(candidate, self.index))
+            .find(|candidate| {
+                !(self.syntax.preserve_borrows && **candidate == "**")
+                    && self.starts_with(candidate, self.index)
+            })
         else {
             let character = self.at(0).unwrap_or_default();
             return Err(GrammarError::syntax(
@@ -1518,8 +1748,14 @@ fn interpolation_style(syntax: &Syntax, quote: char, prefix: Option<&str>) -> In
         .map_or(InterpolationStyle::Plain, |entry| entry.style)
 }
 
-/// Consume single separators only between decimal digits.
-fn decimal_digits(rest: &[char], separated: bool) -> usize {
+/// Rust also allows repeated and trailing separators after the first digit.
+fn decimal_digits(rest: &[char], separated: bool, rust: bool) -> usize {
+    if rust && rest.first().is_some_and(char::is_ascii_digit) {
+        return rest
+            .iter()
+            .take_while(|&&c| c.is_ascii_digit() || c == '_')
+            .count();
+    }
     let mut length = 0;
     while rest.get(length).is_some_and(char::is_ascii_digit) {
         length += 1;
@@ -1534,13 +1770,18 @@ fn decimal_digits(rest: &[char], separated: bool) -> usize {
 }
 
 /// The length of the exponent (`e3`, `E-2`) that starts `rest`, or 0.
-fn exponent(rest: &[char], double: bool, separated: bool) -> usize {
+fn exponent(rest: &[char], double: bool, separated: bool, rust: bool) -> usize {
     if !matches!(rest.first(), Some('e' | 'E'))
         && !(double && matches!(rest.first(), Some('d' | 'D')))
     {
         return 0;
     }
     let sign = usize::from(matches!(rest.get(1), Some('+' | '-')));
-    let digits = decimal_digits(&rest[1 + sign..], separated);
-    if digits == 0 { 0 } else { 1 + sign + digits }
+    let prefix = if rust {
+        sign + rest[1 + sign..].iter().take_while(|&&c| c == '_').count()
+    } else {
+        sign
+    };
+    let digits = decimal_digits(&rest[1 + prefix..], separated, rust);
+    if digits == 0 { 0 } else { 1 + prefix + digits }
 }

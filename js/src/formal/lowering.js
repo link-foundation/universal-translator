@@ -25,12 +25,18 @@ import {
 } from '../translation/source-origins.js';
 import { number, walk } from '../meta/tree.js';
 import { currentLoopContinue } from '../meta/loop-control.js';
-import { machineIoName, machineIoParameters } from './machine-io.js';
+import {
+  machineIoName,
+  machineIoParameters,
+  machineValueName,
+  machinePowerName,
+} from './machine-io.js';
 import { safeRange, slotMentions } from './machine-stepped-range.js';
 import {
   machineTargetIds,
   supportsMachineArrayParameters,
 } from './machine-targets.js';
+import { powerCode } from './machine-power.js';
 import { neutralName } from './names.js';
 
 const relations = [
@@ -106,6 +112,8 @@ class FunctionLowering {
     this.functions = functions;
     this.hostIo = machineTargetIds.includes(target);
     this.target = target;
+    this.collectionTypes = new Map();
+    this.branchLiterals = new Map();
     this.body = body;
     this.slots = new Map(
       parameters.map(({ name: item }, index) => [item, index])
@@ -202,7 +210,13 @@ class FunctionLowering {
   arrayLiteral(node) {
     const real = node.type === 'array<real>';
     this.emit('push', node.elements.length);
-    this.emit(real ? 'push-real' : 'push', 0);
+    if (this.target === 'wat' && node.type === 'array<text>') {
+      // A text element must start with an actual host handle, even when
+      // the initializer stores overwrite every slot.
+      this.emit('text-value', '');
+    } else {
+      this.emit(real ? 'push-real' : 'push', 0);
+    }
     this.emit('new-array', ...(real ? [true] : []));
     node.elements.forEach((element, index) => {
       this.emit('dup');
@@ -353,19 +367,23 @@ class FunctionLowering {
         'stepped ranges with an iteration variable shared outside the loop'
       );
     }
+    return this.privateSlot('machineRangeCursor', 'integer');
+  }
+
+  privateSlot(prefix, type) {
+    this.bindings ??= slotMentions(this.body);
     this.usedBindings ??= new Set([
       ...[...this.bindings.keys()].map(neutralName),
       ...[...this.slots.keys()].map(neutralName),
     ]);
     let suffix = this.slots.size;
-    let name = `machineRangeCursor${suffix}`;
+    let name = `${prefix}${suffix}`;
     while (this.usedBindings.has(neutralName(name))) {
       suffix += 1;
-      name = `machineRangeCursor${suffix}`;
+      name = `${prefix}${suffix}`;
     }
     this.usedBindings.add(neutralName(name));
-    // Inside the bounds all terms are safe integers. The final rejected
-    // cursor can be larger and still fits in the signed 64-bit machine slot.
+    this.types.set(name, type);
     return this.slot(name);
   }
 
@@ -392,8 +410,11 @@ class FunctionLowering {
       } else if (['integer', 'real'].includes(part.type)) {
         this.value(part);
         this.emit(part.type === 'real' ? 'print-real' : 'print-integer');
-      } else if (this.hostIo && part.type === 'text') {
+      } else if (this.hostIo && ['text', 'boolean'].includes(part.type)) {
         this.value(part);
+        if (part.type === 'boolean') {
+          this.emit('host-io', 'show_boolean');
+        }
         this.emit('print-text-value');
       } else {
         throw unsupported(`printing a ${part.type ?? 'untyped'} value`);
@@ -426,6 +447,7 @@ class FunctionLowering {
           'ArrayLiteral',
           'NewArray',
           'ReadFileLines',
+          'ListDirectory',
           'ProcessArguments',
         ].includes(kind)
       ) {
@@ -468,7 +490,9 @@ class FunctionLowering {
       this.emit('push', node.includeProgram ? 1 : 0);
       this.emit('host-io', 'process_arguments');
     } else {
-      const operation = machineIoName(node.kind, this.target);
+      const operation =
+        machineIoName(node.kind, this.target) ??
+        machineValueName(node, this.target, this.collectionTypes);
       if (!operation) {
         throw unsupported(`a ${node.kind} value`);
       }
@@ -572,7 +596,12 @@ class FunctionLowering {
       });
     }
     argumentsToLower.forEach((argument, index) => {
-      this.valueAs(argument, callee.parameters[index]?.type);
+      const type = callee.parameters[index]?.type;
+      if (type === 'boolean') {
+        this.branchOperand(argument, type);
+      } else {
+        this.valueAs(argument, type);
+      }
     });
     this.emit('call', node.callee, node.arguments.length);
   }
@@ -581,8 +610,43 @@ class FunctionLowering {
     if (node.operator === 'negate') {
       this.value(node.operand);
       this.emit(node.type === 'real' ? 'real-negate' : 'negate');
-    } else {
+    } else if (node.operator === 'not') {
       this.booleanValue(node);
+    } else {
+      throw unsupported(`the unary operator "${node.operator}"`);
+    }
+  }
+
+  power(node) {
+    if (
+      node.right.kind === 'Number' &&
+      node.right.type === 'integer' &&
+      Number.isSafeInteger(node.right.value) &&
+      node.right.value >= 0
+    ) {
+      this.value(node.left);
+      const slot = this.privateSlot('machinePower', node.left.type);
+      for (const [op, operand] of powerCode(
+        slot,
+        this.privateSlot('machineFactor', node.left.type),
+        node.right.value,
+        node.left.type === 'real'
+      )) {
+        this.emit(op, operand);
+      }
+    } else if (
+      this.hostIo &&
+      node.type === 'real' &&
+      ['integer', 'real'].includes(node.right.type)
+    ) {
+      this.value(node.left);
+      this.value(node.right);
+      if (node.right.type === 'integer') {
+        this.emit('to-real');
+      }
+      this.emit('host-io', machinePowerName(node.left.type, this.target));
+    } else {
+      throw unsupported('the binary operator "power"');
     }
   }
 
@@ -591,15 +655,26 @@ class FunctionLowering {
       this.textPart(node.left);
       this.textPart(node.right);
       this.emit('host-io', 'join_text');
-    } else if (arithmetic[node.operator]) {
+    } else if (
+      node.operator === 'power' &&
+      ['integer', 'real'].includes(node.left.type)
+    ) {
+      this.power(node);
+    } else if (Object.hasOwn(arithmetic, node.operator)) {
       this.valueAs(node.left, node.type);
       this.valueAs(node.right, node.type);
       this.emit(
         node.type === 'real' ? 'real-arithmetic' : 'arithmetic',
         arithmetic[node.operator]
       );
-    } else {
+    } else if (
+      relations.includes(node.operator) ||
+      ['and', 'or'].includes(node.operator)
+    ) {
       this.booleanValue(node);
+    } else {
+      // Branching on an unknown operator would evaluate this same node again.
+      throw unsupported(`the binary operator "${node.operator}"`);
     }
   }
 
@@ -633,13 +708,30 @@ class FunctionLowering {
     }
   }
 
+  // A plain zero in a comparison is the implicit truth test for a flag.
+  // Give explicit Boolean operands a typed, immutable local so flag == false
+  // stays distinct from !flag even on machines with only integer comparisons.
+  branchOperand(node, type) {
+    if (node.kind !== 'Boolean') {
+      this.valueAs(node, type);
+      return;
+    }
+    if (!this.branchLiterals.has(node.value)) {
+      this.branchLiterals.set(
+        node.value,
+        this.privateSlot('utid_bool', 'boolean')
+      );
+    }
+    this.emit('load', this.branchLiterals.get(node.value));
+  }
+
   branchComparison(node, target, jumpWhen) {
     this.checkTextComparison(node);
     const type = [node.left.type, node.right.type].includes('real')
       ? 'real'
       : 'integer';
-    this.valueAs(node.left, type);
-    this.valueAs(node.right, type);
+    this.branchOperand(node.left, type);
+    this.branchOperand(node.right, type);
     if (type === 'real') {
       this.emit('compare-real-jump', node.operator, target, jumpWhen);
     } else {
@@ -673,7 +765,7 @@ class FunctionLowering {
         this.emit('label', skip);
       }
     } else {
-      this.value(node);
+      this.branchOperand(node, node.type);
       if (node.type === 'text' && this.hostIo) {
         this.emit('text-value', '');
       } else {
@@ -685,8 +777,20 @@ class FunctionLowering {
 
   finish(comments = []) {
     const last = this.code.at(-1)?.[0];
+    if (
+      this.target === 'wat' &&
+      this.name === 'main' &&
+      last === 'return' &&
+      !this.code.some(([op]) => op === 'return-nothing')
+    ) {
+      this.returns = true;
+    }
     if (!this.returns && last !== 'return-nothing') {
       this.emit('return-nothing');
+    }
+    const prologue = [];
+    for (const [value, slot] of this.branchLiterals) {
+      prologue.push(['push', value ? 1 : 0], ['store', slot]);
     }
     return {
       name: this.name,
@@ -700,7 +804,7 @@ class FunctionLowering {
       returns: this.returns,
       maxDepth: this.maxDepth,
       comments,
-      code: this.code,
+      code: prologue.concat(this.code),
     };
   }
 }
@@ -730,8 +834,16 @@ export function lowerProgram(program, { target } = {}) {
     }
     for (const parameter of item.parameters) {
       const supported = hostIo
-        ? ['integer', 'real', 'text']
-        : ['integer', 'real'];
+        ? [
+            'integer',
+            'real',
+            'boolean',
+            'text',
+            'tcp-stream',
+            'tcp-listener',
+            'thread-handle',
+          ]
+        : ['integer', 'real', 'boolean'];
       if (
         parameter.type &&
         !supported.includes(parameter.type) &&
@@ -761,7 +873,7 @@ export function lowerProgram(program, { target } = {}) {
   const main = new FunctionLowering(
     'main',
     [],
-    false,
+    target === 'wat' && program.main.returnType === 'integer',
     functions,
     target,
     program.main

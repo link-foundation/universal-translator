@@ -277,6 +277,12 @@ impl Emitter {
 
     pub(crate) fn base_print(&mut self, statement: &Node) -> Result<String> {
         let value = field(statement, "value")?;
+        let converted = if matches!(self.id(), "python" | "csharp") {
+            super::records::record_output(value, self.id())
+        } else {
+            None
+        };
+        let value = converted.as_ref().unwrap_or(value);
         let newline = statement.flag("newline").unwrap_or(false);
         let parts = if value.is("Interpolation") {
             value.node_list("parts")
@@ -334,7 +340,7 @@ impl Emitter {
                     })
                 {
                     format!("print({written}, \"\\n\")")
-                } else if written.starts_with('-') {
+                } else if written.starts_with(['-', '!']) {
                     format!("{}({written})", pick("puts", "print"))
                 } else {
                     format!("{} {written}", pick("puts", "print"))

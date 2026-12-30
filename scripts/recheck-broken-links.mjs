@@ -18,6 +18,8 @@
  *     (default: lychee/out.md)
  *   - RECOVERED_OUTPUT: Where to write the URLs the re-check found healthy
  *     (default: lychee/recovered.txt)
+ *   - CHALLENGED_OUTPUT: Where to write pinned URLs awaiting verification
+ *     (default: challenged.txt next to the recovered list)
  *   - RECHECK_BUDGET_SECONDS: Total wall-clock budget for the re-check
  *     (default: 240; must expire before the job's 10-minute cap)
  *   - GITHUB_TOKEN: Token for the GitHub contents API fallback
@@ -376,6 +378,18 @@ export function remainingFailures(failures, { recovered, blocked }) {
   );
 }
 
+// The archive report deduplicates by URL. A second, different failure for
+// the same URL must remain visible even when a pinned 403 was challenged.
+export function challengedOnlyUrls(failures, blocked) {
+  const challenged = new Set(blocked);
+  for (const { status, url } of failures) {
+    if (status !== 403) {
+      challenged.delete(url);
+    }
+  }
+  return [...challenged];
+}
+
 export function reportVerdict(counts) {
   if (counts.blockedCount) {
     return counts.finalFailureCount === 0 &&
@@ -385,6 +399,13 @@ export function reportVerdict(counts) {
       : null;
   }
   return allFailuresRecovered(counts) ? 'all_recovered' : null;
+}
+
+function writeChallenges(recoveredOutput, failures, blocked) {
+  const file =
+    process.env.CHALLENGED_OUTPUT ||
+    path.join(path.dirname(recoveredOutput), 'challenged.txt');
+  writeFileSync(file, challengedOnlyUrls(failures, blocked).join('\n'));
 }
 
 async function main() {
@@ -400,6 +421,7 @@ async function main() {
     return { recovered: new Set(), blocked: new Set() };
   });
   const { recovered: revisions, blocked } = review;
+  writeChallenges(recoveredOutput, failures, blocked);
   if (blocked.size) {
     console.log(
       `::warning::Cloudflare challenged the MediaWiki API. Live verification is incomplete for ${blocked.size} pinned link(s). Ask a Rosetta Code administrator to allow read-only GitHub Actions requests to /w/api.php for prop=revisions, then rerun Broken Link Checker. Main requires verification.`

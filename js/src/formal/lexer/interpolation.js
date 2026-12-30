@@ -4,12 +4,14 @@ const openers = new Map([
   ['hash-braces', '#{'],
   ['dollar-parentheses', '$('],
   ['dollar-braces', '${'],
+  ['quoted-dollar-braces', '${'],
   ['kotlin', '${'],
   ['dart', '${'],
   ['groovy', '${'],
   ['dollar-doubled', '${'],
   ['csharp', '{'],
   ['vb', '{'],
+  ['lean', '{'],
   ['backslash-parentheses', '\\('],
 ]);
 
@@ -18,7 +20,7 @@ export function hasNestedQuotes(style) {
 }
 
 function codeCommentEnd(source, index, style) {
-  if (style === 'hash-braces' || style === 'vb') {
+  if (['hash-braces', 'vb', 'lean'].includes(style)) {
     return undefined;
   }
   if (style === 'dollar-parentheses') {
@@ -49,11 +51,12 @@ function codeCommentEnd(source, index, style) {
   return undefined;
 }
 
-// C#, VB and Scala require a prefix on every interpolated string. An ordinary
+// C#, VB, Lean and Scala require a prefix on every interpolated string. An ordinary
 // string within a field can contain unmatched braces and dollar signs.
 const prefixes = new Map([
   ['csharp', '$'],
   ['vb', '$'],
+  ['lean', 's!'],
   ['dollar-doubled', 's'],
 ]);
 
@@ -75,7 +78,9 @@ function openCodeContext(pending, source, index, style) {
   } else if (ch === "'" || ch === '"') {
     const prefix = prefixes.get(style);
     pending.push(
-      ch === '"' && prefix && source[index - 1] !== prefix ? 'plain' : ch
+      ch === '"' && prefix && !source.startsWith(prefix, index - prefix.length)
+        ? 'plain'
+        : ch
     );
   }
   return index + 1;

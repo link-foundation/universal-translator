@@ -1,3 +1,4 @@
+import { itNative } from './translation-only.js';
 import { execFileSync } from 'node:child_process';
 import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -27,7 +28,7 @@ const read = (name) => readFileSync(`examples/programs/${name}.js`, 'utf8');
 const translator = createTranslator();
 
 describe('common library route', () => {
-  it('keeps Python byte I/O usable without pathlib', () => {
+  itNative('keeps Python byte I/O usable without pathlib', () => {
     const source = `import os
 import sys
 import tempfile

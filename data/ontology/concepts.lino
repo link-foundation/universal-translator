@@ -133,7 +133,7 @@ ontology:
     binding
       form bind-call
       literal length
-      languages julia r pascal
+      languages julia r pascal elixir
     binding
       form bind-call
       literal count
@@ -161,7 +161,7 @@ ontology:
     binding
       form bind-property
       literal size
-      languages ruby kotlin
+      languages ruby kotlin crystal
     binding
       form bind-property
       literal count
@@ -181,7 +181,7 @@ ontology:
     binding
       form bind-method
       literal len
-      languages rust
+      languages rust rattle blood kova
     binding
       form bind-method
       literal __len__
@@ -250,6 +250,10 @@ ontology:
     binding
       form bind-method
       literal size
+      languages cpp
+    binding
+      form bind-method
+      literal length
       languages cpp
     binding
       form bind-call
@@ -400,7 +404,7 @@ ontology:
     binding
       form bind-call
       literal eprintln!
-      languages rust
+      languages rust rattle
     binding
       form bind-stream-first
       literal 'fmt.Fprintln os.Stderr'
@@ -439,7 +443,23 @@ ontology:
     binding
       form bind-call
       literal eprint!
-      languages rust
+      languages rust rattle
+    binding
+      form bind-call
+      literal STDERR.print
+      languages crystal
+    binding
+      form bind-call
+      literal std.sys.Stdio.write_err_bytes
+      languages blood
+    binding
+      form bind-call
+      literal 'stderr::print'
+      languages kova
+    binding
+      form bind-stream-first
+      literal 'IO.write :stderr'
+      languages elixir
     binding
       form bind-call
       literal STDERR.write
@@ -474,7 +494,7 @@ ontology:
     binding
       form bind-method
       literal push
-      languages javascript typescript ruby rust
+      languages javascript typescript ruby rust rattle crystal blood kova
     binding
       form bind-method
       literal append
@@ -483,6 +503,10 @@ ontology:
       form bind-call
       literal append
       languages go r
+    binding
+      form bind-call
+      literal List.insert_at
+      languages elixir
     binding
       form bind-call
       literal array_push
@@ -536,7 +560,15 @@ ontology:
     binding
       form bind-call
       literal Array.new
-      languages ruby
+      languages ruby crystal
+    binding
+      form bind-call
+      literal Vec.filled
+      languages blood
+    binding
+      form bind-call
+      literal List.duplicate
+      languages elixir
     binding
       form bind-call
       literal array
@@ -559,12 +591,16 @@ ontology:
       languages kotlin
     binding
       form bind-call
+      literal longArrayOf
+      languages kotlin
+    binding
+      form bind-call
       literal doubleArrayOf
       languages kotlin
     binding
       form bind-call
       literal List.filled
-      languages dart
+      languages dart kova
     binding
       form bind-call
       literal fill
@@ -976,17 +1012,131 @@ ontology:
     binding
       form bind-common-call
       literal queue-size
+  library-parse-integer-radix:
+    is library-member
+    means ParseIntegerRadix
+  library-format-integer-radix:
+    is library-member
+    means FormatIntegerRadix
+  library-read-byte:
+    is library-member
+    means ReadByte
+  library-write-byte:
+    is library-member
+    means WriteByte
+  library-random-below:
+    is library-member
+    means RandomBelow
+  library-decode-binary64-le:
+    is library-member
+    means DecodeFloat64LE
+  library-encode-binary64-le:
+    is library-member
+    means EncodeFloat64LE
+  library-decode-utf8:
+    is library-member
+    means TextDecodeUtf8
+  library-utf8-byte:
+    is library-member
+    means TextUtf8Byte
+  library-power:
+    is library-member
+    means power
+    binding
+      form bind-call
+      literal Math.pow
+      languages javascript typescript java
+    binding
+      form bind-call
+      literal System.Math.Pow
+      languages csharp
+    binding
+      form bind-call
+      literal Math.Pow
+      languages csharp
+    binding
+      form bind-call
+      literal math.pow
+      languages scala
+    binding
+      form bind-call
+      literal java.lang.Math.pow
+      languages kotlin
+    binding
+      form bind-call
+      literal math.Pow
+      languages go
+    binding
+      form bind-call
+      literal pow
+      languages c objc swift nim dart
+    binding
+      form bind-call
+      literal 'std::pow'
+      languages cpp
+    binding
+      form bind-call
+      literal power
+      languages gml pascal
+    binding
+      form bind-call
+      literal Float.pow
+      languages lean
+    binding
+      form bind-call
+      literal std.math.pow
+      languages zig
+    binding
+      form bind-call
+      literal std.f64.pow
+      languages blood
+    binding
+      form bind-call
+      literal 'math::pow'
+      languages kova
   library-absolute-value:
     is library-member
     means AbsoluteValue
     binding
       form bind-call
       literal Math.abs
-      languages javascript typescript java
+      languages javascript typescript java groovy
     binding
       form bind-call
       literal abs
-      languages python
+      languages python php swift perl julia r nim pascal fortran ada matlab gml elixir c objc
+    binding
+      form bind-call
+      literal math.abs
+      languages lua scala
+    binding
+      form bind-call
+      literal math.Abs
+      languages go
+    binding
+      form bind-call
+      literal '@abs'
+      languages zig
+    binding
+      form bind-call
+      literal kotlin.math.abs
+      languages kotlin
+    binding
+      form bind-call
+      literal std.math.abs
+      languages d
+    binding
+      form bind-call
+      literal fabs
+      languages c objc
+    binding
+      form bind-call
+      literal llabs
+      languages c objc
+    binding
+      form bind-call
+      literal 'std::abs'
+      languages cpp
     binding
       form bind-call
       literal System.Math.Abs
@@ -1014,7 +1164,7 @@ ontology:
     binding
       form bind-method
       literal abs
-      languages ruby rust
+      languages ruby rust dart crystal
     binding
       form bind-method
       literal __abs__
@@ -1039,9 +1189,15 @@ ontology:
   member-of-declared:
     is dotted
     gloss 'a dotted word whose head names a declaration, a parameter or a loop variable of the program, such as stack.push where stack is a declared array'
+  beyond-array-functions:
+    is shape
+    gloss 'a program outside the scalar subset extended with growable arrays and numeric array parameters and results'
   beyond-scalar-functions:
     is shape
-    gloss 'a program requiring more than scalar values, calls, bindings, returns and output'
+    gloss 'a program requiring more than scalar values, calls, bindings, control flow and output'
+  nonlocal-branch-effect:
+    is shape
+    gloss 'a return in the top-level program outside a function'
   beyond-natural-equations:
     is shape
     gloss 'a program requiring mutation, multiple statements in a function or operations outside natural-number equations'
@@ -1057,6 +1213,12 @@ ontology:
   has-numeric-array-parameter:
     is shape
     gloss 'a function parameter list that includes an integer or real array'
+  incompatible-array-append:
+    is shape
+    gloss 'an append outside the numeric or text vector subset or requiring a change of element type'
+  has-mutated-array-parameter:
+    is shape
+    gloss 'a function that writes to a numeric array parameter or forwards it by mutable reference'
   has-numeric-array-parameter-length:
     is shape
     gloss 'a function that reads the element count of an integer or real array parameter'
@@ -1476,6 +1638,31 @@ ontology:
     is binary-operator
     operands text text
     yields text
+  bitOr:
+    is binary-operator
+    operands integer integer
+    yields integer
+    surface rust rattle
+  bitXor:
+    is binary-operator
+    operands integer integer
+    yields integer
+    surface rust rattle
+  bitAnd:
+    is binary-operator
+    operands integer integer
+    yields integer
+    surface rust rattle
+  bitShiftLeft:
+    is binary-operator
+    operands integer integer
+    yields integer
+    surface rust rattle
+  bitShiftRight:
+    is binary-operator
+    operands integer integer
+    yields integer
+    surface rust rattle
   stream:
     is binary-operator
     operands any any
@@ -1497,7 +1684,8 @@ ontology:
     yields boolean
   Program:
     is node
-    carries comments imports definitions functions main mainComments mainParameters
+    carries comments imports definitions functions main mainComments mainParameters rattle
+    rattle RattleContracts
     comments statements
     imports statements
     definitions nodes
@@ -1507,9 +1695,11 @@ ontology:
     mainParameters parameters
   SourceProgram:
     is node
-    carries language syntax items
+    carries language syntax items program rattle
+    rattle RattleContracts
     language word
-    syntax word
+    syntax ConcreteSyntax
+    program node
     items nodes
     gloss 'a program kept with the syntax it was read in'
   Statements:
@@ -1597,7 +1787,9 @@ ontology:
     comments statements
   Parameter:
     is node
-    carries name type
+    carries name type mutable attributes
+    attributes word
+    mutable truth
     name word
     type type
   Parameters:
@@ -1695,7 +1887,8 @@ ontology:
     otherwise block
   While:
     is statement
-    carries condition body update
+    carries condition body update label
+    label word
     condition expression
     body block
     update statement
@@ -1810,9 +2003,23 @@ ontology:
     prefix truth
   Number:
     is expression
-    carries value type
+    carries value type rattleSuffix
+    rattleSuffix word
     value count
     type number
+  RegexLiteral:
+    is expression
+    carries value type
+    value word
+    type object
+    gloss 'a stateless regular expression with absolute anchors and repetition bounds'
+  RegexTest:
+    is expression
+    carries arguments type
+    arguments expressions
+    type boolean
+    yields boolean
+    gloss 'test whether a regular expression matches a text without updating a match cursor'
   Text:
     is expression
     carries value type
@@ -1886,46 +2093,55 @@ ontology:
     body block
   ThreadStart:
     is expression
+    signatureParameters function
     carries arguments
     arguments expressions
     gloss 'starts a new thread that runs a named zero-argument integer function'
   ThreadJoin:
     is expression
+    signatureParameters thread-handle
     carries arguments
     arguments expressions
     gloss 'waits for a thread to finish and yields its result'
   TcpListen:
     is expression
+    signatureParameters text integer
     carries arguments
     arguments expressions
     gloss 'binds a TCP listener to a host and port; zero selects an available port'
   TcpLocalPort:
     is expression
+    signatureParameters tcp-listener
     carries arguments
     arguments expressions
     gloss 'returns the actual local port of the listener'
   TcpConnect:
     is expression
+    signatureParameters text integer
     carries arguments
     arguments expressions
     gloss 'opens a TCP connection to the given host and port'
   TcpAccept:
     is expression
+    signatureParameters tcp-listener
     carries arguments
     arguments expressions
     gloss 'accepts the next TCP connection on a listener'
   TcpSend:
     is expression
+    signatureParameters tcp-stream text
     carries arguments
     arguments expressions
     gloss 'sends the entire UTF-8 encoding of a text'
   TcpReceive:
     is expression
+    signatureParameters tcp-stream integer
     carries arguments
     arguments expressions
     gloss 'reads exactly the requested number of bytes and decodes UTF-8'
   TcpClose:
     is expression
+    signatureParameters any
     carries arguments
     arguments expressions
     gloss 'closes a TCP stream or listener'
@@ -1938,18 +2154,23 @@ ontology:
     gloss 'an operation of the common library on a map, stack or queue; map key snapshots are sorted by Unicode scalar value'
   ArrayLiteral:
     is expression
-    carries elements type
+    carries elements type rattleFixed rattleNative
+    rattleNative truth
+    rattleFixed truth
     elements expressions
     type array
   NewArray:
     is expression
-    carries length fill type
+    carries length fill type rattleFixed rattleNative
+    rattleNative truth
+    rattleFixed truth
     length expression
     fill expression
     type array
   Index:
     is expression
-    carries array index type
+    carries array index type rattleIndex
+    rattleIndex truth
     array expression
     index expression
     type type
@@ -1958,8 +2179,24 @@ ontology:
     carries array type
     array expression
     type integer
+  IntegerPower:
+    is expression
+    signatureParameters integer integer
+    carries arguments
+    arguments expressions
+    yields real
+    gloss 'raise an integer base to a signed integer exponent with a binary64 result'
+  RealRemainder:
+    is expression
+    signatureParameters number number
+    carries arguments type
+    arguments expressions
+    type real
+    yields real
+    gloss 'binary64 remainder after truncating the quotient, with the sign of the dividend'
   AbsoluteValue:
     is expression
+    signatureParameters number
     carries arguments type
     arguments expressions
     type number
@@ -1967,6 +2204,7 @@ ontology:
     gloss 'the nonnegative magnitude of a number, with the same numeric sort'
   DecodeFloat64LE:
     is expression
+    signatureParameters array integer
     carries arguments type
     arguments expressions
     type real
@@ -1974,6 +2212,7 @@ ontology:
     gloss 'read a little-endian IEEE 754 binary64 value from eight consecutive bytes at a checked byte offset'
   EncodeFloat64LE:
     is expression
+    signatureParameters number
     carries arguments type
     arguments expressions
     type array
@@ -1981,6 +2220,7 @@ ontology:
     gloss 'encode a binary64 value as eight little-endian bytes, rejecting NaN when the host representation cannot preserve its payload'
   TextDecodeUtf8:
     is expression
+    signatureParameters array integer integer
     carries arguments type
     arguments expressions
     type text
@@ -1988,6 +2228,7 @@ ontology:
     gloss 'decode a bounded byte array slice as UTF-8, replacing malformed sequences and retaining a leading BOM'
   ParseIntegerRadix:
     is expression
+    signatureParameters text integer
     carries arguments type
     arguments expressions
     type integer
@@ -1995,6 +2236,7 @@ ontology:
     gloss 'read signed ASCII digits in base 2 through 36, or use base zero to detect binary, octal and hex prefixes before defaulting to decimal. Invalid or inexact inputs yield zero'
   FormatIntegerRadix:
     is expression
+    signatureParameters integer integer
     carries arguments type
     arguments expressions
     type text
@@ -2002,6 +2244,7 @@ ontology:
     gloss 'format a signed safe integer in base 2 through 36 with lowercase ASCII digits and no prefix. Invalid inputs yield empty text'
   TextUtf16Length:
     is expression
+    signatureParameters text
     carries arguments type
     arguments expressions
     type integer
@@ -2009,6 +2252,7 @@ ontology:
     gloss 'the number of UTF-16 code units in a text'
   TextUtf8Length:
     is expression
+    signatureParameters text
     carries arguments type
     arguments expressions
     type integer
@@ -2016,13 +2260,28 @@ ontology:
     gloss 'the number of bytes in the UTF-8 encoding of a text'
   TextUtf8Byte:
     is expression
+    signatureParameters text integer
     carries arguments type
     arguments expressions
     type integer
     yields integer
     gloss 'the unsigned UTF-8 byte at a zero-based integer position, or zero outside the encoding'
+  ReadByte:
+    is IOOperation
+    carries type
+    type integer
+    yields integer
+    gloss 'read one unsigned byte from standard input or return minus one on EOF or input failure'
+  WriteByte:
+    is IOOperation
+    signatureParameters integer
+    carries type
+    type nothing
+    yields nothing
+    gloss 'write the low eight bits of an integer to standard output without text encoding'
   RandomBelow:
     is expression
+    signatureParameters integer
     carries arguments type
     arguments expressions
     type integer
@@ -2030,6 +2289,7 @@ ontology:
     gloss 'a fresh host pseudo-random integer from zero up to but excluding a positive signed 32-bit literal bound'
   TextLength:
     is expression
+    signatureParameters text
     carries arguments type
     arguments expressions
     type integer
@@ -2037,6 +2297,7 @@ ontology:
     gloss 'the number of Unicode scalar values in a text'
   TextItem:
     is expression
+    signatureParameters text integer
     carries arguments type
     arguments expressions
     type text
@@ -2044,6 +2305,7 @@ ontology:
     gloss 'one scalar at a zero-based position, or empty text outside the text'
   TextSlice:
     is expression
+    signatureParameters text integer integer
     carries arguments type
     arguments expressions
     type text
@@ -2051,6 +2313,7 @@ ontology:
     gloss 'a half-open scalar range; bounds clamp to the text and a reversed range is empty'
   TextCharacters:
     is expression
+    signatureParameters text
     carries arguments type
     arguments expressions
     type 'array<text>'
@@ -2058,11 +2321,35 @@ ontology:
     gloss 'the scalars in the text, in order, as one-scalar texts'
   TextCompare:
     is expression
+    signatureParameters text text
     carries arguments type
     arguments expressions
     type integer
     yields integer
     gloss 'lexicographic scalar order, yielding -1, 0 or 1'
+  ScalarLookup:
+    is expression
+    carries symbols missing key
+    symbols text
+    missing integer
+    key expression
+    yields integer
+    surface sql
+    gloss 'position of the first matching scalar in a fixed alphabet or the specified fallback integer'
+  ScalarPair:
+    is expression
+    carries parts
+    parts expressions
+    yields integer
+    surface sql
+    gloss 'two scalar ranks packed in order into one comparison key for a closed text input'
+  ScalarRank:
+    is expression
+    carries value
+    value expression
+    yields integer
+    surface sql
+    gloss 'index in the ordered alphabet of a closed text input, with zero for the empty text'
   Question:
     is expression
     carries aspect subject sourceMember
@@ -2129,6 +2416,27 @@ ontology:
     signatureParameters text
     yields 'array<text>'
     gloss 'read the UTF-8 lines at the given path in order, without LF or CRLF terminators; a final terminator adds no extra line'
+  WordCursor:
+    is node
+    carries variable
+    variable word
+    gloss 'an internal SQLite plan step that loads the current word and its length at the named loop index'
+  sqlite-file-output:
+    is node
+    carries c k
+    c word
+    k Text
+    gloss 'a SQLite plan that reads the path k into the file binding c before writing to standard output'
+  ReadFilePrint:
+    is sqlite-file-output
+    means ReadFile Print
+    gloss 'write the complete file with a final newline'
+  ReadFileLinesReverse:
+    is sqlite-file-output
+    carries y
+    y word
+    means ReadFileLines Length While Assignment Index Print
+    gloss 'start the counter y at the line count and decrement it before printing each indexed line'
   WriteFile:
     is IOOperation
     signatureParameters text text
@@ -2328,6 +2636,13 @@ ontology:
     carries operand
     operand expression
     surface sql
+  SqlAlias:
+    is expression
+    carries value alias
+    value expression
+    alias word
+    surface sql
+    gloss 'an output expression paired with its column label'
   SqlRelation:
     is expression
     carries parts
@@ -2416,6 +2731,14 @@ ontology:
     is capability
     means Function
     with parameters has-numeric-array-parameter
+  incompatible-array-growth:
+    is capability
+    means ArrayAppend
+    with incompatible-array-append
+  mutated-array-parameter:
+    is capability
+    means Function
+    with has-mutated-array-parameter
   numeric-array-parameter-length:
     is capability
     means Function
@@ -2470,6 +2793,20 @@ ontology:
     is capability
     means Query
     with eager deferred
+  escaping-branch:
+    is capability
+    means Program
+    with nonlocal-branch-effect
+  imperative-loop:
+    is capability
+    means LoopControl
+  array-operations:
+    is capability
+    means ArrayLiteral NewArray Index Length IndexAssignment ForEach
+  non-scalar-or-array-program:
+    is capability
+    means Program
+    with beyond-array-functions
   non-scalar-program:
     is capability
     means Program
@@ -2517,6 +2854,12 @@ ontology:
     is capability
     means Declaration
     with cppTemplateType enabled
+  integer-bitwise:
+    is capability
+    means bitOr bitXor bitAnd
+  integer-shift:
+    is capability
+    means bitShiftLeft bitShiftRight
   cpp-shift-or-stream:
     is capability
     means stream rightShift
@@ -2559,6 +2902,12 @@ ontology:
   text-utf8-byte:
     is capability
     means TextUtf8Byte
+  byte-input:
+    is capability
+    means ReadByte
+  byte-output:
+    is capability
+    means WriteByte
   random-below:
     is capability
     means RandomBelow
@@ -3015,6 +3364,718 @@ ontology:
     carries parts tail
     parts nodes
     tail word
+  CDefinitions:
+    is node
+    carries definitions
+    definitions nodes
+  CHeaderConditional:
+    is node
+    carries directive tokens
+    directive word
+    tokens words
+  CGuardStart:
+    is node
+    carries name
+    name word
+  CGuardEnd:
+    is node
+    carries comment
+    comment word
+  CHeaderInclude:
+    is node
+    carries path
+    path word
+  CHeaderComment:
+    is node
+    carries spelling
+    spelling word
+  CPragmaOnce:
+    is node
+  CDefine:
+    is node
+    carries name parameters replacement rows tail
+    name word
+    parameters word
+    replacement word
+    rows nodes
+    tail word
+  CMacroRow:
+    is node
+    carries before gap fields
+    before word
+    gap word
+    fields nodes
+  CMacroField:
+    is node
+    carries tokens
+    tokens words
+  RattleBytes:
+    is expression
+    carries value single
+    value word
+    single truth
+    surface rattle
+  RattleUnitLiteral:
+    is expression
+    surface rattle
+  RattleTuple:
+    is expression
+    carries elements
+    elements expressions
+    surface rattle
+  RattleLet:
+    is expression
+    carries pattern value
+    pattern node
+    value expression
+    surface rattle
+  RattleMatches:
+    is expression
+    carries value pattern guard
+    value expression
+    pattern node
+    guard expression
+    surface rattle
+  RattleMatch:
+    is expression
+    carries value arms
+    value expression
+    arms nodes
+    surface rattle
+  RattleLocalItem:
+    is node
+    carries item
+    item node
+  RattleAttributed:
+    is node
+    carries attributes value
+    attributes word
+    value node
+  RattleArm:
+    is node
+    carries pattern guard body attributes
+    attributes word
+    pattern node
+    guard expression
+    body node
+  RattlePatternTypes:
+    is node
+    carries types
+    types nodes
+  RattlePatternMember:
+    is node
+    carries name
+    name word
+  RattlePattern:
+    is node
+    carries mode name patterns value operator lower upper suffix
+    suffix nodes
+    mode word
+    name word
+    patterns nodes
+    value node
+    operator word
+    lower node
+    upper node
+  RattleBlock:
+    is expression
+    carries unsafe body
+    unsafe truth
+    body node
+    surface rattle
+  RattleIfValue:
+    is expression
+    carries test then otherwise
+    test expression
+    then node
+    otherwise node
+    surface rattle
+  RattleYield:
+    is statement
+    carries expression
+    expression expression
+    surface rattle
+  RattleClosure:
+    is expression
+    carries move parameters result conditions body
+    conditions nodes
+    move truth
+    parameters nodes
+    result node
+    body node
+    surface rattle
+  RattleClosureParameter:
+    is node
+    carries name pattern mutable annotation
+    name word
+    pattern node
+    mutable truth
+    annotation node
+  RattleJump:
+    is statement
+    carries action label value
+    value node
+    label word
+    action word
+    surface rattle
+  RattleFor:
+    is statement
+    carries bindings byRef tuple source inclusive limit body label
+    label word
+    bindings nodes
+    byRef truth
+    tuple truth
+    source expression
+    inclusive truth
+    limit expression
+    body block
+    surface rattle
+  RattlePatternBinding:
+    is statement
+    carries pattern annotation value otherwise
+    pattern node
+    annotation node
+    value expression
+    otherwise node
+    surface rattle
+  RattleTupleBinding:
+    is statement
+    carries bindings annotation value otherwise
+    bindings nodes
+    annotation node
+    value expression
+    otherwise node
+    surface rattle
+  RattlePatternName:
+    is node
+    carries name mutable byRef
+    byRef truth
+    name word
+    mutable truth
+  RattleDiscard:
+    is statement
+    carries value
+    value expression
+    surface rattle
+  RattleMethodCall:
+    is expression
+    carries receiver method arguments
+    receiver expression
+    method word
+    arguments expressions
+    surface rattle
+  RattleDeref:
+    is expression
+    carries operand
+    operand expression
+    surface rattle
+  RattleGenericCall:
+    is expression
+    carries target typeArguments members arguments
+    target node
+    typeArguments nodes
+    members words
+    arguments expressions
+    surface rattle
+  RattleQualifiedValue:
+    is expression
+    carries projection members arguments
+    projection node
+    members words
+    arguments expressions
+    surface rattle
+  RattleSliceCall:
+    is expression
+    carries elementType method arguments
+    elementType word
+    method word
+    arguments expressions
+    surface rattle
+  RattlePatternStore:
+    is statement
+    carries pattern value
+    pattern node
+    value expression
+    surface rattle
+  RattleStore:
+    is statement
+    carries target operator value
+    operator word
+    target expression
+    value expression
+    surface rattle
+  RattleTry:
+    is expression
+    carries operand
+    operand expression
+    surface rattle
+  RattleRange:
+    is expression
+    carries start end inclusive
+    start expression
+    end expression
+    inclusive truth
+    surface rattle
+  RattleSlice:
+    is expression
+    carries array start end inclusive
+    array expression
+    start expression
+    end expression
+    inclusive truth
+    surface rattle
+  RattlePointerType:
+    is node
+    carries mode element
+    mode word
+    element node
+  RattlePointerCast:
+    is expression
+    carries annotation operand
+    annotation node
+    operand expression
+    surface rattle
+  RattleArrayCast:
+    is expression
+    carries annotation operand
+    annotation node
+    operand expression
+    surface rattle
+  RattleNamedCast:
+    is expression
+    carries annotation operand
+    annotation node
+    operand expression
+    surface rattle
+  RattleFunctionCast:
+    is expression
+    carries annotation operand
+    annotation node
+    operand expression
+    surface rattle
+  RattleInferredCast:
+    is expression
+    carries operand
+    operand expression
+    surface rattle
+  RattleNumericCast:
+    is expression
+    carries castType operand type
+    castType word
+    operand expression
+    type type
+    surface rattle
+  RattleModule:
+    is node
+    carries name attributes crateAttributes members leadingComments external
+    external truth
+    name word
+    attributes word
+    crateAttributes nodes
+    members nodes
+    leadingComments nodes
+  RattleMacro:
+    is node
+    carries name attributes arms leadingComments
+    name word
+    attributes word
+    arms nodes
+    leadingComments nodes
+  RattleMacroRule:
+    is node
+    carries derive matcher expansion
+    derive words
+    matcher words
+    expansion words
+  RattleMacroItem:
+    is node
+    carries name attributes tokens terminated leadingComments
+    terminated truth
+    name word
+    attributes word
+    tokens words
+    leadingComments nodes
+  RattleContracts:
+    is node
+    carries crateAttributes ghosts routines structures leadingComments
+    leadingComments nodes
+    crateAttributes nodes
+    ghosts nodes
+    routines nodes
+    structures nodes
+  RattleCrateAttribute:
+    is node
+    carries name arguments leadingComments
+    leadingComments nodes
+    name word
+    arguments words
+  RattleExtern:
+    is node
+    carries attributes abi members leadingComments
+    attributes word
+    abi word
+    members nodes
+    leadingComments nodes
+  RattleForeignType:
+    is node
+    carries attributes name bounds leadingComments
+    bounds nodes
+    attributes word
+    name word
+    leadingComments nodes
+  RattleTrait:
+    is node
+    carries attributes name parameters bounds members predicates leadingComments
+    predicates nodes
+    bounds nodes
+    leadingComments nodes
+    attributes word
+    name word
+    parameters nodes
+    members nodes
+  RattleImpl:
+    is node
+    carries attributes parameters owner traitType negative alias members predicates leadingComments
+    negative truth
+    alias word
+    predicates nodes
+    leadingComments nodes
+    attributes word
+    parameters nodes
+    owner node
+    traitType node
+    members nodes
+  RattleAssociatedType:
+    is node
+    carries name parameters bounds value predicates leadingComments
+    predicates nodes
+    parameters nodes
+    name word
+    bounds nodes
+    value node
+    leadingComments nodes
+  RattleAssociatedGhost:
+    is node
+    carries name term typed defaultTerm leadingComments
+    typed truth
+    defaultTerm word
+    leadingComments nodes
+    name word
+    term word
+  RattleMethod:
+    is node
+    carries attributes name typeParameters receiver receiverType parameters result conditions updates body predicates leadingComments declared
+    declared truth
+    receiverType node
+    predicates nodes
+    leadingComments nodes
+    attributes word
+    name word
+    typeParameters nodes
+    receiver word
+    parameters nodes
+    result node
+    conditions nodes
+    updates nodes
+    body node
+  RattleParameter:
+    is node
+    carries name pattern mutable fieldType attributes
+    attributes word
+    name word
+    pattern node
+    mutable truth
+    fieldType node
+  RattleLoop:
+    is node
+    carries body
+    body block
+  RattleUnit:
+    is node
+  RattleLocal:
+    is node
+    carries name mutable annotation value
+    name word
+    mutable truth
+    annotation node
+    value node
+  RattleUpdate:
+    is expression
+    carries target operator value
+    target node
+    operator word
+    value node
+  RattleChoice:
+    is expression
+    carries test then otherwise
+    test node
+    then node
+    otherwise node
+    surface rattle
+  RattleFloat:
+    is node
+    carries value
+    value word
+  RattleInteger:
+    is node
+    carries value
+    value word
+  RattleConfiguration:
+    is expression
+    carries predicate
+    predicate word
+  RattleInvocation:
+    is node
+    carries object name arguments macro tokens
+    tokens words
+    object node
+    name word
+    arguments nodes
+    macro truth
+  RattleRepeat:
+    is expression
+    carries fill length
+    fill expression
+    length expression
+    surface rattle
+  RattleRecord:
+    is expression
+    carries name genericPath fields base
+    name word
+    genericPath node
+    fields nodes
+    base expression
+    surface rattle
+  RattleRecordField:
+    is node
+    carries name value shorthand
+    name word
+    value expression
+    shorthand truth
+  RattleConstruction:
+    is node
+    carries name fields
+    name word
+    fields nodes
+  RattleProjection:
+    is expression
+    carries name object
+    name word
+    object node
+  RattleInitializer:
+    is node
+    carries name value shorthand
+    name word
+    value word
+    shorthand boolean
+  RattleEnum:
+    is node
+    carries name attributes parameters predicates variants leadingComments
+    name word
+    attributes word
+    parameters nodes
+    predicates nodes
+    variants nodes
+    leadingComments nodes
+  RattleVariant:
+    is node
+    carries name shape fields leadingComments attributes discriminant
+    discriminant node
+    attributes word
+    name word
+    shape word
+    fields nodes
+    leadingComments nodes
+  RattleStorage:
+    is node
+    carries name attributes mode fieldType value leadingComments
+    name word
+    attributes word
+    mode word
+    fieldType node
+    value node
+    leadingComments nodes
+  RattleTypeAlias:
+    is node
+    carries name attributes parameters predicates value leadingComments
+    name word
+    attributes word
+    parameters nodes
+    predicates nodes
+    value node
+    leadingComments nodes
+  RattleStruct:
+    is node
+    carries name attributes parameters fields shape predicates leadingComments
+    predicates nodes
+    leadingComments nodes
+    shape word
+    name word
+    attributes word
+    parameters nodes
+    fields nodes
+  RattleLevelParameter:
+    is node
+    carries name attributes
+    name word
+    attributes word
+  RattleLogic:
+    is node
+    carries name
+    name word
+  RattleLevelBound:
+    is node
+    carries name least
+    name word
+    least node
+  RattleTypeParameter:
+    is node
+    carries name bounds defaultType constType attributes
+    attributes word
+    name word
+    constType node
+    bounds nodes
+    defaultType node
+  RattleTypeConstraint:
+    is node
+    carries name bounds
+    name word
+    bounds nodes
+  RattlePredicate:
+    is node
+    carries lifetimes subject bounds
+    lifetimes nodes
+    subject node
+    bounds nodes
+  RattleProjectedType:
+    is node
+    carries receiver traitType name arguments
+    receiver node
+    traitType node
+    name word
+    arguments nodes
+  RattleCaptureBound:
+    is node
+    carries captures
+    captures nodes
+  RattleTraitBound:
+    is node
+    carries mode lifetimes traitType
+    mode word
+    lifetimes nodes
+    traitType node
+  RattleLifetime:
+    is node
+    carries name bounds attributes
+    attributes word
+    name word
+    bounds nodes
+  RattleCallableType:
+    is node
+    carries name arguments result unsafe
+    unsafe truth
+    name word
+    arguments nodes
+    result node
+  RattleBoundedType:
+    is node
+    carries mode bounds
+    mode word
+    bounds nodes
+  RattleNeverType:
+    is node
+  RattleTupleType:
+    is node
+    carries elements
+    elements nodes
+  RattleReferenceType:
+    is node
+    carries mode lifetime element
+    mode word
+    lifetime node
+    element node
+  RattleSliceType:
+    is node
+    carries element
+    element node
+  RattleBorrow:
+    is node
+    carries mode target
+    mode word
+    target node
+  RattleTypeBinding:
+    is node
+    carries name value
+    name word
+    value node
+  RattleNamedType:
+    is node
+    carries name arguments
+    name word
+    arguments nodes
+  RattleArrayType:
+    is node
+    carries element size sizeMethod sizeCast sizeExpression
+    sizeExpression node
+    sizeCast truth
+    sizeMethod word
+    element node
+    size word
+  RattleField:
+    is node
+    carries name visibility spelling fieldType attributes pinned leadingComments
+    pinned truth
+    leadingComments nodes
+    attributes word
+    name word
+    visibility word
+    spelling word
+    fieldType node
+  RattleGhostField:
+    is node
+    carries name term attributes visibility
+    visibility word
+    attributes word
+    name word
+    term word
+  RattleImport:
+    is node
+    carries term leadingComments
+    leadingComments nodes
+    term word
+  RattleRoutine:
+    is node
+    carries name attributes signature typeParameters integerTypes realTypes conditions proofs locals predicates leadingComments
+    predicates nodes
+    leadingComments nodes
+    typeParameters nodes
+    name word
+    attributes word
+    signature word
+    integerTypes words
+    realTypes words
+    conditions nodes
+    proofs nodes
+    locals nodes
+  RattleBinding:
+    is node
+    carries name width mutable fieldType
+    name word
+    width word
+    mutable truth
+    fieldType node
+  RattleProof:
+    is node
+    carries after term
+    after word
+    term word
+  RattleClause:
+    is node
+    carries keyword starred binder term
+    keyword word
+    starred boolean
+    binder word
+    term word
   CTranslationUnit:
     is c-group
   CBlock:
@@ -3269,10 +4330,11 @@ ontology:
     type type
   RustBorrow:
     is expression
-    surface rust
-    carries operand mutable
+    surface rust rattle
+    carries operand mutable raw
     operand expression
     mutable truth
+    raw truth
   SqlCast:
     is expression
     surface sql
@@ -3287,6 +4349,10 @@ ontology:
   JoinText:
     is runtime-adapter
     signatureParameters text text
+    yields text
+  ShowBoolean:
+    is runtime-adapter
+    signatureParameters boolean
     yields text
   ShowInteger:
     is runtime-adapter

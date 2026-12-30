@@ -13,7 +13,7 @@
 import watNewArray from '../../../data/runtime/wasm-array.json' with { type: 'json' };
 import watRemainder from '../../../data/runtime/wasm-remainder.json' with { type: 'json' };
 import { machineTypeComment, floatingOperator } from './machine-reals.js';
-import { wasmTextSignatureLines } from './machine-wasm-abi.js';
+import { wasmSignatureLines } from './machine-wasm-handles.js';
 import {
   allFunctions,
   mapInstructions,
@@ -27,6 +27,7 @@ import {
   utf8,
 } from './machine-shared.js';
 import {
+  machineArrayResults,
   machineIoParameters,
   typedWasmIoImports,
   wasmIoSignature,
@@ -346,14 +347,34 @@ class WatFunction {
     ];
   }
 
+  // Initialize text handles outside the first control block so binary
+  // readers can prove that no branch skips their assignment.
+  initializesHandles(operation, slot) {
+    return (
+      operation === 'store' &&
+      this.item.slotTypes?.[slot] === 'array<text>' &&
+      this.depth === 0 &&
+      !this.dispatch &&
+      this.section === 0 &&
+      this.labelDepths.size === 0
+    );
+  }
+
   write() {
     const { item } = this;
     const prologue = this.opening();
+    const initializers = [];
     for (const instruction of item.code) {
       const [operation, ...operands] = instruction;
       const start = this.body.length;
       this.instruction(operation, operands);
       mapInstructions(this.body, instruction, start);
+      if (this.initializesHandles(operation, operands[0])) {
+        for (const line of this.body) {
+          initializers.push(line);
+        }
+        this.body = [];
+      }
     }
     const last = item.code.at(-1)?.[0];
     const needsEnd = item.returns && (this.dispatch || last !== 'return');
@@ -368,7 +389,8 @@ class WatFunction {
       `  (func $${item.name}${exported}${parameters}${result}`,
       ...machineTypeComment(item, ';;').map((line) => `    ${line}`),
       ...this.declarations().map((line) => `    ${line}`),
-      ...wasmTextSignatureLines(item).map((line) => `    ${line}`),
+      ...wasmSignatureLines(item).map((line) => `    ${line}`),
+      ...initializers,
       ...prologue.map((line) => `    ${line}`),
       ...this.body,
       ...(this.dispatch ? ['    end ;; dispatch'] : []),
@@ -413,11 +435,9 @@ export function writeWat(program) {
     new WatFunction(item, calls, text).write()
   );
   const imports = hostImports(program);
-  const hostArrays = [
-    'read_file_lines',
-    'process_arguments',
-    'read_file_bytes',
-  ].some((name) => imports.has(name));
+  const hostArrays = [...imports.keys()].some((name) =>
+    machineArrayResults.has(name)
+  );
   const arrays = createsArrays(program) || hostArrays;
   const uses = (instruction, operand) =>
     allFunctions(program).some((item) =>
@@ -444,6 +464,9 @@ export function writeWat(program) {
             `  (import "env" "${typedWasmIoImports.get(name) ?? name}" (func $ut.${name} ${signature}))`
         ),
       '  (memory (export "memory") 256)',
+      ...(imports.has('thread_start')
+        ? ['  (export "ut_worker_dispatch" (func $ut_worker_dispatch))']
+        : []),
       ...[...texts].map(
         ([value, { offset }]) =>
           `  (data (i32.const ${offset}) ${watText(value)})`

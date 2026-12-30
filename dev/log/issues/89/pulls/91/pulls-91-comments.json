@@ -1,0 +1,79 @@
+[
+  {
+    "id": 5063150322,
+    "html_url": "https://github.com/link-foundation/universal-translator/pull/91#discussion_r5063150322",
+    "user": "ever-guild-ops",
+    "path": ".github/workflows/grammars.yml",
+    "original_line": 22,
+    "created_at": "2026-12-26T22:33:43Z",
+    "updated_at": "2026-12-26T22:33:44Z",
+    "commit_id": "493f1e53173a69a717760b66633ad353eb1784dc",
+    "body": "[P2] Run grammar conversion when a ready PR opens\n\nA non-draft PR opened with a grammar change and merged without further pushes never emits synchronize or ready_for_review. The base comparison runs only on pull_request, so even the main push misses the new unmapped production check. Include opened and reopened in the trigger as in release.yml."
+  },
+  {
+    "id": 5063150328,
+    "html_url": "https://github.com/link-foundation/universal-translator/pull/91#discussion_r5063150328",
+    "user": "ever-guild-ops",
+    "path": "common-library/CommonLibrary.java",
+    "original_line": 349,
+    "created_at": "2026-12-26T22:33:43Z",
+    "updated_at": "2026-12-26T22:33:44Z",
+    "commit_id": "21d4323060c790cfdd9d67991f27ecd4562ae581",
+    "body": "[P2] Preserve wide integers in Java collection reads and writes\n\nIn examples/programs/associative-array-creation.js, change the last value stored for blue from 3 to 4294967296 and translate to Java. nativeSyntax in js/src/formal/wide-accumulators.js emits long literals for this program. With no long overload, Java selects mapSet(Object, String, double), which stores a Double. mapGet then casts it to Integer and throws ClassCastException. The same mismatch applies to stack and queue operations. Add coordinated wide write and read variants or reject unsupported widths before emission. Exercise the generated Java against both small and wide integers."
+  },
+  {
+    "id": 5063150334,
+    "html_url": "https://github.com/link-foundation/universal-translator/pull/91#discussion_r5063150334",
+    "user": "ever-guild-ops",
+    "path": "common-library/common_library.h",
+    "original_line": 458,
+    "created_at": "2026-12-26T22:33:44Z",
+    "updated_at": "2026-12-26T22:33:44Z",
+    "commit_id": "4221a01c5a037fb729ec00ec2f4c438bcb5e37dc",
+    "body": "[P2] Sort encoded NUL keys in Unicode order in C\n\nRead a file containing a single NUL as a map key and insert a second key \"a\". ut_read_text encodes U+0000 as byte 0xff (line 200), so the strcmp comparator at line 297 sorts \"a\" first. The portable map-keys contract in common-library/README.md requires U+0000 first, as the JavaScript implementation returns. Use a map-specific comparator that orders the sentinel before nonzero UTF-8 bytes while retaining prefix ordering, and cover this with a native snapshot test."
+  },
+  {
+    "id": 5063150338,
+    "html_url": "https://github.com/link-foundation/universal-translator/pull/91#discussion_r5063150338",
+    "user": "ever-guild-ops",
+    "path": "js/src/formal/library-members.js",
+    "original_line": 14,
+    "created_at": "2026-12-26T22:33:44Z",
+    "updated_at": "2026-12-26T22:33:44Z",
+    "commit_id": "4221a01c5a037fb729ec00ec2f4c438bcb5e37dc",
+    "body": "[P2] Keep wide integer absolute values intact in C and Objective-C\n\nTranslate console.log(Math.abs(-4294967296)); to C. wide-accumulators.js selects long long and LL literals above INT_MAX, but this binding chooses abs for every integer. On the usual 32-bit int ABI, abs converts -4294967296LL to zero before computing the result. The subsequent print cast cannot recover the value. The Rust emitter makes the same choice. Select llabs for wide operands in both writers, recognize it on readback, and test the compiled output alongside the existing small integer and real cases."
+  },
+  {
+    "id": 5063150347,
+    "html_url": "https://github.com/link-foundation/universal-translator/pull/91#discussion_r5063150347",
+    "user": "ever-guild-ops",
+    "path": "js/src/formal/objects.js",
+    "original_line": 338,
+    "created_at": "2026-12-26T22:33:44Z",
+    "updated_at": "2026-12-26T22:33:44Z",
+    "commit_id": "21d4323060c790cfdd9d67991f27ecd4562ae581",
+    "body": "[P2] Reject C# members that share their enclosing class name\n\nTranslating JavaScript `class Counter { Counter() { return 1; } } const c = new Counter(); console.log(c.Counter());` to C# writes `public dynamic Counter()` inside `class Counter`. This is a regular JavaScript method, but C# rejects it with CS0542. The parser only reserves constructor and checks distinct method names. Both this writer and rust/src/formal/objects.rs emit the original member name. Refuse this collision in both support checks or consistently rename declarations and uses. Include a same-named field regression and keep ordinary constructors working."
+  },
+  {
+    "id": 5063150355,
+    "html_url": "https://github.com/link-foundation/universal-translator/pull/91#discussion_r5063150355",
+    "user": "ever-guild-ops",
+    "path": "js/src/grammar/tree-sitter-coverage.d.ts",
+    "original_line": 6,
+    "created_at": "2026-12-26T22:33:44Z",
+    "updated_at": "2026-12-26T22:33:44Z",
+    "commit_id": "21d4323060c790cfdd9d67991f27ecd4562ae581",
+    "body": "[P1] Update the declaration converter for the third mapping variant\n\nAdding syntaxRole here breaks the Rust translation and parity job. mapAlias in experiments/issue-57-session/declaration-exports.mjs requires exactly two union members. The import check at check-declaration-imports.mjs:25 therefore receives undefined and fails reading rust.output at line 14. Extend both conversion directions to preserve the new variant and overlapping fields, then round-trip this declaration in the import check."
+  },
+  {
+    "id": 5063150358,
+    "html_url": "https://github.com/link-foundation/universal-translator/pull/91#discussion_r5063150358",
+    "user": "ever-guild-ops",
+    "path": "scripts/check-language-parity.mjs",
+    "original_line": 53,
+    "created_at": "2026-12-26T22:33:44Z",
+    "updated_at": "2026-12-26T22:33:44Z",
+    "commit_id": "21d4323060c790cfdd9d67991f27ecd4562ae581",
+    "body": "[P2] Compare reference program content before crediting full coverage\n\nReplacing examples/programs/ackermann-function.js with console.log(\"Hello\"); and clearing its two refusals sets universalReference to true. Both ontology suites then translate only the replacement. A simultaneous translator edit gets credit for closing the gap even though recursion was removed from the test. Keep the base source as a required regression or compare the base and head programs before counting a removed refusal, and test this substitution."
+  }
+]

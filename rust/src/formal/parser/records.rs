@@ -1,16 +1,33 @@
 use std::collections::{HashMap, HashSet};
 
 use super::{Parsed, Parser, TokenType};
-use crate::formal::objects::{class_definition, normalize_method};
-use crate::formal::records::{RECORD_SORTS, supports_records, valid_record};
+use crate::formal::objects::{class_definition, normalize_method, syntax};
+use crate::formal::records::{RECORD_SORTS, dynamic_records, supports_records, valid_record};
 use crate::meta::{GrammarError, Node};
 use crate::source_origins;
+
+fn as_record(definition: Node) -> Node {
+    if definition.flag("hasConstructor") == Some(true) && definition.nodes("methods").is_empty() {
+        let mut record = definition.clone();
+        record.kind = "RecordDefinition".into();
+        record.remove("methods");
+        record.remove("hasConstructor");
+        if record.texts("constructorComments").is_empty() {
+            record.remove("constructorComments");
+        }
+        if valid_record(&record) {
+            return record;
+        }
+    }
+    definition
+}
 
 impl Parser {
     pub(super) fn is_namespace_or_class(&self) -> bool {
         let offset = self.modifier_count();
         ["class", "namespace", "object"].contains(&self.value(offset))
             && self.kind(offset) == TokenType::Name
+            && self.kind(offset + 1) == TokenType::Name
     }
 
     pub(super) fn class_definition(&mut self) -> Parsed {
@@ -20,7 +37,8 @@ impl Parser {
         let title = self.expect_name()?;
         if self.syntax.id == "python" && form == "class" {
             let body = self.block()?;
-            return class_definition(title, body.node_list("statements"), true);
+            let definition = class_definition(title, body.node_list("statements"), true)?;
+            return Ok(as_record(definition));
         }
         // A Scala App object supplies the program's body.
         if self.syntax.id == "scala" && self.is("extends") && self.is_at("App", 1) {
@@ -28,6 +46,25 @@ impl Parser {
         }
         self.skip_newlines();
         self.expect("{")?;
+        if self.syntax.id == "typescript" && form == "class" && !modified && self.class_depth == 0 {
+            self.skip_separators();
+            let mut offset = 0;
+            while matches!(self.kind(offset), TokenType::Newline | TokenType::Comment) {
+                offset += 1;
+            }
+            if self.is("declare")
+                || (self.is_at("public", offset) && self.is_at("constructor", offset + 1))
+            {
+                return self.typed_record(title);
+            }
+        }
+        if form == "class"
+            && !modified
+            && let Some(prefix) = syntax(self.syntax.id).field.as_deref()
+            && let Some(instance) = self.dynamic_class(&title, prefix)?
+        {
+            return Ok(instance);
+        }
         if self.syntax.id == "javascript" && form == "class" && self.js_instance_starts() {
             if !supports_records(&self.syntax) {
                 return Err(self.record_error("Class declarations require ECMAScript 2015"));
@@ -37,7 +74,7 @@ impl Parser {
                     self.record_error("A record class must be an unmodified top-level declaration")
                 );
             }
-            return self.js_instance(title);
+            return self.js_instance(title, None);
         }
         self.class_depth += 1;
         let items = self.items(&|parser| parser.is("}"));
@@ -57,6 +94,98 @@ impl Parser {
 
     fn record_error(&self, message: &str) -> GrammarError {
         GrammarError::syntax(message, self.current().line)
+    }
+
+    fn class_prefix(&self, prefix: &str, named: bool, suffix: &str, end: &str) -> bool {
+        let mut offset = 0;
+        for word in prefix.split_whitespace() {
+            if !self.is_at(word, offset) {
+                return false;
+            }
+            offset += 1;
+        }
+        if named {
+            if self.kind(offset) != TokenType::Name {
+                return false;
+            }
+            offset += 1;
+        }
+        for word in suffix.split_whitespace() {
+            if !self.is_at(word, offset) {
+                return false;
+            }
+            offset += 1;
+        }
+        self.is_at(end, offset)
+    }
+
+    // Only consume classes with a complete instance-member signature.
+    fn dynamic_class(&mut self, title: &str, field: &str) -> Parsed<Option<Node>> {
+        let syntax = syntax(self.syntax.id);
+        let start = self.position;
+        let mut fields = Vec::new();
+        let mut items = Vec::new();
+        let constructor = syntax.constructor.replace("{name}", title);
+        self.skip_separators();
+        while !self.is("}") {
+            if self.kind(0) == TokenType::Comment {
+                items.push(self.item()?);
+            } else if self.class_prefix(field, true, &syntax.suffix, ";") {
+                self.position += field.split_whitespace().count();
+                fields.push(self.expect_name()?);
+                self.position += syntax.suffix.split_whitespace().count() + 1;
+            } else {
+                let method = if self.class_prefix(&constructor, false, "", "(") {
+                    self.position += constructor.split_whitespace().count();
+                    "constructor".to_owned()
+                } else {
+                    let prefix = std::iter::once(syntax.method.as_str())
+                        .chain(syntax.procedure.as_deref())
+                        .find(|prefix| self.class_prefix(prefix, true, "", "("));
+                    let Some(prefix) = prefix else {
+                        self.position = start;
+                        return Ok(None);
+                    };
+                    self.position += prefix.split_whitespace().count();
+                    self.expect_name()?
+                };
+                let parameters = self.record_list("(", ")", |parser| {
+                    for word in syntax.parameter.split_whitespace() {
+                        parser.expect(word)?;
+                    }
+                    let name = parser.expect_name()?;
+                    for word in syntax.suffix.split_whitespace() {
+                        parser.expect(word)?;
+                    }
+                    Ok(Node::new("Parameter").with("name", name))
+                })?;
+                items.push(normalize_method(method, parameters, self.block()?));
+            }
+            self.skip_separators();
+        }
+        if !items.iter().any(|item| item.is("Function")) {
+            self.position = start;
+            return Ok(None);
+        }
+        self.expect("}")?;
+        let definition = class_definition(title.to_owned(), items, false)?;
+        let assignments = definition.nodes("fields");
+        if fields.len() != assignments.len()
+            || assignments.iter().any(|item| {
+                !fields
+                    .iter()
+                    .any(|name| item.str("name") == Some(name.as_str()))
+            })
+        {
+            return Err(
+                self.record_error("Expected a declared field for each constructor assignment")
+            );
+        }
+        Ok(Some(if dynamic_records(self.syntax.id) {
+            as_record(definition)
+        } else {
+            definition
+        }))
     }
 
     fn js_instance_starts(&self) -> bool {
@@ -119,14 +248,52 @@ impl Parser {
         Ok(items)
     }
 
-    fn js_instance(&mut self, name: String) -> Parsed {
+    fn record_type(&mut self) -> Parsed<String> {
+        self.expect(":")?;
+        let kind = self.expect_name()?;
+        if !matches!(kind.as_str(), "number" | "string" | "boolean" | "unknown") {
+            return Err(self.record_error("Expected a scalar record type"));
+        }
+        Ok(kind)
+    }
+
+    fn typed_record(&mut self, name: String) -> Parsed {
+        let mut declared = HashMap::new();
+        while self.accept("declare") {
+            let field = self.expect_name()?;
+            if declared.insert(field, self.record_type()?).is_some() {
+                return Err(self.record_error("Duplicate record field"));
+            }
+            self.expect(";")?;
+            self.skip_separators();
+        }
+        self.js_instance(name, Some(declared))
+    }
+
+    fn js_instance(&mut self, name: String, declared: Option<HashMap<String, String>>) -> Parsed {
         let comments = self.record_comments()?;
+        if declared.is_some() {
+            self.accept("public");
+            if !self.is("constructor") {
+                return Err(self.record_error("Expected a record constructor"));
+            }
+        }
         if !self.accept("constructor") {
             return class_definition(name, self.js_methods(comments)?, false);
         }
-        let parameters = self.record_list("(", ")", Self::expect_name)?;
+        let mut types = HashMap::new();
+        let parameters = self.record_list("(", ")", |parser| {
+            let parameter = parser.expect_name()?;
+            if declared.is_some() {
+                types.insert(parameter.clone(), parser.record_type()?);
+            }
+            Ok(parameter)
+        })?;
         let body = self.block()?;
         self.skip_separators();
+        if declared.is_some() && !self.is("}") {
+            return Err(self.record_error("Unexpected member in a typed record"));
+        }
         if !self.is("}") {
             let constructor = normalize_method(
                 "constructor".into(),
@@ -158,8 +325,19 @@ impl Parser {
                         "Expected an assignment from a parameter to an instance field",
                     ));
                 };
+                let annotation = declared.as_ref().and_then(|fields| fields.get(property));
+                if declared.is_some() && annotation != types.get(parameter) {
+                    return Err(self.record_error("Record field and parameter types must agree"));
+                }
+                let sort = match annotation.map(String::as_str) {
+                    Some("number") => Some("real"),
+                    Some("string") => Some("text"),
+                    Some("boolean") => Some("boolean"),
+                    _ => None,
+                };
                 Ok(source_origins::inherit(
                     Node::new("RecordField")
+                        .with_opt("type", sort)
                         .with("name", property)
                         .with("parameter", parameter),
                     statement,
@@ -168,6 +346,9 @@ impl Parser {
             .collect::<Parsed<Vec<_>>>()?;
         self.skip_separators();
         self.expect("}")?;
+        if declared.is_some_and(|types| types.len() != fields.len()) {
+            return Err(self.record_error("Record field and parameter types must agree"));
+        }
         self.record(name, parameters, fields, comments)
     }
 

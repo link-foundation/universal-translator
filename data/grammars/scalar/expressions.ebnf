@@ -1,0 +1,6 @@
+expression = sum [ ( "==" | "!=" | "<=" | ">=" | "<" | ">" ) sum ] ;
+sum = product { ("+" | "-") product } ;
+product = atom { ("*" | "/" | "%") atom } ;
+atom = filled | array | item | string | name { "." name } [ "(" [ expression { "," expression } ] ")" ] | "true" | "false" | "(" expression ")" ;
+name = "x" ;
+string = '""' ;

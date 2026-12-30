@@ -13,7 +13,7 @@ use std::sync::{Arc, LazyLock};
 use super::arrays::{expand_array_fills, raise_array_fills, recognize_arrays};
 use super::common_library::{recognize_common_library, spell_common_library};
 use super::documentation::recognize_documentation;
-use super::for_each::{expand_for_each, raise_for_each};
+use super::for_each::{expand_for_each, raise_formal_for_each};
 use super::function_scope::declare_bindings;
 pub use super::function_scope::declare_on_first_assignment;
 use super::languages::{
@@ -25,7 +25,7 @@ use super::names::{
 };
 use super::numbers::{arithmetic_operator, slash_operator};
 use super::questions::recognize_questions;
-use super::versions::split_version;
+use super::versions::{PYTHON_UTF8_DECLARATION, split_version};
 pub use crate::meta::counting_loops::raise_counting_loops;
 use crate::meta::truth::raise_truth_functions;
 use crate::meta::{Mode, Rule, Settings};
@@ -65,7 +65,7 @@ pub fn understanding_rules() -> Vec<Rule> {
             super::java_nio::lower(program, &settings.from)
         }),
         rule("findEntryPoint", |program, settings| {
-            entry_point(program, Some(split_version(&settings.from).0))
+            entry_point(program, Some(&settings.from))
         }),
         rule("recognizeQuestions", recognize_questions),
         rule("concatenationOperator", concatenation_operator),
@@ -86,8 +86,8 @@ pub fn understanding_rules() -> Vec<Rule> {
             let syntax = language_syntax(&settings.from).ok();
             expand_compound_assignment(program, syntax.as_ref())
         }),
-        rule("dropParameterCopies", |program, _| {
-            drop_parameter_copies(program)
+        rule("dropParameterCopies", |program, settings| {
+            drop_parameter_copies_for(program, settings.from == "elixir")
         }),
         rule("declareOnFirstAssignment", |program, settings| {
             declare_bindings(program, &settings.from)
@@ -96,7 +96,7 @@ pub fn understanding_rules() -> Vec<Rule> {
             raise_counting_loops(program)
         }),
         rule("raiseArrayFills", raise_array_fills),
-        rule("raiseForEach", |program, _| raise_for_each(program)),
+        rule("raiseForEach", raise_formal_for_each),
         rule("raiseTruthValues", raise_truth_values),
         rule("recognizeObjects", super::objects::recognize),
         rule(
@@ -138,13 +138,13 @@ pub fn meaning_rules() -> Vec<Rule> {
             }
         }),
         rule("lowerTextRepetition", super::text_repetition::lower),
-        rule("raiseForEach", |program, _| raise_for_each(program)),
+        rule("raiseForEach", raise_formal_for_each),
         rule(
             "raiseIntegerArithmetic",
             crate::meta::integer_arithmetic::raise,
         ),
         rule("concatenationToInterpolation", |program, settings| {
-            normalize_concatenation(program, split_version(&settings.from).0 == "cpp")
+            normalize_concatenation(program, split_version(&settings.from).0)
         }),
         rule("raiseBufferedGmlLines", super::gml_output::raise),
         rule(
@@ -159,6 +159,10 @@ pub fn meaning_rules() -> Vec<Rule> {
                 program
             }
         }),
+        rule(
+            "separateTypedLocals",
+            super::function_scope::separate_typed_locals,
+        ),
         rule("argumentPassing", argument_passing::infer),
     ]
 }
@@ -393,23 +397,86 @@ pub fn find_entry_point(source: Node) -> Node {
     entry_point(source, None)
 }
 
-fn entry_point(source: Node, language: Option<&str>) -> Node {
-    let language = language
+// A local function declaration is bound on JS block entry. Move the
+// remaining group before its first forward use, retaining the order of
+// earlier initializers and leaving arrow initializers in place.
+fn hoist_local_functions(mut current: Node) -> Node {
+    fn local(item: &Node) -> bool {
+        item.is("Function") && item.str("arrow").is_none()
+    }
+    if !current.is("Block") {
+        return current;
+    }
+    let statements = current.nodes("statements");
+    let Some(last) = statements.iter().rposition(|item| local(item)) else {
+        return current;
+    };
+    let names: HashSet<_> = statements
+        .iter()
+        .filter(|item| local(item))
+        .filter_map(|item| item.str("name"))
+        .collect();
+    for (index, statement) in statements[..last].iter().enumerate() {
+        if local(statement) {
+            continue;
+        }
+        let mut used = false;
+        walk(statement, |item| {
+            let name = item.str(if item.is("Name") { "name" } else { "callee" });
+            used |= name.is_some_and(|name| names.contains(name));
+        });
+        if used {
+            let mut reordered = current.node_list("statements");
+            reordered[index..].sort_by_key(|item| !local(item));
+            current.set("statements", reordered);
+            break;
+        }
+    }
+    current
+}
+
+// Keep the Python 2 encoding directive in the CST, outside documentation.
+fn python_body(items: &mut Vec<Node>) {
+    let Some(origin) = items.first().and_then(|item| item.origin.as_ref()) else {
+        return;
+    };
+    let source = &origin.source;
+    let index = usize::from(source.starts_with("#!"));
+    if !source.is_ascii()
+        && source.lines().nth(index) == Some(PYTHON_UTF8_DECLARATION)
+        && items.get(index).is_some_and(|item| {
+            item.is("Comment") && item.str("text") == PYTHON_UTF8_DECLARATION.strip_prefix("# ")
+        })
+    {
+        items.remove(index);
+    }
+}
+
+fn entry_point(source: Node, from: Option<&str>) -> Node {
+    let language = from
+        .map(|id| split_version(id).0)
         .or_else(|| source.str("language"))
         .map(str::to_owned);
     let language = language.as_deref();
     let source = match language {
+        Some("javascript" | "typescript") => rewrite(source, hoist_local_functions),
         Some(id @ ("c" | "cpp" | "kotlin" | "scala" | "groovy" | "dart" | "zig")) => {
             super::io::raise_argument_calls(source, id)
         }
         _ => source,
     };
     let mut items = source.node_list("items");
+    if from == Some("python@2") {
+        python_body(&mut items);
+    }
     if language == Some("cpp") {
         super::cpp_library::mark_cpp_file_items(&mut items);
     }
     let program = unqualify_class_calls(collect_items(flatten_classes(items.clone())), &items);
     let mut program = super::parser::callbacks::read_callbacks(program, language);
+    if source.flag("nativeRattle") == Some(true) {
+        program.set("nativeRattle", true);
+    }
     if let Some(bindings) = source.get("pointerBindings") {
         program.set("pointerBindings", bindings.clone());
     }
@@ -418,6 +485,13 @@ fn entry_point(source: Node, language: Option<&str>) -> Node {
         .iter()
         .position(|item| matches!(item.str("name"), Some("main" | "Main")))
     else {
+        if language == Some("rattle")
+            && program
+                .node("main")
+                .is_some_and(|main| main.nodes("statements").is_empty())
+        {
+            program.set("rattleLibrary", true);
+        }
         return program;
     };
     if language
@@ -466,7 +540,11 @@ fn entry_point(source: Node, language: Option<&str>) -> Node {
         statements.extend(body.node_list("statements"));
     }
     // `return 0;` at the end of C's main is the default exit status.
-    if is_exit_success(statements.last()) {
+    // An explicit Rattle exit status makes even a zero return significant.
+    let status = entry
+        .str("returnType")
+        .filter(|ty| language == Some("rattle") && (*ty == "integer" || ty.starts_with("source:")));
+    if status.is_none() && is_exit_success(statements.last()) {
         statements.pop();
     }
     if matches!(language, Some("c" | "cpp"))
@@ -475,7 +553,11 @@ fn entry_point(source: Node, language: Option<&str>) -> Node {
         program.set("mainParameters", parameters);
     }
     program.set("functions", functions);
-    program.set("main", block(statements));
+    let mut main = block(statements);
+    if let Some(status) = status {
+        main.set("returnType", status);
+    }
+    program.set("main", main);
     program.set("mainComments", entry.texts("comments"));
     crate::source_origins::attach_comment_origins(
         program,
@@ -739,7 +821,15 @@ fn print_from_call(call: &Node, syntax: Option<&Syntax>) -> Option<Node> {
     // D's writeln prints its arguments one after another, without spaces.
     let adjacent = syntax.and_then(|syntax| syntax.print_calls);
     if kind == Some(PrintKind::Line) && adjacent.is_some_and(|calls| calls.adjacent) {
-        return Some(print(parts_to_value(spread_interpolations(values)), true));
+        let origin = match values.as_slice() {
+            [only] => only.origin.clone(),
+            _ => None,
+        };
+        let mut value = parts_to_value(spread_interpolations(values));
+        if value.is("Interpolation") {
+            value.origin = origin;
+        }
+        return Some(print(value, true));
     }
     if kind == Some(PrintKind::Line) {
         return Some(print_line(values, &named));
@@ -864,41 +954,6 @@ pub fn drop_text_conversions(program: Node, settings: &Settings) -> Node {
         }
         value
     };
-    fn is_text(value: &Node) -> bool {
-        value.is("Text")
-            || value.is("Interpolation")
-            || (value.is("Binary")
-                && value.str("operator") == Some("add")
-                && (value.node("left").is_some_and(is_text)
-                    || value.node("right").is_some_and(is_text)))
-    }
-    // The parts of text joined with +: `"n is " + str(n) + ", half "` is the
-    // text, n and the text again.
-    fn parts_of(value: Node, unwrap: &dyn Fn(Node) -> Node) -> Vec<Node> {
-        if value.is("Interpolation") {
-            return value.node_list("parts");
-        }
-        if value.is("Binary") && value.str("operator") == Some("add") && is_text(&value) {
-            let mut parts = Vec::new();
-            for side in ["left", "right"] {
-                if let Some(side) = value.node(side).cloned() {
-                    parts.extend(parts_of(side, unwrap));
-                }
-            }
-            return parts;
-        }
-        vec![unwrap(value)]
-    }
-    // `str(n) + str(n)` joins two texts: it is the interpolation of n and n,
-    // not the sum n + n.
-    let joined = |current: &Node| -> Node {
-        let parts: Vec<Node> = ["left", "right"]
-            .into_iter()
-            .filter_map(|side| current.node(side).cloned())
-            .flat_map(|value| parts_of(value, &unwrap))
-            .collect();
-        Node::new("Interpolation").with("parts", parts)
-    };
     let joined_text = rewrite(program, |current| {
         if current.is("Print") {
             return match current.node("value").cloned() {
@@ -910,26 +965,10 @@ pub fn drop_text_conversions(program: Node, settings: &Settings) -> Node {
             let parts: Vec<Node> = current.node_list("parts").into_iter().map(unwrap).collect();
             return current.with("parts", parts);
         }
-        let added = current.is("Binary") && current.str("operator") == Some("add");
-        if added
-            && (current.node("left").is_some_and(is_conversion)
-                || current.node("right").is_some_and(is_conversion))
-        {
-            return joined(&current);
-        }
-        if added && is_text(&current) {
-            let mut changed = current;
-            for side in ["left", "right"] {
-                if let Some(value) = changed.node(side).cloned() {
-                    changed.set(side, unwrap(value));
-                }
-            }
-            return changed;
-        }
         current
     });
-    // Printing and joins already consume their conversions. Any remaining
-    // conversion is a single field, including inside comparisons and calls.
+    // Delay grouping (a + b) + str(n) until the operands have inferred
+    // types. The concatenation pass flattens only actual text additions.
     rewrite(joined_text, |value| {
         if is_conversion(&value) {
             Node::new("Interpolation").with("parts", value.node_list("arguments"))
@@ -1045,22 +1084,55 @@ fn mutations(program: &Node) -> (HashSet<String>, HashSet<String>) {
 }
 
 pub fn infer_mutability(program: Node) -> Node {
+    // Rattle preserves explicit binding permissions, including shadowed locals.
+    if program.flag("nativeRattle") == Some(true) {
+        return program;
+    }
     by_function(program, mark_mutability)
 }
 
 fn mark_mutability(program: Node) -> Node {
     let (assigned, stored) = mutations(&program);
+    let mut declared = HashSet::new();
+    let mut repeated = HashSet::new();
+    walk(&program, |item| {
+        if item.is("Declaration")
+            && let Some(name) = item.str("name")
+            && !declared.insert(name.to_owned())
+        {
+            repeated.insert(name.to_owned());
+        }
+    });
+    // Sibling blocks can reuse a spelling. Zig rejects var for a binding
+    // whose only apparent writes belong to a different block.
+    let reused = |item: &Node| {
+        item.is("Declaration") && item.str("name").is_some_and(|name| repeated.contains(name))
+    };
     rewrite(program, |mut current| {
-        if !current.is("Declaration") {
-            return current;
+        if current.is("Block") && current.nodes("statements").into_iter().any(reused) {
+            let (local, elements) = mutations(&current);
+            let mut statements = current.node_list("statements");
+            for item in &mut statements {
+                if reused(item) {
+                    mark_binding(item, &local, &elements);
+                }
+            }
+            current.set("statements", statements);
         }
-        let name = current.str("name").unwrap_or_default().to_owned();
-        current.remove("elementsAssigned");
-        if stored.contains(&name) {
-            current.set("elementsAssigned", true);
+        if current.is("Declaration") {
+            mark_binding(&mut current, &assigned, &stored);
         }
-        current.with("mutable", assigned.contains(&name))
+        current
     })
+}
+
+fn mark_binding(current: &mut Node, assigned: &HashSet<String>, stored: &HashSet<String>) {
+    let name = current.str("name").unwrap_or_default().to_owned();
+    current.remove("elementsAssigned");
+    if stored.contains(&name) {
+        current.set("elementsAssigned", true);
+    }
+    current.set("mutable", assigned.contains(&name));
 }
 
 pub fn drop_source_details(program: Node) -> Node {
@@ -1095,6 +1167,10 @@ fn compound_meaning(operator: &str, from: Option<&Syntax>) -> Option<&'static st
 /// Operators without a meaning (the parser produces none) stay as written.
 /// `/=` divides like the `/` of the source language.
 pub fn expand_compound_assignment(program: Node, from: Option<&Syntax>) -> Node {
+    // Native Rattle operators may resolve to distinct traits.
+    if program.flag("nativeRattle") == Some(true) {
+        return program;
+    }
     rewrite(program, |current| {
         if !current.is("Assignment") {
             return current;
@@ -1247,7 +1323,11 @@ fn copy_name(name: &str) -> String {
 /// `var first: Long = initialFirst`. Both are details of the source language
 /// (see copyReassignedParameters), not part of the meaning: the parameter
 /// takes the name of its copy.
-pub fn drop_parameter_copies(mut program: Node) -> Node {
+pub fn drop_parameter_copies(program: Node) -> Node {
+    drop_parameter_copies_for(program, false)
+}
+
+fn drop_parameter_copies_for(mut program: Node, elixir: bool) -> Node {
     let functions: Vec<Node> = program
         .node_list("functions")
         .into_iter()
@@ -1257,8 +1337,19 @@ pub fn drop_parameter_copies(mut program: Node) -> Node {
             let mut statements = body.node_list("statements");
             while let Some(index) = statements
                 .first()
-                .and_then(|statement| copied_parameter(statement, &parameters))
+                .and_then(|statement| copied_parameter(statement, &parameters, elixir))
             {
+                if elixir {
+                    // An independent Elixir binding can still read its source.
+                    let source = parameters[index].str("name");
+                    let mut used = false;
+                    for statement in statements.iter().skip(1) {
+                        walk(statement, |node| used |= node.str("name") == source);
+                    }
+                    if used {
+                        break;
+                    }
+                }
                 let copy = statements.remove(0);
                 parameters[index].set("name", copy.str("name").unwrap_or_default());
             }
@@ -1273,8 +1364,14 @@ pub fn drop_parameter_copies(mut program: Node) -> Node {
 }
 
 /// The index of the parameter that a declaration copies, if it is a copy.
-fn copied_parameter(statement: &Node, parameters: &[Node]) -> Option<usize> {
-    if !statement.is("Declaration") {
+fn copied_parameter(statement: &Node, parameters: &[Node], elixir: bool) -> Option<usize> {
+    // Elixir declares a local with its first assignment.
+    let binding = elixir
+        && statement.is("Assignment")
+        && !parameters
+            .iter()
+            .any(|p| p.str("name") == statement.str("name"));
+    if !statement.is("Declaration") && !binding {
         return None;
     }
     let value = statement.node("value").filter(|value| value.is("Name"))?;
@@ -1297,8 +1394,9 @@ static PHP_BUILTINS: LazyLock<HashSet<&'static str>> = LazyLock::new(|| {
 });
 
 // Escape the whole suffix family so box and box_ stay distinct in Rust.
-// Python uses range() for loops. Go uses range and the predeclared
-// slice operations even when the source has locals with those names.
+// Python uses range() for loops and str() for text conversions.
+// Go uses range and predeclared slice operations when source locals
+// have the same names.
 fn escaped_binding(name: &str, language: &str, role: Role) -> bool {
     let stem = name.trim_end_matches('_');
     // A script's ordinary main must not shadow the target's generated entry point.
@@ -1319,7 +1417,7 @@ fn escaped_binding(name: &str, language: &str, role: Role) -> bool {
             stem.to_ascii_lowercase().as_str(),
             "range" | "len" | "make" | "cap" | "copy" | "append"
         ),
-        "python" => stem.eq_ignore_ascii_case("range"),
+        "python" => stem.eq_ignore_ascii_case("range") || stem.eq_ignore_ascii_case("str"),
         "lua" => matches!(
             stem.to_ascii_lowercase().as_str(),
             "table" | "common_library" | "tostring"
@@ -1329,13 +1427,24 @@ fn escaped_binding(name: &str, language: &str, role: Role) -> bool {
 }
 
 fn folded_bindings(language: &str) -> bool {
-    matches!(language, "vb" | "ada" | "pascal" | "fortran" | "nim")
+    matches!(
+        language,
+        "vb" | "ada" | "pascal" | "fortran" | "nim" | "sql"
+    )
 }
 
 /// Keep distinct names such as dog/Dog and mathematical symbols such as Δ.
 pub fn neutral_names(program: Node, from: &str) -> Node {
     let language = split_version(from).0;
     let neutral = |name: &str| {
+        if language == "rattle" && name.starts_with('_') {
+            return name.to_owned();
+        }
+        // Recursive SQLite columns use hyphens internally. Temporary
+        // tables retain the underscores from the original encoding.
+        if language == "sql" && name.starts_with("utid-") {
+            return super::names::read_machine_symbol(&name.replace('-', "_"));
+        }
         if folded_bindings(language)
             && name
                 .get(..5)
@@ -1345,31 +1454,40 @@ pub fn neutral_names(program: Node, from: &str) -> Node {
         }
         neutral_name(&restore_reserved(name, language))
     };
-    if !matches!(
-        language,
-        "javascript"
-            | "typescript"
-            | "python"
-            | "rust"
-            | "go"
-            | "c"
-            | "cpp"
-            | "java"
-            | "kotlin"
-            | "scala"
-            | "groovy"
-            | "dart"
-            | "zig"
-            | "d"
-            | "swift"
-            | "csharp"
-            | "ruby"
-            | "julia"
-            | "lua"
-            | "r"
-            | "php"
-            | "perl"
-    ) {
+    if !super::languages::SCALAR_LANGUAGE_IDS.contains(&language)
+        && !matches!(
+            language,
+            "objc"
+                | "bash"
+                | "matlab"
+                | "lean"
+                | "rocq"
+                | "gml"
+                | "sql"
+                | "javascript"
+                | "typescript"
+                | "python"
+                | "rust"
+                | "go"
+                | "c"
+                | "cpp"
+                | "java"
+                | "kotlin"
+                | "scala"
+                | "groovy"
+                | "dart"
+                | "zig"
+                | "d"
+                | "swift"
+                | "csharp"
+                | "ruby"
+                | "julia"
+                | "lua"
+                | "r"
+                | "php"
+                | "perl"
+        )
+    {
         return super::names::rename_declared_with_member_spelling(
             program,
             |identifier, _| neutral(identifier),
@@ -1394,12 +1512,26 @@ pub fn neutral_names(program: Node, from: &str) -> Node {
         program,
         |identifier, role| {
             let key = &names[identifier];
-            if (matches!(language, "dart" | "lua" | "r" | "zig") || from == "python@2")
+            if (matches!(
+                language,
+                "objc"
+                    | "bash"
+                    | "matlab"
+                    | "gml"
+                    | "dart"
+                    | "lua"
+                    | "r"
+                    | "zig"
+                    | "elixir"
+                    | "agda"
+                    | "kova"
+                    | "blood"
+            ) || from == "python@2")
                 && identifier.starts_with("utid_")
             {
                 return super::names::read_machine_symbol(identifier);
             }
-            if language == "ruby"
+            if matches!(language, "ruby" | "crystal")
                 && let Some(local) = identifier.strip_prefix('_')
                 && local
                     .trim_start_matches('_')
@@ -1437,16 +1569,28 @@ pub fn neutral_names(program: Node, from: &str) -> Node {
 /// `"Total: " + total` is text concatenation, which the meta language keeps
 /// as one interpolation independent of the target's operator.
 pub fn concatenation_to_interpolation(program: Node) -> Node {
-    normalize_concatenation(program, false)
+    normalize_concatenation(program, "")
 }
 
-fn normalize_concatenation(program: Node, cpp: bool) -> Node {
+fn normalize_concatenation(program: Node, language: &str) -> Node {
+    let cpp = language == "cpp";
     let calls = if cpp {
         super::cpp_library::integer_calls(&program)
     } else {
         HashMap::new()
     };
     rewrite(program, |mut current| {
+        if language == "bash" {
+            current = super::dialects::bash_text_arguments(current);
+        }
+        // External meta bypasses the source reader's concatenation rule.
+        if current.is("Binary")
+            && current.str("operator") == Some("concatenate")
+            && let (Some(left), Some(right)) = (current.node("left"), current.node("right"))
+        {
+            return super::text_building::constructed_text(vec![left.clone(), right.clone()])
+                .with("type", "text");
+        }
         if cpp && current.is("Call") {
             return super::cpp_library::decimal_text(current, &calls);
         }
@@ -1648,11 +1792,18 @@ pub fn copy_reassigned_parameters(mut program: Node, settings: &Settings) -> Nod
     let Ok(syntax) = language_syntax(&settings.to) else {
         return program;
     };
-    program = argument_passing::borrow(program, syntax.id);
-    let immutable = syntax.immutable_parameters;
-    if immutable == ImmutableParameters::No {
+    // Native Rattle parameters already have explicit ownership and mutability.
+    if syntax.id == "rattle" && program.node("rattle").is_some() {
         return program;
     }
+    program = argument_passing::borrow(program, syntax.id);
+    let immutable = syntax.immutable_parameters;
+    let scalar = matches!(syntax.id, "blood" | "elixir" | "kova" | "rattle");
+    if immutable == ImmutableParameters::No && !scalar {
+        return program;
+    }
+    let fresh = scalar.then(|| argument_passing::fresh_array_arguments(&program));
+    let occupied = scalar.then(|| super::names::declared_names(&program));
     let renamed = immutable == ImmutableParameters::Renamed;
     let functions: Vec<Node> = program
         .node_list("functions")
@@ -1660,7 +1811,46 @@ pub fn copy_reassigned_parameters(mut program: Node, settings: &Settings) -> Nod
         .map(|mut item| {
             let body = item.node("body").cloned().unwrap_or_else(|| block(vec![]));
             let (mut assigned, stored) = mutations(&body);
-            if matches!(syntax.id, "rust" | "swift" | "nim") {
+            let mut owned = HashSet::new();
+            if immutable == ImmutableParameters::No {
+                assigned.clear();
+            }
+            if let (Some(fresh), Some(occupied)) = (&fresh, &occupied) {
+                let indices = fresh.get(item.str("name").unwrap_or_default());
+                for (index, p) in item.nodes("parameters").into_iter().enumerate() {
+                    let name = p.str("name").unwrap_or_default();
+                    if stored.contains(name)
+                        && matches!(p.str("type"), Some("array" | "array<real>"))
+                    {
+                        if p.str("passing").is_none()
+                            && !occupied.contains(&copy_name(name))
+                            && indices.is_some_and(|set| set.contains(&index))
+                        {
+                            assigned.insert(name.to_owned());
+                            owned.insert(name.to_owned());
+                        } else {
+                            // Keep the original parameter visible to the capability check.
+                            assigned.remove(name);
+                        }
+                    }
+                }
+            }
+            // Indexed array writes in Ada and Lean need a writable local.
+            // Map writes change the collection behind an immutable handle.
+            if matches!(syntax.id, "lean" | "ada") {
+                for parameter in item.nodes("parameters") {
+                    let name = parameter.str("name").unwrap_or_default();
+                    if stored.contains(name)
+                        && parameter.str("passing") != Some("mutable-reference")
+                        && matches!(
+                            parameter.str("type"),
+                            Some("array" | "array<integer>" | "array<real>" | "array<text>")
+                        )
+                    {
+                        assigned.insert(name.to_owned());
+                    }
+                }
+            } else if matches!(syntax.id, "rust" | "swift" | "nim") {
                 assigned.extend(stored.into_iter().filter(|name| {
                     !item.nodes("parameters").iter().any(|p| {
                         p.str("name") == Some(name.as_str())
@@ -1669,7 +1859,7 @@ pub fn copy_reassigned_parameters(mut program: Node, settings: &Settings) -> Nod
                 }));
             }
             let source = |name: &str| {
-                if renamed && assigned.contains(name) {
+                if owned.contains(name) || (renamed && assigned.contains(name)) {
                     copy_name(name)
                 } else {
                     name.to_owned()
@@ -1777,7 +1967,16 @@ pub fn spell_names(program: Node, settings: &Settings) -> Node {
     if folded_bindings(syntax.id) {
         return spell_folded_bindings(program, &syntax);
     }
+    let native_rattle = syntax.id == "rattle" && program.node("rattle").is_some();
     rename_declared(program, |identifier, role| {
+        // The wildcard binds no name. Escaping it as __ can shadow a real binding.
+        // Rattle syntax/src/token.rt::is_name_in_rs permits these in .rs units.
+        if native_rattle
+            && (matches!(identifier, "_" | "gen" | "ghost" | "ensures" | "requires")
+                || identifier.starts_with("r#"))
+        {
+            return identifier.to_owned();
+        }
         // Transliterating a mathematical letter could merge Δ with D or δ with d.
         if matches!(syntax.id, "c" | "cpp" | "perl")
             && !identifier.is_ascii()
@@ -1790,17 +1989,30 @@ pub fn spell_names(program: Node, settings: &Settings) -> Node {
         {
             return format!("{spelled}_");
         }
+        // Agda uses underscores for argument slots. Encode the main family
+        // and escape the encoding marker itself to prevent collisions.
+        if (syntax.id == "agda" && spelled.starts_with("utid_"))
+            || (role == Role::Function
+                && ((syntax.machine && spelled.eq_ignore_ascii_case("main"))
+                    || (syntax.id == "agda"
+                        && spelled.trim_end_matches('_').eq_ignore_ascii_case("main"))))
+        {
+            return super::names::encoded_symbol(identifier, 1);
+        }
         let name = if syntax.machine
-            || ((matches!(syntax.id, "dart" | "lua" | "r" | "zig")
-                || settings.target == "python@2")
+            || matches!(syntax.id, "elixir" | "kova" | "blood")
+            || ((matches!(
+                syntax.id,
+                "objc" | "bash" | "matlab" | "gml" | "dart" | "lua" | "r" | "zig"
+            ) || settings.target == "python@2")
                 && (!spelled.is_ascii() || spelled.starts_with("utid_")))
         {
             super::names::machine_symbol(identifier, spelled)
         } else {
             ascii_name(spelled, syntax.id, false)
         };
-        // Ruby treats an initial capital as a constant, even inside a method.
-        if syntax.id == "ruby"
+        // Ruby and Crystal treat an initial capital as a constant, even in a method.
+        if matches!(syntax.id, "ruby" | "crystal")
             && name
                 .trim_start_matches('_')
                 .chars()

@@ -140,7 +140,20 @@ fn runtime_operation(call: &Node) -> Option<Node> {
         "CommonLibrary.appendFile" => ("AppendFile", 2),
         "CommonLibrary.readFileBytes" | "CommonLibrary.readWideFileBytes" => ("ReadFileBytes", 1),
         "CommonLibrary.writeFileBytes" => ("WriteFileBytes", 2),
-        callee => super::io::path_operation("java", callee.strip_prefix("CommonLibrary.")?)?,
+        "CommonLibrary.threadJoinWide" => ("ThreadJoin", 1),
+        callee => {
+            let name = callee.strip_prefix("CommonLibrary.")?;
+            if name.starts_with("tcp") || name.starts_with("thread") {
+                let (kind, spec) = crate::meta::io::OPERATIONS.get_key_value(&format!(
+                    "{}{}",
+                    name[..1].to_uppercase(),
+                    &name[1..]
+                ))?;
+                (kind.as_str(), spec.parameters.len())
+            } else {
+                super::io::path_operation("java", name)?
+            }
+        }
     };
     let arguments = call.node_list("arguments");
     (arguments.len() == arity).then(|| Node::new(kind).with("arguments", arguments))

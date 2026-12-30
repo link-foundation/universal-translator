@@ -2,11 +2,11 @@
 
 use std::collections::HashMap;
 
-use super::{BodyValues, HostIo, Instruction, MAX_CONTROL_DEPTH, Reader, Result, ValueKind};
+use super::{BodyValues, HostIo, Instruction, MAX_ITEMS, Reader, Result, ValueKind};
 use ValueKind::{Integer, Integer32, Text};
 
 pub(super) struct Dispatch {
-    pc: usize,
+    pc: Option<usize>,
     sections: usize,
     section: usize,
     closed: bool,
@@ -28,20 +28,55 @@ fn comparison(opcode: u8) -> Option<&'static str> {
     })
 }
 
+// A leading stack of blocks with a nonlocal exit can represent an
+// acyclic short-circuit expression. Stop at any other control shape
+// and let the ordinary structured reader handle it.
+fn has_outer_exit(mut cursor: Reader<'_>) -> Result<bool> {
+    for _ in 0..super::MAX_INSTRUCTIONS {
+        match cursor.byte()? {
+            0x20 => {
+                cursor.uint()?;
+            }
+            0x42 => {
+                cursor.leb(64, true)?;
+            }
+            0x0d if cursor.uint()? > 0 => return Ok(true),
+            0x0d | 0x7c..=0x7f | 0x81 => {}
+            op if comparison(op).is_some() => {}
+            _ => return Ok(false),
+        }
+    }
+    Ok(false)
+}
+
 impl Dispatch {
+    pub(super) fn is_loop(&self) -> bool {
+        self.pc.is_some()
+    }
+
     pub(super) fn open(reader: &mut Reader<'_>, values: &BodyValues) -> Result<Option<Self>> {
         let mut header = *reader;
-        if !header.take_if(0x03) || !header.take_if(0x40) {
+        let loop_header = header.take_if(0x03);
+        if loop_header && !header.take_if(0x40) {
             return Ok(None);
         }
         let mut blocks = 0;
         while header.take_if(0x02) {
             blocks += 1;
-            if blocks == MAX_CONTROL_DEPTH || !header.take_if(0x40) {
+            if blocks == MAX_ITEMS || !header.take_if(0x40) {
                 return Ok(None);
             }
         }
-        if blocks < 2 || !header.take_if(0x20) {
+        if !loop_header && blocks >= 2 && has_outer_exit(header)? {
+            *reader = header;
+            return Ok(Some(Self {
+                pc: None,
+                sections: blocks,
+                section: 0,
+                closed: false,
+            }));
+        }
+        if !loop_header || blocks < 2 || !header.take_if(0x20) {
             return Ok(None);
         }
         let pc = values.local_index(header.uint()?);
@@ -64,7 +99,7 @@ impl Dispatch {
         }
         *reader = header;
         Ok(Some(Self {
-            pc,
+            pc: Some(pc),
             sections: blocks - 1,
             section: 0,
             closed: false,
@@ -84,7 +119,7 @@ impl Dispatch {
 
     fn backward(&self, cursor: &mut Reader<'_>, extra_depth: usize) -> Result<Option<String>> {
         let target = cursor.leb(32, true)?;
-        if !cursor.take_if(0x21) || cursor.uint()? != self.pc {
+        if !cursor.take_if(0x21) || Some(cursor.uint()?) != self.pc {
             return Ok(None);
         }
         if target < 1
@@ -226,6 +261,7 @@ impl Dispatch {
                 if self.remaining() > 0 {
                     self.section += 1;
                     code.push(Instruction::Label(label(self.section)));
+                    self.closed = !self.is_loop() && self.remaining() == 0;
                 } else {
                     if result.is_some() && reader.source.get(reader.offset) != Some(&0x00) {
                         return Err(reader.error("invalid result dispatcher epilogue"));
@@ -241,7 +277,7 @@ impl Dispatch {
                 let target = self.forward(reader)?;
                 return Self::jump(reader, values, code, target).map(|()| true);
             }
-            0x41 => {
+            0x41 if self.is_loop() => {
                 let mut cursor = *reader;
                 if let Some(target) = self.backward(&mut cursor, 0)? {
                     Self::jump(&cursor, values, code, target)?;
@@ -262,13 +298,38 @@ impl Dispatch {
         Ok(false)
     }
 
+    // Keep a path observation inside a short-circuit condition only if
+    // the branch consumes it immediately. Live operand checks still apply.
+    pub(super) fn tests_path(
+        &self,
+        reader: &Reader<'_>,
+        instruction: &Instruction,
+    ) -> Result<bool> {
+        if !matches!(
+            instruction,
+            Instruction::HostIo(HostIo::IsFile | HostIo::IsDirectory | HostIo::IsSymlink)
+        ) {
+            return Ok(false);
+        }
+        let mut cursor = *reader;
+        Ok(cursor.take_if(0x42)
+            && cursor.leb(64, true)? == 0
+            && (cursor.take_if(0x51) || cursor.take_if(0x52))
+            && self.conditional(&mut cursor)?.is_some())
+    }
+
     pub(super) fn is_deferred(instruction: &Instruction) -> bool {
         matches!(
             instruction,
             Instruction::Load(_)
-                | Instruction::Arithmetic("add" | "subtract" | "multiply")
+                | Instruction::Arithmetic(_)
+                | Instruction::Negate
+                // Preserve private calls in their expression and argument order.
+                | Instruction::Call(_, _)
                 | Instruction::HostIo(
-                    HostIo::TextScalarAt
+                    HostIo::ShowInteger
+                        | HostIo::JoinText
+                        | HostIo::TextScalarAt
                         | HostIo::TextScalarSlice
                         | HostIo::TextScalarLength
                         | HostIo::TextScalarCompare
@@ -283,7 +344,7 @@ impl Dispatch {
         values: &BodyValues,
         produced: bool,
     ) -> Result<()> {
-        if matches!(instruction, Instruction::Load(slot) | Instruction::Store(slot) if *slot == self.pc)
+        if matches!(instruction, Instruction::Load(slot) | Instruction::Store(slot) if Some(*slot) == self.pc)
         {
             return Err(reader.error("unexpected use of the dispatcher selector"));
         }

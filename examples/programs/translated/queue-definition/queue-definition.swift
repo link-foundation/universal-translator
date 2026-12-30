@@ -1,0 +1,7 @@
+let queue = utQueueCreate()
+utQueueEnqueue(queue, 1)
+utQueueEnqueue(queue, 2)
+print(utQueuePeek(queue))
+print(utQueueDequeue(queue))
+print(utQueueDequeue(queue))
+print(utQueueSize(queue))

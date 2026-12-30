@@ -1,609 +1,1482 @@
 modules:
-  'module:js/src/formal/writer-support.js'
+  'module:js/src/formal/python-recovery.js'
     kind module
     files
       javascript
-        js/src/formal/writer-support.js
-          sha256 321ef97a3916cbd694e37e860514c5b51a8377347433863fbcb3f75117a27b58
-          reexports
-        js/src/translator.d.ts
-          sha256 df6f1127c3d6074090121a1e96217ae7c33371f8e11b1686f924ec75757e0899
-          reexports
-        js/src/translator.js
-          sha256 0a253bead05041abc5adc2b6f72648ff8bf3e902d8d57e6392c6a6eaf812451b
+        js/src/formal/python-recovery.js
+          sha256 5993892ce572230d7f125863926a1b63f912ca5736ffe132a0a90d9beae9c65a
           reexports
       rust
-        rust/src/formal/mod.rs
-          sha256 b423389e98ee63418dd26e22c019bdfe4d0b4d61b80ac9580c03997d743e4f13
-          reexports
-        rust/src/meta/mod.rs
-          sha256 58ca18574aa3a6afb1375d697fa877cbfe0716764f9d33e6b96d5bbe8602c9e2
-          reexports
-        rust/src/translator.rs
-          sha256 47d7bfb0a4dfa857c1cc1d0c79454039adacc1e9a628895e6ab711375885d808
+        rust/src/formal/parser/concrete/python_recovery.rs
+          sha256 7bcef3706295c975d61aeec15d83a8f6b6d22571bb4e366ad005ea21b2eedd4b
           reexports
     api
-      adapt
+      recover
         implementations
           rust
-            rust/src/translator.rs function adapt 711
-      applyrules
+            rust/src/formal/parser/concrete/python_recovery.rs function recover 5
+      recoverpythontests
+        implementations
+          javascript
+            js/src/formal/python-recovery.js function recoverPythonTests 4
+  'module:js/src/formal/query-parser.js'
+    kind module
+    files
+      javascript
+        js/src/formal/query-parser.js
+          sha256 ecdf44756a88470e603711df331097d0ed581f949d600b4bebf5e20196cad510
+          reexports
+      rust
+        rust/src/formal/parser/queries.rs
+          sha256 f47aa81f8878bf4061964aa2f58a2a8009f258e0bae818e572f276f09ce08896
+          reexports
+    api
+      mergepurequeries
+        implementations
+          javascript
+            js/src/formal/query-parser.js function mergePureQueries 61
+      query
+        implementations
+          javascript
+            js/src/formal/query-parser.js function query 8
+      querycall
         implementations
           rust
-            rust/src/meta/mod.rs function apply_rules 123
-      braces
-        implementations
-          javascript
-            js/src/translator.d.ts TSPropertySignature TranslationOptions.braces 34
-      byterange
-        implementations
-          javascript
-            js/src/translator.d.ts TSInterfaceDeclaration ByteRange 163
-      commentfrom
-        implementations
-          javascript
-            js/src/translator.d.ts TSPropertySignature TranslationOptions.commentFrom 16
-      commentlanguage
-        implementations
-          javascript
-            js/src/translator.d.ts TSPropertySignature TranslationOptions.commentLanguage 14
-      commenttranslator
-        implementations
-          javascript
-            js/src/translator.d.ts TSTypeAliasDeclaration CommentTranslator 40
-          rust
-            rust/src/translator.rs function comment_translator 356
-      commonlibrary
-        implementations
-          javascript
-            js/src/translator.d.ts TSPropertySignature TranslationOptions.commonLibrary 11
-      complete
-        implementations
-          javascript
-            js/src/translator.d.ts TSPropertySignature PartialReading.complete 127
-            js/src/translator.d.ts TSPropertySignature PartialTranslation.complete 151
-      context
-        implementations
-          javascript
-            js/src/translator.d.ts TSPropertySignature GrammarTranslatorOptions.context 99
-      coverage
-        implementations
-          javascript
-            js/src/translator.d.ts TSPropertySignature PartialReading.coverage 138
-            js/src/translator.d.ts TSPropertySignature PartialTranslation.coverage 159
-            js/src/translator.d.ts TSPropertySignature TranslationCandidate.coverage 293
-      createdirectiontranslator
-        implementations
-          javascript
-            js/src/translator.js function createDirectionTranslator 823
-      creategrammartranslator
-        implementations
-          javascript
-            js/src/translator.d.ts function createGrammarTranslator 296
-            js/src/translator.js function createGrammarTranslator 816
-      decorate
-        implementations
-          javascript
-            js/src/translator.d.ts TSPropertySignature GrammarTranslatorOptions.decorate 102
-            js/src/translator.d.ts TSMethodSignature GrammarTranslator.decorate 207
-            js/src/translator.d.ts TSMethodSignature GrammarTranslator.decorate 212
-      decorateemit
+            rust/src/formal/parser/queries.rs function query_call 90
+      queryprimary
         implementations
           rust
-            rust/src/translator.rs function decorate_emit 336
-      decorateemitmachine
+            rust/src/formal/parser/queries.rs function query_primary 800
+      withqueryparser
+        implementations
+          javascript
+            js/src/formal/query-parser.js function withQueryParser 880
+  'module:js/src/formal/query-writer.js'
+    kind module
+    files
+      javascript
+        js/src/formal/query-writer.js
+          sha256 2313c92ad1724e09b94183f97f585a5bde91e3ec3ecc0ab132919c4d59097d07
+          reexports
+      rust
+        rust/src/formal/query_writer.rs
+          sha256 1619bbf32e16f82348d075b6f985328c4b095989f07dc6437a8eb3bf22ef0c87
+          reexports
+    api
+      csharpquerynames
         implementations
           rust
-            rust/src/translator.rs function decorate_emit_machine 342
-      decorateinfer
+            rust/src/formal/query_writer.rs function csharp_query_names 96
+      mergepurequeries
         implementations
           rust
-            rust/src/translator.rs function decorate_infer 304
-      decoratelift
+            rust/src/formal/query_writer.rs function merge_pure_queries 35
+      typename
         implementations
           rust
-            rust/src/translator.rs function decorate_lift 311
-      decorateparse
+            rust/src/formal/query_writer.rs function type_name 197
+      withquerywriter
+        implementations
+          javascript
+            js/src/formal/query-writer.js function withQueryWriter 354
+      writelambda
         implementations
           rust
-            rust/src/translator.rs function decorate_parse 298
-      decoratereadmachine
+            rust/src/formal/query_writer.rs function write_lambda 527
+      writequery
+        implementations
+          javascript
+            js/src/formal/query-writer.js function writeQuery 312
+          rust
+            rust/src/formal/query_writer.rs function write_query 395
+  'module:js/src/formal/question-parser.js'
+    kind module
+    files
+      javascript
+        js/src/formal/question-parser.js
+          sha256 b2dde0b05cc38bcf4b1cdb1bc2243e1a829432a8301f1ba6ed0f8bb63fbb9bc0
+          reexports
+      rust
+        rust/src/formal/parser/questions.rs
+          sha256 0f29cc55be1b3d8bc273b8f3a5a6c43c642549ddc06e4ac835e45f1ae42e66ef
+          reexports
+    api
+      nativeupdate
+        implementations
+          javascript
+            js/src/formal/question-parser.js function nativeUpdate 22
+          rust
+            rust/src/formal/parser/questions.rs function native_update 23
+      propertyassignment
+        implementations
+          javascript
+            js/src/formal/question-parser.js function propertyAssignment 42
+          rust
+            rust/src/formal/parser/questions.rs function property_assignment 41
+      questionsuffix
+        implementations
+          javascript
+            js/src/formal/question-parser.js function questionSuffix 6
+          rust
+            rust/src/formal/parser/questions.rs function question_suffix 6
+  'module:js/src/formal/questions.js'
+    kind module
+    files
+      javascript
+        js/src/formal/questions.js
+          sha256 7d080322f7309dfaa242695b9ee7229b54b604efbb8548c5622768645b4064f4
+          reexports
+      rust
+        rust/src/formal/questions.rs
+          sha256 90b89450ca65944bab05214ac7678efe2e69c05868c7229429d5cb994c9194f8
+          reexports
+    api
+      documentationproperty
+        implementations
+          javascript
+            js/src/formal/questions.js VariableDeclarator documentationProperty 5
+      recognizequestions
+        implementations
+          javascript
+            js/src/formal/questions.js function recognizeQuestions 193
+          rust
+            rust/src/formal/questions.rs function recognize_questions 206
+      writepropertyaccess
+        implementations
+          javascript
+            js/src/formal/questions.js function writePropertyAccess 285
+      writequestion
+        implementations
+          javascript
+            js/src/formal/questions.js function writeQuestion 253
+          rust
+            rust/src/formal/questions.rs function write_question 278
+  'module:js/src/formal/random-integers.js'
+    kind module
+    files
+      javascript
+        js/src/formal/random-integers.js
+          sha256 5c1f7b2d6e2fdd8a01c10f89be13472f6f8ee8f1f02e1302a231e450e85fb0c9
+          reexports
+      rust
+        rust/src/formal/random_integers.rs
+          sha256 75558f3d2a15861ecbb309500e51a3cf4f6fded21e9b00b82627d4bddb86030b
+          reexports
+    api
+      recognize
         implementations
           rust
-            rust/src/translator.rs function decorate_read_machine 317
-      decoratereadnatural
+            rust/src/formal/random_integers.rs function recognize 170
+      recognizerandomintegers
+        implementations
+          javascript
+            js/src/formal/random-integers.js function recognizeRandomIntegers 151
+  'module:js/src/formal/rattle-blocks.js'
+    kind module
+    files
+      javascript
+        js/src/formal/rattle-blocks.js
+          sha256 1167257231b4323e81c0ee0e737e1d737c7a2e710132c1a39f8ff112ae9a7e1e
+          reexports
+        js/src/formal/rattle-contracts.js
+          sha256 f3714b3bc9f135b1abbfc5e898d06ea5bed6534b26b011d2afbb489b085f7ffb
+          reexports
+        js/src/formal/rattle-values.js
+          sha256 55ccbb9e068f4379b8802928e315add15beffc03a63c38752f1c442cd320e024
+          reexports
+      rust
+        rust/src/formal/rattle_contracts.rs
+          sha256 866ab98919d96eda10d95c55ce8c3a877fdc7316078c0a189cf5822853e59622
+          reexports
+        rust/src/formal/rattle_contracts/associated.rs
+          sha256 9b2b9c56c1d1ba9baf792a8b9d4f2548bdf3f49be90bf318cb9b1fd676786abc
+          reexports
+        rust/src/formal/rattle_contracts/places.rs
+          sha256 737428822637656173750d1a5e757e36a57832cc56ec2910f77e96574416a158
+          reexports
+    api
+      annotation
         implementations
           rust
-            rust/src/translator.rs function decorate_read_natural 326
-      decoratewritenatural
+            rust/src/formal/rattle_contracts.rs function annotation 58
+      bracedterm
         implementations
           rust
-            rust/src/translator.rs function decorate_write_natural 348
-      decorator
+            rust/src/formal/rattle_contracts.rs function braced_term 165
+      byteliteral
         implementations
           javascript
-            js/src/translator.d.ts TSTypeAliasDeclaration Decorator 85
-      decorators
+            js/src/formal/rattle-values.js function byteLiteral 887
+      bytevalue
         implementations
           javascript
-            js/src/translator.d.ts TSTypeAliasDeclaration Decorators 92
-      default
-        implementations
-          rust
-            rust/src/translator.rs trait-method default 247
-      detectlanguage
-        implementations
-          javascript
-            js/src/translator.js function detectLanguage 1135
-          rust
-            rust/src/translator.rs function detect_language 1001
-      emit
-        implementations
-          javascript
-            js/src/translator.d.ts TSPropertySignature Stages.emit 76
-      emitmachinecode
-        implementations
-          javascript
-            js/src/translator.d.ts TSPropertySignature Stages.emitMachineCode 77
-      emittext
+            js/src/formal/rattle-values.js function byteValue 874
+      castkind
         implementations
           rust
-            rust/src/translator.rs function emit_text 920
-      end
+            rust/src/formal/rattle_contracts.rs function cast_kind 255
+      castsimportedname
         implementations
           javascript
-            js/src/translator.d.ts TSPropertySignature ByteRange.end 165
-      endline
-        implementations
-          javascript
-            js/src/translator.d.ts TSPropertySignature PartialError.endLine 121
-      errors
-        implementations
-          javascript
-            js/src/translator.d.ts TSPropertySignature PartialReading.errors 139
-            js/src/translator.d.ts TSPropertySignature PartialTranslation.errors 152
-      find
-        implementations
-          javascript
-            js/src/translator.d.ts TSPropertySignature TextRule.find 50
-      fmt
+            js/src/formal/rattle-blocks.js function castsImportedName 297
+      casttype
         implementations
           rust
-            rust/src/meta/mod.rs trait-method fmt 78
-            rust/src/meta/mod.rs trait-method fmt 110
-      fragment
-        implementations
-          javascript
-            js/src/translator.d.ts TSInterfaceDeclaration Fragment 113
-      fragmentkind
-        implementations
-          javascript
-            js/src/translator.d.ts TSTypeAliasDeclaration FragmentKind 110
-      frequency
-        implementations
-          javascript
-            js/src/translator.d.ts TSPropertySignature TranslationCandidate.frequency 289
-      frommeta
-        implementations
-          javascript
-            js/src/translator.d.ts TSMethodSignature GrammarTranslator.fromMeta 213
-          rust
-            rust/src/translator.rs function from_meta 574
-      frommetawith
+            rust/src/formal/rattle_contracts.rs function cast_type 287
+      checkcasts
         implementations
           rust
-            rust/src/translator.rs function from_meta_with 589
-      grammartranslator
+            rust/src/formal/rattle_contracts.rs function check_casts 273
+      closureconditions
         implementations
           javascript
-            js/src/translator.d.ts TSInterfaceDeclaration GrammarTranslator 173
-      grammartranslatoroptions
+            js/src/formal/rattle-contracts.js function closureConditions 192
+          rust
+            rust/src/formal/rattle_contracts.rs function closure_conditions 194
+      closurestart
         implementations
           javascript
-            js/src/translator.d.ts TSInterfaceDeclaration GrammarTranslatorOptions 96
-      identifierfrom
+            js/src/formal/rattle-blocks.js function closureStart 870
+      constantvalue
         implementations
           javascript
-            js/src/translator.d.ts TSPropertySignature TranslationOptions.identifierFrom 23
-      identifierlanguage
+            js/src/formal/rattle-blocks.js function constantValue 480
+          rust
+            rust/src/formal/rattle_contracts/associated.rs function constant_value 927
+      documenteditem
         implementations
           javascript
-            js/src/translator.d.ts TSPropertySignature TranslationOptions.identifierLanguage 21
-      indent
+            js/src/formal/rattle-blocks.js function documentedItem 794
+      externitem
         implementations
           javascript
-            js/src/translator.d.ts TSPropertySignature TranslationOptions.indent 37
-      infer
-        implementations
-          javascript
-            js/src/translator.d.ts TSPropertySignature Stages.infer 68
-      kind
-        implementations
-          javascript
-            js/src/translator.d.ts TSPropertySignature Fragment.kind 114
-      language
-        implementations
-          javascript
-            js/src/translator.d.ts TSPropertySignature TextRule.language 53
-      languageids
+            js/src/formal/rattle-blocks.js function externItem 535
+      foreign
         implementations
           rust
-            rust/src/translator.rs function language_ids 1419
-      languages
+            rust/src/formal/rattle_contracts/associated.rs function foreign 1322
+      hascontracts
         implementations
           javascript
-            js/src/translator.d.ts TSMethodSignature GrammarTranslator.languages 179
-          rust
-            rust/src/translator.rs function languages 1442
-      layers
-        implementations
-          javascript
-            js/src/translator.d.ts TSPropertySignature GrammarTranslatorOptions.layers 100
-      layout
-        implementations
-          javascript
-            js/src/translator.d.ts TSPropertySignature TranslationOptions.layout 31
-      lift
-        implementations
-          javascript
-            js/src/translator.d.ts TSPropertySignature Stages.lift 69
-      line
-        implementations
-          javascript
-            js/src/translator.d.ts TSPropertySignature PartialError.line 120
-      linemap
-        implementations
-          javascript
-            js/src/translator.d.ts TSPropertySignature PartialTranslation.lineMap 147
-      lines
-        implementations
-          javascript
-            js/src/translator.d.ts TSPropertySignature PartialReading.lines 136
-            js/src/translator.d.ts TSPropertySignature PartialTranslation.lines 154
-      machinetargetids
+            js/src/formal/rattle-contracts.js function hasContracts 89
+      identifier
         implementations
           rust
-            rust/src/translator.rs function machine_target_ids 1483
-      meaning
+            rust/src/formal/rattle_contracts.rs function identifier 674
+      importcomments
         implementations
           javascript
-            js/src/translator.d.ts TSPropertySignature GrammarTranslatorOptions.meaning 98
-      meaningdifference
+            js/src/formal/rattle-blocks.js function importComments 772
+      importednames
+        implementations
+          javascript
+            js/src/formal/rattle-blocks.js function importedNames 268
+      integer
         implementations
           rust
-            rust/src/translator.rs function meaning_difference 1489
-      message
+            rust/src/formal/rattle_contracts/places.rs function integer 5
+      letelse
         implementations
           javascript
-            js/src/translator.d.ts TSPropertySignature PartialError.message 122
-      mode
+            js/src/formal/rattle-blocks.js function letElse 866
+      librarymain
         implementations
           javascript
-            js/src/translator.d.ts TSPropertySignature TranslationOptions.mode 8
-      modulefallback
+            js/src/formal/rattle-blocks.js function libraryMain 641
+      localitem
+        implementations
+          javascript
+            js/src/formal/rattle-blocks.js function localItem 799
+      localpermissions
         implementations
           rust
-            rust/src/translator.rs function module_fallback 1160
-      names
-        implementations
-          javascript
-            js/src/translator.d.ts TSPropertySignature TranslationRules.names 61
-      naturallanguages
-        implementations
-          javascript
-            js/src/translator.d.ts TSMethodSignature GrammarTranslator.naturalLanguages 190
-          rust
-            rust/src/translator.rs function natural_languages 1470
-      new
+            rust/src/formal/rattle_contracts/places.rs function local_permissions 85
+      method
         implementations
           rust
-            rust/src/meta/mod.rs function new 61
-            rust/src/translator.rs function new 263
-      output
+            rust/src/formal/rattle_contracts/associated.rs function method 1208
+      methodbody
         implementations
           javascript
-            js/src/translator.d.ts TSPropertySignature TranslationRules.output 62
-      parse
+            js/src/formal/rattle-blocks.js function methodBody 343
+      methodstate
         implementations
           javascript
-            js/src/translator.d.ts TSPropertySignature Stages.parse 67
-      parsefragment
+            js/src/formal/rattle-values.js function methodState 276
+      methodstatement
         implementations
           javascript
-            js/src/translator.d.ts TSMethodSignature GrammarTranslator.parseFragment 253
-            js/src/translator.d.ts function parseFragment 307
-            js/src/translator.js function parseFragment 1109
+            js/src/formal/rattle-values.js function methodStatement 442
+      methodstep
+        implementations
+          javascript
+            js/src/formal/rattle-values.js function methodStep 631
+      methodtokens
+        implementations
+          javascript
+            js/src/formal/rattle-values.js function methodTokens 265
+      methodvalue
+        implementations
+          javascript
+            js/src/formal/rattle-values.js function methodValue 118
           rust
-            rust/src/translator.rs function parse_fragment 1007
-      parsepartial
+            rust/src/formal/rattle_contracts/associated.rs function method_value 202
+      nativesequence
         implementations
           javascript
-            js/src/translator.d.ts TSMethodSignature GrammarTranslator.parsePartial 255
-            js/src/translator.d.ts function parsePartial 309
-            js/src/translator.js function parsePartial 1129
-          rust
-            rust/src/translator.rs function parse_partial 930
-      partialerror
+            js/src/formal/rattle-blocks.js function nativeSequence 72
+      orderedimports
         implementations
           javascript
-            js/src/translator.d.ts TSInterfaceDeclaration PartialError 119
-      partialreading
+            js/src/formal/rattle-blocks.js function orderedImports 747
+      ordereditems
         implementations
           javascript
-            js/src/translator.d.ts TSInterfaceDeclaration PartialReading 126
-      partialtranslation
-        implementations
-          javascript
-            js/src/translator.d.ts TSInterfaceDeclaration PartialTranslation 142
-      parts
-        implementations
-          javascript
-            js/src/translator.d.ts TSPropertySignature PartialReading.parts 129
-      probability
-        implementations
-          javascript
-            js/src/translator.d.ts TSPropertySignature TranslationCandidate.probability 287
-      program
-        implementations
-          javascript
-            js/src/translator.d.ts TSPropertySignature Fragment.program 116
-      prose
-        implementations
-          javascript
-            js/src/translator.d.ts TSPropertySignature PartialTranslation.prose 160
-      questionapi
-        implementations
-          javascript
-            js/src/translator.d.ts TSPropertySignature TranslationOptions.questionApi 7
-      readlines
-        implementations
-          javascript
-            js/src/translator.d.ts TSPropertySignature PartialReading.readLines 137
-            js/src/translator.d.ts TSPropertySignature PartialTranslation.readLines 157
-      readmachine
-        implementations
-          javascript
-            js/src/translator.d.ts TSPropertySignature Stages.readMachine 70
-      readnatural
-        implementations
-          javascript
-            js/src/translator.d.ts TSPropertySignature Stages.readNatural 71
-      recoveredprogram
-        implementations
-          javascript
-            js/src/translator.d.ts TSPropertySignature PartialTranslation.recoveredProgram 144
-      regex
-        implementations
-          javascript
-            js/src/translator.d.ts TSPropertySignature TextRule.regex 52
-      regionmap
-        implementations
-          javascript
-            js/src/translator.d.ts TSPropertySignature PartialTranslation.regionMap 150
-      replace
-        implementations
-          javascript
-            js/src/translator.d.ts TSPropertySignature TextRule.replace 51
-      requireprogramwritersupport
-        implementations
-          javascript
-            js/src/formal/writer-support.js function requireProgramWriterSupport 81
-      requiresupport
+            js/src/formal/rattle-blocks.js function orderedItems 701
+      permissions
         implementations
           rust
-            rust/src/translator.rs function require_support 870
-      roundtrip
-        implementations
-          javascript
-            js/src/translator.d.ts TSPropertySignature TranslationCandidate.roundTrip 291
-      rule
-        implementations
-          javascript
-            js/src/translator.d.ts TSTypeAliasDeclaration Rule 45
-      rules
-        implementations
-          javascript
-            js/src/translator.d.ts TSPropertySignature GrammarTranslatorOptions.rules 105
-      source
-        implementations
-          javascript
-            js/src/translator.d.ts TSPropertySignature TranslationRules.source 58
-            js/src/translator.d.ts TSPropertySignature PartialError.source 123
-            js/src/translator.d.ts TSPropertySignature TranslationRegion.source 169
-      stagename
-        implementations
-          javascript
-            js/src/translator.d.ts TSTypeAliasDeclaration StageName 81
-      stages
-        implementations
-          javascript
-            js/src/translator.d.ts TSInterfaceDeclaration Stages 66
-      start
-        implementations
-          javascript
-            js/src/translator.d.ts TSPropertySignature ByteRange.start 164
-      supportgroups
+            rust/src/formal/rattle_contracts/places.rs function permissions 16
+      present
         implementations
           rust
-            rust/src/translator.rs function support_groups 1183
-      syntax
-        implementations
-          javascript
-            js/src/translator.d.ts TSPropertySignature PartialReading.syntax 128
-          rust
-            rust/src/meta/mod.rs function syntax 69
-      target
-        implementations
-          javascript
-            js/src/translator.d.ts TSPropertySignature TranslationRegion.target 170
-      templates
-        implementations
-          javascript
-            js/src/translator.d.ts TSPropertySignature TranslationRules.templates 60
-      text
-        implementations
-          javascript
-            js/src/translator.d.ts TSPropertySignature PartialTranslation.text 145
-            js/src/translator.d.ts TSPropertySignature TranslationCandidate.text 286
-      textrule
-        implementations
-          javascript
-            js/src/translator.d.ts TSInterfaceDeclaration TextRule 49
-      tometa
-        implementations
-          javascript
-            js/src/translator.d.ts TSMethodSignature GrammarTranslator.toMeta 191
-          rust
-            rust/src/translator.rs function to_meta 451
-      tometajvmclass
-        implementations
-          javascript
-            js/src/translator.d.ts TSMethodSignature GrammarTranslator.toMetaJvmClass 202
-          rust
-            rust/src/translator.rs function to_meta_jvm_class 463
-      tometawasm
-        implementations
-          javascript
-            js/src/translator.d.ts TSMethodSignature GrammarTranslator.toMetaWasm 200
-          rust
-            rust/src/translator.rs function to_meta_wasm 458
-      trace
-        implementations
-          javascript
-            js/src/translator.d.ts TSPropertySignature GrammarTranslatorOptions.trace 103
-      translate
-        implementations
-          javascript
-            js/src/translator.d.ts TSMethodSignature GrammarTranslator.translate 218
-            js/src/translator.d.ts function translate 300
-            js/src/translator.js function translate 1102
-          rust
-            rust/src/translator.rs function translate 1024
-      translatecandidates
-        implementations
-          javascript
-            js/src/translator.d.ts TSMethodSignature GrammarTranslator.translateCandidates 275
-            js/src/translator.d.ts function translateCandidates 328
-            js/src/translator.js function translateCandidates 1123
-      translatecomment
-        implementations
-          javascript
-            js/src/translator.d.ts TSPropertySignature TranslationOptions.translateComment 26
-      translatecomments
+            rust/src/formal/rattle_contracts.rs function present 43
+      proofstatement
         implementations
           rust
-            rust/src/translator.rs function translate_comments 427
-      translatefragment
+            rust/src/formal/rattle_contracts.rs function proof_statement 183
+      qualifiedborrow
         implementations
           javascript
-            js/src/translator.d.ts TSMethodSignature GrammarTranslator.translateFragment 267
-            js/src/translator.d.ts function translateFragment 321
-            js/src/translator.js function translateFragment 1141
+            js/src/formal/rattle-blocks.js function qualifiedBorrow 85
+      read
+        implementations
           rust
-            rust/src/translator.rs function translate_fragment 1012
-      translatejvmclass
+            rust/src/formal/rattle_contracts.rs function read 1540
+            rust/src/formal/rattle_contracts/associated.rs function read 1422
+      readcontracts
         implementations
           javascript
-            js/src/translator.d.ts TSMethodSignature GrammarTranslator.translateJvmClass 246
-          rust
-            rust/src/translator.rs function translate_jvm_class 1061
-      translatepartial
+            js/src/formal/rattle-contracts.js function readContracts 1300
+      readinitializers
         implementations
           javascript
-            js/src/translator.d.ts TSMethodSignature GrammarTranslator.translatePartial 257
-            js/src/translator.d.ts function translatePartial 314
-            js/src/translator.js function translatePartial 1116
-          rust
-            rust/src/translator.rs function translate_partial 938
-      translatewasm
+            js/src/formal/rattle-values.js function readInitializers 1290
+      readlocalitem
         implementations
           javascript
-            js/src/translator.d.ts TSMethodSignature GrammarTranslator.translateWasm 241
-          rust
-            rust/src/translator.rs function translate_wasm 1051
-      translatewith
-        implementations
-          rust
-            rust/src/translator.rs function translate_with 1039
-      translationcandidate
+            js/src/formal/rattle-contracts.js function readLocalItem 1041
+      readstorage
         implementations
           javascript
-            js/src/translator.d.ts TSInterfaceDeclaration TranslationCandidate 285
-      translationmode
-        implementations
-          javascript
-            js/src/translator.d.ts TSTypeAliasDeclaration TranslationMode 3
-      translationoptions
-        implementations
-          javascript
-            js/src/translator.d.ts TSInterfaceDeclaration TranslationOptions 5
-      translationregion
-        implementations
-          javascript
-            js/src/translator.d.ts TSInterfaceDeclaration TranslationRegion 168
-      translationrules
-        implementations
-          javascript
-            js/src/translator.d.ts rule-set TranslationRules 57
-      understanding
-        implementations
-          javascript
-            js/src/translator.d.ts TSPropertySignature GrammarTranslatorOptions.understanding 97
-      unsupportedconcepts
-        implementations
-          javascript
-            js/src/translator.d.ts TSMethodSignature GrammarTranslator.unsupportedConcepts 227
+            js/src/formal/rattle-blocks.js function readStorage 815
           rust
-            rust/src/translator.rs function unsupported_concepts 799
-      unsupportedconceptsofmeta
-        implementations
-          javascript
-            js/src/translator.d.ts TSMethodSignature GrammarTranslator.unsupportedConceptsOfMeta 236
-          rust
-            rust/src/translator.rs function unsupported_concepts_of_meta 817
-      withcommentlanguage
+            rust/src/formal/rattle_contracts/associated.rs function read_storage 2010
+      require
         implementations
           rust
-            rust/src/translator.rs function with_comment_language 194
-      withcommenttranslator
-        implementations
-          rust
-            rust/src/translator.rs function with_comment_translator 287
-      withidentifierlanguage
-        implementations
-          rust
-            rust/src/translator.rs function with_identifier_language 211
-      withlayer
-        implementations
-          rust
-            rust/src/translator.rs function with_layer 274
-      withrules
+            rust/src/formal/rattle_contracts.rs function require 1720
+      requirecontracts
         implementations
           javascript
-            js/src/translator.d.ts TSMethodSignature GrammarTranslator.withRules 204
-          rust
-            rust/src/translator.rs function with_rules 280
-      withtrace
+            js/src/formal/rattle-contracts.js function requireContracts 1405
+      resultvalue
+        implementations
+          javascript
+            js/src/formal/rattle-values.js function resultValue 1332
+      routinegroups
+        implementations
+          javascript
+            js/src/formal/rattle-blocks.js function routineGroups 686
+      scopeditem
+        implementations
+          javascript
+            js/src/formal/rattle-blocks.js function scopedItem 787
+      signaturekey
+        implementations
+          javascript
+            js/src/formal/rattle-blocks.js function signatureKey 665
+      structuredpattern
+        implementations
+          javascript
+            js/src/formal/rattle-blocks.js function structuredPattern 36
+      tupleindex
         implementations
           rust
-            rust/src/translator.rs function with_trace 268
+            rust/src/formal/rattle_contracts.rs function tuple_index 68
+      unitvalue
+        implementations
+          javascript
+            js/src/formal/rattle-values.js function unitValue 585
+      valueblock
+        implementations
+          javascript
+            js/src/formal/rattle-values.js function valueBlock 812
+          rust
+            rust/src/formal/rattle_contracts/associated.rs function value_block 410
+      writableplace
+        implementations
+          rust
+            rust/src/formal/rattle_contracts/places.rs function writable_place 138
       write
         implementations
           rust
-            rust/src/translator.rs function write 790
-      writefrom
-        implementations
-          rust
-            rust/src/translator.rs function write_from 887
-      writenatural
+            rust/src/formal/rattle_contracts.rs function write 1818
+            rust/src/formal/rattle_contracts/associated.rs function write 1964
+      writebody
         implementations
           javascript
-            js/src/translator.d.ts TSPropertySignature Stages.writeNatural 78
-      writenotes
+            js/src/formal/rattle-values.js function writeBody 1146
+          rust
+            rust/src/formal/rattle_contracts/associated.rs function write_body 1514
+      writeconditions
         implementations
           rust
-            rust/src/translator.rs function write_notes 925
-      writewith
+            rust/src/formal/rattle_contracts.rs function write_conditions 1729
+      writeconstant
+        implementations
+          javascript
+            js/src/formal/rattle-blocks.js function writeConstant 509
+          rust
+            rust/src/formal/rattle_contracts/associated.rs function write_constant 950
+      writecontracts
+        implementations
+          javascript
+            js/src/formal/rattle-contracts.js function writeContracts 1426
+      writeextern
+        implementations
+          javascript
+            js/src/formal/rattle-blocks.js function writeExtern 608
+      writelocalitem
+        implementations
+          javascript
+            js/src/formal/rattle-contracts.js function writeLocalItem 1045
+      writemember
         implementations
           rust
-            rust/src/translator.rs function write_with 896
+            rust/src/formal/rattle_contracts/associated.rs function write_member 1833
+      writemethodblock
+        implementations
+          javascript
+            js/src/formal/rattle-blocks.js function writeMethodBlock 519
+      writemethodstatement
+        implementations
+          javascript
+            js/src/formal/rattle-values.js function writeMethodStatement 703
+      writestorage
+        implementations
+          javascript
+            js/src/formal/rattle-blocks.js function writeStorage 852
+          rust
+            rust/src/formal/rattle_contracts/associated.rs function write_storage 2052
+  'module:js/src/formal/rattle-macros.js'
+    kind module
+    files
+      javascript
+        js/src/formal/rattle-macros.js
+          sha256 836ad88825d3f268ebbe3f001a4825c3408e91498b8b4187073131831e7e2ef3
+          reexports
+      rust
+        rust/src/formal/rattle_contracts/macros.rs
+          sha256 06f7a9b5b0a05ee7330993783b886b9d00b1bf7dfa90b2857e22ff8f8f21c314
+          reexports
+    api
+      attachleading
+        implementations
+          javascript
+            js/src/formal/rattle-macros.js function attachLeading 38
+      bracedterm
+        implementations
+          javascript
+            js/src/formal/rattle-macros.js function bracedTerm 566
+      clauses
+        implementations
+          javascript
+            js/src/formal/rattle-macros.js VariableDeclarator clauses 554
+      clausetext
+        implementations
+          javascript
+            js/src/formal/rattle-macros.js function clauseText 579
+      closingcomments
+        implementations
+          javascript
+            js/src/formal/rattle-macros.js function closingComments 20
+      closureclause
+        implementations
+          javascript
+            js/src/formal/rattle-macros.js function closureClause 642
+          rust
+            rust/src/formal/rattle_contracts/macros.rs function closure_clause 538
+      commentfile
+        implementations
+          javascript
+            js/src/formal/rattle-macros.js function commentFile 8
+      commentnodes
+        implementations
+          javascript
+            js/src/formal/rattle-macros.js function commentNodes 46
+      externcrate
+        implementations
+          rust
+            rust/src/formal/rattle_contracts/macros.rs function extern_crate 491
+      interleave
+        implementations
+          rust
+            rust/src/formal/rattle_contracts/macros.rs function interleave 512
+      macroinvocation
+        implementations
+          javascript
+            js/src/formal/rattle-macros.js function macroInvocation 328
+          rust
+            rust/src/formal/rattle_contracts/macros.rs function macro_invocation 239
+      macrotext
+        implementations
+          javascript
+            js/src/formal/rattle-macros.js function macroText 339
+          rust
+            rust/src/formal/rattle_contracts/macros.rs function macro_text 247
+      macrovalues
+        implementations
+          javascript
+            js/src/formal/rattle-macros.js function macroValues 212
+          rust
+            rust/src/formal/rattle_contracts/macros.rs function macro_values 71
+      native
+        implementations
+          rust
+            rust/src/formal/rattle_contracts/macros.rs function native 362
+      nativemacro
+        implementations
+          javascript
+            js/src/formal/rattle-macros.js function nativeMacro 459
+      outerattributes
+        implementations
+          javascript
+            js/src/formal/rattle-macros.js function outerAttributes 177
+          rust
+            rust/src/formal/rattle_contracts/macros.rs function outer_attributes 35
+      rattlemacrocalls
+        implementations
+          javascript
+            js/src/formal/rattle-macros.js function rattleMacroCalls 91
+      read
+        implementations
+          rust
+            rust/src/formal/rattle_contracts/macros.rs function read 378
+      readlocal
+        implementations
+          rust
+            rust/src/formal/rattle_contracts/macros.rs function read_local 216
+      readmacro
+        implementations
+          javascript
+            js/src/formal/rattle-macros.js function readMacro 415
+      readproofstatement
+        implementations
+          javascript
+            js/src/formal/rattle-macros.js function readProofStatement 676
+      sourcetokens
+        implementations
+          javascript
+            js/src/formal/rattle-macros.js function sourceTokens 6
+      write
+        implementations
+          rust
+            rust/src/formal/rattle_contracts/macros.rs function write 452
+      writeclauses
+        implementations
+          javascript
+            js/src/formal/rattle-macros.js function writeClauses 570
+      writeclosing
+        implementations
+          javascript
+            js/src/formal/rattle-macros.js function writeClosing 32
+      writeleading
+        implementations
+          javascript
+            js/src/formal/rattle-macros.js function writeLeading 53
+      writelocal
+        implementations
+          rust
+            rust/src/formal/rattle_contracts/macros.rs function write_local 233
+      writemacro
+        implementations
+          javascript
+            js/src/formal/rattle-macros.js function writeMacro 535
+  'module:js/src/formal/rattle-patterns.js'
+    kind module
+    files
+      javascript
+        js/src/formal/rattle-patterns.js
+          sha256 2f4fedd99c6ae9c796c6652499dde666ca3c92bb9a21f4ec4af9fb2eb74c83af
+          reexports
+      rust
+        rust/src/formal/rattle_contracts/patterns.rs
+          sha256 c58fc52e8271cc867e4dbcafe48dc1a67a978484b2649e69245f3cf8e7ba8760
+          reexports
+    api
+      parameterbinding
+        implementations
+          javascript
+            js/src/formal/rattle-patterns.js function parameterBinding 202
+      patterndeclaration
+        implementations
+          javascript
+            js/src/formal/rattle-patterns.js function patternDeclaration 348
+      patterntext
+        implementations
+          javascript
+            js/src/formal/rattle-patterns.js function patternText 251
+          rust
+            rust/src/formal/rattle_contracts/patterns.rs function pattern_text 262
+      readpattern
+        implementations
+          javascript
+            js/src/formal/rattle-patterns.js function readPattern 218
+          rust
+            rust/src/formal/rattle_contracts/patterns.rs function read_pattern 220
+  'module:js/src/formal/rattle-types.js'
+    kind module
+    files
+      javascript
+        js/src/formal/rattle-types.js
+          sha256 405b7a1e0743a42219b9d56b1fdfe6c42d02f87e538310e3bf273afac77edfe3
+          reexports
+            readPattern
+            patternText
+            parameterBinding
+      rust
+        rust/src/formal/rattle_contracts/types.rs
+          sha256 64c8063d7d336c3d2b060e8262ae76281af138909397044513b9eed86256a12d
+          reexports
+    api
+      afterattributes
+        implementations
+          javascript
+            js/src/formal/rattle-types.js function afterAttributes 316
+      attributevalue
+        implementations
+          javascript
+            js/src/formal/rattle-types.js function attributeValue 278
+          rust
+            rust/src/formal/rattle_contracts/types.rs function attribute_value 1420
+      blockqualifier
+        implementations
+          javascript
+            js/src/formal/rattle-types.js function blockQualifier 1470
+      borrowmode
+        implementations
+          rust
+            rust/src/formal/rattle_contracts/types.rs function borrow_mode 97
+      borrowprefix
+        implementations
+          javascript
+            js/src/formal/rattle-types.js function borrowPrefix 105
+          rust
+            rust/src/formal/rattle_contracts/types.rs function borrow_prefix 136
+      byteconstant
+        implementations
+          rust
+            rust/src/formal/rattle_contracts/types.rs function byte_constant 9
+      calltypes
+        implementations
+          javascript
+            js/src/formal/rattle-types.js function callTypes 1245
+          rust
+            rust/src/formal/rattle_contracts/types.rs function call_types 1227
+      charactertext
+        implementations
+          javascript
+            js/src/formal/rattle-types.js function characterText 577
+          rust
+            rust/src/formal/rattle_contracts/types.rs function character_text 263
+      closureinputs
+        implementations
+          javascript
+            js/src/formal/rattle-types.js function closureInputs 1337
+          rust
+            rust/src/formal/rattle_contracts/types.rs function closure_inputs 1348
+      closureparameters
+        implementations
+          javascript
+            js/src/formal/rattle-types.js function closureParameters 1273
+          rust
+            rust/src/formal/rattle_contracts/types.rs function closure_parameters 1284
+      closurepattern
+        implementations
+          rust
+            rust/src/formal/rattle_contracts/types.rs function closure_pattern 1297
+      closuresignature
+        implementations
+          javascript
+            js/src/formal/rattle-types.js function closureSignature 1361
+          rust
+            rust/src/formal/rattle_contracts/types.rs function closure_signature 1373
+      closurewrite
+        implementations
+          rust
+            rust/src/formal/rattle_contracts/types.rs function closure_write 1277
+      closurewrites
+        implementations
+          javascript
+            js/src/formal/rattle-types.js VariableDeclarator closureWrites 1259
+      constliteral
+        implementations
+          javascript
+            js/src/formal/rattle-types.js function constLiteral 584
+      crateattribute
+        implementations
+          rust
+            rust/src/formal/rattle_contracts/types.rs function crate_attribute 1460
+      expecttoken
+        implementations
+          javascript
+            js/src/formal/rattle-types.js function expectToken 1145
+      fieldlist
+        implementations
+          javascript
+            js/src/formal/rattle-types.js function fieldList 1412
+      fieldvisibility
+        implementations
+          javascript
+            js/src/formal/rattle-types.js function fieldVisibility 396
+      identifier
+        implementations
+          javascript
+            js/src/formal/rattle-types.js function identifier 45
+      integerliteral
+        implementations
+          rust
+            rust/src/formal/rattle_contracts/types.rs function integer_literal 237
+      invalid
+        implementations
+          javascript
+            js/src/formal/rattle-types.js function invalid 12
+      labelled
+        implementations
+          javascript
+            js/src/formal/rattle-types.js function labelled 1461
+          rust
+            rust/src/formal/rattle_contracts/types.rs function labelled 1243
+      memberattributes
+        implementations
+          javascript
+            js/src/formal/rattle-types.js function memberAttributes 359
+      memberprefix
+        implementations
+          javascript
+            js/src/formal/rattle-types.js function memberPrefix 388
+      methodinputs
+        implementations
+          javascript
+            js/src/formal/rattle-types.js function methodInputs 512
+      methodparametertext
+        implementations
+          javascript
+            js/src/formal/rattle-types.js function methodParameterText 507
+      methodtypes
+        implementations
+          javascript
+            js/src/formal/rattle-types.js function methodTypes 1233
+          rust
+            rust/src/formal/rattle_contracts/types.rs function method_types 1213
+      pointermode
+        implementations
+          javascript
+            js/src/formal/rattle-types.js function pointerMode 656
+      projectedvalue
+        implementations
+          rust
+            rust/src/formal/rattle_contracts/types.rs function projected_value 1193
+      qualifiedblock
+        implementations
+          rust
+            rust/src/formal/rattle_contracts/types.rs function qualified_block 1249
+      qualifiedname
+        implementations
+          javascript
+            js/src/formal/rattle-types.js function qualifiedName 743
+          rust
+            rust/src/formal/rattle_contracts/types.rs function qualified_name 514
+      readborrow
+        implementations
+          javascript
+            js/src/formal/rattle-types.js function readBorrow 77
+      readbounds
+        implementations
+          javascript
+            js/src/formal/rattle-types.js function readBounds 987
+          rust
+            rust/src/formal/rattle_contracts/types.rs function read_bounds 712
+      readcrateattribute
+        implementations
+          javascript
+            js/src/formal/rattle-types.js function readCrateAttribute 1436
+      readfloat
+        implementations
+          javascript
+            js/src/formal/rattle-types.js function readFloat 120
+          rust
+            rust/src/formal/rattle_contracts/types.rs function read_float 47
+      readimplowner
+        implementations
+          javascript
+            js/src/formal/rattle-types.js function readImplOwner 21
+      readtype
+        implementations
+          javascript
+            js/src/formal/rattle-types.js function readType 663
+          rust
+            rust/src/formal/rattle_contracts/types.rs function read_type 343
+      readwhere
+        implementations
+          javascript
+            js/src/formal/rattle-types.js function readWhere 1031
+          rust
+            rust/src/formal/rattle_contracts/types.rs function read_where 934
+      routineparameters
+        implementations
+          javascript
+            js/src/formal/rattle-types.js function routineParameters 475
+          rust
+            rust/src/formal/rattle_contracts/types.rs function routine_parameters 814
+      runtimefield
+        implementations
+          javascript
+            js/src/formal/rattle-types.js function runtimeField 1400
+      tupleannotation
+        implementations
+          javascript
+            js/src/formal/rattle-types.js function tupleAnnotation 464
+      tuplefields
+        implementations
+          javascript
+            js/src/formal/rattle-types.js function tupleFields 1382
+      typeannotation
+        implementations
+          javascript
+            js/src/formal/rattle-types.js function typeAnnotation 1372
+          rust
+            rust/src/formal/rattle_contracts/types.rs function type_annotation 1404
+      typeparameters
+        implementations
+          javascript
+            js/src/formal/rattle-types.js function typeParameters 1100
+          rust
+            rust/src/formal/rattle_contracts/types.rs function type_parameters 843
+      typetext
+        implementations
+          javascript
+            js/src/formal/rattle-types.js function typeText 807
+          rust
+            rust/src/formal/rattle_contracts/types.rs function type_text 558
+      typetokens
+        implementations
+          javascript
+            js/src/formal/rattle-types.js function typeTokens 1203
+      wordpair
+        implementations
+          javascript
+            js/src/formal/rattle-types.js function wordPair 17
+          rust
+            rust/src/formal/rattle_contracts/types.rs function word_pair 930
+      writebounds
+        implementations
+          javascript
+            js/src/formal/rattle-types.js function writeBounds 994
+          rust
+            rust/src/formal/rattle_contracts/types.rs function write_bounds 921
+      writecrateattribute
+        implementations
+          javascript
+            js/src/formal/rattle-types.js function writeCrateAttribute 1456
+      writeparameters
+        implementations
+          rust
+            rust/src/formal/rattle_contracts/types.rs function write_parameters 1049
+      writetuplefield
+        implementations
+          javascript
+            js/src/formal/rattle-types.js function writeTupleField 1424
+      writetypeparameters
+        implementations
+          javascript
+            js/src/formal/rattle-types.js function writeTypeParameters 1085
+      writewhere
+        implementations
+          javascript
+            js/src/formal/rattle-types.js function writeWhere 1062
+          rust
+            rust/src/formal/rattle_contracts/types.rs function write_where 999
+  'module:js/src/formal/real-printing.js'
+    kind module
+    files
+      javascript
+        js/src/formal/real-printing.js
+          sha256 5fd5ab3fa1f5b9179fe694520ca2ee87d38f50f0d0a03270391ce5514c263be7
+          reexports
+      rust
+        rust/src/formal/real_printing.rs
+          sha256 5e523adc6a68843aa094405b71b6bd0d22adc0d253a40bcdd66350c81c9ae840
+          reexports
+    api
+      binary64source
+        implementations
+          javascript
+            js/src/formal/real-printing.js function binary64Source 81
+      findruntime
+        implementations
+          rust
+            rust/src/formal/real_printing.rs function find_runtime 85
+      materializebinary64
+        implementations
+          rust
+            rust/src/formal/real_printing.rs function materialize_binary64 408
+      namesof
+        implementations
+          javascript
+            js/src/formal/real-printing.js function namesOf 91
+          rust
+            rust/src/formal/real_printing.rs function names_of 128
+      prelude
+        implementations
+          rust
+            rust/src/formal/real_printing.rs function prelude 415
+      preparebinary64source
+        implementations
+          rust
+            rust/src/formal/real_printing.rs function prepare_binary64_source 78
+      prepareemitter
+        implementations
+          rust
+            rust/src/formal/real_printing.rs function prepare_emitter 345
+      preparesource
+        implementations
+          rust
+            rust/src/formal/real_printing.rs function prepare_source 73
+      printed
+        implementations
+          rust
+            rust/src/formal/real_printing.rs function printed 366
+      realprintingsource
+        implementations
+          javascript
+            js/src/formal/real-printing.js function realPrintingSource 76
+      recognize
+        implementations
+          rust
+            rust/src/formal/real_printing.rs function recognize 283
+      recognizebinary64
+        implementations
+          javascript
+            js/src/formal/real-printing.js function recognizeBinary64 114
+      recognizerealprinting
+        implementations
+          javascript
+            js/src/formal/real-printing.js function recognizeRealPrinting 146
+      routinelines
+        implementations
+          rust
+            rust/src/formal/real_printing.rs function routine_lines 393
+      validate
+        implementations
+          rust
+            rust/src/formal/real_printing.rs function validate 263
+      validatebinary64
+        implementations
+          rust
+            rust/src/formal/real_printing.rs function validate_binary64 314
+      withrealprinting
+        implementations
+          javascript
+            js/src/formal/real-printing.js function withRealPrinting 209
+  'module:js/src/formal/real-reductions.js'
+    kind module
+    files
+      javascript
+        js/src/formal/real-reductions.js
+          sha256 2221a667cf2f1ebdf8e7604b18dae2fec97be792776283617a52f4e49469e93f
+          reexports
+      rust
+        rust/src/formal/real_reductions.rs
+          sha256 024b289907b08860091e71ef0be494abba3408add9e3c525cf8c869bfecf876c
+          reexports
+    api
+      read
+        implementations
+          rust
+            rust/src/formal/real_reductions.rs function read 126
+      readreduction
+        implementations
+          javascript
+            js/src/formal/real-reductions.js function readReduction 60
+      write
+        implementations
+          rust
+            rust/src/formal/real_reductions.rs function write 38
+      writereduction
+        implementations
+          javascript
+            js/src/formal/real-reductions.js function writeReduction 20
+  'module:js/src/formal/record-instances.js'
+    kind module
+    files
+      javascript
+        js/src/formal/record-instances.js
+          sha256 4456a137876986634929b118fd92774c4c424c1f05193e3fae016ddc7977340e
+          reexports
+      rust
+        rust/src/formal/record_instances.rs
+          sha256 5b2052fbcf3036100206b90565782cf4a73885ae3ba82e8e43a6fc4e36ef59a2
+          reexports
+    api
+      literaltype
+        implementations
+          rust
+            rust/src/formal/record_instances.rs function literal_type 9
+      recognize
+        implementations
+          rust
+            rust/src/formal/record_instances.rs function recognize 422
+      recognizerecordinstances
+        implementations
+          javascript
+            js/src/formal/record-instances.js function recognizeRecordInstances 416
+      recordliteraltype
+        implementations
+          javascript
+            js/src/formal/record-instances.js function recordLiteralType 8
+  'module:js/src/formal/record-model.js'
+    kind module
+    files
+      javascript
+        js/src/formal/record-model.js
+          sha256 7ea17728b2dc70306f0e261a043187d5d18756ef3c7735b49c2ba6e91527fbe0
+          reexports
+        js/src/formal/record-writer.js
+          sha256 4d163d069abd05e224de7fcfa03312402c6d85fc21595cbb4ae0e6c749acbd50
+          reexports
+      rust
+        rust/src/formal/records.rs
+          sha256 2dcf5ab8b469d41352a9b8e2bdce50727daa23c745111f9a2e03d59511a7525d
+          reexports
+    api
+      dynamicrecords
+        implementations
+          javascript
+            js/src/formal/record-model.js VariableDeclarator dynamicRecords 20
+          rust
+            rust/src/formal/records.rs function dynamic_records 6
+      fieldline
+        implementations
+          rust
+            rust/src/formal/records.rs function field_line 106
+      portablename
+        implementations
+          rust
+            rust/src/formal/records.rs function portable_name 29
+      portablerecordname
+        implementations
+          javascript
+            js/src/formal/record-model.js function portableRecordName 8
+      recordoutput
+        implementations
+          javascript
+            js/src/formal/record-writer.js function recordOutput 159
+          rust
+            rust/src/formal/records.rs function record_output 318
+      recordsorts
+        implementations
+          javascript
+            js/src/formal/record-model.js VariableDeclarator recordSorts 30
+      recordvalue
+        implementations
+          javascript
+            js/src/formal/record-writer.js function recordValue 125
+          rust
+            rust/src/formal/records.rs function record_value 309
+      supportsrecords
+        implementations
+          javascript
+            js/src/formal/record-model.js function supportsRecords 22
+          rust
+            rust/src/formal/records.rs function supports_records 10
+      validrecord
+        implementations
+          javascript
+            js/src/formal/record-model.js function validRecord 45
+          rust
+            rust/src/formal/records.rs function valid_record 66
+      validrecordwith
+        implementations
+          rust
+            rust/src/formal/records.rs function valid_record_with 70
+      writeexpression
+        implementations
+          rust
+            rust/src/formal/records.rs function write_expression 267
+      writefield
+        implementations
+          rust
+            rust/src/formal/records.rs function write_field 251
+      writerecord
+        implementations
+          javascript
+            js/src/formal/record-writer.js function writeRecord 36
+          rust
+            rust/src/formal/records.rs function write_record 131
+      writerecordexpression
+        implementations
+          javascript
+            js/src/formal/record-writer.js function writeRecordExpression 132
+      writerecordfield
+        implementations
+          javascript
+            js/src/formal/record-writer.js function writeRecordField 117
+  'module:js/src/formal/record-parser.js'
+    kind module
+    files
+      javascript
+        js/src/formal/record-parser.js
+          sha256 159284f53217442074605c5b9b88209f5dbb882607e7aebed497d395e789fe2a
+          reexports
+      rust
+        rust/src/formal/parser/records.rs
+          sha256 65b26d1648c0f5d49da5bbce00bc5f284bd02d5fbd7a3d0d7933dcc3a6763776
+          reexports
+    api
+      classdefinition
+        implementations
+          rust
+            rust/src/formal/parser/records.rs function class_definition 33
+      isnamespaceorclass
+        implementations
+          javascript
+            js/src/formal/record-parser.js function isNamespaceOrClass 43
+          rust
+            rust/src/formal/parser/records.rs function is_namespace_or_class 26
+      readclass
+        implementations
+          javascript
+            js/src/formal/record-parser.js function readClass 71
+      readrustrecord
+        implementations
+          javascript
+            js/src/formal/record-parser.js function readRustRecord 355
+      rustrecord
+        implementations
+          rust
+            rust/src/formal/parser/records.rs function rust_record 412
+  'module:js/src/formal/record-scalars.js'
+    kind module
+    files
+      javascript
+        js/src/formal/record-scalars.js
+          sha256 13b70bdff1e451f681d3e6f7b59e613d29beab40257247fbf9a0331e3e74e9dc
+          reexports
+      rust
+        rust/src/formal/record_scalars.rs
+          sha256 39e260f571cb5ab2c129ece446cd60ebe90dcdff698110259993f06bd8f587e2
+          reexports
+    api
+      lower
+        implementations
+          rust
+            rust/src/formal/record_scalars.rs function lower 216
+      lowerlocalrecords
+        implementations
+          javascript
+            js/src/formal/record-scalars.js function lowerLocalRecords 209
+  'module:js/src/formal/rectangular-arrays.js'
+    kind module
+    files
+      javascript
+        js/src/formal/rectangular-arrays.js
+          sha256 8fb879f7dd666d54197734d0f1a34dc55cbda58988fd266dce0355f2c3e3ec19
+          reexports
+      rust
+        rust/src/formal/rectangular_arrays.rs
+          sha256 a938eeefc5d9dd1417c00ec0529018903dceca9399a4b593c8bb308ebd87da08
+          reexports
+    api
+      flatten
+        implementations
+          rust
+            rust/src/formal/rectangular_arrays.rs function flatten 144
+      flattenrectangles
+        implementations
+          javascript
+            js/src/formal/rectangular-arrays.js function flattenRectangles 130
+  'module:js/src/formal/regex-lowering.js'
+    kind module
+    files
+      javascript
+        js/src/formal/regex-lowering.js
+          sha256 0149d91d046dbb51016d0a2893ba334ff9d213446763fbaf776e92db95dc2356
+          reexports
+      rust
+        rust/src/formal/regex_lowering.rs
+          sha256 99bcc9ffe1e363333fc86f74a7aa19e7892eb8129d8f346dc27282fec36e2207
+          reexports
+    api
+      lower
+        implementations
+          rust
+            rust/src/formal/regex_lowering.rs function lower 392
+      lowerregex
+        implementations
+          javascript
+            js/src/formal/regex-lowering.js function lowerRegex 331
+  'module:js/src/formal/regex-operations.js'
+    kind module
+    files
+      javascript
+        js/src/formal/regex-operations.js
+          sha256 53c24e9e1dac6650e6962891505955b5da304200278c5a36129a5185e3f877bb
+          reexports
+      rust
+        rust/src/formal/regex_operations.rs
+          sha256 8a4d493bcc32c043132d7d7597aafa56f44591faf4e97df169d43754a4f031ad
+          reexports
+    api
+      checkregexcalls
+        implementations
+          javascript
+            js/src/formal/regex-operations.js function checkRegexCalls 264
+          rust
+            rust/src/formal/regex_operations.rs function check_regex_calls 172
+      emitregex
+        implementations
+          javascript
+            js/src/formal/regex-operations.js function emitRegex 109
+      regexliteral
+        implementations
+          javascript
+            js/src/formal/regex-operations.js function regexLiteral 9
+      resolve
+        implementations
+          rust
+            rust/src/formal/regex_operations.rs function resolve 18
+      resolveregextests
+        implementations
+          javascript
+            js/src/formal/regex-operations.js function resolveRegexTests 103
+      write
+        implementations
+          rust
+            rust/src/formal/regex_operations.rs function write 135
+  'module:js/src/formal/regex-sql.js'
+    kind module
+    files
+      javascript
+        js/src/formal/regex-sql.js
+          sha256 0a40c3c285ba963f2613968b899c15071ef6fd383d955a25779ff2c557de73f0
+          reexports
+      rust
+        rust/src/formal/regex_sql.rs
+          sha256 7258bac73e468cb4be73a788ab6a80c60eca184626e747629d41f91fa524a010
+          reexports
+    api
+      read
+        implementations
+          rust
+            rust/src/formal/regex_sql.rs function read 68
+      readregexquery
+        implementations
+          javascript
+            js/src/formal/regex-sql.js function readRegexQuery 57
+      regexquery
+        implementations
+          javascript
+            js/src/formal/regex-sql.js function regexQuery 50
+      write
+        implementations
+          rust
+            rust/src/formal/regex_sql.rs function write 9
+  'module:js/src/formal/rocq-runtime.js'
+    kind module
+    files
+      javascript
+        js/src/formal/rocq-runtime.js
+          sha256 e6745ddc6a9a87a6af873663f71b96517aec62af692ed9e722cfb391bea9d96c
+          reexports
+            rocqReals
+      rust
+        rust/src/formal/rocq_runtime.rs
+          sha256 1f402526c5467b57bd8d34e1ad10d4d47885016a2394831b16ca77a970758075
+          reexports
+    api
+      rocqreals
+        implementations
+          rust
+            rust/src/formal/rocq_runtime.rs function rocq_reals 92
+      rocqruntime
+        implementations
+          javascript
+            js/src/formal/rocq-runtime.js VariableDeclarator rocqRuntime 5
+  'module:js/src/formal/runtime-operations.js'
+    kind module
+    files
+      javascript
+        js/src/formal/runtime-operations.js
+          sha256 f2399fb2e5cab20bc385cf1462b63c5a8e0a84f8fd69e740639c91540f575a88
+          reexports
+      rust
+        rust/src/formal/runtime_operations.rs
+          sha256 24d6a7ed206defa12e4427bab1066d472572f2b86f610407dc7e0c94a0e9432b
+          reexports
+    api
+      abshelper
+        implementations
+          rust
+            rust/src/formal/runtime_operations.rs function abs_helper 64
+      assertcompletedraws
+        implementations
+          rust
+            rust/src/formal/runtime_operations.rs function assert_complete_draws 405
+      assertcompleterandomdraws
+        implementations
+          javascript
+            js/src/formal/runtime-operations.js function assertCompleteRandomDraws 416
+      bindingis
+        implementations
+          javascript
+            js/src/formal/runtime-operations.js function bindingIs 331
+      bindingoperation
+        implementations
+          rust
+            rust/src/formal/runtime_operations.rs function binding_operation 256
+      checkpythonslices
+        implementations
+          javascript
+            js/src/formal/runtime-operations.js function checkPythonSlices 1088
+          rust
+            rust/src/formal/runtime_operations.rs function check_python_slices 1076
+      completedrawlanguages
+        implementations
+          javascript
+            js/src/formal/runtime-operations.js VariableDeclarator completeDrawLanguages 344
+      definitions
+        implementations
+          rust
+            rust/src/formal/runtime_operations.rs function definitions 857
+      escapequoted
+        implementations
+          javascript
+            js/src/formal/runtime-operations.js function escapeQuoted 124
+      escapetextcontrols
+        implementations
+          javascript
+            js/src/formal/runtime-operations.js function escapeTextControls 136
+      gmlfragment
+        implementations
+          javascript
+            js/src/formal/runtime-operations.js function gmlFragment 695
+          rust
+            rust/src/formal/runtime_operations.rs function gml_fragment 221
+      ispathbinding
+        implementations
+          javascript
+            js/src/formal/runtime-operations.js function isPathBinding 322
+      ispathoperation
+        implementations
+          javascript
+            js/src/formal/runtime-operations.js function isPathOperation 318
+          rust
+            rust/src/formal/runtime_operations.rs function is_path_operation 250
+      israndombinding
+        implementations
+          rust
+            rust/src/formal/runtime_operations.rs function is_random_binding 274
+      israndomruntimebinding
+        implementations
+          javascript
+            js/src/formal/runtime-operations.js function isRandomRuntimeBinding 336
+      isruntimeheading
+        implementations
+          javascript
+            js/src/formal/runtime-operations.js function isRuntimeHeading 306
+          rust
+            rust/src/formal/runtime_operations.rs function is_runtime_heading 267
+      lowerequality
+        implementations
+          rust
+            rust/src/formal/runtime_operations.rs function lower_equality 1171
+      lowertextequality
+        implementations
+          javascript
+            js/src/formal/runtime-operations.js function lowerTextEquality 1159
+      needsintegerpower
+        implementations
+          javascript
+            js/src/formal/runtime-operations.js function needsIntegerPower 764
+          rust
+            rust/src/formal/runtime_operations.rs function needs_integer_power 623
+      needsrealremainder
+        implementations
+          javascript
+            js/src/formal/runtime-operations.js function needsRealRemainder 756
+          rust
+            rust/src/formal/runtime_operations.rs function needs_real_remainder 640
+      prepare
+        implementations
+          rust
+            rust/src/formal/runtime_operations.rs function prepare 647
+      prepareruntimeoperations
+        implementations
+          javascript
+            js/src/formal/runtime-operations.js function prepareRuntimeOperations 802
+      preparesource
+        implementations
+          rust
+            rust/src/formal/runtime_operations.rs function prepare_source 278
+      recognize
+        implementations
+          rust
+            rust/src/formal/runtime_operations.rs function recognize 471
+      recognizeabstracttextcomparisons
+        implementations
+          javascript
+            js/src/formal/runtime-operations.js function recognizeAbstractTextComparisons 1132
+          rust
+            rust/src/formal/runtime_operations.rs function recognize_abstract_text_comparisons 1138
+      recognizereceivers
+        implementations
+          rust
+            rust/src/formal/runtime_operations.rs function recognize_receivers 1142
+      recognizeruntimehelpers
+        implementations
+          javascript
+            js/src/formal/runtime-operations.js function recognizeRuntimeHelpers 462
+      recognizetextreceivers
+        implementations
+          javascript
+            js/src/formal/runtime-operations.js function recognizeTextReceivers 1136
+      requirescompletedraws
+        implementations
+          rust
+            rust/src/formal/runtime_operations.rs function requires_complete_draws 345
+      runtimeoperationdefinitions
+        implementations
+          javascript
+            js/src/formal/runtime-operations.js function runtimeOperationDefinitions 905
+      runtimeoperationsource
+        implementations
+          javascript
+            js/src/formal/runtime-operations.js function runtimeOperationSource 230
+      supports
+        implementations
+          rust
+            rust/src/formal/runtime_operations.rs function supports 189
+      supportsruntimeoperation
+        implementations
+          javascript
+            js/src/formal/runtime-operations.js function supportsRuntimeOperation 183
+      write
+        implementations
+          rust
+            rust/src/formal/runtime_operations.rs function write 888
+      writeruntimeoperation
+        implementations
+          javascript
+            js/src/formal/runtime-operations.js function writeRuntimeOperation 967

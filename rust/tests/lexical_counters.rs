@@ -561,3 +561,88 @@ for my $value (@{$items}) {
     assert!(out.equivalent, "{:?}", out.differences);
     assert!(out.translation.contains("items.length"));
 }
+
+#[test]
+fn declares_a_local_that_reuses_a_finished_crystal_or_matlab_loop_index() {
+    for (language, source) in [
+        (
+            "crystal",
+            "(0...3).each do |i|\n  puts(i)\nend\ni = 7\nputs(i)\n",
+        ),
+        (
+            "matlab",
+            "for i = 0:2\n    fprintf('%d\\n', i);\nend\ni = 7;\nfprintf('%d\\n', i);\n",
+        ),
+    ] {
+        let out = check_equivalence(
+            &Translator::new(),
+            (source, language),
+            (None, "javascript"),
+            Options::default(),
+        )
+        .unwrap();
+        assert!(out.equivalent, "{language}: {:?}", out.differences);
+        assert!(
+            out.translation.contains("const i = 7;"),
+            "{language}: {}",
+            out.translation
+        );
+    }
+}
+
+#[test]
+fn keeps_zig_mutations_local_to_sibling_loop_bodies() {
+    let source = "for (let i = 0; i < 2; i++) {
+  const value = i + 1;
+  console.log(value);
+}
+for (let j = 0; j < 2; j++) {
+  let value = j + 2;
+  if (j === 1) {
+    value = 7;
+  }
+  console.log(value);
+}
+";
+    let out = check_equivalence(
+        &Translator::new(),
+        (source, "javascript"),
+        (None, "zig"),
+        Options::default(),
+    )
+    .unwrap();
+    assert!(out.equivalent, "{:?}", out.differences);
+    assert!(out.translation.contains("const value: i64"));
+    assert!(out.translation.contains("var value: i64"));
+}
+
+#[test]
+fn disjoint_rust_locals_with_different_types_use_separate_storage() {
+    let source = r#"fn main() {
+    let gray_local = 7;
+    let mut n = 2;
+    while n > 0 {
+        let gray = n;
+        println!("{}", gray);
+        n -= 1;
+    }
+    let mut gray = vec![3, 4];
+    gray[0] = gray[1] + gray_local;
+    println!("{}", gray[0]);
+}"#;
+    let translator = Translator::new();
+    for target in ["fortran", "llvm", "wat", "javascript"] {
+        let out = check_equivalence(
+            &translator,
+            (source, "rust"),
+            (None, target),
+            Options::default(),
+        )
+        .unwrap();
+        assert!(out.equivalent, "{target} {:?}", out.differences);
+        assert!(
+            out.translation.contains("gray_local2") || out.translation.contains("grayLocal2"),
+            "{target}"
+        );
+    }
+}

@@ -1,3 +1,4 @@
+import { translationOnly } from './translation-only.js';
 import { readdirSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'test-anywhere';
 
@@ -47,12 +48,15 @@ it('preserves wide ES5 quotients, rounding direction and signed zero', () => {
   ].join('\n');
   const to = 'javascript@es5';
   const translation = translate(source, 'javascript', to);
-  const values = [];
-  // Only the fixed arithmetic example above is evaluated.
-  new Function('console', translation)({
-    log: (value) => values.push(value),
-  });
-  expect(values).toEqual([4294967297, -4294967297, -4294967298, -0]);
+  if (!translationOnly) {
+    const values = [];
+    // Only the fixed arithmetic example above is evaluated.
+    new Function('console', translation)({
+      log: (value) => values.push(value),
+    });
+    expect(values).toEqual([4294967297, -4294967297, -4294967298, -0]);
+    expect(Object.is(values.at(-1), -0)).toBe(true);
+  }
   const result = checkEquivalence(translator, {
     source,
     from: 'javascript',
@@ -61,7 +65,7 @@ it('preserves wide ES5 quotients, rounding direction and signed zero', () => {
   });
   expect(result.differences).toEqual([]);
   expect(result.equivalent).toBe(true);
-  expect(Object.is(values.at(-1), -0)).toBe(true);
+
   expect(translation).not.toContain('~~');
   expect(translation).not.toContain('Math.trunc');
 });
@@ -776,4 +780,20 @@ if (allowed(scalar(@{$args}))) { print(1 . "\n"); }
   expect(
     translate('my $n = 0; my $b = !(!$n);', 'perl', 'javascript')
   ).not.toContain('b = false;');
+});
+
+it('infers text or numeric addition before flattening a join with a conversion', () => {
+  for (const [literal, field] of [
+    ['"12"', '${x}${y}'],
+    ['12', '${x + y}'],
+  ]) {
+    const source = `var x = ${literal}; var y = ${literal}; show_debug_message(x + y + " " + string(4));`;
+    const result = checkEquivalence(translator, {
+      source,
+      from: 'gml',
+      to: 'javascript',
+    });
+    expect(result.differences).toEqual([]);
+    expect(result.translation).toContain(field);
+  }
 });

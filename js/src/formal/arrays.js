@@ -11,7 +11,12 @@ import { declaredNames, spellName, forEachNamePart } from './names.js';
 import { librarySpellings } from '../meta/ontology.js';
 import { overloadedLength } from '../meta/library-members.js';
 import { freshName, usedNames } from '../meta/for-each.js';
-import { mapOrigins, inheritOrigin } from '../translation/source-origins.js';
+import {
+  mapOrigins,
+  inheritOrigin,
+  sourceOrigin,
+  withOrigin,
+} from '../translation/source-origins.js';
 import {
   block,
   essence,
@@ -67,6 +72,20 @@ export function goFillFunction(element) {
   return `func(utN int, utV ${element}) []${element} { utA := make([]${element}, utN); for utI := range utA { utA[utI] = utV }; return utA }`;
 }
 
+// Int64.new widens integer array elements but truncates real arguments.
+export function checkCrystalConversions(program) {
+  return rewrite(program, (item) => {
+    if (item.kind !== 'Call' || item.callee !== 'Int64.new') {
+      return item;
+    }
+    const [operand] = item.arguments;
+    if (item.arguments.length !== 1 || operand.type !== 'integer') {
+      throw new TypeError('Int64.new needs one integer operand');
+    }
+    return operand;
+  });
+}
+
 // With one argument the JS constructor distinguishes a numeric length
 // from an initial element. A complete fill replaces that one element.
 // Only discard an argument whose evaluation has no observable effects.
@@ -118,6 +137,14 @@ const isNumber = (expression, value) =>
 
 // How each language creates an array with a call: the meta node, or
 // undefined when the expression is something else.
+function filledList(expression, callee) {
+  return call(expression, callee, 2)
+    ? node('NewArray', {
+        length: expression.arguments[0],
+        fill: expression.arguments[1],
+      })
+    : undefined;
+}
 const constructors = {
   javascript(expression) {
     const [made, fill] = expression.arguments ?? [];
@@ -135,6 +162,15 @@ const constructors = {
       ? node('NewArray', { length: right, fill: left.elements[0] })
       : undefined;
   },
+  blood: (expression) => filledList(expression, 'Vec.filled'),
+  kova: (expression) => filledList(expression, 'List.filled'),
+  elixir: (expression) =>
+    call(expression, 'List.duplicate', 2)
+      ? node('NewArray', {
+          length: expression.arguments[1],
+          fill: expression.arguments[0],
+        })
+      : undefined,
   ruby: (expression) =>
     call(expression, 'Array.new', 2)
       ? node('NewArray', {
@@ -165,6 +201,7 @@ const constructors = {
   kotlin: (expression) =>
     call(expression, 'arrayOf') ||
     call(expression, 'intArrayOf') ||
+    call(expression, 'longArrayOf') ||
     call(expression, 'doubleArrayOf')
       ? node('ArrayLiteral', { elements: expression.arguments })
       : undefined,
@@ -245,13 +282,21 @@ const constructors = {
         })
       : undefined;
   },
-  matlab: (expression) =>
-    call(expression, 'repmat', 3) && isNumber(expression.arguments[1], 1)
-      ? node('NewArray', {
-          length: expression.arguments[2],
-          fill: expression.arguments[0],
-        })
-      : undefined,
+  matlab: (expression) => {
+    if (
+      !call(expression, 'repmat', 3) ||
+      !isNumber(expression.arguments[1], 1)
+    ) {
+      return;
+    }
+    const [fill, , length] = expression.arguments;
+    if (fill.kind === 'ArrayLiteral' && fill.type === 'array<text>') {
+      return fill.elements.length === 1
+        ? node('NewArray', { length, fill: fill.elements[0], type: fill.type })
+        : undefined;
+    }
+    return node('NewArray', { length, fill });
+  },
 };
 constructors.typescript = constructors.javascript;
 // GameMaker Language: array_create(n, fill).
@@ -437,7 +482,21 @@ const realArrayConversions = {
   swift: 'Double',
 };
 
+function preserveListLiteral(value, language) {
+  // A Python list retains each literal's numeric kind even when a
+  // later call infers a homogeneous real array for static targets.
+  if (
+    language === 'python' &&
+    value.kind === 'Number' &&
+    value.type !== 'real' &&
+    sourceOrigin(value)
+  ) {
+    withOrigin(value, { ...sourceOrigin(value), pythonInteger: true });
+  }
+}
+
 function arrayOperand(value, language) {
+  preserveListLiteral(value, language);
   const conversion = realArrayConversions[language];
   if (
     value.kind === 'Call' &&
@@ -497,6 +556,30 @@ function preserveLength(current, member) {
     : current;
 }
 
+// MATLAB uses a(i) for both calls and subscripts. Only assume a parameter
+// is an array if every direct caller supplies a known array in that slot.
+function matlabParameters(program, returning) {
+  const slots = new Map();
+  for (const scope of [...program.functions, program.main].filter(Boolean)) {
+    const { known } = arrayNames(scope, new Set(), 'matlab', returning);
+    walk(scope, (item) => {
+      if (item.kind === 'Call') {
+        const prior = slots.get(item.callee);
+        slots.set(
+          item.callee,
+          item.arguments.map(
+            (arg, i) =>
+              (!prior || prior[i]) &&
+              (isArrayValue(arg) ||
+                (arg.kind === 'Name' && known.has(arg.name)))
+          )
+        );
+      }
+    });
+  }
+  return slots;
+}
+
 export function recognizeArrays(program, { from } = {}) {
   if (!from) {
     return program;
@@ -539,8 +622,18 @@ export function recognizeArrays(program, { from } = {}) {
   const base = arrayBase(syntax);
   // A callback in one function may share a name with an array in
   // another. Resolve subscripts before recognizing array fill loops.
+  const slots =
+    syntax.id === 'matlab' && matlabParameters(constructed, returningArrays);
   const scan = (scope) => {
     const arrays = arrayNames(scope, fixedArrays, syntax.id, returningArrays);
+    if (slots && scope.parameters) {
+      const incoming = slots.get(scope.name);
+      scope.parameters.forEach((param, i) => {
+        if (incoming?.[i]) {
+          arrays.known.add(param.name);
+        }
+      });
+    }
     const subscripts = parenthesesIndex.has(syntax.id)
       ? arrays.known
       : new Set();
@@ -577,7 +670,7 @@ export function recognizeArrays(program, { from } = {}) {
       return preserveLength(current, builtinLength);
     });
   };
-  if (!['scala', 'vb', 'ada'].includes(syntax.id)) {
+  if (!['scala', 'vb', 'ada', 'pascal', 'matlab'].includes(syntax.id)) {
     return scan(constructed);
   }
   return inheritOrigin(
@@ -632,6 +725,11 @@ function zeroValue(type) {
 }
 
 const emptyText = (fill) => fill?.kind === 'Text' && fill.value === '';
+// Kotlin calls an array initializer once per index. Its implicit "it"
+// shadows outer variables, so it cannot describe a repeated value.
+export const kotlinTextFill = (fill) =>
+  fill.kind === 'Text' || (fill.kind === 'Name' && fill.name !== 'it');
+
 const simpleText = (fill) => ['Name', 'Text'].includes(fill?.kind);
 
 const defaultText = (fill) => emptyText(fill) || fill?.kind === 'Null';
@@ -924,4 +1022,22 @@ export function expandArrayFills(program, { to, target = to }) {
     })),
     main: expand(program.main, []),
   };
+}
+
+// A subscript on a computed value must emit the entire receiver, even
+// when it has a name of its own (e.g. a tuple field).
+export function computedArray(kind) {
+  return [
+    'Call',
+    'Index',
+    'ArrayLiteral',
+    'RattleSlice',
+    'RattleRepeat',
+    'RattleBytes',
+    'RattleGenericCall',
+    'RattleMethodCall',
+    'RattleProjection',
+    'RattleDeref',
+    'RustBorrow',
+  ].includes(kind);
 }

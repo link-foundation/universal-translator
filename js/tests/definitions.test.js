@@ -130,8 +130,13 @@ describe('recursive concept definitions', () => {
     expect(members('scalar-result-types')).toEqual([
       'boolean',
       'integer',
+      'map',
       'nothing',
+      'real',
+      'tcp-listener',
+      'tcp-stream',
       'text',
+      'thread-handle',
     ]);
     expect(
       librarySpellings('library-array-length', 'call', 'python')
@@ -170,10 +175,22 @@ describe('recursive concept definitions', () => {
 });
 
 describe('ontology coverage in both engines', () => {
+  it('inherits the path and binding for SQLite file output plans', () => {
+    for (const kind of ['ReadFilePrint', 'ReadFileLinesReverse']) {
+      expect(fieldSort(kind, 'c')).toBe('word');
+      expect(fieldSort(kind, 'k')).toBe('Text');
+    }
+    expect(fieldSort('ReadFileLinesReverse', 'y')).toBe('word');
+  });
+
   it('distinguishes carried fields from relations and follows inherited fields', () => {
     expect(fieldSort('ReferenceFragment', 'binding')).toBe('AddressBinding');
     expect(fieldSort('SourceItem', 'field')).toBe('word');
     expect(fieldSort('SourceItem', 'start')).toBe('count');
+    expect(fieldSort('SqlAlias', 'value')).toBe('expression');
+    expect(fieldSort('SqlAlias', 'alias')).toBe('word');
+    expect(fieldSort('ScalarRank', 'value')).toBe('expression');
+    expect(fieldSort('IntegerPower', 'arguments')).toBe('expressions');
     expect(fieldSort('CField', 'spelling')).toBe('word');
     expect(librarySpellings('byte-length', 'native-call', 'cpp')).toEqual([
       'std::strlen',

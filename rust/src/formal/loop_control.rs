@@ -6,7 +6,10 @@ pub(super) fn word(id: &str, action: &str) -> Option<&'static str> {
     let uses_next = matches!(id, "r" | "ruby");
     let conventional = matches!(
         id,
-        "c" | "cpp"
+        "blood"
+            | "kova"
+            | "c"
+            | "cpp"
             | "csharp"
             | "d"
             | "dart"
@@ -48,6 +51,13 @@ pub(super) fn word(id: &str, action: &str) -> Option<&'static str> {
 }
 
 pub(super) fn action(id: &str, surface: &str) -> Option<&'static str> {
+    if id == "elixir" {
+        return match surface {
+            ":ut_break" => Some("break"),
+            ":ut_continue" => Some("continue"),
+            _ => None,
+        };
+    }
     if id == "lua" && surface == "break" {
         return Some("break");
     }

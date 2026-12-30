@@ -19,8 +19,8 @@ begin
 end;
 
 begin
-    WriteLn(ut_scalar_compare('😀', ''));
+    WriteLn(ut_scalar_compare(System.UTF8String('😀'), System.UTF8String('')));
     WriteLn(ut_scalar_compare('cat', 'catalog'));
-    WriteLn(ut_scalar_compare('café', 'café'));
-    WriteLn(ut_scalar_compare('é', 'é'));
+    WriteLn(ut_scalar_compare(System.UTF8String('café'), System.UTF8String('café')));
+    WriteLn(ut_scalar_compare(System.UTF8String('é'), System.UTF8String('é')));
 end.

@@ -1,8 +1,54 @@
+import { sourceTokens } from './rattle-macros.js';
+import { readType, typeText } from './rattle-types.js';
 // Keep application-defined types and declaration annotations through the
 // shared representation. Framework-specific rewrites can inspect the same
 // annotation expressions as calls in the body.
-import { systemMetaTypes } from '../meta/io.js';
+import systemTargets from '../../../data/system-targets.json' with { type: 'json' };
+import { systemMetaTypes, systemRustTypes } from '../meta/io.js';
 import { functionType } from '../meta/callables.js';
+
+export const rustIntegerType = /^[ui](?:8|16|32|64|128|size)$/u;
+
+// References and generic smart pointers retain their target type, including
+// the trait bounds of an unsizing conversion such as Box<dyn Any>.
+export function rattleCastKind(target, next, nativeMethod) {
+  if (target === '[') {
+    return 'RattleArrayCast';
+  }
+  if (['fn', 'unsafe', 'for'].includes(target)) {
+    return 'RattleFunctionCast';
+  }
+  if (
+    target === '*' ||
+    target === '&' ||
+    (next === '<' && !rattleCastType(target))
+  ) {
+    return 'RattlePointerCast';
+  }
+  if (target === 'char' || (nativeMethod && /^[A-Z]/u.test(target))) {
+    return 'RattleNamedCast';
+  }
+}
+
+export function rattleCastType(target) {
+  if (rustIntegerType.test(target)) {
+    return 'integer';
+  }
+  if (target === 'f32' || target === 'f64') {
+    return 'real';
+  }
+}
+
+// Keep target spelling separate from the self-translated Rust operation map.
+const nativeMetaTypes = new Map(
+  Object.values(systemTargets).flatMap((types) =>
+    Object.entries(types).map(([meta, type]) => [type, meta])
+  )
+);
+
+export function nativeHandleType(id, meta) {
+  return id === 'rust' ? systemRustTypes.get(meta) : systemTargets[id]?.[meta];
+}
 
 // Only recognize complete scalar signatures. Retain the source type for
 // references, pointers or an unrecognized template argument.
@@ -124,7 +170,7 @@ function valueType(spelling) {
     ? systemMetaTypes.get(
         words.replace(/^&\s*/u, '').replace(/\s*::\s*/gu, '::')
       )
-    : undefined;
+    : nativeMetaTypes.get(words);
   if (systemType) {
     return systemType;
   }
@@ -147,7 +193,7 @@ function valueType(spelling) {
   }
   if (
     words === 'ut_file_bytes' ||
-    /^((int|long|long long|Long|number|i64) ?\[ ?\]|std ?:: ?vector ?< ?(int|std ?:: ?int64_t) ?>|Vec ?< ?i64 ?>|IntArray|\[ ?\] ?int|\[ ?Int ?\]|List ?< ?(int|Long) ?>|Array ?\[ ?Long ?\]|seq ?\[ ?int ?\]|\[ ?(\d+ ?)?\] ?i64)$/.test(
+    /^((int|long|long long|Long|number|i64) ?\[ ?\]|std ?:: ?vector ?< ?(int|std ?:: ?int64_t) ?>|Vec ?< ?i64 ?>|IntArray|LongArray|\[ ?\] ?int|\[ ?Int ?\]|List ?< ?(int|Long|i64) ?>|Array ?\[ ?Long ?\]|seq ?\[ ?int ?\]|\[ ?(\d+ ?)?\] ?i64)$/.test(
       words
     )
   ) {
@@ -179,10 +225,31 @@ function valueType(spelling) {
   return `source:${words}`;
 }
 
-export function namedType(type, target) {
+function needsRattleType(type) {
+  return /[('*]|&.*&|\bmut\b|<.*(?:\[|-)/u.test(type);
+}
+
+export function namedType(type, target, rattle = false) {
+  if (rattle && needsRattleType(type)) {
+    const tokens = Array.from(
+      sourceTokens(type.slice('source:'.length)),
+      ([word]) => ({ word })
+    );
+    const cursor = { pos: 0 };
+    const written = typeText(readType(tokens, cursor));
+    if (cursor.pos === tokens.length) {
+      return written;
+    }
+  }
   const name = type
     .slice('source:'.length)
     .replace(/\s*([<>,[\]*.:])\s*/g, '$1');
+  if (target === 'rust' && name.startsWith('[') && name.includes(';')) {
+    return name.replaceAll(/\s*;\s*/gu, '; ');
+  }
+  if (target === 'rust' && /^&(?:\s*mut)?\[/u.test(name)) {
+    return name.replace(/^&\s*mut\[/u, '&mut [');
+  }
   if (['python', 'scala', 'go'].includes(target)) {
     return name.replaceAll('<', '[').replaceAll('>', ']');
   }

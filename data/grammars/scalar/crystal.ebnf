@@ -1,0 +1,15 @@
+program = (routine | statement)+ ;
+routine = "def" name "(" [ parameter { "," parameter } ] ")" [ ":" name ] { binding } [ "return" ] expression "end" ;
+parameter = name [ ":" name ] ;
+binding = name ("=" | "+=" | "-=") expression ;
+output = ("puts" | "print") expression ;
+statement = conditional | counting | each | append | store | loop | binding | output ;
+conditional = "if" expression statement+ [ "else" statement+ ] "end" ;
+loop = "while" expression statement+ "end" ;
+counting = "(" expression "..." expression ")" ".each" "do" "|" name "|" statement+ "end" ;
+each = "(" name ")" ".each" "do" "|" name "|" statement+ "end" ;
+array = "[" expression { "," expression } "]" | "[" "]" "of" ("Int64" | "Float64" | "String") ;
+append = name ".push" "(" expression ")" ;
+filled = "Array.new" "(" expression "," expression ")" ;
+item = name "[" expression "]" ;
+store = item "=" expression ;

@@ -1,6 +1,6 @@
 // A closed sum or sum of squares. Match the entire computation, including
 // the call sites, so specialization cannot discard observable effects.
-import { block, node, number, sameMeaning } from './tree.js';
+import { block, node, number, sameMeaning, walk } from './tree.js';
 import { closedMain, executable } from './sql-recurrence.js';
 
 const real = (value) => ({ ...number(value), type: 'real' });
@@ -197,4 +197,243 @@ export function liftReduction({ squared, rows }) {
 export function normalizeReduction(program, target) {
   const plan = ['bash', 'sql'].includes(target) && planReduction(program);
   return plan ? liftReduction(plan) : program;
+}
+
+// Keep the original four-operation helper readable alongside the extended
+// scalar helper. Codes are one-based and local to each awk definition.
+export const bashOperators = {
+  RealArithmetic: ['add', 'subtract', 'multiply', 'realDivide'],
+  RealScalar: [
+    'remainder',
+    'power',
+    'negate',
+    'equal',
+    'notEqual',
+    'less',
+    'lessOrEqual',
+    'greater',
+    'greaterOrEqual',
+  ],
+};
+
+export function bashRealHelper(item) {
+  if (
+    item.kind === 'Unary' &&
+    item.operator === 'negate' &&
+    item.type === 'real'
+  ) {
+    return 'RealScalar';
+  }
+  if (item.kind !== 'Binary') {
+    return undefined;
+  }
+  if (
+    item.type === 'real' &&
+    bashOperators.RealArithmetic.includes(item.operator)
+  ) {
+    return 'RealArithmetic';
+  }
+  const types = [item.left.type, item.right.type];
+  if (
+    // Named integer exponents can be negative. Only powers inferred as
+    // integer-valued can safely stay in Bash arithmetic expansion.
+    (types.includes('real') ||
+      (item.operator === 'power' && item.type === 'real')) &&
+    types.every((type) => ['integer', 'real'].includes(type)) &&
+    bashOperators.RealScalar.includes(item.operator)
+  ) {
+    return 'RealScalar';
+  }
+  return undefined;
+}
+const arithmeticNodes = new Set([
+  'Parameter',
+  'Comment',
+  'Blank',
+  'Block',
+  'Program',
+  'Return',
+  'Call',
+  'Print',
+  'Length',
+  'AbsoluteValue',
+  'Name',
+  'Declaration',
+  'Assignment',
+  'Text',
+]);
+
+function numericUpdate(update, element) {
+  const sum = update.value;
+  const term = sum?.right;
+  return (
+    update.kind === 'Assignment' &&
+    sum?.operator === 'add' &&
+    sum.left.name === update.name &&
+    (term.name === element ||
+      (term.operator === 'multiply' &&
+        term.left.name === element &&
+        term.right.name === element))
+  );
+}
+
+function boundedVector(value) {
+  const row = literal(value);
+  return !!row && validVectors([row]);
+}
+
+// Array fill and for-each have already become counting loops here. A
+// reduction may load one element and add it or its square to a local sum.
+function numericLoop({ variable, start, end, body }) {
+  if (start.kind !== 'Number' || start.value !== 0) {
+    return false;
+  }
+  const steps = executable(body.statements);
+  const [load, update] = steps;
+  if (steps.length === 1 && load.kind === 'IndexAssignment') {
+    return (
+      load.index.name === variable &&
+      boundedVector(node('NewArray', { length: end, fill: load.value }))
+    );
+  }
+  return (
+    steps.length === 2 &&
+    end.type === 'integer' &&
+    load.kind === 'Declaration' &&
+    load.value?.kind === 'Index' &&
+    load.value.index.name === variable &&
+    numericUpdate(update, load.name)
+  );
+}
+
+function numericFunction(item) {
+  let prints = false;
+  if (item.parameters.some((p) => p.type === arrayType)) {
+    walk(item.body, (child) => {
+      prints ||= child.kind === 'Print';
+    });
+  }
+  return (
+    !prints &&
+    item.parameters.every((p) =>
+      ['integer', 'real', 'array', arrayType].includes(p.type)
+    ) &&
+    ['integer', 'real', 'array', arrayType].includes(item.returnType)
+  );
+}
+
+function numericBinary(item) {
+  if (!bashRealHelper(item)) {
+    return (
+      item.type !== 'real' &&
+      item.left.type === 'integer' &&
+      item.right.type === 'integer'
+    );
+  }
+  return (
+    !['realDivide', 'remainder'].includes(item.operator) ||
+    (item.right.kind === 'Number' && item.right.value !== 0)
+  );
+}
+
+// An elif test has no preceding statement in which to lift a call.
+function numericCondition({ condition, otherwise }) {
+  return (
+    condition.type === 'boolean' &&
+    !(otherwise?.kind === 'If' && bashRealHelper(otherwise.condition))
+  );
+}
+
+function arithmeticNode(item) {
+  switch (item.kind) {
+    case 'CountingLoop':
+      return numericLoop(item);
+    case 'Interpolation':
+      return item.parts.every((part) => ['Text', 'Name'].includes(part.kind));
+    case 'If':
+      return numericCondition(item);
+    case 'Function':
+      return numericFunction(item);
+    case 'Index':
+    case 'IndexAssignment':
+      // Lowering array fills and for-each introduces untyped loop counters.
+      return (
+        item.index.type === 'integer' ||
+        (item.index.kind === 'Name' && !item.index.type)
+      );
+    case 'ArrayLiteral':
+      return item.type !== arrayType || boundedVector(item);
+    case 'Unary':
+      return !!bashRealHelper(item);
+    case 'Binary':
+      return numericBinary(item);
+    case 'Number':
+      return Number.isFinite(item.value);
+    default:
+      return arithmeticNodes.has(item.kind);
+  }
+}
+function integerPower(item) {
+  return (
+    item.kind === 'Binary' &&
+    item.operator === 'power' &&
+    item.type === 'real' &&
+    item.left.type === 'integer' &&
+    item.right.type === 'integer'
+  );
+}
+
+// Only lift integer powers whose operands can be resolved in declaration
+// order. Reject singular, overflowing and underflowing results before awk.
+function boundedPowers(program) {
+  const constants = new Map();
+  const read = (operand) =>
+    operand.kind === 'Number'
+      ? operand.value
+      : operand.kind === 'Name'
+        ? constants.get(operand.name)
+        : undefined;
+  if (!program.main || program.functions?.length) {
+    return false;
+  }
+  for (const statement of executable(program.main?.statements) ?? []) {
+    if (!['Declaration', 'Print'].includes(statement.kind)) {
+      return false;
+    }
+    let safe = true;
+    walk(statement, (item) => {
+      if (!integerPower(item)) {
+        return;
+      }
+      const base = read(item.left);
+      const degree = read(item.right);
+      const result = base ** degree;
+      safe &&=
+        Number.isSafeInteger(base) &&
+        Number.isSafeInteger(degree) &&
+        Number.isFinite(result) &&
+        Math.abs(result) <= Number.MAX_SAFE_INTEGER &&
+        (result !== 0 || base === 0);
+    });
+    if (!safe) {
+      return false;
+    }
+    if (statement.kind === 'Declaration') {
+      constants.set(
+        statement.name,
+        statement.value?.kind === 'Number' ? statement.value.value : undefined
+      );
+    }
+  }
+  return true;
+}
+
+export function bashArithmetic(program) {
+  let supported = true;
+  let checkPowers = false;
+  walk(program, (item) => {
+    supported &&= arithmeticNode(item);
+    checkPowers ||= integerPower(item);
+  });
+  return supported && (!checkPowers || boundedPowers(program));
 }

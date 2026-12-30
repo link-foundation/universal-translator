@@ -248,3 +248,25 @@ it('respects each custom Perl truth word without changing numeric arguments', ()
     }
   }
 });
+
+it('retains an edition on specialized Meta while resolving R integer output in the base grammar', () => {
+  const edition = 'r@renamed';
+  registerLanguageVersion('r', 'renamed', {
+    syntax: vocabularyChanges('r', [
+      { concept: 'operators.remainder', words: ['modulo'] },
+    ]),
+  });
+  try {
+    const source = 'const n = 4;\nconsole.log(n);\n';
+    const written = translator.translateFragment(source, 'javascript', edition);
+    const parsed = translator.toMeta(written, edition, { form: 'specialized' });
+    expect(parsed.language).toBe(edition);
+    translator.generalizeMeta(parsed);
+    expect(translator.translateFragment(written, edition, 'javascript')).toBe(
+      source
+    );
+    expect(parsed.language).toBe(edition);
+  } finally {
+    unregisterLanguageVersion('r', 'renamed');
+  }
+});

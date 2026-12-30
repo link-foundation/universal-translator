@@ -15,7 +15,6 @@ import {
   standardSize,
   wikidataLookup,
 } from '../../../js/src/natural/standards.js';
-import { naturalLanguage } from '../../../js/src/natural/catalog.js';
 import preCache from '../../../data/definitions/wikidata-english.lino?raw';
 import { LanguagePicker } from './LanguagePicker.js';
 import { entryOf } from './languages.js';
@@ -293,7 +292,7 @@ function WordList({ standard, t }) {
   );
 }
 
-function WordStandard({ storage, language, t }) {
+function WordStandard({ storage, language, label, t }) {
   const definitions = useMemo(
     () => loadDefinitions(storage, preCache),
     [storage]
@@ -353,11 +352,7 @@ function WordStandard({ storage, language, t }) {
   return h(
     'section',
     { className: 'panel', 'aria-labelledby': 'words-title' },
-    h(
-      'h2',
-      { id: 'words-title' },
-      `${t('words.title')} · ${naturalLanguage(language).label}`
-    ),
+    h('h2', { id: 'words-title' }, `${t('words.title')} · ${label}`),
     h('p', null, t('words.intro', { limit: standard.limit })),
     h(
       'p',
@@ -441,10 +436,20 @@ export function StandardsView({ entries, storage, onSaved, onUse, t }) {
           onChange: (event) => setLanguage(event.target.value),
         },
         natural.map((entry) =>
-          h('option', { key: entry.id, value: entry.id }, entry.label)
+          h(
+            'option',
+            { key: entry.id, value: entry.id },
+            entry.option ?? entry.label
+          )
         )
       )
     ),
-    h(WordStandard, { key: language, storage, language, t })
+    h(WordStandard, {
+      key: language,
+      storage,
+      language,
+      label: entryOf(entries, language).label,
+      t,
+    })
   );
 }

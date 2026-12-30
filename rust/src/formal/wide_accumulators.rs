@@ -12,6 +12,7 @@ fn width(id: &str) -> Option<&'static str> {
         "java" | "csharp" => Some("long"),
         "kotlin" => Some("Long"),
         "r" => Some("numeric"),
+        "crystal" => Some("Int64"),
         _ => None,
     }
 }
@@ -23,6 +24,13 @@ pub(super) fn type_name(id: &str, item: &Node) -> Option<&'static str> {
 pub(super) fn declaration(id: &str, item: &Node, initial: &str) -> Option<String> {
     let kind = type_name(id, item)?;
     let name = item.str("name")?;
+    if id == "crystal" {
+        // The method's result and its callers infer their width from the seed.
+        return item
+            .node("value")?
+            .is("Number")
+            .then(|| format!("{name} = {initial}_i64"));
+    }
     if id == "r" {
         // A numeric seed keeps products out of R's 32-bit integer arithmetic.
         let value = initial.strip_suffix('L').unwrap_or(initial);
@@ -352,7 +360,7 @@ pub(crate) fn check_casts(program: Node, id: &str) -> Result<Node, GrammarError>
         {
             return (**value).clone();
         }
-        if id == "java" {
+        if matches!(id, "java" | "kotlin") {
             return index_conversion(item, false, None);
         }
         if item.remove("cWideCast").is_some() && item.str("type") != Some("integer") {

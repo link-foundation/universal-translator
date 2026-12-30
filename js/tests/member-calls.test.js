@@ -68,6 +68,14 @@ describe('member calls on computed receivers', () => {
     expect(emitted).toContain('values.push(1);');
     expect(emitted).toContain('values.pop();');
     expect(emitted).toContain('std::puts("kept");');
+    expect(() => translator.fromMeta(program, 'python')).toThrow(
+      'unknown-member'
+    );
+    const wrong = translator.toMeta(
+      'int main() { std::abs("bad"); return 0; }',
+      'cpp'
+    );
+    expect(() => translator.fromMeta(wrong, 'cpp')).toThrow('unknown-member');
   });
 
   it('keeps the type and default construction of a C++ template object', () => {
@@ -335,9 +343,27 @@ int main() {
     expect(meaningDifference(meta, translator.toMeta(emitted, 'cpp'))).toBe(
       undefined
     );
-    expect(() => translator.translate(source, 'cpp', 'python')).toThrow(
-      'C++ shift or stream operator requires a mapping'
-    );
+    const result = checkEquivalence(translator, {
+      source,
+      from: 'cpp',
+      to: 'python',
+    });
+    expect(result.differences).toEqual([]);
+    expect(result.translation).toContain('8');
+    for (const expression of [
+      '32 >> 16',
+      '1 << 15',
+      '32 >> (0 - 1)',
+      'value >> 1',
+    ]) {
+      expect(() =>
+        translator.translate(
+          source.replace('32 >> 1 + 1', expression),
+          'cpp',
+          'python'
+        )
+      ).toThrow('C++ shift or stream operator requires a mapping');
+    }
   });
 
   it('keeps indexed characters and character literals in C++ string addition', () => {
@@ -650,4 +676,72 @@ describe('C++ integer interpolation and string vectors', () => {
       ).toBe(kind);
     }
   });
+});
+
+it('passes a shared C++ integer through each state update in order', () => {
+  const source = `int total = 7;
+int tick() { total += 2; return total; }
+int main() {
+    std::cout << tick() << std::endl;
+    std::cout << tick() << std::endl;
+}`;
+  for (const to of ['javascript', 'python', 'rust', 'wat']) {
+    const result = checkEquivalence(translator, { source, from: 'cpp', to });
+    expect(result.differences).toEqual([]);
+    if (to === 'python') {
+      expect(result.translation.match(/total = tick\(total\)/gu)?.length).toBe(
+        2
+      );
+      const changed = result.translation.replace(
+        'total = tick(total)',
+        'total = 0'
+      );
+      expect(
+        checkEquivalence(translator, {
+          source,
+          from: 'cpp',
+          to,
+          translation: changed,
+        }).equivalent
+      ).toBe(false);
+    }
+  }
+  for (const expression of ['tick() + tick()', 'tick()']) {
+    const shadow = expression === 'tick()' ? 'int total = 100;' : '';
+    const nested = source.replace(
+      /int main[\s\S]*/u,
+      `int main() { ${shadow} std::cout << ${expression} << std::endl; }`
+    );
+    expect(
+      translator.unsupportedConcepts(nested, 'cpp', 'wat')[0]?.concept
+    ).toBe('cpp-file-scope-state');
+  }
+});
+
+it('resolves unsigned ordering and literal tuple positions without dropping effects', () => {
+  const source = `#include <algorithm>
+#include <tuple>
+#include <iostream>
+int main() {
+    if (std::min<unsigned>(-2, 9) < std::max<unsigned>(5, -4)) {
+        std::cout << std::get<0>(std::make_tuple(11, 8)) << std::endl;
+    }
+}`;
+  const result = checkEquivalence(translator, {
+    source,
+    from: 'cpp',
+    to: 'python',
+  });
+  expect(result.differences).toEqual([]);
+  expect(result.translation).toContain('print(11)');
+  for (const changed of [
+    source.replace('11, 8', '11, side_effect()'),
+    source.replace('get<0>', 'get<2>'),
+    source.replace('-2, 9', 'n, 9'),
+    source.replace('std::min', 'other::min'),
+  ]) {
+    expect(() => translator.translate(changed, 'cpp', 'python')).toThrow(
+      'cpp-template-call'
+    );
+  }
 });

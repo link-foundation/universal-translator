@@ -73,7 +73,7 @@ export const withEvaluationParser = (Base) =>
       // Python 2's print statement keeps the operator even without a space.
       const spaced = following.rawSpan?.[0] > head.rawSpan?.[1];
       if (
-        (this.syntax.id === 'ruby' &&
+        ((this.syntax.family ?? this.syntax.id) === 'ruby' &&
           spaced &&
           ['puts', 'print'].includes(head.value)) ||
         (this.syntax.printStatement && head.value === 'print')

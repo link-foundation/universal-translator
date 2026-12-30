@@ -122,6 +122,27 @@ fn independent_statements_map_to_their_full_expansion_in_every_machine_target() 
 }
 
 #[test]
+fn nested_array_instructions_stay_with_their_literal_when_a_stack_slot_is_reused() {
+    let source = "const a = [[11, 12], [21, 22]];\nconst b = [31, 32];\n";
+    let translator = Translator::new();
+    let machine = translator
+        .translate_partial(source, "javascript", "arm64", options(), false)
+        .unwrap();
+    assert!(machine.complete);
+    let expected = machine
+        .line_map
+        .iter()
+        .map(|&(statement, instruction)| (instruction, statement))
+        .collect::<Vec<_>>();
+    let restored = translator
+        .translate_partial(&machine.text, "arm64", "javascript", options(), false)
+        .unwrap();
+    assert!(restored.complete);
+    assert_eq!(restored.text, source);
+    assert_eq!(restored.line_map, expected);
+}
+
+#[test]
 fn machine_arrays_conditions_loops_and_interpolated_calls_keep_their_owners() {
     let source = include_str!("../../examples/translation/machine-mapping.js");
     let translator = Translator::new();
@@ -288,4 +309,131 @@ fn source_lines_survive_fragment_wrappers_and_split_statements() {
         .unwrap();
     assert!(russian.complete);
     assert_eq!(russian.line_map, vec![(0, 0)]);
+}
+
+#[test]
+fn repeated_sql_recovery_comments_keep_their_original_byte_ranges() {
+    let source = "console.log(17);\r\nconst broken = ;\r\n".repeat(2);
+    let result = Translator::new()
+        .translate_partial(&source, "javascript", "sql", options(), false)
+        .unwrap();
+    assert!(!result.complete);
+    assert_eq!(result.line_map, [(0, 0), (1, 1), (2, 2), (3, 3)]);
+    let notes = result
+        .region_map
+        .iter()
+        .filter(|pair| result.text[pair.target.start..pair.target.end].contains("const broken = ;"))
+        .map(|pair| pair.source)
+        .collect::<Vec<_>>();
+    assert_eq!(
+        notes.iter().map(|range| range.start).collect::<Vec<_>>(),
+        [18, 54]
+    );
+    for range in notes {
+        assert_eq!(&source[range.start..range.end], "const broken = ;");
+    }
+}
+
+#[test]
+fn equal_arguments_chained_operands_and_interpolated_fields_stay_distinct_in_every_registered_profile()
+ {
+    fn references(text: &str) -> Vec<universal_translator::ByteRange> {
+        text.match_indices("alpha")
+            .skip(1)
+            .map(|(start, name)| universal_translator::ByteRange {
+                start,
+                end: start + name.len(),
+            })
+            .collect()
+    }
+    let translator = Translator::new();
+    let source = "function delta(a, b) { return a - b; }\nconst alpha = 17;\nconsole.log(delta(alpha, alpha));\nconsole.log(alpha - alpha + alpha - alpha);\nconsole.log(`a=${alpha}, b=${alpha}, diff=${alpha - alpha}`);\n";
+    let mut profiles = Vec::new();
+    for language in universal_translator::translator::languages() {
+        profiles.push(language.id.to_owned());
+        for version in language.versions {
+            profiles.push(format!("{}@{}", language.id, version.version));
+        }
+    }
+    profiles.extend(natural_language_ids().into_iter().map(str::to_owned));
+    for language in profiles.iter().map(String::as_str) {
+        let forward = translator
+            .translate_partial(source, "javascript", language, options(), false)
+            .unwrap();
+        let back = translator
+            .translate_partial(&forward.text, language, "javascript", options(), false)
+            .unwrap();
+        let actual = references(&back.text);
+        assert_eq!(actual.len(), 10, "{language}");
+        for (index, occurrence) in references(source).into_iter().enumerate() {
+            let expanded = forward
+                .region_map
+                .iter()
+                .filter(|pair| pair.source == occurrence)
+                .map(|pair| pair.target)
+                .collect::<Vec<_>>();
+            let matches = back
+                .region_map
+                .iter()
+                .filter(|pair| actual.contains(&pair.target) && expanded.contains(&pair.source))
+                .map(|pair| pair.target)
+                .collect::<Vec<_>>();
+            assert!(
+                !matches.is_empty() && matches.iter().all(|&span| span == actual[index]),
+                "{language}: {matches:?}"
+            );
+        }
+    }
+}
+
+#[test]
+fn indented_natural_expressions_after_unicode_and_crlf_use_byte_offsets() {
+    let source = "Если истина, сделать это:\r\n  Написать «😀猫» и закончить строку.\r\n  Написать 19 плюс 19 и закончить строку.\r\n";
+    let result = Translator::new()
+        .translate_partial(source, "russian", "javascript", options(), false)
+        .unwrap();
+    let targets = result
+        .text
+        .match_indices("19")
+        .map(|(start, _)| start)
+        .collect::<Vec<_>>();
+    assert_eq!(targets.len(), 2);
+    for (index, (start, _)) in source.match_indices("19").enumerate() {
+        let pairs = result
+            .region_map
+            .iter()
+            .filter(|pair| pair.source.start == start && pair.source.end == start + 2)
+            .map(|pair| (pair.target.start, pair.target.end))
+            .collect::<Vec<_>>();
+        assert_eq!(pairs, [(targets[index], targets[index] + 2)]);
+    }
+}
+
+#[test]
+fn keeps_generated_integer_helpers_out_of_lexical_fallback_mappings() {
+    let translator = Translator::new();
+    let partial = "console.log(17);\r\nconst broken = ;\r\nconsole.log(17);\r\n";
+    let authored = "function ut_integer_text(value) {\n  return value;\n}\nconsole.log(ut_integer_text(17));\n";
+    for target in ["r", "lua@5.1"] {
+        let result = translator
+            .translate_partial(partial, "javascript", target, options(), false)
+            .unwrap();
+        assert!(!result.complete);
+        assert_eq!(result.line_map, [(0, 6), (1, 7), (2, 8)], "{target}");
+        let normal = translator
+            .translate_partial(authored, "javascript", target, Options::default(), false)
+            .unwrap();
+        assert!(normal.complete);
+        assert!(
+            normal
+                .text
+                .lines()
+                .next()
+                .unwrap()
+                .contains("ut_integer_text2")
+        );
+        assert!(normal.line_map.iter().all(|&(_, row)| row >= 6), "{target}");
+        assert!(normal.line_map.contains(&(0, 6)));
+        assert!(normal.line_map.contains(&(1, 7)));
+    }
 }

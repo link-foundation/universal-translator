@@ -49,12 +49,15 @@ pub(super) fn linked_io_name(kind: &str, id: &str) -> Option<String> {
     if operation.filesystem && id == "pascal" {
         return Some(format!("CommonLibrary.{kind}"));
     }
-    if (operation.stream || operation.filesystem) && supports_streams(id) {
+    let system =
+        (kind.starts_with("Tcp") || kind.starts_with("Thread")) && supports_system_library(id);
+    if (operation.stream || operation.filesystem || system) && supports_streams(id) {
         return Some(match id {
             "csharp" => {
                 let class = match kind {
                     "ReadLine" | "ReadCharacter" => "StandardInput",
                     "ReadFileBytes" | "WriteFileBytes" => "FileBytes",
+                    _ if system => "Network",
                     _ if operation.filesystem => "FileSystem",
                     _ => "FileText",
                 };
@@ -83,11 +86,17 @@ fn supports_linked_io(target: &str) -> bool {
 
 pub(crate) fn supports_character_input(target: &str) -> bool {
     let (id, _) = split_version(target);
-    supports_streams(id)
+    super::runtime_operations::supports("ReadCharacter", target)
+        || id == "sql"
+        || supports_streams(id)
         || super::machine_io::supports(id)
         || matches!(
             id,
-            "ada"
+            "bash"
+                | "lean"
+                | "matlab"
+                | "ada"
+                | "fortran"
                 | "r"
                 | "lua"
                 | "d"
@@ -101,6 +110,7 @@ pub(crate) fn supports_character_input(target: &str) -> bool {
                 | "python"
                 | "rust"
                 | "ruby"
+                | "objc"
                 | "c"
                 | "cpp"
                 | "java"
@@ -111,6 +121,7 @@ pub(crate) fn supports_character_input(target: &str) -> bool {
 
 pub(crate) fn supports_standard_input(target: &str) -> bool {
     supports(target)
+        || super::runtime_operations::supports("ReadLine", target)
         || target == "javascript@es5"
         || supports_linked_io(target)
         || matches!(
@@ -139,11 +150,17 @@ pub(crate) fn supports_standard_input(target: &str) -> bool {
 pub(crate) fn supports_text_files(target: &str) -> bool {
     let (id, _) = split_version(target);
     supports(target)
+        || super::runtime_operations::supports("ReadFile", target)
         || target == "javascript@es5"
         || supports_streams(id)
         || matches!(
             id,
-            "r" | "ada"
+            "bash"
+                | "objc"
+                | "fortran"
+                | "matlab"
+                | "r"
+                | "ada"
                 | "pascal"
                 | "c"
                 | "cpp"
@@ -160,27 +177,42 @@ pub(crate) fn supports_text_files(target: &str) -> bool {
 
 pub(crate) fn supports_file_append(target: &str) -> bool {
     let (id, _) = split_version(target);
-    supports_streams(id) || supports_filesystem(target)
+    id == "fortran" || supports_streams(id) || supports_filesystem(target)
 }
 
 pub(crate) fn supports_filesystem(target: &str) -> bool {
     let (id, _) = split_version(target);
-    supports_streams(id)
+    super::machine_io::supports(id)
+        || supports_streams(id)
         || matches!(
             id,
-            "r" | "lua"
+            "agda"
+                | "rattle"
+                | "bash"
+                | "blood"
+                | "kova"
+                | "elixir"
+                | "lean"
+                | "crystal"
+                | "rocq"
+                | "matlab"
+                | "gml"
+                | "r"
+                | "lua"
                 | "ada"
                 | "d"
                 | "nim"
                 | "julia"
                 | "dart"
                 | "zig"
+                | "fortran"
                 | "pascal"
                 | "javascript"
                 | "typescript"
                 | "python"
                 | "rust"
                 | "ruby"
+                | "objc"
                 | "c"
                 | "cpp"
                 | "php"
@@ -190,7 +222,7 @@ pub(crate) fn supports_filesystem(target: &str) -> bool {
 }
 
 pub(crate) fn supports_file_bytes(target: &str) -> bool {
-    if supports_linked_io(target) {
+    if supports_linked_io(target) || super::runtime_operations::supports("ReadFileBytes", target) {
         return true;
     }
     let (id, _) = split_version(target);
@@ -240,9 +272,14 @@ fn linked_arguments(id: &str) -> Option<&'static str> {
 pub(crate) fn supports_arguments(target: &str) -> bool {
     let (id, _) = split_version(target);
     linked_arguments(id).is_some()
+        || super::runtime_operations::supports("ProcessArguments", target)
         || matches!(
             id,
-            "r" | "ada"
+            "bash"
+                | "fortran"
+                | "matlab"
+                | "r"
+                | "ada"
                 | "objc"
                 | "go"
                 | "c"
@@ -260,15 +297,17 @@ pub(crate) fn supports_arguments(target: &str) -> bool {
 }
 
 pub(crate) fn supports_system_library(target: &str) -> bool {
-    let (id, version) = split_version(target);
-    id == "rust" || (id == "python" && version != Some("2"))
+    crate::meta::io::SYSTEM_TARGETS.contains_key(split_version(target).0)
 }
 
 pub(crate) fn library_arguments(id: &str, include_program: bool) -> bool {
     linked_arguments(id).is_some()
         || matches!(
             id,
-            "typescript"
+            "bash"
+                | "fortran"
+                | "matlab"
+                | "typescript"
                 | "ruby"
                 | "lua"
                 | "r"
@@ -480,7 +519,7 @@ pub(super) fn raise_argument_calls(source: Node, language: &str) -> Node {
     })
 }
 
-// The common library uses snake_case in C, C++ and Perl. PHP needs
+// Match the spelling used by each language's common library. PHP needs
 // prefixed names because its file functions are case insensitive.
 pub(super) fn path_operation(language: &str, callee: &str) -> Option<(&'static str, usize)> {
     use super::languages::Convention;
@@ -505,8 +544,8 @@ pub(super) fn path_operation(language: &str, callee: &str) -> Option<(&'static s
         "ada" => callee.starts_with("Common_Library."),
         "pascal" => callee.starts_with("CommonLibrary."),
         "php" => callee.starts_with("ut"),
-        "javascript" | "java" => !callee.contains(['_', '.']) && !callee.starts_with("ut"),
-        "c" | "cpp" | "perl" | "lua" | "r" | "julia" => {
+        "javascript" | "java" | "objc" => !callee.contains(['_', '.']) && !callee.starts_with("ut"),
+        "bash" | "c" | "cpp" | "perl" | "lua" | "r" | "julia" | "fortran" | "matlab" => {
             callee.contains('_') && !callee.contains('.')
         }
         _ => false,
@@ -520,6 +559,7 @@ pub(super) fn path_operation(language: &str, callee: &str) -> Option<(&'static s
 
 pub(super) fn is_io_function(language: &str, name: &str) -> bool {
     path_operation(language, name).is_some()
+        || system_function(name)
         || matches!(
             name,
             "read_file"
@@ -532,6 +572,20 @@ pub(super) fn is_io_function(language: &str, name: &str) -> bool {
                 | "read_file_bytes"
                 | "write_file_bytes"
         )
+}
+
+fn system_function(callee: &str) -> bool {
+    OPERATIONS.iter().any(|(kind, spec)| {
+        (kind.starts_with("Thread") || kind.starts_with("Tcp"))
+            && spec.name.replace('-', "_") == callee
+    })
+}
+
+fn system_camel(callee: &str) -> bool {
+    OPERATIONS.keys().any(|kind| {
+        (kind.starts_with("Thread") || kind.starts_with("Tcp"))
+            && format!("{}{}", kind[..1].to_lowercase(), &kind[1..]) == callee
+    })
 }
 
 fn imports_operation(imports: &[String], language: &str, callee: &str) -> bool {
@@ -554,14 +608,24 @@ fn imports_operation(imports: &[String], language: &str, callee: &str) -> bool {
         Regex::new(r#"^#\s*include\s+"common_library\.hpp"$"#).expect("C++ library import")
     });
     let bindings = match language {
-        "bash" | "matlab" => {
-            let library = if language == "bash" {
-                BASH_LIBRARY
-            } else {
-                MATLAB_LIBRARY
-            };
-            return matches!(callee, "read_line" | "read_file_bytes" | "write_file_bytes")
-                && imports.iter().any(|line| line == library);
+        "matlab" => {
+            return is_io_function(language, callee)
+                && imports.iter().any(|line| line == MATLAB_LIBRARY);
+        }
+        "bash" => {
+            return (path_operation(language, callee).is_some()
+                || system_function(callee)
+                || matches!(callee, "read_line" | "read_file_bytes" | "write_file_bytes")
+                || matches!(
+                    callee,
+                    "append_file"
+                        | "read_character"
+                        | "read_file"
+                        | "write_file"
+                        | "read_file_lines"
+                        | "process_arguments"
+                ))
+                && imports.iter().any(|line| line == BASH_LIBRARY);
         }
         "c" => {
             return (path_operation(language, callee).is_some()
@@ -580,11 +644,24 @@ fn imports_operation(imports: &[String], language: &str, callee: &str) -> bool {
                 && imports_file_buffer(imports, language);
         }
         "objc" => {
-            return matches!(callee, "readLine" | "readFileBytes" | "writeFileBytes")
+            return (path_operation(language, callee).is_some()
+                || matches!(
+                    callee,
+                    "ut_set_process_arguments"
+                        | "readCharacter"
+                        | "appendFile"
+                        | "readLine"
+                        | "readFileBytes"
+                        | "writeFileBytes"
+                        | "readFile"
+                        | "readFileLines"
+                        | "writeFile"
+                ))
                 && imports_file_buffer(imports, language);
         }
         "perl" => {
             return (path_operation(language, callee).is_some()
+                || system_function(callee)
                 || matches!(
                     callee,
                     "process_arguments"
@@ -607,9 +684,10 @@ fn imports_operation(imports: &[String], language: &str, callee: &str) -> bool {
         }
         "javascript" | "typescript" => &*ECMASCRIPT,
         "python" => &*PYTHON,
-        "rust" => &*RUST,
+        "rust" | "rattle" => &*RUST,
         "php" => {
-            return (path_operation(language, callee).is_some()
+            return (system_camel(callee)
+                || path_operation(language, callee).is_some()
                 || matches!(
                     callee,
                     "processArguments"
@@ -626,6 +704,7 @@ fn imports_operation(imports: &[String], language: &str, callee: &str) -> bool {
         }
         "ada" => {
             return (path_operation(language, callee).is_some()
+                || system_function(&callee.to_lowercase())
                 || matches!(
                     callee,
                     "Read_File_Bytes"
@@ -640,13 +719,28 @@ fn imports_operation(imports: &[String], language: &str, callee: &str) -> bool {
                     .any(|line| line.eq_ignore_ascii_case("with common_library"));
         }
         "fortran" => {
-            return matches!(callee, "read_file_bytes" | "write_file_bytes" | "read_line")
+            return (path_operation(language, callee).is_some()
+                || system_function(callee)
+                || matches!(
+                    callee,
+                    "read_character"
+                        | "append_file"
+                        | "read_file_bytes"
+                        | "write_file_bytes"
+                        | "read_line"
+                        | "read_file"
+                        | "write_file"
+                        | "read_file_lines"
+                        | "process_arguments"
+                ))
                 && imports
                     .iter()
                     .any(|line| line.eq_ignore_ascii_case("use common_library"));
         }
         "pascal" => {
             return (path_operation(language, callee).is_some()
+                || ((callee.starts_with("Thread") || callee.starts_with("Tcp"))
+                    && OPERATIONS.contains_key(callee))
                 || matches!(
                     callee,
                     "CommonLibrary.ProcessArguments"
@@ -694,7 +788,7 @@ fn imports_operation(imports: &[String], language: &str, callee: &str) -> bool {
                 _ => ("import common_library", callee),
             };
             return imports.iter().any(|line| line == binding)
-                && ((language != "zig" && callee == "processArguments")
+                && (((language != "zig" && callee == "processArguments") || system_camel(callee))
                     || OPERATIONS.iter().any(|(kind, spec)| {
                         (spec.stream || spec.filesystem)
                             && linked_io_name(kind, language)
@@ -744,7 +838,13 @@ pub(crate) fn recognize(
 ) -> Option<Node> {
     let (language, _) = split_version(language);
     let callee = current.str("callee")?;
-    if callee.starts_with("ut_") && imports_file_buffer(imports, language) {
+    if callee.starts_with("ut_")
+        && (imports_file_buffer(imports, language)
+            || (language == "objc"
+                && imports
+                    .iter()
+                    .any(|line| line == r#"#import "common_library.h""#)))
+    {
         let args = current.node_list("arguments");
         match (callee, args.as_slice()) {
             ("ut_file_length", [array]) => {
@@ -782,10 +882,22 @@ pub(crate) fn recognize(
         && (library_arguments(language, false) || language == "rocq")
         && operation == "process-arguments";
     let imported = match (language, call_loaded_library) {
+        ("c" | "objc" | "cpp", _)
+            if spec
+                .is_some_and(|(kind, _)| kind.starts_with("Tcp") || kind.starts_with("Thread")) =>
+        {
+            use super::{languages::Convention, names::spell_name};
+            let (header, style) = if language == "objc" {
+                (r#"#import "common_library_system.h""#, Convention::Camel)
+            } else {
+                (r#"#include "common_library_system.h""#, Convention::Snake)
+            };
+            imports.iter().any(|line| line == header) && callee == spell_name(operation, style)
+        }
         ("javascript", true) => {
             callee
                 .strip_prefix("utCommon.")
-                .is_some_and(|name| path_operation(language, name).is_some())
+                .is_some_and(|name| system_camel(name) || path_operation(language, name).is_some())
                 || matches!(
                     callee.strip_prefix("utCommon."),
                     Some(
@@ -827,6 +939,14 @@ pub(crate) fn recognize(
     }
     let arguments = current.node_list("arguments");
     if let Some((kind, _)) = spec.filter(|(_, spec)| spec.parameters.len() == arguments.len()) {
+        let arguments = if matches!(language, "php" | "bash")
+            && kind == "ThreadStart"
+            && arguments[0].is("Text")
+        {
+            vec![Node::new("FunctionReference").with("name", arguments[0].str("value")?)]
+        } else {
+            arguments
+        };
         return Some(
             Node::new(kind)
                 .with("arguments", arguments)
@@ -836,7 +956,9 @@ pub(crate) fn recognize(
     if arguments_call && let [value] = arguments.as_slice() {
         let include = if value.is("Boolean") {
             value.flag("value")?
-        } else if language == "perl" && (value.is_number(0.0) || value.is_number(1.0)) {
+        } else if matches!(language, "bash" | "perl")
+            && (value.is_number(0.0) || value.is_number(1.0))
+        {
             value.is_number(1.0)
         } else if language == "perl" {
             crate::meta::truth::predicate_bit(value)?
@@ -853,6 +975,12 @@ pub(crate) fn recognize(
 }
 
 pub(crate) fn write(e: &mut Emitter, expression: &Node) -> Result<String> {
+    if e.runtime_operations
+        .iter()
+        .any(|(kind, _)| expression.is(kind))
+    {
+        return super::runtime_operations::write(e, expression);
+    }
     let spec = &OPERATIONS[&expression.kind];
     let arguments = expression.nodes("arguments");
     let Some(callee) = expression
@@ -891,7 +1019,16 @@ pub(crate) fn write(e: &mut Emitter, expression: &Node) -> Result<String> {
                         |(parameters, result)| parameters.is_empty() && result == "integer",
                     )
                 {
-                    return Ok(value.str("name").unwrap_or_default().to_owned());
+                    return if e.id() == "java" {
+                        let result = e.type_name("integer");
+                        let worker = if result == "long" { "UtWideWorker" } else { "UtWorker" };
+                        let name = value.str("name").unwrap_or_default();
+                        Ok(format!("new {worker}() {{ public {result} invoke() {{ return Main.{name}(); }} }}"))
+                    } else if e.id() == "rust" {
+                        Ok(value.str("name").unwrap_or_default().to_owned())
+                    } else {
+                        e.expression(value)
+                    };
                 }
                 return Err(GrammarError::new(
                     "thread-start requires a named zero-argument integer function",
@@ -921,6 +1058,7 @@ pub(crate) fn write(e: &mut Emitter, expression: &Node) -> Result<String> {
         e.id(),
         e.syntax.types.map(|t| t.integer),
     ) {
+        ("ThreadJoin", "java", Some("long")) => "CommonLibrary.threadJoinWide",
         ("ReadFileBytes", "java", Some("long")) => "CommonLibrary.readWideFileBytes",
         ("ReadFileBytes", "cpp", Some("std::int64_t")) => "read_wide_file_bytes",
         _ => callee,
@@ -1017,7 +1155,7 @@ fn socket_borrows(functions: &[&Node]) -> Borrows {
 }
 
 pub(super) fn lower_socket_parameters(program: Node, settings: &Settings) -> Node {
-    if split_version(&settings.to).0 != "rust" {
+    if !matches!(split_version(&settings.to).0, "rust" | "rattle") {
         return program;
     }
     let functions: Vec<_> = program

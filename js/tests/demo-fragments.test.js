@@ -63,7 +63,7 @@ it('keeps all four example buttons usable on every locked page after an incompat
       });
       expect(example?.to).toBe(target);
       expect(example.from === target).toBe(false);
-      expect(example.fragment).toBe(!machine);
+      expect(example.fragment).toBe(kind !== 'Program' && !machine);
       const output = t.translatePartial(example.source, example.from, target, {
         fragment: example.fragment,
       });
@@ -72,4 +72,27 @@ it('keeps all four example buttons usable on every locked page after an incompat
       expect(output.text.trim().length > 0).toBe(true);
     }
   }
+});
+
+it('retries an isolated operand with no declaration even on an unlocked page', () => {
+  const example = randomExample(t, {
+    programs: { unbound: 'console.log(divisor);' },
+    languages: ['javascript', 'python'],
+    kind: 'Expression',
+    random: () => 0,
+    attempts: 1,
+  });
+  expect(example.task).toBe('addition');
+  expect(example.source.includes('divisor')).toBe(false);
+});
+
+it('keeps translating when a fallback cannot be formed for a pair', () => {
+  const example = randomExample(t, {
+    programs: { invalid: 'function f(' },
+    languages: ['javascript'],
+    target: 'unknown',
+    kind: 'Expression',
+    attempts: 1,
+  });
+  expect(example).toBe(undefined);
 });

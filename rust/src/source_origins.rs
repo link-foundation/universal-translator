@@ -9,6 +9,7 @@ use crate::source_spans::{self, Span};
 #[derive(Clone, Debug)]
 pub(crate) struct SourceOrigin {
     pub(crate) source: Arc<str>,
+    pub(crate) python_integer: bool,
     pub(crate) lines: Vec<usize>,
     pub(crate) spans: Vec<Span>,
     pub(crate) covered: Vec<Span>,
@@ -36,6 +37,7 @@ pub(crate) fn attach_comment_origins(
             spans: Vec::new(),
             covered: Vec::new(),
             range: None,
+            python_integer: false,
             comments: BTreeMap::new(),
         })
     });
@@ -101,6 +103,7 @@ pub(crate) fn combine_origins(origins: &[Arc<SourceOrigin>]) -> Option<Arc<Sourc
         source,
         lines,
         range: None,
+        python_integer: false,
         comments: BTreeMap::new(),
     }))
 }
@@ -131,6 +134,22 @@ impl SourceLocator {
         }
     }
 
+    pub(crate) fn slice(&self, start: usize, end: usize) -> Option<&str> {
+        self.source
+            .get(*self.offsets.get(start)?..*self.offsets.get(end)?)
+    }
+
+    pub(crate) fn line_start(&self, index: usize) -> usize {
+        self.starts[index]
+    }
+
+    /// Saved layouts use UTF-8 offsets. Only accept ranges on character boundaries.
+    pub(crate) fn byte_range(&self, start: usize, end: usize) -> Option<Arc<SourceOrigin>> {
+        let first = self.offsets.binary_search(&start).ok()?;
+        let last = self.offsets.binary_search(&end).ok()?;
+        (first <= last).then(|| self.range(first, last))
+    }
+
     pub(crate) fn range(&self, start: usize, end: usize) -> Arc<SourceOrigin> {
         let first = self.starts.partition_point(|offset| *offset <= start) - 1;
         let last = self
@@ -143,6 +162,7 @@ impl SourceLocator {
             range: Some((first, last)),
             spans: vec![(self.offsets[start], self.offsets[end])],
             covered: vec![(self.offsets[start], self.offsets[end])],
+            python_integer: false,
             comments: BTreeMap::new(),
         })
     }
@@ -169,6 +189,7 @@ impl SourceLocator {
             range: Some((line, line)),
             covered: spans.clone(),
             spans,
+            python_integer: false,
             comments: BTreeMap::new(),
         })
     }
@@ -327,6 +348,7 @@ pub(crate) fn remap_origins(node: &mut Node, source: &str, lines: &[Option<usize
             spans,
             covered,
             range: None,
+            python_integer: origin.python_integer,
             comments: origin
                 .comments
                 .iter()

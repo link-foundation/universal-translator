@@ -2,6 +2,7 @@
 // existing stack instructions, never the source text or generated JS.
 import { lowerProgram } from '../../js/src/formal/lowering.js';
 import { lowerForEach } from '../../js/src/meta/for-each.js';
+import { lowerIntegerArithmetic } from '../../js/src/meta/integer-arithmetic.js';
 
 const operators = new Map([
   ['add', (a, b) => a + b],
@@ -63,22 +64,35 @@ function compileLabels(routine) {
 }
 
 export function observePortableOutput(program) {
+  return observeStreams(program, false).stdout;
+}
+
+export function observePortableStreams(program) {
+  return observeStreams(program, true);
+}
+
+function observeStreams(program, includeError) {
+  // Use the machine writer's signed rounding helpers before stack lowering.
+  const rounded = lowerIntegerArithmetic(program, { to: 'wat', target: 'wat' });
   const lowered = lowerProgram(
-    lowerForEach(program, () => false),
-    { target: 'wat' }
+    lowerForEach(rounded, () => false),
+    {
+      target: 'wat',
+    }
   );
   const routines = new Map(
     lowered.functions.map((routine) => [routine.name, compileLabels(routine)])
   );
   let steps = 100000;
   let elements = 32768;
-  let output = '';
-  function write(text) {
+  const output = { stdout: '', stderr: '' };
+  function write(text, stream = 'stdout') {
     requireValue(
-      typeof text === 'string' && output.length + text.length <= 65536,
+      typeof text === 'string' &&
+        output.stdout.length + output.stderr.length + text.length <= 65536,
       'output limit'
     );
-    output += text;
+    output[stream] += text;
   }
 
   function run(routine, args, depth) {
@@ -182,6 +196,10 @@ export function observePortableOutput(program) {
 
   function printInstruction(op, a, stack) {
     switch (op) {
+      case 'print-error-text':
+        requireValue(includeError, 'Unsupported instruction print-error-text');
+        write(a, 'stderr');
+        break;
       case 'print-text':
         write(a);
         break;

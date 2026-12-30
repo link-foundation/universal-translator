@@ -1,3 +1,4 @@
+import { inheritOrigin } from '../translation/source-origins.js';
 import { asciiLowercase } from './names.js';
 import { name, node, number } from './tree.js';
 
@@ -74,7 +75,7 @@ function stateName(expression, columns, sql) {
   }
   const spelling = sql ? asciiLowercase(expression.name) : expression.name;
   const binding = columns.get(spelling);
-  return binding && name(binding);
+  return binding && inheritOrigin(name(binding), expression);
 }
 
 export function integerExpression(expression, columns, fail, sql = true) {
@@ -82,7 +83,7 @@ export function integerExpression(expression, columns, fail, sql = true) {
   switch (integerKind(expression, sql)) {
     case 'Number':
       if (portableInteger(expression, sql)) {
-        return number(expression.value || 0);
+        return inheritOrigin(number(expression.value || 0), expression);
       }
       break;
     case 'Name': {

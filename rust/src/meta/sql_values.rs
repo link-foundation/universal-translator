@@ -129,9 +129,46 @@ pub(crate) fn printed_integer(statement: &Node) -> Option<&Node> {
     portable_integer_result(value).map(|_| value)
 }
 
+// Only closed, non-null predicates can cross SQLite's three-valued logic.
+// Require like operands to avoid implicit coercions.
+fn portable_boolean(value: &Node) -> bool {
+    if value.is("Boolean") {
+        return value.flag("value").is_some();
+    }
+    if value.is("Unary") && value.str("operator") == Some("not") {
+        return value.node("operand").is_some_and(portable_boolean);
+    }
+    let (Some(left), Some(right)) = (value.node("left"), value.node("right")) else {
+        return false;
+    };
+    if !value.is("Binary") {
+        return false;
+    }
+    let integers =
+        || portable_integer_result(left).is_some() && portable_integer_result(right).is_some();
+    match value.str("operator") {
+        Some("and" | "or") => portable_boolean(left) && portable_boolean(right),
+        Some("equal" | "notEqual") => {
+            (portable_boolean(left) && portable_boolean(right)) || integers()
+        }
+        Some("less" | "lessOrEqual" | "greater" | "greaterOrEqual") => integers(),
+        _ => false,
+    }
+}
+
+pub(crate) fn printed_boolean(statement: &Node) -> Option<&Node> {
+    if !statement.is("Print") || statement.flag("newline").is_none() {
+        return None;
+    }
+    statement
+        .node("value")
+        .filter(|value| portable_boolean(value))
+}
+
 pub(crate) fn is_output(statement: &Node) -> bool {
     printed_literal(statement).is_some()
         || printed_length(statement).is_some()
+        || printed_boolean(statement).is_some()
         || printed_integer(statement).is_some()
 }
 
@@ -153,12 +190,79 @@ fn inline_output(statement: &Node, bindings: &BTreeMap<&str, &Node>) -> Option<N
     Some(result)
 }
 
-fn inline_call(statement: &Node, functions: &BTreeMap<&str, &Node>) -> Option<Vec<Node>> {
+// Keep each call's parameters and locals in separate text columns. SQLite
+// evaluates every interpolation and rebinding, including self-references.
+fn text_result(
+    statement: &Node,
+    function: &Node,
+    arguments: Vec<&Node>,
+    index: usize,
+) -> Option<Vec<Node>> {
+    let mut slots = BTreeMap::new();
+    let mut body = Vec::new();
+    let column = |n| format!("uttext{index}x{n}");
+    let declare =
+        |key: &str, value: Node| super::sqlite_helper::declare(key, value).with("type", "text");
+    for (parameter, argument) in function.nodes("parameters").into_iter().zip(arguments) {
+        let id = column(slots.len());
+        body.push(declare(&id, argument.clone()));
+        slots.insert(parameter.str("name")?, id);
+    }
+    let items = function.node("body")?.nodes("statements");
+    for (i, item) in items.iter().enumerate() {
+        let expr = item.node("value")?;
+        let terms = if expr.is("Interpolation") {
+            expr.nodes("parts")
+        } else {
+            vec![expr]
+        };
+        if terms.is_empty() || terms.len() > 32 {
+            return None;
+        }
+        let parts = terms
+            .into_iter()
+            .map(|term| {
+                if text_value(term).is_some() {
+                    Some(term.clone())
+                } else if term.is("Name") {
+                    Some(super::name(slots.get(term.str("name")?)?.as_str()))
+                } else {
+                    None
+                }
+            })
+            .collect::<Option<Vec<_>>>()?;
+        let value = Node::new("Interpolation")
+            .with("parts", parts)
+            .with("type", "text");
+        if item.is("Return") && i + 1 == items.len() {
+            body.push(statement.clone().with("value", value));
+            return Some(body);
+        }
+        let key = item.str("name")?;
+        if item.is("Declaration") && item.str("type")? == "text" && !slots.contains_key(key) {
+            let id = column(slots.len());
+            body.push(declare(&id, value));
+            slots.insert(key, id);
+        } else if item.is("Assignment") && item.str("operator")? == "=" {
+            body.push(super::sqlite_helper::set(slots.get(key)?, value));
+        } else {
+            return None;
+        }
+    }
+    None
+}
+
+fn inline_call(
+    statement: &Node,
+    functions: &BTreeMap<&str, &Node>,
+    index: usize,
+) -> Option<Vec<Node>> {
     if is_layout(statement) || is_output(statement) {
         return Some(vec![statement.clone()]);
     }
-    let call = statement.node("expression")?;
-    if !statement.is("Evaluate") || !call.is("Call") {
+    let printed = statement.is("Print") && statement.flag("newline")?;
+    let call = statement.node(if printed { "value" } else { "expression" })?;
+    if (!printed && !statement.is("Evaluate")) || !call.is("Call") {
         return None;
     }
     let function = functions.get(call.str("callee")?)?;
@@ -166,6 +270,16 @@ fn inline_call(statement: &Node, functions: &BTreeMap<&str, &Node>) -> Option<Ve
     let arguments = call.nodes("arguments");
     if parameters.len() != arguments.len() || arguments.iter().any(|arg| text_value(arg).is_none())
     {
+        return None;
+    }
+    if printed {
+        return if function.str("returnType")? == "text" {
+            text_result(statement, function, arguments, index)
+        } else {
+            None
+        };
+    }
+    if function.str("returnType")? != "nothing" {
         return None;
     }
     let bindings = parameters
@@ -181,6 +295,26 @@ fn inline_call(statement: &Node, functions: &BTreeMap<&str, &Node>) -> Option<Ve
         .collect()
 }
 
+fn output_function(function: &Node) -> bool {
+    function.is("Function")
+        && matches!(function.str("returnType"), Some("nothing" | "text"))
+        && function
+            .get("comments")
+            .and_then(Value::as_list)
+            .is_none_or(|v| v.is_empty())
+        && function.node("body").is_some()
+        && function
+            .nodes("parameters")
+            .iter()
+            .all(|p| p.str("type") == Some("text"))
+        && function.fields.keys().all(|field| {
+            matches!(
+                field.as_str(),
+                "name" | "parameters" | "returnType" | "body" | "comments" | "blankAfter"
+            )
+        })
+}
+
 fn output_statements(program: &Node) -> Option<Vec<Node>> {
     let functions = program.nodes("functions");
     let main = program.node("main")?;
@@ -193,40 +327,229 @@ fn output_statements(program: &Node) -> Option<Vec<Node>> {
     }
     let mut by_name = BTreeMap::new();
     for function in functions {
-        if !function.is("Function")
-            || function.str("returnType") != Some("nothing")
-            || function
-                .get("comments")
-                .and_then(Value::as_list)
-                .is_some_and(|comments| !comments.is_empty())
-            || function.node("body").is_none()
-            || function
-                .nodes("parameters")
-                .iter()
-                .any(|p| p.str("type") != Some("text"))
-            || function.fields.keys().any(|field| {
-                !matches!(
-                    field.as_str(),
-                    "name" | "parameters" | "returnType" | "body" | "comments" | "blankAfter"
-                )
-            })
-            || by_name.insert(function.str("name")?, function).is_some()
-        {
+        if !output_function(function) || by_name.insert(function.str("name")?, function).is_some() {
             return None;
         }
     }
     let mut outputs = Vec::new();
-    for statement in main.nodes("statements") {
-        outputs.extend(inline_call(statement, &by_name)?);
+    for (index, statement) in main.nodes("statements").into_iter().enumerate() {
+        outputs.extend(inline_call(statement, &by_name, index)?);
     }
     Some(outputs)
 }
 
+// SQLite emits a newline per result row. Accumulate fragments in execution
+// order only if the closed flow can prove that the single row fits its limits.
+fn buffered_line(program: &Node) -> Option<Node> {
+    use super::sqlite_helper::{declare, set};
+    use super::{name, text};
+    let main = program.node("main")?;
+    let items = main.nodes("statements");
+    let (&last, body) = items.split_last()?;
+    if !program.nodes("functions").is_empty()
+        || !last.is("Print")
+        || last.flag("newline") == Some(false)
+        || !last.node("value")?.is("Text")
+        || !last.node("value")?.str("value")?.is_empty()
+    {
+        return None;
+    }
+    let mut used = std::collections::BTreeSet::new();
+    let mut fragments = false;
+    let mut lines = false;
+    for item in body {
+        walk(item, |item| {
+            for field in ["name", "variable"] {
+                if let Some(id) = item.str(field) {
+                    used.insert(id.to_owned());
+                }
+            }
+            if item.is("Print") {
+                if item.flag("newline") == Some(false) && item.node("value").is_some() {
+                    fragments = true;
+                } else {
+                    lines = true;
+                }
+            }
+        });
+    }
+    if !fragments || lines {
+        return None;
+    }
+    let mut key = String::from("utline");
+    let mut i = 1;
+    while used.contains(&key) {
+        key = format!("utline{i}");
+        i += 1;
+    }
+    let mut statements = vec![declare(&key, text("")).with("type", "text")];
+    for &item in body {
+        statements.push(super::rewrite_opt(item.clone(), |item| {
+            if !item.is("Print") {
+                return Some(item);
+            }
+            let value = item.node("value")?;
+            let mut parts = vec![name(key.as_str())];
+            if value.is("Interpolation") {
+                parts.extend(value.nodes("parts").into_iter().cloned());
+            } else {
+                parts.push(value.clone());
+            }
+            Some(set(
+                &key,
+                Node::new("Interpolation")
+                    .with("parts", parts)
+                    .with("type", "text"),
+            ))
+        })?);
+    }
+    statements.push(last.clone().with("value", name(key)));
+    let result = program
+        .clone()
+        .with("main", main.clone().with("statements", statements));
+    super::sqlite_flow::plan(&result)?;
+    Some(result)
+}
+
 // For SQLite scripts, substitute literal arguments in single-effect output
 // statements. The order and number of output effects stay fixed.
-pub(crate) fn lower_output(program: Node) -> Node {
-    let Some(statements) =
-        super::sqlite_helper::inline(&program).or_else(|| output_statements(&program))
+pub(crate) fn lower_output(mut program: Node) -> Node {
+    let imports = program.texts("imports");
+    if !imports.is_empty()
+        && imports.iter().all(|line| {
+            matches!(
+                line.as_str(),
+                "use strict" | "use warnings" | "package main" | "import \"fmt\""
+            )
+        })
+    {
+        program.set("imports", Vec::<String>::new());
+    }
+    if super::sqlite_actions::plan(&program).is_some() {
+        return program;
+    }
+    program = super::rewrite(program, |expr| {
+        // The SQL reader canonicalizes underscores in column identifiers.
+        if let Some(cursor) = expr.str("name").filter(|s| s.starts_with("ut_used_")) {
+            let canonical = cursor.replace('_', "-");
+            return expr.with("name", canonical);
+        }
+        // Give the remainder the divisor's sign. Only duplicate inert
+        // divisors and leave overflow checks to the integer planner.
+        if expr.is("Binary")
+            && expr.str("operator") == Some("modulo")
+            && expr.str("type") != Some("real")
+            && expr
+                .node("right")
+                .is_some_and(|right| right.is("Name") || right.is("Number"))
+        {
+            let rem = expr.clone().with("operator", "remainder");
+            let sum = expr.with("operator", "add").with("left", rem.clone());
+            rem.with("left", sum)
+        } else {
+            expr
+        }
+    });
+    if let Some(stream) = inline_stream_printer(&program) {
+        return stream;
+    }
+    if let Some(buffered) = buffered_line(&program) {
+        return buffered;
+    }
+    if let Some(script) = super::sqlite_recursions::plan(&program) {
+        return script.program;
+    }
+    if let Some(specialized) = super::sqlite_specialize::specialize(&program)
+        .or_else(|| super::sqlite_fixed::specialize(&program))
+        .or_else(|| super::sqlite_array_calls::specialize(&program))
+    {
+        return specialized;
+    }
+    super::sqlite_radix::lower(specialize_output(program))
+}
+
+fn stream_printer(function: &Node) -> Option<&str> {
+    let [param]: [&Node; 1] = function.nodes("parameters").try_into().ok()?;
+    let [item]: [&Node; 1] = function.node("body")?.nodes("statements").try_into().ok()?;
+    (output_function(function)
+        && function.str("returnType")? == "nothing"
+        && param
+            .get("annotations")
+            .and_then(Value::as_list)
+            .is_none_or(|a| a.is_empty())
+        && item.is("Print")
+        && item.flag("newline")?
+        && item.node("value")?.is_name(param.str("name")?))
+    .then_some(function.str("name")?)
+}
+
+// Inline only a direct parameter print, preserving the position and
+// multiplicity of each stream read. Validate the resulting stream query.
+fn inline_stream_printer(program: &Node) -> Option<Node> {
+    let [a, b]: [&Node; 2] = program.nodes("functions").try_into().ok()?;
+    let (printer, helper) = if let Some(id) = stream_printer(a) {
+        (id, b)
+    } else {
+        (stream_printer(b)?, a)
+    };
+    if helper.str("name")? == printer {
+        return None;
+    }
+    let mut called = false;
+    let main = super::rewrite(program.node("main")?.clone(), |item| {
+        if item.is("Evaluate")
+            && let Some(call) = item.node("expression")
+            && call.is("Call")
+            && call.str("callee") == Some(printer)
+            && let [arg] = call.nodes("arguments").as_slice()
+            && matches!(arg.kind.as_str(), "ReadLine" | "ReadCharacter" | "Name")
+        {
+            called = true;
+            return Node::new("Print")
+                .with("value", (*arg).clone())
+                .with("newline", true);
+        }
+        item
+    });
+    if !called {
+        return None;
+    }
+    let helper = super::rewrite(helper.clone(), |expr| {
+        if expr.is("Unary")
+            && expr.str("operator") == Some("negate")
+            && expr.str("type") == Some("integer")
+            && let Some(operand) = expr.node("operand")
+        {
+            return super::binary("subtract", super::number(0.0), operand.clone())
+                .with("type", "integer");
+        }
+        expr
+    });
+    let result = program
+        .clone()
+        .with("functions", vec![helper])
+        .with("main", main);
+    super::sqlite_stream::plan(&result)?;
+    Some(result)
+}
+
+fn specialize_output(mut program: Node) -> Node {
+    let text = super::sqlite_text_inputs::specialize(&program);
+    if text.is_some()
+        && let [function] = program.nodes("functions").as_slice()
+    {
+        let comments = function.texts("comments");
+        if !comments.is_empty() {
+            let mut header = program.texts("comments");
+            header.extend(comments);
+            program = program.with("comments", header);
+        }
+    }
+    let Some(statements) = text
+        .or_else(|| super::sqlite_array_inputs::specialize(&program))
+        .or_else(|| super::sqlite_continuations::specialize(&program))
+        .or_else(|| super::sqlite_helper::inline(&program))
+        .or_else(|| output_statements(&program))
     else {
         return program;
     };

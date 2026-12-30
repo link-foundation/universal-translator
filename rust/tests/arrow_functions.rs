@@ -3,12 +3,42 @@
 //! The JavaScript twin is js/tests/arrow-functions.test.js.
 
 use std::{fs, path::Path};
-use universal_translator::{Mode, Options, Translator, meta::meaning_difference};
+use universal_translator::{
+    Mode, Options, Translator, check_equivalence, meta::meaning_difference,
+};
 
 fn translate(source: &str, from: &str, to: &str) -> String {
     Translator::new()
         .translate(source, from, to, Mode::default())
         .unwrap()
+}
+
+#[test]
+fn unwrap_fallible_kova_receiver_before_the_method_call() {
+    let source = r#"import { mapCreate, mapSet, mapSize } from '../../common-library/common-library.mjs';
+function make() {
+  console.log(7);
+  const m = mapCreate();
+  mapSet(m, "x", 1);
+  return m;
+}
+function size(m) {
+  console.log(8);
+  return mapSize(m);
+}
+console.log(mapSize(make()));
+console.log(size(make()));"#;
+    let code = translate(source, "javascript", "kova");
+    assert!(code.contains("(try make(io)).ut_collection_map_size()"));
+    assert!(code.contains("try (try make(io)).size(io)"));
+    let t = Translator::new();
+    assert_eq!(
+        meaning_difference(
+            &t.to_meta(source, "javascript").unwrap(),
+            &t.to_meta(&code, "kova").unwrap()
+        ),
+        None
+    );
 }
 
 #[test]
@@ -68,6 +98,29 @@ fn calls_a_function_of_the_program_by_its_own_name() {
 }
 
 #[test]
+fn omits_empty_fortran_environments_and_reads_earlier_c_closure_headers() {
+    let translator = Translator::new();
+    let source = include_str!("../../examples/programs/callables/higher-order-functions.js");
+    let meta = translator.to_meta(source, "javascript").unwrap();
+    let code = translate(source, "javascript", "fortran");
+    assert!(code.contains("ut_fn_eval0(ut_fn_arg)"));
+    assert!(!code.contains("ut_fn_eval0(ut_fn_env,"));
+    assert_eq!(
+        meaning_difference(&meta, &translator.to_meta(&code, "fortran").unwrap()),
+        None
+    );
+    for target in ["c", "objc"] {
+        let output = translate(source, "javascript", target);
+        let earlier = output.replace("#ifdef __GNUC__\n__attribute__((unused))\n#endif\n", "");
+        assert_ne!(earlier, output);
+        assert_eq!(
+            meaning_difference(&meta, &translator.to_meta(&earlier, target).unwrap()),
+            None
+        );
+    }
+}
+
+#[test]
 fn reads_callable_examples_back_in_each_supported_callable_reader() {
     let translator = Translator::new();
     let folder = Path::new(env!("CARGO_MANIFEST_DIR")).join("examples/programs/callables");
@@ -101,6 +154,22 @@ fn reads_callable_examples_back_in_each_supported_callable_reader() {
             "scala@2.9",
             "groovy",
             "dart",
+            "objc",
+            "fortran",
+            "gml",
+            "bash",
+            "elixir",
+            "blood",
+            "kova",
+            "crystal",
+            "rattle",
+            "wat",
+            "llvm",
+            "gas",
+            "nasm",
+            "arm64",
+            "jvm",
+            "cil",
         ] {
             let translated = translator
                 .from_meta(&meta, language, Some("javascript"), Mode::default())
@@ -114,6 +183,25 @@ fn reads_callable_examples_back_in_each_supported_callable_reader() {
                 "{} -> {language}",
                 path.display()
             );
+        }
+    }
+}
+
+#[test]
+fn keeps_nested_callable_slots_separate_from_scalar_captures() {
+    let source = include_str!("../../examples/programs/callables/function-composition.js");
+    for target in ["blood", "kova", "crystal"] {
+        let code = translate(source, "javascript", target);
+        if target == "kova" {
+            assert!(code.contains(r#"ut_fn_env.ut_collection_map_get_map("1")"#));
+            assert!(code.contains(r#"ut_fn_env->ut_collection_map_set_map("0", ut_fn_slot0)"#));
+            assert!(code.contains("fn (outer: UtCollection).compose(inner: UtCollection)"));
+            continue;
+        }
+        assert!(code.contains(r#"ut_collection_map_get_map(ut_fn_env, "1")"#));
+        if target != "crystal" {
+            assert!(code.contains(r#"ut_collection_map_set_map(mut ut_fn_env, "0", ut_fn_slot0)"#));
+            assert!(code.contains("compose(outer: UtCollection, inner: UtCollection)"));
         }
     }
 }
@@ -190,11 +278,29 @@ fn records_nested_signatures_captures_and_support_reasons() {
             );
         }
     }
-    for target in ["fortran", "llvm"] {
-        let declines = translator
-            .unsupported_concepts(source, "javascript", target, Options::default())
-            .unwrap();
-        assert_eq!(declines[0].0, "function-value", "{target}");
+    let declines = translator
+        .unsupported_concepts(
+            "function make(n){return ()=>n;} const f=make(1); console.log(f());",
+            "javascript",
+            "fortran",
+            Options::default(),
+        )
+        .unwrap();
+    assert_eq!(declines[0].0, "function-value");
+    let wat = translate(source, "javascript", "wat");
+    for (needle, change) in [
+        ("i64.const 0\n    i64.ne", "i64.const 1\n    i64.ne"),
+        ("local.get $ut_fn_slot1", "local.get $ut_fn_slot0"),
+        ("call $square", "call $add_one"),
+    ] {
+        assert!(wat.contains(needle));
+        assert!(
+            translator
+                .to_meta(&wat.replacen(needle, change, 1), "wat")
+                .unwrap_err()
+                .to_string()
+                .contains("machine closure")
+        );
     }
 }
 
@@ -1059,4 +1165,130 @@ fn rejects_escaping_captured_or_incomplete_typed_records() {
     ] {
         assert!(t.to_meta(&invalid, "rust").is_err(), "{invalid}");
     }
+}
+
+#[test]
+fn reads_machine_callbacks_even_when_only_named_functions_are_passed() {
+    let source =
+        "function inc(x){return x+1;} function run(f,n){return f(n);} console.log(run(inc,4));";
+    let translator = Translator::new();
+    let meta = translator.to_meta(source, "javascript").unwrap();
+    for target in ["wat", "llvm", "gas", "nasm", "arm64", "jvm", "cil"] {
+        let code = translate(source, "javascript", target);
+        assert_eq!(
+            meaning_difference(&meta, &translator.to_meta(&code, target).unwrap()),
+            None,
+            "{target}"
+        );
+    }
+}
+
+#[test]
+fn checks_callable_equivalents_in_matlab_r_lean_and_rocq() {
+    let translator = Translator::new();
+    let folder = Path::new(env!("CARGO_MANIFEST_DIR")).join("examples/programs/callables");
+    for entry in fs::read_dir(folder).unwrap() {
+        let path = entry.unwrap().path();
+        if path.extension().and_then(|value| value.to_str()) != Some("js") {
+            continue;
+        }
+        let source = fs::read_to_string(&path).unwrap();
+        for target in ["matlab", "r", "lean", "rocq"] {
+            let check = check_equivalence(
+                &translator,
+                (&source, "javascript"),
+                (None, target),
+                Options::default(),
+            )
+            .unwrap_or_else(|error| panic!("{} -> {target}: {error}", path.display()));
+            assert!(
+                check.equivalent,
+                "{} -> {target}: {:?}",
+                path.display(),
+                check.differences
+            );
+        }
+    }
+}
+
+// Mirrors js/tests/local-function-hoisting.test.js.
+#[test]
+fn binds_nested_declarations_before_forward_calls() {
+    let source = "function sum(n) {
+        const k = 3;
+        return term(n) + term(n + 1);
+        function term(x) { return k * x; }
+    }";
+    let t = Translator::new();
+    for from in ["javascript", "typescript"] {
+        let output = translate(source, from, "javascript");
+        let declaration = output.find("const term").unwrap();
+        assert!(output.find("const k").unwrap() < declaration);
+        assert!(declaration < output.find("return term(n)").unwrap());
+        assert_eq!(
+            meaning_difference(
+                &t.to_meta(source, from).unwrap(),
+                &t.to_meta(&output, "javascript").unwrap()
+            ),
+            None,
+            "{output}"
+        );
+    }
+}
+
+#[test]
+fn initializes_dependencies_but_preserves_arrow_initialization_order() {
+    let indirect = "function f(n){function first(x){return second(x);} return first(n);function second(x){return x*2;}}";
+    let output = translate(indirect, "javascript", "javascript");
+    assert!(output.find("const second").unwrap() < output.find("return first(n)").unwrap());
+    let lexical = "function f(n){return twice(n); const twice = x => x*2;}";
+    let output = translate(lexical, "javascript", "javascript");
+    assert!(output.find("return twice(n)").unwrap() < output.find("const twice").unwrap());
+}
+
+#[test]
+fn crystal_proc_references_and_typed_captures() {
+    let source = "def twice(f, x)\n  return f.call(f.call(x))\nend\ndef inc(x)\n  return x + 1\nend\nadd = ->(x : Int64) { x + 2 }\nputs(twice(->inc(Int64), add.call(3)))\n";
+    let result = translate(source, "crystal", "javascript");
+    assert!(result.contains("f(f(x))"), "{result}");
+    assert!(result.contains("twice(inc, add(3))"), "{result}");
+    let t = Translator::new();
+    for invalid in [
+        source.replace("->inc(Int64)", "->inc"),
+        source.replace("x : Int64", "x"),
+    ] {
+        assert!(t.to_meta(&invalid, "crystal").is_err());
+    }
+    assert!(translate("puts(other.call(1))\n", "crystal", "javascript").contains("other.call(1)"));
+}
+
+#[test]
+fn reads_rattle_procedure_pointers_and_returned_move_closures() {
+    let source = r#"fn ping() {
+    println!("{}", "ping");
+}
+fn twice(n: i64) -> i64 {
+    return n * 2;
+}
+fn apply(f: fn(), g: fn(i64) -> i64) -> i64 {
+    f();
+    return g(3);
+}
+fn compose(f: impl Fn(i64) -> i64, g: impl Fn(i64) -> i64) -> impl Fn(i64) -> i64 {
+    return move |x| f(g(x));
+}
+fn main() {
+    let both = compose(twice, twice);
+    println!("{}", both(apply(ping, twice)));
+}"#;
+    let translator = Translator::new();
+    let meta = translator.to_meta(source, "rattle").unwrap();
+    let params = meta.nodes("functions")[2].nodes("parameters");
+    assert_eq!(params[0].str("type"), Some("function<;nothing>"));
+    assert_eq!(params[1].str("type"), Some("function<integer;integer>"));
+    let js = translate(source, "rattle", "javascript");
+    assert!(js.contains("return (x) => f(g(x));"));
+    assert!(js.contains("both(apply(ping, twice))"));
+    let invalid = source.replace("fn(i64) -> i64", "fn(i64) ->");
+    assert!(translator.to_meta(&invalid, "rattle").is_err());
 }

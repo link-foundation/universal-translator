@@ -3,16 +3,16 @@ program main
     real(8) :: digits
     real(8) :: text
     real(8) :: huge
-    real(8) :: sign
+    real(8) :: sign_
     integer(8) :: mark
 
     digits = 0.1d0
     text = 0.2d0
     huge = 1.5d0
-    sign = -1.25d0
+    sign_ = -1.25d0
     mark = 3
     print '(*(g0))', real_text2(real_text(2.5d0) + digits + text)
-    print '(*(g0))', real_text2(huge), ' and ', real_text2(sign), ' and ', mark
+    print '(*(g0))', real_text2(huge), ' and ', real_text2(sign_), ' and ', mark
 
 contains
 

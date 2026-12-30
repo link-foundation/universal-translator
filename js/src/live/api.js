@@ -36,6 +36,7 @@ function checkedPair(body, options) {
     fragment,
     allOrNothing,
     mode: settings.mode,
+    ...(settings.cppMacros && { cppMacros: settings.cppMacros }),
     ...(settings.questionApi && { questionApi: settings.questionApi }),
     commonLibrary: settings.commonLibrary,
     layout: settings.layout,
@@ -156,10 +157,11 @@ async function runViews(pair, task, execute, settings) {
     left: views[0].source,
     right: views[1].source,
     output: text,
-    views: views.map(({ source, language, meta, error }) => ({
+    views: views.map(({ source, language, meta, specializedMeta, error }) => ({
       source,
       language,
       meta,
+      specializedMeta,
       error,
     })),
     results,

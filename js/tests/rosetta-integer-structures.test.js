@@ -1,3 +1,4 @@
+import { itNative as test } from './translation-only.js';
 import { normalVariates } from '../../examples/rosetta/integer-search/normal-variates.mjs';
 import {
   quadSeeds,
@@ -70,7 +71,7 @@ function run(source) {
     .map(Number);
 }
 
-it('restores both links after balanced and degenerate binary tree traversals', () => {
+test('restores both links after balanced and degenerate binary tree traversals', () => {
   const sorted = [1, 2, 3, 4, 5, 6, 7];
   const reversed = [...sorted].reverse();
   for (const input of [sorted, reversed, [4, 2, 6, 1, 3, 5, 7]]) {
@@ -78,7 +79,7 @@ it('restores both links after balanced and degenerate binary tree traversals', (
     expect(run(js)).toEqual([...sorted, ...reversed]);
   }
 });
-it('covers every unordered edge once and rejects the non-perimeter', () => {
+test('covers every unordered edge once and rejects the non-perimeter', () => {
   const result = run(faceWalk.js);
   expect(result.slice(0, 2)).toEqual([1, 1]);
   let start = 2;
@@ -98,7 +99,7 @@ it('covers every unordered edge once and rejects the non-perimeter', () => {
   expect(result.slice(start)).toEqual([0]);
 });
 
-it('returns coincident points, handles distance ties and keeps leading zeroes', () => {
+test('returns coincident points, handles distance ties and keeps leading zeroes', () => {
   const pair = nearestPair([
     [0, 1],
     [9, 9],
@@ -117,7 +118,7 @@ it('returns coincident points, handles distance ties and keeps leading zeroes', 
   ).toEqual([0, 0, 0, 0, 0]);
   expect(() => nearestPair([[1, 1]])).toThrow();
 });
-it('balances the shipments and takes the implicit refund edge', () => {
+test('balances the shipments and takes the implicit refund edge', () => {
   const [a, b, c, d, e, f, cost] = run(shipping.js);
   expect([a + d, b + e, c + f, a + b + c, d + e + f]).toEqual([
     20, 30, 10, 25, 35,
@@ -126,7 +127,7 @@ it('balances the shipments and takes the implicit refund edge', () => {
   expect(run(vending.js)).toEqual([1, 2, 4, 1, 1, 2, 3, 1, 5]);
 });
 
-it('expands a not-yet-defined LZW code and preserves disjoint cyclic links', () => {
+test('expands a not-yet-defined LZW code and preserves disjoint cyclic links', () => {
   const rows = run(phraseCodes.js);
   expect(rows.slice(0, 5)).toEqual([1, 2, 3, 5, 4]);
   expect(
@@ -140,7 +141,7 @@ it('expands a not-yet-defined LZW code and preserves disjoint cyclic links', () 
   expect(arena.filter((_, i) => i % 3 === 2)).toEqual([4, 0, 7, 4, 9, 1, 7, 9]);
 });
 
-it('deals every card exactly once and swaps equal unseen bunches', () => {
+test('deals every card exactly once and swaps equal unseen bunches', () => {
   for (const seed of [0, 123, 65535]) {
     const deck = playingCards(seed, 7);
     const values = run(deck.js);
@@ -157,7 +158,7 @@ it('deals every card exactly once and swaps equal unseen bunches', () => {
   }
 });
 
-it('crosses VList blocks while preserving the original head', () => {
+test('crosses VList blocks while preserving the original head', () => {
   const rows = run(blocks.js);
   const list = [9, 5, 1, 4, 1, 3];
   for (const index of [0, 1, 3]) {
@@ -167,7 +168,7 @@ it('crosses VList blocks while preserving the original head', () => {
   expect(rows).toEqual([6, 9]);
 });
 
-it('balances contiguous divisions and all complete groups of consecutive turns', () => {
+test('balances contiguous divisions and all complete groups of consecutive turns', () => {
   expect(divideList([], 0)).toEqual([]);
   expect(() => divideList([1], 2)).toThrow();
   expect(() => divideList([1], 0)).toThrow();
@@ -184,7 +185,7 @@ it('balances contiguous divisions and all complete groups of consecutive turns',
   }
 });
 
-it('formats both maximal cliques and expands either blossom exit', () => {
+test('formats both maximal cliques and expands either blossom exit', () => {
   const masks = run(cliques.js);
   expect(masks).toEqual([7, 56]);
   const labels = execFileSync(
@@ -203,7 +204,7 @@ it('formats both maximal cliques and expands either blossom exit', () => {
   expect(run(flower(3).js)).toEqual([2, 12, 34]);
 });
 
-it('accounts for every group-stage result at every place', () => {
+test('accounts for every group-stage result at every place', () => {
   const rows = run(groupStage.js);
   expect(rows).toEqual(groupStage.expected);
   expect(rows.slice(0, 3)).toEqual([0, 0, 0]);
@@ -215,13 +216,13 @@ it('accounts for every group-stage result at every place', () => {
   }
 });
 
-it('matches streaming moments to a full floating-point sample', () => {
+test('matches streaming moments to a full floating-point sample', () => {
   const rows = run(runningStats.js);
   expect(rows).toEqual(runningStats.expected);
   expect(rows.slice(-5).reduce((a, b) => a + b, 0)).toBe(100);
 });
 
-it('matches both published card orders, including the last four cards', () => {
+test('matches both published card orders, including the last four cards', () => {
   for (const [seed, order] of [
     [
       1,
@@ -250,7 +251,7 @@ it('matches both published card orders, including the last four cards', () => {
   }
 });
 
-it('searches both expression trees with exact divisions and rejects unsolvable hands', () => {
+test('searches both expression trees with exact divisions and rejects unsolvable hands', () => {
   const solve = (hand) =>
     run(
       solveTwentyFour.js
@@ -266,20 +267,20 @@ it('searches both expression trees with exact divisions and rejects unsolvable h
   expect(solve(1111)).toEqual([1111, 0]);
 });
 
-it('links the larger key as child regardless of insert order before cutting it', () => {
+test('links the larger key as child regardless of insert order before cutting it', () => {
   expect(run(tinyHeap.js.replace('247;', '274;'))).toEqual([
     4, 4, 2, 2, 2, 7, 4, 1, 1, 1, 0,
   ]);
 });
 
-it('emits every ternary tuple when the stopping sum is unreachable', () => {
+test('emits every ternary tuple when the stopping sum is unreachable', () => {
   const rows = run(repeatedTuples.js.replace('sum === 7', 'sum === 10'));
   expect(rows.length).toBe(27);
   expect(new Set(rows).size).toBe(27);
   expect(rows.at(-1)).toBe(333);
 });
 
-it('matches explicit subset unions through 333 and for 666', () => {
+test('matches explicit subset unions through 333 and for 666', () => {
   const result = run(practical.js);
   expect(result).toEqual(practical.expected);
   expect(result.slice(-12)).toEqual([
@@ -287,7 +288,7 @@ it('matches explicit subset unions through 333 and for 666', () => {
   ]);
 });
 
-it('keeps normalized rational increments and strict harmonic crossings', () => {
+test('keeps normalized rational increments and strict harmonic crossings', () => {
   const rows = run(harmonicTerms.js);
   let top = 0n;
   let bottom = 1n;
@@ -301,7 +302,7 @@ it('keeps normalized rational increments and strict harmonic crossings', () => {
   expect(rows.slice(40)).toEqual([2, 4, 11, 31, 83]);
 });
 
-it('matches minimum-excluded nim products and checks distributivity on the full table', () => {
+test('matches minimum-excluded nim products and checks distributivity on the full table', () => {
   const rows = run(nimbers.js);
   expect(rows).toEqual(nimbers.expected);
   const product = (a, b) => rows[2 * (16 * a + b) + 1];
@@ -328,7 +329,7 @@ function displayValues(task) {
     .split('\n');
 }
 
-it('indexes both ends of a weekday array and a linked list of colors', () => {
+test('indexes both ends of a weekday array and a linked list of colors', () => {
   expect(displayValues(iterators)).toEqual([
     'Monday Tuesday Wednesday Thursday Friday Saturday Sunday',
     'Monday Thursday Friday',
@@ -339,14 +340,14 @@ it('indexes both ends of a weekday array and a linked list of colors', () => {
   ]);
 });
 
-it('carries decimal rounding error and agrees at exact tenths', () => {
+test('carries decimal rounding error and agrees at exact tenths', () => {
   expect(displayValues(compensated)).toEqual(['10005.8', '10005.9']);
   expect(
     run(compensated.js.replace('314159', '310000').replace('271828', '270000'))
   ).toEqual([100058, 100058]);
 });
 
-it('expands rotation blocks and covers every permutation through seven symbols', () => {
+test('expands rotation blocks and covers every permutation through seven symbols', () => {
   const rows = run(rotationBlocks.js);
   let index = 0;
   let count = 1;
@@ -374,7 +375,7 @@ it('expands rotation blocks and covers every permutation through seven symbols',
   expect(index).toBe(rows.length);
 });
 
-it('bounds decimal error by checking exact falling factorials before rounding', () => {
+test('bounds decimal error by checking exact falling factorials before rounding', () => {
   const rows = run(decimalCounting.js);
   expect(rows.length).toBe(34 * 5);
   for (let i = 0; i < rows.length; i += 5) {
@@ -399,7 +400,7 @@ it('bounds decimal error by checking exact falling factorials before rounding', 
   }
 });
 
-it('stops climbing on the first net rise even with extra sensor outcomes', () => {
+test('stops climbing on the first net rise even with extra sensor outcomes', () => {
   expect(run(stairs.js)).toEqual([1, 3, 7, 9, 11]);
   // A down step and two up steps suffice, despite four further attempts being available.
   expect(run(stairs.js.replace('packed = 1;', 'packed = 126;'))).toEqual([
@@ -407,7 +408,7 @@ it('stops climbing on the first net rise even with extra sensor outcomes', () =>
   ]);
 });
 
-it('carries through all three octal places and stops at their maximum', () => {
+test('carries through all three octal places and stops at their maximum', () => {
   const rows = run(octalCounter.js);
   expect(rows.length).toBe(512);
   expect(rows.slice(62, 66)).toEqual([76, 77, 100, 101]);
@@ -415,7 +416,7 @@ it('carries through all three octal places and stops at their maximum', () => {
   expect(rows.every((n, i) => String(n) === i.toString(8))).toBe(true);
 });
 
-it('reconstructs both Pell coordinates and verifies the unit difference exactly', () => {
+test('reconstructs both Pell coordinates and verifies the unit difference exactly', () => {
   const rows = run(pellSolutions.js);
   expect(rows.length).toBe(28);
   const unpack = (start) =>
@@ -431,7 +432,7 @@ it('reconstructs both Pell coordinates and verifies the unit difference exactly'
   expect(unpack(22)).toBe(159150073798980475849n);
 });
 
-it('includes every signed 32-bit Motzkin number and identifies all prime terms', () => {
+test('includes every signed 32-bit Motzkin number and identifies all prime terms', () => {
   const rows = run(motzkinTerms.js);
   expect(rows).toEqual(motzkinTerms.expected);
   expect(rows.filter((n, i) => i % 2 === 0 && rows[i + 1] === 1)).toEqual([
@@ -443,7 +444,7 @@ it('includes every signed 32-bit Motzkin number and identifies all prime terms',
   expect(next > 2147483647).toBe(true);
 });
 
-it('preserves repeated values and zero assignments through inspection and recall', () => {
+test('preserves repeated values and zero assignments through inspection and recall', () => {
   expect(run(recalledValues.js.replace('734218', '420042'))).toEqual([
     42, 0, 42, 42, 0, 42,
   ]);
@@ -452,7 +453,7 @@ it('preserves repeated values and zero assignments through inspection and recall
   ]);
 });
 
-it('displays the three parallel rows and omits unmatched tails', () => {
+test('displays the three parallel rows and omits unmatched tails', () => {
   expect(displayValues(parallelRows)).toEqual(['aA1', 'bB2', 'cC3']);
   for (const word of ['999897', '676665', '515049']) {
     expect(run(parallelRows.js.replace(word, word.slice(2)))).toEqual([
@@ -461,7 +462,7 @@ it('displays the three parallel rows and omits unmatched tails', () => {
   }
 });
 
-it('retains the red-black invariants after every insertion and deletion', () => {
+test('retains the red-black invariants after every insertion and deletion', () => {
   const rows = run(medianTree.js.replace('let show = 0;', 'let show = 1;'));
   let cursor = 0;
   let key = 1;
@@ -500,7 +501,7 @@ it('retains the red-black invariants after every insertion and deletion', () => 
   expect(cursor).toBe(rows.length);
 });
 
-it('specializes the two-argument cluster function without changing assignments', () => {
+test('specializes the two-argument cluster function without changing assignments', () => {
   const cases = [
     [2, 99351311],
     [1, 99351311],
@@ -520,7 +521,7 @@ it('specializes the two-argument cluster function without changing assignments',
   expect(run(trace)).toEqual([1122, 1112, 1112, 1112]);
 });
 
-it('formats ten rows of Sisyphus terms and reports each prime milestone', () => {
+test('formats ten rows of Sisyphus terms and reports each prime milestone', () => {
   const lines = displayValues(sisyphus);
   expect(lines.length).toBe(12);
   expect(lines.slice(0, 10).every((row) => row.split(' ').length === 10)).toBe(
@@ -535,7 +536,7 @@ it('formats ten rows of Sisyphus terms and reports each prime milestone', () => 
   ]);
 });
 
-it('requires strict triples and reaches all 65 known idoneal numbers', () => {
+test('requires strict triples and reaches all 65 known idoneal numbers', () => {
   const values = run(idoneal.js);
   // 8 = 1·2 + 2·2 + 1·2 has a repeated factor. 11 admits 1,2,3.
   expect(values.slice(0, 11)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 12]);
@@ -544,7 +545,7 @@ it('requires strict triples and reaches all 65 known idoneal numbers', () => {
   expect(values.slice(-3)).toEqual([1320, 1365, 1848]);
 });
 
-it('lays out Möbius terms and their partial sums in corresponding grids', () => {
+test('lays out Möbius terms and their partial sums in corresponding grids', () => {
   const terms = displayValues(mobius);
   const sums = displayValues(mertens);
   expect(terms.length).toBe(9);
@@ -566,13 +567,13 @@ it('lays out Möbius terms and their partial sums in corresponding grids', () =>
   ]);
 });
 
-it('counts one crossing for the consecutive zeros at M(39) and M(40)', () => {
+test('counts one crossing for the consecutive zeros at M(39) and M(40)', () => {
   const values = run(mertens.js.replace('mertens(1000)', 'mertens(40)'));
   expect(values.slice(37, 40)).toEqual([-1, 0, 0]);
   expect(values.slice(-3)).toEqual([3, 2, 0]);
 });
 
-it('evaluates every power sum at eleven distinct integers and renders signed fractions', () => {
+test('evaluates every power sum at eleven distinct integers and renders signed fractions', () => {
   const values = run(powerFormulas.js);
   let offset = 0;
   for (let p = 0; p < 10; p++) {
@@ -596,7 +597,7 @@ it('evaluates every power sum at eleven distinct integers and renders signed fra
   expect(lines[5]).toBe('S_5(n) = n^6/6 + n^5/2 + 5*n^4/12 - n^2/12');
 });
 
-it('removes all powers shared with earlier differences across the ten radix pairs', () => {
+test('removes all powers shared with earlier differences across the ten radix pairs', () => {
   const values = run(zsigmondy.js);
   expect(values.length).toBe(100);
   expect(values.slice(0, 6)).toEqual([1, 3, 7, 5, 31, 1]);
@@ -605,14 +606,14 @@ it('removes all powers shared with earlier differences across the ten radix pair
   ]);
 });
 
-it('includes one and squares, skips cubes and reaches the cubefree milestones', () => {
+test('includes one and squares, skips cubes and reaches the cubefree milestones', () => {
   const values = run(cubefree.js);
   expect(values.length).toBe(103);
   expect(values.slice(0, 9)).toEqual([1, 2, 3, 2, 5, 3, 7, 3, 5]);
   expect(values.slice(-3)).toEqual([109, 101, 1693]);
 });
 
-it('displays the lowest prime partitions and rejects four distinct primes summing to 20', () => {
+test('displays the lowest prime partitions and rejects four distinct primes summing to 20', () => {
   const rows = displayValues(primePartitions);
   expect(rows.slice(0, 4)).toEqual([
     '99809 = 99809',
@@ -630,7 +631,7 @@ it('displays the lowest prime partitions and rejects four distinct primes summin
   ]);
 });
 
-it('searches the signed fourth-power range and applies the additional exponent-zero test', () => {
+test('searches the signed fourth-power range and applies the additional exponent-zero test', () => {
   const limit = 2147483647;
   expect(215 ** 4 + 215 + 1 <= limit).toBe(true);
   expect(216 ** 4 + 216 + 1 > limit).toBe(true);

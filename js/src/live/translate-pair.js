@@ -1,20 +1,50 @@
 import { createGrammarTranslator } from '../translator.js';
 import { formatMeta } from '../meta/notation.js';
+import { sourceSyntax } from '../translation/source-syntax.js';
 
 const translator = createGrammarTranslator();
 
-// Keep the tree for each runnable text. An incomplete tree is useful to
-// inspect but must never become an executable program with guessed operands.
+const empty = { meta: '', specializedMeta: '' };
+
+function forms(current, source, language, program) {
+  let parsed;
+  try {
+    parsed = current.toMeta(source, language, { form: 'specialized' });
+  } catch {
+    // Wrapped fragments and recovery have no standalone grammar parse.
+    // Preserve only the original source, without the synthetic wrapper.
+    parsed = {
+      kind: 'SourceProgram',
+      language,
+      program,
+      layout: program.layout ?? {
+        kind: 'Layout',
+        syntax: sourceSyntax(source, language, program),
+      },
+    };
+  }
+  const meta = program.layout ? program : { ...program, layout: parsed.layout };
+  return {
+    meta: formatMeta(meta, { nested: true, layout: true }),
+    specializedMeta: formatMeta(parsed, {
+      nested: true,
+      layout: true,
+      form: 'specialized',
+    }),
+  };
+}
+
+// An incomplete tree is useful to inspect but must never become executable.
 function inspect(current, source, language, recovered) {
   if (!source || !language) {
-    return { meta: '' };
+    return empty;
   }
+  let program;
   try {
-    const { program } = current.parseFragment(source, language);
-    return { program, meta: formatMeta(program, { nested: true }) };
+    ({ program } = current.parseFragment(source, language));
   } catch {
     if (recovered) {
-      return { meta: formatMeta(recovered, { nested: true }) };
+      return forms(current, source, language, recovered);
     }
     const parts = current.parsePartial(source, language).parts.map((part) =>
       part.status === 'read'
@@ -25,8 +55,9 @@ function inspect(current, source, language, recovered) {
             source: part.source.trimEnd(),
           }
     );
-    return { meta: formatMeta({ kind: 'Fragment', parts }, { nested: true }) };
+    return forms(current, source, language, { kind: 'Fragment', parts });
   }
+  return { program, ...forms(current, source, language, program) };
 }
 
 function readPair(current, input, from, to, options) {
@@ -99,7 +130,7 @@ export function translatePair({ input, from, to, reverse, rules, ...options }) {
         ...inspect(current, source, language, recovered),
       };
     } catch (error) {
-      return { source, language, meta: '', error: error.message };
+      return { source, language, ...empty, error: error.message };
     }
   });
   return result;

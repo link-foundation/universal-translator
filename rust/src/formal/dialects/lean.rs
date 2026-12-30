@@ -1,7 +1,6 @@
-//! The Lean 4 writer emits a `partial def` with a do block for each function. A
-//! function that returns a value runs in the identity monad (`Id.run do`),
-//! so it computes without output; a procedure and main run in `IO`, where
-//! prints happen. Variables are `let` (or `let mut` when they change) with
+//! Lean 4 pure functions use `Id.run do`. Procedures, main and functions
+//! that perform I/O directly or through calls use `IO`.
+//! Variables are `let` (or `let mut` when they change) with
 //! their type, a counting loop is `for i in (a : Int)...<b do`, and
 //! functions call each other by juxtaposition: `f a (b + 1)`. Integers are
 //! Int, so division and remainder truncate with Int.tdiv and Int.tmod, and
@@ -16,6 +15,7 @@ use crate::formal::lexer::TokenType;
 use crate::formal::parser::{Parsed, Parser};
 use crate::formal::real_printing::printed;
 use crate::formal::standard_error::standard_error_output;
+use crate::meta::ontology::library_spellings;
 use crate::meta::{GrammarError, Node, block, later_calls, name, number, walk};
 
 pub(crate) struct Lean;
@@ -58,11 +58,7 @@ fn meta_type(spelled: &str) -> String {
 
 /// The words of a type up to the symbol that ends it.
 fn type_until(p: &mut Parser, stop: &str) -> Parsed<String> {
-    let mut words = Vec::new();
-    while !p.is(stop) && p.kind(0) != TokenType::End {
-        words.push(p.next_value()?);
-    }
-    Ok(meta_type(&words.join(" ")))
+    super::proof_callbacks::proof_type(p, stop, "→", meta_type)
 }
 
 /// partial def name (a : Int) (b : Int) : Int := Id.run do <block>
@@ -508,6 +504,14 @@ fn application(callee: String, values: Vec<Node>) -> Node {
 /// A literal, a parenthesized expression (perhaps with a type), an array
 /// #[a, b], or a dotted name with an optional index a[i]!.
 fn atom(p: &mut Parser) -> Parsed {
+    // Juxtaposed arguments bypass expression(), so locate each atom independently.
+    p.concrete_rule("atom", read_atom)
+}
+
+fn read_atom(p: &mut Parser) -> Parsed {
+    if p.accept("fun") {
+        return super::proof_callbacks::proof_lambda(p, type_until);
+    }
     if p.accept("(") {
         if p.accept(")") {
             return Ok(Node::new(UNIT_ARGUMENT));
@@ -618,7 +622,7 @@ impl ParserDialect for Lean {
     /// f a b: a name applied to the atoms after it.
     fn primary(&self, p: &mut Parser) -> Parsed {
         let head = atom(p)?;
-        if !head.is("Name") || !starts_atom(p) {
+        if !matches!(head.kind.as_str(), "Name" | "Call" | "Invoke" | "Lambda") || !starts_atom(p) {
             return Ok(head);
         }
         let mut values = Vec::new();
@@ -627,6 +631,11 @@ impl ParserDialect for Lean {
             if !value.is(UNIT_ARGUMENT) {
                 values.push(value);
             }
+        }
+        if !head.is("Name") {
+            return Ok(Node::new("Invoke")
+                .with("target", head)
+                .with("arguments", values));
         }
         let callee = head.str("name").unwrap_or_default().to_owned();
         if values.is_empty() {
@@ -656,7 +665,10 @@ fn uses_io(expression: &Node, effects: &HashSet<String>) -> bool {
     let mut found = false;
     walk(expression, |node| {
         found |= io_expression(node)
-            || node.is("RandomBelow")
+            || node.is("Print")
+            || node.is("PrintError")
+            || matches!(node.kind.as_str(), "RandomBelow" | "ReadByte" | "WriteByte")
+            || node.is("CollectionCall")
             || (node.is("Call")
                 && node
                     .str("callee")
@@ -698,6 +710,14 @@ fn applied(written: String, parent: f64) -> String {
     }
 }
 
+fn lean_printed(e: &mut Emitter, part: &Node, parent: f64) -> Result<String> {
+    // Polymorphic output defaults literal arithmetic to Nat, truncating subtraction.
+    if part.is("Binary") && part.str("type") == Some("integer") {
+        return Ok(format!("({} : Int)", e.expression(part)?));
+    }
+    printed(e, part, parent)
+}
+
 /// An array index is a natural number.
 fn natural(e: &mut Emitter, index: &Node, parent: f64) -> Result<String> {
     if index.is("Number") && index.number("value").is_some_and(|value| value >= 0.0) {
@@ -725,6 +745,21 @@ pub(in crate::formal) fn call(
             .join(" ")
     };
     Ok(applied(format!("{callee} {written}"), parent))
+}
+
+fn always_returns(item: &Node) -> bool {
+    match item.kind.as_str() {
+        "Return" => true,
+        "Block" => item
+            .nodes("statements")
+            .last()
+            .is_some_and(|last| always_returns(last)),
+        "If" => {
+            item.node("then").is_some_and(always_returns)
+                && item.node("otherwise").is_some_and(always_returns)
+        }
+        _ => false,
+    }
 }
 
 fn is_procedure(item: &Node) -> bool {
@@ -780,7 +815,7 @@ impl EmitterDialect for Lean {
             };
             let written = call(e, callee, &args, 0.0)?;
             return Ok(
-                if expression.is("WriteFile") || expression.is("WriteFileBytes") {
+                if crate::meta::io::result(&expression.kind) == Some("nothing") {
                     written
                 } else {
                     format!("(← {written})")
@@ -788,9 +823,10 @@ impl EmitterDialect for Lean {
             );
         }
         match expression.kind.as_str() {
-            "Call" => {
-                let lift = expression.str("type") != Some("nothing")
-                    && e.state::<Writing>().io_functions.contains(callee);
+            "Call" | "CollectionCall" => {
+                let lift = expression.str("type").is_some_and(|ty| ty != "nothing")
+                    && (expression.is("CollectionCall")
+                        || e.state::<Writing>().io_functions.contains(callee));
                 let written = call(
                     e,
                     callee,
@@ -856,6 +892,32 @@ impl EmitterDialect for Lean {
                 }
                 return e.base_binary(expression, parent);
             }
+            Some("power") if expression.str("type") == Some("real") => {
+                let callee = library_spellings("library-power", "call", Some("lean"))
+                    .first()
+                    .copied()
+                    .ok_or_else(|| GrammarError::new("Missing Lean power spelling"))?;
+                let promote = |operand: &Node| {
+                    (operand.str("type") == Some("integer")).then(|| {
+                        Node::new("ToReal")
+                            .with("operand", operand.clone())
+                            .with("type", "real")
+                    })
+                };
+                let left = field(expression, "left")?;
+                let right = field(expression, "right")?;
+                let base = promote(left);
+                let exponent = promote(right);
+                return call(
+                    e,
+                    callee,
+                    &[
+                        base.as_ref().unwrap_or(left),
+                        exponent.as_ref().unwrap_or(right),
+                    ],
+                    parent,
+                );
+            }
             Some("divide") => "Int.tdiv",
             Some("remainder") => "Int.tmod",
             _ => return e.base_binary(expression, parent),
@@ -873,7 +935,7 @@ impl EmitterDialect for Lean {
                 let value = e.escape(part.str("value").unwrap_or_default(), Format::None);
                 written.push_str(&value.replace('{', "\\{"));
             } else {
-                written.push_str(&format!("{{{}}}", printed(e, part, 0.0)?));
+                written.push_str(&format!("{{{}}}", lean_printed(e, part, 0.0)?));
             }
         }
         Ok(format!("s!\"{written}\""))
@@ -887,7 +949,7 @@ impl EmitterDialect for Lean {
                 } else {
                     "print"
                 };
-                let value = printed(e, field(statement, "value")?, 8.0)?;
+                let value = lean_printed(e, field(statement, "value")?, 8.0)?;
                 e.line(&format!("IO.{printer} {value}"));
             }
             "PrintError" => {
@@ -999,13 +1061,7 @@ impl EmitterDialect for Lean {
         e.line(&signature);
         let body = field(item, "body")?;
         indented(e, body)?;
-        // A value function whose last statement does not return still needs
-        // a value at its end.
-        let returns = body
-            .nodes("statements")
-            .last()
-            .is_some_and(|last| last.is("Return"));
-        if !is_procedure(item) && !returns {
+        if !is_procedure(item) && !always_returns(body) {
             e.depth += 1;
             e.line("return default");
             e.depth -= 1;
@@ -1036,18 +1092,26 @@ impl EmitterDialect for Lean {
         }
         e.comments(program, "mainComments");
         let main = field(program, "main")?;
+        let result = if main.str("returnType") == Some("integer") {
+            "UInt32"
+        } else {
+            "Unit"
+        };
+
         if e.state::<Writing>().process_arguments {
             let used = crate::meta::for_each::used_names(main, &[]);
             let mut args = "utArguments".to_owned();
             while used.contains(&args) {
                 args.push('_');
             }
-            e.line(&format!("def main ({args} : List String) : IO Unit := do"));
+            e.line(&format!(
+                "def main ({args} : List String) : IO {result} := do"
+            ));
             e.depth += 1;
             e.line(&format!("CommonLibrary.setProcessArguments {args}"));
             e.depth -= 1;
         } else {
-            e.line("def main : IO Unit := do");
+            e.line(&format!("def main : IO {result} := do"));
         }
         indented(e, main)
     }

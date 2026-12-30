@@ -290,10 +290,14 @@ function llvm({ statements, names }) {
   return [...rows, '  ret i32 0', '}', ''].join('\n');
 }
 
-export function machineSources(program, sqlTemporaries = []) {
+export function machineSources(
+  program,
+  sqlTemporaries = [],
+  narrowRocqState = false
+) {
   const sources = {
     llvm: llvm(program),
-    rocq: rocq(fixtureLocals(program, 'rocq')),
+    rocq: rocq(fixtureLocals(program, 'rocq'), narrowRocqState),
     sql: sqlite(program, sqlTemporaries),
   };
   for (const id of ['arm64', 'gas', 'nasm', 'jvm', 'cil']) {
@@ -321,9 +325,37 @@ function rocqValue({ left, op, right }) {
   return `${left} ${symbol} ${right}`;
 }
 
-function rocq({ statements, names }) {
-  const state = `(${names.join(', ')})`;
-  const pattern = `'${state}`;
+// Deeply nested matches over the full frame can dominate Rocq elaboration.
+// Thread only variables assigned in the block, including nested assignments.
+function changedNames(statements) {
+  const blocks = new Map();
+  const active = [];
+  for (const { control, end, index, name } of statements) {
+    if (end) {
+      active.pop();
+    } else if (control) {
+      const changed = new Set();
+      blocks.set(index, changed);
+      active.push(changed);
+    } else if (name) {
+      for (const changed of active) {
+        changed.add(name);
+      }
+    }
+  }
+  return blocks;
+}
+
+function rocqFrame(frame, narrow) {
+  const tuple = !narrow || frame.length > 1;
+  const state = tuple ? `(${frame.join(', ')})` : (frame[0] ?? 'tt');
+  const pattern = tuple ? `'${state}` : (frame[0] ?? '_');
+  const binder = frame.length ? `${pattern} <- ` : '';
+  return { state, pattern, binder };
+}
+
+function rocq({ statements, names }, narrow) {
+  const changes = narrow && changedNames(statements);
   const rows = [
     halves.sources.rocq.split('  let remaining')[0].trimEnd(),
     ...names.map((n) => `  let ${n} : Z := 0 in`),
@@ -332,6 +364,8 @@ function rocq({ statements, names }) {
     const { depth, control, output, name, end } = stmt;
     const indent = '  '.repeat(depth + 1);
     const value = rocqValue(stmt);
+    const frame = control && narrow ? [...changes.get(stmt.index)] : names;
+    const { state, pattern, binder } = rocqFrame(frame, narrow);
     if (end) {
       rows.push(`${indent}  pure ${state}`);
       rows.push(
@@ -341,10 +375,10 @@ function rocq({ statements, names }) {
       );
     } else if (control === 'while') {
       rows.push(
-        `${indent}${pattern} <- loop_while (fun ${pattern} => ${value}) (fun ${pattern} =>`
+        `${indent}${binder}loop_while (fun ${pattern} => ${value}) (fun ${pattern} =>`
       );
     } else if (control) {
-      rows.push(`${indent}${pattern} <- (if ${value} then`);
+      rows.push(`${indent}${binder}(if ${value} then`);
     } else if (output) {
       rows.push(`${indent}print_line (show ${value}) ;;`);
     } else {

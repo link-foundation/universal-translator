@@ -18,8 +18,25 @@ function reject(parser) {
 }
 
 // Only homogeneous integer tuples have a known shared representation here.
-export function resultType(parser) {
+export function resultType(parser, functionName) {
   const { id } = parser.syntax;
+  if (id === 'rattle' && functionName === 'main' && !parser.is('u8')) {
+    const line = parser.peek().line;
+    const result = parser.typeExpression();
+    const compact = result?.replaceAll(' ', '');
+    if (
+      ['source:ExitCode', 'source:std::process::ExitCode'].includes(compact)
+    ) {
+      return compact;
+    }
+    if (/^source:(?:std::)?(?:(?:io|result)::)?Result<.+>$/u.test(compact)) {
+      return result;
+    }
+    throw new SyntaxError(
+      'Rattle main must return u8, ExitCode or Result',
+      line
+    );
+  }
   const integer = id === 'go' ? 'int' : 'i64';
   if (
     !['go', 'rust'].includes(id) ||

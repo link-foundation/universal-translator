@@ -1,3 +1,4 @@
+import { translationOnly } from './translation-only.js';
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -300,18 +301,23 @@ describe('interactive requests', () => {
         to: 'python',
         reverse: true,
         source: 'print(6 * 7)',
+        execute: !translationOnly,
         backend: 'javascript',
       });
       const pair = await edit.json();
       expect(pair.left).toContain('console.log');
-      expect(pair.results.map((result) => result.output)).toEqual([
-        '42\n',
-        '42\n',
-      ]);
-      const rendered = await request(base, 'execute', {
-        source: 'canvas.getContext("2d").fillRect(1,2,3,4);',
-      });
-      expect((await rendered.json()).image).toContain('data:image/png;base64,');
+      if (!translationOnly) {
+        expect(pair.results.map((result) => result.output)).toEqual([
+          '42\n',
+          '42\n',
+        ]);
+        const rendered = await request(base, 'execute', {
+          source: 'canvas.getContext("2d").fillRect(1,2,3,4);',
+        });
+        expect((await rendered.json()).image).toContain(
+          'data:image/png;base64,'
+        );
+      }
       const invalid = await request(base, 'live', {
         source: '// Я',
         from: 'javascript',

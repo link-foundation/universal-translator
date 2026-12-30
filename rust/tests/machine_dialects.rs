@@ -1,5 +1,6 @@
-use std::fs;
-use std::path::{Path, PathBuf};
+#[path = "support/machine_examples.rs"]
+mod machine_examples;
+use machine_examples::{golden, source, tasks};
 
 use universal_translator::formal::lowering::{Instruction, LoweredProgram};
 use universal_translator::formal::machine_reader::{read_cil, read_jvm, read_nasm};
@@ -37,6 +38,24 @@ const WASM_NUMERIC_SIGNATURES: &[u8] =
 const WASM_GLOBALS: &[u8] = include_bytes!("../../examples/programs/binary/wasm-globals.wasm");
 const WASM_MEMORY_COPY: &[u8] =
     include_bytes!("../../examples/programs/binary/wasm-memory-copy.wasm");
+
+#[test]
+fn anchors_trailing_conditional_labels_inside_managed_methods() {
+    let task: serde_json::Value =
+        serde_json::from_str(include_str!("../../examples/rosetta/272.json")).unwrap();
+    let source = task["source"].as_str().unwrap();
+    for (target, ending) in [
+        ("cil", ":\n        ldnull\n        throw"),
+        ("jvm", ":\n    aconst_null\n    athrow"),
+    ] {
+        let code = translate(source, "javascript", target);
+        assert!(code.contains(ending), "{code}");
+        assert_eq!(
+            translate(&code, target, "javascript"),
+            translate(source, "javascript", "javascript")
+        );
+    }
+}
 
 #[test]
 fn requires_matching_aarch64_page_and_offset_symbols_for_printed_text() {
@@ -1645,63 +1664,25 @@ fn assembly_labels_stay_local_to_their_procedure() {
     }
 }
 
-fn programs() -> PathBuf {
-    Path::new(env!("CARGO_MANIFEST_DIR")).join("examples/programs")
-}
-
-fn read(path: PathBuf) -> String {
-    fs::read_to_string(&path).unwrap_or_else(|error| panic!("{}: {error}", path.display()))
-}
-
-/// The tasks with committed machine output. The shared grammar tests
-/// verify that every unwritten pair has a declared refusal.
-fn tasks() -> Vec<String> {
-    let folder = programs().join("translated");
-    let mut names: Vec<String> = fs::read_dir(&folder)
-        .expect("the goldens folder")
-        .map(|entry| {
-            entry
-                .expect("a golden entry")
-                .file_name()
-                .to_string_lossy()
-                .into_owned()
-        })
-        .filter(|task| folder.join(task).join(format!("{task}.asm")).is_file())
-        .collect();
-    names.sort();
-    names
-}
-
-fn extension(target: &str) -> &'static str {
-    match target {
-        "nasm" => "asm",
-        "gas" => "s",
-        "arm64" => "arm64",
-        "cil" => "il",
-        "jvm" => "j",
-        "llvm" => "ll",
-        "wat" => "wat",
-        other => panic!("not a machine target: {other}"),
-    }
-}
-
-fn source(task: &str) -> String {
-    read(programs().join(format!("{task}.js")))
-}
-
-fn golden(task: &str, target: &str) -> String {
-    read(
-        programs()
-            .join("translated")
-            .join(task)
-            .join(format!("{task}.{}", extension(target))),
-    )
-}
-
 fn translate(source: &str, from: &str, to: &str) -> String {
     Translator::new()
         .translate(source, from, to, Mode::ContextDependent)
         .unwrap_or_else(|error| panic!("{from} -> {to}: {error}"))
+}
+
+#[test]
+fn escapes_nasm_directives_in_definitions_and_calls() {
+    for name in ["common", "section", "times", "align"] {
+        let source =
+            format!("function {name}(n) {{\n  return n + 1;\n}}\n\nconsole.log({name}(41));");
+        let code = translate(&source, "javascript", "nasm");
+        assert!(code.contains(&format!("\n{name}_:")));
+        assert!(code.contains(&format!("call {name}_\n")));
+        assert_eq!(
+            translate(&code, "nasm", "javascript"),
+            translate(&source, "javascript", "javascript")
+        );
+    }
 }
 
 /// A program without its comments, which name the language they are
@@ -1766,9 +1747,9 @@ fn labels_the_dialects() {
 fn writes_every_task_in_every_dialect_as_the_committed_translation() {
     let mut mismatches = Vec::new();
     for task in tasks() {
-        let code = source(&task);
+        let (code, language) = source(&task);
         for target in machine_target_ids() {
-            if translate(&code, "javascript", target) != golden(&task, target) {
+            if translate(&code, &language, target) != golden(&task, target) {
                 mismatches.push(format!("{task} -> {target}"));
             }
         }
@@ -1778,19 +1759,19 @@ fn writes_every_task_in_every_dialect_as_the_committed_translation() {
 
 #[test]
 fn spells_each_dialect_in_its_own_syntax() {
-    let gcd = source("greatest-common-divisor");
-    let gas = translate(&gcd, "javascript", "gas");
+    let (gcd, language) = source("greatest-common-divisor");
+    let gas = translate(&gcd, &language, "gas");
     assert!(gas.contains("# Greatest common divisor in x86-64 assembly"));
     assert!(gas.contains(".type greatest_common_divisor, @function"));
     assert!(gas.contains("call greatest_common_divisor"));
-    let arm64 = translate(&gcd, "javascript", "arm64");
+    let arm64 = translate(&gcd, &language, "arm64");
     assert!(arm64.contains("// Greatest common divisor in ARM64 assembly"));
     assert!(arm64.contains("stp x29, x30, [sp, #-16]!"));
     assert!(arm64.contains("bl greatest_common_divisor"));
-    let llvm = translate(&gcd, "javascript", "llvm");
+    let llvm = translate(&gcd, &language, "llvm");
     assert!(llvm.contains("; Greatest common divisor in LLVM IR"));
     assert!(llvm.contains("define i64 @greatest_common_divisor("));
-    let wat = translate(&gcd, "javascript", "wat");
+    let wat = translate(&gcd, &language, "wat");
     assert!(wat.contains(";; Greatest common divisor in WebAssembly text"));
     assert!(wat.contains("(func $greatest_common_divisor"));
     assert!(wat.contains("(export \"main\")"));
@@ -2404,3 +2385,28 @@ fn quotes_ilasm_keywords_and_opcodes_without_changing_program_names() {
         .unwrap();
     assert_eq!(recovered, source);
 }
+
+#[test]
+fn lifts_only_checked_binary_worker_dispatchers() {
+    let mut input = include_bytes!("../../examples/programs/binary/wasm-workers.wasm").to_vec();
+    let translator = Translator::new();
+    let output = translator
+        .translate_wasm(&input, "wat", Options::default())
+        .unwrap();
+    assert!(output.contains("ut_worker_dispatch"));
+    let tag = input
+        .windows(5)
+        .position(|part| part == [0x20, 0, 0x42, 1, 0x52])
+        .unwrap();
+    input[tag + 3] = 0;
+    assert!(translator.to_meta_wasm(&input).is_err());
+}
+
+#[path = "machine_dialects/power.rs"]
+mod power;
+
+#[path = "machine_dialects/booleans.rs"]
+mod booleans;
+
+#[path = "machine_dialects/random.rs"]
+mod random;

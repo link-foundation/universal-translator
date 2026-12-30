@@ -1,0 +1,15 @@
+{
+  "revision": 420082,
+  "scope": "priority",
+  "source": "console.log(10*9*8*7*6*5*4*3*2*1);\n",
+  "sources": {
+    "python": "print(1 * 2 * 3 * 4 * 5 * 6 * 7 * 8 * 9 * 10)\n",
+    "rust": "fn main() {\n    println!(\"{}\", 10 * 9 * 8 * 7 * 6 * 5 * 4 * 3 * 2 * 1);\n}\n",
+    "go": "package main\n\nimport \"fmt\"\n\nfunc main() {\n    fmt.Println(1 * 2 * 3 * 4 * 5 * 6 * 7 * 8 * 9 * 10)\n}\n"
+  },
+  "runs": [
+    {
+      "stdout": "3628800\n"
+    }
+  ]
+}

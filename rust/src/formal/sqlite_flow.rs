@@ -2,21 +2,38 @@
 use super::lexer::TokenType;
 use super::parser::{Parsed, Parser};
 use super::sqlite_recurrence::write_integer_value;
-use crate::meta::Node;
+use crate::emission_map::{SourceLines, active};
 use crate::meta::sqlite_flow::{
-    FLOW_BINDING_LIMIT, FLOW_LIMIT, Flow, Step, guard as flow_guard, output,
+    FLOW_BINDING_LIMIT, FLOW_LIMIT, Flow, Step, flow_step_limit, guard as flow_guard, output,
 };
-use crate::meta::sqlite_recurrence::{Diagnostic, integer_expression};
+use crate::meta::sqlite_recurrence::Diagnostic;
+use crate::meta::{Node, sqlite_vector as vector};
 use std::collections::BTreeMap;
 
 const PROJECTION: &str = "SELECT ut_row FROM ut_run WHERE ut_row IS NOT NULL ORDER BY ut_tick";
+const GROUP_END: &str = "FROM ut_run WHERE ut_row IS NOT NULL GROUP BY ut_line ORDER BY ut_line";
 fn column(key: &str) -> String {
     format!("v_{}", key.replace('-', "_"))
 }
 
-pub(super) fn write(flow: &Flow, quote: impl Fn(&str) -> String) -> String {
+pub(super) fn write(flow: &Flow, quote: impl Fn(&str) -> String) -> SourceLines {
     let part = |item: &Node| {
-        if item.is("Text") {
+        if item.str("operator") == Some("realDivide") {
+            format!(
+                "printf('%.14g', ({} / 16.0))",
+                write_integer_value(
+                    item.node("left").expect("validated fixed-point output"),
+                    column
+                )
+            )
+        } else if vector::words(item) {
+            let words = item
+                .nodes("elements")
+                .into_iter()
+                .map(|n| quote(n.str("value").expect("checked SQLite text")))
+                .collect::<Vec<_>>();
+            format!("json_array({})", words.join(", "))
+        } else if item.is("Text") {
             quote(item.str("value").expect("checked SQLite text"))
         } else {
             write_integer_value(item, column)
@@ -28,10 +45,17 @@ pub(super) fn write(flow: &Flow, quote: impl Fn(&str) -> String) -> String {
         .map(|n| column(n))
         .collect::<Vec<_>>()
         .join(", ");
-    let mut lines = vec![
-        format!("WITH RECURSIVE ut_run(ut_tick, ut_pc, ut_row, {columns}) AS ("),
-        format!("  VALUES (0, 0, NULL{})", ", 0".repeat(flow.names.len())),
-    ];
+    let separator = if columns.is_empty() { "" } else { ", " };
+    let line_column = if flow.grouped { ", ut_line" } else { "" };
+    let mut lines = SourceLines::from(vec![
+        format!(
+            "WITH RECURSIVE ut_run(ut_tick, ut_pc, ut_row{line_column}{separator}{columns}) AS ("
+        ),
+        format!(
+            "  VALUES (0, 0, NULL{})",
+            ", 0".repeat(flow.names.len() + usize::from(flow.grouped))
+        ),
+    ]);
     for (index, step) in flow.steps.iter().enumerate() {
         let next = if let Some(test) = &step.guard {
             format!(
@@ -59,7 +83,15 @@ pub(super) fn write(flow: &Flow, quote: impl Fn(&str) -> String) -> String {
                 }
             })
             .unwrap_or_else(|| "NULL".to_owned());
-        let result = if step.key.is_some() {
+        let append = flow.grouped && step.value.as_ref().is_some_and(|v| v.is("Interpolation"));
+        let line = if !flow.grouped {
+            ""
+        } else if step.value.as_ref().is_some_and(|v| v.is("Text")) {
+            ", ut_line + 1"
+        } else {
+            ", ut_line"
+        };
+        let result = if !append && step.key.is_some() {
             "NULL"
         } else {
             value.as_str()
@@ -68,7 +100,7 @@ pub(super) fn write(flow: &Flow, quote: impl Fn(&str) -> String) -> String {
             .names
             .iter()
             .map(|key| {
-                if Some(key) == step.key.as_ref() {
+                if !append && Some(key) == step.key.as_ref() {
                     value.clone()
                 } else {
                     column(key)
@@ -76,14 +108,22 @@ pub(super) fn write(flow: &Flow, quote: impl Fn(&str) -> String) -> String {
             })
             .collect::<Vec<_>>()
             .join(", ");
-        lines.extend([
-            "  UNION ALL".to_owned(),
-            format!("  SELECT ut_tick + 1, {next}, {result}, {updates}"),
-            format!("  FROM ut_run WHERE ut_pc = {index}"),
-        ]);
+        lines.push("  UNION ALL".to_owned());
+        {
+            let _origin = step.value.as_ref().or(step.guard.as_ref()).map(active);
+            lines.push(format!(
+                "  SELECT ut_tick + 1, {next}, {result}{line}{separator}{updates}"
+            ));
+        }
+        lines.push(format!("  FROM ut_run WHERE ut_pc = {index}"));
     }
-    lines.push(format!(")\n{PROJECTION};"));
-    lines.join("\n")
+    lines.push(")".to_owned());
+    lines.push(if flow.grouped {
+        format!("SELECT group_concat(ut_row, '' ORDER BY ut_tick) {GROUP_END};")
+    } else {
+        format!("{PROJECTION};")
+    });
+    lines
 }
 
 fn consume(parser: &mut Parser, words: &str) -> Parsed<()> {
@@ -114,7 +154,7 @@ fn transition(
         {
             Node::new("Boolean").with("value", n == 1.0)
         } else {
-            flow_guard(&expr, scope, fail, true)?
+            vector::term(&expr, scope, fail, true, flow_guard)?
         };
         consume(parser, &format!("THEN {} ELSE", index + 1))?;
         Some(test)
@@ -137,19 +177,27 @@ fn transition(
         ..Step::default()
     };
     if !parser.accept("null") {
-        step.value = Some(output(&parser.expression()?, scope, fail, true)?);
+        step.value = Some(vector::term(
+            &parser.expression()?,
+            scope,
+            fail,
+            true,
+            output,
+        )?);
     }
     Ok(step)
 }
 
 pub(super) fn read(parser: &mut Parser, columns: &[String], fail: Diagnostic) -> Parsed {
     let invalid = || fail("invalid integer flow columns");
-    if !(4..=3 + FLOW_BINDING_LIMIT).contains(&columns.len())
+    let grouped = columns.get(3).is_some_and(|name| name == "ut_line");
+    let header = 3 + usize::from(grouped);
+    if !(header..=header + FLOW_BINDING_LIMIT).contains(&columns.len())
         || columns[..3] != ["ut_tick", "ut_pc", "ut_row"]
     {
         return Err(invalid());
     }
-    let names = columns[3..]
+    let names = columns[header..]
         .iter()
         .map(|id| {
             id.strip_prefix("v_")
@@ -157,27 +205,52 @@ pub(super) fn read(parser: &mut Parser, columns: &[String], fail: Diagnostic) ->
                 .ok_or_else(invalid)
         })
         .collect::<Parsed<Vec<_>>>()?;
-    let scope = columns[3..]
+    let scope = columns[header..]
         .iter()
         .zip(&names)
         .map(|(id, key)| (id.as_str(), key.as_str()))
         .collect::<BTreeMap<_, _>>();
     consume(
         parser,
-        &format!("VALUES ( 0 , 0 , NULL{} )", " , 0".repeat(names.len())),
+        &format!(
+            "VALUES ( 0 , 0 , NULL{} )",
+            " , 0".repeat(names.len() + usize::from(grouped))
+        ),
     )?;
     let mut steps = Vec::new();
+    let limit = flow_step_limit(names.len());
     loop {
         parser.skip_newlines();
         if !parser.accept("union") {
             break;
         }
         let index = steps.len();
-        if index == FLOW_LIMIT {
+        if index == limit {
             return Err(fail("too many integer transitions"));
         }
         let mut step = transition(parser, index, &scope, fail)?;
-        for (id, key) in columns[3..].iter().zip(&names) {
+        let mut start = false;
+        if grouped {
+            consume(parser, ", ut_line")?;
+            start = parser.accept("+");
+            if start {
+                consume(parser, "1")?;
+            }
+            if let Some(value) = &step.value
+                && value.is("Interpolation")
+            {
+                let key = value
+                    .nodes("parts")
+                    .into_iter()
+                    .next()
+                    .filter(|v| v.is("Name"))
+                    .and_then(|v| v.str("name"))
+                    .filter(|key| scope.contains_key(column(key).as_str()))
+                    .ok_or_else(|| fail("expected a SQLite line accumulator"))?;
+                step.key = Some(key.to_owned());
+            }
+        }
+        for (id, key) in columns[header..].iter().zip(&names) {
             parser.expect(",")?;
             let term = parser.expression()?;
             if term.is("Name")
@@ -190,7 +263,30 @@ pub(super) fn read(parser: &mut Parser, columns: &[String], fail: Diagnostic) ->
                 return Err(fail("multiple updates in one transition"));
             }
             step.key = Some(key.clone());
-            step.value = Some(integer_expression(&term, &scope, fail, true)?);
+            let string = term.is("Text")
+                || (term.is("Call")
+                    && term
+                        .str("callee")
+                        .is_some_and(|s| s.eq_ignore_ascii_case("printf"))
+                    && term.nodes("arguments").first().and_then(|n| n.str("value"))
+                        != Some("[%s%d]")
+                    && !term
+                        .nodes("arguments")
+                        .get(1)
+                        .and_then(|arg| arg.str("callee"))
+                        .is_some_and(|name| name.eq_ignore_ascii_case("rtrim")));
+            step.value = Some(if string {
+                vector::term(&term, &scope, fail, true, output)?
+            } else {
+                vector::update(&term, key, &scope, fail, true)
+                    .ok_or_else(|| fail("invalid SQLite update"))?
+            });
+            if grouped && step.value.as_ref().is_some_and(|v| v.is("Interpolation")) {
+                return Err(fail("unexpected stored SQLite fragment"));
+            }
+        }
+        if grouped && start != step.value.as_ref().is_some_and(|v| v.is("Text")) {
+            return Err(fail("expected line increment only at initialization"));
         }
         if step.guard.is_some() && step.value.is_some() {
             return Err(fail("unexpected write at a guard"));
@@ -198,9 +294,22 @@ pub(super) fn read(parser: &mut Parser, columns: &[String], fail: Diagnostic) ->
         consume(parser, &format!("FROM ut_run WHERE ut_pc = {index}"))?;
         steps.push(step);
     }
-    consume(parser, &format!(") {PROJECTION}"))?;
+    if grouped {
+        consume(parser, ") SELECT group_concat ( ut_row ,")?;
+        let separator = parser.expression()?;
+        if !separator.is("Text") || separator.str("value") != Some("") {
+            return Err(fail("expected an empty fragment separator"));
+        }
+        consume(parser, &format!("ORDER BY ut_tick ) {GROUP_END}"))?;
+    } else {
+        consume(parser, &format!(") {PROJECTION}"))?;
+    }
     parser.end_statement()?;
-    Flow { names, steps }
-        .lift()
-        .ok_or_else(|| fail("invalid or unbounded integer control flow"))
+    Flow {
+        names,
+        steps,
+        grouped,
+    }
+    .lift()
+    .ok_or_else(|| fail("invalid or unbounded integer control flow"))
 }

@@ -1,12 +1,10 @@
 #!/usr/bin/env node
 // Translate every program in this folder into every grammar language, run
 // the originals and translations natively and compare stdout and files.
-// A missing toolchain counts as skipped, never passed.
 //
 //   node examples/programs/verify-native.mjs [--require-all]
 //     [--common-library] [--tasks=task,task] [--translator=path] [language ...]
-//     [--target-group=scala-kotlin|groovy-dotnet|jvm-dotnet|other]
-//
+//     [--target-group=scala|kotlin|scala-kotlin|groovy-dotnet|jvm-dotnet|other]
 // --require-all turns a missing toolchain into a failure. --common-library
 // translates with the common library route and copies the library file from
 // common-library/ next to each program. LUA names the Lua
@@ -14,10 +12,10 @@
 // Objective-C compiler when it is not gcc, DC the D compiler when it is not
 // gdc. The checks use one worker per CPU unless --jobs=N says otherwise.
 // Targets are dealt to the workers in turn (--shard=K/N).
-// The target groups split the five costly compiler targets from the rest;
-// omitting the group still checks every target. NATIVE_DEBUG=1 prints each
+// Omitting the group checks every target. NATIVE_DEBUG=1 prints each
 // successful pair's elapsed translation, compile and execution time.
 
+import objectTargets from '../../data/object-targets.json' with { type: 'json' };
 import { run, runShards } from './native-process.mjs';
 import { spawnSync } from 'node:child_process';
 import {
@@ -34,6 +32,8 @@ import { availableParallelism, tmpdir } from 'node:os';
 import { basename, dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { bunRuntime, javascriptRuntime } from './javascript-runtime.mjs';
+import { runScalarReplay } from './scalar-random.mjs';
+import { scalarRunners } from './scalar-runners.mjs';
 import { runDSource } from './d-source.mjs';
 import {
   runAdaSource,
@@ -44,6 +44,7 @@ import {
 } from './compiled-source.mjs';
 import { runDartSource } from './dart-source.mjs';
 import { runDotNetSource } from './dotnet-source.mjs';
+import { ogm, runOpenGml } from './gml-source.mjs';
 import { runGoSource } from './go-source.mjs';
 import { runGroovy, runJava, runKotlin, runScala } from './java-source.mjs';
 import { luaEnvironment } from './lua-source.mjs';
@@ -55,6 +56,8 @@ import { rCommonLibraryPath } from '../../js/src/formal/common-library.js';
 import {
   adjacentLibraryModules,
   libraryFiles,
+  libraryFolder,
+  copyLibraries,
   usesContractLibrary,
 } from './contract-libraries.mjs';
 import { jvmClassLaunchInfo } from '../../js/src/formal/machine-reader-jvm-class.js';
@@ -87,18 +90,6 @@ export {
 const translator = createGrammarTranslator();
 
 export { libraryFiles };
-const libraryFolder = join(folder, '..', '..', 'common-library');
-
-function copyLibraries(directory, target) {
-  return [libraryFiles[target]]
-    .flat()
-    .filter(Boolean)
-    .map((name) => {
-      const copy = join(directory, name);
-      copyFileSync(join(libraryFolder, name), copy);
-      return copy;
-    });
-}
 
 function debugTiming(label, started) {
   if (process.env.NATIVE_DEBUG === '1') {
@@ -127,8 +118,15 @@ const objpakBuild = join(folder, '../../experiments/build-objpak.sh');
 const octave = process.env.OCTAVE || 'octave';
 const zig = process.env.ZIG || 'zig';
 const lean = process.env.LEAN || 'lean';
-const ogm = process.env.OGM || 'ogm';
 const objcFlags = (process.env.OBJC_FLAGS ?? '').split(' ').filter(Boolean);
+
+// Select the Portable Object Compiler only for programs importing
+// ObjPak. Its historical compiler rejects C99 loop declarations.
+export function usesObjpak(source) {
+  return /^\s*#\s*(?:include|import)\s+(?:<objpak\.h>|"objpak\.h")/mu.test(
+    source
+  );
+}
 
 export function assembleJvm(file, directory) {
   return jasmin
@@ -144,12 +142,15 @@ export function compileJvmHostFixture(file, directory) {
     '-d',
     directory,
     join(libraryFolder, 'MachineHostIO.java'),
+    join(libraryFolder, 'CommonLibrary.java'),
     file,
   ]);
 }
 
 function compileMachineHost(directory, { replay = false } = {}) {
-  const sources = [join(libraryFolder, 'MachineHostIO.java')];
+  const sources = ['MachineHostIO.java', 'CommonLibrary.java'].map((file) =>
+    join(libraryFolder, file)
+  );
   if (replay) {
     sources.push(join(folder, 'drivers', 'ReplayJvmRandom.java'));
   }
@@ -188,7 +189,7 @@ function machineHostSources(file, execution) {
     /^\s*(?:extern ut_host_|(?:call|jmp) ut_host_\w+@PLT|bl ut_host_|declare \w+ @ut_host_)/m.test(
       source
     )
-      ? [join(libraryFolder, 'machine_host_io.c')]
+      ? [join(libraryFolder, 'machine_host_io.c'), '-pthread', '-lm']
       : [];
   return [...cRandomReplayArgs(execution), ...sources];
 }
@@ -304,10 +305,20 @@ function runTypeScript(file, _library, execution) {
     );
   }
   const args = ['run', '--quiet'];
+  const source = readFileSync(file, 'utf8');
+  const sockets = /\btcp(?:Listen|Connect)\(/u.test(source);
+  const system = sockets || /\bthreadStart\(/u.test(source);
+  if (sockets) {
+    args.push('--allow-net=127.0.0.1');
+  }
+  if (system && !execution) {
+    args.push(`--allow-read=${dirname(file)}`);
+  }
   if (execution) {
-    const readPaths = execution.randomDraws
-      ? [execution.cwd, dirname(file)]
-      : [execution.cwd];
+    const readPaths =
+      execution.randomDraws || system
+        ? [execution.cwd, dirname(file)]
+        : [execution.cwd];
     args.push(
       `--allow-read=${readPaths.join(',')}`,
       `--allow-write=${execution.cwd}`
@@ -407,6 +418,7 @@ export const runners = {
         `${file}.out`,
         file,
         ...cRandomReplayArgs(execution),
+        '-lm',
       ]),
       executeNativeReplay(file, `${file}.out`, [], execution)
     ),
@@ -485,9 +497,8 @@ export const runners = {
     run: (file, _library, execution) =>
       runDartSource(file, execution, { execute, executeWithRandomFixture }),
   },
-  // Both the Scala 2 runner and Scala 3's command line run a single file.
   scala: {
-    tool: 'scala',
+    tool: 'scalac',
     run: (file, library, execution) =>
       runScala('scalac', file, library, execution, { run, execute }),
   },
@@ -531,14 +542,7 @@ export const runners = {
     tool: objc,
     run: (file, _library, execution) => {
       const source = readFileSync(file, 'utf8');
-      if (
-        (execution &&
-          !execution.randomDraws &&
-          !source.includes('"CommonLibrary.h"')) ||
-        /^\s*#\s*(?:include|import)\s+(?:<objpak\.h>|"objpak\.h")/mu.test(
-          source
-        )
-      ) {
+      if (usesObjpak(source)) {
         const prefix = run('bash', [objpakBuild]).trim();
         const env = {
           ...process.env,
@@ -557,6 +561,7 @@ export const runners = {
             '-O0',
             file,
             ...replay,
+            '-lm',
             '-o',
             `${file}.out`,
           ],
@@ -577,6 +582,7 @@ export const runners = {
         `${file}.out`,
         file,
         ...cRandomReplayArgs(execution),
+        '-lm',
       ]);
       return executeNativeReplay(file, `${file}.out`, [], execution);
     },
@@ -598,6 +604,7 @@ export const runners = {
           'c',
           '--hints:off',
           '--warningAsError:User:on',
+          '--threads:on',
           ...replay,
           `--nimcache:${dirname(file)}/nimcache`,
           `--out:${binary}`,
@@ -696,8 +703,16 @@ export const runners = {
     },
   },
   rocq: createRocqRunner({ run, execute, executeNativeReplay }),
-  // The repository has no pinned GML engine and project runner installed.
-  gml: { unavailable: 'No configured native runtime for GML' },
+  gml: {
+    tool: ogm,
+    run: (file, _library, execution) =>
+      runOpenGml(file, execution, runScriptWithRandomProgress),
+    get unavailable() {
+      return available(ogm)
+        ? undefined
+        : 'No configured native runtime for GML';
+    },
+  },
   nasm: {
     tool: 'nasm',
     run: (file, _libraries, io) => (
@@ -757,6 +772,10 @@ export const runners = {
         copyFileSync(
           join(libraryFolder, 'MachineHostIO.cs'),
           join(project, 'MachineHostIO.cs')
+        );
+        copyFileSync(
+          join(libraryFolder, 'CommonLibrary.cs'),
+          join(project, 'CommonLibrary.cs')
         );
         if (replay) {
           copyFileSync(
@@ -874,34 +893,11 @@ const pythonEdition = (version) =>
       runRandomReplay(tool, [], execution, 'replay-random.py', file)
   );
 
-function runOpenGml(file, _library, execution) {
-  const replay = {
-    env: {
-      // Each decimal draw occupies ten characters, including leading zeroes.
-      UT_NATIVE_RANDOM_VALUES: execution?.randomDraws?.values
-        .map((value) => String(value).padStart(10, '0'))
-        .join(''),
-    },
-  };
-  if (!/\/dev\/std(?:in|out|err)/u.test(readFileSync(file, 'utf8'))) {
-    return runScriptWithRandomProgress(ogm, file, execution, replay);
-  }
-  // OpenGML can reopen POSIX pipes via /dev/stdin, /dev/stdout and /dev/stderr.
-  // Relay those pipes to the native observer's socket descriptors.
-  const shell =
-    'exec 3>&2; exec "$@" < <(exec cat) > >(exec cat) 2> >(exec cat >&3 3>&-) 3>&-';
-  const args = ['-c', shell, 'bash', ogm];
-  return runScriptWithRandomProgress('bash', file, execution, {
-    ...replay,
-    args,
-    defaultArgs: args,
-  });
-}
-
+const scalarNative = scalarRunners(execute);
 const observationRunners = {
+  ...scalarNative,
   'swift@1': swiftOneRunner({ run, execute, executeWithRandomFixture }),
-  // OpenGML's headless script profile writes directly to stdout.
-  gml: { tool: ogm, run: runOpenGml },
+  gml: runners.gml,
   'javascript@es5': editionRunner(
     'node-es5',
     '.js',
@@ -1075,6 +1071,7 @@ function prepareContractExecution(binary, workdir, fixture, target) {
       'wat',
       'wasm',
       ...compiledMachines,
+      ...Object.keys(scalarNative),
       ...cFamilyTargets,
     ].includes(base)
   ) {
@@ -1114,6 +1111,9 @@ export function observePrograms(source, target, fixtures) {
     fixtures.length > 1 &&
     [
       ...compiledMachines,
+      'rattle',
+      'crystal',
+      'agda',
       'lean',
       'rocq',
       'java',
@@ -1175,7 +1175,12 @@ function observeBatch(source, target, fixtures) {
       }
       const runProgram =
         launch ??
-        ((io) => (prepared ? prepared.run(io) : runner.run(file, library, io)));
+        ((io) => {
+          if (io?.randomDraws && scalarNative[target]) {
+            return runScalarReplay(target, runner, file, library, io);
+          }
+          return prepared ? prepared.run(io) : runner.run(file, library, io);
+        });
       return {
         ...observeContractProcess(runProgram, execution, sample, target),
         files: observeFiles(workdir, sample),
@@ -1274,38 +1279,39 @@ if (
           { java: 'Main.java', swift: 'main.swift', ada: 'main.adb' }[target] ??
             `program${extensions[target]}`
         );
-        const library =
-          commonLibrary ||
-          // C and Zig share managed storage for scalar sequences.
-          target === 'c' ||
-          target === 'zig' ||
-          collectionTasks.has(task) ||
-          runtimeTasks.has(task) ||
-          fixture
-            ? copyLibraries(directory, target)
-            : [];
         try {
           const started = Date.now();
-          writeFileSync(
-            output,
-            binary
-              ? run(
-                  resolve(binary),
-                  [
-                    'translate',
-                    language,
-                    target,
-                    '-',
-                    '--all-or-nothing',
-                    ...(commonLibrary ? ['--common-library'] : []),
-                  ],
-                  { input: source }
-                )
-              : translator.fromMeta(meta, target, {
-                  commonLibrary,
-                  from: language,
-                })
-          );
+          const generated = binary
+            ? run(
+                resolve(binary),
+                [
+                  'translate',
+                  language,
+                  target,
+                  '-',
+                  '--all-or-nothing',
+                  ...(commonLibrary ? ['--common-library'] : []),
+                ],
+                { input: source }
+              )
+            : translator.fromMeta(meta, target, {
+                commonLibrary,
+                from: language,
+              });
+          writeFileSync(output, generated);
+          const library =
+            commonLibrary ||
+            // C and Zig share managed storage for scalar sequences.
+            target === 'c' ||
+            target === 'zig' ||
+            (objectTargets[target]?.handle &&
+              ['classes', 'polymorphism'].includes(task)) ||
+            collectionTasks.has(task) ||
+            runtimeTasks.has(task) ||
+            fixture ||
+            usesContractLibrary(target, generated)
+              ? copyLibraries(directory, target)
+              : [];
           // Header and module libraries are found by the compiler itself.
           const sources = [
             'c',

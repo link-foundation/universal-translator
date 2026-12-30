@@ -3,21 +3,35 @@
 use super::sqlite_recurrence::{
     Diagnostic, closed_main, condition, evaluate_condition, evaluate_integer, integer_expression,
 };
+use super::sqlite_vector as vector;
 use super::{GrammarError, Node, binary, block, name, number, text, walk};
 use std::collections::{BTreeMap, BTreeSet};
 
 // Count distinct instructions separately from the rows executed by loops.
 pub(crate) const FLOW_LIMIT: usize = 128;
-pub(crate) const FLOW_BINDING_LIMIT: usize = 32;
+// Preserve the original 32 by 128 cell budget. Wider plans must have
+// fewer transitions and execute fewer rows.
+const BASE_WIDTH: usize = 32;
+pub(crate) const FLOW_BINDING_LIMIT: usize = 64;
+
+fn row_allowance(rows: usize, width: usize) -> usize {
+    rows * BASE_WIDTH / width.max(BASE_WIDTH)
+}
+
+pub(crate) fn flow_step_limit(width: usize) -> usize {
+    row_allowance(FLOW_LIMIT, width)
+}
 
 #[derive(Default, PartialEq)]
 pub(crate) struct Flow {
+    pub(crate) grouped: bool,
     pub(crate) names: Vec<String>,
     pub(crate) steps: Vec<Step>,
 }
 
 #[derive(Default, PartialEq)]
 pub(crate) struct Step {
+    pub(crate) fragment: bool,
     pub(crate) next: usize,
     pub(crate) key: Option<String>,
     pub(crate) value: Option<Node>,
@@ -74,7 +88,13 @@ pub(crate) fn output(
     invalid: Diagnostic,
     sql: bool,
 ) -> Result<Node, GrammarError> {
+    if let Some(left) = super::sqlite_fixed::operand(expr, sql) {
+        return integer_expression(left, scope, invalid, sql).map(super::sqlite_fixed::scaled);
+    }
     let part = |item: &Node| {
+        if let Some(left) = super::sqlite_fixed::operand(item, sql) {
+            return integer_expression(left, scope, invalid, sql).map(super::sqlite_fixed::scaled);
+        }
         if !item.is("Text") {
             return integer_expression(item, scope, invalid, sql);
         }
@@ -113,68 +133,224 @@ pub(crate) fn output(
         .with("type", "text"))
 }
 
-fn bounded(steps: &[Step]) -> Option<()> {
+fn text_value(expr: &Node) -> bool {
+    expr.is("Text") || expr.is("Interpolation")
+}
+
+fn stored_text(expr: &Node, columns: &BTreeSet<&str>) -> bool {
+    text_value(expr)
+        || (expr.is("Name") && expr.str("name").is_some_and(|name| columns.contains(name)))
+}
+
+// Check the whole graph, including untaken branches. Only a direct
+// projection or interpolation can read a text column.
+fn text_columns(steps: &[Step]) -> Option<BTreeSet<&str>> {
+    // Initializers dominate reads, including chains of text copies.
+    let mut columns = BTreeSet::new();
+    for row in steps {
+        if let (Some(key), Some(expr)) = (row.key.as_deref(), row.value.as_ref())
+            && stored_text(expr, &columns)
+        {
+            columns.insert(key);
+        }
+    }
+    if columns.is_empty() {
+        return Some(columns);
+    }
+    for row in steps {
+        let Some(expr) = row.guard.as_ref().or(row.value.as_ref()) else {
+            continue;
+        };
+        if let Some(key) = row.key.as_deref()
+            && columns.contains(key) != stored_text(expr, &columns)
+        {
+            return None;
+        }
+        let printable = row.guard.is_none() && (row.key.is_none() || stored_text(expr, &columns));
+        let mut valid = true;
+        let mut check = |term: &Node| {
+            if !printable || !term.is("Name") {
+                walk(term, |node| {
+                    if node.is("Name") && node.str("name").is_some_and(|key| columns.contains(key))
+                    {
+                        valid = false;
+                    }
+                });
+            }
+        };
+        if expr.is("Interpolation") {
+            expr.nodes("parts").into_iter().for_each(check);
+        } else {
+            check(expr);
+        }
+        if !valid {
+            return None;
+        }
+    }
+    Some(columns)
+}
+
+// With one append-only text column the query can project fragments
+// instead of carrying the prefix. No other expression may observe it.
+// bounded also checks the actual sequence of initializations and prints.
+fn append_only(steps: &[Step], columns: &BTreeSet<&str>) -> bool {
+    if columns.len() != 1 {
+        return false;
+    }
+    let key = columns.first().copied();
+    let is_prefix = |v: &Node| v.is("Name") && v.str("name") == key;
+    steps.iter().all(|row| {
+        let Some(value) = &row.value else { return true };
+        if row.key.as_deref() != key {
+            return row.key.is_some() || is_prefix(value);
+        }
+        if value.is("Text") {
+            return value.str("value") == Some("");
+        }
+        let mut parts = value.nodes("parts").into_iter();
+        value.is("Interpolation") && parts.next().is_some_and(is_prefix) && !parts.any(is_prefix)
+    })
+}
+
+fn bounded(steps: &[Step], width: usize, requested: Option<bool>) -> Option<bool> {
+    let mut memory = vector::Memory::new(steps)?;
     let mut values = BTreeMap::new();
     let mut pc = 0;
     // Separate control transfers and outputs from ordinary assignments.
     // The total row cap also bounds straight-line arithmetic.
     let mut transitions = 600_000_usize;
-    let mut rows = 2_400_000_usize;
+    // Beyond 20,000 rows, keep the same payload budget as 20,000
+    // full vectors of maximum-width safe integers.
+    let row_limit = row_allowance(2_400_000, width);
+    let mut bytes = 0_usize;
+    let mut rows = row_limit;
     // Retain projection limits when a range can also use this planner.
-    let mixed = steps.iter().any(|row| {
-        row.value
-            .as_ref()
-            .is_some_and(|n| n.is("Text") || n.is("Interpolation"))
-    });
+    let mixed = !memory.strings.is_empty()
+        || steps
+            .iter()
+            .any(|row| row.value.as_ref().is_some_and(text_value));
+    let columns = text_columns(steps)?;
+    let mut sizes = BTreeMap::new();
     let mut lines = 20_000_usize;
     let mut remaining = 8_000_000_usize;
+    // Track the UTF-16 width copied through recursive rows without
+    // allocating the potentially exponential intermediate strings.
+    let mut carried = 0_usize;
+    let mut storage = Some(64_000_000_usize);
+    let mut grouped_storage = storage.filter(|_| append_only(steps, &columns));
+    let mut open = false;
     while let Some(step) = steps.get(pc) {
+        storage = storage.and_then(|left| left.checked_sub(carried)?.checked_sub(memory.carried));
+        grouped_storage = grouped_storage.and_then(|left| left.checked_sub(memory.carried));
+        storage.or(grouped_storage)?;
+        bytes = bytes.checked_add(memory.bytes)?;
+        if bytes > 20_000 * 1024 * vector::MAX_INTEGER_BYTES && row_limit - rows >= 20_000 {
+            return None;
+        }
         rows = rows.checked_sub(1)?;
         if step.key.is_none() || step.next != pc + 1 {
             transitions = transitions.checked_sub(1)?;
         }
         if let Some(guard) = &step.guard {
-            pc = if evaluate_guard(guard, &values)? {
+            pc = if evaluate_guard(memory.resolve(guard, &values)?.as_ref(), &values)? {
                 pc + 1
             } else {
                 step.next
             };
         } else {
             if let Some(expr) = &step.value {
-                if let Some(key) = &step.key {
-                    let result = evaluate_integer(expr, &values)?;
-                    values.insert(key.as_str(), result);
-                } else {
-                    if mixed {
-                        lines = lines.checked_sub(1)?;
-                        remaining = remaining.checked_sub(1)?;
-                    }
-                    let mut check = |part: &Node| {
-                        if part.is("Text") {
-                            remaining =
-                                remaining.checked_sub(part.str("value")?.encode_utf16().count())?;
-                        } else {
-                            let result = evaluate_integer(part, &values)?;
-                            if result == 0.0 && result.is_sign_negative() {
-                                return None;
-                            }
-                            if mixed {
-                                remaining = remaining.checked_sub(result.to_string().len())?;
-                            }
-                        }
-                        Some(())
-                    };
-                    if expr.is("Interpolation") {
-                        expr.nodes("parts").into_iter().try_for_each(check)?;
+                if let Some(key) = step.key.as_deref()
+                    && !columns.contains(key)
+                {
+                    if vector::creates(expr) || expr.is("IndexAssignment") {
+                        memory.write(key, expr, &values)?;
                     } else {
-                        check(expr)?;
+                        let result =
+                            evaluate_integer(memory.resolve(expr, &values)?.as_ref(), &values)?;
+                        values.insert(key, result);
+                    }
+                } else {
+                    let width = |part: &Node| -> Option<usize> {
+                        if part.is("Text") {
+                            return Some(part.str("value")?.encode_utf16().count());
+                        }
+                        if part.is("Name") && columns.contains(part.str("name")?) {
+                            return sizes.get(part.str("name")?).copied();
+                        }
+                        let real = super::sqlite_fixed::operand(part, false);
+                        let result = evaluate_integer(
+                            memory.resolve(real.unwrap_or(part), &values)?.as_ref(),
+                            &values,
+                        )?;
+                        if part.is("Index")
+                            && memory.strings.contains(part.node("array")?.str("name")?)
+                        {
+                            return Some(result as usize);
+                        }
+                        // Integer interpolation formats either sign of zero as "0".
+                        // Keep the sign check for numeric and fixed-point output.
+                        let integer_text = expr.is("Interpolation") && real.is_none();
+                        if real.is_some() && result.abs() > 1_600_000_000.0
+                            || !integer_text && result == 0.0 && result.is_sign_negative()
+                        {
+                            return None;
+                        }
+                        Some(if !mixed {
+                            0
+                        } else if result == 0.0 {
+                            1
+                        } else {
+                            result.to_string().len()
+                        })
+                    };
+                    let length = if expr.is("Interpolation") {
+                        expr.nodes("parts")
+                            .into_iter()
+                            .try_fold(0usize, |sum, part| sum.checked_add(width(part)?))?
+                    } else {
+                        width(expr)?
+                    };
+                    if let Some(key) = step.key.as_deref() {
+                        let previous = sizes.insert(key, length).unwrap_or_default();
+                        let start = expr.is("Text");
+                        grouped_storage =
+                            grouped_storage.filter(|_| start != open).and_then(|left| {
+                                left.checked_sub(if start {
+                                    0
+                                } else {
+                                    length.checked_sub(previous)?
+                                })
+                            });
+                        open = true;
+                        carried -= previous;
+                        carried = carried.checked_add(length)?;
+                        if carried > 8_000_000 {
+                            return None;
+                        }
+                    } else if mixed {
+                        grouped_storage = grouped_storage.filter(|_| open);
+                        open = false;
+                        lines = lines.checked_sub(1)?;
+                        remaining = remaining.checked_sub(1)?.checked_sub(length)?;
                     }
                 }
             }
             pc = step.next;
         }
     }
-    Some(())
+    let grouped = requested.unwrap_or(storage.is_none());
+    if grouped {
+        grouped_storage.filter(|_| !open)?;
+        if width >= FLOW_BINDING_LIMIT
+            || steps.len() > flow_step_limit(width + 1)
+            || row_limit - rows > row_allowance(2_400_000, width + 1)
+        {
+            return None;
+        }
+    } else {
+        storage?;
+    }
+    Some(grouped)
 }
 
 fn is_loop(node: &Node) -> bool {
@@ -195,6 +371,46 @@ fn stable_end(steps: &[Step]) -> Option<()> {
     stable.then_some(())
 }
 
+// A stack pop uses a separate depth variable. Check the push and pop
+// steps in order. The bounded simulation still checks every index,
+// arithmetic operation and transition on the executed path.
+fn stack_pop(body: &[Step], position: usize) -> bool {
+    let step = &body[position];
+    let Some(read) = step.value.as_ref().filter(|v| v.is("Index")) else {
+        return false;
+    };
+    fn depth(n: &Node) -> Option<&str> {
+        n.node("index").filter(|i| i.is("Name"))?.str("name")
+    }
+    let Some(top) = depth(read) else {
+        return false;
+    };
+    let Some(array) = read.node("array").and_then(|n| n.str("name")) else {
+        return false;
+    };
+    let moves = |step: &Step, operator: &str| {
+        step.key.as_deref() == Some(top)
+            && step.value.as_ref().is_some_and(|v| {
+                v.is("Binary")
+                    && v.str("operator") == Some(operator)
+                    && v.node("left")
+                        .is_some_and(|n| n.is("Name") && n.str("name") == Some(top))
+                    && v.node("right").is_some_and(|n| n.is_number(1.0))
+            })
+    };
+    step.key.as_deref() != Some(top)
+        && position > 0
+        && moves(&body[position - 1], "subtract")
+        && body.iter().enumerate().all(|(i, row)| {
+            row.key.as_deref() != Some(array)
+                || row
+                    .value
+                    .as_ref()
+                    .is_some_and(|v| v.is("IndexAssignment") && depth(v) == Some(top))
+                    && body.get(i + 1).is_some_and(|next| moves(next, "add"))
+        })
+}
+
 type Scope<'a> = BTreeMap<&'a str, &'a str>;
 struct LoopFrame<'a> {
     start: usize,
@@ -207,6 +423,7 @@ struct Builder<'a> {
     loops: Vec<LoopFrame<'a>>,
     plan: Flow,
     counters: BTreeSet<&'a str>,
+    strings: BTreeSet<&'a str>,
 }
 
 impl<'a> Builder<'a> {
@@ -219,14 +436,17 @@ impl<'a> Builder<'a> {
             scope.insert(key, key);
             return Some(());
         }
-        if key.is_empty()
-            || !key.as_bytes()[0].is_ascii_lowercase()
-            || key.split(['-', '_']).any(|part| {
-                part.is_empty()
-                    || !part
-                        .bytes()
-                        .all(|c| c.is_ascii_lowercase() || c.is_ascii_digit())
-            })
+        let mathematical_letter =
+            !key.is_ascii() && key.chars().count() == 1 && key.starts_with(char::is_alphabetic);
+        if (!mathematical_letter
+            && (key.is_empty()
+                || !key.as_bytes()[0].is_ascii_lowercase()
+                || key.split(['-', '_']).any(|part| {
+                    part.is_empty()
+                        || !part
+                            .bytes()
+                            .all(|c| c.is_ascii_lowercase() || c.is_ascii_digit())
+                })))
             || self
                 .plan
                 .names
@@ -245,7 +465,7 @@ impl<'a> Builder<'a> {
             next: self.plan.steps.len() + 1,
             key: key.map(str::to_owned),
             value: Some(value),
-            guard: None,
+            ..Step::default()
         });
     }
     // A continue executes the counting loop's increment before its test.
@@ -254,7 +474,7 @@ impl<'a> Builder<'a> {
             next: start,
             key: key.map(str::to_owned),
             value: key.map(|id| binary("add", name(id), number(1.0))),
-            guard: None,
+            ..Step::default()
         });
     }
     fn jump(&mut self, action: &str) -> Option<()> {
@@ -281,7 +501,7 @@ impl<'a> Builder<'a> {
                 return None;
             }
             // The new counter is not in scope in its own bound.
-            let end = integer_expression(end, &scope, &fail, false).ok()?;
+            let end = vector::term(end, &scope, &fail, false, integer_expression).ok()?;
             let value = integer_expression(item.node("start")?, &scope, &fail, false).ok()?;
             self.declare(&mut scope, key)?;
             self.counters.insert(key);
@@ -295,7 +515,7 @@ impl<'a> Builder<'a> {
             if test.is("Boolean") {
                 Node::new("Boolean").with("value", test.flag("value")?)
             } else {
-                guard(test, &scope, &fail, false).ok()?
+                vector::term(test, &scope, &fail, false, guard).ok()?
             }
         };
         let start = self.plan.steps.len();
@@ -342,6 +562,36 @@ impl<'a> Builder<'a> {
             let key = item.str("variable")?;
             self.counters.remove(key);
         }
+        if item.is("While") {
+            // Permit read-only lookup tables, but reject feedback into a
+            // cursor from a vector modified in the same loop.
+            let mut tested = BTreeSet::new();
+            walk(self.plan.steps[start].guard.as_ref()?, |n| {
+                if n.is("Name") {
+                    tested.insert(n.str("name").unwrap_or_default().to_owned());
+                }
+            });
+            let body = &self.plan.steps[start + 1..];
+            let written: BTreeSet<_> = body.iter().filter_map(|s| s.key.as_deref()).collect();
+            for (position, step) in body.iter().enumerate() {
+                if step.key.as_ref().is_some_and(|k| tested.contains(k)) {
+                    let value = step.value.as_ref()?;
+                    if value.is("IndexAssignment") || stack_pop(body, position) {
+                        continue;
+                    }
+                    let mut feedback = false;
+                    walk(value, |n| {
+                        feedback |= n.is("Index")
+                            && n.node("array")
+                                .and_then(|a| a.str("name"))
+                                .is_some_and(|key| written.contains(key));
+                    });
+                    if feedback {
+                        return None;
+                    }
+                }
+            }
+        }
         if is_loop(item) {
             let frame = self.loops.pop()?;
             self.back_edge(start, frame.key);
@@ -366,21 +616,57 @@ impl<'a> Builder<'a> {
                 "Print" if item.flag("newline") != Some(false) => {
                     self.add(
                         None,
-                        output(item.node("value")?, &scope, &fail, false).ok()?,
+                        vector::term(item.node("value")?, &scope, &fail, false, output).ok()?,
                     );
+                }
+                "Declaration" | "Assignment" if item.node("value").is_some_and(vector::creates) => {
+                    let key = item.str("name")?;
+                    if depth != 0 && !item.is("Declaration") {
+                        return None;
+                    }
+                    let value = vector::init(item.node("value")?, &scope, &fail, false)?;
+                    // Reuse the state column. Vector memory checks the column
+                    // type and the active allocation at every indexed access.
+                    if item.is("Declaration") {
+                        if item.str("type")? != vector::array_type(&value)
+                            || self.plan.names.iter().any(|s| s == key)
+                        {
+                            return None;
+                        }
+                        self.declare(&mut scope, key)?;
+                    } else if item.str("operator")? != "=" || !scope.contains_key(key) {
+                        return None;
+                    }
+                    self.add(Some(key), value);
+                }
+                "IndexAssignment" => {
+                    let key = item.str("name")?;
+                    if !scope.contains_key(key) {
+                        return None;
+                    }
+                    self.add(Some(key), vector::update(item, key, &scope, &fail, false)?);
                 }
                 "Assignment" | "Declaration" => {
                     let key = item.str("name")?;
-                    let value =
-                        integer_expression(item.node("value")?, &scope, &fail, false).ok()?;
+                    let expr = item.node("value")?;
+                    let value = if text_value(expr) {
+                        vector::term(expr, &scope, &fail, false, output)
+                    } else {
+                        vector::term(expr, &scope, &fail, false, integer_expression)
+                    }
+                    .ok()?;
                     if value.is("Name") && value.str("name") == Some(key) {
                         return None;
                     }
                     if item.is("Declaration") {
-                        if item.str("type")? != "integer" {
+                        let string = stored_text(&value, &self.strings);
+                        if item.str("type")? != if string { "text" } else { "integer" } {
                             return None;
                         }
                         self.declare(&mut scope, key)?;
+                        if string {
+                            self.strings.insert(key);
+                        }
                     } else if item.str("operator")? != "="
                         || !scope.contains_key(key)
                         || self.counters.contains(key)
@@ -397,12 +683,13 @@ impl<'a> Builder<'a> {
     }
 }
 
-fn compile(main: &Node) -> Option<Flow> {
+fn compile(main: &Node, requested: Option<bool>) -> Option<Flow> {
+    let main = vector::lower_each(main)?;
     let mut builder = Builder::default();
-    builder.visit(main, BTreeMap::new(), 0)?;
-    let plan = builder.plan;
-    if plan.names.is_empty()
-        || plan.steps.len() > FLOW_LIMIT
+    builder.visit(&main, BTreeMap::new(), 0)?;
+    let mut plan = builder.plan;
+    if (plan.names.is_empty() && !plan.steps.iter().any(|step| step.guard.is_some()))
+        || plan.steps.len() > flow_step_limit(plan.names.len())
         || !plan
             .steps
             .iter()
@@ -410,12 +697,12 @@ fn compile(main: &Node) -> Option<Flow> {
     {
         return None;
     }
-    bounded(&plan.steps)?;
+    plan.grouped = bounded(&plan.steps, plan.names.len(), requested)?;
     Some(plan)
 }
 
 pub(crate) fn plan(program: &Node) -> Option<Flow> {
-    compile(closed_main(program)?)
+    compile(closed_main(program)?, None)
 }
 
 #[derive(Clone, Default)]
@@ -549,17 +836,38 @@ impl Flow {
             {
                 return None;
             }
+            let value = step.value.as_ref()?;
+            if !bindings.returns
+                && step.key.is_none()
+                && step.fragment
+                && super::sqlite_stream::effect(value)
+            {
+                items.push(Node::new("Evaluate").with("expression", value.clone()));
+                index += 1;
+                continue;
+            }
+            if value.is("IndexAssignment") {
+                items.push(value.clone());
+                index += 1;
+                continue;
+            }
             let item = match &step.key {
                 None if returning => Node::new("Return"),
-                None => Node::new("Print").with("newline", true),
+                None => Node::new("Print").with("newline", !step.fragment),
                 Some(key) if bindings.declared.insert(key.clone()) => Node::new("Declaration")
                     .with("name", key.as_str())
                     .with(
                         "type",
-                        bindings
-                            .types
-                            .and_then(|ts| ts.get(key))
-                            .map_or("integer", String::as_str),
+                        bindings.types.and_then(|ts| ts.get(key)).map_or(
+                            if vector::creates(value) {
+                                vector::array_type(value)
+                            } else if text_value(value) {
+                                "text"
+                            } else {
+                                "integer"
+                            },
+                            String::as_str,
+                        ),
                     )
                     .with("mutable", true),
                 Some(key) => Node::new("Assignment")
@@ -574,10 +882,21 @@ impl Flow {
     // Rebuilding the transitions checks dominance, branch targets, and
     // both the test and increment on every recovered counting loop.
     pub(crate) fn lift(&self) -> Option<Node> {
-        let main = self.read_block(None, false)?;
-        if compile(&main)? != *self {
+        let types = text_columns(&self.steps)?
+            .into_iter()
+            .map(|key| (key.to_owned(), "text".to_owned()))
+            .collect();
+        let main = vector::lift_each(&self.read_block(Some(&types), false)?);
+        if compile(&main, Some(self.grouped))? != *self {
             return None;
         }
+        // After checking every allocation, expose only the portable array.
+        let main = super::rewrite(main, |mut v| {
+            if v.is("NewArray") {
+                v.remove("nonempty");
+            }
+            v
+        });
         Some(Node::new("Statements").with("statements", main.node_list("statements")))
     }
 }

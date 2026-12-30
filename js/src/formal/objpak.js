@@ -3,6 +3,7 @@
 import { block, name, node, number, rewrite, walk } from '../meta/tree.js';
 import { normalizeNumericTests } from '../meta/truth.js';
 import { usedNames } from '../meta/for-each.js';
+import { raiseArgumentCalls } from './io.js';
 import { inheritOrigin } from '../translation/source-origins.js';
 
 const isMessage = (value, receiver, selector) =>
@@ -245,6 +246,7 @@ function processEntry(item, bindings = []) {
   }
   let normalized = false;
   const recognizedBody = rewrite(item.body, (current) => {
+    normalized ||= current.kind === 'ProcessArguments';
     if (
       current.kind === 'Call' &&
       bindings.includes(current.callee) &&
@@ -346,7 +348,8 @@ export function recognizeObjpak(program, { from } = {}) {
   }
   const { objpakBindings = [], ...prepared } = program;
   if (language === 'objc') {
-    prepared.items = program.items.map((item) =>
+    // Handle the shared C launch convention before interpreting raw argv cursors.
+    prepared.items = raiseArgumentCalls(program, language).items.map((item) =>
       processEntry(item, objpakBindings)
     );
   }

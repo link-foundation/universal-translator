@@ -30,6 +30,15 @@ pub(crate) const BINARY_LEVELS: [&[(&str, &[&str])]; 6] = [
     ],
 ];
 
+// Rust and Rattle insert these between comparisons and addition, including
+// in associated Rattle methods whose bodies use a separate token reader.
+pub(crate) const RUST_BIT_LEVELS: [&[(&str, &[&str])]; 4] = [
+    &[("bitOr", &["|"])],
+    &[("bitXor", &["^"])],
+    &[("bitAnd", &["&"])],
+    &[("bitShiftLeft", &["<<"]), ("bitShiftRight", &[">>"])],
+];
+
 // OpenGML assigns each of these arithmetic operators its own precedence.
 pub(crate) const GML_ARITHMETIC: [(&str, &[&str]); 6] = [
     ("add", &["+"]),
@@ -56,8 +65,11 @@ pub(crate) fn gml_precedence(operator: &str) -> Option<f64> {
 
 pub(crate) fn symbol(operator: &str) -> &str {
     match operator {
-        "stream" => "<<",
-        "rightShift" => ">>",
+        "bitOr" => "|",
+        "bitXor" => "^",
+        "bitAnd" => "&",
+        "stream" | "bitShiftLeft" => "<<",
+        "rightShift" | "bitShiftRight" => ">>",
         "add" => "+",
         "subtract" => "-",
         "multiply" => "*",
@@ -89,6 +101,8 @@ const TRUE_DIVISION: &[&str] = &[
     "dart",
     "vb",
     "gml",
+    "crystal",
+    "elixir",
 ];
 
 /// Whether `/` of two integers gives a real (Python 2 divides integers).
@@ -138,7 +152,9 @@ fn cast(id: &str) -> Option<&'static str> {
         "fortran" => "real({}, 8)",
         "python" | "nim" => "float({})",
         "go" => "float64({})",
-        "rust" => "{} as f64",
+        "rust" | "rattle" => "{} as f64",
+        "kova" => "f64({})",
+        "blood" => "{}.to_f64()",
         "swift" => "Double({})",
         "zig" => "@as(f64, @floatFromInt({}))",
         "ada" => "Long_Float ({})",
@@ -152,7 +168,16 @@ fn cast(id: &str) -> Option<&'static str> {
 fn strict(id: &str) -> bool {
     matches!(
         id,
-        "go" | "rust" | "swift" | "zig" | "ada" | "lean" | "nim" | "rocq"
+        "go" | "rust"
+            | "rattle"
+            | "blood"
+            | "kova"
+            | "swift"
+            | "zig"
+            | "ada"
+            | "lean"
+            | "nim"
+            | "rocq"
     )
 }
 
@@ -171,7 +196,7 @@ pub fn real_type(id: &str) -> Option<&'static str> {
         "php" => "float",
         "c" | "cpp" | "csharp" | "java" | "dart" | "groovy" | "objc" | "d" | "matlab" => "double",
         "go" => "float64",
-        "rust" | "zig" => "f64",
+        "rust" | "rattle" | "blood" | "kova" | "zig" => "f64",
         "kotlin" | "swift" | "scala" | "pascal" | "vb" => "Double",
         "julia" => "Float64",
         "r" => "numeric",
@@ -201,6 +226,28 @@ fn arithmetic_or_comparison(operator: &str) -> bool {
             | "greater"
             | "greaterOrEqual"
     )
+}
+
+// Compare exact decimals without expanding an exponent. Fractional padding
+// and a shift of the point do not change the value that the writer emits.
+fn decimal_key(text: &str) -> (String, i64) {
+    let (mantissa, exponent) = text.split_once(['e', 'E']).unwrap_or((text, "0"));
+    let (whole, fraction) = mantissa.split_once('.').unwrap_or((mantissa, ""));
+    let digits = format!("{whole}{fraction}");
+    let Some(first) = digits.find(|c| c != '0') else {
+        return (String::new(), 0);
+    };
+    let shift = whole.len() as i64 - first as i64;
+    (
+        digits.trim_matches('0').to_owned(),
+        shift.saturating_add(exponent.parse().unwrap_or(i64::MAX)),
+    )
+}
+
+pub(super) fn retain_rattle_decimal(written: &str, literal: &Node) -> bool {
+    let mantissa = written.split(['e', 'E']).next().unwrap_or_default();
+    mantissa.bytes().filter(u8::is_ascii_digit).count() > 15
+        && decimal_key(written) != decimal_key(&number_text(literal))
 }
 
 pub(crate) fn number_text(expression: &Node) -> String {
@@ -287,6 +334,18 @@ fn converted_sides(expression: &Node, syntax: &Syntax) -> (bool, bool) {
 /// A binary operation with the operands the language needs as reals marked.
 pub fn with_real_operands(expression: &Node, syntax: &Syntax) -> Option<Node> {
     if !expression.is("Binary") {
+        return None;
+    }
+    // Native Rattle already expresses its own promotions. Portable inference
+    // can mistake a user-defined type or an indexed element for an integer.
+    if syntax.id == "rattle"
+        && (syntax.preserve_borrows
+            || ["left", "right"].iter().any(|side| {
+                expression.node(side).is_some_and(|n| {
+                    n.str("rattleSuffix").is_some() || n.flag("rattleIndex") == Some(true)
+                })
+            }))
+    {
         return None;
     }
     cast(syntax.id)?;

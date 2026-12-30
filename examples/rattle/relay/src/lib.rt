@@ -1,0 +1,16 @@
+pub trait Keep {
+    fn keep<T>(&self, value: T) -> T;
+}
+pub struct Relay {
+    channel: u8,
+}
+impl Keep for Relay {
+    fn keep<T>(&self, value: T) -> T {
+        value
+    }
+}
+impl Relay {
+    pub fn pass<T: Keep>(&self, value: T) -> T {
+        value
+    }
+}

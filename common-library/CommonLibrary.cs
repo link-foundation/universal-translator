@@ -1,3 +1,7 @@
+using Map = System.Collections.Generic.Dictionary<string, object>;
+using Stack = System.Collections.Generic.Stack<object>;
+using Queue = System.Collections.Generic.Queue<object>;
+
 // Stream and file operations of the common library for C#.
 static class CommonLibrary
 {
@@ -20,6 +24,63 @@ static class CommonLibrary
     {
         System.Console.Write("\n");
     }
+    public static Map MapCreate() { return new Map(); }
+    public static void MapSet(Map map, string key, object value) { map[key] = value; }
+    public static bool MapHas(Map map, string key) { return map.ContainsKey(key); }
+    public static int MapSize(Map map) { return map.Count; }
+
+    static int CompareKeys(string a, string b)
+    {
+        int i = 0;
+        while (i < a.Length && i < b.Length)
+        {
+            int x = char.ConvertToUtf32(a, i);
+            int y = char.ConvertToUtf32(b, i);
+            if (x != y) return x - y;
+            i += x > 0xffff ? 2 : 1;
+        }
+        return a.Length.CompareTo(b.Length);
+    }
+
+    public static string[] MapKeys(Map map)
+    {
+        string[] keys = new string[map.Count];
+        map.Keys.CopyTo(keys, 0);
+        System.Array.Sort(keys, CompareKeys);
+        return keys;
+    }
+
+    public static Stack StackCreate() { return new Stack(); }
+    public static void StackPush(Stack stack, object value) { stack.Push(value); }
+    public static int StackSize(Stack stack) { return stack.Count; }
+    public static Queue QueueCreate() { return new Queue(); }
+    public static void QueueEnqueue(Queue queue, object value) { queue.Enqueue(value); }
+    public static int QueueSize(Queue queue) { return queue.Count; }
+
+    public static int MapGet(Map items, string key) { return (int) items[key]; }
+    public static string MapGetText(Map items, string key) { return (string) items[key]; }
+    public static bool MapGetBoolean(Map items, string key) { return (bool) items[key]; }
+    public static double MapGetReal(Map items, string key) { return (double) items[key]; }
+
+    public static int StackPop(Stack items) { return (int) items.Pop(); }
+    public static string StackPopText(Stack items) { return (string) items.Pop(); }
+    public static bool StackPopBoolean(Stack items) { return (bool) items.Pop(); }
+    public static double StackPopReal(Stack items) { return (double) items.Pop(); }
+
+    public static int StackPeek(Stack items) { return (int) items.Peek(); }
+    public static string StackPeekText(Stack items) { return (string) items.Peek(); }
+    public static bool StackPeekBoolean(Stack items) { return (bool) items.Peek(); }
+    public static double StackPeekReal(Stack items) { return (double) items.Peek(); }
+
+    public static int QueueDequeue(Queue items) { return (int) items.Dequeue(); }
+    public static string QueueDequeueText(Queue items) { return (string) items.Dequeue(); }
+    public static bool QueueDequeueBoolean(Queue items) { return (bool) items.Dequeue(); }
+    public static double QueueDequeueReal(Queue items) { return (double) items.Dequeue(); }
+
+    public static int QueuePeek(Queue items) { return (int) items.Peek(); }
+    public static string QueuePeekText(Queue items) { return (string) items.Peek(); }
+    public static bool QueuePeekBoolean(Queue items) { return (bool) items.Peek(); }
+    public static double QueuePeekReal(Queue items) { return (double) items.Peek(); }
 }
 
 namespace UniversalTranslator.CommonLibrary
@@ -76,6 +137,60 @@ namespace UniversalTranslator.CommonLibrary
             }
             return line.ToString();
         }
+    }
+
+    static class Network
+    {
+        public static UtThreadHandle ThreadStart(System.Func<int> worker)
+        {
+            return new UtThreadHandle(System.Threading.Tasks.Task.Factory.StartNew(worker));
+        }
+
+        public static int ThreadJoin(UtThreadHandle handle) { return handle.Worker.Result; }
+
+        public static UtTcpListener TcpListen(string host, int port)
+        {
+            var listener = new UtTcpListener(System.Net.IPAddress.Parse(host), port);
+            listener.Start();
+            return listener;
+        }
+
+        public static int TcpLocalPort(UtTcpListener listener)
+        {
+            return ((System.Net.IPEndPoint)listener.LocalEndpoint).Port;
+        }
+
+        public static UtTcpStream TcpConnect(string host, int port)
+        {
+            return new UtTcpStream(new System.Net.Sockets.TcpClient(host, port));
+        }
+
+        public static UtTcpStream TcpAccept(UtTcpListener listener)
+        {
+            return new UtTcpStream(listener.AcceptTcpClient());
+        }
+
+        public static void TcpSend(UtTcpStream stream, string text)
+        {
+            byte[] bytes = System.Text.Encoding.UTF8.GetBytes(text);
+            stream.Client.GetStream().Write(bytes, 0, bytes.Length);
+        }
+
+        public static string TcpReceive(UtTcpStream stream, int count)
+        {
+            byte[] bytes = new byte[count];
+            var input = stream.Client.GetStream();
+            for (int offset = 0; offset < count; )
+            {
+                int n = input.Read(bytes, offset, count - offset);
+                if (n == 0) throw new System.IO.EndOfStreamException();
+                offset += n;
+            }
+            return new System.Text.UTF8Encoding(false, true).GetString(bytes);
+        }
+
+        public static void TcpClose(UtTcpStream stream) { stream.Client.Close(); }
+        public static void TcpClose(UtTcpListener listener) { listener.Stop(); }
     }
 
     static class FileText
@@ -225,4 +340,21 @@ namespace UniversalTranslator.CommonLibrary
             catch (System.UnauthorizedAccessException) { return false; }
         }
     }
+}
+
+sealed class UtThreadHandle
+{
+    internal readonly System.Threading.Tasks.Task<int> Worker;
+    internal UtThreadHandle(System.Threading.Tasks.Task<int> worker) { Worker = worker; }
+}
+
+sealed class UtTcpListener : System.Net.Sockets.TcpListener
+{
+    internal UtTcpListener(System.Net.IPAddress host, int port) : base(host, port) {}
+}
+
+sealed class UtTcpStream
+{
+    internal readonly System.Net.Sockets.TcpClient Client;
+    internal UtTcpStream(System.Net.Sockets.TcpClient client) { Client = client; }
 }

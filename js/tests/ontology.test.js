@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { readdirSync, readFileSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'test-anywhere';
 import {
   checkEquivalence,
@@ -10,7 +10,9 @@ import {
   naturalLanguageIds,
   queryLanguageIds,
 } from '../src/index.js';
-import { versionsOf } from '../src/formal/versions.js';
+import { wholePrograms } from '../../scripts/parity/programs.mjs';
+import { fixtureTranslator } from './helpers/fixture-translator.js';
+import contract from '../../data/conformance/reference.json' with { type: 'json' };
 import {
   fieldSort,
   fieldsOf,
@@ -301,6 +303,14 @@ console.log(3 + (-8 % 3) * 2);`;
   );
 });
 
+it('avoids the OpenGML choose built-in for user functions', () => {
+  const source =
+    'function choose(n, k) { return n + k; }\nconsole.log(choose(4, 2));\n';
+  const written = translator.translate(source, 'javascript', 'gml');
+  expect(written).toContain('function choose_(n, k)');
+  expect(written).toContain('show_debug_message(choose_(4, 2));');
+});
+
 it('writes GameMaker templates as OpenGML string expressions', () => {
   const source =
     'const first = 12;\nconst second = 45;\nconsole.log(`${first} ${second}`);\n';
@@ -367,6 +377,22 @@ for (let width = 1; width < 6; width++) {
       'writes whole lines only'
     );
   }
+});
+
+it('keeps literal separators between GameMaker integer writes', () => {
+  const { source } = JSON.parse(
+    readFileSync(
+      new URL('../../examples/rosetta/1180.json', import.meta.url),
+      'utf8'
+    )
+  );
+  const result = checkEquivalence(translator, {
+    source,
+    from: 'javascript',
+    to: 'gml',
+  });
+  assert.ok(result.equivalent);
+  assert.match(result.translation, /ut_print_integer\(", "\);/u);
 });
 
 it('preserves GameMaker stdout fragments and leaves other file writes intact', () => {
@@ -701,6 +727,19 @@ it('round trips signed Scala steps in both editions and enforces the range size'
   }
 });
 
+it('preserves empty and dynamic half-open ranges in Swift and Groovy', () => {
+  const source =
+    'limit = 0\nfor term in range(1, limit):\n    print(term)\nfor term in range(3, 1):\n    print(term)\n';
+  for (const to of ['swift', 'swift@1', 'groovy']) {
+    const result = checkEquivalence(translator, { source, from: 'python', to });
+    expect(result.equivalent).toBe(true);
+    assert.equal(result.translation.match(/\.max/gu)?.length, 2);
+    assert.throws(() =>
+      translator.toMeta(result.translation.replace('.max', '.min'), to)
+    );
+  }
+});
+
 it('round trips Swift stride calls and validates the integer controls', () => {
   const swift = `for term in Swift.stride(from: 7, through: 0, by: -2) {
     print(term)
@@ -928,7 +967,7 @@ describe('whole-program writer refusals', () => {
       ['throw new Error("failed");', 'javascript', 'rust', 'exception'],
       ['[row for row in rows]\nprint(7)', 'python', 'sql', 'non-query-program'],
       ['(row for row in rows)', 'python', 'sql', 'deferred-query'],
-      ['[row for row in rows]', 'python', 'javascript@es5', 'query'],
+      ['[row + 1 for row in rows]', 'python', 'javascript@es5', 'query'],
       [
         '[[row["age"]] for row in rows]',
         'python',
@@ -941,12 +980,7 @@ describe('whole-program writer refusals', () => {
         'sql',
         'non-scalar-query-projection',
       ],
-      [
-        readFileSync('examples/programs/collections/record-write.js', 'utf8'),
-        'javascript',
-        'python',
-        'record',
-      ],
+      [point, 'javascript', 'ruby', 'record'],
       [
         `${point}\n${point}`,
         'javascript',
@@ -960,7 +994,7 @@ describe('whole-program writer refusals', () => {
         'unresolved-record-reference',
       ],
       [
-        readFileSync('examples/programs/library/c-command-line.c', 'utf8'),
+        '#include <stdio.h>\nint main(int n, char **v) { puts(v[0]); }',
         'c',
         'english',
         'native-entry',
@@ -1040,15 +1074,16 @@ int main() { return sum(); }
 });
 
 describe('translation by declared target support', () => {
-  it('refuses a real number for a target without real arithmetic', () => {
-    const source = 'const half = 7 / 2;\nconsole.log(half);\n';
+  it('refuses division with a dynamic denominator in Bash', () => {
+    const source =
+      'const denominator = 2;\nconst half = 7 / denominator;\nconsole.log(half);\n';
     expect(unsupportedReason('real-number', 'bash')).toContain('integers');
     expect(unsupportedReason('real-number', 'python')).toBe(undefined);
     expect(() => translator.translate(source, 'javascript', 'bash')).toThrow(
       'bash does not support real-number'
     );
     expect(translator.translate(source, 'javascript', 'python')).toContain(
-      'half = 7 / 2'
+      'half = 7 / denominator'
     );
   });
 
@@ -1084,7 +1119,7 @@ describe('translation by declared target support', () => {
       'examples/programs/temperature-conversion.js',
       'utf8'
     );
-    expect(declined(temperature, 'bash')).toEqual(['real-number']);
+    expect(declined(temperature, 'bash')).toEqual([]);
     for (const target of [
       'fortran',
       'pascal',
@@ -1107,7 +1142,7 @@ describe('translation by declared target support', () => {
 
   it('refuses a fragment as it refuses a program, by the first name', () => {
     // A statement fragment: the same refusal as the whole program.
-    const real = 'x = 3.75\nprint(x)\n';
+    const real = 'x = 3.75\nprint(7 / x)\n';
     expect(() => translator.translateFragment(real, 'python', 'bash')).toThrow(
       'bash does not support real-number'
     );
@@ -1117,14 +1152,14 @@ describe('translation by declared target support', () => {
     // Several declined capabilities are listed by name, so both engines
     // refuse with the same first one.
     const text =
-      'word = "abc"\nprint(len(word))\nprint(word[0])\nprint(word.foo)\nfor letter in word:\n    print(letter)\n';
+      'word = "ab\\u0000c"\nprint(len(word))\nprint(word[0])\nprint(word.foo)\nfor letter in word:\n    print(letter)\n';
     expect(
       translator
         .unsupportedConcepts(text, 'python', 'bash')
         .map(({ concept }) => concept)
-    ).toEqual(['text-character-iteration', 'unknown-member']);
+    ).toEqual(['text-embedded-nul', 'unknown-member']);
     expect(() => translator.translate(text, 'python', 'bash')).toThrow(
-      'bash does not support text-character-iteration'
+      'bash does not support text-embedded-nul'
     );
     // A language writes back what was read from it, and words describe
     // any program: nothing is declined, as a program or as a fragment.
@@ -1176,58 +1211,24 @@ describe('translation by declared target support', () => {
 });
 
 describe('capability reporting and translation of whole examples', () => {
-  const collections = readdirSync('examples/programs/collections')
-    .filter((file) => file.endsWith('.js') || file.endsWith('.rs'))
-    .map((file) => ({
-      file: `collections/${file}`,
-      path: `examples/programs/collections/${file}`,
-      language: file.endsWith('.js') ? 'javascript' : 'rust',
-    }));
-  const library = readdirSync('examples/programs/library')
-    .filter((file) => file.endsWith('.c') || file.endsWith('.cpp'))
-    .map((file) => ({
-      file: `library/${file}`,
-      path: `examples/programs/library/${file}`,
-      language: file.endsWith('.c') ? 'c' : 'cpp',
-    }));
-  const programs = [...programFiles(), ...collections, ...library].map(
-    ({ file, path, language }) => ({
-      file,
-      source: readFileSync(path, 'utf8'),
-      language,
-    })
-  );
-  programs.push(
-    {
-      file: 'SQL selection',
-      source: '-- Selection\nSELECT age FROM people;',
-      language: 'sql',
-    },
-    {
-      file: 'LINQ selection',
-      source: 'from person in people select person.Name;',
-      language: 'csharp',
-    }
-  );
-  const versionedTargets = grammarLanguageIds.flatMap((id) =>
-    versionsOf(id).map(({ version }) => `${id}@${version}`)
-  );
-  const allTargets = [...targets, ...versionedTargets, ...naturalLanguageIds()];
+  const programs = wholePrograms();
+  const allTargets = contract.profiles;
   for (const { file, source, language } of programs) {
     it(`reports exactly when translation refuses ${file}`, () => {
-      // Reuse the default reader's typed program across targets. Both public
-      // calls still run their target adaptation and support checks.
-      const meta = translator.toMeta(source, language);
-      const typed = createTranslator({
-        parse: () => meta,
-        understanding: [],
-        infer: (program) => program,
-        meaning: [],
-      });
+      // A second pass through the parser changes the source annotations
+      // inspected by shape-sensitive writers such as SQLite.
+      const reference = contract.programs[file.replaceAll('\\', '/')];
       for (const target of allTargets) {
-        const [refusal] = typed.unsupportedConcepts(source, language, target);
-        const translate = () => typed.translate(source, language, target);
+        const reader = fixtureTranslator(language, target);
+        const [refusal] = reader.unsupportedConcepts(source, language, target);
+        const translate = () => reader.translate(source, language, target);
         const pair = `${file} (${language} → ${target})`;
+        if (reference) {
+          const expected = Object.entries(reference.refusals).find(([, ids]) =>
+            ids.includes(target)
+          )?.[0];
+          assert.equal(refusal?.concept, expected, pair);
+        }
         if (refusal) {
           assert.throws(
             translate,
@@ -1237,9 +1238,43 @@ describe('capability reporting and translation of whole examples', () => {
             pair
           );
         } else {
-          assert.doesNotThrow(translate, pair);
+          const translation = translate();
+          if (reference) {
+            const result = checkEquivalence(reader, {
+              source,
+              from: language,
+              to: target,
+              translation,
+            });
+            assert.ok(
+              result.equivalent,
+              `${pair}: ${JSON.stringify(result.differences)}`
+            );
+          }
         }
       }
     });
+  }
+});
+
+it('copies Unicode characters without a trailing newline in Rattle and GameMaker', () => {
+  const { source } = JSON.parse(
+    readFileSync(
+      new URL('../../examples/rosetta/12142.json', import.meta.url),
+      'utf8'
+    )
+  );
+  for (const to of ['rattle', 'gml']) {
+    const result = checkEquivalence(translator, {
+      source,
+      from: 'javascript',
+      to,
+    });
+    assert.ok(result.equivalent, JSON.stringify(result.differences));
+    assert.match(result.translation, /read_character\(\)/u);
+    assert.match(
+      result.translation,
+      to === 'gml' ? /ut_print_integer\(ch\);/u : /print!\(/u
+    );
   }
 });

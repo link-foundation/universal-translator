@@ -9,8 +9,10 @@ const targets = new Set([
   'pascal',
   'vb',
   'cpp',
+  'd',
   'lua',
   'c',
+  'objc',
   'javascript@es5',
 ]);
 const prefix = 'utarrayresult';

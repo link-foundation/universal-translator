@@ -5,6 +5,7 @@ import {
   machineTargetIds,
   naturalLanguageIds,
 } from '../src/index.js';
+import { createRegionMapper } from '../src/translation/region-map.js';
 import { sourceOrigin } from '../src/translation/source-origins.js';
 
 const translator = createTranslator();
@@ -204,5 +205,200 @@ it('provides valid semantic regions for all current reader and writer families',
         );
       }
     }
+  }
+});
+
+it('keeps equal operands separate when SQL inlines a literal elsewhere', () => {
+  const source = [
+    'function delta(a, b) {',
+    '    return a - b + 17;',
+    '}',
+    'const alpha = 17;',
+    'const beta = 23;',
+    'console.log(delta(alpha, beta));',
+    'console.log(delta(beta, alpha));',
+    'console.log(17 - 17);',
+    'console.log(17 - 17); console.log(17 - 17);',
+    '',
+  ].join('\n');
+  const result = translator.translatePartial(source, 'javascript', 'sql', {
+    layout: 'target',
+  });
+  expect(result.complete).toBe(true);
+  const inputs = [...source.matchAll(/\b17\b/gu)].map((m) => m.index);
+  const outputs = [...result.text.matchAll(/\b17\b/gu)].map((m) => m.index);
+  expect(outputs.length).toBe(9);
+  const links = result.regionMap
+    .filter(
+      (p) =>
+        spelling(source, p.source) === '17' &&
+        spelling(result.text, p.target) === '17'
+    )
+    .map((p) => [
+      inputs.indexOf(p.source.start),
+      outputs.indexOf(p.target.start),
+    ]);
+  expect(links).toEqual([
+    [0, 1],
+    [0, 2],
+    [1, 0],
+    [2, 3],
+    [3, 4],
+    [4, 5],
+    [5, 6],
+    [6, 7],
+    [7, 8],
+  ]);
+});
+
+it('follows each argument through reordered and repeated SQL parameter uses', () => {
+  const source = [
+    'function delta(a, b) { return b - a + b; }',
+    'function same(n) { return n; }',
+    'const alpha = 17;',
+    'const beta = 23;',
+    'console.log(delta(alpha, alpha));',
+    'console.log(delta(beta, alpha));',
+    'console.log(same(alpha));',
+    '',
+  ].join('\n');
+  const result = translator.translatePartial(source, 'javascript', 'sql', {
+    layout: 'target',
+  });
+  expect(result.complete).toBe(true);
+  const inverse = translator.translatePartial(
+    result.text,
+    'sql',
+    'javascript',
+    {
+      layout: 'target',
+    }
+  );
+  expect(inverse.complete).toBe(true);
+  const references = (text) =>
+    [...text.matchAll(/alpha/gu)].slice(1).map((m) => m.index);
+  const targets = references(inverse.text);
+  expect(targets.length).toBe(6);
+  const links = references(source).map((start) => {
+    const uses = result.regionMap.filter(
+      (p) => p.source.start === start && p.source.end === start + 5
+    );
+    return targets.flatMap((at, i) =>
+      inverse.regionMap.some(
+        (p) =>
+          p.target.start === at &&
+          p.target.end === at + 5 &&
+          uses.some(
+            (q) =>
+              q.target.start === p.source.start && q.target.end === p.source.end
+          )
+      )
+        ? [i]
+        : []
+    );
+  });
+  expect(links).toEqual([[1], [0, 2], [3, 4], [5]]);
+});
+
+it('preserves whole compound arguments and their separate operands through SQL', () => {
+  const source = [
+    'function delta(alpha, beta) { return beta - alpha + beta; }',
+    'const alpha = 17;',
+    'const beta = 23;',
+    'console.log(delta(0 - alpha, 0 - alpha));',
+    'console.log(delta(beta, alpha));',
+    '',
+  ].join('\n');
+  const options = { layout: 'target' };
+  const forward = translator.translatePartial(
+    source,
+    'javascript',
+    'sql',
+    options
+  );
+  const inverse = translator.translatePartial(
+    forward.text,
+    'sql',
+    'javascript',
+    options
+  );
+  expect(forward.complete && inverse.complete).toBe(true);
+  const argumentsAt = (text) =>
+    [...text.matchAll(/0 - alpha/gu)].map((m) => m.index);
+  const inputs = argumentsAt(source);
+  const leaves = argumentsAt(inverse.text).flatMap((at) => [
+    [at, at + 1],
+    [at + 4, at + 9],
+  ]);
+  expect(inputs.length).toBe(2);
+  expect(leaves.length).toBe(6);
+  function links(start, end) {
+    const uses = forward.regionMap.filter(
+      (p) => p.source.start === start && p.source.end === end
+    );
+    return leaves.flatMap(([a, b], i) =>
+      inverse.regionMap.some(
+        (q) =>
+          q.target.start === a &&
+          q.target.end === b &&
+          uses.some(
+            (p) =>
+              p.target.start === q.source.start && p.target.end === q.source.end
+          )
+      )
+        ? [i]
+        : []
+    );
+  }
+  expect(inputs.map((at) => links(at, at + 9))).toEqual([
+    [2, 3],
+    [0, 1, 4, 5],
+  ]);
+  expect(inputs.map((at) => links(at, at + 1))).toEqual([[2], [0, 4]]);
+  expect(inputs.map((at) => links(at + 4, at + 9))).toEqual([[3], [1, 5]]);
+});
+
+it('keeps cached call origins intact during SQL identity substitution', () => {
+  const source =
+    'function same(n) { return n; }\nconst alpha = 17;\nconsole.log(same(alpha));\nconsole.log(same(alpha));\n';
+  const sql = translation(source, 'javascript', 'sql');
+  expect(sql.complete).toBe(true);
+  const program = translator.toMeta(source, 'javascript');
+  const call = program.main.statements[1].value;
+  const origin = sourceOrigin(call);
+  const map = createRegionMapper({
+    parseFragment: (text, language) => ({
+      program: text === source ? program : translator.toMeta(text, language),
+    }),
+  });
+  const regions = map(source, sql.text, 'javascript', 'sql', sql.lineMap);
+  expect(regions).toEqual(sql.regionMap);
+  expect(sourceOrigin(call)).toEqual(origin);
+});
+
+it('maps both SQL bindings when a helper returns its second parameter', () => {
+  const source =
+    'function second(a, b) { return b; }\nconst alpha = 17;\nconsole.log(second(alpha, alpha));\n';
+  const sql = translation(source, 'javascript', 'sql');
+  expect(sql.complete).toBe(true);
+  const links = sql.regionMap
+    .filter((p) => spelling(source, p.source) === 'alpha')
+    .map((p) => [p.source.start, p.target.start]);
+  expect(links).toEqual([
+    [source.indexOf('alpha,'), sql.text.indexOf('v_alpha, v_b, v_utresult')],
+    [source.lastIndexOf('alpha'), sql.text.indexOf('v_alpha, v_utresult')],
+  ]);
+});
+
+it('keeps the full source span of a terminated expression statement', () => {
+  for (const [language, source] of [
+    ['javascript', 'console.log(42);'],
+    ['rust', 'fn main() { println!("{}", 42); }'],
+  ]) {
+    const statement = translator.toMeta(source, language).main.statements[0];
+    const { spans } = sourceOrigin(statement);
+    expect(source.slice(spans[0][0], spans.at(-1)[1])).toBe(
+      language === 'rust' ? 'println!("{}", 42);' : source
+    );
   }
 });

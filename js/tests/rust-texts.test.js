@@ -714,3 +714,17 @@ print(len(rows))
     /unknown-member/
   );
 });
+
+it('carries text array lengths through C and Objective-C calls', () => {
+  const source =
+    'function last(words) { return words[words.length - 1]; } console.log(last(["a", "b c"]));';
+  const original = translator.toMeta(source, 'javascript');
+  for (const target of ['c', 'objc']) {
+    const output = translator.fromMeta(original, target);
+    expect(output).toContain('ut_array_length');
+    expect(
+      meaningDifference(original, translator.toMeta(output, target))
+    ).toBeUndefined();
+    throws(() => translator.toMeta(output.replace('}, 2)', '}, 1)'), target));
+  }
+});

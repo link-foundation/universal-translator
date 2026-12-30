@@ -10,6 +10,7 @@ import {
 } from '../js/src/translation/rules-notation.js';
 
 const grammars = JSON.parse(readFileSync('data/grammars/sources.json', 'utf8'));
+const catalogMappings = 'data/grammars/catalog-mappings.lino';
 const reports = Object.keys(grammars).flatMap((language) =>
   ['mapping', 'coverage'].map(
     (name) => `data/grammars/${language}/${name}.lino`
@@ -17,6 +18,7 @@ const reports = Object.keys(grammars).flatMap((language) =>
 );
 const files = [
   ...reports,
+  catalogMappings,
   'data/translation/referents.lino',
   'data/ontology/natural-syntax.lino',
   ...['data/natural', 'examples/natural-definitions', 'examples/rules'].flatMap(
@@ -28,7 +30,7 @@ const files = [
 ];
 
 function indent(file, source) {
-  if (reports.includes(file)) {
+  if (file === catalogMappings || reports.includes(file)) {
     return `${formatNested(parseLinks(source))}\n`;
   }
   // Keep the grouping of anonymous expressions in Relative Meta Logic.

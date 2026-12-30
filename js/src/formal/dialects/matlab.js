@@ -7,6 +7,7 @@
 import { renderLines } from '../../translation/emission-map.js';
 import { add, block, node, number, text } from '../../meta/tree.js';
 import { SyntaxError } from '../lexer.js';
+import { offset } from '../arrays.js';
 import { loopControlAction } from '../loop-control.js';
 import { isReal } from '../numbers.js';
 import {
@@ -152,6 +153,28 @@ function readOutput(parser) {
   });
 }
 
+function readCell(parser) {
+  if (parser.accept('{')) {
+    const elements = parser.elementList('}');
+    if (
+      elements.some((item) =>
+        ['Number', 'Boolean', 'ArrayLiteral'].includes(item.kind)
+      )
+    ) {
+      throw new SyntaxError('Expected a text cell vector', parser.peek().line);
+    }
+    return node('ArrayLiteral', { elements, type: 'array<text>' });
+  }
+  if (parser.peek().type !== 'name' || !parser.is('{', 1)) {
+    return undefined;
+  }
+  const array = node('Name', { name: parser.expectName() });
+  parser.expect('{');
+  const index = offset(parser.expression(), -1);
+  parser.expect('}');
+  return node('Index', { array, index });
+}
+
 // Statements: if, while, for, fprintf, return, assignments and calls.
 const statements = (Base) =>
   class MatlabStatements extends Base {
@@ -237,6 +260,12 @@ const statements = (Base) =>
             this.peek().line
           );
         }
+        // MATLAB loops bind a one-cell array for each text column.
+        this.skipLines();
+        const unpack = [variable, '=', variable, '{', '1', '}', ';'];
+        if (unpack.every((token, index) => this.peek(index).value === token)) {
+          this.position += unpack.length;
+        }
         return node('ForEach', { variable, array, body: this.untilEnd() });
       }
       const control = this.expression();
@@ -286,6 +315,13 @@ const statements = (Base) =>
 
     // rem(a, b) is the remainder and sprintf(format, ...) is text.
     primary() {
+      if (this.accept('@')) {
+        if (!this.is('(')) {
+          return node('FunctionReference', { name: this.expectName() });
+        }
+        const parameters = this.parameterList().map((p) => p.name);
+        return node('Lambda', { parameters, body: this.expression() });
+      }
       if (this.is('rem') && this.is('(', 1)) {
         this.position += 2;
         const left = this.expression();
@@ -301,7 +337,7 @@ const statements = (Base) =>
         const parts = formatParts(format, values, line);
         return this.merged(node('Interpolation', { parts }));
       }
-      return super.primary();
+      return readCell(this) ?? super.primary();
     }
   };
 

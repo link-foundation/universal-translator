@@ -5,12 +5,13 @@
 // machine backends import the formal and ontology chunks. Their language
 // descriptions, I/O operation definitions and signed range analysis are shared
 // with the grammar rules and the lifting stage.
-// Runtime templates and ontology sources contain only data and form a chunk.
+// Runtime graphs and ontology sources are independent, data-only chunks.
 // Natural imports meta and source records too, so it has a chunk of its own,
 // and its generated vocabulary data one more. Source records depend only on
 // each other, allowing parsers and writers to share their positions. Prose
 // readings and code detection both read corpus frequencies from a shared chunk.
 const chunkGroups = [
+  ['interface-locales', /[\\/]src[\\/]locales[\\/][^\\/]+\.lino\?raw$/],
   ['react', /[\\/]node_modules[\\/](react|react-dom|scheduler)[\\/]/],
   [
     'ui-components',
@@ -33,18 +34,24 @@ const chunkGroups = [
   ],
   [
     'translator-machine',
-    /[\\/]js[\\/]src[\\/]formal[\\/](machine(?:-(?!(?:targets|io|stepped-range)\.)[^\\/]+)?|lowering)\.js$/,
+    /[\\/]js[\\/]src[\\/]formal[\\/](machine(?:-(?!(?:targets|io|stepped-range|power)\.)[^\\/]+)?|lowering)\.js$/,
   ],
+  ['translator-runtime-data', /[\\/]data[\\/]runtime[\\/].*\.json$/],
   [
     'translator-formal-data',
-    /[\\/]data[\\/]runtime[\\/].*\.json$|[\\/]js[\\/]src[\\/]meta[\\/]ontology-sources\.js$/,
+    /[\\/]js[\\/]src[\\/]meta[\\/]ontology-sources\.js$/,
   ],
   ['translator-ontology', /[\\/]js[\\/]src[\\/]meta[\\/]/],
-  // The parser and emitter load the dialect registry. The shared lexer
-  // imports the Objective-C runtime header, so keep that module with it.
+  // Keep syntax tables, number handling and runtime headers with the lexer.
+  // They depend on each other and on metadata, never on the parsers.
+  [
+    'translator-lexer',
+    /[\\/]js[\\/]src[\\/]formal[\\/](lexer(?:[\\/][^\\/]+)?|languages|machine-targets|versions|numbers|power|rattle-macros|rocq-runtime|dialects[\\/]objc)\.js$/,
+  ],
+  // SQLite readers and writers can share the dialect registry chunk.
   [
     'translator-dialects',
-    /[\\/]js[\\/]src[\\/]formal[\\/](parser|emitter|dialects[\\/](?!objc\.)[^\\/]+)\.js$/,
+    /[\\/]js[\\/]src[\\/]formal[\\/](parser|emitter|c-macros|rattle-(?:contracts|blocks)|function-forms|c-array-(?:lengths|storage)|(?:array|evaluation|exception|function|question|record|source)-parser|(?:objpak|query|record)-writer|regex-(?:operations|sql|lowering)|sqlite-[^\\/]+|dialects[\\/](?!objc\.)[^\\/]+)\.js$/,
   ],
   ['translator-formal', /[\\/]js[\\/]src[\\/]formal[\\/]/],
   [

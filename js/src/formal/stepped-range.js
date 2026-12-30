@@ -74,6 +74,15 @@ export function rRangeBound(start, bound, step, inclusive) {
 export const emptyRRange = (start, last, step) =>
   step > 0 ? start > last : start < last;
 
+// A half-open Swift range traps when its upper bound is below the
+// lower bound. Bind each expression once before clamping the upper bound.
+export const swiftDynamicRange =
+  '({ (lo: Int, hi: Int) in lo..<Swift.max(lo, hi) })';
+
+// Groovy reverses a range whose end precedes its start. The implicit
+// list parameter avoids colliding with the enclosing scope's names.
+export const groovyDynamicRange = '({ it[0]..<it.max() })';
+
 // R's colon operator counts down on reversed bounds. Evaluate both
 // arguments once and produce an empty sequence when the interval is empty.
 export const rDynamicRange =
@@ -373,4 +382,64 @@ export function recognizeSteppedRanges(program) {
       body: discard ? { ...body, statements: remaining } : body,
     });
   });
+}
+
+export function literalSteppedHeader(writer, loop, from) {
+  const { variable, start, end, step } = loop;
+  if (writer.id === 'rust') {
+    return rustSteppedHeader(loop, from);
+  }
+  if (writer.id === 'r') {
+    return rSteppedHeader(loop, writer.syntax);
+  }
+  if (writer.id === 'ruby') {
+    return rubySteppedHeader(writer, variable, from, start, end, step);
+  }
+  if (writer.id === 'swift') {
+    return swiftSteppedHeader(writer, variable, from, start, end, step);
+  }
+  if (writer.id === 'scala') {
+    return scalaSteppedHeader(variable, start, end, step);
+  }
+  if (writer.id === 'kotlin') {
+    return kotlinSteppedHeader(loop, from);
+  }
+  const lua = writer.id === 'lua';
+  const last = lua
+    ? luaRangeBound(start, end, step, true)
+    : literalRangeBound(start, end, step, -1);
+  if (last === undefined) {
+    throw new Error(lua ? luaRangeError : juliaRangeError);
+  }
+  const stride = writer.expression(step);
+  return lua
+    ? `for ${variable} = ${from}, ${last}, ${stride} do`
+    : `for ${variable} in ${from}:${stride}:${last}`;
+}
+
+function swiftSteppedHeader(writer, variable, from, start, end, step) {
+  if (writer.syntax.version === '1') {
+    throw new Error('Swift 1 stepped ranges require a separate lowering');
+  }
+  const limit = literalRangeBound(start, end, step, 0);
+  if (limit === undefined) {
+    throw new Error(swiftRangeError);
+  }
+  return `for ${variable} in Swift.stride(from: ${from}, to: ${limit}, by: ${writer.expression(step)})`;
+}
+
+function rubySteppedHeader(writer, variable, from, start, end, step) {
+  const last = literalRangeBound(start, end, step, -1);
+  if (last === undefined) {
+    throw new Error(rubyRangeError);
+  }
+  return `(${from}).step(${last}, ${writer.expression(step)}) do |${variable}|`;
+}
+
+function scalaSteppedHeader(variable, start, end, step) {
+  const limit = scalaRangeEnd(start, end, step);
+  if (limit === undefined) {
+    throw new Error(scalaRangeError);
+  }
+  return `for (${variable} <- ${start.value}L until ${limit}L by ${step.value}L)`;
 }

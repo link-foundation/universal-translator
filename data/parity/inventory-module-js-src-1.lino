@@ -4,7 +4,7 @@ modules:
     files
       javascript
         js/src/index.d.ts
-          sha256 795b6815c44cba09daff9c28f65ccd5b7c7371c255c1918a68e9ee2d7e4ab5d6
+          sha256 56dd0f3caa71c10b8f3b794a15547f23d8d6aca4e399e4f98544b265a59a8b74
           reexports
             createTranslator
             parseFragment
@@ -184,10 +184,10 @@ modules:
             discoverQuestion
       rust
         rust/src/lib.rs
-          sha256 6e234570c37587e8669247081c3a574e0956eb012e4ca576baa7e4383d755b75
+          sha256 4f94e377d66707b65452c0fe99b9eb71a7f487ef90700c082661243c5940a74a
           reexports
         rust/src/natural/mod.rs
-          sha256 1921342f822af582ace4b90986a2c06aa516a5f0a089dee7d8ad141f22112c50
+          sha256 a59dd911ea7d4f059baf43cc4fe4f5d57ed68e21442e9c8514744682a4f9e412
           reexports
     api
       add
@@ -206,21 +206,21 @@ modules:
       allornothing
         implementations
           javascript
-            js/src/index.d.ts TSPropertySignature LiveRequest.allOrNothing 544
+            js/src/index.d.ts TSPropertySignature LiveRequest.allOrNothing 548
       allowregexrules
         implementations
           javascript
             js/src/index.d.ts TSPropertySignature TranslationServerOptions.allowRegexRules 347
-            js/src/index.d.ts TSPropertySignature LiveOptions.allowRegexRules 584
+            js/src/index.d.ts TSPropertySignature LiveOptions.allowRegexRules 589
       autolanguage
         implementations
           javascript
-            js/src/index.d.ts TSPropertySignature LiveRequest.autoLanguage 542
+            js/src/index.d.ts TSPropertySignature LiveRequest.autoLanguage 546
       backend
         implementations
           javascript
-            js/src/index.d.ts TSPropertySignature ExecutionRequest.backend 526
-            js/src/index.d.ts TSPropertySignature ExecutionResult.backend 551
+            js/src/index.d.ts TSPropertySignature ExecutionRequest.backend 530
+            js/src/index.d.ts TSPropertySignature ExecutionResult.backend 555
       base
         implementations
           javascript
@@ -240,8 +240,8 @@ modules:
       checkequivalence
         implementations
           javascript
-            js/src/index.d.ts function checkEquivalence 466
-            js/src/index.d.ts function checkEquivalence 485
+            js/src/index.d.ts function checkEquivalence 470
+            js/src/index.d.ts function checkEquivalence 489
       checktext
         implementations
           javascript
@@ -249,7 +249,7 @@ modules:
       code
         implementations
           javascript
-            js/src/index.d.ts TSPropertySignature ExecutionResult.code 550
+            js/src/index.d.ts TSPropertySignature ExecutionResult.code 554
       commentdictionary
         implementations
           javascript
@@ -306,7 +306,7 @@ modules:
       definition
         implementations
           javascript
-            js/src/index.d.ts TSPropertySignature StandardsRequest.definition 615
+            js/src/index.d.ts TSPropertySignature StandardsRequest.definition 620
       definitionlookup
         implementations
           javascript
@@ -319,7 +319,7 @@ modules:
         implementations
           javascript
             js/src/index.d.ts TSPropertySignature Standard.definitions 193
-            js/src/index.d.ts TSPropertySignature StandardsRequest.definitions 617
+            js/src/index.d.ts TSPropertySignature StandardsRequest.definitions 622
       delay
         implementations
           javascript
@@ -332,56 +332,56 @@ modules:
       detected
         implementations
           javascript
-            js/src/index.d.ts TSPropertySignature LiveResult.detected 569
+            js/src/index.d.ts TSPropertySignature LiveResult.detected 574
       detectlanguage
         implementations
           rust
-            rust/src/lib.rs function detect_language 126
+            rust/src/lib.rs function detect_language 127
       discovery
         implementations
           javascript
-            js/src/index.d.ts TSPropertySignature LiveResult.discovery 574
+            js/src/index.d.ts TSPropertySignature LiveResult.discovery 579
       editrules
         implementations
           javascript
-            js/src/index.d.ts rule-set editRules 601
+            js/src/index.d.ts rule-set editRules 606
       editstandards
         implementations
           javascript
-            js/src/index.d.ts function editStandards 620
+            js/src/index.d.ts function editStandards 625
       effectof
         implementations
           javascript
-            js/src/index.d.ts function effectOf 456
+            js/src/index.d.ts function effectOf 460
       elapsedms
         implementations
           javascript
-            js/src/index.d.ts TSPropertySignature ExecutionResult.elapsedMs 553
+            js/src/index.d.ts TSPropertySignature ExecutionResult.elapsedMs 557
       entries
         implementations
           javascript
-            js/src/index.d.ts TSPropertySignature StandardsRequest.entries 611
+            js/src/index.d.ts TSPropertySignature StandardsRequest.entries 616
       error
         implementations
           javascript
-            js/src/index.d.ts TSPropertySignature ExecutionResult.error 554
-            js/src/index.d.ts TSPropertySignature LiveView.error 560
+            js/src/index.d.ts TSPropertySignature ExecutionResult.error 558
+            js/src/index.d.ts TSPropertySignature LiveView.error 565
       execute
         implementations
           javascript
-            js/src/index.d.ts TSPropertySignature LiveRequest.execute 545
+            js/src/index.d.ts TSPropertySignature LiveRequest.execute 549
       executeprogram
         implementations
           javascript
-            js/src/index.d.ts function executeProgram 593
+            js/src/index.d.ts function executeProgram 598
       executionrequest
         implementations
           javascript
-            js/src/index.d.ts TSInterfaceDeclaration ExecutionRequest 523
+            js/src/index.d.ts TSInterfaceDeclaration ExecutionRequest 527
       executionresult
         implementations
           javascript
-            js/src/index.d.ts TSInterfaceDeclaration ExecutionResult 548
+            js/src/index.d.ts TSInterfaceDeclaration ExecutionResult 552
       expandword
         implementations
           javascript
@@ -389,15 +389,15 @@ modules:
       fieldsof
         implementations
           javascript
-            js/src/index.d.ts function fieldsOf 391
+            js/src/index.d.ts function fieldsOf 395
       fieldsort
         implementations
           javascript
-            js/src/index.d.ts function fieldSort 393
+            js/src/index.d.ts function fieldSort 397
       formatmeta
         implementations
           javascript
-            js/src/index.d.ts function formatMeta 374
+            js/src/index.d.ts function formatMeta 377
       formatrules
         implementations
           javascript
@@ -405,7 +405,7 @@ modules:
       fragment
         implementations
           javascript
-            js/src/index.d.ts TSPropertySignature LiveRequest.fragment 543
+            js/src/index.d.ts TSPropertySignature LiveRequest.fragment 547
       fragmentkinds
         implementations
           javascript
@@ -413,25 +413,25 @@ modules:
       from
         implementations
           javascript
-            js/src/index.d.ts TSPropertySignature ExecutionRequest.from 525
+            js/src/index.d.ts TSPropertySignature ExecutionRequest.from 529
       fromstr
         implementations
           rust
-            rust/src/lib.rs trait-method from_str 76
+            rust/src/lib.rs trait-method from_str 77
       generalize
         implementations
           javascript
-            js/src/index.d.ts function generalize 423
+            js/src/index.d.ts function generalize 427
       id
         implementations
           javascript
             js/src/index.d.ts TSPropertySignature NaturalLanguageVersion.id 106
             js/src/index.d.ts TSPropertySignature Standard.id 187
-            js/src/index.d.ts TSPropertySignature OntologyEntry.id 385
+            js/src/index.d.ts TSPropertySignature OntologyEntry.id 389
       image
         implementations
           javascript
-            js/src/index.d.ts TSPropertySignature ExecutionResult.image 552
+            js/src/index.d.ts TSPropertySignature ExecutionResult.image 556
       isnaturallanguage
         implementations
           javascript
@@ -443,7 +443,7 @@ modules:
       keys
         implementations
           javascript
-            js/src/index.d.ts TSPropertySignature OntologyEntry.keys 386
+            js/src/index.d.ts TSPropertySignature OntologyEntry.keys 390
       kind
         implementations
           javascript
@@ -463,8 +463,8 @@ modules:
           javascript
             js/src/index.d.ts TSPropertySignature SavedLanguageVersion.language 161
             js/src/index.d.ts TSPropertySignature Standard.language 188
-            js/src/index.d.ts TSPropertySignature LiveView.language 558
-            js/src/index.d.ts TSPropertySignature StandardsRequest.language 609
+            js/src/index.d.ts TSPropertySignature LiveView.language 562
+            js/src/index.d.ts TSPropertySignature StandardsRequest.language 614
       languageversion
         implementations
           javascript
@@ -480,7 +480,7 @@ modules:
       left
         implementations
           javascript
-            js/src/index.d.ts TSPropertySignature LiveResult.left 570
+            js/src/index.d.ts TSPropertySignature LiveResult.left 575
       lemmacandidates
         implementations
           javascript
@@ -504,19 +504,19 @@ modules:
       liveoptions
         implementations
           javascript
-            js/src/index.d.ts TSInterfaceDeclaration LiveOptions 583
+            js/src/index.d.ts TSInterfaceDeclaration LiveOptions 588
       liverequest
         implementations
           javascript
-            js/src/index.d.ts TSInterfaceDeclaration LiveRequest 538
+            js/src/index.d.ts TSInterfaceDeclaration LiveRequest 542
       liveresult
         implementations
           javascript
-            js/src/index.d.ts TSInterfaceDeclaration LiveResult 565
+            js/src/index.d.ts TSInterfaceDeclaration LiveResult 570
       liveview
         implementations
           javascript
-            js/src/index.d.ts TSInterfaceDeclaration LiveView 556
+            js/src/index.d.ts TSInterfaceDeclaration LiveView 560
       loadlanguageversion
         implementations
           javascript
@@ -548,7 +548,7 @@ modules:
       materializemeta
         implementations
           javascript
-            js/src/index.d.ts function materializeMeta 645
+            js/src/index.d.ts function materializeMeta 650
       meaningrules
         implementations
           javascript
@@ -560,7 +560,7 @@ modules:
       meta
         implementations
           javascript
-            js/src/index.d.ts TSPropertySignature LiveView.meta 559
+            js/src/index.d.ts TSPropertySignature LiveView.meta 563
       missing
         implementations
           javascript
@@ -573,7 +573,7 @@ modules:
       name
         implementations
           javascript
-            js/src/index.d.ts TSPropertySignature StandardsRequest.name 610
+            js/src/index.d.ts TSPropertySignature StandardsRequest.name 615
       naturallanguage
         implementations
           javascript
@@ -597,7 +597,7 @@ modules:
       naturalstandardsource
         implementations
           javascript
-            js/src/index.d.ts function naturalStandardSource 509
+            js/src/index.d.ts function naturalStandardSource 513
       naturalvocabulary
         implementations
           javascript
@@ -605,32 +605,32 @@ modules:
       nestgrammars
         implementations
           javascript
-            js/src/index.d.ts function nestGrammars 441
+            js/src/index.d.ts function nestGrammars 445
       online
         implementations
           javascript
-            js/src/index.d.ts TSPropertySignature StandardsRequest.online 618
+            js/src/index.d.ts TSPropertySignature StandardsRequest.online 623
       ontology
         implementations
           javascript
-            js/src/index.d.ts function ontology 389
+            js/src/index.d.ts function ontology 393
       ontologyentry
         implementations
           javascript
-            js/src/index.d.ts TSInterfaceDeclaration OntologyEntry 384
+            js/src/index.d.ts TSInterfaceDeclaration OntologyEntry 388
       output
         implementations
           javascript
-            js/src/index.d.ts TSPropertySignature ExecutionResult.output 549
-            js/src/index.d.ts TSPropertySignature LiveResult.output 572
+            js/src/index.d.ts TSPropertySignature ExecutionResult.output 553
+            js/src/index.d.ts TSPropertySignature LiveResult.output 577
       parsefragment
         implementations
           rust
-            rust/src/lib.rs function parse_fragment 93
+            rust/src/lib.rs function parse_fragment 94
       parsepartial
         implementations
           rust
-            rust/src/lib.rs function parse_partial 121
+            rust/src/lib.rs function parse_partial 122
       preferrednaturalversion
         implementations
           javascript
@@ -686,7 +686,7 @@ modules:
       readprose
         implementations
           javascript
-            js/src/index.d.ts function readProse 503
+            js/src/index.d.ts function readProse 507
       readrules
         implementations
           javascript
@@ -714,27 +714,27 @@ modules:
       remove
         implementations
           javascript
-            js/src/index.d.ts TSPropertySignature StandardsRequest.remove 612
+            js/src/index.d.ts TSPropertySignature StandardsRequest.remove 617
       requireconceptsupport
         implementations
           javascript
-            js/src/index.d.ts function requireConceptSupport 415
+            js/src/index.d.ts function requireConceptSupport 419
       results
         implementations
           javascript
-            js/src/index.d.ts TSPropertySignature LiveResult.results 575
+            js/src/index.d.ts TSPropertySignature LiveResult.results 580
       reverse
         implementations
           javascript
-            js/src/index.d.ts TSPropertySignature LiveRequest.reverse 541
+            js/src/index.d.ts TSPropertySignature LiveRequest.reverse 545
       right
         implementations
           javascript
-            js/src/index.d.ts TSPropertySignature LiveResult.right 571
+            js/src/index.d.ts TSPropertySignature LiveResult.right 576
       rules
         implementations
           javascript
-            js/src/index.d.ts TSPropertySignature ExecutionRequest.rules 528
+            js/src/index.d.ts TSPropertySignature ExecutionRequest.rules 532
       rulestages
         implementations
           javascript
@@ -746,8 +746,8 @@ modules:
       selection
         implementations
           javascript
-            js/src/index.d.ts TSPropertySignature LiveRequest.selection 546
-            js/src/index.d.ts TSPropertySignature LiveResult.selection 576
+            js/src/index.d.ts TSPropertySignature LiveRequest.selection 550
+            js/src/index.d.ts TSPropertySignature LiveResult.selection 581
       semanticprimes
         implementations
           javascript
@@ -755,20 +755,24 @@ modules:
       signal
         implementations
           javascript
-            js/src/index.d.ts TSPropertySignature LiveOptions.signal 585
+            js/src/index.d.ts TSPropertySignature LiveOptions.signal 590
       simplify
         implementations
           javascript
-            js/src/index.d.ts function simplify 597
+            js/src/index.d.ts function simplify 602
       source
         implementations
           javascript
-            js/src/index.d.ts TSPropertySignature ExecutionRequest.source 524
-            js/src/index.d.ts TSPropertySignature LiveView.source 557
+            js/src/index.d.ts TSPropertySignature ExecutionRequest.source 528
+            js/src/index.d.ts TSPropertySignature LiveView.source 561
       specialize
         implementations
           javascript
-            js/src/index.d.ts function specialize 425
+            js/src/index.d.ts function specialize 429
+      specializedmeta
+        implementations
+          javascript
+            js/src/index.d.ts TSPropertySignature LiveView.specializedMeta 564
       spellcommonlibrary
         implementations
           javascript
@@ -785,7 +789,7 @@ modules:
         implementations
           javascript
             js/src/index.d.ts TSInterfaceDeclaration Standard 186
-            js/src/index.d.ts TSPropertySignature StandardsRequest.standard 616
+            js/src/index.d.ts TSPropertySignature StandardsRequest.standard 621
       standardentries
         implementations
           javascript
@@ -793,11 +797,11 @@ modules:
       standardprocedures
         implementations
           javascript
-            js/src/index.d.ts VariableDeclarator standardProcedures 427
+            js/src/index.d.ts VariableDeclarator standardProcedures 431
       standards
         implementations
           javascript
-            js/src/index.d.ts TSPropertySignature ExecutionRequest.standards 529
+            js/src/index.d.ts TSPropertySignature ExecutionRequest.standards 533
       standardsize
         implementations
           javascript
@@ -805,7 +809,7 @@ modules:
       standardsrequest
         implementations
           javascript
-            js/src/index.d.ts TSInterfaceDeclaration StandardsRequest 605
+            js/src/index.d.ts TSInterfaceDeclaration StandardsRequest 610
       standardwordlimit
         implementations
           javascript
@@ -817,19 +821,19 @@ modules:
       termsof
         implementations
           javascript
-            js/src/index.d.ts function termsOf 401
+            js/src/index.d.ts function termsOf 405
       timeoutms
         implementations
           javascript
-            js/src/index.d.ts TSPropertySignature ExecutionRequest.timeoutMs 527
+            js/src/index.d.ts TSPropertySignature ExecutionRequest.timeoutMs 531
       to
         implementations
           javascript
-            js/src/index.d.ts TSPropertySignature LiveRequest.to 540
+            js/src/index.d.ts TSPropertySignature LiveRequest.to 544
       translate
         implementations
           rust
-            rust/src/lib.rs function translate 87
+            rust/src/lib.rs function translate 88
       translatecomments
         implementations
           javascript
@@ -841,15 +845,15 @@ modules:
       translatefragment
         implementations
           rust
-            rust/src/lib.rs function translate_fragment 100
+            rust/src/lib.rs function translate_fragment 101
       translatelive
         implementations
           javascript
-            js/src/index.d.ts function translateLive 587
+            js/src/index.d.ts function translateLive 592
       translatepartial
         implementations
           rust
-            rust/src/lib.rs function translate_partial 111
+            rust/src/lib.rs function translate_partial 112
       translateprogramcomments
         implementations
           javascript
@@ -873,7 +877,7 @@ modules:
       unnest
         implementations
           javascript
-            js/src/index.d.ts function unnest 453
+            js/src/index.d.ts function unnest 457
       unregisterlanguageversion
         implementations
           javascript
@@ -885,11 +889,11 @@ modules:
       unsupportedconcepts
         implementations
           javascript
-            js/src/index.d.ts function unsupportedConcepts 409
+            js/src/index.d.ts function unsupportedConcepts 413
       unsupportedreason
         implementations
           javascript
-            js/src/index.d.ts function unsupportedReason 404
+            js/src/index.d.ts function unsupportedReason 408
       usecommonlibrary
         implementations
           javascript
@@ -897,11 +901,11 @@ modules:
       validateontology
         implementations
           javascript
-            js/src/index.d.ts function validateOntology 398
+            js/src/index.d.ts function validateOntology 402
       validatesupport
         implementations
           javascript
-            js/src/index.d.ts function validateSupport 421
+            js/src/index.d.ts function validateSupport 425
       version
         implementations
           javascript
@@ -914,7 +918,7 @@ modules:
       views
         implementations
           javascript
-            js/src/index.d.ts TSPropertySignature LiveResult.views 573
+            js/src/index.d.ts TSPropertySignature LiveResult.views 578
       vocabularychanges
         implementations
           javascript
@@ -935,13 +939,13 @@ modules:
         implementations
           javascript
             js/src/index.d.ts TSPropertySignature DefinitionResult.word 229
-            js/src/index.d.ts TSPropertySignature StandardsRequest.word 614
+            js/src/index.d.ts TSPropertySignature StandardsRequest.word 619
       words
         implementations
           javascript
             js/src/index.d.ts TSPropertySignature NaturalLanguageVersion.words 109
             js/src/index.d.ts TSPropertySignature VocabularyEntry.words 150
-            js/src/index.d.ts TSPropertySignature StandardsRequest.words 613
+            js/src/index.d.ts TSPropertySignature StandardsRequest.words 618
       wordsoftext
         implementations
           javascript

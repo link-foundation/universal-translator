@@ -77,7 +77,11 @@ pub fn library_imports(language: &str, names: &[String]) -> Vec<String> {
             r#"source(Sys.getenv("{R_COMMON_LIBRARY_PATH}", "common_library.R"))"#
         )];
     }
-    let names = names.join(", ");
+    let names = if language == "rust" && names.iter().any(|name| name == "object_map_create") {
+        format!("UtObject, {}", names.join(", "))
+    } else {
+        names.join(", ")
+    };
     match language {
         "javascript" => vec![format!("import {{ {names} }} from './common-library.mjs';")],
         "typescript" => vec![format!("import {{ {names} }} from './common-library.ts';")],
@@ -102,7 +106,7 @@ pub fn library_imports(language: &str, names: &[String]) -> Vec<String> {
         "zig" => vec!["const common_library = @import(\"common_library.zig\");".into()],
         "lean" => vec!["import CommonLibrary".into()],
         "rocq" => vec!["Load common_library.".into()],
-        "rust" => vec![
+        "rust" | "rattle" => vec![
             "mod common_library;".into(),
             format!("use common_library::{{{names}}};"),
         ],
@@ -389,6 +393,20 @@ pub fn recognize_common_library(program: Node, language: &str) -> Node {
             .with("arguments", Vec::<Node>::new())
             .with("sourceMember", name);
         }
+        let current = if id == "ada"
+            && imported
+            && current.is("Name")
+            && let Some(name) = current.str("name")
+            && matches!(
+                name.to_ascii_lowercase().as_str(),
+                "map_create" | "stack_create" | "queue_create"
+            ) {
+            Node::new("Call")
+                .with("callee", name)
+                .with("arguments", Vec::<Node>::new())
+        } else {
+            current
+        };
         if current.is("Declaration")
             && let Some(value) = current
                 .node("value")
@@ -400,7 +418,12 @@ pub fn recognize_common_library(program: Node, language: &str) -> Node {
         {
             return current.with("type", contract.result.as_str());
         }
-        if (imported || id == "csharp" || super::io::has_linked_io(id)) && current.is("Call") {
+        if (imported
+            || id == "csharp"
+            || super::io::has_linked_io(id)
+            || super::collection_writer::linked(id))
+            && current.is("Call")
+        {
             let callee = current.str("callee").unwrap_or_default();
             let leaf = callee.rsplit(['.', ':']).next().unwrap_or_default();
             let operation = name_words(leaf).join("-");
@@ -415,13 +438,14 @@ pub fn recognize_common_library(program: Node, language: &str) -> Node {
             {
                 return io;
             }
-            if imported
-                && !own_functions.contains(callee)
-                && let Some(spec) = OPERATIONS.get(&operation)
+            if !own_functions.contains(callee)
+                && let Some(operation) =
+                    super::collection_writer::read_name(id, callee, &operation, imported)
+                && let Some(spec) = OPERATIONS.get(operation)
             {
                 let arguments = current.node_list("arguments");
                 if spec.arity == arguments.len()
-                    && crate::meta::ontology::common_library_member(&operation)
+                    && crate::meta::ontology::common_library_member(operation)
                 {
                     return Node::new("CollectionCall")
                         .with("operation", operation)
@@ -523,7 +547,7 @@ pub fn spell_common_library(program: Node, settings: &Settings) -> Node {
         .texts("libraries")
         .iter()
         .any(|library| library == "common");
-    if !COMMON_LIBRARY_LANGUAGES.contains(&settings.to.as_str()) {
+    if settings.to != "rattle" && !COMMON_LIBRARY_LANGUAGES.contains(&settings.to.as_str()) {
         return program;
     }
     let Ok(syntax) = language_syntax(&settings.to) else {
@@ -542,7 +566,23 @@ pub fn spell_common_library(program: Node, settings: &Settings) -> Node {
     } else {
         Vec::new()
     };
+    let exit_import = match settings.to.as_str() {
+        "swift" => Some("import Foundation"),
+        "dart" => Some("import 'dart:io';"),
+        "d" => Some("import core.stdc.stdlib : exit;"),
+        _ => None,
+    };
     let operation = |node: &Node| -> Option<String> {
+        if settings.to == "rattle"
+            && !(node.kind.starts_with("Thread")
+                || node.kind.starts_with("Tcp")
+                || node.is("AppendFile")
+                || crate::meta::io::OPERATIONS
+                    .get(&node.kind)
+                    .is_some_and(|io| io.filesystem))
+        {
+            return None;
+        }
         if js && node.flag("native") == Some(true) && node.is("CollectionCall") {
             return None;
         }
@@ -559,7 +599,10 @@ pub fn spell_common_library(program: Node, settings: &Settings) -> Node {
         {
             "process-arguments"
         } else if node.is("CollectionCall") {
-            node.str("operation")?
+            return Some(spell_name(
+                &super::collection_writer::name(&settings.to, node)?,
+                convention,
+            ));
         } else if uses_library && node.is("Call") && node.str("library") == Some("common") {
             node.str("callee")?
         } else {
@@ -569,6 +612,14 @@ pub fn spell_common_library(program: Node, settings: &Settings) -> Node {
     };
     let mut used: Vec<String> = Vec::new();
     in_source_order(&program, &mut |node| {
+        if let Some(import) = exit_import
+            && node.is("Call")
+            && node.str("callee") == Some("exit")
+            && node.str("library") == Some("standard")
+            && !modules.iter().any(|module| module == import)
+        {
+            modules.push(import.to_owned());
+        }
         if let Some(spelling) = operation(node)
             && !used.contains(&spelling)
         {
@@ -625,5 +676,12 @@ pub fn spell_common_library(program: Node, settings: &Settings) -> Node {
         library_imports(&settings.to, &used)
     };
     modules.extend(imports);
+    if matches!(settings.to.as_str(), "c" | "objc" | "cpp")
+        && used
+            .iter()
+            .any(|name| name.starts_with("tcp") || name.starts_with("thread"))
+    {
+        modules.push(r#"#include "common_library_system.h""#.to_owned());
+    }
     spelled.with("libraryImports", modules)
 }

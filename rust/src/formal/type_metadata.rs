@@ -3,9 +3,27 @@ use super::emitter::{Emitter, Result};
 use crate::meta::{GrammarError, Node};
 
 pub(crate) fn named_type(name: &str, target: &str) -> String {
+    if target == "rust"
+        && let Some(rest) = name.trim_start().strip_prefix('&')
+        && let Some(slice) = rest.trim_start().strip_prefix("mut")
+        && slice.trim_start().starts_with('[')
+    {
+        return format!("&mut {}", slice.split_whitespace().collect::<String>());
+    }
+    if target == "rust" && name.trim_start().starts_with('[') && name.contains(';') {
+        return name
+            .split_whitespace()
+            .collect::<String>()
+            .replace(';', "; ");
+    }
     let mut written = String::new();
     let mut pending_space = false;
     let mut brackets = Vec::new();
+    let borrowed_slice = target == "rust"
+        && name
+            .trim_start()
+            .strip_prefix('&')
+            .is_some_and(|rest| rest.trim_start().starts_with('['));
     let mut chars = name.chars().peekable();
     while let Some(char) = chars.next() {
         if char.is_whitespace() {
@@ -21,7 +39,9 @@ pub(crate) fn named_type(name: &str, target: &str) -> String {
             written.push(' ');
         }
         pending_space = false;
-        written.push(if ["python", "scala", "go"].contains(&target) {
+        written.push(if borrowed_slice {
+            char
+        } else if ["python", "scala", "go"].contains(&target) {
             match char {
                 '<' => '[',
                 '>' => ']',

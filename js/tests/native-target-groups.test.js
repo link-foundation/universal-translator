@@ -1,3 +1,4 @@
+import { parse } from 'yaml';
 import { describe, expect, it } from 'test-anywhere';
 import { spawnSync } from 'node:child_process';
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
@@ -7,13 +8,22 @@ import {
   programFiles,
   selectTargets,
   shardOf,
+  usesObjpak,
 } from '../../examples/programs/verify-native.mjs';
+import { createTranslator } from '../src/index.js';
+import { profileIds } from '../../scripts/parity/profiles.mjs';
+import { validatorPrograms } from '../../experiments/issue-89/regex-validator.mjs';
+import { regexTargets } from '../../experiments/issue-89/regex-targets.mjs';
 import { itUnless, noPosixShell, sandboxed } from './helpers/skip.js';
 
 const workflow = readFileSync(
   '.github/workflows/release.yml',
   'utf8'
 ).replaceAll('\r\n', '\n');
+const releaseWorkflow = parse(workflow);
+const { jobs } = releaseWorkflow;
+const native = jobs['native-translation'];
+const groups = native.strategy.matrix['target-group'];
 const nativeJob = workflow.slice(
   workflow.indexOf('\n  native-translation:\n'),
   workflow.indexOf('\n  docker-build:\n')
@@ -74,17 +84,77 @@ function runNativeGroup(args, env = {}, group = 'jvm-dotnet') {
   }
 }
 
+it('keeps modern Objective-C loop declarations on the GNU toolchain during observation', () => {
+  const source = createTranslator().translate(
+    'function valid(s: string): boolean { return /^[a-z]+$/u.test(s); }',
+    'typescript',
+    'objc',
+    { allOrNothing: true }
+  );
+  expect(source).toContain('for (const unsigned char *');
+  expect(usesObjpak(source)).toBe(false);
+  expect(usesObjpak('#include <objpak.h>')).toBe(true);
+  expect(usesObjpak('#import "objpak.h"')).toBe(true);
+});
+
+it('executes each distinct native form of the regex validator once', () => {
+  expect(validatorPrograms('typescript').size).toBe(3);
+  expect(validatorPrograms('python').size).toBe(1);
+});
+
+itUnless(sandboxed, noPosixShell)(
+  'reports missing Swift 1 native verification as a failure',
+  () => {
+    const result = spawnSync(
+      process.execPath,
+      ['experiments/issue-89/regex-native.mjs', 'swift@1'],
+      { env: { ...process.env, PATH: '' }, encoding: 'utf8' }
+    );
+    expect(result.status).toBe(1);
+    expect(result.stderr).toContain(
+      'Native Swift 1 verification requires swiftc-1'
+    );
+  }
+);
+
+it('assigns each programming and machine profile to one native regex check', () => {
+  const profiles = groups.flatMap(regexTargets);
+  const expected = profileIds(createTranslator().languages());
+  // These checks use dedicated harnesses outside the general native runners.
+  const actual = [
+    ...profiles.map(({ target }) => target),
+    'sql', // regex-profiles.mjs
+    'elixir', // regex-elixir.mjs
+    'agda',
+    'crystal',
+    'kova',
+    'blood',
+    'rattle', // regex-compiled.mjs
+  ];
+  expect(actual.sort()).toEqual(expected.sort());
+  const runners = new Map(
+    profiles.map(({ target, runner }) => [target, runner])
+  );
+  expect(runners.get('python@3')).toBe('python');
+  expect(runners.get('python@2')).toBe('python@2');
+  expect(runners.get('swift@1')).toBe('swift@1');
+  expect(
+    regexTargets('other').some(({ runner }) => runner === 'scala@2.9')
+  ).toBe(true);
+  expect(() => regexTargets('typo')).toThrow('Unknown target group');
+});
+
 describe('native target cost groups', () => {
   for (const commonLibrary of [false, true]) {
     it(`checks every pair exactly once across groups and workers (commonLibrary=${commonLibrary})`, () => {
       const all = selectTargets({ commonLibrary });
-      const groups = ['scala-kotlin', 'groovy-dotnet', 'other'].map((group) =>
+      const partitions = groups.map((group) =>
         selectTargets({ group, commonLibrary })
       );
-      expect(groups.flat().sort()).toEqual([...all].sort());
-      for (let task = 0; task < 8; task += 1) {
+      expect(partitions.flat().sort()).toEqual([...all].sort());
+      for (const task of programFiles().keys()) {
         const checked = [];
-        for (const targets of groups) {
+        for (const targets of partitions) {
           for (let shard = 0; shard < 4; shard += 1) {
             checked.push(
               ...targets.filter((_, index) => shardOf(task, index, 4) === shard)
@@ -97,6 +167,8 @@ describe('native target cost groups', () => {
   }
 
   it('isolates the five measured compiler costs and preserves explicit target selection', () => {
+    expect(selectTargets({ group: 'scala' })).toEqual(['scala']);
+    expect(selectTargets({ group: 'kotlin' })).toEqual(['kotlin']);
     expect(selectTargets({ group: 'scala-kotlin' }).sort()).toEqual([
       'kotlin',
       'scala',
@@ -128,16 +200,22 @@ describe('native target cost groups', () => {
   });
 
   it('runs the groups independently, gates release on the whole matrix, and runs focused checks once', () => {
-    expect(nativeJob).toContain(
-      'target-group: [scala-kotlin, groovy-dotnet, other]'
+    expect(groups).toEqual(['scala', 'kotlin', 'groovy-dotnet', 'other']);
+    const conditionFor = (command) =>
+      native.steps.find((step) => step.run?.includes(command)).if;
+    expect(conditionFor('check-native-examples.sh managed')).toBe(
+      "matrix.target-group == 'groovy-dotnet'"
     );
-    expect(nativeJob).toContain("if: matrix.target-group == 'groovy-dotnet'");
-    expect(nativeJob).toContain("if: matrix.target-group != 'scala-kotlin'");
+    expect(conditionFor('check-native-examples.sh greetings')).toBe(
+      "matrix.target-group == 'groovy-dotnet' || matrix.target-group == 'other'"
+    );
+    expect(conditionFor('100-doors-squares.mjs')).toBe(
+      "matrix.target-group == 'kotlin' || matrix.target-group == 'other'"
+    );
     expect(nativeJob).toContain('fail-fast: false');
     expect(nativeJob).toContain(
       'name: Native translation (${{ matrix.target-group }})'
     );
-    const steps = nativeJob.split('\n      - name: ');
     for (const [stepName, flags] of [
       ['Run every translation with its native toolchain', '--require-all'],
       [
@@ -145,23 +223,103 @@ describe('native target cost groups', () => {
         '--require-all --common-library',
       ],
     ]) {
-      const step = steps.find((candidate) =>
-        candidate.startsWith(`${stepName}\n`)
+      const step = native.steps.find(
+        (candidate) => candidate.name === stepName
       );
-      expect(step).toContain('NATIVE_TARGET_GROUP: ${{ matrix.target-group }}');
-      expect(step).toContain(
+      expect(step.env.NATIVE_TARGET_GROUP).toBe('${{ matrix.target-group }}');
+      expect(step.run).toContain('run-with-budget-warning.sh 540');
+      expect(step.run).toContain(
         `verify-native.mjs ${flags} --target-group="$NATIVE_TARGET_GROUP"`
       );
     }
     expect(nativeJob).toContain(
       "- name: Run native verification for focused examples and experiments\n        if: matrix.target-group == 'other'"
     );
+    const conformance = jobs['rosetta-native'];
+    expect(native.outputs.translator).toBe(
+      '${{ steps.upload-translator.outputs.artifact-id }}'
+    );
+    expect(conformance.if).toContain(
+      "needs.native-translation.outputs.translator != ''"
+    );
+    expect(conformance.if).not.toContain('needs.native-translation.result');
+    for (const check of ['native-translation', 'rosetta-native']) {
+      expect(jobs['pipeline-status'].needs).toContain(check);
+      for (const release of [jobs.release, jobs['instant-release']]) {
+        expect(release.needs).not.toContain(check);
+        expect(release.if).not.toContain(`needs.${check}.result`);
+      }
+    }
+  });
+});
+
+describe('translation-only CI', () => {
+  const optIn =
+    "github.event_name == 'workflow_dispatch' && inputs.release_mode == 'native'";
+
+  it('requires an explicit dispatch to execute generated programs', () => {
+    const mode = releaseWorkflow.on.workflow_dispatch.inputs.release_mode;
+    expect(mode.default).toBe('checks');
+    expect(mode.options).toContain('native');
+    expect(releaseWorkflow.env.UT_TRANSLATION_ONLY).toBe(
+      "${{ (github.event_name != 'workflow_dispatch' || inputs.release_mode != 'native') && '1' || '' }}"
+    );
+    for (const name of ['native-translation', 'rosetta-native']) {
+      expect(jobs[name].if).toContain(optIn);
+    }
+    expect(jobs['rosetta-conformance'].env.UT_TRANSLATION_ONLY).toBe('1');
     expect(
-      workflow.match(/needs\.native-translation\.result == 'success'/g)?.length
-    ).toBe(3);
-    expect(workflow).toContain('      - native-translation\n');
+      jobs.translation.steps.some(
+        (step) =>
+          step.run?.includes('--network none') &&
+          step.run.includes('scripts/check-translation-only.sh')
+      )
+    ).toBe(true);
   });
 
+  it('only requests the Rattle proof on a dedicated manual dispatch', () => {
+    const mode = releaseWorkflow.on.workflow_dispatch.inputs.release_mode;
+    expect(mode.options).toContain('rattle');
+    expect(jobs['rattle-proof'].if).toBe(
+      "github.event_name == 'workflow_dispatch' && inputs.release_mode == 'rattle'"
+    );
+    expect(jobs['pipeline-status'].needs).toContain('rattle-proof');
+    expect(
+      jobs['rattle-proof'].steps.some((step) =>
+        step.run?.includes(
+          'bash scripts/with-rattle.sh bash scripts/check-rattle-contracts.sh'
+        )
+      )
+    ).toBe(true);
+  });
+
+  for (const name of ['cross-language', 'priority-inputs']) {
+    it(`makes target toolchains optional in ${name}`, () => {
+      const reusable = parse(readFileSync(jobs[name].uses, 'utf8'));
+      expect(jobs[name].with.native).toBe(`\${{ ${optIn} }}`);
+      expect(reusable.on.workflow_call.inputs.native).toEqual({
+        type: 'boolean',
+        default: false,
+      });
+      expect(reusable.env.UT_TRANSLATION_ONLY).toBe(
+        "${{ !inputs.native && '1' || '' }}"
+      );
+      const setup = Object.values(reusable.jobs)
+        .flatMap((job) => job.steps)
+        .filter((step) =>
+          /setup-native|rust-toolchain|install-(native|legacy|ilasm)|check-regex-toolchains/.test(
+            step.uses ?? step.run
+          )
+        );
+      expect(setup.length).toBeGreaterThan(0);
+      for (const step of setup) {
+        expect(step.if).toContain('inputs.native &&');
+      }
+    });
+  }
+});
+
+describe('native target workers', () => {
   for (const commonLibrary of [false, true]) {
     itUnless(sandboxed, noPosixShell)(
       `forwards the group to workers (commonLibrary=${commonLibrary})`,

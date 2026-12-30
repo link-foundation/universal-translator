@@ -228,7 +228,15 @@ describe('case-sensitive declarations', () => {
       ).toBe(false);
     });
   }
-  for (const to of ['vb', 'ada', 'pascal', 'fortran', 'python@2', 'zig']) {
+  for (const to of [
+    'vb',
+    'ada',
+    'pascal',
+    'fortran',
+    'python@2',
+    'zig',
+    'sql',
+  ]) {
     it(`separates case, symbols and literal escape names in ${to}`, () => {
       const input = {
         source:
@@ -238,14 +246,16 @@ describe('case-sensitive declarations', () => {
       };
       const report = checkEquivalence(translator, input);
       expect(report.equivalent).toBe(true);
-      expect(report.translation).toContain('utid_394 + utid_3b4');
+      const sum =
+        to === 'sql' ? 'utid_394) + v_utid_3b4' : 'utid_394 + utid_3b4';
+      expect(report.translation).toContain(sum);
       expect(report.translation).not.toMatch(/[Δδ]/u);
       expect(
         checkEquivalence(translator, {
           ...input,
           translation: report.translation.replace(
-            'utid_394 + utid_3b4',
-            'utid_394 + utid_394'
+            sum,
+            sum.replace('3b4', '394')
           ),
         }).equivalent
       ).toBe(false);
@@ -346,6 +356,18 @@ describe('range bindings', () => {
   }
 });
 
+it('avoids Lean syntax keywords in function names and parameters', () => {
+  const result = checkEquivalence(createTranslator(), {
+    source:
+      'function matches(prefix) { return prefix + 1; } console.log(matches(2));',
+    from: 'javascript',
+    to: 'lean',
+  });
+  expect(result.equivalent).toBe(true);
+  expect(result.translation).toContain('def matches_ (prefix_ : Int)');
+  expect(result.translation).toContain('IO.println (matches_ 2)');
+});
+
 it('separates Rust reserved keywords from names already ending in underscores', () => {
   const translator = createTranslator();
   const result = checkEquivalence(translator, {
@@ -415,4 +437,73 @@ it('keeps Pascal array primitives available when a variable is named length', ()
   });
   expect(result.equivalent).toBe(true);
   expect(result.translation).toContain('Length_ := Length(Values)');
+});
+
+it('resolves Pascal Length from open array parameter types without a subscript', () => {
+  const result = checkEquivalence(createTranslator(), {
+    source:
+      'function delta(a,b) { return a.length - b.length; } console.log(delta([1,2],[4]));',
+    from: 'javascript',
+    to: 'pascal',
+  });
+  expect(result.equivalent).toBe(true);
+  expect(result.translation).toContain('Length(A) - Length(B)');
+});
+
+describe('Scala type annotations', () => {
+  const translator = createTranslator();
+  for (const to of ['scala', 'scala@2.9']) {
+    it(`separates escaped names from type annotations in ${to}`, () => {
+      const report = checkEquivalence(translator, {
+        source:
+          'function test(match) { let yieldCount = match; let type = 0; type += yieldCount; return type; } console.log(test(1));',
+        from: 'javascript',
+        to,
+      });
+      expect(report.translation).toContain('match_ : Long');
+      expect(report.translation).toContain('var type_ : Long');
+      expect(report.equivalent).toBe(true);
+    });
+  }
+});
+
+for (const name of ['sign', 'rank', 'Rank']) {
+  it(`avoids shadowing the Fortran ${name} intrinsic`, () => {
+    const report = checkEquivalence(createTranslator(), {
+      source: `function ${name}(n) { return n; } console.log(${name}(1));`,
+      from: 'javascript',
+      to: 'fortran',
+    });
+    expect(report.equivalent).toBe(true);
+    expect(report.translation.toLowerCase()).toContain(
+      `function ${name.toLowerCase()}_(`
+    );
+    expect(report.translation.toLowerCase()).toContain(
+      `${name.toLowerCase()}_(1_8)`
+    );
+  });
+}
+
+it('keeps a user function distinct from the GameMaker mean builtin', () => {
+  const result = checkEquivalence(createTranslator(), {
+    source: 'function mean(value) { return value + 1; } console.log(mean(7));',
+    from: 'javascript',
+    to: 'gml',
+  });
+  expect(result.equivalent).toBe(true);
+  expect(result.translation).toContain('function mean_(value)');
+  expect(result.translation).toContain('show_debug_message(mean_(7));');
+});
+
+it('keeps case-sensitive names distinct in SQLite temporary tables', () => {
+  const source =
+    'const dog = "a"; const Dog = "b"; console.log(`${dog}${Dog}`);';
+  const report = checkEquivalence(createTranslator(), {
+    source,
+    from: 'javascript',
+    to: 'sql',
+  });
+  expect(report.equivalent).toBe(true);
+  expect(report.translation).toContain('CREATE TEMP TABLE v_utid_64_6f_67');
+  expect(report.translation).toContain('CREATE TEMP TABLE v_utid_44_6f_67');
 });

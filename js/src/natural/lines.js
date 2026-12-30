@@ -9,21 +9,17 @@ export function notePattern(language) {
 // Keep note markers and layout outside the replacement span. Logical lines
 // ensure that a note-looking line inside a multiline literal stays literal.
 export function noteSpans(source, language) {
-  const starts = [
-    0,
-    ...Array.from(source.matchAll(/\n/gu), (match) => match.index + 1),
-  ];
   const [before, after] = language.note.split('{text}');
   const pattern = notePattern(language);
-  return sentenceLines(source, language).flatMap(({ raw, index }) => {
+  return sentenceLines(source, language).flatMap(({ raw, offset }) => {
     if (!pattern.test(raw.trim())) {
       return [];
     }
     const indent = raw.length - raw.trimStart().length;
     return [
       [
-        starts[index] + indent + before.trim().length,
-        starts[index] + raw.trimEnd().length - after.length,
+        offset + indent + before.trim().length,
+        offset + raw.trimEnd().length - after.length,
       ],
     ];
   });
@@ -37,6 +33,7 @@ export function sentenceLines(source, language) {
   let quoted = false;
   let line = 0;
   let first = 0;
+  let offset = 0;
   let comment = false;
   for (let at = 0; at < source.length;) {
     if (!raw && !quoted) {
@@ -55,15 +52,16 @@ export function sentenceLines(source, language) {
       if (character === '\n') {
         line += 1;
         if (!quoted) {
-          lines.push({ raw: raw.replace(/\r$/u, ''), index: first });
+          lines.push({ raw: raw.replace(/\r$/u, ''), index: first, offset });
           raw = '';
           first = line;
+          offset = at;
           continue;
         }
       }
       raw += character;
     }
   }
-  lines.push({ raw, index: first });
+  lines.push({ raw, index: first, offset });
   return lines;
 }

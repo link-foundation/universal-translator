@@ -2,6 +2,7 @@
 // environment. The environment and its children outlive the creating call.
 import lines from '../../../data/runtime/c-closures.json' with { type: 'json' };
 import { block, name, node, number, rewrite, walk } from '../meta/tree.js';
+import { neutralName } from '../meta/names.js';
 import { namesOf } from './real-printing.js';
 
 const signature = 'function<integer;integer>';
@@ -12,7 +13,16 @@ const call = (callee, args, type = handle) =>
 const invalid = () => {
   throw new Error('Invalid C closure environment');
 };
-const header = (integer) => lines.join('\n').replaceAll('$INTEGER$', integer);
+// The shared prelude contains helpers a particular closure may not need.
+const optional = '#ifdef __GNUC__\n__attribute__((unused))\n#endif\n';
+const header = (integer, annotate = true) =>
+  lines
+    .join('\n')
+    .replaceAll('$INTEGER$', integer)
+    .replaceAll(
+      'static inline ',
+      annotate ? `${optional}static inline ` : 'static inline '
+    );
 
 function supported(program, target) {
   let found = false;
@@ -32,15 +42,18 @@ function supported(program, target) {
     } else if (item.kind === 'Invoke') {
       valid &&= item.target.type === signature && item.arguments.length === 1;
     } else if (item.kind === 'FunctionReference') {
+      found ||= target === 'machine';
       valid &&= item.type === signature;
     }
   });
   return (
     found &&
     valid &&
-    ![...namesOf(program, (id) => id.replaceAll('-', '_'))].some((id) =>
-      (target === 'c' ? id : id.toLowerCase()).startsWith('ut_fn')
-    )
+    ![
+      ...namesOf(program, (id) =>
+        (target === 'machine' ? neutralName(id) : id).replaceAll('-', '_')
+      ),
+    ].some((id) => (target === 'c' ? id : id.toLowerCase()).startsWith('ut_fn'))
   );
 }
 
@@ -127,7 +140,7 @@ export function closurePrelude(program, syntax) {
 }
 
 export function closureSource(source, syntax, start) {
-  if (syntax.id !== 'c') {
+  if (!['c', 'objc'].includes(syntax.id)) {
     return;
   }
   const tail = source.slice(start).trimStart();
@@ -135,10 +148,10 @@ export function closureSource(source, syntax, start) {
     return;
   }
   for (const type of ['int', 'long long']) {
-    const expected = header(type).replaceAll(
-      '\n',
-      tail.includes('\r\n') ? '\r\n' : '\n'
-    );
+    const expected = header(
+      type,
+      tail.includes('__attribute__((unused))')
+    ).replaceAll('\n', tail.includes('\r\n') ? '\r\n' : '\n');
     if (
       tail.startsWith(expected) &&
       /^\r?\n/u.test(tail.slice(expected.length))
@@ -223,7 +236,11 @@ function readLambda(args, evaluators, spelling) {
   return node('Lambda', { parameters: [arg.name], body });
 }
 
-export function readCClosures(tree, spelling = (id) => id) {
+export function readCClosures(
+  tree,
+  spelling = (id) => id,
+  allowNamedOnly = false
+) {
   const decoded = rewrite(tree, (item) => {
     if (item.kind === 'Call') {
       const args = item.arguments;
@@ -253,7 +270,7 @@ export function readCClosures(tree, spelling = (id) => id) {
     evaluators.set(item.name, item);
     return false;
   });
-  if (!evaluators.size) {
+  if (!allowNamedOnly && !evaluators.size) {
     return invalid();
   }
   const result = rewrite(decoded, (item) =>

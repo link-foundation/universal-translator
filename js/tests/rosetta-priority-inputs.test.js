@@ -1,0 +1,566 @@
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { directionContracts } from '../../scripts/rosetta-contracts.mjs';
+import { readCatalog } from '../../scripts/rosetta-catalog.mjs';
+import { priorityLanguages } from '../../scripts/rosetta-coverage.mjs';
+import { it } from 'test-anywhere';
+import { controlledFile } from '../../examples/rosetta/priority/controlled.mjs';
+import {
+  classicInputs,
+  priorityInputs,
+} from '../../examples/rosetta/priority/supplemental.mjs';
+import { sqlSource } from '../../examples/rosetta/priority/recipe-sql.mjs';
+import { profiles } from '../../examples/rosetta/priority/verified-recipes.mjs';
+import { readbackProfiles } from '../../examples/rosetta/priority/readback-profiles.mjs';
+import {
+  assertBehavior,
+  fixtureObserver,
+  javascriptEngine,
+  prepareReadbacks,
+  verifySource,
+} from '../../scripts/check-rosetta.mjs';
+
+const recipes = readFileSync(controlledFile, 'utf8').split('\n');
+function recipe(pageid) {
+  const line = recipes.find((row) => row.startsWith(`{"pageid":${pageid},`));
+  return JSON.parse(line).rows;
+}
+
+function checkInput(id, pageid) {
+  const fixture = JSON.parse(
+    readFileSync(
+      new URL(`../../examples/rosetta/${pageid}.json`, import.meta.url),
+      'utf8'
+    )
+  );
+  const inputs = priorityInputs(recipe(pageid), pageid);
+  assert.ok(Object.hasOwn(inputs, id));
+  verifySource({ ...fixture, sources: inputs }, id, javascriptEngine());
+}
+
+for (const [profile, { render, excluded }] of Object.entries(
+  readbackProfiles
+)) {
+  it(`checks priority readbacks and explicit gaps for ${profile}`, () => {
+    for (const id of [117, 7117, 13091]) {
+      checkInput(profile, id);
+    }
+    for (const id of excluded) {
+      const rows = recipe(id);
+      assert.throws(() => render(rows), /Unsupported/u);
+      assert.equal(Object.hasOwn(priorityInputs(rows, id), profile), false);
+    }
+  });
+}
+
+it('keeps Ada loop bounds and accepts built-in operation names during use analysis', () => {
+  for (const pageid of [117, 1090, 11965, 13299, 13569]) {
+    checkInput('ada', pageid);
+  }
+});
+
+for (const profile of ['agda', 'blood', 'kova']) {
+  it(`checks typed callback arguments, effects and composition in ${profile}`, () => {
+    for (const pageid of [245, 796, 1917, 7434, 10163, 22236]) {
+      checkInput(profile, pageid);
+    }
+  });
+}
+
+for (const profile of [
+  'lean',
+  'rocq',
+  'agda',
+  'bash',
+  'blood',
+  'kova',
+  'crystal',
+  'elixir',
+  'rattle',
+]) {
+  it(`checks independent filesystem inputs in ${profile}`, () => {
+    for (const pageid of [
+      252, 326, 475, 476, 477, 478, 479, 7456, 7796, 7993, 8068, 8307, 10192,
+      10265, 11404,
+    ]) {
+      checkInput(profile, pageid);
+    }
+  });
+}
+
+for (const profile of ['lean', 'rocq', 'agda']) {
+  it(`checks Unicode character input in ${profile}`, () => {
+    for (const pageid of [
+      955, 2023, 2190, 4426, 6102, 6114, 6833, 8013, 9350, 12142,
+    ]) {
+      checkInput(profile, pageid);
+    }
+  });
+  it(`checks integer formatting and parsing in ${profile}`, () => {
+    for (const pageid of [1658, 2221]) {
+      checkInput(profile, pageid);
+    }
+  });
+}
+
+for (const [profile, pageid, names] of [
+  ['ada', 6667, ['dog', 'Dog', 'DOG']],
+  ['matlab', 7361, ['Δ']],
+]) {
+  it(`restores literal identifiers from independent ${profile} bindings`, () => {
+    const input = readbackProfiles[profile].render(recipe(pageid));
+    const js = javascriptEngine().translate(input, profile, 'javascript');
+    for (const name of names) {
+      assert.ok(js.includes(` ${name} = `), js);
+    }
+    checkInput(profile, pageid);
+  });
+}
+
+it('preserves literal output boundaries in SQLite shell scripts', () => {
+  const rows = [
+    [0, 'print', { value: ['text', "isn't"] }],
+    [0, 'print-line', { value: ['text', ' empty'] }],
+  ];
+  const source = sqlSource(rows);
+  assert.equal(
+    source,
+    `.separator "|" ""
+SELECT 'isn''t';
+.separator "|" "\\n"
+SELECT ' empty';
+`
+  );
+  const output = javascriptEngine().translate(source, 'sql', 'javascript');
+  assert.ok(output.includes('process.stdout.write('), output);
+  assert.ok(output.includes('console.log('), output);
+});
+
+const sqlitePages = profiles.sql.reviewed;
+it('retains all reviewed SQLite inputs without duplicating a page', () => {
+  assert.ok(sqlitePages.length >= 204);
+  assert.equal(new Set(sqlitePages).size, sqlitePages.length);
+});
+
+it('decodes packed text arguments when interpolating SQLite results', () => {
+  for (const page of [1304, 6436, 6821]) {
+    assert.ok(sqlitePages.includes(page));
+    const sql = sqlSource(recipe(page));
+    assert.match(sql, /json_extract\(/u);
+    assert.match(sql, /printf\('%s%s/u);
+  }
+});
+
+it('checks immutable dictionary searches and scalar strides in SQLite', () => {
+  for (const page of [8931, 12469, 13269, 13292, 13402]) {
+    assert.ok(sqlitePages.includes(page));
+    checkInput('sql', page);
+  }
+  const rows = recipe(13269);
+  const stride = rows[13][2].value[1];
+  assert.deepEqual(stride.right, ['number', '2']);
+  stride.right = ['number', '0'];
+  assert.throws(() => sqlSource(rows), /Unsupported SQL/u);
+  const changed = recipe(13269);
+  changed.splice(21, 0, [
+    4,
+    'assign',
+    { name: ['name', 'var8'], value: ['number', '0'] },
+  ]);
+  assert.throws(() => sqlSource(changed), /Unsupported SQL/u);
+  const unchanged = recipe(13402);
+  unchanged[25][2].value[0] = 'add';
+  assert.throws(() => sqlSource(unchanged), /Unsupported SQL/u);
+});
+
+it('keeps early text returns and counts appended scalars in SQLite', () => {
+  for (const page of [12615, 12617, 12639, 12643]) {
+    assert.ok(sqlitePages.includes(page));
+    checkInput('sql', page);
+  }
+});
+
+it('keeps numeric vectors separate from the Unicode formatter table in SQLite', () => {
+  checkInput('sql', 13979);
+});
+
+it('sizes a SQLite workspace from scalar counts across the batch', () => {
+  const sql = sqlSource(recipe(10038));
+  assert.doesNotMatch(sql, /zeroblob\(1024 - 1\)/u);
+  checkInput('sql', 10038);
+});
+
+it('keeps the word list and Unicode length indices local to each SQLite call', () => {
+  for (const page of [2311, 10147, 10551, 18956]) {
+    assert.ok(sqlitePages.includes(page));
+    checkInput('sql', page);
+  }
+  const rows = recipe(18956);
+  const name = rows[0][2].parameters[1][0];
+  rows.splice(1, 0, [
+    1,
+    'set-element',
+    { name, index: ['number', '0'], value: ['text', 'changed'] },
+  ]);
+  assert.throws(() => sqlSource(rows), /Unsupported SQL/u);
+});
+
+it('shares only immutable word tables and joins literal Unicode scalars', () => {
+  const rows = recipe(11571);
+  const sql = sqlSource(rows);
+  assert.equal(sql.match(/'Rat'/gu)?.length, 1);
+  assert.match(sql, /json_array\('甲', '乙'/u);
+  assert.match(sql, /printf\('%s%s', json_extract\(/u);
+  const calls = rows.filter(([, kind]) => kind === 'print-line');
+  calls[1][2].value[1].arguments[1][1][1].elements[1][0][1] = 'Mouse';
+  const separate = sqlSource(rows);
+  assert.equal(separate.match(/'Rat'/gu)?.length, 1);
+  assert.equal(separate.match(/'Mouse'/gu)?.length, 1);
+  const js = javascriptEngine().translate(separate, 'sql', 'javascript');
+  const { runs } = JSON.parse(
+    readFileSync(
+      new URL('../../examples/rosetta/11571.json', import.meta.url),
+      'utf8'
+    )
+  );
+  runs[0].stdout = runs[0].stdout.replace('Rat', 'Mouse');
+  const observe = fixtureObserver();
+  assertBehavior(observe, separate, 'sql', runs);
+  assertBehavior(observe, js, 'javascript', runs);
+
+  const changed = recipe(11571);
+  const array = changed[0][2].parameters[1][1];
+  changed.splice(1, 0, [
+    1,
+    'set-element',
+    { name: array, index: ['number', '0'], value: ['text', 'Mouse'] },
+  ]);
+  assert.throws(() => sqlSource(changed), /Unsupported SQL/u);
+});
+
+it('reads lines independently for both text processing and CSV rewrites', () => {
+  for (const page of [1404, 9630]) {
+    assert.ok(sqlitePages.includes(page));
+    const sql = sqlSource(recipe(page));
+    assert.match(sql, /ut_read_file_lines/u);
+    assert.match(sql, /json_array_length/u);
+    assert.match(sql, /json_extract/u);
+  }
+});
+
+it('only accepts argument vectors without a leading program name', () => {
+  const rows = recipe(475);
+  assert.match(sqlSource(rows), /coalesce\(:ut_arguments, '\[\]'\)/u);
+  rows[0][2].value[1].includeProgram = ['bool', true];
+  assert.throws(() => sqlSource(rows), /Unsupported SQL recipe/u);
+});
+
+it('checks every exit type in a file scan', () => {
+  for (const page of [7423, 7826]) {
+    assert.ok(sqlitePages.includes(page));
+    assert.match(sqlSource(recipe(page)), /readfile\('input\.txt'\)/u);
+  }
+  const rows = recipe(7423);
+  rows.find(([, kind]) => kind === 'return-value')[2].value = ['number', '0'];
+  assert.throws(() => sqlSource(rows), /Unsupported SQL recipe/u);
+});
+
+it('requires the interactive input to stop on an empty reply', () => {
+  const rows = recipe(6116);
+  assert.match(sqlSource(rows), /ut_integer_divide/u);
+  rows.at(-1)[2].value = ['number', '0'];
+  assert.throws(() => sqlSource(rows), /Unsupported SQL recipe/u);
+});
+
+it('keeps the current vector length through straight-line SQLite appends', () => {
+  const rows = recipe(2437);
+  const array = rows[4][2].array;
+  const length = ['length', { array }];
+  rows.splice(4, 0, [0, 'print-line', { value: length }]);
+  rows[5][2].value = length;
+  const sql = sqlSource(rows);
+  const js = javascriptEngine().translate(sql, 'sql', 'javascript');
+  const observe = fixtureObserver();
+  const runs = [{ stdout: '17\n1\n17\n1\n2\n' }];
+  assertBehavior(observe, sql, 'sql', runs);
+  assertBehavior(observe, js, 'javascript', runs);
+  const premature = ['element', { array, index: ['number', '1'] }];
+  rows.splice(4, 0, [0, 'print-line', { value: premature }]);
+  assert.throws(() => sqlSource(rows), /Unsupported array-append recipe/u);
+  rows.splice(4, 1, [0, 'declare', { name: ['name', 'alias'], value: array }]);
+  assert.throws(() => sqlSource(rows), /Unsupported array-append recipe/u);
+});
+
+it('rejects filters with a changed input cursor, slice step or array index', () => {
+  const characters = recipe(955);
+  assert.match(sqlSource(characters), /ut_read_character/u);
+  characters.at(-2)[2].value = ['read-line', {}];
+  assert.throws(() => sqlSource(characters), /Unsupported SQL recipe/u);
+  const lines = recipe(13291);
+  assert.match(sqlSource(lines), /ut_stream\.t_slot0/u);
+  lines.at(-1)[2].name[1] = 'other';
+  assert.throws(() => sqlSource(lines), /Unsupported SQL recipe/u);
+  const slice = recipe(13296);
+  assert.match(sqlSource(slice), /ut_scalar_slice/u);
+  slice.find(([, kind]) => kind === 'for-stepped')[2].step[1] = '-2';
+  assert.throws(() => sqlSource(slice), /Unsupported SQL recipe/u);
+  const counts = recipe(13412);
+  counts.find(([, kind]) => kind === 'set-element')[2].index = ['number', '5'];
+  assert.throws(() => sqlSource(counts), /Unsupported SQL recipe/u);
+});
+
+for (let start = 0; start < sqlitePages.length; start += 16) {
+  const batch = sqlitePages.slice(start, start + 16);
+  it(`checks independent SQLite scripts from page ${batch[0]} to ${batch.at(-1)}`, () => {
+    for (const pageid of batch) {
+      checkInput('sql', pageid);
+    }
+  });
+}
+
+it('checks recursive calls, Unicode operations and dense vectors in Bash', () => {
+  for (const pageid of [
+    245, 250, 403, 423, 439, 889, 955, 1535, 2311, 2330, 3787, 3791, 4334, 4426,
+    5351, 5919, 6131, 6175, 6667, 6833, 7194, 7361, 7414, 8013, 8192, 8305,
+    9350, 9571, 9746, 9835, 10062, 10230, 10508, 10551, 10558, 10848, 11503,
+    11571, 11717, 12142, 12252, 12282, 12606, 12798, 13590, 13607, 13614, 13953,
+    18844, 21333, 22236,
+  ]) {
+    checkInput('bash', pageid);
+  }
+});
+
+it('retries conflicting private names with separate Bash procedure scopes', () => {
+  for (const pageid of [1035, 1658, 2221, 12953]) {
+    checkInput('bash', pageid);
+  }
+});
+
+it('copies the full Bash result array before a subsequent call', () => {
+  const rows = recipe(7921);
+  assert.equal(profiles.bash.render(rows).split('=("${REPLY[@]}")').length, 3);
+  checkInput('bash', 7921);
+});
+
+it('preserves individual Bash elements when appending bytes, numbers and text', () => {
+  for (const pageid of [722, 1219, 8047]) {
+    const source = profiles.bash.render(recipe(pageid));
+    assert.match(source, /\+=\(/u);
+    checkInput('bash', pageid);
+  }
+});
+
+it('keeps Bash arithmetic separate from untrusted text', () => {
+  const text = '$(echo hello) `pwd` $var0 "quoted"';
+  const rows = [[0, 'print-line', { value: ['text', text] }]];
+  const source = profiles.bash.render(rows);
+  assert.ok(source.includes('\\$(echo hello) \\`pwd\\` \\$var0 \\"quoted\\"'));
+  assert.throws(
+    () =>
+      profiles.bash.render([
+        [0, 'print-line', { value: ['number', '1;echo hello'] }],
+      ]),
+    /Invalid numeric literal/u
+  );
+});
+
+it('checks LLVM branches, argv, integer flags, vectors and file bytes', () => {
+  for (const pageid of [2311, 403, 2330, 889, 9701]) {
+    checkInput('llvm', pageid);
+  }
+});
+
+it('rejects floating-point vectors in the integer LLVM profile', () => {
+  const rows = recipe(2257);
+  assert.throws(
+    () => profiles.llvm.render(rows),
+    /Unsupported LLVM type double\[\]/u
+  );
+  assert.equal(Object.hasOwn(priorityInputs(rows, 2257), 'llvm'), false);
+});
+
+it('checks ARM64 calls, flags, argv, array results and byte output', () => {
+  for (const pageid of [250, 2330, 403, 7921, 9701]) {
+    checkInput('arm64', pageid);
+  }
+});
+
+for (const profile of ['jvm', 'cil']) {
+  it(`checks ${profile} branches, vector calls, Unicode, argv and byte files`, () => {
+    for (const pageid of [2311, 7921, 889, 423, 403, 9701]) {
+      checkInput(profile, pageid);
+    }
+    assert.throws(
+      () => profiles[profile].render(recipe(2257)),
+      /Unsupported managed type|Expected integer literal/u
+    );
+    assert.equal(
+      Object.hasOwn(priorityInputs(recipe(2257), 2257), profile),
+      false
+    );
+  });
+}
+
+for (const profile of ['gas', 'nasm']) {
+  it(`checks ${profile} register arguments, flags, UTF-8 and file output`, () => {
+    for (const pageid of [10062, 2330, 423, 9701]) {
+      checkInput(profile, pageid);
+    }
+  });
+  it(`rejects calls exceeding the ${profile} argument registers`, () => {
+    const rows = recipe(10055);
+    const declaration = rows.find(([, kind]) => kind === 'function');
+    declaration[2].parameters[1].push(['name', 'var999']);
+    assert.throws(
+      () => profiles[profile].render(rows),
+      /System V argument limit/u
+    );
+  });
+}
+
+it('isolates large assembly inputs without dropping later readbacks', () => {
+  const calls = [];
+  // The 191 KiB assembly in the final group once exhausted the whole
+  // process budget and hid three subsequent, unrelated results.
+  const assembly = [20632, 21041, 21042, 21050].map((pageid) =>
+    profiles.arm64.render(recipe(pageid))
+  );
+  const sources = ['first', 'Δ'.repeat(65537), ...assembly];
+  const reader = prepareReadbacks(
+    {
+      translateBatch(requests) {
+        calls.push(requests.length);
+        return requests.map(({ source }) => ({
+          translation: source.length.toString(),
+        }));
+      },
+    },
+    'arm64',
+    sources
+  );
+  assert.deepEqual(calls, [1, 1, 1, 3]);
+  for (const source of sources) {
+    assert.equal(
+      reader.translateChecked(source, 'arm64', 'javascript'),
+      String(source.length)
+    );
+  }
+});
+
+it('batches distinct native inputs and keeps individual checked results', () => {
+  const calls = [];
+  const reader = prepareReadbacks(
+    {
+      translateBatch(requests) {
+        calls.push(requests.length);
+        return requests.map(({ source }) =>
+          source === 'bad'
+            ? { error: 'unreadable' }
+            : { translation: source.toUpperCase() }
+        );
+      },
+    },
+    'gas',
+    ['one', 'two', 'bad', 'one']
+  );
+  assert.deepEqual(calls, [3]);
+  assert.equal(reader.translateChecked('two', 'gas', 'javascript'), 'TWO');
+  assert.throws(
+    () => reader.translateChecked('bad', 'gas', 'javascript'),
+    /unreadable/u
+  );
+  assert.throws(
+    () => reader.translateChecked('one', 'nasm', 'javascript'),
+    /Missing checked/u
+  );
+});
+
+it('loads only the selected direction sources and resolves a lesson across shards', async () => {
+  const catalog = await readCatalog();
+  const selected = catalog.filter(({ pageid }) => [117, 8030].includes(pageid));
+  const one = await directionContracts(catalog, selected, ['go']);
+  assert.equal(one.size, 2);
+  const original = (id) =>
+    JSON.parse(
+      readFileSync(
+        new URL(`../../examples/rosetta/${id}.json`, import.meta.url),
+        'utf8'
+      )
+    );
+  for (const { pageid, revision } of selected) {
+    const test = one.get(pageid);
+    const fixture = original(pageid === 8030 ? 19 : pageid);
+    assert.equal(test.revision, revision);
+    assert.deepEqual(test.sources, { go: fixture.sources.go });
+    assert.equal(test.source, undefined);
+    assert.equal(test.binaries, undefined);
+  }
+  const all = await directionContracts(catalog, selected, priorityLanguages);
+  assert.equal(all.get(8030).source, original(19).source);
+  assert.deepEqual(all.get(117).sources, original(117).sources);
+});
+
+it('reads CRLF and returns empty text past the last scalar in independent Agda inputs', () => {
+  const fixture = JSON.parse(
+    readFileSync(
+      new URL('../../examples/rosetta/1541.json', import.meta.url),
+      'utf8'
+    )
+  );
+  const sources = classicInputs(1541, fixture.sources.python);
+  verifySource({ ...fixture, sources }, 'agda', javascriptEngine());
+  const palindrome = sources.agda;
+  const sentences = readbackProfiles.agda.render(recipe(13967));
+  assert.ok(
+    palindrome.includes("finish (case acc of { '\\r':xs -> xs; _ -> acc })")
+  );
+  for (const source of [palindrome, sentences]) {
+    assert.ok(
+      source.includes('if x1 < 0 || x1 >= toInteger (T.length x0) then T.empty')
+    );
+  }
+  checkInput('agda', 13967);
+});
+
+it('keeps the final empty line of a Crystal string case result', () => {
+  const { crystal } = priorityInputs(recipe(401), 401);
+  assert.ok(crystal.includes('print(var0(""), "\\n")'));
+  checkInput('crystal', 401);
+});
+
+it('propagates writes through a slice alias and a forwarded Zig argument', () => {
+  const { zig } = priorityInputs(recipe(18610), 18610);
+  assert.match(zig, /fn var6\(var9: \[\]i64,/u);
+  checkInput('zig', 18610);
+});
+
+it('widens the Crystal size used as the Hopido puzzle sentinel', () => {
+  const { crystal } = priorityInputs(recipe(10176), 10176);
+  assert.ok(crystal.includes('var5 = var2.size.to_i64'));
+  checkInput('crystal', 10176);
+});
+
+it('anchors literal arithmetic in Blood and Kova interpolations', () => {
+  const { blood, kova } = priorityInputs(recipe(3157), 3157);
+  assert.ok(blood.includes('1i64 * 2'));
+  assert.ok(kova.includes('i64(1) * 2'));
+  checkInput('blood', 3157);
+  checkInput('kova', 3157);
+});
+
+for (const [page, vector] of [
+  [780, ': Vec<f64> = Vec.filled(0, 0.0)'],
+  [1173, ': Vec<i64> = [7, -4, 7, 0]'],
+]) {
+  it(`types the independent Blood traversal on page ${page}`, () => {
+    const fixture = JSON.parse(
+      readFileSync(
+        new URL(`../../examples/rosetta/${page}.json`, import.meta.url),
+        'utf8'
+      )
+    );
+    const sources = classicInputs(page, fixture.sources.python);
+    assert.ok(sources.blood.includes(vector));
+    verifySource({ ...fixture, sources }, 'blood', javascriptEngine());
+  });
+}

@@ -25,8 +25,19 @@ export function checkLinkDocument(path, source) {
     policy['base64-encoding'] = 'ignored';
     policy['prefer-indentation'] = 'ignored';
   }
+  // A scalar lexicon can append token rules to a grammar-document in
+  // another file. Only character terminals consume these byte escapes.
+  const lines =
+    file.startsWith('data/grammars/scalar/') &&
+    /^ {2}rule \w+ token/u.test(source)
+      ? source.split('\n')
+      : [];
   return checkDocument(source, { rules: policy }).filter(
-    ({ rule, id }) =>
+    ({ rule, id, start }) =>
+      !(
+        rule === 'percent-encoding' &&
+        /^\s*char %[0-9A-F]{2}$/u.test(lines[start.line - 1] ?? '')
+      ) &&
       !(
         rule === 'percent-encoding' &&
         id === '%00' &&

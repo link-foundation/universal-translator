@@ -1,3 +1,4 @@
+import { zeroPower } from './zero-power.mjs';
 import { brilliant } from './brilliant.mjs';
 import { castingOut } from './casting-out.mjs';
 import { cycleDetection } from './cycle-detection.mjs';
@@ -613,6 +614,7 @@ export const integerGroups = {
     chord,
   ],
   'rosetta-algebra': [
+    zeroPower,
     derivative,
     horner,
     cubicRoots,

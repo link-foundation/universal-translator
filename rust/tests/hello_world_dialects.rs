@@ -182,6 +182,14 @@ fn reads_a_visual_basic_class_after_imports_system_console() {
 }
 
 #[test]
+fn escapes_zig_terminal_controls_and_preserves_literal_backslashes() {
+    let source = "console.log(\"\x07\x1b[H\x7f\\\\x1b\");\n";
+    let zig = translate(source, "javascript", "zig", Mode::default()).unwrap();
+    assert!(zig.contains(r#""\x07\x1b[H\x7f\\x1b\n""#));
+    assert_eq!(to_javascript(&zig, "zig"), source);
+}
+
+#[test]
 fn reads_zig_before_0_1() {
     let source = "const io = @import(\"std\").io;\npub fn main(args: [][]u8) -> %void {\n    %%io.stdout.printf(\"a {}\\n\", 1);\n}\n";
     assert_eq!(to_javascript(source, "zig"), "console.log(`a ${1}`);\n");

@@ -5,7 +5,7 @@
 
 use super::types::source_type;
 use super::{Parsed, Parser};
-use crate::formal::arrays::{PARENTHESES_INDEX, c_real_elements, offset};
+use crate::formal::arrays::{PARENTHESES_INDEX, c_real_elements, kotlin_text_fill, offset};
 use crate::formal::dialects::rocq_not_equal;
 use crate::formal::lexer::TokenType;
 use crate::meta::GrammarError;
@@ -15,6 +15,17 @@ use crate::meta::{Node, binary, block, name, number, text, walk};
 const BRACE_LITERALS: [&str; 7] = ["c", "objc", "cpp", "csharp", "java", "lua", "vb"];
 /// Type words a C cast may name: (int) value.
 const CAST_TYPES: [&str; 3] = ["int", "long", "size_t"];
+
+// The portable array adapters reinsert their own usize conversion.
+fn array_operand(value: Node) -> Node {
+    if value.is("RattleNumericCast")
+        && value.str("castType") == Some("usize")
+        && let Some(inner) = value.node("operand")
+    {
+        return inner.clone();
+    }
+    value
+}
 
 // The store and its value both evaluate the index. Do not duplicate effects.
 fn update_value(index: &Node, line: usize) -> Parsed {
@@ -250,6 +261,9 @@ impl Parser {
                 self.position += 3;
                 continue;
             }
+            if self.syntax.preserve_borrows {
+                return self.rattle_index(expression);
+            }
             let scalar = self.syntax.id == "r" && self.accept("[");
             let index = if python && (self.is(":") || self.is("::")) {
                 number(0.0)
@@ -263,11 +277,42 @@ impl Parser {
             if scalar {
                 self.expect("]")?;
             }
-            expression = Node::new("Index")
-                .with("array", expression)
-                .with("index", offset(index, -self.syntax.array_base));
+            expression = Node::new("Index").with("array", expression).with(
+                "index",
+                offset(array_operand(index), -self.syntax.array_base),
+            );
         }
         Ok(expression)
+    }
+
+    pub(super) fn rattle_index(&mut self, array: Node) -> Parsed {
+        let start = if self.is("..") || self.is("..=") {
+            None
+        } else {
+            let value = self.binary(0)?;
+            if self.accept("]") {
+                return Ok(Node::new("Index")
+                    .with("array", array)
+                    .with("index", value)
+                    .with("rattleIndex", true));
+            }
+            Some(value)
+        };
+        let inclusive = self.accept("..=");
+        if !inclusive {
+            self.expect("..")?;
+        }
+        let end = if !inclusive && self.is("]") {
+            None
+        } else {
+            Some(self.expression()?)
+        };
+        self.expect("]")?;
+        Ok(Node::new("RattleSlice")
+            .with("array", array)
+            .with_opt("start", start)
+            .with_opt("end", end)
+            .with_opt("inclusive", inclusive.then_some(true)))
     }
 
     fn array_primary(&mut self) -> Parsed<Option<Node>> {
@@ -348,7 +393,7 @@ impl Parser {
         if matches!(self.syntax.id, "javascript" | "typescript") && self.accept("...") {
             return self.spread_indices();
         }
-        if self.syntax.id == "rust" {
+        if self.syntax.family.unwrap_or(self.syntax.id) == "rust" {
             return self.rust_array(false);
         }
         if self.syntax.id == "perl" {
@@ -362,6 +407,20 @@ impl Parser {
                 return Ok(repeated);
             }
             return self.array_literal("]");
+        }
+        if self.syntax.id == "crystal" && self.is("]") && self.is_at("of", 1) {
+            self.position += 2;
+            let ty = if self.accept("Float64") {
+                "array<real>"
+            } else if self.accept("String") {
+                "array<text>"
+            } else {
+                self.expect("Int64")?;
+                "array"
+            };
+            return Ok(Node::new("ArrayLiteral")
+                .with("elements", Vec::<Node>::new())
+                .with("type", ty));
         }
         if self.is("]") && self.kind(1) == TokenType::Name {
             self.position += 1;
@@ -404,36 +463,75 @@ impl Parser {
         self.array_literal("]")
     }
 
+    pub(in crate::formal) fn rust_comments(&mut self) -> Parsed<Vec<Node>> {
+        let mut leading = Vec::new();
+        while self.syntax.preserve_borrows && self.kind(0) == TokenType::Comment {
+            leading.push(self.item()?);
+            self.skip_newlines();
+        }
+        Ok(leading)
+    }
+
     fn rust_array(&mut self, growable: bool) -> Parsed {
         self.skip_newlines();
         let mut elements = Vec::new();
-        if !self.accept("]") {
-            let first = self.expression()?;
+        let mut closing = None;
+        loop {
+            let comments = self.rust_comments()?;
+            if self.accept("]") {
+                closing = (!comments.is_empty()).then_some(comments);
+                break;
+            }
+            let mut first = self.expression()?;
+            if !comments.is_empty() {
+                first.set("leadingComments", comments);
+            }
             self.skip_newlines();
-            if self.accept(";") {
+            if elements.is_empty() && self.accept(";") {
                 self.skip_newlines();
                 let length = self.expression()?;
                 self.skip_newlines();
                 self.expect("]")?;
                 // Numeric literals also work for emitters that need a fill loop.
-                if !growable && (!first.is("Number") || literal_array_length(&length).is_none()) {
+                let literal = literal_array_length(&length).is_some();
+                if !growable && (!first.is("Number") || !literal) {
+                    if self.syntax.preserve_borrows {
+                        return Ok(Node::new("RattleRepeat")
+                            .with("fill", first)
+                            .with("length", length));
+                    }
                     return Err(GrammarError::syntax(
                         "Rust array repetition requires a numeric literal and a nonnegative literal length",
                         self.current().line,
                     ));
                 }
-                return Ok(new_array(length, first).with_opt("growable", growable.then_some(true)));
+                let length = if growable {
+                    array_operand(length)
+                } else {
+                    length
+                };
+                return Ok(new_array(length, first)
+                    .with_opt("growable", growable.then_some(true))
+                    .with_opt(
+                        "rattleFixed",
+                        (!growable && self.syntax.preserve_borrows).then_some(true),
+                    ));
             }
             elements.push(first);
-            if self.accept(",") {
-                elements.extend(self.element_list("]")?);
-            } else {
+            if !self.accept(",") {
                 self.expect("]")?;
+                break;
             }
+            self.skip_newlines();
         }
         Ok(Node::new("ArrayLiteral")
+            .with_opt("closingComments", closing)
             .with("elements", elements)
-            .with_opt("growable", growable.then_some(true)))
+            .with_opt("growable", growable.then_some(true))
+            .with_opt(
+                "rattleFixed",
+                (!growable && self.syntax.preserve_borrows).then_some(true),
+            ))
     }
 
     fn named_constructor(&mut self, word: &str) -> Parsed<Option<Node>> {
@@ -529,14 +627,30 @@ impl Parser {
             self.position += 2;
             return self.rust_array(true).map(Some);
         }
-        // Kotlin: IntArray(n) { v }.
-        if matches!(word, "IntArray" | "DoubleArray") && self.is_at("(", 1) {
-            self.position += 2;
+        // Kotlin primitive arrays and Array<String>(n) { v }.
+        let strings = self.syntax.id == "kotlin"
+            && word == "Array"
+            && self.is_at("<", 1)
+            && self.is_at("String", 2)
+            && self.is_at(">", 3)
+            && self.is_at("(", 4);
+        if strings
+            || (self.syntax.id == "kotlin"
+                && matches!(word, "IntArray" | "LongArray" | "DoubleArray")
+                && self.is_at("(", 1))
+        {
+            self.position += if strings { 5 } else { 2 };
             let length = self.expression()?;
             self.expect(")")?;
             self.expect("{")?;
             let fill = self.expression()?;
             self.expect("}")?;
+            if strings && !kotlin_text_fill(&fill) {
+                return Err(GrammarError::syntax(
+                    "Expected a constant string initializer",
+                    self.current().line,
+                ));
+            }
             return Ok(Some(new_array(length, fill)));
         }
         // Scala: Array.fill(n)(v).
@@ -567,8 +681,16 @@ impl Parser {
             return Ok(Some(Node::new("SizeOf").with("operand", operand)));
         }
         if word == "cast" && self.is_at("(", 1) && self.is_at(")", 3) {
+            let real = self.is_at("double", 2) && self.syntax.id == "d";
             self.position += 4;
-            return self.unary().map(Some);
+            let operand = self.unary()?;
+            return Ok(Some(if real {
+                Node::new("ToReal")
+                    .with("operand", operand)
+                    .with("type", "real")
+            } else {
+                operand
+            }));
         }
         Ok(None)
     }
@@ -631,6 +753,18 @@ impl Parser {
         {
             self.position += 4;
             return Ok(Some(self.unary()?.with("cWideCast", true)));
+        }
+        if self.is("(")
+            && cast_type == "double"
+            && self.is_at(")", 2)
+            && matches!(self.syntax.id, "c" | "objc" | "cpp" | "java" | "csharp")
+        {
+            self.position += 3;
+            return Ok(Some(
+                Node::new("ToReal")
+                    .with("operand", self.unary()?)
+                    .with("type", "real"),
+            ));
         }
         if self.is("(")
             && (CAST_TYPES.contains(&cast_type) || cpp_char)
@@ -736,7 +870,10 @@ impl Parser {
         if self.syntax.id == "rocq" {
             return Ok(rocq_not_equal(value));
         }
-        if self.syntax.id == "rust" && self.accept("as") {
+        if self.syntax.family.unwrap_or(self.syntax.id) == "rust"
+            && (self.syntax.id != "rattle" || value.flag("rustCharacter") == Some(true))
+            && self.accept("as")
+        {
             let target = self.expect_name()?;
             if value.flag("rustCharacter") == Some(true) {
                 let point = u32::from(
@@ -772,6 +909,54 @@ impl Parser {
                     self.current().line,
                 ));
             }
+        }
+        Ok(value)
+    }
+
+    // Casts bind after unary minus but before multiplication. Keep the
+    // conversions used by the array adapter transparent.
+    pub(super) fn rattle_casts(&mut self, mut value: Node) -> Parsed {
+        while self.accept("as") {
+            if self.accept("_") {
+                value = Node::new("RattleInferredCast").with("operand", value);
+                continue;
+            }
+            if let Some(kind) = crate::formal::rattle_contracts::cast_kind(
+                self.value(0),
+                self.value(1),
+                self.rattle_native,
+            )
+            .or_else(|| {
+                (self.syntax.rattle_aliases
+                    && self.kind(0) == TokenType::Name
+                    && crate::formal::rattle_contracts::cast_type(self.value(0)).is_none())
+                .then_some("RattleNamedCast")
+            }) {
+                let end = if matches!(kind, "RattleNamedCast" | "RattleArrayCast") {
+                    "singleCastType"
+                } else {
+                    "cast"
+                };
+                let annotation = crate::formal::rattle_contracts::type_annotation(self, end)?;
+                value = Node::new(kind)
+                    .with("operand", value)
+                    .with("annotation", annotation);
+                continue;
+            }
+            let target = self.expect_name()?;
+            if target == "i64" && value.str("callee").is_some_and(|s| s.ends_with(".len")) {
+                continue;
+            }
+            let Some(ty) = crate::formal::rattle_contracts::cast_type(&target) else {
+                return Err(GrammarError::syntax(
+                    "Unsupported Rattle conversion",
+                    self.current().line,
+                ));
+            };
+            value = Node::new("RattleNumericCast")
+                .with("castType", target)
+                .with("operand", value)
+                .with("type", ty);
         }
         Ok(value)
     }
@@ -937,10 +1122,13 @@ impl Parser {
     /// name[index] = value, or name(index) = value where parentheses index.
     /// Returns the closing symbol of the index.
     pub(crate) fn is_element_assignment(&self) -> Option<&'static str> {
-        if self.kind(0) != TokenType::Name {
+        // Native updates evaluate their target once and retain the written operator.
+        if self.syntax.preserve_borrows || self.kind(0) != TokenType::Name {
             return None;
         }
-        let (open, close) = if PARENTHESES_INDEX.contains(&self.syntax.id) {
+        let (open, close) = if self.syntax.id == "matlab" && self.is_at("{", 1) {
+            ("{", "}")
+        } else if PARENTHESES_INDEX.contains(&self.syntax.id) {
             ("(", ")")
         } else {
             ("[", "]")
@@ -1009,7 +1197,7 @@ impl Parser {
         }
         let written = self.expression()?;
         self.expect(close)?;
-        let index = offset(written, -self.syntax.array_base);
+        let index = offset(array_operand(written), -self.syntax.array_base);
         let symbol = self.next_value()?;
         let (assignment, mut value) = match symbol.as_str() {
             "++" => ("+=", update_value(&index, self.current().line)?),

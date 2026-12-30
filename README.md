@@ -56,6 +56,20 @@ cargo run --locked -- translate javascript python examples/programs/factorial.js
 cargo test --locked
 ```
 
+### Testing without target toolchains
+
+Routine CI builds the translators and checks translation and readback. To
+use the same mode locally, set `UT_TRANSLATION_ONLY=1` before running
+the suites. For example, run `UT_TRANSLATION_ONLY=1 cargo test --locked`.
+A translation error still fails the check.
+
+For a one-time run with target compilers, choose **Checks and release**
+in Actions, select **Run workflow** and set **release_mode** to **native**.
+To run the example app execution checks, select **execute_examples** in
+**Example app**. Neither choice changes subsequent runs. See the
+[verification notes](dev/log/issues/89/pulls/91/translation-only.md)
+for the clean-container test and focused experiments.
+
 ## Guides
 
 - [Programs and fragments](docs/translation.md) covers programming languages, assembly, bytecode, binary inputs and controlled natural languages.

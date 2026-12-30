@@ -1,8 +1,11 @@
 import { bracedDelimiterEnd, hasNestedQuotes } from './lexer/interpolation.js';
 import { decodeEscapes, SyntaxError, tokenize } from './lexer.js';
 import { node, text } from '../meta/tree.js';
+import { nestedParser } from '../translation/concrete-syntax.js';
+import { inheritOrigin, sourceOrigin } from '../translation/source-origins.js';
 
-export function parseTextLiteral(token, syntax, DialectParser) {
+export function parseTextLiteral(token, parent) {
+  const { syntax } = parent;
   const style =
     token.quote === "'" && ['php', 'ruby'].includes(syntax.id)
       ? 'plain'
@@ -17,6 +20,7 @@ export function parseTextLiteral(token, syntax, DialectParser) {
     );
   }
   const parts = [];
+  const start = literalProjection(token, syntax.id);
   for (const piece of splitInterpolation(
     token.value,
     style,
@@ -25,11 +29,7 @@ export function parseTextLiteral(token, syntax, DialectParser) {
     if (typeof piece === 'string') {
       parts.push(text(decode(piece)));
     } else {
-      const innerSyntax = { ...syntax, variableSigil: '$' };
-      const parser = new DialectParser(
-        fieldTokens(piece.code, innerSyntax, style),
-        innerSyntax
-      );
+      const parser = fieldParser(parent, start, piece, style);
       const expression = parser.expression();
       while (parser.peek().type === 'newline') {
         parser.next();
@@ -57,16 +57,106 @@ export function parseTextLiteral(token, syntax, DialectParser) {
   return node('Interpolation', { parts });
 }
 
-// Within an expression a comment separates tokens without introducing
-// a statement. Its braces and quote marks were skipped by the scanner.
-function fieldTokens(code, syntax, style) {
-  const tokens = tokenize(
-    syntax.id === 'nim' ? code.replace(/\\([{}:])/gu, '$1') : code,
-    syntax
+// Map both boundaries of each token back through the replacements made
+// while reading the string. Offsets here use the lexer's UTF-16 units.
+function projectReplacements(raw, transform) {
+  const offsets = [0];
+  let consumed = 0;
+  const copyUntil = (end) => {
+    while (consumed < end) {
+      offsets.push(++consumed);
+    }
+  };
+  const value = transform((at, width, length) => {
+    copyUntil(at);
+    consumed += width;
+    for (let i = 0; i < length; i++) {
+      offsets.push(consumed);
+    }
+  });
+  copyUntil(raw.length);
+  return { value, offsets };
+}
+
+function replacePairs(raw, pattern) {
+  return projectReplacements(raw, (record) =>
+    raw.replace(pattern, (pair, value, at) => {
+      record(at, pair.length, value.length);
+      return value;
+    })
   );
-  return hasNestedQuotes(style) && style !== 'hash-braces'
-    ? tokens.filter((item) => item.type !== 'comment')
-    : tokens;
+}
+
+function decodedLiteral(raw, prefix, language) {
+  if (language === 'nim') {
+    return prefix === 'fmt'
+      ? replacePairs(raw, /"(")/gu)
+      : projectReplacements(raw, (record) => decodeEscapes(raw, 'nim', record));
+  }
+  if (language === 'javascript' || language === 'typescript') {
+    return projectReplacements(raw, (record) =>
+      raw.replace(/\r\n?/gu, (match, at) => {
+        record(at, match.length, 1);
+        return '\n';
+      })
+    );
+  }
+  return undefined;
+}
+
+function literalProjection(token, language) {
+  const source = sourceOrigin(token)?.source;
+  if (!source || !token.rawSpan || !token.quote) {
+    return undefined;
+  }
+  const [start, end] = token.rawSpan;
+  const raw = source.slice(start, end);
+  const quote = raw.indexOf(token.quote);
+  if (quote < 0) {
+    return undefined;
+  }
+  for (const width of [1, 3]) {
+    const mark = token.quote.repeat(width);
+    if (!raw.startsWith(mark, quote) || !raw.endsWith(mark)) {
+      continue;
+    }
+    const base = start + quote + width;
+    const content = raw.slice(quote + width, -width);
+    if (content === token.value) {
+      return (position) => base + position;
+    }
+    const mapped =
+      token.decoded && decodedLiteral(content, raw.slice(0, quote), language);
+    if (mapped && mapped.value === token.value) {
+      return (position) => base + mapped.offsets[position];
+    }
+  }
+  return undefined;
+}
+
+function fieldParser(parent, project, piece, style) {
+  const { syntax, constructor: DialectParser } = parent;
+  const innerSyntax = { ...syntax, variableSigil: '$' };
+  const { code, start } = piece;
+  const field =
+    syntax.id === 'nim' && code.includes('\\')
+      ? replacePairs(code, /\\([{}:])/gu)
+      : { value: code };
+  let tokens = tokenize(field.value, innerSyntax);
+  if (hasNestedQuotes(style) && style !== 'hash-braces') {
+    tokens = tokens.filter((item) => item.type !== 'comment');
+  }
+  if (project) {
+    for (const token of tokens) {
+      if (token.rawSpan) {
+        token.rawSpan = token.rawSpan.map((offset) =>
+          project(start + (field.offsets?.[offset] ?? offset))
+        );
+      }
+    }
+  }
+  const inner = new DialectParser(tokens, innerSyntax);
+  return project ? nestedParser(parent, inner, 0) : inner;
 }
 
 // Where an embedded expression starts and which bracket closes it.
@@ -78,6 +168,7 @@ const interpolationOpeners = {
   dart: [['${', '}']],
   braces: [['{', '}']],
   'dollar-braces': [['${', '}']],
+  'quoted-dollar-braces': [['${', '}']],
   'hash-braces': [['#{', '}']],
   dollar: [
     ['${', '}'],
@@ -117,7 +208,7 @@ function splitInterpolation(value, style, nim) {
     const code = embeddedCode(value, index, style);
     if (code) {
       flush();
-      pieces.push({ code: code.code });
+      pieces.push(code);
       index = code.end;
       continue;
     }
@@ -168,7 +259,11 @@ function embeddedCode(value, index, style) {
     const variable =
       dollarStyles.has(style) && /^\$[A-Za-z_]\w*/.exec(value.slice(index));
     return variable
-      ? { code: variable[0].slice(1), end: index + variable[0].length }
+      ? {
+          code: variable[0].slice(1),
+          start: index + 1,
+          end: index + variable[0].length,
+        }
       : undefined;
   }
   const [open, close, keep = ''] = opener;
@@ -181,7 +276,11 @@ function embeddedCode(value, index, style) {
       0
     );
   }
-  return { code: keep + value.slice(index + open.length, end - 1), end };
+  return {
+    code: keep + value.slice(index + open.length, end - 1),
+    start: index + open.length - keep.length,
+    end,
+  };
 }
 
 // The index just after the bracket that closes one already opened.
@@ -236,12 +335,17 @@ function nimTemplate(parser) {
   parser.expect('(');
   const template = parser.next();
   parser.expect(')');
-  return parser.textLiteral({
-    ...template,
-    style: 'braces',
-    decoded: true,
-    value: decodeEscapes(template.value, 'nim'),
-  });
+  return parser.textLiteral(
+    inheritOrigin(
+      {
+        ...template,
+        style: 'braces',
+        decoded: true,
+        value: decodeEscapes(template.value, 'nim'),
+      },
+      template
+    )
+  );
 }
 
 // String.raw keeps the literal segments of a template, including backslashes.
@@ -273,11 +377,16 @@ function rawTemplate(parser) {
   parser.expect('.');
   parser.expect('raw');
   const template = parser.next();
-  return parser.textLiteral({
-    ...template,
-    decoded: true,
-    value: template.value.replace(/\r\n?/gu, '\n'),
-  });
+  return parser.textLiteral(
+    inheritOrigin(
+      {
+        ...template,
+        decoded: true,
+        value: template.value.replace(/\r\n?/gu, '\n'),
+      },
+      template
+    )
+  );
 }
 
 export function builtinTemplate(parser, value) {

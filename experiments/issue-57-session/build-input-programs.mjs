@@ -173,11 +173,13 @@ const bindings = {
 };
 
 function library(target, id, comment, indent) {
-  const methods = ['c', 'objc'].includes(id)
-    ? { ...operations.c, ...operations['c-input'] }
-    : (operations[`${id}-input`] ??
-      operations[target] ??
-      operations[id.split('@')[0]]);
+  // Input tables override individual operations. GameMaker only replaces
+  // ReadLine, so its scalar helpers still come from the base runtime.
+  const runtime = id === 'objc' ? 'c' : id;
+  const methods = {
+    ...(operations[target] ?? operations[runtime.split('@')[0]]),
+    ...operations[`${runtime}-input`],
+  };
   return Object.entries({
     TextLength: 'ut_scalar_length',
     TextItem: 'ut_scalar_at',

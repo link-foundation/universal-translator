@@ -7,26 +7,75 @@ use super::{
 use crate::meta::{
     GrammarError, Node, name, number,
     sqlite_flow::{FLOW_LIMIT, Step},
-    sqlite_stream::{self, OPERATIONS, OPERATORS, Program, Query},
+    sqlite_stream::{self, DIVISIONS, OPERATIONS, OPERATORS, Program, Query},
     text,
 };
 
 fn table(query: &Query) -> String {
     query.signature.as_ref().map_or_else(
         || "ut_stream".to_owned(),
-        |(name, ty)| format!("fn_{}_{name}", &ty[..1]),
+        |(name, ty)| format!("fn_{}_{}", &ty[..1], name.replace('-', "__")),
     )
 }
 fn column(query: &Query, key: &str) -> String {
-    format!("{}_{key}", &query.types[key][..1])
+    let ty = &query.types[key];
+    let prefix = if ty == "array<text>" { "v" } else { &ty[..1] };
+    format!("{prefix}_{key}")
+}
+fn uses_char(value: &str) -> bool {
+    value == "\t" || value.contains(['\0', '\r', '\n'])
 }
 fn render(value: &Node, query: &Query, helper: Option<&Query>) -> String {
     let write = |v| render(v, query, helper);
     match value.kind.as_str() {
         "Number" => (value.number("value").unwrap() as i64).to_string(),
+        "Text" if value.str("value").is_some_and(uses_char) => {
+            let codes = value
+                .str("value")
+                .unwrap()
+                .chars()
+                .map(|c| (c as u32).to_string())
+                .collect::<Vec<_>>();
+            format!("char({})", codes.join(", "))
+        }
         "Text" => format!("'{}'", value.str("value").unwrap().replace('\'', "''")),
         "Name" => column(query, value.str("name").unwrap()),
+        "ProcessArguments" => "coalesce(:ut_arguments, '[]')".to_owned(),
+        "Length" => format!("json_array_length({})", write(value.node("array").unwrap())),
+        "NewArray" => {
+            let length = value.node("length").unwrap().number("value").unwrap() as usize;
+            format!("json_array({})", vec!["0"; length].join(", "))
+        }
+        "Index" => format!(
+            "json_extract({}, printf('$[%d]', {}))",
+            write(value.node("array").unwrap()),
+            write(value.node("index").unwrap())
+        ),
+        "IndexAssignment" => format!(
+            "json_set({}, printf('$[%d]', {}), {})",
+            column(query, value.str("name").unwrap()),
+            write(value.node("index").unwrap()),
+            write(value.node("value").unwrap())
+        ),
+        "Interpolation" => {
+            let parts = value
+                .nodes("parts")
+                .into_iter()
+                .map(write)
+                .collect::<Vec<_>>();
+            format!("ut_join({})", parts.join(", "))
+        }
         "Binary" => {
+            if let Some((_, function)) = DIVISIONS
+                .iter()
+                .find(|(key, _)| Some(*key) == value.str("operator"))
+            {
+                return format!(
+                    "{function}({}, {})",
+                    write(value.node("left").unwrap()),
+                    write(value.node("right").unwrap())
+                );
+            }
             let op = OPERATORS
                 .iter()
                 .find(|(key, _)| Some(*key) == value.str("operator"))
@@ -38,7 +87,12 @@ fn render(value: &Node, query: &Query, helper: Option<&Query>) -> String {
                 write(value.node("right").unwrap())
             )
         }
+        "ReadCharacter" => "ut_read_character()".to_owned(),
         "ReadLine" => "ut_read_line()".to_owned(),
+        "ReadFile" => format!(
+            "CAST(readfile({}) AS TEXT)",
+            write(value.nodes("arguments")[0])
+        ),
         "Call" => format!("({})", write_query(helper.unwrap(), None)),
         kind => {
             let op = OPERATIONS.iter().find(|op| op.0 == kind).unwrap().1;
@@ -64,9 +118,16 @@ fn write_query(query: &Query, helper: Option<&Query>) -> String {
     let mut fields = vec!["ut_pc", "ut_row"];
     fields.extend(columns.iter().map(String::as_str));
     let mut initial = vec!["0", "NULL"];
+    let seed = query.input.as_ref().map(|key| format!("ut_stream.t_{key}"));
     initial.extend(names.iter().enumerate().map(|(i, _)| {
         if nested && i == 0 {
-            "ut_read_line()"
+            if let Some(input) = &seed {
+                input.as_str()
+            } else if query.correlated {
+                "CASE WHEN ut_stream.ut_pc >= 0 THEN ut_read_line() END"
+            } else {
+                "ut_read_line()"
+            }
         } else {
             "NULL"
         }
@@ -90,6 +151,7 @@ fn write_query(query: &Query, helper: Option<&Query>) -> String {
         );
         let result = match (&row.value, &row.key) {
             (Some(value), None) if nested => write(value),
+            (Some(value), None) if row.fragment => format!("ut_write({})", write(value)),
             (Some(value), None) => format!("ut_emit({})", write(value)),
             _ => "NULL".to_owned(),
         };
@@ -150,10 +212,82 @@ fn nested(p: &mut Parser, helper: &mut Option<Query>) -> Parsed {
         return Err(invalid());
     }
     let callee = query.signature.as_ref().ok_or_else(invalid)?.0.clone();
+    let argument = query.input.as_deref().map_or_else(read_line, name);
     *helper = Some(query);
     Ok(Node::new("Call")
         .with("callee", callee)
-        .with("arguments", vec![read_line()]))
+        .with("arguments", vec![argument]))
+}
+
+fn array_operation(
+    p: &mut Parser,
+    query: &Query,
+    helper: &mut Option<Query>,
+    depth: usize,
+    id: &str,
+) -> Parsed {
+    p.expect("(")?;
+    if id == "json_array" {
+        let mut length = 0;
+        loop {
+            if length >= 64 || index(p)? != 0 {
+                return Err(invalid());
+            }
+            length += 1;
+            if !p.accept(",") {
+                break;
+            }
+        }
+        p.expect(")")?;
+        return Ok(Node::new("NewArray")
+            .with("type", "array")
+            .with("length", number(length as f64))
+            .with("fill", number(0.0)));
+    }
+    let array = p.expect_name()?.to_ascii_lowercase();
+    let (array, ty) = typed_key(&array, false)?;
+    if query.types.get(&array) != Some(&ty) {
+        return Err(invalid());
+    }
+    if id == "json_array_length" {
+        if ty != "array<text>" {
+            return Err(invalid());
+        }
+        p.expect(")")?;
+        return Ok(Node::new("Length").with("array", name(array)));
+    }
+    if !(ty == "array" || (ty == "array<text>" && id == "json_extract")) {
+        return Err(invalid());
+    }
+    consume(p, ", printf (")?;
+    if p.kind(0) != TokenType::Text || p.next_value()? != "$[%d]" {
+        return Err(invalid());
+    }
+    p.expect(",")?;
+    let index = if p.kind(0) == TokenType::Number {
+        number(integer(p, 63)? as f64)
+    } else {
+        let key = p.expect_name()?.to_ascii_lowercase();
+        let key = key.strip_prefix("i_").ok_or_else(invalid)?;
+        if query.types.get(key).is_none_or(|ty| ty != "integer") {
+            return Err(invalid());
+        }
+        name(key)
+    };
+    p.expect(")")?;
+    if id == "json_extract" {
+        p.expect(")")?;
+        return Ok(Node::new("Index")
+            .with("array", name(array))
+            .with("index", index));
+    }
+    p.expect(",")?;
+    let value = expression(p, query, helper, depth + 1)?;
+    p.expect(")")?;
+    Ok(Node::new("IndexAssignment")
+        .with("name", array.as_str())
+        .with("index", index)
+        .with("value", value))
 }
 
 fn expression(p: &mut Parser, query: &Query, helper: &mut Option<Query>, depth: usize) -> Parsed {
@@ -185,15 +319,79 @@ fn expression(p: &mut Parser, query: &Query, helper: &mut Option<Query>, depth: 
         return Ok(number(sign * integer(p, 9_007_199_254_740_991)? as f64));
     }
     let id = p.expect_name()?.to_ascii_lowercase();
+    if matches!(
+        id.as_str(),
+        "json_array" | "json_array_length" | "json_extract" | "json_set"
+    ) {
+        return array_operation(p, query, helper, depth, &id);
+    }
     if let Some(key) = id.get(2..)
         && query.types.contains_key(key)
         && column(query, key) == id
     {
         return Ok(name(key));
     }
+    if id == "coalesce" {
+        consume(p, "( : ut_arguments ,")?;
+        if p.kind(0) != TokenType::Text || p.next_value()? != "[]" {
+            return Err(invalid());
+        }
+        p.expect(")")?;
+        return Ok(Node::new("ProcessArguments").with("includeProgram", false));
+    }
+    if id == "char" {
+        p.expect("(")?;
+        let mut value = String::new();
+        for _ in 0..64 {
+            value.push(char::from_u32(integer(p, 0x10ffff)? as u32).ok_or_else(invalid)?);
+            if !p.accept(",") {
+                p.expect(")")?;
+                return uses_char(&value).then(|| text(value)).ok_or_else(invalid);
+            }
+        }
+        return Err(invalid());
+    }
+    if id == "ut_read_character" {
+        consume(p, "( )")?;
+        return Ok(Node::new("ReadCharacter").with("arguments", Vec::<Node>::new()));
+    }
     if id == "ut_read_line" {
         consume(p, "( )")?;
         return Ok(read_line());
+    }
+    if id == "cast" {
+        consume(p, "( readfile (")?;
+        if p.kind(0) != TokenType::Text {
+            return Err(invalid());
+        }
+        let path = text(p.next_value()?);
+        consume(p, ") as text )")?;
+        return Ok(Node::new("ReadFile").with("arguments", vec![path]));
+    }
+    if id == "ut_join" {
+        p.expect("(")?;
+        let mut parts = Vec::new();
+        loop {
+            if parts.len() == 32 {
+                return Err(invalid());
+            }
+            parts.push(expression(p, query, helper, depth + 1)?);
+            if !p.accept(",") {
+                break;
+            }
+        }
+        p.expect(")")?;
+        return Ok(Node::new("Interpolation")
+            .with("parts", parts)
+            .with("type", "text"));
+    }
+    if let Some((operator, _)) = DIVISIONS.iter().find(|(_, function)| *function == id) {
+        p.expect("(")?;
+        let left = expression(p, query, helper, depth + 1)?;
+        p.expect(",")?;
+        let right = expression(p, query, helper, depth + 1)?;
+        p.expect(")")?;
+        return Ok(crate::meta::binary(operator, left, right));
     }
     let (kind, _, _, params) = OPERATIONS
         .iter()
@@ -228,7 +426,8 @@ fn transition(p: &mut Parser, query: &Query, helper: &mut Option<Query>) -> Pars
     p.expect(",")?;
     if !p.accept("null") {
         if query.signature.is_none() {
-            consume(p, "ut_emit (")?;
+            row.fragment = p.accept("ut_write");
+            consume(p, if row.fragment { "(" } else { "ut_emit (" })?;
         }
         row.value = Some(expression(p, query, helper, 0)?);
         if query.signature.is_none() {
@@ -242,7 +441,11 @@ fn transition(p: &mut Parser, query: &Query, helper: &mut Option<Query>) -> Pars
                 return Err(invalid());
             }
             row.key = Some(key.clone());
-            row.value = Some(expression(p, query, helper, 0)?);
+            let value = expression(p, query, helper, 0)?;
+            if value.is("IndexAssignment") && value.str("name") != Some(key.as_str()) {
+                return Err(invalid());
+            }
+            row.value = Some(value);
         }
     }
     consume(p, &format!("from {} where ut_pc =", table(query)))?;
@@ -252,17 +455,29 @@ fn transition(p: &mut Parser, query: &Query, helper: &mut Option<Query>) -> Pars
     Ok(row)
 }
 
-fn typed_key(id: &str) -> Parsed<(String, String)> {
+fn typed_key(id: &str, function: bool) -> Parsed<(String, String)> {
     let (ty, key) = id.split_once('_').ok_or_else(invalid)?;
-    if !sqlite_stream::identifier(key) {
-        return Err(invalid());
-    }
+    let key = if function {
+        // Only a double underscore separates hyphenated function names.
+        // Replacing it with one separator rejects ambiguous longer runs.
+        if !sqlite_stream::identifier(&key.replace("__", "_")) {
+            return Err(invalid());
+        }
+        key.replace("__", "-")
+    } else {
+        if !sqlite_stream::column_identifier(key) {
+            return Err(invalid());
+        }
+        key.to_owned()
+    };
     let ty = match ty {
         "t" => "text",
         "i" => "integer",
+        "a" if !function => "array",
+        "v" if !function => "array<text>",
         _ => return Err(invalid()),
     };
-    Ok((key.to_owned(), ty.to_owned()))
+    Ok((key, ty.to_owned()))
 }
 
 fn read_query(p: &mut Parser, helper: &mut Option<Query>, is_helper: bool) -> Parsed<Query> {
@@ -270,13 +485,16 @@ fn read_query(p: &mut Parser, helper: &mut Option<Query>, is_helper: bool) -> Pa
     let mut query = Query::default();
     if is_helper {
         let table = p.expect_name()?.to_ascii_lowercase();
-        query.signature = Some(typed_key(table.strip_prefix("fn_").ok_or_else(invalid)?)?);
+        query.signature = Some(typed_key(
+            table.strip_prefix("fn_").ok_or_else(invalid)?,
+            true,
+        )?);
     } else {
         p.expect("ut_stream")?;
     }
     consume(p, "( ut_pc , ut_row")?;
     while p.accept(",") {
-        let (key, ty) = typed_key(&p.expect_name()?.to_ascii_lowercase())?;
+        let (key, ty) = typed_key(&p.expect_name()?.to_ascii_lowercase(), false)?;
         if query.types.len() >= 16 || query.types.insert(key.clone(), ty).is_some() {
             return Err(invalid());
         }
@@ -288,14 +506,32 @@ fn read_query(p: &mut Parser, helper: &mut Option<Query>, is_helper: bool) -> Pa
     }
     consume(p, ", null")?;
     for i in 0..query.flow.names.len() {
-        consume(
-            p,
-            if is_helper && i == 0 {
-                ", ut_read_line ( )"
-            } else {
-                ", null"
-            },
-        )?;
+        p.expect(",")?;
+        if is_helper && i == 0 {
+            if p.accept("ut_stream") {
+                p.expect(".")?;
+                let (key, ty) = typed_key(&p.expect_name()?.to_ascii_lowercase(), false)?;
+                if ty != "text" {
+                    return Err(invalid());
+                }
+                query.input = Some(key);
+                continue;
+            }
+            query.correlated = p.accept("case");
+            if query.correlated {
+                consume(p, "when ut_stream . ut_pc >=")?;
+                if index(p)? != 0 {
+                    return Err(invalid());
+                }
+                p.expect("then")?;
+            }
+            consume(p, "ut_read_line ( )")?;
+            if query.correlated {
+                p.expect("end")?;
+            }
+        } else {
+            p.expect("null")?;
+        }
     }
     p.expect(")")?;
     loop {
@@ -349,6 +585,7 @@ pub(super) fn read(p: &mut Parser) -> Parsed {
         .flow
         .read_block(Some(&main.types), false)
         .ok_or_else(invalid)?;
+    let body = crate::meta::sqlite_vector::lift_typed_each(&body, "text");
     let mut statements = functions.clone();
     statements.extend(body.node_list("statements"));
     let program = Node::new("Program")

@@ -1,6 +1,92 @@
+import { realValue } from '../numbers.js';
 import { ioOperations } from '../../meta/io.js';
 import { runtimeOperation } from '../../meta/runtime-operations.js';
 import { node, rewrite, walk } from '../../meta/tree.js';
+
+export const unitArgument = { kind: 'Unit' };
+
+export function checkTextListCall(parser, head, values) {
+  if (
+    head.kind !== 'Name' ||
+    !['HostIO.text_filled', 'HostIO.text_with_item'].includes(head.name)
+  ) {
+    return;
+  }
+  const arity = head.name === 'HostIO.text_filled' ? 2 : 3;
+  if (
+    !parser.hostLibraryLoaded ||
+    values.length !== arity ||
+    values.includes(unitArgument) ||
+    ['ut_struct', 'ut_struct_zero'].includes(values[0]?.name)
+  ) {
+    throw new Error(
+      `${head.name} requires Load common_library_io and ${arity} arguments`
+    );
+  }
+}
+
+export function rebind(variable, value) {
+  if (
+    value.kind === 'Call' &&
+    value.callee === 'List.app' &&
+    value.arguments.length === 2
+  ) {
+    const [array, tail] = value.arguments;
+    if (
+      array.kind === 'Name' &&
+      array.name === variable &&
+      tail.kind === 'ArrayLiteral' &&
+      tail.elements.length === 1
+    ) {
+      return node('ArrayAppend', { array, value: tail.elements[0] });
+    }
+  }
+  if (
+    value.kind === 'Call' &&
+    ['with_item', 'real_with_item', 'HostIO.text_with_item'].includes(
+      value.callee
+    ) &&
+    value.arguments[0]?.name === variable
+  ) {
+    const [, index, element] = value.arguments;
+    return node('IndexAssignment', {
+      name: variable,
+      index,
+      value: element,
+    });
+  }
+  return node('Assignment', { name: variable, operator: '=', value });
+}
+
+export function listApplication(callee, values) {
+  const [first, second] = values;
+  switch (callee) {
+    case 'item':
+    case 'HostIO.text_item':
+    case 'real_item':
+      return node('Index', { array: first, index: second });
+    case 'size':
+    case 'HostIO.text_size':
+    case 'real_size':
+      return node('Length', { array: first });
+    case 'filled':
+      return node('NewArray', { length: first, fill: second });
+    case 'HostIO.text_filled':
+      return node('NewArray', {
+        length: first,
+        fill: second,
+        type: 'array<text>',
+      });
+    case 'real_filled':
+      return node('NewArray', {
+        length: first,
+        fill: second,
+        type: 'array<real>',
+      });
+    default:
+      return node('Call', { callee, arguments: values });
+  }
+}
 
 const ioBindings = new Map(
   [...ioOperations].map(([kind, spec]) => [
@@ -9,7 +95,22 @@ const ioBindings = new Map(
   ])
 );
 ioBindings.set('ProcessArguments', 'HostIO.process_arguments');
+ioBindings.set('ReadByte', 'HostIO.read_byte');
+ioBindings.set('WriteByte', 'HostIO.write_byte');
 ioBindings.set('RandomBelow', 'HostIO.random_below');
+
+export const directOutput = (kind) => {
+  const spec = ioOperations.get(kind);
+  return (
+    kind === 'WriteByte' ||
+    ((spec?.stream || spec?.filesystem) && spec.result === 'nothing')
+  );
+};
+export const outputActions = new Set(
+  [...ioBindings]
+    .filter(([kind]) => directOutput(kind))
+    .map(([, name]) => name.slice('HostIO.'.length))
+);
 
 const inputPrefix = 'ut_io_value_';
 const inputActions = new Set([
@@ -31,6 +132,7 @@ function containsDraw(tree) {
 // Only eager positions may inline a draw that already ran outside them.
 const eagerFields = {
   ArrayLiteral: ['elements'],
+  ArrayAppend: ['value'],
   Assignment: ['value'],
   Binary: ['left', 'right'],
   Call: ['arguments'],
@@ -91,12 +193,15 @@ function verifyInputOrder(tree, { inputs, pending }, references) {
     invalid();
   }
 }
-export const hasHostIo = (program, effects) => {
+const hostPrimitive = (kind) =>
+  kind === 'CollectionCall' || ioBindings.has(kind);
+export const hasHostIo = (program, effects, includePrint = false) => {
   let usesIo = false;
   walk(program, ({ kind, callee }) => {
     usesIo ||=
+      (includePrint && kind === 'Print') ||
       kind === 'PrintError' ||
-      ioBindings.has(kind) ||
+      hostPrimitive(kind) ||
       (kind === 'Call' && effects?.has(callee));
   });
   return usesIo;
@@ -107,8 +212,10 @@ export function hostFunctions(functions) {
   let count;
   do {
     count = effects.size;
-    for (const { name: identifier, body } of functions) {
-      if (!effects.has(identifier) && hasHostIo(body, effects)) {
+    for (const { name: identifier, body, returnType } of functions) {
+      // A pure value discards the output buffer. Procedures already return actions.
+      const returnsValue = Boolean(returnType && returnType !== 'nothing');
+      if (!effects.has(identifier) && hasHostIo(body, effects, returnsValue)) {
         effects.add(identifier);
       }
     }
@@ -149,6 +256,27 @@ export const ioParser = (Base) =>
       return this.resolveInputs(tree, scope.inputs);
     }
 
+    hostOutput() {
+      const call = this.expression();
+      if (call.callee !== 'HostIO.write_byte') {
+        return call;
+      }
+      if (!this.hostLibraryLoaded || call.arguments.length !== 1) {
+        throw new Error('Invalid Rocq byte output');
+      }
+      return runtimeOperation('WriteByte', call.arguments);
+    }
+
+    statusValue(value) {
+      if (value.callee !== 'HostIO.exit_status') {
+        return value;
+      }
+      if (!this.hostLibraryLoaded || value.arguments.length !== 1) {
+        throw new Error('Invalid Rocq exit status');
+      }
+      return value.arguments[0];
+    }
+
     randomBinding() {
       return (
         this.peek().type === 'name' &&
@@ -174,13 +302,24 @@ export const ioParser = (Base) =>
       return draw;
     }
 
+    byteInput(action) {
+      if (action.kind === 'Call' && action.callee === 'HostIO.read_byte') {
+        if (!this.hostLibraryLoaded || action.arguments.length) {
+          throw new Error('Invalid Rocq byte input');
+        }
+        action = runtimeOperation('ReadByte', []);
+      }
+      return action;
+    }
+
     inputBinding({ inputs, pending }) {
       if (
         !this.peek().value.startsWith(inputPrefix) ||
         !this.is('<-', 1) ||
         !this.is('HostIO', 2) ||
         !this.is('.', 3) ||
-        !inputActions.has(this.peek(4).value)
+        (!inputActions.has(this.peek(4).value) &&
+          !/^(?:map|stack|queue)_/.test(this.peek(4).value))
       ) {
         return false;
       }
@@ -204,6 +343,16 @@ export const ioParser = (Base) =>
           ? this.randomAction()
           : this.expression();
       }
+      if (
+        action.kind === 'Call' &&
+        /^HostIO\.(?:map|stack|queue)_/.test(action.callee)
+      ) {
+        if (!this.hostLibraryLoaded) {
+          throw new Error('Rocq collections require Load common_library_io.');
+        }
+        action.callee = action.callee.replace('HostIO.', 'CommonLibrary.');
+      }
+      action = this.byteInput(action);
       pending.push([variable, action]);
       inputs.set(variable, this.resolveInputs(action, inputs));
       this.expect(';;');
@@ -223,7 +372,29 @@ export const ioParser = (Base) =>
 // Host actions produce values through monadic binds.
 export const ioEmitter = (Base) =>
   class RocqIOEmitter extends Base {
+    indexAssignment({ name: array, index, value }) {
+      const type = this.variables.get(array);
+      const real = type === 'array<real>';
+      const operation =
+        type === 'array<text>'
+          ? 'HostIO.text_with_item'
+          : real
+            ? 'real_with_item'
+            : 'with_item';
+      const item = real ? realValue(value, 'real', this.syntax) : value;
+      return this.line(
+        `let ${array} := ${operation} ${array} ${this.expression(index, 8)} ${this.expression(item, 8)} in`
+      );
+    }
+
     ioAction(expression) {
+      if (expression.kind === 'CollectionCall') {
+        return this.application(
+          expression.callee.replace('CommonLibrary.', 'HostIO.'),
+          expression.arguments,
+          0
+        );
+      }
       if (expression.kind === 'Call') {
         return `HostIO.result ${this.expression(expression, 8)}`;
       }
@@ -275,9 +446,8 @@ export const ioEmitter = (Base) =>
           ])
         );
         if (
-          (ioBindings.has(expression.kind) &&
-            (!directWrite ||
-              !['WriteFile', 'WriteFileBytes'].includes(expression.kind))) ||
+          (hostPrimitive(expression.kind) &&
+            (!directWrite || !directOutput(expression.kind))) ||
           (expression.kind === 'Call' &&
             this.ioFunctions.has(expression.callee))
         ) {

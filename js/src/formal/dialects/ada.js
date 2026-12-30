@@ -1,3 +1,11 @@
+import {
+  adaTypes,
+  arrayTypes,
+  vectorPackage,
+  localArray,
+  poolArray,
+  objectDeclaration,
+} from './ada-declarations.js';
 // Ada (GNAT): a main procedure whose declarative part holds the
 // subprograms and variables, and whose statements follow begin.
 
@@ -17,12 +25,13 @@ import { instance, vectors, readVectors } from '../ada-vectors.js';
 import { offset } from '../arrays.js';
 import { SyntaxError } from '../lexer.js';
 import {
+  needsIntegerPower,
   prepareRuntimeOperations,
   runtimeOperationDefinitions,
   writeRuntimeOperation,
 } from '../runtime-operations.js';
 import { adaControls, buildsText } from '../text-building.js';
-import { isReal, realValue } from '../numbers.js';
+import { comparisons, isReal, realValue } from '../numbers.js';
 import { descendingRangeError, literalRangeBound } from '../stepped-range.js';
 import {
   declaredVariables,
@@ -32,18 +41,17 @@ import {
 
 // The output procedures of Ada.Text_IO and of an Integer_IO instance.
 const outputWords = new Set(['put', 'put_line', 'new_line']);
-const adaTypes = new Map([
-  ['integer_array', 'array'],
-  ['real_array', 'array<real>'],
-  ['text_array', 'array<text>'],
-  ['long_float', 'real'],
-]);
-const arrayTypes = new Map([
-  ['array', ['array', 'Integer_Array']],
-  ['array<integer>', ['array', 'Integer_Array']],
-  ['array<real>', ['real_array', 'Real_Array']],
-  ['array<text>', ['text_array', 'Text_Array']],
-]);
+function printedOperand(value) {
+  if (
+    value.kind === 'Call' &&
+    value.callee.toLowerCase() === 'ada.characters.handling.to_lower' &&
+    value.arguments.length === 1 &&
+    value.arguments[0].kind === 'AdaTextImage'
+  ) {
+    return value.arguments[0].value;
+  }
+  return value;
+}
 
 function readGnatOutput(parser) {
   const word = parser.peek(4).value.toLowerCase();
@@ -207,7 +215,8 @@ const statements = (Base) =>
           return node('Print', { value: this.joined(parts), newline: true });
         }
         this.expect('(');
-        parts.push(this.expression());
+        const value = this.expression();
+        parts.push(printedOperand(value));
         // The width of an integer, or the layout of a real.
         while (this.accept(',')) {
           this.expression();
@@ -261,6 +270,28 @@ const statements = (Base) =>
   };
 
 // Expressions: array aggregates and attributes.
+function specialPrimary(parser) {
+  if (
+    parser.inputs?.has(parser.peek().value.toLowerCase()) &&
+    parser.is('(', 1)
+  ) {
+    parser.position += 2;
+    const value = parser.expression();
+    parser.expect(')');
+    return value;
+  }
+  if (
+    parser.peek().type === 'name' &&
+    parser.is('.', 1) &&
+    parser.is('all', 2)
+  ) {
+    const callee = parser.expectName();
+    parser.position += 2;
+    return node('Call', { callee, arguments: [] });
+  }
+  return parser.emptyArray();
+}
+
 const expressions = (Base) =>
   class AdaExpressions extends Base {
     // [others => V] is the array of n values V; [A, B] and [0 => A] list
@@ -324,31 +355,30 @@ const expressions = (Base) =>
     }
 
     primary() {
-      if (this.peek().type === 'name' && this.is('.', 1) && this.is('all', 2)) {
-        const callee = this.expectName();
-        this.position += 2;
-        return node('Call', { callee, arguments: [] });
-      }
-      const empty = this.emptyArray();
-      if (empty) {
-        return empty;
+      const special = specialPrimary(this);
+      if (special) {
+        return special;
       }
       const value = super.primary();
       const name = value.kind === 'Name' ? value.name.toLowerCase() : '';
-      if (name && this.is("'") && this.is('access', 1)) {
+      if (!name || !this.is("'")) {
+        return value;
+      }
+      if (name === 'long_long_integer' && this.is('(', 1)) {
+        this.position += 2;
+        const operand = this.expression();
+        this.expect(')');
+        return operand;
+      }
+      if (this.is('access', 1)) {
         this.position += 2;
         return node('FunctionReference', { name: value.name });
       }
-      if (
-        arrayTypes.has(adaTypes.get(name)) &&
-        this.is("'") &&
-        this.is('[', 1)
-      ) {
+      if (arrayTypes.has(adaTypes.get(name)) && this.is('[', 1)) {
         return this.qualifiedArray();
       }
       if (
         ['long_long_integer', 'boolean'].includes(name) &&
-        this.is("'") &&
         this.is('image', 1)
       ) {
         this.position += 2;
@@ -372,140 +402,6 @@ const expressions = (Base) =>
       return value;
     }
   };
-
-function vectorPackage(parser, [type, owner, item, array]) {
-  if (!parser.commonLibrary) {
-    throw new SyntaxError('Missing Common_Library', parser.peek().line);
-  }
-  for (const token of [
-    'package',
-    owner,
-    'is',
-    'new',
-    'Common_Library',
-    '.',
-    'Growing_Arrays',
-    '(',
-    item,
-    ',',
-    array,
-    ')',
-    ';',
-  ]) {
-    parser.expect(token);
-  }
-  parser.vectorTypes ??= new Map();
-  parser.vectorTypes.set(owner.toLowerCase(), type);
-}
-
-function localArray(parser, name) {
-  parser.accept('constant');
-  const arrayType = parser.expectName().toLowerCase();
-  const type = parser.vectorTypes?.get(arrayType);
-  if (type) {
-    for (const token of ['.', 'Vector', ':=', arrayType, '.', 'Create', '(']) {
-      parser.expect(token);
-    }
-    const value = parser.expression();
-    parser.expect(')');
-    return node('Declaration', { name, type, value, growing: true });
-  }
-  const length = parser.is('(') ? arrayConstraint(parser) : undefined;
-  parser.expect(':=');
-  return node('Declaration', {
-    name,
-    type: adaTypes.get(arrayType) ?? 'array',
-    value: length ? parser.aggregate(length) : parser.expression(),
-  });
-}
-
-// Recover a single owned array only when the pool, access type, allocator
-// and renaming all agree. An arbitrary pointer alias is not a declaration.
-function poolArray(parser, pool) {
-  if (!parser.localPool) {
-    throw new SyntaxError('Missing System.Pool_Local', parser.peek().line);
-  }
-  const expect = (...tokens) => tokens.forEach((token) => parser.expect(token));
-  expect('system', '.', 'pool_local', '.', 'unbounded_reclaim_pool', ';');
-  parser.skipLines();
-  parser.expect('type');
-  const pointer = parser.expectName();
-  expect('is', 'access');
-  const array = parser.expectName();
-  const type = adaTypes.get(array.toLowerCase());
-  if (!arrayTypes.has(type)) {
-    throw new SyntaxError('Expected an Ada array type', parser.peek().line);
-  }
-  parser.expect(';');
-  parser.skipLines();
-  expect('for', pointer, "'", 'storage_pool', 'use', pool, ';');
-  parser.skipLines();
-  const name = parser.expectName();
-  expect(':', array, 'renames', pointer, "'", '(', 'new', array, "'", '[');
-  const length = arrayLength(parser);
-  parser.expect('=>');
-  const fill = parser.expression();
-  expect(']', ')', '.', 'all');
-  return node('Declaration', {
-    name,
-    type,
-    value: node('NewArray', { length, fill }),
-  });
-}
-
-function arrayConstraint(parser) {
-  parser.expect('(');
-  const length = arrayLength(parser);
-  parser.expect(')');
-  return length;
-}
-
-// The meta language indexes arrays from zero. Do not silently shift
-// the declared range while leaving element accesses unchanged.
-function arrayLength(parser) {
-  const first = parser.next();
-  if (first.type !== 'number' || first.value !== '0') {
-    throw new SyntaxError('Ada array indices must start at zero', first.line);
-  }
-  parser.expect('..');
-  return offset(parser.expression(), 1);
-}
-
-// Read the initializers of objects whose types the portable ontology knows.
-function objectDeclaration(parser, items) {
-  let end = 0;
-  while (parser.peek(end).type === 'name' && parser.is(',', end + 1)) {
-    end += 2;
-  }
-  const mutable = !parser.is('constant', end + 2);
-  const typeOffset = end + (mutable ? 2 : 3);
-  const type = parser.typeOf(parser.peek(typeOffset).value);
-  const bounded = arrayTypes.has(type) && parser.is('(', typeOffset + 1);
-  if (
-    parser.peek(end).type !== 'name' ||
-    !parser.is(':', end + 1) ||
-    !type ||
-    (!bounded && !parser.is(':=', typeOffset + 1))
-  ) {
-    parser.skipDeclaration();
-    return;
-  }
-  const names = [];
-  for (let index = 0; index <= end; index += 2) {
-    names.push(parser.peek(index).value);
-  }
-  parser.position += typeOffset + 1;
-  const length = bounded ? arrayConstraint(parser) : undefined;
-  if (!parser.accept(':=')) {
-    parser.expect(';');
-    return;
-  }
-  const value = bounded ? parser.aggregate(length) : parser.expression();
-  parser.expect(';');
-  for (const name of names) {
-    items.push(node('Declaration', { name, type, value, mutable }));
-  }
-}
 
 const parser = (Base) =>
   class AdaParser extends statements(expressions(keywordParser(Base))) {
@@ -583,7 +479,7 @@ const parser = (Base) =>
         if (vector) {
           vectorPackage(this, vector);
         } else if (this.is('function') || this.is('procedure')) {
-          const routine = this.routine();
+          const routine = readInputFunction(this) ? undefined : this.routine();
           if (routine) {
             items.push(routine);
           }
@@ -684,11 +580,12 @@ const outputEmitter = (Base) =>
       if (isReal(part)) {
         return `${last ? 'Put_Line' : 'Put'} (${this.printed(part)});`;
       }
+      if (part.type === 'boolean') {
+        this.uses.add('text-handling');
+        return `${last ? 'Put_Line' : 'Put'} (Ada.Characters.Handling.To_Lower (Boolean'Image (${value})));`;
+      }
       this.uses.add('integer_io');
-      const written =
-        part.type === 'boolean'
-          ? `Put (Boolean'Image (${value}));`
-          : `Put (${value}, 0);`;
+      const written = `Put (${value}, 0);`;
       return last ? `${written} New_Line;` : written;
     }
 
@@ -772,7 +669,7 @@ const isArrayDeclaration = (statement) =>
 
 // Keep small static arrays on the stack. GNAT reclaims the other
 // allocations when the local pool leaves scope, including on return.
-function poolPrefix(program) {
+function freshPrefix(program, base) {
   const names = new Set();
   walk(program, ({ name, variable, callee }) => {
     for (const word of [name, variable, callee]) {
@@ -781,12 +678,55 @@ function poolPrefix(program) {
       }
     }
   });
-  let prefix = 'Ut_Heap_';
+  let prefix = `${base}_`;
   let suffix = 2;
   while ([...names].some((name) => name.startsWith(prefix.toLowerCase()))) {
-    prefix = `Ut_Heap${suffix++}_`;
+    prefix = `${base}${suffix++}_`;
   }
   return prefix;
+}
+
+// Keep comparisons and negations of initialized locals dynamic. GNAT
+// otherwise diagnoses the source program's branches as constant (-gnatwc).
+function testedLocals(body) {
+  const names = new Set();
+  walk(body, ({ operator, operand, left, right, condition }) => {
+    if (operator === 'not' && operand?.kind === 'Name') {
+      names.add(operand.name);
+    }
+    if (condition?.kind === 'Name') {
+      names.add(condition.name);
+    }
+    if (comparisons.has(operator)) {
+      if (left?.kind === 'Name' && ['Name', 'Number'].includes(right?.kind)) {
+        names.add(left.name);
+      } else if (left?.kind === 'Number' && right?.kind === 'Name') {
+        names.add(right.name);
+      }
+    }
+  });
+  return names;
+}
+
+function inputFunction(name, type) {
+  return `function ${name} (Item : ${type}) return ${type} is (Item);`;
+}
+
+// Only unwrap calls after recognizing the complete generated definition.
+function readInputFunction(parser) {
+  const name = parser.peek(1).value;
+  if (!/^ut_input[0-9]*_(?:boolean|integer)$/iu.test(name)) {
+    return false;
+  }
+  const type = /boolean$/iu.test(name) ? 'Boolean' : 'Long_Long_Integer';
+  const tokens = inputFunction(name, type).match(/\w+|[^\s]/gu);
+  if (!tokens.every((word, index) => parser.is(word, index))) {
+    return false;
+  }
+  parser.position += tokens.length;
+  parser.inputs ??= new Set();
+  parser.inputs.add(name.toLowerCase());
+  return true;
 }
 
 function literalValues(emitter, elements, real) {
@@ -806,6 +746,23 @@ function allocatedArray(emitter, name, kind, bounds, fill) {
   emitter.line(`type ${pointer} is access ${kind};`);
   emitter.line(`for ${pointer}'Storage_Pool use ${pool};`);
   return `${name} : ${kind} renames ${pointer}'(new ${kind}'[${bounds} => ${fill}]).all;`;
+}
+
+function qualifyIndices(expression, indices) {
+  // A loop index has a constrained subtype. Qualify it with the full
+  // integer type so GNAT accepts comparisons outside that range.
+  if (expression.kind === 'Binary' && expression.type === 'boolean') {
+    for (const side of ['left', 'right']) {
+      const part = expression[side];
+      if (part.kind === 'Name' && indices.includes(part.name)) {
+        expression = {
+          ...expression,
+          [side]: { ...part, name: `Long_Long_Integer'(${part.name})` },
+        };
+      }
+    }
+  }
+  return expression;
 }
 
 const textEmitter = (Base) =>
@@ -903,6 +860,13 @@ const textEmitter = (Base) =>
     // Ada writes a space between a subprogram and its arguments, and calls
     // a subprogram without parameters by its name alone.
     expression(expression, parent = 0) {
+      if (needsIntegerPower(expression)) {
+        return writeRuntimeOperation(this, {
+          kind: 'IntegerPower',
+          arguments: [expression.left, expression.right],
+        });
+      }
+      expression = qualifyIndices(expression, this.indices);
       if (expression.kind === 'ProcessArguments') {
         return writeRuntimeOperation(this, expression);
       }
@@ -913,20 +877,26 @@ const textEmitter = (Base) =>
       if (this.builtText && expression.kind === 'Text') {
         return this.asText(this.quote(expression.value));
       }
-      if (expression.kind !== 'Call') {
+      if (!['Call', 'CollectionCall'].includes(expression.kind)) {
         return super.expression(expression, parent);
       }
       const values = expression.arguments.map((part) => {
         const value = this.expression(part);
         return this.builtText &&
-          expression.library === 'common' &&
+          (expression.library === 'common' ||
+            expression.kind === 'CollectionCall') &&
           part.type === 'text'
           ? this.asString(value)
           : value;
       });
-      return values.length
+      const written = values.length
         ? `${expression.callee} (${values.join(', ')})`
         : expression.callee;
+      return this.builtText &&
+        expression.kind === 'CollectionCall' &&
+        expression.type === 'text'
+        ? this.asText(written)
+        : written;
     }
   };
 
@@ -938,6 +908,35 @@ function vectorDeclaration(emitter, type, name, value) {
   }
   emitter.uses.add(owner);
   return `${name} : ${owner}.Vector := ${owner}.Create (${emitter.expression(value)});`;
+}
+
+// The loop declares its own variable, of the type its range names
+// (literal bounds alone would make it an Integer).
+function writeCountingLoop(emitter, { variable, start, end, body }) {
+  const last = emitter.expression(add(end, number(-1)));
+  const range = `${emitter.type('integer')} range ${emitter.expression(start)} .. ${last}`;
+  emitter.line(`for ${variable} in ${range} loop`);
+  emitter.indices.push(variable);
+  try {
+    emitter.indented(body);
+  } finally {
+    emitter.indices.pop();
+  }
+  emitter.line('end loop;');
+}
+
+function scalarDeclaration(emitter, name, type, value) {
+  const written = emitter.expression(value ?? number(0));
+  // Stream reads are already dynamic. Keep each read at its assignment.
+  if (
+    value?.kind !== 'ReadByte' &&
+    emitter.tested.has(name) &&
+    ['integer', 'boolean'].includes(type)
+  ) {
+    emitter.uses.add(`ada-input-${type}`);
+    return `${name} := ${emitter.inputPrefix}${type} (${written});`;
+  }
+  return `${name} := ${written};`;
 }
 
 const statementEmitter = (Base) =>
@@ -1006,8 +1005,8 @@ const statementEmitter = (Base) =>
       return `${name} : ${written} (${bounds}) := ${values};`;
     }
 
-    declaration({ name, value }) {
-      return `${name} := ${this.expression(value ?? number(0))};`;
+    declaration({ name, value, type = 'integer' }) {
+      return scalarDeclaration(this, name, type, value);
     }
 
     indented(body) {
@@ -1038,18 +1037,15 @@ const statementEmitter = (Base) =>
       this.line('end loop;');
     }
 
-    // The loop declares its own variable, of the type its range names
-    // (literal bounds alone would make it an Integer).
-    countingLoop({ variable, start, end, body }) {
-      const last = this.expression(add(end, number(-1)));
-      const range = `${this.type('integer')} range ${this.expression(start)} .. ${last}`;
-      this.line(`for ${variable} in ${range} loop`);
-      this.indented(body);
-      this.line('end loop;');
+    indices = [];
+
+    countingLoop(loop) {
+      writeCountingLoop(this, loop);
     }
 
     // Name : Long_Long_Integer;
     variables(body) {
+      this.tested = testedLocals(body);
       const variables = declaredVariables(body, { loops: false });
       for (const [variable, type] of variables) {
         if (arrayTypes.has(type)) {
@@ -1126,6 +1122,17 @@ function runtimePackages(uses, printsReal, closures) {
   ];
 }
 
+function inputFunctions(emitter) {
+  for (const type of ['boolean', 'integer']) {
+    if (emitter.uses.has(`ada-input-${type}`)) {
+      emitter.line(
+        `    ${inputFunction(emitter.inputPrefix + type, emitter.type(type))}`
+      );
+      emitter.line();
+    }
+  }
+}
+
 const emitter = (Base) =>
   class AdaEmitter extends statementEmitter(Base) {
     // The subprograms come first, announced by their specifications when
@@ -1133,9 +1140,12 @@ const emitter = (Base) =>
     program(program) {
       this.nameRealPrinter(program);
       this.builtText = buildsText(program);
-      this.poolPrefix = poolPrefix(program);
+      this.poolPrefix = freshPrefix(program, 'Ut_Heap');
+      this.inputPrefix = freshPrefix(program, 'Ut_Input');
       walk(program, ({ kind, type, library }) => {
         if (
+          kind === 'CollectionCall' ||
+          /^(Thread|Tcp)/u.test(kind) ||
           kind === 'ReadFileBytes' ||
           kind === 'WriteFileBytes' ||
           library === 'common'
@@ -1265,6 +1275,7 @@ const emitter = (Base) =>
         );
         this.line();
       }
+      inputFunctions(this);
       this.vectorPackages();
       for (const line of subprogramPrelude(program, 'ada')) {
         this.line(line);

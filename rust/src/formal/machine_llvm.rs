@@ -80,21 +80,14 @@ struct LlvmFunction<'a> {
 fn host_signature(name: &str) -> (&'static str, Vec<&'static str>) {
     match name {
         "start" => ("void", vec!["i32", "ptr"]),
+        "thread_start" => ("i64", vec!["i64", "ptr"]),
         "text_value" => ("i64", vec!["ptr", "i64"]),
         "print_error_text" => ("void", vec!["ptr", "i64"]),
         "print_text_value" => ("void", vec!["i64"]),
         "write_file_bytes" => ("i64", vec!["i64", "ptr"]),
         _ => {
             let operation = HostIo::from_native_name(name).expect("known host operation");
-            let result = if matches!(
-                operation,
-                HostIo::ProcessArguments | HostIo::ReadFileLines | HostIo::ReadFileBytes
-            ) {
-                "ptr"
-            } else {
-                "i64"
-            };
-            (result, vec!["i64"; operation.parameters()])
+            operation.host_types("i64", "double", "ptr")
         }
     }
 }
@@ -288,6 +281,11 @@ impl<'a> LlvmFunction<'a> {
 
     fn host_call(&mut self, name: &str, provided: Option<Vec<String>>) {
         let (result, types) = host_signature(name);
+        let provided = if name == "thread_start" {
+            Some(vec![self.pop(), "@ut_worker_dispatch".to_owned()])
+        } else {
+            provided
+        };
         let values = provided.unwrap_or_else(|| {
             self.stack
                 .split_off(self.stack.len() - types.len())
@@ -415,8 +413,15 @@ impl<'a> LlvmFunction<'a> {
             Instruction::Call(name, count) => self.call(name, *count),
             Instruction::Return => {
                 let value = self.pop();
-                let kind = Self::llvm_type(&self.item.return_type);
-                self.emit(&format!("ret {kind} {value}"), true);
+                if self.item.name == "main" {
+                    // The integer stack is i64, but the host calls i32 main.
+                    let status = self.temporary();
+                    self.emit(&format!("{status} = trunc i64 {value} to i32"), false);
+                    self.emit(&format!("ret i32 {status}"), true);
+                } else {
+                    let kind = Self::llvm_type(&self.item.return_type);
+                    self.emit(&format!("ret {kind} {value}"), true);
+                }
             }
             Instruction::ReturnNothing => {
                 let line = if self.item.name == "main" {

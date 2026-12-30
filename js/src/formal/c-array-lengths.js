@@ -296,10 +296,13 @@ function prepareBuffers(body, parameters) {
     value.type !== 'array<text>' &&
     !value.elements.length;
   const buffer = (value) =>
-    value?.kind === 'ReadFileBytes' ||
-    value?.kind === 'ReadFileLines' ||
-    value?.kind === 'TextCharacters' ||
-    value?.kind === 'ListDirectory' ||
+    [
+      'ReadFileBytes',
+      'ReadFileLines',
+      'TextCharacters',
+      'ListDirectory',
+    ].includes(value?.kind) ||
+    value?.operation === 'map-keys' ||
     (value?.kind === 'ProcessArguments' &&
       value.callee === 'process_arguments') ||
     empty(value) ||
@@ -378,6 +381,7 @@ export function prepareFileBytes(program, syntax) {
         'ListDirectory',
         'WriteFileBytes',
       ].includes(item.kind) ||
+      item.operation === 'map-keys' ||
       (item.kind === 'ProcessArguments' && syntax.id === 'c');
   });
   if (!needed) {
@@ -396,22 +400,15 @@ export function carryCArrayLengths(program, syntax) {
   if (!cFamily(syntax)) {
     return { program, prelude: '' };
   }
-  const counted = syntax.id === 'c' ? storedArray : numeric;
-  const borrowed = borrowedResults(
-    syntax.id === 'c' ? program.functions : [],
-    false
-  );
+  const borrowed = borrowedResults(program.functions, false);
   const pointerType = `source:${syntax.types?.integer ?? 'int'} *`;
-  const producers = ownedResults(
-    syntax.id === 'c' ? program.functions : [],
-    borrowed
-  );
+  const producers = ownedResults(program.functions, borrowed);
   let needsCounts =
-    borrowed.size > 0 || needsLengths(program, counted, producers);
+    borrowed.size > 0 || needsLengths(program, storedArray, producers);
   let needsEmpty = false;
   walk(program, (current) => {
     needsEmpty ||= emptyStorage(current, mayBeEmpty);
-    needsCounts ||= passesEmpty(program, current, counted);
+    needsCounts ||= passesEmpty(program, current, storedArray);
   });
   if (!needsCounts && !needsEmpty) {
     return { program, prelude: '' };
@@ -423,13 +420,13 @@ export function carryCArrayLengths(program, syntax) {
     program.functions
       .filter(
         ({ parameters }) =>
-          needsCounts && parameters.some(({ type }) => counted(type))
+          needsCounts && parameters.some(({ type }) => storedArray(type))
       )
       .map(({ name, parameters }) => [
         name,
         parameters.map((param) => ({
           ...param,
-          count: counted(param.type) ? fresh('ut_count', used) : undefined,
+          count: storedArray(param.type) ? fresh('ut_count', used) : undefined,
         })),
       ])
   );
@@ -711,6 +708,9 @@ export function readCArrayLengths(parsed, { alias, storage, heap, closures }) {
     invalid('the length declaration has no counted arrays');
   }
   const bufferCalls = new Set([
+    'readFileBytes',
+    'readFileLines',
+    'listDirectory',
     'read_file_bytes',
     'read_file_lines',
     'list_directory',

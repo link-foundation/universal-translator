@@ -30,12 +30,55 @@ function chunkDependencies() {
 }
 
 it('separates the dialect readers and writers from the shared lexer', () => {
-  for (const entry of ['parser.js', 'emitter.js', 'dialects/lean.js']) {
+  for (const entry of [
+    'parser.js',
+    'c-macros.js',
+    'rattle-contracts.js',
+    'rattle-blocks.js',
+    'emitter.js',
+    'dialects/lean.js',
+    'function-forms.js',
+    'function-parser.js',
+    'array-parser.js',
+    'c-array-lengths.js',
+    'c-array-storage.js',
+    'record-writer.js',
+    'objpak-writer.js',
+    'query-writer.js',
+    'regex-sql.js',
+    'regex-lowering.js',
+    'regex-operations.js',
+    'sqlite-lookup.js',
+    'sqlite-recurrence.js',
+  ]) {
     const file = resolve('js/src/formal', entry);
     assert.equal(chunkFor(file), 'translator-dialects');
     assert.equal(chunkFor(file.replaceAll('/', '\\')), 'translator-dialects');
   }
-  for (const entry of ['lexer.js', 'dialects/objc.js']) {
+  for (const entry of [
+    'lexer.js',
+    'lexer/regex.js',
+    'languages.js',
+    'machine-targets.js',
+    'versions.js',
+    'numbers.js',
+    'power.js',
+    'rattle-macros.js',
+    'dialects/objc.js',
+    'rocq-runtime.js',
+  ]) {
+    const file = resolve('js/src/formal', entry);
+    assert.equal(chunkFor(file), 'translator-lexer');
+    assert.equal(chunkFor(file.replaceAll('/', '\\')), 'translator-lexer');
+  }
+  for (const entry of [
+    // Type metadata and Rust text output share these with the dialect reader.
+    'rattle-patterns.js',
+    'rattle-types.js',
+    'rattle-values.js',
+    'loop-parser.js',
+    'query-parser.js',
+  ]) {
     assert.equal(
       chunkFor(resolve('js/src/formal', entry)),
       'translator-formal'
@@ -53,5 +96,23 @@ it('keeps translator production chunks free of dependency cycles', () => {
   }
   for (const group of graph.keys()) {
     visit(group, []);
+  }
+});
+
+it('keeps runtime operation graphs separate from the ontology source data', () => {
+  for (const separator of ['/', '\\']) {
+    const group = (file) => chunkFor(resolve(file).replaceAll('/', separator));
+    assert.equal(
+      group('data/runtime/sqlite-native.json'),
+      'translator-runtime-data'
+    );
+    assert.equal(
+      group('data/runtime/runtime-operations.json'),
+      'translator-runtime-data'
+    );
+    assert.equal(
+      group('js/src/meta/ontology-sources.js'),
+      'translator-formal-data'
+    );
   }
 });

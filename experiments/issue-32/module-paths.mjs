@@ -10,11 +10,51 @@ export const derivedModules = new Map([
 
 // Explicit pairings for ports that reorganized or combined source modules.
 const portPaths = new Map([
+  // Rust delegates sandbox execution, including both host modules, to Node.
+  ['formal/wasm-collections.js', ['live.rs']],
+  ['formal/wasm-host.js', ['live.rs']],
+  ['formal/wasm-loopback.js', ['live.rs']],
   ['questions/lookup.js', ['questions.rs']],
   ['questions/source.js', ['questions.rs']],
   ['questions/discovery.js', ['live.rs']],
   ['questions/search.js', ['live.rs']],
+  [
+    'formal/rattle-contracts.js',
+    ['formal/rattle_contracts.rs', 'formal/rattle_contracts/associated.rs'],
+  ],
+  ['formal/rattle-patterns.js', ['formal/rattle_contracts/patterns.rs']],
+  ['formal/rattle-types.js', ['formal/rattle_contracts/types.rs']],
+  ['formal/rattle-blocks.js', ['formal/rattle_contracts/associated.rs']],
+  [
+    'formal/rattle-values.js',
+    [
+      'formal/rattle_contracts/associated.rs',
+      'formal/rattle_contracts/places.rs',
+    ],
+  ],
+  ['formal/rattle-macros.js', ['formal/rattle_contracts/macros.rs']],
   ['formal/argument-passing.js', ['formal/rules/argument_passing.rs']],
+  [
+    'formal/conditional-growth.js',
+    ['formal/rules/argument_passing/conditional_growth.rs'],
+  ],
+  [
+    'formal/array-aliases.js',
+    ['formal/rules/argument_passing/array_aliases.rs'],
+  ],
+  ['formal/dialects/elixir-state.js', ['formal/scalar/elixir.rs']],
+  [
+    'formal/dialects/elixir-callbacks.js',
+    ['formal/dialects/scalar/elixir_callbacks.rs'],
+  ],
+  ['formal/dialects/scalar-borrows.js', ['formal/dialects/scalar/borrows.rs']],
+  ['formal/dialects/scalar-handles.js', ['formal/dialects/scalar/handles.rs']],
+  ['formal/dialects/kova-counters.js', ['formal/dialects/scalar/counters.rs']],
+  ['formal/dialects/kova-workers.js', ['formal/dialects/scalar/workers.rs']],
+  [
+    'formal/dialects/scalar-io.js',
+    ['formal/dialects/scalar/io.rs', 'formal/scalar/capabilities.rs'],
+  ],
   ['formal/dialects/scalar-reader.js', ['formal/scalar/reader.rs']],
   ['formal/dialects/scalar-writer.js', ['formal/dialects/scalar.rs']],
   ['formal/python-recovery.js', ['formal/parser/concrete/python_recovery.rs']],
@@ -22,14 +62,15 @@ const portPaths = new Map([
   ['questions/identities.js', ['questions/catalog.rs']],
   ['meta/sql-integers.js', ['meta/sqlite_recurrence.rs']],
   [
-    'formal/machine-reader-wasm-sections.js',
-    ['formal/machine_reader_wasm_binary.rs'],
+    'meta/sqlite-text-inputs.js',
+    ['meta/sqlite_text_inputs.rs', 'meta/sqlite_text_inputs/slices.rs'],
   ],
   [
     'formal/machine-reader-jvm-array-ops.js',
     ['formal/machine_reader_jvm_class.rs'],
   ],
   ['formal/print-rules.js', ['formal/rules.rs']],
+  ['formal/spelling-rules.js', ['formal/rules.rs']],
   ['formal/function-parser.js', ['formal/parser/mod.rs']],
   ['formal/emitter-syntax.js', ['formal/emitter.rs']],
   ['formal/dialects/rocq-control.js', ['formal/dialects/rocq.rs']],
@@ -40,6 +81,17 @@ const portPaths = new Map([
     'formal/cpp-library.js',
     ['formal/cpp_library.rs', 'formal/parser/cpp_template.rs'],
   ],
+  ['formal/dialects/ada-declarations.js', ['formal/dialects/ada.rs']],
+  [
+    'formal/dialects/bash-arguments.js',
+    ['formal/dialects/bash.rs', 'formal/dialects/bash/words.rs'],
+  ],
+  ['formal/dialects/fortran/output-imports.js', ['formal/dialects/fortran.rs']],
+  [
+    'formal/dialects/bash-conditions.js',
+    ['formal/dialects/bash/conditions.rs'],
+  ],
+  ['formal/dialects/bash-output.js', ['formal/dialects/bash.rs']],
   [
     'formal/dialects/bash.js',
     ['formal/dialects/bash.rs', 'formal/dialects/bash/words.rs'],
@@ -85,6 +137,10 @@ const portPaths = new Map([
   ],
   ['formal/machine-reader-jvm-pool.js', ['formal/machine_reader_jvm_class.rs']],
   [
+    'formal/machine-reader-wasm-imports.js',
+    ['formal/machine_reader_wasm_binary.rs'],
+  ],
+  [
     'formal/machine-reader-wasm-binary.js',
     [
       'formal/machine_reader_wasm_binary.rs',
@@ -104,6 +160,7 @@ const portPaths = new Map([
     ['formal/parser/text_literals.rs', 'formal/interpolation.rs'],
   ],
   ['formal/parser.js', ['formal/parser/mod.rs']],
+  ['formal/rust-power-parser.js', ['formal/parser/rust_power.rs']],
   ['formal/constant-writes.js', ['formal/parser/concrete/constant_writes.rs']],
   ['formal/query-parser.js', ['formal/parser/queries.rs']],
   ['formal/question-parser.js', ['formal/parser/questions.rs']],
@@ -134,10 +191,15 @@ const portPaths = new Map([
   ['grammar/index.js', ['grammar_workspace.rs']],
   ['grammar/links.js', ['grammar_workspace/links.rs']],
   ['grammar/substitutions.js', ['grammar_workspace/substitutions.rs']],
+  ['grammar/rewrite.js', ['grammar_workspace/rewrite.rs']],
   ['grammar/roundtrip.js', ['grammar_workspace/roundtrip.rs']],
   [
     'grammar/workspace.js',
-    ['grammar_workspace.rs', 'grammar_workspace/lexer_scopes.rs'],
+    [
+      'grammar_workspace.rs',
+      'grammar_workspace/lexer_scopes.rs',
+      'grammar_workspace/production_mapping.rs',
+    ],
   ],
   ['index.js', ['lib.rs', 'natural/mod.rs']],
   ['meta/collection-phrases.js', ['natural/collection_templates.rs']],
@@ -149,6 +211,7 @@ const portPaths = new Map([
   ['natural/sources.js', ['natural/catalog.rs']],
   ['natural/sources-vocabulary.js', ['natural/catalog.rs']],
   ['meta/queries.js', ['meta/queries.rs', 'natural/query_templates.rs']],
+  ['formal/dialects/sql-aliases.js', ['formal/dialects/sql/aliases.rs']],
   ['meta/sql-recurrence.js', ['meta/sqlite_recurrence.rs']],
   ['server.js', ['server/api.rs', 'server/config.rs', 'server/mod.rs']],
   ['translation/comment-syntax.js', ['formal/comment_syntax.rs']],
@@ -187,6 +250,8 @@ export function rustPortPaths(path, rustFiles) {
   }
   if (
     path === 'js/src/common-library.mjs' ||
+    path === 'common-library/system.cjs' ||
+    path === 'common-library/system-legacy.cjs' ||
     /^common-library\/common-library\.(?:[cm]js|ts)$/u.test(path)
   ) {
     return ['common-library/common_library.rs'];

@@ -22,6 +22,7 @@ function roots(pageid, revision, cases) {
   const degrees = cases.map(([coefficients]) => coefficients.length - 1);
   return {
     pageid,
+    narrowRocqState: true,
     revision,
     expected: cases.flatMap(([, factors]) =>
       factors.flatMap(([x, y]) => [x, y, 0, 0])

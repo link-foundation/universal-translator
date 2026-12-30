@@ -185,7 +185,7 @@ fn compound(operator: &str) -> Option<&'static str> {
 fn is_array_value(value: &Node) -> bool {
     matches!(
         value.kind.as_str(),
-        "ArrayLiteral" | "NewArray" | "ReadFileLines" | "ProcessArguments"
+        "ArrayLiteral" | "NewArray" | "ReadFileLines" | "ListDirectory" | "ProcessArguments"
     ) || value
         .str("type")
         .is_some_and(|kind| kind.starts_with("array"))
@@ -214,6 +214,8 @@ struct FunctionLowering<'a> {
     slots: HashMap<String, usize>,
     parameter_count: usize,
     types: HashMap<String, String>,
+    collection_types: HashMap<String, String>,
+    branch_literals: Vec<(bool, usize)>,
     code: Vec<Instruction>,
     origins: Vec<(usize, crate::emission_map::Origins)>,
     loop_targets: Option<(String, Option<String>)>,
@@ -250,6 +252,8 @@ impl<'a> FunctionLowering<'a> {
             used_bindings: None,
             parameter_count: parameters.len(),
             slots,
+            collection_types: HashMap::new(),
+            branch_literals: Vec::new(),
             types: parameters
                 .iter()
                 .map(|p| {
@@ -488,11 +492,14 @@ impl<'a> FunctionLowering<'a> {
     }
 
     /// `[a, b]` is a new array of two zeros whose elements become a and b.
-    fn array_literal(&mut self, node: &Node, real: bool) -> Result<()> {
+    fn array_literal(&mut self, node: &Node, kind: Option<&str>) -> Result<()> {
+        let real = kind == Some("array<real>");
         let elements = node.nodes("elements");
         self.emit(Instruction::Push(elements.len() as f64));
         self.emit(if real {
             Instruction::PushReal(0.0)
+        } else if self.target == "wat" && kind == Some("array<text>") {
+            Instruction::TextValue(String::new())
         } else {
             Instruction::Push(0.0)
         });
@@ -604,6 +611,12 @@ impl<'a> FunctionLowering<'a> {
                 "stepped ranges with an iteration variable shared outside the loop",
             ));
         }
+        Ok(self.private_slot("machineRangeCursor", "integer"))
+    }
+
+    fn private_slot(&mut self, prefix: &str, kind: &str) -> usize {
+        self.bindings
+            .get_or_insert_with(|| slot_mentions(self.body));
         let used = self.used_bindings.get_or_insert_with(|| {
             self.bindings
                 .iter()
@@ -614,15 +627,14 @@ impl<'a> FunctionLowering<'a> {
         });
         let mut suffix = self.slots.len();
         let cursor = loop {
-            let name = format!("machineRangeCursor{suffix}");
+            let name = format!("{prefix}{suffix}");
             if used.insert(neutral_name(&name)) {
                 break name;
             }
             suffix += 1;
         };
-        // The rejected cursor can be larger than a safe integer and still
-        // fits in the signed 64-bit machine slot.
-        Ok(self.slot(&cursor))
+        self.types.insert(cursor.clone(), kind.to_owned());
+        self.slot(&cursor)
     }
 
     fn print(&mut self, node: &Node) -> Result<()> {
@@ -648,8 +660,11 @@ impl<'a> FunctionLowering<'a> {
                 } else {
                     Instruction::PrintInteger
                 });
-            } else if self.host_io && part.str("type") == Some("text") {
+            } else if self.host_io && matches!(part.str("type"), Some("text" | "boolean")) {
                 self.value(part)?;
+                if part.str("type") == Some("boolean") {
+                    self.emit(Instruction::HostIo(HostIo::ShowBoolean));
+                }
                 self.emit(Instruction::PrintTextValue);
             } else {
                 let kind = part.str("type").unwrap_or("untyped");
@@ -706,6 +721,9 @@ impl<'a> FunctionLowering<'a> {
             }
             kind => {
                 let operation = HostIo::for_target(kind, self.target)
+                    .or_else(|| {
+                        HostIo::machine_value(node, self.target, &mut self.collection_types)
+                    })
                     .ok_or_else(|| unsupported(&format!("a {kind} value")))?;
                 let arguments = node.nodes("arguments");
                 if operation == HostIo::WriteFileBytes
@@ -792,11 +810,13 @@ impl<'a> FunctionLowering<'a> {
                 for (index, argument) in arguments.iter().enumerate() {
                     let kind = signature.parameters.get(index).map(String::as_str);
                     if supports_machine_array_parameters(self.target)
-                        && kind == Some("array<real>")
+                        && matches!(kind, Some("array<real>" | "array<text>"))
                         && argument.is("ArrayLiteral")
                         && argument.nodes("elements").is_empty()
                     {
-                        self.array_literal(argument, true)?;
+                        self.array_literal(argument, kind)?;
+                    } else if kind == Some("boolean") {
+                        self.branch_operand(argument, false)?;
                     } else {
                         self.value_as(argument, kind == Some("real"))?;
                     }
@@ -811,8 +831,11 @@ impl<'a> FunctionLowering<'a> {
                     } else {
                         Instruction::Negate
                     });
-                } else {
+                } else if node.str("operator") == Some("not") {
                     self.boolean_value(node)?;
+                } else {
+                    let operator = node.str("operator").unwrap_or_default();
+                    return Err(unsupported(&format!("the unary operator \"{operator}\"")));
                 }
             }
             "Binary"
@@ -824,8 +847,42 @@ impl<'a> FunctionLowering<'a> {
                 self.text_part(field(node, "right")?)?;
                 self.emit(Instruction::HostIo(HostIo::JoinText));
             }
-            "Binary" => match arithmetic(node.str("operator").unwrap_or_default()) {
-                Some(operation) => {
+            "Binary" => {
+                let operator = node.str("operator").unwrap_or_default();
+                if operator == "power" {
+                    let left = field(node, "left")?;
+                    let right = field(node, "right")?;
+                    if !matches!(left.str("type"), Some("integer" | "real")) {
+                        return Err(unsupported("the binary operator \"power\""));
+                    }
+                    let Some(exponent) = super::stepped_range::integer_literal(right)
+                        .filter(|n| *n >= 0 && right.str("type") == Some("integer"))
+                    else {
+                        if !self.host_io
+                            || node.str("type") != Some("real")
+                            || !matches!(right.str("type"), Some("integer" | "real"))
+                        {
+                            return Err(unsupported("the binary operator \"power\""));
+                        }
+                        self.value(left)?;
+                        self.value(right)?;
+                        if right.str("type") == Some("integer") {
+                            self.emit(Instruction::ToReal);
+                        }
+                        self.emit(Instruction::HostIo(HostIo::power(
+                            left.str("type") == Some("integer"),
+                            self.target,
+                        )));
+                        return Ok(());
+                    };
+                    self.value(left)?;
+                    let kind = left.str("type").unwrap_or("integer");
+                    let base = self.private_slot("machinePower", kind);
+                    let result = self.private_slot("machineFactor", kind);
+                    for instruction in power_code(base, result, exponent, kind == "real") {
+                        self.emit(instruction);
+                    }
+                } else if let Some(operation) = arithmetic(operator) {
                     let real = node.str("type") == Some("real");
                     self.value_as(field(node, "left")?, real)?;
                     self.value_as(field(node, "right")?, real)?;
@@ -834,10 +891,14 @@ impl<'a> FunctionLowering<'a> {
                     } else {
                         Instruction::Arithmetic(operation)
                     });
+                } else if is_relation(operator) || matches!(operator, "and" | "or") {
+                    self.boolean_value(node)?;
+                } else {
+                    // Branching on an unknown operator would evaluate this same node again.
+                    return Err(unsupported(&format!("the binary operator \"{operator}\"")));
                 }
-                None => self.boolean_value(node)?,
-            },
-            "ArrayLiteral" => self.array_literal(node, node.str("type") == Some("array<real>"))?,
+            }
+            "ArrayLiteral" => self.array_literal(node, node.str("type"))?,
             "NewArray" => {
                 self.value(field(node, "length")?)?;
                 let real = node.str("type") == Some("array<real>");
@@ -888,6 +949,26 @@ impl<'a> FunctionLowering<'a> {
         self.branch(node, target, false)
     }
 
+    // A plain zero in a comparison is the implicit truth test for a flag.
+    // An explicit Boolean operand gets an immutable local in the reserved
+    // machine namespace so flag == false remains distinct from !flag.
+    fn branch_operand(&mut self, node: &Node, real: bool) -> Result<()> {
+        if !node.is("Boolean") {
+            return self.value_as(node, real);
+        }
+        let value = node.flag("value").unwrap_or(false);
+        let slot =
+            if let Some((_, slot)) = self.branch_literals.iter().find(|(flag, _)| *flag == value) {
+                *slot
+            } else {
+                let slot = self.private_slot("utid_bool", "boolean");
+                self.branch_literals.push((value, slot));
+                slot
+            };
+        self.emit(Instruction::Load(slot));
+        Ok(())
+    }
+
     fn branch(&mut self, node: &Node, target: &str, jump_when: bool) -> Result<()> {
         let operator = node.str("operator").unwrap_or_default();
         if node.is("Binary") && is_relation(operator) {
@@ -904,8 +985,8 @@ impl<'a> FunctionLowering<'a> {
             let real = [left, right]
                 .iter()
                 .any(|side| side.str("type") == Some("real"));
-            self.value_as(left, real)?;
-            self.value_as(right, real)?;
+            self.branch_operand(left, real)?;
+            self.branch_operand(right, real)?;
             if real {
                 self.emit(Instruction::CompareRealJump(
                     relation(operator),
@@ -936,7 +1017,7 @@ impl<'a> FunctionLowering<'a> {
                 self.emit(Instruction::Label(skip));
             }
         } else {
-            self.value(node)?;
+            self.branch_operand(node, false)?;
             if self.host_io && node.str("type") == Some("text") {
                 self.emit(Instruction::TextValue(String::new()));
             } else {
@@ -949,8 +1030,27 @@ impl<'a> FunctionLowering<'a> {
     }
 
     fn finish(mut self, comments: Vec<String>) -> Procedure {
+        if self.target == "wat"
+            && self.name == "main"
+            && self.code.last() == Some(&Instruction::Return)
+            && !self.code.contains(&Instruction::ReturnNothing)
+        {
+            self.returns = true;
+        }
         if !self.returns && self.code.last() != Some(&Instruction::ReturnNothing) {
             self.emit(Instruction::ReturnNothing);
+        }
+        if !self.branch_literals.is_empty() {
+            for (index, _) in &mut self.origins {
+                *index += 2 * self.branch_literals.len();
+            }
+            let prologue = self.branch_literals.into_iter().flat_map(|(value, slot)| {
+                [
+                    Instruction::Push(if value { 1.0 } else { 0.0 }),
+                    Instruction::Store(slot),
+                ]
+            });
+            self.code.splice(..0, prologue);
         }
         let mut named: Vec<(usize, String)> = self
             .slots
@@ -1036,8 +1136,12 @@ pub(super) fn lower_for_target(program: &Node, target: &str) -> Result<LoweredPr
         for parameter in item.nodes("parameters") {
             if let Some(kind) = parameter.str("type")
                 && !kind.is_empty()
-                && !matches!(kind, "integer" | "real")
-                && !(host_io && kind == "text")
+                && !matches!(kind, "integer" | "real" | "boolean")
+                && !(host_io
+                    && matches!(
+                        kind,
+                        "text" | "tcp-stream" | "tcp-listener" | "thread-handle"
+                    ))
                 && !(supports_machine_array_parameters(target) && is_machine_array_type(kind))
             {
                 return Err(unsupported(&format!(
@@ -1066,11 +1170,44 @@ pub(super) fn lower_for_target(program: &Node, target: &str) -> Result<LoweredPr
         lowered.push(lowering.finish(crate::emission_map::comment_texts(item, "comments")));
     }
     let body = field(program, "main")?;
-    let mut main = FunctionLowering::new("main", &[], false, &functions, target, body);
+    let returns = target == "wat" && body.str("returnType") == Some("integer");
+    let mut main = FunctionLowering::new("main", &[], returns, &functions, target, body);
     main.block(body)?;
     Ok(LoweredProgram {
         comments: crate::emission_map::comment_texts(program, "comments"),
         functions: lowered,
         main: main.finish(crate::emission_map::comment_texts(program, "mainComments")),
     })
+}
+
+// Keep the original base immutable. Each bit squares the running result
+// and a set bit multiplies it once more by the base.
+pub(super) fn power_code(
+    base: usize,
+    result: usize,
+    exponent: i64,
+    real: bool,
+) -> Vec<Instruction> {
+    use Instruction::{Arithmetic, Load, RealArithmetic, Store};
+    let multiply = if real {
+        RealArithmetic("multiply")
+    } else {
+        Arithmetic("multiply")
+    };
+    // Always consume the base, even when the power is the constant one.
+    let initial = match (exponent, real) {
+        (0, true) => Instruction::PushReal(1.0),
+        (0, false) => Instruction::Push(1.0),
+        _ => Load(base),
+    };
+    let mut code = vec![Store(base), initial, Store(result)];
+    for bit in format!("{exponent:b}").bytes().skip(1) {
+        code.extend([Load(result), Load(result), multiply.clone()]);
+        if bit == b'1' {
+            code.extend([Load(base), multiply.clone()]);
+        }
+        code.push(Store(result));
+    }
+    code.push(Load(result));
+    code
 }

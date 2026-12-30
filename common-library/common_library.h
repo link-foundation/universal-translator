@@ -376,4 +376,234 @@ static inline void write_integer(long long integer) { printf("%lld", integer); }
 
 static inline void end_line(void) { printf("\n"); }
 
+/* Map keys and text elements have program lifetime, like read_line results.
+ * A snapshot from map_keys remains valid if the map reallocates later. */
+union ut_scalar {
+    long long integer;
+    double real;
+    const char *text;
+};
+
+struct ut_entry {
+    const char *key;
+    union ut_scalar value;
+};
+
+typedef struct ut_container {
+    struct ut_container *next;
+    struct ut_entry *entries;
+    int count;
+    int capacity;
+} *ut_collection;
+
+static ut_collection ut_collections;
+
+static inline void ut_free_collections(void) {
+    while (ut_collections) {
+        ut_collection items = ut_collections;
+        ut_collections = items->next;
+        free(items->entries);
+        free(items);
+    }
+}
+
+static inline ut_collection map_create(void) {
+    ut_collection items = calloc(1, sizeof(*items));
+    if (!items || (!ut_collections && atexit(ut_free_collections))) exit(EXIT_FAILURE);
+    items->next = ut_collections;
+    ut_collections = items;
+    return items;
+}
+
+static inline union ut_scalar *ut_add_item(ut_collection items, const char *key) {
+    struct ut_entry *entry;
+    if (items->count == items->capacity) {
+        if (items->capacity > INT_MAX / 2) exit(EXIT_FAILURE);
+        items->capacity = items->capacity ? items->capacity * 2 : 8;
+        if ((size_t)items->capacity > SIZE_MAX / sizeof(*entry)) exit(EXIT_FAILURE);
+        items->entries = realloc(items->entries, (size_t)items->capacity * sizeof(*entry));
+        if (!items->entries) exit(EXIT_FAILURE);
+    }
+    entry = &items->entries[items->count++];
+    entry->key = key ? ut_manage_text(strdup(key))->text : NULL;
+    return &entry->value;
+}
+
+static inline union ut_scalar *ut_find_item(ut_collection items, const char *key) {
+    int i;
+    for (i = 0; i < items->count; i++) {
+        if (!strcmp(items->entries[i].key, key)) return &items->entries[i].value;
+    }
+    return NULL;
+}
+
+static inline int map_has(ut_collection items, const char *key) {
+    return ut_find_item(items, key) != NULL;
+}
+
+static inline union ut_scalar *ut_map_slot(ut_collection items, const char *key, int create) {
+    union ut_scalar *value = ut_find_item(items, key);
+    if (value) return value;
+    if (create) return ut_add_item(items, key);
+    exit(EXIT_FAILURE);
+}
+
+/* UTF-8 is byte ordered except for the U+0000 sentinel used by ut_read_text.
+ * The string terminator still precedes the sentinel, so prefixes sort first. */
+static inline int ut_compare_keys(const void *left, const void *right) {
+    const unsigned char *a = (const unsigned char *)*(const char *const *)left;
+    const unsigned char *b = (const unsigned char *)*(const char *const *)right;
+    while (*a && *a == *b) {
+        ++a;
+        ++b;
+    }
+    if (!*a || !*b) return (int)*a - (int)*b;
+    if (*a == 0xff) return -1;
+    if (*b == 0xff) return 1;
+    return (int)*a - (int)*b;
+}
+
+static inline ut_file_lines map_keys(ut_collection items) {
+    int i;
+    struct ut_file_storage *file = ut_file_allocate(0);
+    file->length = items->count;
+    file->lines = calloc(items->count ? (size_t)items->count : 1, sizeof(*file->lines));
+    if (!file->lines) exit(EXIT_FAILURE);
+    for (i = 0; i < items->count; i++) file->lines[i] = items->entries[i].key;
+    qsort(file->lines, (size_t)file->length, sizeof(*file->lines), ut_compare_keys);
+    return file->lines;
+}
+
+static inline union ut_scalar ut_take(ut_collection items, int stack, int remove) {
+    union ut_scalar value;
+    if (!items->count) exit(EXIT_FAILURE);
+    value = items->entries[stack ? items->count - 1 : 0].value;
+    if (remove) {
+        items->count--;
+        if (!stack) memmove(items->entries, items->entries + 1, (size_t)items->count * sizeof(*items->entries));
+    }
+    return value;
+}
+
+static inline ut_collection stack_create(void) { return map_create(); }
+static inline ut_collection queue_create(void) { return map_create(); }
+static inline int map_size(ut_collection items) { return items->count; }
+static inline int stack_size(ut_collection items) { return items->count; }
+static inline int queue_size(ut_collection items) { return items->count; }
+
+static inline void map_set(ut_collection items, const char *key, long long value) {
+    ut_map_slot(items, key, 1)->integer = value;
+}
+static inline void stack_push(ut_collection items, long long value) {
+    ut_add_item(items, NULL)->integer = value;
+}
+static inline void queue_enqueue(ut_collection items, long long value) {
+    ut_add_item(items, NULL)->integer = value;
+}
+static inline int map_get(ut_collection items, const char *key) {
+    return ut_map_slot(items, key, 0)->integer;
+}
+static inline long long map_get_wide(ut_collection items, const char *key) {
+    return ut_map_slot(items, key, 0)->integer;
+}
+static inline int stack_peek(ut_collection items) {
+    return ut_take(items, 1, 0).integer;
+}
+static inline long long stack_peek_wide(ut_collection items) {
+    return ut_take(items, 1, 0).integer;
+}
+static inline int stack_pop(ut_collection items) {
+    return ut_take(items, 1, 1).integer;
+}
+static inline long long stack_pop_wide(ut_collection items) {
+    return ut_take(items, 1, 1).integer;
+}
+static inline int queue_peek(ut_collection items) {
+    return ut_take(items, 0, 0).integer;
+}
+static inline long long queue_peek_wide(ut_collection items) {
+    return ut_take(items, 0, 0).integer;
+}
+static inline int queue_dequeue(ut_collection items) {
+    return ut_take(items, 0, 1).integer;
+}
+static inline long long queue_dequeue_wide(ut_collection items) {
+    return ut_take(items, 0, 1).integer;
+}
+
+static inline void map_set_boolean(ut_collection items, const char *key, int value) {
+    ut_map_slot(items, key, 1)->integer = value;
+}
+static inline void stack_push_boolean(ut_collection items, int value) {
+    ut_add_item(items, NULL)->integer = value;
+}
+static inline void queue_enqueue_boolean(ut_collection items, int value) {
+    ut_add_item(items, NULL)->integer = value;
+}
+static inline int map_get_boolean(ut_collection items, const char *key) {
+    return ut_map_slot(items, key, 0)->integer;
+}
+static inline int stack_peek_boolean(ut_collection items) {
+    return ut_take(items, 1, 0).integer;
+}
+static inline int stack_pop_boolean(ut_collection items) {
+    return ut_take(items, 1, 1).integer;
+}
+static inline int queue_peek_boolean(ut_collection items) {
+    return ut_take(items, 0, 0).integer;
+}
+static inline int queue_dequeue_boolean(ut_collection items) {
+    return ut_take(items, 0, 1).integer;
+}
+
+static inline void map_set_real(ut_collection items, const char *key, double value) {
+    ut_map_slot(items, key, 1)->real = value;
+}
+static inline void stack_push_real(ut_collection items, double value) {
+    ut_add_item(items, NULL)->real = value;
+}
+static inline void queue_enqueue_real(ut_collection items, double value) {
+    ut_add_item(items, NULL)->real = value;
+}
+static inline double map_get_real(ut_collection items, const char *key) {
+    return ut_map_slot(items, key, 0)->real;
+}
+static inline double stack_peek_real(ut_collection items) {
+    return ut_take(items, 1, 0).real;
+}
+static inline double stack_pop_real(ut_collection items) {
+    return ut_take(items, 1, 1).real;
+}
+static inline double queue_peek_real(ut_collection items) {
+    return ut_take(items, 0, 0).real;
+}
+static inline double queue_dequeue_real(ut_collection items) {
+    return ut_take(items, 0, 1).real;
+}
+
+static inline void map_set_text(ut_collection items, const char *key, const char * value) {
+    ut_map_slot(items, key, 1)->text = ut_manage_text(strdup(value))->text;
+}
+static inline void stack_push_text(ut_collection items, const char * value) {
+    ut_add_item(items, NULL)->text = ut_manage_text(strdup(value))->text;
+}
+static inline void queue_enqueue_text(ut_collection items, const char * value) {
+    ut_add_item(items, NULL)->text = ut_manage_text(strdup(value))->text;
+}
+static inline const char * map_get_text(ut_collection items, const char *key) {
+    return ut_map_slot(items, key, 0)->text;
+}
+static inline const char * stack_peek_text(ut_collection items) {
+    return ut_take(items, 1, 0).text;
+}
+static inline const char * stack_pop_text(ut_collection items) {
+    return ut_take(items, 1, 1).text;
+}
+static inline const char * queue_peek_text(ut_collection items) {
+    return ut_take(items, 0, 0).text;
+}
+static inline const char * queue_dequeue_text(ut_collection items) {
+    return ut_take(items, 0, 1).text;
+}
+
 #endif

@@ -38,20 +38,35 @@ static ut_fn ut_fn_bind(ut_fn_eval eval, int n, ...) {
   return item;
 }
 
+#ifdef __GNUC__
+__attribute__((unused))
+#endif
 static inline ut_fn ut_fn_named(int (*fn)(int)) {
   ut_fn item = ut_fn_bind(NULL, 0);
   item->named = fn;
   return item;
 }
 
+#ifdef __GNUC__
+__attribute__((unused))
+#endif
 static inline ut_fn ut_fn_box(int value) {
   ut_fn item = ut_fn_bind(NULL, 0);
   item->value = value;
   return item;
 }
 
+#ifdef __GNUC__
+__attribute__((unused))
+#endif
 static inline ut_fn ut_fn_at(ut_fn env, int i) { return env->slots[i]; }
+#ifdef __GNUC__
+__attribute__((unused))
+#endif
 static inline int ut_fn_value(ut_fn env, int i) { return env->slots[i]->value; }
+#ifdef __GNUC__
+__attribute__((unused))
+#endif
 static inline int ut_fn_apply(ut_fn fn, int x) {
   return fn->named ? fn->named(x) : fn->eval(fn, x);
 }
