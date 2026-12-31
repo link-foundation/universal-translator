@@ -5,7 +5,7 @@ use super::{
     agda_equations::{
         BOOLEAN_COMPARISON, BYTE_STREAM, CHARACTER_INPUT, CHUNKS, COLLECTION_PREFIX, COMMAND_LINE,
         DATA, FILESYSTEM, FLOOR_DIVISION, GROWTH, IDENT, ITEM_GROWTH, LEGACY_PREFIX, NETWORK,
-        NUMERIC, PREDICATES, PREFIX, PREVIOUS_PREFIX, RANDOM,
+        NUMERIC, PREDICATES, PREFIX, PREVIOUS_PREFIX, RANDOM, SCALAR_PREFIX,
     },
     block, number, text, walk,
 };
@@ -639,6 +639,7 @@ pub(crate) fn read(source: &str) -> Option<Node> {
     let normalized = source.replace("\r\n", "\n");
     let Some(rest) = normalized
         .strip_prefix(PREFIX.as_str())
+        .or_else(|| normalized.strip_prefix(SCALAR_PREFIX.as_str()))
         .or_else(|| normalized.strip_prefix(COLLECTION_PREFIX.as_str()))
         .or_else(|| normalized.strip_prefix(PREVIOUS_PREFIX.as_str()))
         .or_else(|| normalized.strip_prefix(LEGACY_PREFIX.as_str()))

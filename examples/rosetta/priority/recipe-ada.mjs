@@ -542,7 +542,11 @@ export function adaSource(rows) {
     ...locals,
   ];
   const lines = [
-    ...(ctx.lifted ? closures.ada : []),
+    // closuresFor accepts only functions in capture slots, so the integer
+    // boxing and unboxing operations in the shared library are unused.
+    ...(ctx.lifted
+      ? [...closures.ada, '    pragma Unreferenced (ut_fn_box, ut_fn_value);']
+      : []),
     ...indent(declarations),
     'begin',
     ...indent(main),

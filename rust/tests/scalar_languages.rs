@@ -470,6 +470,23 @@ fn agda_negated_map_membership_preserves_the_lookup_key() {
 }
 
 #[test]
+fn agda_preserves_decimal_output_for_small_fractions() {
+    let t = Translator::new();
+    let code = t
+        .translate(
+            "console.log(0.0625);",
+            "javascript",
+            "agda",
+            Mode::default(),
+        )
+        .unwrap();
+    assert!(code.contains("Numeric.showFFloat Nothing"));
+    assert!(code.contains("Numeric.showEFloat Nothing"));
+    assert!(t.to_meta(&code, "agda").is_ok());
+    assert!(t.to_meta(&code.replace("1e-6", "1e-3"), "agda").is_err());
+}
+
+#[test]
 fn agda_preserves_lowered_arithmetic_and_standard_io() {
     let t = Translator::new();
     let programs: std::collections::BTreeMap<String, String> =

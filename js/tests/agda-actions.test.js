@@ -440,6 +440,21 @@ it('maps each fetch on shared Agda lines to its own argument in both directions'
   }
 });
 
+it('uses decimal output for fractions below one tenth and reads the previous Agda library', () => {
+  const source = 'console.log(0.0625);';
+  const code = translator.translate(source, 'javascript', 'agda');
+  expect(code).toContain('Numeric.showFFloat Nothing');
+  expect(code).toContain('Numeric.showEFloat Nothing');
+  const old = libraryPrefixes[1] + code.slice(prefix.length);
+  expect(old).toContain('else show x)');
+  expect(translator.translate(old, 'agda', 'javascript')).toBe(
+    translator.translate(code, 'agda', 'javascript')
+  );
+  expect(() =>
+    translator.toMeta(code.replace('1e-6', '1e-3'), 'agda')
+  ).toThrow();
+});
+
 it('accepts the previous Agda line reader and requires the character helper', () => {
   const lines =
     "import { readLine } from './common-library.mjs';\nconsole.log(readLine());\n";
@@ -449,11 +464,11 @@ it('accepts the previous Agda line reader and requires the character helper', ()
   expect(code).not.toContain('tail xs,head xs');
   expect(code.match(/error "empty collection"/gu).length).toBe(4);
   expect(code).toContain('x1 >= toInteger (T.length x0) then T.empty');
-  for (const previous of libraryPrefixes.slice(2)) {
+  for (const previous of libraryPrefixes.slice(3)) {
     expect(previous).toContain('fmap head');
     expect(previous).toContain('tail xs,head xs');
   }
-  for (const previous of libraryPrefixes.slice(1)) {
+  for (const previous of libraryPrefixes.slice(2)) {
     const old = previous + code.slice(prefix.length);
     expect(previous).not.toContain(
       'x1 >= toInteger (T.length x0) then T.empty'

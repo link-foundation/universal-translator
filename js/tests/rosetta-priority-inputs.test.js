@@ -568,6 +568,21 @@ it('loads only the selected direction sources and resolves a lesson across shard
   assert.deepEqual(all.get(117).sources, original(117).sources);
 });
 
+it('types returned Agda closures and marks unused Ada scalar capture helpers', () => {
+  const { agda, ada } = priorityInputs(recipe(1917), 1917);
+  assert.ok(agda.includes(' : IO Unary → IO Unary → IO Unary'));
+  assert.ok(ada.includes('pragma Unreferenced (ut_fn_box, ut_fn_value);'));
+  for (const profile of ['agda', 'ada']) {
+    checkInput(profile, 1917);
+  }
+});
+
+it('formats small Agda fractions in decimal notation in independent inputs', () => {
+  const { agda } = priorityInputs(recipe(6131), 6131);
+  assert.ok(agda.includes('Numeric.showFFloat Nothing'));
+  checkInput('agda', 6131);
+});
+
 it('reads CRLF and returns empty text past the last scalar in independent Agda inputs', () => {
   const fixture = JSON.parse(
     readFileSync(

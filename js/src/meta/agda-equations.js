@@ -16,9 +16,16 @@ const collectionPrefix = Object.entries(data.collectionUpdates).reduce(
   (library, [before, after]) => library.replaceAll(before, () => after),
   previousPrefix
 );
-const prefix = collectionPrefix.replace(data.legacyScalarItem, data.scalarItem);
+const scalarPrefix = collectionPrefix.replace(
+  data.legacyScalarItem,
+  data.scalarItem
+);
+const prefix = scalarPrefix.replace(data.legacyDecimal, () =>
+  data.decimal.join('\n')
+);
 export const libraryPrefixes = [
   prefix,
+  scalarPrefix,
   collectionPrefix,
   previousPrefix,
   legacyPrefix,

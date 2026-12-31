@@ -22,6 +22,12 @@ pub(super) static LEGACY_PREFIX: LazyLock<String> = LazyLock::new(|| lines("libr
 pub(super) static PREVIOUS_PREFIX: LazyLock<String> =
     LazyLock::new(|| LEGACY_PREFIX.replace(&lines("legacyLineInput"), &lines("lineInput")));
 pub(super) static PREFIX: LazyLock<String> = LazyLock::new(|| {
+    SCALAR_PREFIX.replace(
+        DATA["legacyDecimal"].as_str().unwrap(),
+        lines("decimal").trim_end(),
+    )
+});
+pub(super) static SCALAR_PREFIX: LazyLock<String> = LazyLock::new(|| {
     COLLECTION_PREFIX.replace(
         DATA["legacyScalarItem"].as_str().unwrap(),
         DATA["scalarItem"].as_str().unwrap(),
