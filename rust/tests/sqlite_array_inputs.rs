@@ -1,20 +1,47 @@
 use universal_translator::{Mode, Options, Translator, check_equivalence};
 
+fn check_array_calls(translator: &Translator, source: &str) {
+    let rust = translator
+        .translate(source, "javascript", "rust", Mode::default())
+        .unwrap();
+    for input in [(source, "javascript"), (rust.as_str(), "rust")] {
+        let checked =
+            check_equivalence(translator, input, (None, "sql"), Options::default()).unwrap();
+        assert!(checked.equivalent);
+        assert!(checked.translation.contains("json_extract(v_utarraydata,"));
+    }
+}
+
+#[test]
+fn sqlite_packs_byte_rows_and_keeps_scalar_arguments_private_to_each_call() {
+    let translator = Translator::new();
+    let task: serde_json::Value =
+        serde_json::from_str(include_str!("../../examples/rosetta/20085.json")).unwrap();
+    let source = task["source"].as_str().unwrap();
+    check_array_calls(&translator, source);
+    for changed in [
+        source.replacen("encode([11, 22", "encode([256, 22", 1),
+        source.replace(
+            "encode([], 0)",
+            &format!("encode([{}0], 0)", "0, ".repeat(1024)),
+        ),
+    ] {
+        assert_ne!(changed, source);
+        assert!(
+            translator
+                .translate(&changed, "javascript", "sql", Mode::default())
+                .is_err()
+        );
+    }
+}
+
 #[test]
 fn sqlite_keeps_nested_scans_and_checks_each_subscript() {
     let translator = Translator::new();
     let task: serde_json::Value =
         serde_json::from_str(include_str!("../../examples/rosetta/10052.json")).unwrap();
     let source = task["source"].as_str().unwrap();
-    let rust = translator
-        .translate(source, "javascript", "rust", Mode::default())
-        .unwrap();
-    for input in [(source, "javascript"), (rust.as_str(), "rust")] {
-        let checked =
-            check_equivalence(&translator, input, (None, "sql"), Options::default()).unwrap();
-        assert!(checked.equivalent);
-        assert!(checked.translation.contains("json_extract(v_utarraydata,"));
-    }
+    check_array_calls(&translator, source);
     let invalid = source.replacen("a[symbol]", "a[symbol + width]", 1);
     assert_ne!(invalid, source);
     assert!(

@@ -1,4 +1,5 @@
 import { translationOnly } from './translation-only.js';
+import frames from '../../examples/rosetta/20085.json' with { type: 'json' };
 import distance from '../../examples/rosetta/10052.json' with { type: 'json' };
 import csv from '../../examples/rosetta/18312.json' with { type: 'json' };
 import formatted from '../../examples/rosetta/13979.json' with { type: 'json' };
@@ -61,6 +62,20 @@ function checkRows(task) {
     }
   }
 }
+
+it('packs byte rows and keeps scalar arguments private to each SQLite call', () => {
+  checkRows(frames);
+  for (const changed of [
+    frames.source.replace('encode([11, 22', 'encode([256, 22'),
+    frames.source.replace(
+      'encode([], 0)',
+      `encode([${'0, '.repeat(1024)}0], 0)`
+    ),
+  ]) {
+    assert.notEqual(changed, frames.source);
+    assert.throws(() => translator.translate(changed, 'javascript', 'sql'));
+  }
+});
 
 it('keeps nested scans of integer parameters and checks each subscript', () => {
   checkRows(distance);

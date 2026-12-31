@@ -1,17 +1,18 @@
 //! Reuse one loop body for closed calls with fresh writable integer arrays.
 //! The checked SQLite flow planner still validates every read and update.
+mod storage;
 use super::sqlite_array_updates::{compose_arrays, inline_array_updates};
 use super::sqlite_helper::{RETURNED, lower_text_exits};
 use super::sqlite_word_inputs::Words;
 use super::{Node, Value, binary, block, name, number, rewrite, tree::MAX_SAFE_INTEGER, walk};
 use std::collections::{BTreeMap, BTreeSet};
+use storage::{chunks, copy_input};
 
 const SCALARS: &str = "utarrayscalars";
 const ROW: &str = "utarrayrow";
 const DATA: &str = "utarraydata";
 const OFFSETS: &str = "utarrayoffsets";
 const SIZE: &str = "utarraysize";
-const CURSOR: &str = "utarraycursor";
 
 fn at(key: &str, index: Node) -> Node {
     Node::new("Index")
@@ -113,13 +114,22 @@ fn inputs(main: &Node, function: &Node, index: usize) -> Option<Inputs> {
         }
         let elements = arg.nodes("elements");
         if starts.len() >= 64
-            || values.len() + elements.len() > 1024
+            || elements.len() > 1024
+            || values.len() + elements.len() > 6 * 1024
             || !elements.iter().all(|v| integer(v))
         {
             return None;
         }
         values.extend(elements.into_iter().cloned());
         starts.push(number(values.len() as f64));
+    }
+    if values.len() > 1024
+        && !values.iter().all(|v| {
+            v.number("value")
+                .is_some_and(|n| (0.0..=255.0).contains(&n))
+        })
+    {
+        return None;
     }
     (starts.len() > 1).then_some(Inputs {
         values,
@@ -856,12 +866,15 @@ fn tagged_rows(main: &Node, functions: &[&Node]) -> Option<(Vec<Node>, Inputs)> 
 // Dispatch each row to its original helper. Only the input vector and
 // its length are shared. Local slots (including counters) stay private.
 fn dispatch(main: &Node, functions: &[&Node]) -> Option<Vec<Node>> {
+    let arity = functions.first()?.nodes("parameters").len();
     let mut count = 0;
     for f in functions {
         walk(f, |_| count += 1);
         let params = f.nodes("parameters");
         if count > 512
-            || params.len() != 1
+            || !(1..=6).contains(&arity)
+            || params.len() != arity
+            || params[1..].iter().any(|p| p.str("type") != Some("integer"))
             || params[0].str("type")? != "array"
             || !matches!(f.str("returnType")?, "integer" | "text")
         {
@@ -873,8 +886,10 @@ fn dispatch(main: &Node, functions: &[&Node]) -> Option<Vec<Node>> {
     let target = "utarraytarget";
     let mut inner = copy_input(key, table.values.len(), "");
     for (i, f) in functions.iter().enumerate() {
-        let param = f.nodes("parameters")[0].str("name")?;
+        let params = f.nodes("parameters");
+        let param = params[0].str("name")?;
         let body = body_of(f, param, &Helpers::new(), &table.args, None)?;
+        let (body, _) = finish_array_calls(body, &params)?;
         let yes = rewrite(block(body), |v| {
             for field in ["name", "variable"] {
                 if let Some(id) = v.str(field) {
@@ -890,15 +905,28 @@ fn dispatch(main: &Node, functions: &[&Node]) -> Option<Vec<Node>> {
             }
             v
         });
+        let mut bindings = Vec::new();
+        for (j, p) in params[1..].iter().enumerate() {
+            let local = format!("utarrayfn{i}x{}", p.str("name")?);
+            bindings.push(declare(
+                &local,
+                "integer",
+                at(&format!("{SCALARS}{j}"), name(ROW)),
+            ));
+        }
+        bindings.extend(yes.node_list("statements"));
         let condition = binary("equal", at(target, name(ROW)), number(i as f64));
         inner.push(
             Node::new("If")
                 .with("condition", condition)
-                .with("then", yes),
+                .with("then", block(bindings)),
         );
     }
     let count = tags.len();
     let mut statements = chunks(DATA, table.values);
+    for (j, args) in table.args.into_iter().skip(1).enumerate() {
+        statements.push(vector(&format!("{SCALARS}{j}"), args));
+    }
     statements.push(vector(target, tags));
     statements.push(vector(OFFSETS, table.starts));
     statements.push(counted(ROW, number(count as f64), inner));
@@ -1428,70 +1456,4 @@ fn columns(
     statements.push(vector(OFFSETS, starts));
     statements.push(counted(ROW, number(count as f64), inner));
     Some(statements)
-}
-
-// Keep each literal within the SQLite writer's 64-element bound. A row
-// can span the split, so choose its source by absolute element position.
-fn chunks(key: &str, values: Vec<Node>) -> Vec<Node> {
-    let mut groups = values.chunks(64);
-    let mut arrays = vec![vector(key, groups.next().unwrap_or_default().to_vec())];
-    for (i, group) in groups.enumerate() {
-        arrays.push(vector(
-            &format!("{key}tail{}", (i + 1) * 64),
-            group.to_vec(),
-        ));
-    }
-    arrays
-}
-
-fn copy_input(key: &str, count: usize, suffix: &str) -> Vec<Node> {
-    // Named lengths support empty fills, so input arrays need no padding.
-    let data = format!("{DATA}{suffix}");
-    let offsets = format!("{OFFSETS}{suffix}");
-    let start = at(&offsets, name(ROW));
-    let size = format!("{SIZE}{suffix}");
-    let cursor = format!("{CURSOR}{suffix}");
-    let end = at(&offsets, binary("add", name(ROW), number(1.0)));
-    let array = Node::new("NewArray")
-        .with("length", name(&size))
-        .with("fill", number(0.0));
-    let pos = binary("add", start.clone(), name(&cursor));
-    let assign = |value: Node| {
-        Node::new("IndexAssignment")
-            .with("name", key)
-            .with("index", name(&cursor))
-            .with("value", value)
-    };
-    // At most four guards for sixteen chunks. A branch never reads a
-    // chunk unless it owns the selected element.
-    fn select(
-        data: &str,
-        pos: &Node,
-        assign: &impl Fn(Node) -> Node,
-        lo: usize,
-        hi: usize,
-    ) -> Node {
-        if hi - lo <= 1 {
-            if lo == 0 {
-                return assign(at(data, pos.clone()));
-            }
-            let offset = lo * 64;
-            let index = binary("subtract", pos.clone(), number(offset as f64));
-            return assign(at(&format!("{data}tail{offset}"), index));
-        }
-        let mid = (lo + hi).div_ceil(2);
-        Node::new("If")
-            .with(
-                "condition",
-                binary("less", pos.clone(), number((mid * 64) as f64)),
-            )
-            .with("then", block(vec![select(data, pos, assign, lo, mid)]))
-            .with("otherwise", block(vec![select(data, pos, assign, mid, hi)]))
-    }
-    let copy = select(&data, &pos, &assign, 0, count.div_ceil(64));
-    vec![
-        declare(&size, "integer", binary("subtract", end, start)),
-        declare(key, "array", array).with("elementsAssigned", true),
-        counted(&cursor, name(&size), vec![copy]),
-    ]
 }
