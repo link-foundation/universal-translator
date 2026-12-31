@@ -595,3 +595,45 @@ engine. CI repeats the store and tokenizer probes with Rust.
 Another 21 failed translation shards from run 52918500936 are archived.
 For example [job 163920352722](evidence/163920352722.log.gz) identifies
 five SQL writer failures at lines 472, 478, 481, 486 and 491.
+
+## L-system, page 20396
+
+The [task description](https://github.com/acmeism/RosettaCodeData/blob/main/Task/L-system/00-TASK.txt)
+requires externally supplied rules, an initial word, a generation count
+and an interpreter. The first draft read symbols from a changing string.
+That exceeded both the independent renderer's [scalar source support at
+line 5](evidence/probe67.gz) and the [SQLite writer's input support](evidence/sql67.gz).
+Using a symbol table makes the words and replacement ranges explicit.
+The driver encodes the inputs. The programs compute every generation
+and run its final sequence of operations. A separate string implementation
+in the test checks the final words before comparing the registers.
+
+The [first readback](evidence/read68.gz) found different loop structures
+at lines 31, 39 and 165. Naming both offsets before the loop keeps them
+stable in Java, its older edition and Kotlin. Line 118 and
+[the regression at line 12](evidence/lsys68red.gz) show that SQL
+declined the four vector and two integer arguments. Each input column
+already had independent copying and bounds checks. Both engines can now
+accept up to six parameters including up to four vectors. The original
+storage and execution limits still apply. A changed program that indexes
+the fourth vector one past its end must still fail.
+
+- Rebuild with `node experiments/issue-57-session/build-priority.mjs --check 20396`.
+  The [build](evidence/build68.gz) includes the new page, the controlled
+  recipes and both binary inputs. The [final readback](evidence/lsys68-final.gz)
+  used `node experiments/issue-89/priority-page.mjs 20396 --readback`
+  with the JavaScript engine across 131 profiles in both directions.
+- The [first seven native targets](evidence/lsys68-native.gz) passed.
+  [Kotlin](evidence/lsys69-compilers.gz) passed while the Elixir runtime
+  was outside PATH. With the extracted Elixir 1.14 tools on PATH,
+  `node scripts/check-rosetta.mjs probe 20396 elixir` passed for
+  [Elixir, WebAssembly and JVM class bytes](evidence/elixir69.gz).
+  [45 tests](evidence/test69.gz) and [parity generation](evidence/lint69.gz)
+  passed. Rust compilation is reserved for CI.
+- This adds one populated task relative to 6b79606b9. The expected
+  inventory is 895 populated, 320 partial and 579 absent. A populated
+  task still needs full native conformance in both engines.
+
+Ten more failed translation shards from 52918500936 are archived.
+[Job 163920352856](evidence/163920352856.log.gz) lines 468–469 report LU decomposition
+failures for Bash real arithmetic and SQL program lowering.
