@@ -125,6 +125,21 @@ The JVM inputs check that an array position fits an Int before indexing.
 bun experiments/issue-89/typed-candidates.mjs --wide 8804 9408 --native=c --native=cpp --native=java --native=kotlin
 ```
 
+The [typed input manifest](priority/typed-inputs.jsonl) includes 38 further
+pages checked against the pinned observations in native C, Java and Fortran
+and through JavaScript readback of all 19 inputs. Page [252](252.json)
+uses standard-width directory operations. The other 37 use wide integers.
+In [the knapsack example](3859.json), even an individual stock line can
+exceed the signed 32-bit range. For example, 36 units at 559,939,500 each
+are worth 20,157,822,000. With narrow arithmetic the C program reported a
+total weight of 10 instead of 150. Pages [9987](9987.json) and
+[13947](13947.json) need room to advance past the ninth decimal place.
+
+```sh
+bun experiments/issue-89/typed-candidates.mjs 252 --native=c --native=java --native=fortran
+bun experiments/issue-89/typed-candidates.mjs --wide 3859 9987 13947 --native=c --native=java --native=fortran
+```
+
 The 439 Bash inputs include file operations, numeric array results and
 functions that return more than one value. Run
 `bun experiments/issue-89/bash-recipes.mjs` to check appends of binary
