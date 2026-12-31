@@ -188,7 +188,20 @@ export function packedVectors(flow, terms, text) {
       }),
     };
   }
-  const array = flow.column(values),
+  return vectorSlices(flow, values, offsets, lengths, alphabet);
+}
+
+export function vectorSlices(flow, values, offsets, lengths, alphabet) {
+  // Several individually bounded inputs may overflow one concatenated
+  // vector. Keep the digits packed and decode at each read. These slices
+  // cannot accept json_set writes. Their offsets still count logical cells.
+  const packed =
+    values.length > 1024 &&
+    values.length <= 16 * 1024 &&
+    lengths.every((n) => n <= 1024) &&
+    values.every((v) => /^\d+$/u.test(v)) &&
+    packDigits(flow, values);
+  const array = flow.column(packed ? packed.cells : values),
     starts = flow.column(offsets),
     sizes = flow.column(lengths);
   return {
@@ -197,7 +210,8 @@ export function packedVectors(flow, terms, text) {
       array,
       offset: select(starts),
       length: select(sizes),
-      mutable: !text,
+      mutable: !alphabet && !packed,
+      packed,
       alphabet,
     }),
   };

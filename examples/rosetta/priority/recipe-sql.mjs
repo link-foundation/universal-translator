@@ -73,6 +73,7 @@ import {
   largeArray,
   packedNumbers,
   packedVectors,
+  vectorSlices,
 } from './recipe-sql-arrays.mjs';
 import { reserveAppends } from './recipe-appends.mjs';
 import { vectorProjection, vectorWidths } from './recipe-sql-projection.mjs';
@@ -556,14 +557,10 @@ class Flow {
     if (!elements.length) {
       return false;
     }
-    const column = (values) => this.column(values);
-    const array = column(elements),
-      starts = column(offsets),
-      sizes = column(lengths);
+    const slices = vectorSlices(this, elements, offsets, lengths);
     this.eachInput(fn, inputs.length, (select) => ({
-      array,
-      offset: select(starts),
-      length: select(sizes),
+      ...slices.read(select),
+      mutable: false,
     }));
     return true;
   }
@@ -634,6 +631,8 @@ class Flow {
         throw error;
       }
       const batch = new Flow(this.functions, this.tested, this.columnLimit);
+      batch.compact = this.compact;
+      batch.dense = this.dense;
       if (
         !batch.numericCalls(
           body.map((item) => forwardedCall(this.functions, item))
@@ -865,6 +864,9 @@ class Flow {
 
   element(source, index) {
     const offset = source.offset ? `(${source.offset} + ${index})` : index;
+    if (source.packed) {
+      return source.packed.read(source.array, offset, 0);
+    }
     return `json_extract(${source.array ?? source}, printf('$[%d]', ${offset}))`;
   }
 
