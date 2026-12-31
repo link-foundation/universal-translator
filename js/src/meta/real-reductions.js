@@ -313,9 +313,17 @@ function numericLoop({ variable, start, end, body }) {
   );
 }
 
+export function bashRealFormatter(item) {
+  return (
+    item.returnType === 'text' &&
+    item.parameters.some((p) => ['real', arrayType].includes(p.type))
+  );
+}
+
 function numericFunction(item) {
+  const formatter = bashRealFormatter(item);
   let prints = false;
-  if (item.parameters.some((p) => p.type === arrayType)) {
+  if (formatter || item.parameters.some((p) => p.type === arrayType)) {
     walk(item.body, (child) => {
       prints ||= child.kind === 'Print';
     });
@@ -325,7 +333,8 @@ function numericFunction(item) {
     item.parameters.every((p) =>
       ['integer', 'real', 'array', arrayType].includes(p.type)
     ) &&
-    ['integer', 'real', 'array', arrayType].includes(item.returnType)
+    (['integer', 'real', 'array', arrayType].includes(item.returnType) ||
+      formatter)
   );
 }
 

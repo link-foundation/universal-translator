@@ -321,12 +321,22 @@ fn numeric_loop(item: &Node) -> Option<bool> {
     )
 }
 
+pub(crate) fn bash_real_formatter(item: &Node) -> bool {
+    item.str("returnType") == Some("text")
+        && item
+            .nodes("parameters")
+            .iter()
+            .any(|p| matches!(p.str("type"), Some("real" | ARRAY)))
+}
+
 fn numeric_function(item: &Node) -> bool {
+    let formatter = bash_real_formatter(item);
     let mut prints = false;
-    if item
-        .nodes("parameters")
-        .iter()
-        .any(|p| p.str("type") == Some(ARRAY))
+    if formatter
+        || item
+            .nodes("parameters")
+            .iter()
+            .any(|p| p.str("type") == Some(ARRAY))
     {
         super::walk(item, |node| prints |= node.is("Print"));
     }
@@ -335,10 +345,11 @@ fn numeric_function(item: &Node) -> bool {
             .nodes("parameters")
             .iter()
             .all(|p| matches!(p.str("type"), Some("integer" | "real" | "array" | ARRAY)))
-        && matches!(
-            item.str("returnType"),
-            Some("integer" | "real" | "array" | ARRAY)
-        )
+        && (formatter
+            || matches!(
+                item.str("returnType"),
+                Some("integer" | "real" | "array" | ARRAY)
+            ))
 }
 
 fn integer_power(item: &Node) -> bool {

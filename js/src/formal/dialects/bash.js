@@ -13,7 +13,11 @@ import {
   readLogicalReply,
   writeTest,
 } from './bash-conditions.js';
-import { bashRealHelper, bashOperators } from '../../meta/real-reductions.js';
+import {
+  bashRealHelper,
+  bashOperators,
+  bashRealFormatter,
+} from '../../meta/real-reductions.js';
 // Bash: functions read their arguments into local variables and leave
 // their value in REPLY; integers are computed inside (( )) and $(( )).
 // A call inside a value runs first as a command of its own, so `f(g(x))`
@@ -1265,7 +1269,10 @@ const statementEmitter = (Base) =>
       }
       const empty = value.kind === 'Text' && value.value === '';
       if (newline) {
-        if (numericCommands.has(value.kind)) {
+        if (
+          numericCommands.has(value.kind) ||
+          this.uses.has('real-formatter')
+        ) {
           return `printf '%s\\n' ${this.word(value)}`;
         }
         return empty ? 'echo' : `echo ${this.word(value)}`;
@@ -1388,6 +1395,10 @@ const emitter = (Base) =>
     }
 
     program(program) {
+      // A formatter can return an echo option such as "-n", even through a variable.
+      if (program.functions?.some(bashRealFormatter)) {
+        this.uses.add('real-formatter');
+      }
       const commands = rewrite(program, (item) =>
         item.kind === 'CollectionCall' ? { ...item, kind: 'Call' } : item
       );

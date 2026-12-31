@@ -7,7 +7,9 @@
 mod conditions;
 mod words;
 pub(crate) use words::text_arguments;
-use words::{adjacent, numeric_vector, quoted, validate_length_bindings, word};
+use words::{
+    adjacent, ansi_quoted, escape_quoted, numeric_vector, quoted, validate_length_bindings, word,
+};
 
 use std::collections::{HashMap, HashSet};
 
@@ -1341,14 +1343,16 @@ impl EmitterDialect for Bash {
         }
         let empty = value.is("Text") && value.str("value") == Some("");
         if statement.flag("newline") == Some(true) {
-            if matches!(
-                value.kind.as_str(),
-                "AbsoluteValue"
-                    | "TextLength"
-                    | "TextUtf8Length"
-                    | "TextUtf16Length"
-                    | "TextCompare"
-            ) {
+            if e.uses.contains("real-formatter")
+                || matches!(
+                    value.kind.as_str(),
+                    "AbsoluteValue"
+                        | "TextLength"
+                        | "TextUtf8Length"
+                        | "TextUtf16Length"
+                        | "TextCompare"
+                )
+            {
                 return Ok(format!("printf '%s\\n' {}", word_of(e, value, false)?));
             }
             if empty {
@@ -1470,6 +1474,14 @@ impl EmitterDialect for Bash {
     }
 
     fn program(&self, e: &mut Emitter, program: &Node) -> Result<String> {
+        // A formatter can return an echo option such as "-n", even through a variable.
+        if program
+            .nodes("functions")
+            .into_iter()
+            .any(crate::meta::real_reductions::bash_real_formatter)
+        {
+            e.uses.insert("real-formatter");
+        }
         let program = crate::meta::rewrite(program.clone(), |mut item| {
             if item.is("CollectionCall") {
                 item.kind = "Call".into();
@@ -1481,26 +1493,4 @@ impl EmitterDialect for Bash {
             e.base_program(&program)?
         ))
     }
-}
-
-fn ansi_quoted(value: &str) -> String {
-    let escaped = value
-        .replace('\\', "\\\\")
-        .replace('\'', "\\'")
-        .replace('\n', "\\n")
-        .replace('\t', "\\t")
-        .replace('\r', "\\r");
-    format!("$'{escaped}'")
-}
-
-/// Text inside double quotes, where $, ", \ and ` need a backslash.
-fn escape_quoted(value: &str) -> String {
-    let mut escaped = String::new();
-    for character in value.chars() {
-        if QUOTED_ESCAPES.contains(character) {
-            escaped.push('\\');
-        }
-        escaped.push(character);
-    }
-    escaped
 }

@@ -21,3 +21,29 @@ fn prints_whole_bash_reals_with_their_type_intact() {
         assert!(translator.to_meta(&input, "bash").is_err(), "{input}");
     }
 }
+
+#[test]
+fn keeps_text_returned_by_bash_real_formatters_literal() {
+    let source = r#"function label(data) {
+  const x = data[0];
+  let text = "nonnegative";
+  if (x < 0.0) {
+    text = "-n";
+  }
+  return text;
+}
+const result = label([-1.5, 2.25]);
+console.log(result);
+console.log(label([2.25]));
+"#;
+    read_back(source, "bash");
+    let written = translate(source, "javascript", "bash");
+    assert!(written.contains(r#"printf '%s\n' "$result""#), "{written}");
+    for extra in ["console.log(x);", "const ratio = x / x;"] {
+        let invalid = source.replace("return text;", &format!("{extra} return text;"));
+        let error = Translator::new()
+            .translate(&invalid, "javascript", "bash", super::Mode::default())
+            .unwrap_err();
+        assert!(error.to_string().contains("real-number"), "{error}");
+    }
+}

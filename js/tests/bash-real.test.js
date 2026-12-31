@@ -427,3 +427,33 @@ it('rejects ambiguous colon arguments or a shadowed Bash builtin', () => {
     assert.throws(() => translator.toMeta(input, 'bash'));
   }
 });
+
+it('keeps text returned by Bash real formatters literal', () => {
+  const source = `function label(data) {
+  const x = data[0];
+  let text = "nonnegative";
+  if (x < 0.0) {
+    text = "-n";
+  }
+  return text;
+}
+const result = label([-1.5, 2.25]);
+console.log(result);
+console.log(label([2.25]));
+`;
+  const written = checkProgram(translator.toMeta(source, 'javascript'));
+  if (!translationOnly) {
+    assert.equal(run(written), '-n\nnonnegative\n');
+  }
+  for (const extra of ['console.log(x);', 'const ratio = x / x;']) {
+    assert.throws(
+      () =>
+        translator.translate(
+          source.replace('return text;', `${extra} return text;`),
+          'javascript',
+          'bash'
+        ),
+      /does not support real-number/u
+    );
+  }
+});

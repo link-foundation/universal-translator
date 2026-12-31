@@ -595,3 +595,25 @@ pub(super) fn validate_appends(items: Vec<&Node>, line: usize) -> Parsed<()> {
     }
     Ok(())
 }
+
+pub(super) fn ansi_quoted(value: &str) -> String {
+    let escaped = value
+        .replace('\\', "\\\\")
+        .replace('\'', "\\'")
+        .replace('\n', "\\n")
+        .replace('\t', "\\t")
+        .replace('\r', "\\r");
+    format!("$'{escaped}'")
+}
+
+/// Text inside double quotes, where $, ", \ and ` need a backslash.
+pub(super) fn escape_quoted(value: &str) -> String {
+    let mut escaped = String::new();
+    for character in value.chars() {
+        if QUOTED_ESCAPES.contains(character) {
+            escaped.push('\\');
+        }
+        escaped.push(character);
+    }
+    escaped
+}
