@@ -1,0 +1,77 @@
+//! The Rust twin of js/tests/definition-mapping.test.js.
+use universal_translator::{Options, PartialTranslation, Translator};
+
+fn translate(source: &str, from: &str, to: &str) -> PartialTranslation {
+    let result = Translator::new()
+        .translate_partial(source, from, to, Options::default(), false)
+        .unwrap();
+    assert!(
+        result.errors.is_empty(),
+        "{from} to {to}: {:?}",
+        result.errors
+    );
+    result
+}
+
+fn targets(result: &PartialTranslation, row: usize) -> Vec<usize> {
+    result
+        .line_map
+        .iter()
+        .filter_map(|&(a, b)| (a == row).then_some(b))
+        .collect()
+}
+
+#[test]
+fn bash_operators_and_adjacent_string_delimiters_align_separately() {
+    let source =
+        include_str!("../../examples/programs/translated/repeat-a-string/repeat-a-string.groovy");
+    let result = translate(source, "groovy", "bash");
+    assert_eq!(targets(&result, 4), [7]);
+    assert_eq!(targets(&result, 9), [12, 13]);
+    assert_eq!(targets(&result, 10), [14, 15]);
+}
+
+#[test]
+fn pascal_declarations_and_assignments_share_the_implicit_perl_declaration() {
+    let source = include_str!("../../examples/programs/translated/linear-search/linear-search.pas");
+    let result = translate(source, "pascal", "perl");
+    for row in 5..=8 {
+        assert_eq!(targets(&result, row), [row]);
+        assert_eq!(targets(&result, row + 8), [row]);
+    }
+    for row in [9, 10, 19] {
+        assert_eq!(targets(&result, row), [9]);
+    }
+}
+
+#[test]
+fn ada_output_maps_to_the_nasm_data_definition_and_its_use() {
+    let source = include_str!(
+        "../../examples/programs/translated/sum-digits-of-an-integer/sum-digits-of-an-integer.adb"
+    );
+    let result = translate(source, "ada", "nasm");
+    let rows = targets(&result, 23);
+    assert!(rows.contains(&10));
+    assert!(rows.contains(&67));
+}
+
+#[test]
+fn shared_data_links_to_both_uses_in_either_direction() {
+    for id in ["nasm", "gas", "arm64", "llvm", "wat"] {
+        let source = "console.log(\"hello\");\nconsole.log(\"hello\");\n";
+        let forward = translate(source, "javascript", id);
+        let row = forward
+            .text
+            .lines()
+            .position(|line| line.contains("hello"))
+            .unwrap();
+        let uses: Vec<_> = forward
+            .line_map
+            .iter()
+            .filter_map(|&(a, b)| (b == row).then_some(a))
+            .collect();
+        assert_eq!(uses, [0, 1], "{id}");
+        let reverse = translate(&forward.text, id, "javascript");
+        assert_eq!(targets(&reverse, row), [0, 1], "{id}");
+    }
+}

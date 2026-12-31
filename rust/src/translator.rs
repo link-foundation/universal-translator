@@ -41,7 +41,6 @@ use crate::stages::{
 use crate::style::{Style, apply_style};
 
 mod forms;
-
 mod options;
 pub use crate::layout::TextLayout;
 pub use options::Options;
@@ -973,6 +972,7 @@ impl Translator {
             crate::emission_map::emitted_map(&emissions, source, &result.text, split_version(to).0);
         python2_output(&mut result.text, to, &mut result.line_map, &mut semantic);
         result.line_map = crate::emission_map::merge(semantic, result.line_map, &result.errors);
+        crate::definitions::link(&mut result, source, from, to);
         result.region_map =
             crate::region_map::region_map(self, source, &result.text, from, to, &result.line_map);
         Ok(result)
