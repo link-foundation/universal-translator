@@ -811,3 +811,37 @@ This keeps the coverage denominator and 600 second budget unchanged.
 The [workflow checks](evidence/bun-native-workflow.gz) exercise push, PR
 synchronization, ready for review and both manual cases. Native runtime
 and budget still need a new dispatch.
+
+### Function frequency and fourteen machine input sets
+
+The [SQL survey](evidence/sql-survey-19.gz) separated generation from
+reading. The [flow trace](evidence/sql-trace-19.gz) distinguishes a state
+transition limit from text or vector storage and unstable bounds. For example,
+run `UT_SQL_TRACE=1 UT_TRANSLATION_ONLY=1 bun experiments/issue-89/sql-survey.mjs 2401 7959 10060`.
+Preserve the bounds. A recipe can parse and execute even when the original
+JavaScript cannot be lowered to SQL. For page 8009, Function frequency,
+`node experiments/issue-89/sql-survey.mjs 8009` passed
+[SQLite and recovered JavaScript](evidence/sql-8009.gz). Its
+[131 input readbacks](evidence/8009independent.gz) and
+[SQLite batch](evidence/8009test.gz) passed. Translation to SQL still fails.
+
+Check the remaining inputs with the commands below. The [six native
+checks](evidence/mach-more.gz) used ARM64, LLVM, JVM, CIL, NASM and GAS.
+The x86 checks used emulation. [Seven Bash checks](evidence/mach-more-bash.gz)
+and [18 JVM observations](evidence/mach-more-build.gz) passed. Compare the
+[30 binary tests](evidence/mach-more-binary.gz) with the [text input
+readbacks](evidence/mach-more-independent.gz). All fourteen tasks have
+130 working source profiles in the JavaScript engine. Each still needs
+SQL. The [inventory](evidence/mach-more-inv.gz) now records 890 populated,
+323 partial and 581 absent contracts out of 1,794.
+
+```sh
+pages="252 3859 7029 9242 10060 10067 10310 10577 11872 12373 13458 18416 18712 21012"
+for lang in arm64 llvm jvm cil nasm gas; do
+  node experiments/issue-89/priority-inputs.mjs "$lang" $pages
+done
+node experiments/issue-89/priority-inputs.mjs bash 10060 10067 10310 10577 11872 12373 18416
+for page in 8009 $pages; do
+  node experiments/issue-99/independent.mjs "$page"
+done
+```
