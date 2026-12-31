@@ -221,6 +221,7 @@ import { pokerHands } from './poker-hands.mjs';
 import { wordScans } from './word-scans.mjs';
 import { lsystem } from './l-system.mjs';
 import { frequentDistance } from './frequent-distance.mjs';
+import { recordSearch } from './record-search.mjs';
 import { englishScales } from './english-scales.mjs';
 import { tokenGroups } from './token-groups.mjs';
 import { textIndexes } from './text-indexes.mjs';
@@ -854,6 +855,7 @@ export const functions = [
   ...wordScans,
   lsystem,
   frequentDistance,
+  recordSearch,
   ...pokerHands,
   ...rotationTables,
   ...tableLayouts,
