@@ -960,3 +960,29 @@ format only for a single canonical whole real in the safe integer range.
 Signed zero stays negative. [15 Bash checks](evidence/whole-real-after.gz)
 include values that would round and arguments that would repeat the
 conversion. See also the [inventory check](evidence/h22-print-parity.gz).
+
+### Native callable and real programs
+
+Run `node experiments/issue-99/typed-goldens.mjs`. All [240 outputs](evidence/typed-goldens.gz)
+match the reference text and meaning. The [Rust run](evidence/163778576011.log.gz)
+on f5e9c8af5 checks callable readback at line 16196 and every golden at
+16592. In the [main native group](evidence/163779463951.log.gz) and
+[Kotlin](evidence/163779463992.log.gz), [Scala](evidence/163779464006.log.gz)
+and [Groovy and .NET](evidence/163779464030.log.gz), count the unique
+targets of each source before the common library tests.
+
+- H20.1 has 40 native passes each for higher-order-functions, function-composition,
+  apply-a-callback-to-an-array and closures-value-capture. In
+  `data/ontology/concepts.lino` see the function type, lambda and captures.
+  Compare the C environment record and function pointers to the captured
+  Rust closure in the translated closures-value-capture directory.
+- H22.1 has 40 native passes each for real-array and temperature-conversion.
+  Lines 4785–4829 and 4892–4901 of the main group include the printing
+  forms and real machine operators on all seven machine targets and Rocq.
+  [Ten local probes](evidence/h22-native.gz) repeat these two programs.
+  Bash has explicit precision and bounds in `data/ontology/support.lino`.
+  See the two Bash regressions above. The updated Rust tests still need CI.
+- H97.1 stays open. Later steps of the same main group failed at lines
+  7535 and 7615. Both engines need a real Swift 1 compiler to test the
+  edition's distinct print and println conventions. The other editions
+  passed. The current Linux runner lacks `swiftc-1`.

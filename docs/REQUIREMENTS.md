@@ -109,7 +109,7 @@ counterexamples when testing each item. Link evidence for every check.
 
 ### Language capabilities and verification
 
-- [ ] H20.1 Check function types, arguments and results, closures and target-specific capture or explicit lowering limits. Run the four named tasks natively and compare both engines and goldens.
+- [x] H20.1 Check function types, arguments and results, closures and target-specific capture or explicit lowering limits. Run the four named tasks natively and compare both engines and goldens. [Evidence](../dev/log/issues/99/pulls/102/README.md#native-callable-and-real-programs)
 - [x] H21.1 Check typed record declaration, construction, field reads and writes, map ordering, stacks, queues, declared support and the four named native programs. [Evidence](../js/tests/records.test.js)
 - [x] H21.2 Verify append and push in both fragments and whole programs, with one growth concept and declared fixed-size limits. [Evidence](../js/tests/array-growth.test.js)
 - [ ] H22.1 Check real arithmetic and shortest printing in machine languages, Bash precision or declared limits, Rocq printing, typed real array inference and readback, support data and goldens.
