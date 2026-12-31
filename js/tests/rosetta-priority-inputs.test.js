@@ -338,6 +338,12 @@ it('checks recursive calls, Unicode operations and dense vectors in Bash', () =>
   }
 });
 
+it('preserves Bash real arrays, matrix powers and string decoders', () => {
+  for (const pageid of [10646, 11752, 12274, 12288, 12451, 12717, 20173]) {
+    checkInput('bash', pageid);
+  }
+});
+
 it('retries conflicting private names with separate Bash procedure scopes', () => {
   for (const pageid of [1035, 1658, 2221, 12953]) {
     checkInput('bash', pageid);

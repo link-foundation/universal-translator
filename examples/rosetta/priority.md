@@ -210,7 +210,7 @@ node experiments/issue-99/independent.mjs 326
 Page [9984](9984.json) reads the original argument vector inside its sole
 entry call. This keeps empty arguments and whitespace intact in Bash.
 
-The 467 Bash inputs include file operations, numeric array results and
+The 474 Bash inputs include file operations, numeric array results and
 functions that return more than one value. Run
 `bun experiments/issue-89/bash-recipes.mjs` to check appends of binary
 data, numbers and text containing spaces and shell metacharacters.

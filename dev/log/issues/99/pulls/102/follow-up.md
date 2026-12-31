@@ -108,3 +108,18 @@ definitions available, the fallback can [keep just the function](sql-function-af
 The [48 demo tests](evidence/sql40-demo.gz) include an assertion that each
 pane contains one function and no top-level statement. The browser check
 used the translation-only build.
+
+## Bash numeric and text inputs
+
+At 08:19 UTC, replayed eight previously unlisted Bash inputs with
+`bun --smol experiments/issue-89/bash-probe.mjs 10646 11752 12274 12288 12451 12717 18723 20173`.
+The [native and readback log](evidence/bash41.gz) shows seven successes.
+Steffensen's method (18723) reached the native process limit after two
+rows. The binary64 helpers launch awk per operation, including comparisons
+inside nested loops. Keep this case open. The [focused regression](evidence/verify41.gz)
+checks the seven successful inputs and the [supplement check](evidence/hash41.gz)
+verifies the hashes. These add inputs to partial contracts.
+
+[The second inventory job](https://github.com/link-foundation/universal-translator/actions/runs/52918500936/job/163832722816)
+on afcf1c34e verified 606 four-language contracts in all twelve directions
+([lines 349–360](evidence/163832722816.log.gz)). Its wider inventory still fails.
