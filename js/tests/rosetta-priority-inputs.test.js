@@ -350,6 +350,29 @@ it('copies the full Bash result array before a subsequent call', () => {
   checkInput('bash', 7921);
 });
 
+it('keeps argv as an array inside a single Bash entry call', () => {
+  const rows = recipe(9984);
+  const original = recipe(9984);
+  const source = profiles.bash.render(rows);
+  assert.deepEqual(rows, original);
+  assert.match(
+    source,
+    /var11\(\) \{\s+process_arguments 0\s+local var12=\("\$\{REPLY_BYTES\[@\]\}"\)/u
+  );
+  const js = javascriptEngine().translate(source, 'bash', 'javascript');
+  assertBehavior(fixtureObserver(), js, 'javascript', [
+    { args: ['3', '5', 'LUCKY'], stdout: '7 9 13\n' },
+    { args: ['', 'two words'], stdout: 'invalid\n' },
+  ]);
+  // Another call to the same function must retain its own parameters.
+  const again = original.at(-1);
+  again[2].value[1].arguments[1] = [
+    ['array', { elements: ['items', [['text', '3']]] }],
+  ];
+  rows.splice(2, 0, [1, 'return-value', again[2]]);
+  assert.throws(() => profiles.bash.render(rows), /constant Bash text vector/u);
+});
+
 it('preserves individual Bash elements when appending bytes, numbers and text', () => {
   for (const pageid of [722, 1219, 8047]) {
     const source = profiles.bash.render(recipe(pageid));

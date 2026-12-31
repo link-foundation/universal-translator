@@ -1223,3 +1223,17 @@ The [33 tests](evidence/wide22-final2.gz) passed. The
 [inventory](evidence/wide22-inv.gz) gained 306 sources, bringing each of
 18 typed profiles to 1,175. The tasks already had Fortran inputs. This
 leaves 38 missing typed sets and 904 tasks with incomplete contracts.
+
+### Bash entry arguments and 18 verified inputs
+
+Page 9984 passed a run-time text array to a function. The old encoder
+[required constant text](evidence/recipe-gaps1.gz). Only for an unshared,
+single entry call, the function can read the original arguments from the
+common library snapshot. The [regressions](evidence/bash-test24.gz)
+check empty arguments, whitespace and another caller. Run
+`bun --smol experiments/issue-89/bash-probe.mjs 9984` to replay the
+[19 observations](evidence/bash-local24.gz) in Bash and JavaScript, or
+supply the IDs in the [first](evidence/bash-set23.gz) and
+[second](evidence/bash-set24.gz) batches. All 18 passed, raising
+[Bash coverage](evidence/bash-inv24.gz) to 1,110 inputs. Other profile
+gaps still prevent completion of those contracts.

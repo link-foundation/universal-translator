@@ -4,7 +4,7 @@ import runtime from '../../../data/runtime/runtime-operations.json' with { type:
 import { typedCallbacks } from './typed-callbacks.mjs';
 import { BindingConflict } from './typed-inference.mjs';
 import { proofRadix } from './recipe-proof-radix.mjs';
-import { localTextArrays } from './bash-arrays.mjs';
+import { localArguments, localTextArrays } from './bash-arrays.mjs';
 import { callbackTypes, scopedRows } from './recipe-signatures.mjs';
 import { symbols, operation } from './recipe-operations.mjs';
 
@@ -658,7 +658,9 @@ function callbackRecipe(recipe) {
 }
 
 export function bashSource(recipe) {
-  const { rows, signature } = typedRecipe(proofRadix(callbackRecipe(recipe)));
+  const { rows, signature } = typedRecipe(
+    localArguments(proofRadix(callbackRecipe(recipe)))
+  );
   const output = program();
   const { lines, blocks, emit, local, open, close } = output;
   const helpers = new Map();

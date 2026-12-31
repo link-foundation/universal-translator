@@ -173,7 +173,10 @@ bun experiments/issue-89/typed-candidates.mjs --wide 7760 8170 --native=kotlin -
 bun experiments/issue-89/kotlin-inputs.mjs 800 7991 9508 10646 10673 10743 10921 11801 12699 12993 13099 13672 18204 18212 18874
 ```
 
-The 449 Bash inputs include file operations, numeric array results and
+Page [9984](9984.json) reads the original argument vector inside its sole
+entry call. This keeps empty arguments and whitespace intact in Bash.
+
+The 467 Bash inputs include file operations, numeric array results and
 functions that return more than one value. Run
 `bun experiments/issue-89/bash-recipes.mjs` to check appends of binary
 data, numbers and text containing spaces and shell metacharacters.
