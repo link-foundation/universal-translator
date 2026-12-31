@@ -965,3 +965,58 @@ The [final probe](evidence/scope103.gz) ran
 All 7,784 draws kept the selected task and passed the app's translation
 and readback checks. This measures selection coverage. It does not execute
 every possible call or establish effect equivalence for all inputs.
+
+### Boolean results and explicit returns on 31 December
+
+Merely accepting a pair of machine programs missed differences on the way
+back. Writing the two parsed panes as JavaScript for every draw found
+[91 textual differences](evidence/js105-err.gz) across seven targets.
+
+- A function returning only Boolean literals has no callers when selected
+  on its own. Without a caller to supply context, the machine reader
+  reconstructed [zero and one](evidence/red106.gz). Discarded literals
+  had the same ambiguity. The writers now use the existing typed constant
+  slots for these operands too. Number literals remain numbers.
+- A [bare return](evidence/red107.gz) at the end of a function served as
+  its implicit epilogue. Reading the epilogue removed the selected statement.
+  Both writers now emit the implicit exit separately.
+- The other seven differences were the integral operand 43 promoted to
+  43.0 in floating-point subtraction. The experiment compares tokens on
+  differing JavaScript output and normalizes the trailing .0 only on
+  numeric literals.
+
+Repeat the command above for the [stricter comparison](evidence/js108-out.gz).
+It passed all 7,784 draws. The [25 focused tests](evidence/verify109.gz)
+cover typed results, standalone statements, regenerated examples and the
+5,271-entry parity inventory. For a separate execution check, translate
+the following input to WebAssembly, LLVM and ARM64. The browser execution
+runtime in WebAssembly mode, lli-18 and the GCC-linked assembly each
+[printed 42](evidence/native109.gz).
+
+```js
+function choose(x) { if (x < 2) { return false; } return true; }
+function stop() { return; }
+false; true; 0; 1; stop();
+if (choose(1)) { console.log(8); }
+if (choose(3)) { console.log(42); }
+```
+
+For the earlier checked-array recurrence, C, Java and Kotlin each
+[printed 4807526976](evidence/native104.gz) with 48 elements.
+
+On b8b8d1bbf the [execution-enabled browser job](evidence/163995162282.log.gz)
+and both Bun partitions passed. The [Rust job](evidence/163998060059.log.gz)
+stopped at line 15888. Nine SQLite test inputs were absent from the
+package manifest. Run `bun experiments/issue-57-session/check-cargo-fixtures.mjs`
+to compare the [original omissions](evidence/package-red108.gz) with the
+[504 packaged inputs](evidence/package-green108.gz) after the manifest fix.
+This check lists files without compiling Rust.
+
+The [first batch](evidence/163995163824.log.gz) at line 414 and the
+[second batch](evidence/163995163981.log.gz) at line 327 reported 891
+incomplete contracts. All twelve direct directions passed for the 1,217
+available tasks. Line 465 of the first batch records a Cloudflare challenge.
+The [programs job](evidence/163995163990.log.gz) at lines 326 and 2307
+reported zero failures across 84 programs and 139 profiles and ten
+unfinished groups. The [pipeline](evidence/163999897112.log.gz) rejected
+the remaining gaps at line 194.
