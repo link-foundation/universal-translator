@@ -5,7 +5,11 @@ import { typedCallbacks } from './typed-callbacks.mjs';
 import { BindingConflict } from './typed-inference.mjs';
 import { proofRadix } from './recipe-proof-radix.mjs';
 import { localArguments, localTextArrays } from './bash-arrays.mjs';
-import { callbackTypes, scopedRows } from './recipe-signatures.mjs';
+import {
+  callbackTypes,
+  scopedLocals,
+  scopedRows,
+} from './recipe-signatures.mjs';
 import { symbols, operation } from './recipe-operations.mjs';
 
 const operators = {
@@ -563,26 +567,6 @@ function privateBindings(recipe) {
     : recipe;
 }
 
-// A loop counter is a binding too. Give it a slot before resolving the
-// body so that a fresh parameter or local cannot reuse its spelling.
-function localNames(rows) {
-  const counters = new Set();
-  const bindings = [];
-  for (const row of rows) {
-    const [depth, kind, fields] = row;
-    if (kind === 'for' || kind === 'for-stepped') {
-      counters.add(bindings.length);
-      bindings.push([
-        depth,
-        'declare',
-        { name: fields.variable, value: fields.start },
-      ]);
-    }
-    bindings.push(row);
-  }
-  return scopedRows(bindings).filter((_, i) => !counters.has(i));
-}
-
 // Preserve compact private names when the recipe can share their type
 // information. Independent procedures can use the same name for unrelated
 // types, so retry with distinct bindings before rejecting a type conflict.
@@ -594,7 +578,7 @@ function typedRecipe(recipe) {
     if (!(error instanceof BindingConflict)) {
       throw error;
     }
-    const scoped = localTextArrays(localNames(recipe));
+    const scoped = localTextArrays(scopedLocals(recipe));
     return { rows: scoped, signature: callbackTypes(scoped) };
   }
 }

@@ -16,7 +16,7 @@ function containsReference(term) {
 // Some fixture dialects only have value-returning functions. Expand a
 // procedure at a statement call, evaluating each actual exactly once before
 // the body. scopedRows separates the locals of repeated invocations.
-function expandProcedures(rows) {
+function expandProcedures(rows, scope = scopedRows) {
   const procedures = new Map();
   const program = [];
   for (let i = 0; i < rows.length;) {
@@ -69,12 +69,12 @@ function expandProcedures(rows) {
     active.delete(name);
     return [...bindings, ...body];
   }
-  return scopedRows(program.flatMap(expand));
+  return scope(program.flatMap(expand));
 }
 
 // A direct procedure call needs the same argument snapshots as a callback.
 // Resolve the caller's locals first so the parameters cannot capture them.
-export function expandActions(rows) {
+export function expandActions(rows, scope = scopedRows) {
   if (
     !rows.some(
       ([, kind, fields]) =>
@@ -84,7 +84,7 @@ export function expandActions(rows) {
   ) {
     return rows;
   }
-  return expandProcedures(scopedRows(rows));
+  return expandProcedures(scope(rows), scope);
 }
 
 export function typedCallbacks(rows) {

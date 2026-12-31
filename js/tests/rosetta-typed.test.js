@@ -14,6 +14,7 @@ import {
 import {
   assertBehavior,
   checkedTranslation,
+  fixtureObserver,
   javascriptEngine,
 } from '../../scripts/check-rosetta.mjs';
 
@@ -712,4 +713,40 @@ it('keeps a Fortran draw at the point of evaluation', () => {
     { left: ['bool', 'false'], right: condition },
   ]);
   assert.match(guarded, /if \(test\d+\) then\n +test\d+ = \(ut_random_below/u);
+});
+
+it('separates unrelated strings, counters and arrays across typed procedures', () => {
+  for (const pageid of [1035, 12999]) {
+    const { rows } = JSON.parse(line(controlledFile, pageid));
+    for (const profile of ['java', 'c', 'kotlin']) {
+      const source = typedSource(rows, profile, true);
+      const js = checkedTranslation(
+        javascriptEngine(),
+        source,
+        profile,
+        'javascript'
+      );
+      assertBehavior(
+        fixtureObserver(),
+        js,
+        'javascript',
+        contract(pageid).runs
+      );
+    }
+  }
+});
+
+it('still rejects two incompatible types in the same typed binding', () => {
+  const name = ['name', 'var0'];
+  assert.throws(
+    () =>
+      typedSource(
+        [
+          [0, 'declare', { name, value: ['number', '1'] }],
+          [0, 'assign', { name, value: ['text', 'one'] }],
+        ],
+        'java'
+      ),
+    /inconsistent types/u
+  );
 });

@@ -173,6 +173,18 @@ bun experiments/issue-89/typed-candidates.mjs --wide 7760 8170 --native=kotlin -
 bun experiments/issue-89/kotlin-inputs.mjs 800 7991 9508 10646 10673 10743 10921 11801 12699 12993 13099 13672 18204 18212 18874
 ```
 
+Thirteen more tasks reuse local names in independent functions or loops.
+On [1035](1035.json), a counter initialized by a Unicode helper needs
+room for wide arithmetic. The byte buffers on [1598](1598.json) keep
+their original element width. On [10265](10265.json), expanding the
+same procedure twice must preserve both paths and their loop counters.
+
+```sh
+bun experiments/issue-89/typed-candidates.mjs --wide 1035 6783 7300 8193 8946 10095 11535 12999 14308 18335 18733 --native=c --native=cpp --native=java --native=fortran
+bun experiments/issue-89/typed-candidates.mjs 1598 10265 --native=c --native=cpp --native=java --native=fortran
+bun experiments/issue-89/kotlin-inputs.mjs 1035 1598 6783 7300 8193 8946 10095 10265 11535 12999 14308 18335 18733
+```
+
 Page [9984](9984.json) reads the original argument vector inside its sole
 entry call. This keeps empty arguments and whitespace intact in Bash.
 

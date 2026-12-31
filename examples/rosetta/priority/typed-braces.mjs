@@ -24,6 +24,7 @@ import { braceLines, range } from './recipe-range.mjs';
 import { operation, symbols } from './recipe-operations.mjs';
 
 import {
+  BindingConflict,
   system,
   comparison,
   functions,
@@ -31,7 +32,7 @@ import {
   literal,
   infer,
 } from './typed-inference.mjs';
-import { scopedRows } from './recipe-signatures.mjs';
+import { scopedLocals, scopedRows } from './recipe-signatures.mjs';
 import { expandActions, typedCallbacks } from './typed-callbacks.mjs';
 
 export { infer };
@@ -527,11 +528,11 @@ export function entryBody(rows) {
   return body.map(([depth, key, fields]) => [depth - 1, key, fields]);
 }
 
-function prepareRows(rows, language, wide) {
+function prepareRows(rows, language, wide, scope = scopedRows) {
   rows = typedCallbacks(rows);
   rows = entryBody(rows);
   if (language !== 'fortran') {
-    rows = expandActions(rows);
+    rows = expandActions(rows, scope);
     if (rows.some(([, , a]) => a.name?.[0] === 'literal-name')) {
       rows = scopedRows(rows, 'encoded');
     }
@@ -550,7 +551,21 @@ function prepareRows(rows, language, wide) {
 }
 
 export function typedSource(rows, language, wide = false) {
-  rows = prepareRows(rows, language, wide);
+  const prepared = prepareRows(rows, language, wide);
+  try {
+    return renderTyped(prepared, language, wide);
+  } catch (error) {
+    if (!(error instanceof BindingConflict) || language === 'fortran') {
+      throw error;
+    }
+    // Preserve the original names unless distinct locals share a spelling
+    // and cannot share one inferred type. Fortran handles this separately.
+    const scoped = prepareRows(rows, language, wide, scopedLocals);
+    return renderTyped(scopedLocals(scoped, 'encoded'), language, wide);
+  }
+}
+
+function renderTyped(rows, language, wide) {
   if (language === 'fortran') {
     return fortranBindings(
       expandSteps(rows, language),

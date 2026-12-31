@@ -1237,3 +1237,30 @@ supply the IDs in the [first](evidence/bash-set23.gz) and
 [second](evidence/bash-set24.gz) batches. All 18 passed, raising
 [Bash coverage](evidence/bash-inv24.gz) to 1,110 inputs. Other profile
 gaps still prevent completion of those contracts.
+
+### Scoped typed input bindings
+
+The [first test](evidence/scoped25-before.gz) showed that independent
+locals sharing one private identifier could not have different types,
+yet reassigning an integer to a string in the same binding went unchecked.
+Reusing the Bash scope pass fixed those collisions. Inlined procedures
+also need it before and after expansion. Otherwise the second loop on
+10265 [used its own counter as a string](evidence/scoped25-java.gz)
+and 1598 [wrote invalid bytes](evidence/scoped25-details.gz).
+Reproduce with `bun experiments/issue-99/inspect-typed.mjs java 1035 1598 10265`.
+The [first Java compiler run](evidence/scoped25-native.gz) caught a
+mutable counter on 1035 that needed widening after initialization.
+
+The [35 tests](evidence/scoped25-tests.gz), [wide counter](evidence/scoped25-wide.gz),
+[two narrow cases](evidence/scoped25-narrow.gz) and [Kotlin batch](evidence/scoped25-kotlin.gz)
+passed. The [documented commands](../../../../../../examples/rosetta/priority.md#additional-typed-inputs)
+also verify native C, C++, Java and Fortran and JavaScript readbacks.
+[Other candidates](evidence/scoped25-js.gz) failed, including the
+[C ownership tests](evidence/scoped25-after.gz) on the [generated arrays](evidence/scoped25-c.gz).
+
+The [manifest](evidence/scoped25-counts.gz) gained 234 sources across
+13 pages, leaving 25 of 570 controlled pages without typed sets.
+The container killed the combined inventory check under memory pressure.
+Both manifest updates validated the typed hashes and a separate Node
+process with a 320 MiB heap checked the supplemental hashes. Use CI for
+the combined inventory.

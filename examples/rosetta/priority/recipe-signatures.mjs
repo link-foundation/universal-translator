@@ -90,6 +90,26 @@ export function scopedRows(rows, recordLiteral) {
   });
 }
 
+// A loop counter is a binding too. Give it a slot before resolving the
+// body so that a fresh parameter or local cannot reuse its spelling.
+export function scopedLocals(rows, recordLiteral) {
+  const counters = new Set();
+  const bindings = [];
+  for (const row of rows) {
+    const [depth, kind, fields] = row;
+    if (kind === 'for' || kind === 'for-stepped') {
+      counters.add(bindings.length);
+      bindings.push([
+        depth,
+        'declare',
+        { name: fields.variable, value: fields.start },
+      ]);
+    }
+    bindings.push(row);
+  }
+  return scopedRows(bindings, recordLiteral).filter((_, i) => !counters.has(i));
+}
+
 // Resolve callback arguments from the named functions passed at call sites.
 // These constraints are only for inference. Calls in the source still go
 // through the supplied function pointer, including nested invocations.

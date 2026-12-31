@@ -185,6 +185,28 @@ export function infer(rows, language = '', wide = false) {
       Object.values(a).forEach(visit);
     }
   }
+  function bindLocal(key, a) {
+    const name = id(a.name);
+    const value = type(a.value);
+    if (key === 'assign') {
+      // An assignment can widen numbers but cannot cross into text.
+      const target = names.get(name);
+      if (target && value && (target === 'String' || value === 'String')) {
+        bind(name, value);
+      }
+      return;
+    }
+    // Mutable counters initialized with a 32-bit helper result must also
+    // accommodate later operations in the recipe's integer domain.
+    const counter =
+      value === 'int' &&
+      a.value[0] === 'call' &&
+      ['scalar-length', 'scalar-compare'].includes(a.value[1].callee[1]) &&
+      rows.some(
+        ([, kind, fields]) => kind === 'assign' && fields.name[1] === name
+      );
+    bind(name, counter ? integer : value);
+  }
   do {
     changed = false;
     let current;
@@ -193,8 +215,8 @@ export function infer(rows, language = '', wide = false) {
         current = id(a.name);
       }
       Object.values(a).forEach(visit);
-      if (key === 'declare') {
-        bind(id(a.name), type(a.value));
+      if (key === 'declare' || key === 'assign') {
+        bindLocal(key, a);
       }
       if (key === 'return-value') {
         bind(current, type(a.value));
