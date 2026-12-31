@@ -637,3 +637,30 @@ the fourth vector one past its end must still fail.
 Ten more failed translation shards from 52918500936 are archived.
 [Job 163920352856](evidence/163920352856.log.gz) lines 468–469 report LU decomposition
 failures for Bash real arithmetic and SQL program lowering.
+
+## Real number verification for issue 22
+
+H22.1 now has results for both implementations. The [original review](README.md#native-callable-and-real-programs)
+links the 40 native results per program, the 240 golden comparisons
+and the [printing tests](../../../../../../examples/printing/reals/forms.js).
+Those tests include 3.75, negative whole values, signed zero,
+fractions and exponent notation. The seven machine targets and Rocq
+also ran the operator fixtures. Bash declares the awk precision and
+the remaining arithmetic restriction in `data/ontology/support.lino`.
+
+After removing the mixed array exception, the [JavaScript tests](evidence/typed-real-after.gz)
+and [Rust tests](evidence/163896007820.log.gz) both passed.
+Lines 18108–18114 and 18178–18182 of the Rust log cover Bash output,
+the machine and Rocq functions, and real array type recovery across
+the grammar and machine registries. The [Rust job](https://github.com/link-foundation/universal-translator/actions/runs/52918500936/job/163896007820)
+ran on afcf1c34e. See `rust/tests/real_numbers.rs` and
+`js/tests/real-numbers.test.js` for the four input shapes and the
+assertions on the declaration and indexed element types.
+
+The same run contains separate Rosetta failures. Examples from four more
+shards are [command arguments](evidence/163920352741.log.gz) line 473,
+[ranking](evidence/163920352898.log.gz) line 464,
+[SQL program lowering](evidence/163920352733.log.gz) line 472
+and [Bash floating point file output](evidence/163920352790.log.gz)
+line 463. H22.1 permits an explicit Bash precision limit. These failed
+translations still count against UT-57.1.
