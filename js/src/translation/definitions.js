@@ -60,7 +60,7 @@ function bindingLine(line, lines, loop, links, id) {
   return owner;
 }
 
-function localDefinitions(lines, syntax, links, connect, replaced) {
+function declarationRows(lines, syntax) {
   const declarations = new Map();
   for (const [row, line] of lines.entries()) {
     const names = variables(line.trim(), syntax.id);
@@ -71,6 +71,11 @@ function localDefinitions(lines, syntax, links, connect, replaced) {
       );
     }
   }
+  return declarations;
+}
+
+function localDefinitions(lines, syntax, links, connect, replaced) {
+  const declarations = declarationRows(lines, syntax);
   if (!declarations.size) {
     return;
   }
@@ -151,6 +156,9 @@ function textDefinitions(lines, id, links, connect) {
 }
 
 export function definitionLines(texts, syntaxes, pairs) {
+  if (syntaxes[0].id === syntaxes[1].id) {
+    return pairs;
+  }
   const extra = new Map();
   const replaced = [new Set(), new Set()];
   syntaxes.forEach((syntax, side) => {
