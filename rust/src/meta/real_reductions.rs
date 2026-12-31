@@ -420,9 +420,69 @@ fn bounded_powers(program: &Node) -> bool {
     true
 }
 
+// From a finite literal, division by at least two drops below one in
+// at most 1024 iterations. Only an independent unit counter may accompany it.
+fn scaling_loop(item: &Node, literals: &HashMap<String, f64>) -> Option<bool> {
+    let condition = item.node("condition")?;
+    let left = condition.node("left")?;
+    let name = left.str("name")?;
+    let limit = condition.node("right")?;
+    let steps = executable_statements(item.node("body")?);
+    let scale = steps.first()?;
+    let value = scale.node("value")?;
+    let divisor = value.node("right")?;
+    Some(
+        matches!(
+            condition.str("operator"),
+            Some("greater" | "greaterOrEqual")
+        ) && left.is("Name")
+            && left.str("type") == Some("real")
+            && literals.contains_key(name)
+            && limit.is("Number")
+            && limit.number("value")? >= 1.0
+            && scale.is("Assignment")
+            && scale.str("name") == Some(name)
+            && value.str("operator") == Some("realDivide")
+            && value.node("left")?.is_name(name)
+            && divisor.is("Number")
+            && divisor.number("value")? >= 2.0
+            && (steps.len() == 1 || (steps.len() == 2 && unit_counter(steps[1], literals)?)),
+    )
+}
+
+fn unit_counter(count: &Node, literals: &HashMap<String, f64>) -> Option<bool> {
+    let name = count.str("name")?;
+    let value = count.node("value")?;
+    Some(
+        count.is("Assignment")
+            && literals.get(name) == Some(&0.0)
+            && value.str("type") == Some("integer")
+            && matches!(value.str("operator"), Some("add" | "subtract"))
+            && value.node("left")?.is_name(name)
+            && value.node("right")?.is_number(1.0),
+    )
+}
+
+fn checked_loops(block: &Node) -> usize {
+    let mut literals = HashMap::new();
+    let mut checked = 0;
+    for item in executable_statements(block) {
+        if item.is("While") && scaling_loop(item, &literals) == Some(true) {
+            checked += 1;
+        }
+        if item.is("Declaration") && item.node("value").is_some_and(|v| v.is("Number")) {
+            remember_literal(&mut literals, item);
+        } else {
+            literals.clear();
+        }
+    }
+    checked
+}
+
 pub(crate) fn bash_arithmetic(program: &Node) -> bool {
     let mut supported = true;
     let mut check_powers = false;
+    let mut unchecked = 0usize;
     // Resolve numeric bindings only within one straight-line scope.
     let mut constants = HashMap::new();
     let straight = program.nodes("functions").is_empty()
@@ -437,6 +497,15 @@ pub(crate) fn bash_arithmetic(program: &Node) -> bool {
     super::walk(program, |item| {
         if straight {
             remember_literal(&mut constants, item);
+        }
+        // Walk visits children first. Only a containing block can prove
+        // the starting value, so an isolated loop remains unsupported.
+        if item.is("While") {
+            unchecked += 1;
+            return;
+        }
+        if unchecked > 0 && item.is("Block") {
+            unchecked -= checked_loops(item);
         }
         check_powers |= integer_power(item);
         supported &= match item.kind.as_str() {
@@ -484,5 +553,5 @@ pub(crate) fn bash_arithmetic(program: &Node) -> bool {
             _ => false,
         };
     });
-    supported && (!check_powers || bounded_powers(program))
+    supported && unchecked == 0 && (!check_powers || bounded_powers(program))
 }

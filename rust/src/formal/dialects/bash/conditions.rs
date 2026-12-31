@@ -1,4 +1,4 @@
-//! Lift text commands inside loop and elif tests, preserving short-circuit evaluation.
+//! Lift commands inside loop and elif tests, preserving short-circuit evaluation.
 use super::{
     Emitter, GrammarError, Node, Parsed, Parser, Result, Script, arithmetic, field, join_replies,
     lift, read_condition, walk,
@@ -102,7 +102,8 @@ pub(super) fn write(e: &mut Emitter, keyword: &str, condition: &Node, next: &str
         grouped |= term.is("TextItem")
             || term.is("TextSlice")
             || term.is("TextCompare")
-            || term.is("Call");
+            || term.is("Call")
+            || crate::meta::real_reductions::bash_real_helper(term).is_some();
     });
     if grouped {
         e.line(&format!("{keyword} {{"));

@@ -360,6 +360,67 @@ function numericCondition({ condition, otherwise }) {
   );
 }
 
+// From a finite literal, division by at least two drops below one in
+// at most 1024 iterations. Only an independent unit counter may accompany it.
+function scalingLoop({ condition, body }, literals) {
+  const { left, right, operator } = condition;
+  const steps = executable(body.statements);
+  const [scale, count] = steps;
+  return (
+    ['greater', 'greaterOrEqual'].includes(operator) &&
+    left.kind === 'Name' &&
+    left.type === 'real' &&
+    literals.has(left.name) &&
+    right.kind === 'Number' &&
+    right.value >= 1 &&
+    shrinksValue(scale, left.name) &&
+    (steps.length === 1 || (steps.length === 2 && unitCounter(count, literals)))
+  );
+}
+
+function shrinksValue(scale, name) {
+  const value = scale?.value;
+  return (
+    scale?.kind === 'Assignment' &&
+    scale.name === name &&
+    value?.operator === 'realDivide' &&
+    value.left.kind === 'Name' &&
+    value.left.name === name &&
+    value.right.kind === 'Number' &&
+    value.right.value >= 2
+  );
+}
+
+function unitCounter(count, literals) {
+  const value = count.value;
+  return (
+    count.kind === 'Assignment' &&
+    literals.get(count.name) === 0 &&
+    value?.type === 'integer' &&
+    ['add', 'subtract'].includes(value.operator) &&
+    value.left.kind === 'Name' &&
+    value.left.name === count.name &&
+    value.right.kind === 'Number' &&
+    value.right.value === 1
+  );
+}
+
+function checkedLoops({ statements }) {
+  let checked = 0;
+  const literals = new Map();
+  for (const item of executable(statements)) {
+    if (item.kind === 'While' && scalingLoop(item, literals)) {
+      checked++;
+    }
+    if (item.kind === 'Declaration' && item.value?.kind === 'Number') {
+      rememberLiteral(literals, item);
+    } else {
+      literals.clear();
+    }
+  }
+  return checked;
+}
+
 function arithmeticNode(item, constants) {
   switch (item.kind) {
     case 'CountingLoop':
@@ -453,6 +514,7 @@ function boundedPowers(program) {
 export function bashArithmetic(program) {
   let supported = true;
   let checkPowers = false;
+  let unchecked = 0;
   // Only resolve earlier numeric bindings in a single straight-line scope.
   // The emitter still writes the variable, preserving its type on readback.
   const constants = new Map();
@@ -466,8 +528,19 @@ export function bashArithmetic(program) {
     if (straight) {
       rememberLiteral(constants, item);
     }
+    // Walk visits children first. Only a containing block can prove
+    // the starting value, so an isolated loop remains unsupported.
+    if (item.kind === 'While') {
+      unchecked++;
+      return;
+    }
+    if (unchecked && item.kind === 'Block') {
+      unchecked -= checkedLoops(item);
+    }
     supported &&= arithmeticNode(item, constants);
     checkPowers ||= integerPower(item);
   });
-  return supported && (!checkPowers || boundedPowers(program));
+  return (
+    supported && unchecked === 0 && (!checkPowers || boundedPowers(program))
+  );
 }

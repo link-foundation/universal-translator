@@ -1,4 +1,5 @@
 import { node, number, walk } from '../../meta/tree.js';
+import { bashRealHelper } from '../../meta/real-reductions.js';
 import { SyntaxError } from '../lexer.js';
 import { adjacent } from './bash-output.js';
 
@@ -95,7 +96,8 @@ function needsGroup(condition) {
   walk(condition, (term) => {
     found ||=
       ['TextItem', 'TextSlice', 'TextCompare'].includes(term.kind) ||
-      term.kind === 'Call';
+      term.kind === 'Call' ||
+      Boolean(bashRealHelper(term));
   });
   return found;
 }

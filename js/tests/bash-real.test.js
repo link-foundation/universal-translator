@@ -457,3 +457,37 @@ console.log(label([2.25]));
     );
   }
 });
+
+it('rechecks bounded real scaling loops in Bash', () => {
+  const source = `let rest = 125.0;
+let exponent = 0;
+while (rest >= 10.0) {
+  rest = rest / 10.0;
+  exponent++;
+}
+console.log(rest);
+console.log(exponent);
+`;
+  const written = checkProgram(translator.toMeta(source, 'javascript'));
+  const halved = checkProgram(
+    translator.toMeta(
+      'let x = 8.0; while (x > 1.0) { x = x / 2.0; } console.log(x);',
+      'javascript'
+    )
+  );
+  if (!translationOnly) {
+    assert.equal(run(halved), '1\n');
+    assert.equal(run(written), '1.25\n2\n');
+  }
+  for (const invalid of [
+    source.replace('/ 10.0', '/ 1.0'),
+    source.replace('>= 10.0', '>= 0.0'),
+    source.replace('125.0', '100.0 + 25.0'),
+    source.replace('exponent++;', 'rest = 125.0;'),
+  ]) {
+    assert.throws(
+      () => translator.translate(invalid, 'javascript', 'bash'),
+      /does not support real-number/u
+    );
+  }
+});

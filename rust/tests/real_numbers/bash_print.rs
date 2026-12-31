@@ -47,3 +47,34 @@ console.log(label([2.25]));
         assert!(error.to_string().contains("real-number"), "{error}");
     }
 }
+
+#[test]
+fn rechecks_bounded_real_scaling_loops_in_bash() {
+    let source = "let rest = 125.0;
+let exponent = 0;
+while (rest >= 10.0) {
+  rest = rest / 10.0;
+  exponent++;
+}
+console.log(rest);
+console.log(exponent);
+";
+    read_back(source, "bash");
+    let written = translate(source, "javascript", "bash");
+    assert!(written.contains("while {\n    ut_real_scalar"), "{written}");
+    read_back(
+        "let x = 8.0; while (x > 1.0) { x = x / 2.0; } console.log(x);",
+        "bash",
+    );
+    for invalid in [
+        source.replace("/ 10.0", "/ 1.0"),
+        source.replace(">= 10.0", ">= 0.0"),
+        source.replace("125.0", "100.0 + 25.0"),
+        source.replace("exponent++;", "rest = 125.0;"),
+    ] {
+        let error = Translator::new()
+            .translate(&invalid, "javascript", "bash", super::Mode::default())
+            .unwrap_err();
+        assert!(error.to_string().contains("real-number"), "{error}");
+    }
+}
