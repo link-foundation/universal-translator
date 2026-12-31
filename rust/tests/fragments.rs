@@ -450,3 +450,36 @@ fn extracted_returns_are_not_script_exit_codes() {
         );
     }
 }
+
+#[test]
+fn bash_expressions_expand_as_words_without_invoking_commands() {
+    for source in [
+        "probe",
+        "\"not a command\"",
+        "\"--\"",
+        "42",
+        "true",
+        "2 + 3",
+        "1.25",
+        "[1, 2]",
+        "[1.0, 2.5]",
+        "`prefix ${probe}!`",
+        "1.25 + 2.75",
+    ] {
+        let code = translate(source, "javascript", "bash");
+        assert!(code.contains("builtin : "), "{code}");
+        assert_eq!(
+            translate(&code, "bash", "javascript"),
+            translate(source, "javascript", "javascript"),
+            "{code}"
+        );
+    }
+    let t = Translator::new();
+    for source in [
+        "builtin : 1 2",
+        "builtin() { echo 1; }\nbuiltin : 2",
+        "builtin : (1 2)",
+    ] {
+        assert!(t.to_meta(source, "bash").is_err(), "{source}");
+    }
+}

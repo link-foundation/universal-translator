@@ -714,6 +714,9 @@ impl ParserDialect for Bash {
     /// Assignments, local declarations, if, while, for, output, returns and
     /// commands.
     fn statement(&self, p: &mut Parser) -> Parsed {
+        if p.is("builtin") && p.is_at(":", 1) {
+            return words::read_evaluation(p);
+        }
         if p.accept("if") {
             return bash_if(p);
         }
@@ -1271,6 +1274,7 @@ impl EmitterDialect for Bash {
                 e.state::<Script>().pending = None;
                 Ok(())
             }
+            "Evaluate" => words::evaluate(e, field(statement, "expression")?),
             "Print" | "Declaration" | "Assignment" => {
                 let mut lifted = statement.clone();
                 if let Some(value) = statement.node("value") {

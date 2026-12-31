@@ -15,6 +15,43 @@ export function adjacent(left, right) {
   );
 }
 
+// A bare expression must never become a shell command. The colon builtin
+// expands its arguments without printing them. A separate -- word preserves
+// the array boundary, even for a single element or the empty array.
+export function readEvaluation(parser) {
+  if (!parser.is('builtin') || !parser.is(':', 1)) {
+    return undefined;
+  }
+  parser.position += 2;
+  const sequence = parser.peek().type === 'symbol' && parser.accept('--');
+  const elements = [];
+  while (!atCommandEnd(parser)) {
+    if (parser.is('(')) {
+      throw new SyntaxError('Expected a Bash word', parser.peek().line);
+    }
+    elements.push(parser.word());
+  }
+  if (
+    parser.hasBuiltinOverride('builtin') ||
+    (!sequence && elements.length !== 1)
+  ) {
+    throw new SyntaxError('Expected one Bash expression', parser.peek().line);
+  }
+  return node('Evaluate', {
+    expression: sequence ? node('ArrayLiteral', { elements }) : elements[0],
+  });
+}
+
+export function evaluation(emitter, expression) {
+  if (expression.kind === 'ArrayLiteral') {
+    const values = expression.elements.map((item) => emitter.lift(item));
+    return ['builtin : --', ...values.map((item) => emitter.word(item))].join(
+      ' '
+    );
+  }
+  return `builtin : ${emitter.word(emitter.lift(expression))}`;
+}
+
 function echoFormat(parser) {
   if (
     parser.is('-') &&

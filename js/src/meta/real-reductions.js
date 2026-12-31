@@ -260,6 +260,7 @@ const arithmeticNodes = new Set([
   'Program',
   'Return',
   'Call',
+  'Evaluate',
   'Print',
   'Length',
   'AbsoluteValue',

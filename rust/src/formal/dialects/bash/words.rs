@@ -7,6 +7,57 @@ use crate::formal::parser::{Parsed, Parser};
 use crate::meta::{GrammarError, Node, name, number, text, walk};
 use std::collections::HashSet;
 
+/// The colon builtin expands words without running their values as commands.
+/// A separate -- preserves the boundary of an array of any length.
+pub(super) fn read_evaluation(p: &mut Parser) -> Parsed {
+    p.position += 2;
+    let sequence = p.kind(0) == TokenType::Symbol && p.accept("--");
+    let mut elements = Vec::new();
+    while !super::at_command_end(p) {
+        if p.is("(") {
+            return Err(GrammarError::syntax(
+                "Expected a Bash word",
+                p.current().line,
+            ));
+        }
+        elements.push(word(p)?);
+    }
+    if super::has_builtin_override(p, "builtin") || (!sequence && elements.len() != 1) {
+        return Err(GrammarError::syntax(
+            "Expected one Bash expression",
+            p.current().line,
+        ));
+    }
+    let expression = if sequence {
+        Node::new("ArrayLiteral").with("elements", elements)
+    } else {
+        elements.remove(0)
+    };
+    Ok(Node::new("Evaluate").with("expression", expression))
+}
+
+pub(super) fn evaluate(e: &mut super::Emitter, expression: &Node) -> super::Result<()> {
+    let mut line = String::from("builtin :");
+    if expression.is("ArrayLiteral") {
+        line.push_str(" --");
+        let values = expression
+            .nodes("elements")
+            .into_iter()
+            .map(|item| super::lift(e, item))
+            .collect::<super::Result<Vec<_>>>()?;
+        for item in values {
+            line.push(' ');
+            line.push_str(&super::word_of(e, &item, false)?);
+        }
+    } else {
+        let value = super::lift(e, expression)?;
+        line.push(' ');
+        line.push_str(&super::word_of(e, &value, false)?);
+    }
+    e.line(&line);
+    Ok(())
+}
+
 /// A single expansion such as "$count" reads back as the binding itself.
 /// Text arguments need the decimal spelling of an integer binding.
 pub(crate) fn text_arguments(current: Node) -> Node {

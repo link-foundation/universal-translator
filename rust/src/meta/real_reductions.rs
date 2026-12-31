@@ -431,7 +431,7 @@ pub(crate) fn bash_arithmetic(program: &Node) -> bool {
         supported &= match item.kind.as_str() {
             "Parameter" | "Comment" | "Blank" | "Block" | "Program" | "Return" | "Call"
             | "Print" | "Length" | "AbsoluteValue" | "Name" | "Text" | "Declaration"
-            | "Assignment" => true,
+            | "Assignment" | "Evaluate" => true,
             "Function" => numeric_function(item),
             "CountingLoop" => numeric_loop(item) == Some(true),
             // An elif test has no preceding statement in which to lift a call.

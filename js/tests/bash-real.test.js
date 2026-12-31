@@ -362,3 +362,44 @@ it('prints whole Bash reals without a point and preserves their type', () => {
     assert.throws(() => translator.toMeta(`printf '%.0f' ${argument}`, 'bash'));
   }
 });
+
+it('evaluates Bash expression fragments without executing their value as a command', () => {
+  const snippets = [
+    'probe',
+    '"not a command"',
+    '"--"',
+    '42',
+    'true',
+    '2 + 3',
+    '1.25',
+    '[1, 2]',
+    '[1.0, 2.5]',
+    '`prefix ${probe}!`',
+    '1.25 + 2.75',
+  ];
+  for (const input of snippets) {
+    const code = translator.translateFragment(input, 'javascript', 'bash');
+    assert.match(code, /builtin : /u);
+    assert.equal(
+      translator.translateFragment(code, 'bash', 'javascript'),
+      translator.translateFragment(input, 'javascript', 'javascript'),
+      code
+    );
+    if (!translationOnly && process.platform !== 'win32') {
+      const output = run(
+        `probe() { echo called; }\nprobe="not a command"\n${code}`
+      );
+      assert.equal(output, '', code);
+    }
+  }
+});
+
+it('rejects ambiguous colon arguments or a shadowed Bash builtin', () => {
+  for (const input of [
+    'builtin : (1 2)',
+    'builtin : 1 2',
+    'builtin() { echo 1; }\nbuiltin : 2',
+  ]) {
+    assert.throws(() => translator.toMeta(input, 'bash'));
+  }
+});

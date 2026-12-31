@@ -25,10 +25,12 @@ import {
   atCommandEnd,
   bashNumber,
   commandWord,
+  evaluation,
   numericArray,
   negativeNumber,
   wholeReal,
   readOutput,
+  readEvaluation,
   readCommandSubstitution,
   variableWord,
 } from './bash-output.js';
@@ -517,6 +519,10 @@ function readTest(p) {
 }
 
 function readCommandStatement(parser) {
+  const evaluated = readEvaluation(parser);
+  if (evaluated) {
+    return evaluated;
+  }
   // f arguments; return
   const call = parser.command();
   return parser.returns()
@@ -1171,7 +1177,7 @@ const statementEmitter = (Base) =>
             );
           }
           if (!commands.has(statement.expression.kind)) {
-            break;
+            return this.line(evaluation(this, statement.expression));
           }
           this.lift(statement.expression);
           this.pending = undefined;

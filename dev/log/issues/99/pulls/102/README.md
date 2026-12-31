@@ -1074,3 +1074,20 @@ Complete scripts still require valid process exit semantics.
   Remaining [expression errors](evidence/return16-sweep-errors.gz) included
   123 Bash and three Lua cases. These counts measure successful writing.
   Reading back and native behavior require separate checks.
+
+### Bash expression evaluation
+
+For a JavaScript expression containing only `probe`, the [original writer](evidence/bash-eval-before.gz)
+produced `probe` on its own line. Bash would run a command with that name.
+Bash also routed text expressions through its arithmetic writer. The new
+writers evaluate one quoted word using the colon builtin. Array elements
+remain separate words. Calls keep their normal sequencing. Both readers
+check the builtin spelling, arguments and shadowing before reconstructing
+an expression.
+
+Run `bun test js/tests/bash-real.test.js`. The [focused run](evidence/bash-eval-tests.gz)
+includes a shell function named probe that would print if called. The
+eleven fragments produced no output and read back correctly, including real
+arithmetic, quoted text and arrays. A [second sweep](evidence/bash-parts.gz)
+wrote 790 of the 791 expressions, up from 668. The remaining [filled-array case](evidence/bash-parts-errors.gz)
+also fails on ten other profiles.

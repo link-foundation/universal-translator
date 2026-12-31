@@ -40,17 +40,17 @@ modules:
     files
       javascript
         js/src/meta/real-reductions.js
-          sha256 932145440c06d25c016d8bee2897de6f49fd3daaa5ab70527b7eff2297d05e5f
+          sha256 f61cce9069e00a4d746bc508e1fa75e1ea48ec2b7237ad66aee209d2bb6f1291
           reexports
       rust
         rust/src/meta/real_reductions.rs
-          sha256 54be88c3a47b96748418ec24cf0b109e9433e39f0da747685429b1086c64b7ad
+          sha256 90231e2943670080db7a69e4bf453347cf08bd4ffe6ef573683706418293d4dd
           reexports
     api
       basharithmetic
         implementations
           javascript
-            js/src/meta/real-reductions.js function bashArithmetic 443
+            js/src/meta/real-reductions.js function bashArithmetic 444
           rust
             rust/src/meta/real_reductions.rs function bash_arithmetic 412
       bashoperators
