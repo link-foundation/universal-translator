@@ -749,3 +749,56 @@ fn sqlite_host_projections_preserve_bindings_and_isolate_effects() {
         assert!(parse_fragment(source, "sql").is_err(), "{source}");
     }
 }
+
+#[test]
+fn sql_statements_preserve_single_row_bindings_output_and_returns() {
+    for (source, sql) in [
+        (
+            "const itemCount = numbers.length;",
+            r#"UPDATE "ut_frame" AS "ut_declare" SET "itemCount" = json_array_length("numbers");"#,
+        ),
+        (
+            "const measurements = [1.0, 2.5];",
+            r#"UPDATE "ut_frame" AS "ut_declare" SET "measurements" = json_array(1.0, 2.5);"#,
+        ),
+        (
+            "total += number;",
+            r#"UPDATE "ut_frame" SET "total" = ("total" + "number");"#,
+        ),
+        (
+            "numbers[i] = 3;",
+            r#"UPDATE "ut_frame" SET "numbers" = json_replace("numbers", printf('$[%d]', "i"), 3);"#,
+        ),
+        (
+            "return total;",
+            r#"INSERT INTO "ut_return" ("value") SELECT "total" FROM "ut_frame";"#,
+        ),
+        ("return;", r#"INSERT INTO "ut_return" DEFAULT VALUES;"#),
+        (
+            "console.log(number);",
+            r#"INSERT INTO "ut_output" ("line") SELECT "number" FROM "ut_frame";"#,
+        ),
+        (
+            "console.log(number === 1);",
+            r#"INSERT INTO "ut_output" ("line") SELECT iif(("number" = 1), 'true', 'false') FROM "ut_frame";"#,
+        ),
+    ] {
+        let output = translate(source, "javascript", "sql");
+        assert_eq!(output.trim(), sql);
+        assert_eq!(
+            translate(&output, "sql", "javascript"),
+            translate(source, "javascript", "javascript")
+        );
+    }
+    for source in [
+        r#"UPDATE "data" SET "total" = 1;"#,
+        r#"UPDATE "ut_frame" SET "id" = 1; DELETE FROM "data";"#,
+        r#"UPDATE "ut_frame" SET "id" = 1 WHERE "x";"#,
+        r#"UPDATE "ut_frame" SET "items" = json_replace("other", printf('$[%d]', 0), 2);"#,
+        r#"UPDATE "ut_frame" SET "items" = json_replace("items", printf('$[%d]', 1.1), 2);"#,
+        r#"INSERT INTO "ut_return" ("value") SELECT 1 FROM "other";"#,
+        r#"INSERT INTO "ut_output" ("line") SELECT 1, 2 FROM "ut_frame";"#,
+    ] {
+        assert!(parse_fragment(source, "sql").is_err(), "{source}");
+    }
+}

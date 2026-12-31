@@ -37,6 +37,7 @@ import { inheritOrigin } from '../../translation/source-origins.js';
 import { SyntaxError } from '../lexer.js';
 import { query } from '../query-parser.js';
 import { checkAliasReferences, selectItem, tableAlias } from './sql-aliases.js';
+import { writeFrame } from './sql-frame.js';
 import { writeIndexedArray } from '../sqlite-indexed-array.js';
 import { writeDrawLoop } from '../sqlite-draw-loop.js';
 import {
@@ -932,16 +933,39 @@ function scalarOperand(part) {
   }
 }
 
-export function readSqlScalar(parser) {
+function indexedUpdate(name, expression) {
+  const [array, path, value] = callArguments(expression, 'json_replace', 3);
+  const [format, index] = callArguments(path, 'printf', 2);
+  if (
+    array?.kind === 'Name' &&
+    array.name === name &&
+    scalarOperand(array) &&
+    format?.kind === 'Text' &&
+    format.value === '$[%d]' &&
+    arrayIndex(index) &&
+    projection(value)
+  ) {
+    return node('IndexAssignment', {
+      name,
+      index,
+      value: rewrite(value, unbindCall),
+    });
+  }
+}
+
+export function readSqlScalar(parser, receiver) {
   parser.skipNewlines();
   const expression = rewrite(
     scriptProjection(parser.expression()),
     readScalarCall
   );
   parser.skipNewlines();
-  return parser.peek().type === 'end' && projection(expression)
+  if (parser.peek().type !== 'end') {
+    return undefined;
+  }
+  return projection(expression)
     ? rewrite(expression, unbindCall)
-    : undefined;
+    : receiver && indexedUpdate(receiver, expression);
 }
 
 export function writeSqlScalar(emitter, program, from) {
@@ -950,15 +974,18 @@ export function writeSqlScalar(emitter, program, from) {
     program.main.statements.length === 1 &&
     !program.comments?.length &&
     !program.mainComments?.length &&
-    item.kind === 'Evaluate'
+    !isSqlOutput(item) &&
+    (item.kind !== 'IndexAssignment' || arrayIndex(item.index))
   ) {
     const javascript = /^(javascript|typescript)(@|$)/u.test(from);
-    const scalar = rewrite(item.expression, (part) =>
-      bindColumn(part, javascript)
-    );
-    if (projection(scalar)) {
-      return sqlScalar(emitter, rewrite(scalar, scalarCall));
-    }
+    return writeFrame(item, (expression) => {
+      const scalar = rewrite(expression, (part) =>
+        bindColumn(part, javascript)
+      );
+      return projection(scalar)
+        ? sqlScalar(emitter, rewrite(scalar, scalarCall))
+        : undefined;
+    });
   }
   return undefined;
 }

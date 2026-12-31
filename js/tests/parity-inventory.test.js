@@ -172,6 +172,10 @@ const pairedModules = [
     'js/src/formal/dialects/sql-aliases.js',
     'rust/src/formal/dialects/sql/aliases.rs',
   ],
+  [
+    'js/src/formal/dialects/sql-frame.js',
+    'rust/src/formal/dialects/sql/frame.rs',
+  ],
   ['js/src/meta/sql-recurrence.js', 'rust/src/meta/sqlite_recurrence.rs'],
   [
     'js/src/formal/type-metadata.js',

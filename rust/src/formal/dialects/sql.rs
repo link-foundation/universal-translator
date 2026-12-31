@@ -18,6 +18,8 @@ use crate::meta::sqlite_stream::OPERATIONS as STREAM_OPERATIONS;
 use crate::meta::{GrammarError, Node, name, rewrite, text, walk};
 
 mod aliases;
+mod frame;
+pub(crate) use frame::read_sql_fragment;
 
 pub(super) struct Sql;
 
@@ -1092,7 +1094,25 @@ fn scalar_operand(part: &Node) -> bool {
     }
 }
 
-pub(crate) fn read_sql_scalar(source: &str) -> Option<Node> {
+fn indexed_update(name: &str, expression: &Node) -> Option<Node> {
+    let [array, path, value] = call_arguments(expression, "json_replace")?;
+    let [format, index] = call_arguments(path, "printf")?;
+    (array.is("Name")
+        && array.str("name") == Some(name)
+        && scalar_operand(array)
+        && format.is("Text")
+        && format.str("value") == Some("$[%d]")
+        && array_index(index)
+        && projection(value))
+    .then(|| {
+        Node::new("IndexAssignment")
+            .with("name", name)
+            .with("index", index.clone())
+            .with("value", rewrite(value.clone(), unbind_call))
+    })
+}
+
+fn read_sql_scalar(source: &str, receiver: Option<&str>) -> Option<Node> {
     let syntax = crate::formal::languages::language_syntax("sql").ok()?;
     let tokens = crate::formal::lexer::tokenize(source, &syntax).ok()?;
     if tokens.iter().any(|token| {
@@ -1125,8 +1145,13 @@ pub(crate) fn read_sql_scalar(source: &str) -> Option<Node> {
         read_scalar_call,
     );
     parser.skip_newlines();
-    (parser.kind(0) == TokenType::End && projection(&expression))
-        .then(|| rewrite(expression, unbind_call))
+    if parser.kind(0) != TokenType::End {
+        return None;
+    }
+    if projection(&expression) {
+        return Some(rewrite(expression, unbind_call));
+    }
+    indexed_update(receiver?, &expression)
 }
 
 fn sql_scalar(e: &mut Emitter, scalar: &Node) -> Result<String> {
@@ -1139,26 +1164,27 @@ fn sql_scalar(e: &mut Emitter, scalar: &Node) -> Result<String> {
     e.expression(&expression)
 }
 
-pub(crate) fn write_sql_scalar(program: &Node, from: &str) -> Option<Result<String>> {
+pub(crate) fn write_sql_fragment(program: &Node, from: &str) -> Option<Result<String>> {
     let body = program.node("main")?.nodes("statements");
     let [item] = body.as_slice() else { return None };
-    let expression = item.node("expression")?;
     if !program.texts("comments").is_empty()
         || !program.texts("mainComments").is_empty()
-        || !item.is("Evaluate")
+        || is_output(item)
     {
         return None;
     }
     let javascript = matches!(from.split('@').next(), Some("javascript" | "typescript"));
-    let scalar = rewrite(expression.clone(), |part| bind_column(part, javascript));
-    if !projection(&scalar) {
-        return None;
-    }
-    let syntax = crate::formal::languages::language_syntax("sql").ok()?;
-    Some(sql_scalar(
-        &mut Emitter::new(syntax),
-        &rewrite(scalar, scalar_call),
-    ))
+    frame::write(item, |expression| {
+        let scalar = rewrite(expression.clone(), |part| bind_column(part, javascript));
+        if !projection(&scalar) {
+            return None;
+        }
+        let syntax = crate::formal::languages::language_syntax("sql").ok()?;
+        Some(sql_scalar(
+            &mut Emitter::new(syntax),
+            &rewrite(scalar, scalar_call),
+        ))
+    })
 }
 
 impl EmitterDialect for Sql {

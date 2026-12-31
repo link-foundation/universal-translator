@@ -720,9 +720,8 @@ pub fn parse_fragment(
         Err(error) => failures.push(fragment_line(&error, &own_origins(source), count)),
     }
     if from == "sql"
-        && let Some(expression) = crate::formal::dialects::read_sql_scalar(source)
+        && let Some(item) = crate::formal::dialects::read_sql_fragment(source)
     {
-        let item = Node::new("Evaluate").with("expression", expression);
         let meta = types::infer_types(program(Vec::new(), vec![item], Vec::new()));
         return Ok(Fragment {
             kind: FragmentKind::Statements,
@@ -1000,7 +999,9 @@ fn portable_fragment(
         kind,
         program: meta,
     } = parse_fragment(translator, source, from)?;
-    let bound = if kind == FragmentKind::Statements {
+    let bound = if kind == FragmentKind::Statements && to == "sql" && statements(&meta).len() == 1 {
+        Some(meta.clone().with("statementFragment", true))
+    } else if kind == FragmentKind::Statements {
         bind_array(&meta, to)
     } else {
         None
@@ -1016,7 +1017,7 @@ fn portable_fragment(
     }
     if kind == FragmentKind::Statements
         && to == "sql"
-        && let Some(scalar) = crate::formal::dialects::write_sql_scalar(&adapted, from)
+        && let Some(scalar) = crate::formal::dialects::write_sql_fragment(&adapted, from)
     {
         return Ok(scalar? + "\n");
     }

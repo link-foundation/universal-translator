@@ -450,6 +450,11 @@ pub(crate) fn lower_output(mut program: Node) -> Node {
             expr
         }
     });
+    // Whole-program specialization can scale real arrays without restoring
+    // their values when a declaration is emitted in isolation.
+    if program.flag("statementFragment") == Some(true) {
+        return program;
+    }
     if let Some(stream) = inline_stream_printer(&program) {
         return stream;
     }

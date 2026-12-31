@@ -651,3 +651,58 @@ describe('SQLite projections with a host binding', () => {
     }
   });
 });
+
+describe('SQL statements in a single-row frame', () => {
+  it('keeps free columns and the distinction between initialization and updates', () => {
+    for (const [source, sql] of [
+      [
+        'const itemCount = numbers.length;',
+        'UPDATE "ut_frame" AS "ut_declare" SET "itemCount" = json_array_length("numbers");',
+      ],
+      [
+        'const measurements = [1.0, 2.5];',
+        'UPDATE "ut_frame" AS "ut_declare" SET "measurements" = json_array(1.0, 2.5);',
+      ],
+      [
+        'console.log(number === 1);',
+        `INSERT INTO "ut_output" ("line") SELECT iif(("number" = 1), 'true', 'false') FROM "ut_frame";`,
+      ],
+      [
+        'total += number;',
+        'UPDATE "ut_frame" SET "total" = ("total" + "number");',
+      ],
+      [
+        'numbers[i] = 3;',
+        `UPDATE "ut_frame" SET "numbers" = json_replace("numbers", printf('$[%d]', "i"), 3);`,
+      ],
+      [
+        'return total;',
+        'INSERT INTO "ut_return" ("value") SELECT "total" FROM "ut_frame";',
+      ],
+      ['return;', 'INSERT INTO "ut_return" DEFAULT VALUES;'],
+      [
+        'console.log(number);',
+        'INSERT INTO "ut_output" ("line") SELECT "number" FROM "ut_frame";',
+      ],
+    ]) {
+      const output = translateFragment(source, 'javascript', 'sql');
+      expect(output.trim()).toBe(sql);
+      expect(translateFragment(output, 'sql', 'javascript')).toBe(
+        translateFragment(source, 'javascript', 'javascript')
+      );
+    }
+  });
+  it('rejects other relations, mismatched arrays, invalid paths and trailing statements', () => {
+    for (const source of [
+      'UPDATE "data" SET "total" = 1;',
+      'UPDATE "ut_frame" SET "id" = 1; DELETE FROM "data";',
+      'UPDATE "ut_frame" SET "id" = 1 WHERE "x";',
+      `UPDATE "ut_frame" SET "items" = json_replace("other", printf('$[%d]', 0), 2);`,
+      `UPDATE "ut_frame" SET "items" = json_replace("items", printf('$[%d]', 1.1), 2);`,
+      'INSERT INTO "ut_return" ("value") SELECT 1 FROM "other";',
+      'INSERT INTO "ut_output" ("line") SELECT 1, 2 FROM "ut_frame";',
+    ]) {
+      expect(() => parseFragment(source, 'sql')).toThrow();
+    }
+  });
+});

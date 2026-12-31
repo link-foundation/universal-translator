@@ -26,6 +26,7 @@ import { agdaFragment } from '../meta/agda-equations.js';
 import { readAgdaFragment } from '../meta/agda-reader.js';
 import { inferTypes } from '../meta/types.js';
 import { readSqlScalar, writeSqlScalar } from '../formal/dialects/sql.js';
+import { readFrame } from '../formal/dialects/sql-frame.js';
 import { tokenize } from '../formal/lexer.js';
 import { parserFor } from '../formal/parser.js';
 import { emitProgram, emitterFor } from '../formal/emitter.js';
@@ -64,8 +65,8 @@ const program = ({ functions = [], statements = [], comments = [] } = {}) =>
 function sqlFragment(source) {
   const syntax = languageSyntax('sql');
   const Parser = parserFor(syntax);
-  try {
-    const tokens = tokenize(source, syntax);
+  function read(text, receiver) {
+    const tokens = tokenize(text, syntax);
     if (
       tokens.some(
         (token) =>
@@ -78,11 +79,12 @@ function sqlFragment(source) {
     ) {
       return undefined;
     }
-    const expression = readSqlScalar(new Parser(tokens, syntax));
-    if (expression) {
-      const meta = inferTypes(
-        program({ statements: [node('Evaluate', { expression })] })
-      );
+    return readSqlScalar(new Parser(tokens, syntax), receiver);
+  }
+  try {
+    const statement = readFrame(source, read);
+    if (statement) {
+      const meta = inferTypes(program({ statements: [statement] }));
       return { kind: 'statements', program: retainLayout(meta, source, 'sql') };
     }
   } catch {
@@ -184,6 +186,16 @@ const closingFunction = (comments) =>
       ],
     })
   ).functions[0];
+
+function fragmentInput(kind, meta, to) {
+  if (kind !== 'statements') {
+    return meta;
+  }
+  if (to === 'sql' && meta.main.statements.length === 1) {
+    return { ...meta, statementFragment: true };
+  }
+  return bindArray(meta, to);
+}
 
 function needsArrayBinding(to) {
   if (
@@ -802,11 +814,7 @@ export function createFragmentTranslator({
 
   function writeFragment(meta, to, options, kind = programKind(meta)) {
     const { from } = options;
-    const adapted = adapt(
-      kind === 'statements' ? bindArray(meta, to) : meta,
-      to,
-      options
-    );
+    const adapted = adapt(fragmentInput(kind, meta, to), to, options);
     if (!kind || kind === 'program' || isNaturalLanguage(to)) {
       return write(adapted, to, from, options);
     }

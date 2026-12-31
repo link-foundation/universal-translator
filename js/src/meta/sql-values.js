@@ -452,6 +452,11 @@ export function lowerSqlOutput(program, target, onRejection) {
     const rem = { ...expr, operator: 'remainder' };
     return { ...rem, left: { ...expr, operator: 'add', left: rem } };
   });
+  // A fragment's enclosing query supplies the columns. Whole-program
+  // specialization can scale real arrays without restoring their values.
+  if (program.statementFragment) {
+    return program;
+  }
   return (
     inlineStreamPrinter(program) ??
     bufferedLine(program) ??

@@ -593,11 +593,11 @@ modules:
     files
       javascript
         js/src/meta/sql-values.js
-          sha256 d403491881977030452d7dd7cff01cf6f28418e1e9a88fafaa45e3853c930bde
+          sha256 8c7df20f7541640573750877b17d746b5b85959094b3a8b6d78be4af2ebbf2d3
           reexports
       rust
         rust/src/meta/sql_values.rs
-          sha256 9fa5fab6e7b10e4588f5f2cf38453958131c14a9ee8abda9dd93b1adcfda1e8f
+          sha256 497f5b5600ce754edfa032c59d79195fb04b7a135da3d64899760de41a7ce884
           reexports
     api
       binary

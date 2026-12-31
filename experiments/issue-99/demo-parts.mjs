@@ -74,7 +74,7 @@ function verify(to, name, input, part, kind, full) {
 function checkReadback(to, kind, output, full) {
   return (
     (to === 'agda' && !full) ||
-    (to === 'sql' && kind === 'Expression') ||
+    (to === 'sql' && !full) ||
     (['fortran', 'matlab'].includes(to) &&
       kind === 'Statement' &&
       output.includes('result(ut_fragment_result')) ||
