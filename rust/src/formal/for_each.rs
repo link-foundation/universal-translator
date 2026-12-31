@@ -94,7 +94,9 @@ fn needs_boxed_text(item: &Node) -> bool {
     // Direct fixed-width literal arguments can keep the native form.
     if item.is("Declaration")
         && item.str("type") == Some("array<text>")
-        && item.node("value").is_some_and(|v| v.is("ArrayLiteral"))
+        && item
+            .node("value")
+            .is_some_and(|v| v.is("ArrayLiteral") || v.is("NewArray"))
     {
         return true;
     }
@@ -125,7 +127,7 @@ fn box_text_value(mut item: Node) -> Node {
         item.set(
             field,
             Node::new("Call")
-                .with("callee", "ut_key")
+                .with("callee", "ut_make_key")
                 .with("arguments", vec![value]),
         );
     }

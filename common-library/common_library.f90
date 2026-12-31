@@ -418,6 +418,13 @@ contains
         call move_alloc(larger, items)
     end subroutine ut_append_text
 
+    ! Copy a variable-length function result before constructing an array element.
+    function ut_make_key(value) result(item)
+        character(*), intent(in) :: value
+        type(ut_key) :: item
+        item%text = value
+    end function ut_make_key
+
     function ut_map_key_text(item) result(key)
         type(ut_key), intent(in) :: item
         character(:), allocatable :: key

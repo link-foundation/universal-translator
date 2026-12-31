@@ -167,7 +167,8 @@ function readArrayIndex(parser) {
   }
   if (
     (parser.is('ut_map_key_text') ||
-      (parser.commonLibrary && parser.is('ut_key'))) &&
+      (parser.commonLibrary &&
+        (parser.is('ut_key') || parser.is('ut_make_key')))) &&
     parser.is('(', 1)
   ) {
     parser.position += 2;

@@ -84,7 +84,7 @@ function needsBoxedText(item) {
   if (
     item.kind === 'Declaration' &&
     item.type === 'array<text>' &&
-    item.value?.kind === 'ArrayLiteral'
+    ['ArrayLiteral', 'NewArray'].includes(item.value?.kind)
   ) {
     return true;
   }
@@ -112,7 +112,10 @@ function boxTextValue(item) {
   return field
     ? {
         ...item,
-        [field]: node('Call', { callee: 'ut_key', arguments: [item[field]] }),
+        [field]: node('Call', {
+          callee: 'ut_make_key',
+          arguments: [item[field]],
+        }),
       }
     : item;
 }

@@ -238,7 +238,9 @@ impl ParserDialect for Fortran {
         {
             return declarations::boxed_constructor(p);
         }
-        if (p.is("ut_map_key_text") || (library && p.is("ut_key"))) && p.is_at("(", 1) {
+        if (p.is("ut_map_key_text") || (library && (p.is("ut_key") || p.is("ut_make_key"))))
+            && p.is_at("(", 1)
+        {
             p.position += 2;
             let element = p.expression()?;
             p.expect(")")?;
