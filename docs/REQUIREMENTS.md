@@ -91,13 +91,13 @@ counterexamples when testing each item. Link evidence for every check.
 - [ ] H1.4 Check the paired JavaScript and Rust implementations, portable Meta Language integration, associative architecture and original distribution requirements against the inherited evidence.
 - [ ] H2.1 Reconcile the original unscoped npm request with the later ownership directive. Verify the package, executable, examples, docs, tests, pack and release checks contain no template identity.
 - [ ] H2.2 Verify the bootstrap release, OIDC trusted publisher, registry lookup and executable version on the approved package name.
-- [ ] H6.1 Check both meta views, editable fragments and random algorithms, languages, functions and statements, including the ordering and removal of the redundant sentence action.
+- [x] H6.1 Check both meta views, editable fragments and random algorithms, languages, functions and statements, including the ordering and removal of the redundant sentence action. [Evidence](../dev/log/issues/99/pulls/102/README.md#random-actions-and-pane-alignment)
 - [ ] H6.2 Verify semantic primes, dialect and edition selection, UI languages, skins and themes. Edit, save and reuse standards, dictionaries and custom variants.
 - [ ] H6.3 Preserve CST layout and independently selected comment languages. Recheck the inherited issue 1 requirements.
 - [ ] H8.1 Test Russian comparison variants, default detection, partial translation with visible gaps and configurable rules at every stage.
 - [ ] H8.2 Verify published Rosetta solutions through the full finished task dataset.
 - [ ] H10.1 Compare complete workflow trees with the requested language templates and CI guidance. Resolve warnings, errors and both kinds of false result.
-- [ ] H12.1 Exercise varying input sizes, aligned editors and controls, wrapping, custom Monaco highlighting, standards tabs, skin changes and placement of explanatory text.
+- [x] H12.1 Exercise varying input sizes, aligned editors and controls, wrapping, custom Monaco highlighting, standards tabs, skin changes and placement of explanatory text. [Evidence](../dev/log/issues/99/pulls/102/README.md#random-actions-and-pane-alignment)
 - [ ] H12.2 Check Links Notation defaults for rules, standards and settings, with unique named definitions and correct repeated relations. Reassess inherited gaps and upstream UI defects.
 - [ ] H14.1 Verify default lossless CSTs, whitespace, comment translation, synchronized Monaco folding, selection, cursors, scrolling and settings placement.
 - [ ] H14.2 Check deeper recursive dictionaries, parsed comment meanings, questions, readable generalized meta forms, assembly dialects, Rosetta coverage, prior art and inherited work.

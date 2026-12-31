@@ -422,3 +422,65 @@ use `pos 0 <ℤ a`. The paired fixtures now preserve that syntax.
 accepted the comparison and rejected three applications of `omega` to
 equality between signed values. Each goal reduced to equality of the
 input with itself. The proof now uses `refl`, as in the identity example.
+
+The [third run](evidence/163726718420.log.gz) at 0972a611b verified
+claims at line 284 and the API with its two dependencies at line 306.
+The [hosted compiler job](https://github.com/link-foundation/universal-translator/actions/runs/52886152554/job/163726718420)
+also checked translated upstream dialect crates and expected failure
+diagnostics. The [original feedback](../../../../89/pulls/91/rattle-feedback.jpg)
+concerns production support, including verification. The browser does
+not check proofs, and the [documented crate restrictions](../../../../../../examples/rattle/README.md)
+still apply. H88.1 remains open.
+
+### Machine locals
+
+In linear-search the machine writers put local declarations in a prologue
+and refer to their names or slot numbers later. The [failing test](evidence/machine-locals-before.gz)
+showed JVM row 8 dropped entirely while the store mapped to Perl row 5.
+Reproduce with `node experiments/issue-99/locals.mjs`. The
+[replay](evidence/machine-locals-replay.gz) now links each declaration
+to its first read or write with a mapped owner, resetting slots per routine.
+A CIL declaration group links to five Perl rows. In JVM, WebAssembly and
+LLVM, index and element definitions both link to the foreach header.
+This covers the machine syntax emitted by these profiles. The results
+include [82 JavaScript checks](evidence/machine-locals-all.gz),
+[489 packaged fixture references](evidence/machine-pack.gz) and the
+[shared parity inventory](evidence/machine-inv.gz). The paired tests are
+in js/tests/definition-mapping.test.js and rust/tests/definition_mapping.rs.
+
+### Random actions and pane alignment
+
+For H6.1, the [first test](evidence/buttons-first.gz) and [before capture](buttons-before.png)
+show that adding expressions moved Statement away from the end. The
+[after capture](buttons-after.png) keeps the four choices in order with
+Statement last. [57 tests](evidence/buttons-last.gz) passed for the example
+parts and app. The [browser suite](https://github.com/link-foundation/universal-translator/actions/runs/52886158804/job/163726739798)
+also exercised random examples, generalized and specialized Meta for both
+editors, reversed editing and incomplete fragments. Its navigation and
+appearance checks cover the Standards tab, skins, wrapping and Monaco.
+
+For H12.1, compare the [two historical captures](../../../../../../docs/case-studies/issue-12/data)
+where editor tops diverged and explanatory text occupied a column.
+In Chromium at 1350×900, one and thirty lines of Python both gave
+editor tops at 417.36 CSS pixels, heights of 250 and the explanation
+below at 1164.75. The title and target picker remained at 21.34 and
+244.58. The browser regression checks the tops, heights, controls and
+explanation on both inputs.
+
+### Task list synchronization
+
+In [the first batch](evidence/163726724737.log.gz) at 0972a611b, line
+466 confirms live membership of 1,794 titles. Lines 415 and
+[331 in the second batch](evidence/163726724339.log.gz) still report
+582 absent and 328 incomplete contracts. The [program check](evidence/163726724668.log.gz)
+at line 316 reports zero failures across 84 programs and 139 profiles,
+while line 2297 rejects ten open requirement groups. Two more historical
+checks have evidence above.
+
+The new draft also changed a derived input. The [Bun job](evidence/163729078509.log.gz)
+failed at lines 10777–10784 because the Sørensen–Dice search fixture
+omitted the last title. Run
+`node --test --test-name-pattern='four sources for page 18182$' js/tests/rosetta-progress.test.js`.
+Compare the [failure](evidence/bun-18182-before.gz) with the
+[Node replay](evidence/bun-18182-after.gz) and [Bun replay](evidence/bun-18182-verify.gz).
+Only titles.txt changed. The reference scores and ordering stayed the same.
