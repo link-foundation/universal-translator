@@ -619,3 +619,33 @@ at lines 13239–13266 flagged the two raw fixture lines starting with
 `if` in machine-booleans.test.js as conditional test registration.
 Quoting the lines separately preserves the input and the registration check.
 The [targeted Bun run](evidence/registration-after.gz) passed all 1,127 tests.
+
+### Library members, methods and concurrency
+
+For H28.1, run `node experiments/issue-99/member-audit.mjs`. The
+[member audit](evidence/hist28-audit.gz) checks 337 bindings in the 87-term
+library hierarchy. Only the abstract C string group lacks an operation
+of its own. It checks all 84 whole programs plus 37 inputs from nine
+Rosetta tasks against the five priority languages, omitting identity
+pairs. None of the 505 target adaptations reported an unknown member.
+Inspecting raw syntax instead would flag five C++ examples incorrectly.
+For instance, scoped search lowers `std::string::npos` before checking
+target support. The per-profile checks under H29.1 separately verify
+that refusals and emitted translations agree with the support registry.
+
+The [33 value and library tests](evidence/hist28-suite.gz) check absolute
+value, array length, scalar and UTF-16 length, shadowing and overloads.
+The [three targeted ontology tests](evidence/hist28-refusals.gz) include
+a diagnostic naming both `Math.max` and `someItems.unresolved` once
+each and the fragment error naming `Math.max`. The [native comparison](evidence/hist28-native.gz)
+passed in C and Python. This verifies the members the current readers
+recognize. New library operations still need bindings and tests.
+
+For H30.1, run
+`node examples/programs/verify-native.mjs --jobs=1 --require-all --tasks=classes,polymorphism,concurrent-computing,sockets python c`.
+All [eight comparisons](evidence/hist30-native.gz) passed, including the
+loopback socket exchange. The [165 focused tests](evidence/hist30.gz)
+in `object-targets`, `machine-system`, `natural-objects` and `member-calls`
+cover method dispatch, thread and socket operations and target-specific
+support. These are the four requested example programs. Coverage of
+independent source fixtures in the full catalog remains a separate check.

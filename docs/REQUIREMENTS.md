@@ -118,9 +118,9 @@ counterexamples when testing each item. Link evidence for every check.
 - [x] H25.1 Verify Rust owned text inference, concatenation, borrowed arguments, readback, support data and the repeat-a-string golden. [Evidence](../js/tests/rust-texts.test.js)
 - [x] H26.1 Test Unicode scalar length, indexing, substring, iteration and comparison, UTF-8 decoding, declared capabilities and all six named native tasks. [Evidence](../js/tests/text-operations.test.js)
 - [x] H27.1 Check stdin, file reads and writes, argv and platform lowerings. Compare stdout and output files against fixed inputs for all four named examples. [Evidence](../js/tests/io.test.js)
-- [ ] H28.1 Resolve standard library members by ontology across Rosetta examples and name the exact unresolved member in diagnostics.
+- [x] H28.1 Resolve standard library members by ontology across Rosetta examples and name the exact unresolved member in diagnostics. [Evidence](../dev/log/issues/99/pulls/102/README.md#library-members-methods-and-concurrency)
 - [x] H29.1 Check query, record and native entry capabilities from typed terms in both engines. Compare unsupportedConcepts with actual refusal for every example and target. [Evidence](../js/tests/ontology.test.js)
-- [ ] H30.1 Verify objects, methods, thread and network operations, per-target support decisions and the four native examples for classes, polymorphism, concurrency and sockets.
+- [x] H30.1 Verify objects, methods, thread and network operations, per-target support decisions and the four native examples for classes, polymorphism, concurrency and sockets. [Evidence](../dev/log/issues/99/pulls/102/README.md#library-members-methods-and-concurrency)
 - [ ] H31.1 Import tree-sitter grammars and node types to Links Notation, map concepts and surface syntax, report uncovered productions, and test generated readers and writers against CST regressions starting with JS, Python and Rust. Audit upstream licenses.
 - [ ] H32.1 Translate all engine JavaScript sources to Rust, record per-file diffs and missing capabilities, then enforce regeneration for every derived module.
 - [ ] H33.1 Check the parity inventory against each public function, rule set, golden and support declaration, both engines against shared files, and reusable sync diagnostics against other repositories.
