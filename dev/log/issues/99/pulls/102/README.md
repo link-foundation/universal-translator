@@ -874,3 +874,17 @@ assumes uniform slowdown and does not predict future runner load.
 Run `bun test js/tests/native-target-groups.test.js`. All [17 tests](evidence/native-groups.gz)
 passed, including exact coverage across groups and workers in both modes,
 explicit targets and propagation of compiler errors.
+
+### Seeded simulations and integer searches
+
+The machine survey found another 17 tasks where the existing integer
+control flow expresses the independent solution. These include seeded
+simulations with deterministic observations. They require no recorded
+random draws. Replay the same six profiles as above with
+`pages="1456 2501 2502 3967 7671 9167 9677 9679 9683 9685 9987 10475 12002 12513 12623 13947 14351"`.
+The [ARM64 results](evidence/mach-draws.gz) and [five other native
+profiles](evidence/mach-draws-rest.gz) verified all 102 inputs. Compare
+[assembled classes](evidence/mach-draws-build.gz), [36 binary tests](evidence/mach-draws-binary.gz)
+and [WAT and WebAssembly binary readback](evidence/mach-draws-stack.gz)
+with `bun experiments/issue-89/wasm-stack-candidates.mjs $pages`.
+These tasks still lack SQL, and some also lack Bash.
