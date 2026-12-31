@@ -1340,11 +1340,11 @@ modules:
     files
       javascript
         js/src/formal/machine-reader-wasm-dispatch.js
-          sha256 fc6e3fa1bb15cdd24b894e29b8a08713c9b0b1a90d86fc6cbf862e3c89e187de
+          sha256 342c8edd6b26cd66df2d325f18959ec9228a3721826f06ec7ff118123696a1f7
           reexports
       rust
         rust/src/formal/machine_reader_wasm_dispatch.rs
-          sha256 b3df762600963855cae9af27a5ae4ad6c76d249aa6dfc9991160404c5f9600ab
+          sha256 32b909ab7c8d91d46616140e74808968798c639615fa5e66e05971434fc08eeb
           reexports
     api
       backward
@@ -1354,13 +1354,13 @@ modules:
       checkoperation
         implementations
           javascript
-            js/src/formal/machine-reader-wasm-dispatch.js ClassMethod WasmDispatch.checkOperation 269
+            js/src/formal/machine-reader-wasm-dispatch.js ClassMethod WasmDispatch.checkOperation 270
           rust
-            rust/src/formal/machine_reader_wasm_dispatch.rs function check_operation 340
+            rust/src/formal/machine_reader_wasm_dispatch.rs function check_operation 341
       close
         implementations
           javascript
-            js/src/formal/machine-reader-wasm-dispatch.js ClassMethod WasmDispatch.close 298
+            js/src/formal/machine-reader-wasm-dispatch.js ClassMethod WasmDispatch.close 299
       compare
         implementations
           javascript
@@ -1376,11 +1376,11 @@ modules:
       endreturn
         implementations
           javascript
-            js/src/formal/machine-reader-wasm-dispatch.js ClassMethod WasmDispatch.endReturn 312
+            js/src/formal/machine-reader-wasm-dispatch.js ClassMethod WasmDispatch.endReturn 313
       finishresult
         implementations
           javascript
-            js/src/formal/machine-reader-wasm-dispatch.js ClassMethod WasmDispatch.finishResult 337
+            js/src/formal/machine-reader-wasm-dispatch.js ClassMethod WasmDispatch.finishResult 338
           rust
             rust/src/formal/machine_reader_wasm_dispatch.rs function finish_result 234
       isdeferred
@@ -1396,7 +1396,7 @@ modules:
       jump
         implementations
           javascript
-            js/src/formal/machine-reader-wasm-dispatch.js ClassMethod WasmDispatch.jump 286
+            js/src/formal/machine-reader-wasm-dispatch.js ClassMethod WasmDispatch.jump 287
       loop
         implementations
           javascript
@@ -1410,7 +1410,7 @@ modules:
       read
         implementations
           javascript
-            js/src/formal/machine-reader-wasm-dispatch.js ClassMethod WasmDispatch.read 345
+            js/src/formal/machine-reader-wasm-dispatch.js ClassMethod WasmDispatch.read 346
           rust
             rust/src/formal/machine_reader_wasm_dispatch.rs function read 247
       remaining
@@ -1426,7 +1426,7 @@ modules:
           javascript
             js/src/formal/machine-reader-wasm-dispatch.js ClassMethod WasmDispatch.requiresZero 115
           rust
-            rust/src/formal/machine_reader_wasm_dispatch.rs function requires_zero 367
+            rust/src/formal/machine_reader_wasm_dispatch.rs function requires_zero 368
       requiretable
         implementations
           javascript

@@ -36,6 +36,7 @@
     "MachineHostIO/make_directory(J)J": ["J", "J"],
     "MachineHostIO/print_text_value(J)V": ["J", ""],
     "MachineHostIO/process_arguments(J)[J": ["J", "A"],
+    "MachineHostIO/random_below(J)J": ["J", "J"],
     "MachineHostIO/read_character()J": ["", "J"],
     "MachineHostIO/read_file(J)J": ["J", "J"],
     "MachineHostIO/read_file_bytes(J)[J": ["J", "A"],

@@ -888,3 +888,30 @@ profiles](evidence/mach-draws-rest.gz) verified all 102 inputs. Compare
 and [WAT and WebAssembly binary readback](evidence/mach-draws-stack.gz)
 with `bun experiments/issue-89/wasm-stack-candidates.mjs $pages`.
 These tasks still lack SQL, and some also lack Bash.
+
+### Bounded draws in machine inputs
+
+Repeat the native loop above with
+`pages="2023 6102 6114 6715 7373 8934 8935 9651 10323 11500 11933"`.
+The independent assembler treated the draw as a user function.
+After adding the host mapping, [four LLVM inputs](evidence/draw-candidates.gz)
+still delayed use of the result. A store immediately after each draw
+preserves the evaluation order. Check the [readbacks](evidence/draw-fixed.gz)
+and [focused tests](evidence/draw-machine-tests.gz) against the
+[native runs](evidence/draw-verified.gz). The [shared build](evidence/managed21.gz)
+keeps the .NET startup hook separate from the regular host.
+[Repeat with page 252](evidence/draw-managed.gz) as a control. The 12
+CIL checks took 2.5 seconds with the prebuilt drivers. Page 11500
+exercises runs both with and without replay.
+
+[All eleven classes executed in 43 runs](evidence/mach-games-build.gz).
+[Binary readback](evidence/draw-binary-first.gz) rejected all eleven
+classes and five WebAssembly modules. The JVM signature table lacked
+the host method. The WebAssembly dispatcher misclassified draws within
+expressions as writes. Keep these calls in operand order. Verify with
+the [24 binary checks](evidence/mach-games-binary.gz), [stack
+comparisons](evidence/mach-games-stack.gz) and the [negative check](evidence/draw-negative.gz)
+for writes across live operands in `js/tests/wasm-binary.test.js`.
+The [paired inventory](evidence/game-parity.gz) is current. The
+[task inventory](evidence/game-inv.gz) counts 1,142 independent inputs
+per machine profile and 904 tasks still missing one or more contracts.
