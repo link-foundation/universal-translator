@@ -89,8 +89,8 @@ counterexamples when testing each item. Link evidence for every check.
 - [ ] H1.2 Round-trip the original examples through the shared meta language, including Portable Object Compiler, library source, machine and bytecode forms, and popular programming languages.
 - [ ] H1.3 Check the default context-dependent mode, same-effect alternatives, comment and identifier adaptation, common libraries and layered project, organization and style rules.
 - [ ] H1.4 Check the paired JavaScript and Rust implementations, portable Meta Language integration, associative architecture and original distribution requirements against the inherited evidence.
-- [ ] H2.1 Reconcile the original unscoped npm request with the later ownership directive. Verify the package, executable, examples, docs, tests, pack and release checks contain no template identity.
-- [ ] H2.2 Verify the bootstrap release, OIDC trusted publisher, registry lookup and executable version on the approved package name.
+- [x] H2.1 Reconcile the original unscoped npm request with the later ownership directive. Verify the package, executable, examples, docs, tests, pack and release checks contain no template identity. [Evidence](../dev/log/issues/99/pulls/102/README.md#published-package-identity)
+- [x] H2.2 Verify the bootstrap release, OIDC trusted publisher, registry lookup and executable version on the approved package name. [Evidence](../dev/log/issues/99/pulls/102/README.md#published-package-identity)
 - [x] H6.1 Check both meta views, editable fragments and random algorithms, languages, functions and statements, including the ordering and removal of the redundant sentence action. [Evidence](../dev/log/issues/99/pulls/102/README.md#random-actions-and-pane-alignment)
 - [ ] H6.2 Verify semantic primes, dialect and edition selection, UI languages, skins and themes. Edit, save and reuse standards, dictionaries and custom variants.
 - [ ] H6.3 Preserve CST layout and independently selected comment languages. Recheck the inherited issue 1 requirements.

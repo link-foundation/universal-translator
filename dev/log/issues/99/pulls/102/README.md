@@ -986,3 +986,29 @@ targets of each source before the common library tests.
   7535 and 7615. Both engines need a real Swift 1 compiler to test the
   edition's distinct print and println conventions. The other editions
   passed. The current Linux runner lacks `swiftc-1`.
+
+### Published package identity
+
+- H2.1. [PR 3](https://github.com/link-foundation/universal-translator/pull/3#issuecomment-6903747179)
+  reported that the requested unscoped package was unavailable. The
+  maintainer then merged [PR 4](https://github.com/link-foundation/universal-translator/pull/4)
+  after npm rejected the similar name. Its [decision](evidence/identity-pr.gz)
+  keeps the command and filename and uses the organization scope for
+  publication. The [dry run](evidence/identity-pack.gz) of
+  `npm pack --ignore-scripts --dry-run --json` contains the executable.
+  Searching tracked content for the original template package name
+  returned only the archived requirements under docs/case-studies and
+  dev/log. [23 checks](evidence/identity-tests.gz) passed in
+  package-metadata, package-info and smoke-test-package.
+- H2.2. The [registry timeline](evidence/identity-time.gz) starts with
+  0.0.0-stage and 0.11.32 on November 19. At the time of the check
+  `npm view @link-foundation/universal-translator version` returned
+  [0.33.0](evidence/identity-version.gz). From a clean directory,
+  `npm exec --yes --ignore-scripts --package=@link-foundation/universal-translator@0.33.0 -- universal-translator --version`
+  returned [the same version](evidence/identity-installed.gz). The public
+  [registry record](evidence/identity-registry.gz) identifies the GitHub
+  trusted publisher. The [provenance statement](evidence/identity-attestation.gz)
+  identifies .github/workflows/release.yml on main in this repository
+  and [run 51038662202](https://github.com/link-foundation/universal-translator/actions/runs/51038662202).
+  This verifies the earlier publication. The pending changeset remains
+  unreleased.
