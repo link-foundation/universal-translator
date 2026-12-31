@@ -1125,3 +1125,44 @@ JavaScript and Rust inputs, native SQLite and JavaScript readback. The
 The [194 translation tests](evidence/paths-suite.gz) and
 [parity inventory](evidence/paths-inventory.gz) passed locally. CI runs
 the Rust engine checks in `rust/tests/sqlite_text_inputs.rs`.
+
+## December 31, 20:39–20:53 UTC. Independent SQLite directory inputs
+
+[Run 53034886739](https://github.com/link-foundation/universal-translator/actions/runs/53034886739)
+tested 2ee5fd506. The [first inventory](evidence/164220011774.log.gz)
+at line 418 and [second inventory](evidence/164220011771.log.gz) at line
+328 counted 904 populated tasks, 313 partial and 577 absent. The first
+inventory recorded a Cloudflare challenge at line 469. The
+[programs job](evidence/164220011781.log.gz) passed 84 programs across
+139 profiles at line 318 and found ten open groups at line 2299.
+
+The independent SQL generator still rejected the controlled Python
+recipes for [directory listing](evidence/recipe-252-red.gz) and
+[directory creation](evidence/recipe-10265-red.gz). It now binds the
+arguments and local names separately on each call and translates negated
+path predicates. Run the following commands from the repository root.
+
+```sh
+bun experiments/issue-89/sql-recipes.mjs 252 10265
+bun scripts/check-rosetta.mjs probe-text 252 sql
+bun scripts/check-rosetta.mjs probe-text 10265 sql
+node --test --test-name-pattern='keeps each directory' js/tests/rosetta-priority-inputs.test.js
+```
+
+All [eight native observations](evidence/recipe-native.gz) passed in
+SQLite and JavaScript. Both [listing](evidence/recipe-both-252.gz) and
+[creation](evidence/recipe-both-10265.gz) passed readback. The
+[regression](evidence/recipe-tests.gz) checks argument types, call count
+and the symlink filter. The [input inventory](evidence/recipe-coverage.gz)
+now covers all 131 identifiers and both binary formats for these two
+tasks and page 7796. This check measures input presence.
+
+The [trace for Simple database](evidence/paths-7993-trace.gz) shows
+a loop outside the supported cursor scan. Reproduce with
+`UT_SQL_TRACE=1 node experiments/issue-89/sqlite-scalar-inputs.mjs 7993`.
+The [old diagnostic](evidence/sql-reason-red.gz) blamed an absent append
+binding even after the extension gained that operation. SQLite now
+[reports the planner limitation](evidence/sql-reason-7993.gz) for
+conditional filesystem support. Page 7993 still fails. The
+[151 focused tests and parity checks](evidence/sql-reason-check.gz)
+passed after updating the shared declarations.
