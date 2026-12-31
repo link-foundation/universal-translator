@@ -262,6 +262,17 @@ export class FunctionParser {
 }
 export { arrowLanguages, modifiers };
 
+function nativeIntegerLiteral(id, callee, values) {
+  return (
+    id === 'nim' &&
+    callee === 'system.int' &&
+    values.length === 1 &&
+    values[0].kind === 'Number' &&
+    values[0].type !== 'real' &&
+    Number.isSafeInteger(values[0].value)
+  );
+}
+
 // Constructing the node outside the parser leaves the entire postfix
 // expression, including its callee, as the observed concrete production.
 export function postfixCall(parser, expression, typeArguments) {
@@ -280,6 +291,9 @@ export function postfixCall(parser, expression, typeArguments) {
     return node('Invoke', { target: expression, arguments: values });
   }
   const callee = member ? `.${expression.name}` : calleeName(expression);
+  if (nativeIntegerLiteral(parser.syntax.id, callee, values)) {
+    return values[0];
+  }
   // An owned argument nested inside another call has no return slot
   // where the text writer could restore its String constructor.
   const owned =

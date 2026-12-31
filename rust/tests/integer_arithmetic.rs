@@ -805,3 +805,24 @@ fn keeps_kotlin_size_and_text_comparisons_wide() {
     }
     assert!(result.equivalent, "{:?}", result.differences);
 }
+
+#[test]
+fn passes_large_nim_literals_to_native_int_parameters() {
+    let source = "function first(n) { return n; } console.log(first(4000000000000000)); console.log(first(-2147483649)); console.log(first(2147483647));";
+    let t = Translator::new();
+    let result = check_equivalence(
+        &t,
+        (source, "javascript"),
+        (None, "nim"),
+        Options::default(),
+    )
+    .unwrap();
+    for token in [
+        "first(system.int(4000000000000000))",
+        "first(system.int(-2147483649))",
+        "first(2147483647)",
+    ] {
+        assert!(result.translation.contains(token), "{}", result.translation);
+    }
+    assert!(result.equivalent, "{:?}", result.differences);
+}

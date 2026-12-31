@@ -711,3 +711,20 @@ it('keeps Kotlin size and text comparison results comparable to wide integers', 
   );
   assert.ok(result.equivalent, JSON.stringify(result.differences));
 });
+
+it('passes large Nim integer literals to native int parameters', () => {
+  const result = checkEquivalence(translator, {
+    source:
+      'function first(n) { return n; } console.log(first(4000000000000000)); console.log(first(-2147483649)); console.log(first(2147483647));',
+    from: 'javascript',
+    to: 'nim',
+  });
+  for (const token of [
+    'first(system.int(4000000000000000))',
+    'first(system.int(-2147483649))',
+    'first(2147483647)',
+  ]) {
+    assert.ok(result.translation.includes(token), result.translation);
+  }
+  assert.ok(result.equivalent, JSON.stringify(result.differences));
+});

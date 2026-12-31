@@ -366,3 +366,23 @@ the relative paths to reach the repository root. All 600 local Markdown
 link destinations in the two reports now exist, and the typed input
 heading matches the requested fragment. The separate Cloudflare challenge
 at line 823 still prevents live verification of 48 external revisions.
+
+### Nim integer arguments
+
+[Currency](evidence/nim-red2.gz) and the [regression test](evidence/nim-unit-red.gz)
+show how 4000000000000000 becomes an int64 and fails to bind to an int.
+Use `nim check -d:before experiments/issue-99/nim_width.nim` and repeat
+without the define for the [compiler comparison](evidence/nim-check.gz).
+On 64-bit Nim, explicitly construct native integers for literals outside
+the signed 32-bit range. Only undo the qualified conversion for exact
+integer literals, preserving other calls and real conversions.
+
+The manifest refresh checked each previous digest with the old literal
+spelling. [All 20 changed pages](evidence/nim-verify.gz) passed independent
+and translated native runs and readback, including 9856, 11743 and 12738.
+[81 tests passed](evidence/nim-lint.gz). The follow-up [lint and parity check](evidence/nim-check.gz)
+cleared the two complexity warnings and repeated 41 arithmetic tests.
+
+At 54b4ae06c [line 327](evidence/163905938935.log.gz) and
+[line 420](evidence/163905938962.log.gz) confirm 580 absent and 320
+partial contracts. [Program parity](evidence/163905939002.log.gz) is open.

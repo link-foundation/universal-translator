@@ -28,6 +28,13 @@ function interpolate(term, value, type) {
 
 export function nimExpression(term, value, type, helpers) {
   const [key, a] = term;
+  if (
+    key === 'number' &&
+    /^-?\d+$/u.test(a) &&
+    (Number(a) < -2147483648 || Number(a) > 2147483647)
+  ) {
+    return `system.int(${a})`;
+  }
   if (Object.hasOwn(operators, key)) {
     return `(${value(a.left)} ${operators[key]} ${value(a.right)})`;
   }
