@@ -484,3 +484,77 @@ omitted the last title. Run
 Compare the [failure](evidence/bun-18182-before.gz) with the
 [Node replay](evidence/bun-18182-after.gz) and [Bun replay](evidence/bun-18182-verify.gz).
 Only titles.txt changed. The reference scores and ordering stayed the same.
+
+## Cross-language checks on 4e46fd9a2
+
+The [Rust job](https://github.com/link-foundation/universal-translator/actions/runs/52887745655/job/163733352488)
+passed the [suite checks](evidence/rust10-summary.gz) and the paired inputs.
+The two Bun jobs passed. The machine translation checks cover additional
+programs. [Countdown](evidence/163742377195.log.gz) passed at line 488.
+These checks compare translations in both engines. They do not execute
+every translation.
+
+### Arguments beyond the register limit
+
+The [file append job](evidence/163742377249.log.gz) at lines 477–481 rejects
+the account function because the x86-64 call sites and prologues assumed
+at most six parameters. ARM64 had the analogous limit at eight. Keep
+the register assignments and put the remaining words in order on a
+16-byte aligned stack. Validate the argument slots and restoration on
+readback, including corruptions of the offsets.
+Compare the [failures](evidence/args-before.gz) with the [tests](evidence/args-js.gz).
+Run `node experiments/issue-99/assembly-arguments.mjs` for [native ARM64](evidence/args-native.gz)
+on both file fixtures and nested calls with seven to eleven arguments.
+With Unicorn installed, `python3 experiments/issue-99/assembly-arguments.py`
+checks [both x86-64 syntaxes](evidence/args-emulator.gz) with a bounded stack
+and instruction count. That test checks arithmetic and alignment at two
+call sites. It does not execute x86-64 file operations. The ARM64 encoding
+supports up to 255 parameters.
+
+### Numerical integration
+
+[Lines 463–480](evidence/163742377276.log.gz) show unsupported callbacks
+in page 796. Named callback substitution only visited main. Calls from
+ordinary helpers also have a statically known callback and can use the
+same binding. Keep rejecting escaping callbacks and nested consumers.
+Compare [before](evidence/named-before.gz) and [after](evidence/named-all.gz)
+with `LLI=lli-18 node experiments/issue-99/named-actions.mjs fortran arm64 llvm`.
+All 16 affected targets in the probe read back and those three executed.
+[Focused tests](evidence/named-test.gz) also cover refusal cases. Bash and SQL remain open.
+
+### Rocq and Lean
+
+The [lucky numbers](evidence/163742377305.log.gz) line 481,
+[Legendre](evidence/163742376871.log.gz) line 494 and
+[neighboring primes](evidence/163742377164.log.gz) line 494 all need
+a break in a counting loop. The runtime already stops on a return.
+An iterator can consume a break at its own boundary and propagate
+a function return. The [Mad Libs](evidence/163742376836.log.gz) line
+471 and Word frequency line 477 failures came from a separate integer-only
+check on a polymorphic list append. Match the element type instead.
+Run `node experiments/issue-99/rocq-loops.mjs --execute` to compare the
+[five errors](evidence/rocq-before.gz) with [five readbacks and three executions](evidence/rocq-after.gz).
+The [Rocq tests](evidence/rocq-test.gz) reject removal of the exit handlers.
+
+The [Stern–Brocot job](evidence/163742377263.log.gz) line 479
+rejected appending an element calculated from the array itself. Lean's
+Array.push returns the new array, so the append argument can read the
+original owned binding. Run `node experiments/issue-99/lean-growth.mjs`
+for the [original error](evidence/lean-before.gz) and [native result](evidence/lean-after.gz).
+[Alias rejection](evidence/lean-tests.gz) still passes.
+
+### Nested machine conditions
+
+[Word search](evidence/163742377141.log.gz) at lines 489–495 showed the
+same mismatch in seven machine targets. Expanding jumps in reverse order
+could duplicate both the first test and the shared tail of
+`(a || (b && c)) && d`. Combining adjacent tests with the same destination
+and folding skips at their labels preserves the evaluation order.
+The general jump reader remains available for other control flow.
+Run `LLI=lli-18 node experiments/issue-99/machine-conditions.mjs arm64 llvm`.
+The [original result](evidence/branches-before.gz) missed 54 of 224 groupings
+of five operands and all seven Word search readbacks. The
+[replay](evidence/branches-after.gz) passed all of them and the three
+execution fixtures on each of ARM64 and LLVM. The [focused suite](evidence/branches-tests.gz)
+also includes effectful operands. Penney's game has separate draw
+ordering errors at [lines 474 and 476](evidence/163742377116.log.gz).
