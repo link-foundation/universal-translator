@@ -109,3 +109,46 @@ console.log(place);
         assert!(error.to_string().contains("real-number"), "{error}");
     }
 }
+
+#[test]
+fn extracts_digits_with_bounded_repeated_subtraction_in_bash() {
+    let source = r#"let text = "";
+let rest = 905.0;
+let place = 10.0;
+while (rest >= place * 10.0) {
+  place *= 10.0;
+}
+while (place >= 1.0) {
+  let digit = 0;
+  while (rest >= place) {
+    digit++;
+    rest -= place;
+  }
+  text = `${text}${digit}`;
+  if (place === 10.0) {
+    text += ".";
+  }
+  place = place / 10.0;
+}
+console.log(text);
+"#;
+    read_back(source, "bash");
+    let plain = source
+        .replace("905.0", "35.5")
+        .replace("while (rest >= place * 10.0) {\n  place *= 10.0;\n}\n", "")
+        .replace("  if (place === 10.0) {\n    text += \".\";\n  }\n", "");
+    read_back(&plain, "bash");
+    for invalid in [
+        source.replace("905.0", "1025.0"),
+        plain.replace("35.5", "35.1"),
+        source.replace("rest -= place;", "rest += place;"),
+        source.replace("rest -= place;", "rest -= place; place = 0.0;"),
+        source.replace("place >= 1.0", "place >= 0.0"),
+        source.replace(r#"text += ".";"#, "rest = 905.0;"),
+    ] {
+        let error = Translator::new()
+            .translate(&invalid, "javascript", "bash", super::Mode::default())
+            .unwrap_err();
+        assert!(error.to_string().contains("real-number"), "{error}");
+    }
+}

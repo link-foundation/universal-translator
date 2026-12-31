@@ -532,3 +532,49 @@ console.log(place);
     );
   }
 });
+
+it('extracts digits with bounded repeated subtraction in Bash', () => {
+  const source = `let text = "";
+let rest = 905.0;
+let place = 10.0;
+while (rest >= place * 10.0) {
+  place *= 10.0;
+}
+while (place >= 1.0) {
+  let digit = 0;
+  while (rest >= place) {
+    digit++;
+    rest -= place;
+  }
+  text = \`\${text}\${digit}\`;
+  if (place === 10.0) {
+    text += ".";
+  }
+  place = place / 10.0;
+}
+console.log(text);
+`;
+  const written = checkProgram(translator.toMeta(source, 'javascript'));
+  const plain = source
+    .replace('905.0', '35.5')
+    .replace('while (rest >= place * 10.0) {\n  place *= 10.0;\n}\n', '')
+    .replace('  if (place === 10.0) {\n    text += ".";\n  }\n', '');
+  const truncated = checkProgram(translator.toMeta(plain, 'javascript'));
+  if (!translationOnly) {
+    assert.equal(run(written), '90.5\n');
+    assert.equal(run(truncated), '35\n');
+  }
+  for (const invalid of [
+    source.replace('905.0', '1025.0'),
+    plain.replace('35.5', '35.1'),
+    source.replace('rest -= place;', 'rest += place;'),
+    source.replace('rest -= place;', 'rest -= place; place = 0.0;'),
+    source.replace('place >= 1.0', 'place >= 0.0'),
+    source.replace('text += ".";', 'rest = 905.0;'),
+  ]) {
+    assert.throws(
+      () => translator.translate(invalid, 'javascript', 'bash'),
+      /does not support real-number/u
+    );
+  }
+});

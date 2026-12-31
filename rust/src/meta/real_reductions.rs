@@ -421,41 +421,142 @@ fn bounded_powers(program: &Node) -> bool {
 }
 
 // From a finite literal, division by at least two drops below one in
-// at most 1024 iterations. Only an independent unit counter may accompany it.
-fn scaling_loop(item: &Node, bounds: &HashMap<String, f64>) -> Option<bool> {
+// at most 1024 iterations. Return the number of loops this proves safe.
+fn scaling_loops(item: &Node, bounds: &HashMap<String, f64>) -> Option<usize> {
     let condition = item.node("condition")?;
     let left = condition.node("left")?;
     let name = left.str("name")?;
     let limit = condition.node("right")?;
+    if !matches!(
+        condition.str("operator"),
+        Some("greater" | "greaterOrEqual")
+    ) || !left.is("Name")
+        || left.str("type") != Some("real")
+        || !bounds.contains_key(name)
+        || !limit.is("Number")
+        || limit.number("value")? < 1.0
+    {
+        return None;
+    }
     let steps = executable_statements(item.node("body")?);
     let scale = steps.first()?;
+    if shrinks_value(scale, name) == Some(true)
+        && (steps.len() == 1
+            || (steps.len() == 2
+                && bounds.get(steps[1].str("name")?) == Some(&0.0)
+                && unit_counter(steps[1])?))
+    {
+        return Some(1);
+    }
+    digit_steps(&steps, name, bounds)?.then_some(2)
+}
+
+fn shrinks_value(scale: &Node, name: &str) -> Option<bool> {
     let value = scale.node("value")?;
     let divisor = value.node("right")?;
     Some(
-        matches!(
-            condition.str("operator"),
-            Some("greater" | "greaterOrEqual")
-        ) && left.is("Name")
-            && left.str("type") == Some("real")
-            && bounds.contains_key(name)
-            && limit.is("Number")
-            && limit.number("value")? >= 1.0
-            && scale.is("Assignment")
+        scale.is("Assignment")
             && scale.str("name") == Some(name)
             && value.str("operator") == Some("realDivide")
             && value.node("left")?.is_name(name)
             && divisor.is("Number")
-            && divisor.number("value")? >= 2.0
-            && (steps.len() == 1 || (steps.len() == 2 && unit_counter(steps[1], bounds)?)),
+            && divisor.number("value")? >= 2.0,
     )
 }
 
-fn unit_counter(count: &Node, bounds: &HashMap<String, f64>) -> Option<bool> {
+// The inner loop may only count and subtract the current place. Since
+// place >= 1 and the remainder is bounded by 1024, all passes together
+// can execute at most 1024 subtractions.
+fn digit_steps(steps: &[&Node], place: &str, bounds: &HashMap<String, f64>) -> Option<bool> {
+    let [init, inner, append, marks @ .., scale] = steps else {
+        return None;
+    };
+    let digit = init.str("name")?;
+    let text = append.str("name")?;
+    let rest = inner.node("condition")?.node("left")?.str("name")?;
+    let distinct = std::collections::HashSet::from([place, digit, text, rest]);
+    Some(
+        distinct.len() == 4
+            && init.is("Declaration")
+            && init.str("type") == Some("integer")
+            && init.node("value")?.is_number(0.0)
+            && inner.is("While")
+            && subtracts_place(inner, place, digit, bounds)?
+            && appends_field(append, Some(digit))?
+            && (marks.is_empty() || (marks.len() == 1 && appends_mark(marks[0], text, place)?))
+            && shrinks_value(scale, place)?,
+    )
+}
+
+fn subtracts_place(
+    inner: &Node,
+    place: &str,
+    digit: &str,
+    bounds: &HashMap<String, f64>,
+) -> Option<bool> {
+    let condition = inner.node("condition")?;
+    let left = condition.node("left")?;
+    let rest = left.str("name")?;
+    let steps = executable_statements(inner.node("body")?);
+    let [count, update] = steps.as_slice() else {
+        return None;
+    };
+    let value = update.node("value")?;
+    Some(
+        condition.str("operator") == Some("greaterOrEqual")
+            && left.is("Name")
+            && left.str("type") == Some("real")
+            && condition.node("right")?.is_name(place)
+            && valid(&[vec![*bounds.get(rest)?]])
+            && count.str("name") == Some(digit)
+            && unit_counter(count)?
+            && update.is("Assignment")
+            && update.str("name") == Some(rest)
+            && value.str("operator") == Some("subtract")
+            && value.node("left")?.is_name(rest)
+            && value.node("right")?.is_name(place),
+    )
+}
+
+fn appends_field(item: &Node, digit: Option<&str>) -> Option<bool> {
+    let value = item.node("value")?;
+    let parts = value.nodes("parts");
+    let [prefix, field] = parts.as_slice() else {
+        return None;
+    };
+    Some(
+        item.is("Assignment")
+            && value.is("Interpolation")
+            && prefix.is_name(item.str("name")?)
+            && match digit {
+                Some(name) => field.is_name(name),
+                None => field.is("Text"),
+            },
+    )
+}
+
+fn appends_mark(item: &Node, text: &str, place: &str) -> Option<bool> {
+    let condition = item.node("condition")?;
+    let body = executable_statements(item.node("then")?);
+    let [append] = body.as_slice() else {
+        return None;
+    };
+    Some(
+        item.is("If")
+            && item.node("otherwise").is_none()
+            && condition.str("operator") == Some("equal")
+            && condition.node("left")?.is_name(place)
+            && condition.node("right")?.is("Number")
+            && append.str("name") == Some(text)
+            && appends_field(append, None)?,
+    )
+}
+
+fn unit_counter(count: &Node) -> Option<bool> {
     let name = count.str("name")?;
     let value = count.node("value")?;
     Some(
         count.is("Assignment")
-            && bounds.get(name) == Some(&0.0)
             && value.str("type") == Some("integer")
             && matches!(value.str("operator"), Some("add" | "subtract"))
             && value.node("left")?.is_name(name)
@@ -519,9 +620,7 @@ fn checked_loops(block: &Node) -> usize {
                 checked += 1;
                 continue;
             }
-            if scaling_loop(item, &bounds) == Some(true) {
-                checked += 1;
-            }
+            checked += scaling_loops(item, &bounds).unwrap_or(0);
         }
         if item.is("Declaration") && item.node("value").is_some_and(|v| v.is("Number")) {
             remember_literal(&mut bounds, item);

@@ -361,21 +361,107 @@ function numericCondition({ condition, otherwise }) {
 }
 
 // From a finite literal, division by at least two drops below one in
-// at most 1024 iterations. Only an independent unit counter may accompany it.
-function scalingLoop({ condition, body }, bounds) {
+// at most 1024 iterations. Return the number of loops this proves safe.
+function scalingLoops({ condition, body }, bounds) {
   const { left, right, operator } = condition;
   const steps = executable(body.statements);
+  if (
+    !['greater', 'greaterOrEqual'].includes(operator) ||
+    left.kind !== 'Name' ||
+    left.type !== 'real' ||
+    !bounds.has(left.name) ||
+    right.kind !== 'Number' ||
+    right.value < 1
+  ) {
+    return 0;
+  }
   const [scale, count] = steps;
-  return (
-    ['greater', 'greaterOrEqual'].includes(operator) &&
-    left.kind === 'Name' &&
-    left.type === 'real' &&
-    bounds.has(left.name) &&
-    right.kind === 'Number' &&
-    right.value >= 1 &&
+  if (
     shrinksValue(scale, left.name) &&
-    (steps.length === 1 || (steps.length === 2 && unitCounter(count, bounds)))
+    (steps.length === 1 ||
+      (steps.length === 2 &&
+        bounds.get(count.name) === 0 &&
+        unitCounter(count)))
+  ) {
+    return 1;
+  }
+  return digitSteps(steps, left.name, bounds) ? 2 : 0;
+}
+
+// The inner loop may only count and subtract the current place. Since
+// place >= 1 and the remainder is bounded by 1024, all passes together
+// can execute at most 1024 subtractions.
+function digitSteps(steps, place, bounds) {
+  const [init, loop, append, mark] = steps;
+  return (
+    (steps.length === 4 || steps.length === 5) &&
+    init.kind === 'Declaration' &&
+    init.type === 'integer' &&
+    init.value?.kind === 'Number' &&
+    init.value.value === 0 &&
+    loop.kind === 'While' &&
+    new Set([place, init.name, append.name, loop.condition.left?.name]).size ===
+      4 &&
+    subtractsPlace(loop, place, init.name, bounds) &&
+    appendsField(append, init.name) &&
+    (steps.length === 4 || appendsMark(mark, append.name, place)) &&
+    shrinksValue(steps.at(-1), place)
   );
+}
+
+function subtractsPlace({ condition, body }, place, digit, bounds) {
+  const { left, right, operator } = condition;
+  if (
+    operator !== 'greaterOrEqual' ||
+    left.kind !== 'Name' ||
+    left.type !== 'real' ||
+    right.kind !== 'Name' ||
+    right.name !== place ||
+    !validVectors([[bounds.get(left.name)]])
+  ) {
+    return false;
+  }
+  const steps = executable(body.statements);
+  const [count, update] = steps;
+  return (
+    steps.length === 2 &&
+    count.name === digit &&
+    unitCounter(count) &&
+    update.kind === 'Assignment' &&
+    update.name === left.name &&
+    update.value?.operator === 'subtract' &&
+    sameMeaning(update.value.left, left) &&
+    sameMeaning(update.value.right, right)
+  );
+}
+
+function appendsField(item, digit) {
+  const parts = item.value?.parts;
+  return (
+    item.kind === 'Assignment' &&
+    item.value?.kind === 'Interpolation' &&
+    parts.length === 2 &&
+    parts[0].kind === 'Name' &&
+    parts[0].name === item.name &&
+    (digit === undefined
+      ? parts[1].kind === 'Text'
+      : parts[1].kind === 'Name' && parts[1].name === digit)
+  );
+}
+
+function appendsMark(item, text, place) {
+  if (
+    item.kind !== 'If' ||
+    item.otherwise ||
+    item.condition.operator !== 'equal' ||
+    item.condition.left.kind !== 'Name' ||
+    item.condition.left.name !== place ||
+    item.condition.right.kind !== 'Number'
+  ) {
+    return false;
+  }
+  const steps = executable(item.then.statements);
+  return steps.length === 1 && steps[0].name === text && appendsField(steps[0]);
 }
 
 function shrinksValue(scale, name) {
@@ -391,11 +477,10 @@ function shrinksValue(scale, name) {
   );
 }
 
-function unitCounter(count, bounds) {
+function unitCounter(count) {
   const value = count.value;
   return (
     count.kind === 'Assignment' &&
-    bounds.get(count.name) === 0 &&
     value?.type === 'integer' &&
     ['add', 'subtract'].includes(value.operator) &&
     value.left.kind === 'Name' &&
@@ -455,9 +540,7 @@ function checkedLoops({ statements }) {
         checked++;
         continue;
       }
-      if (scalingLoop(item, bounds)) {
-        checked++;
-      }
+      checked += scalingLoops(item, bounds);
     }
     if (item.kind === 'Declaration' && item.value?.kind === 'Number') {
       rememberLiteral(bounds, item);
