@@ -491,3 +491,44 @@ console.log(exponent);
     );
   }
 });
+
+it('checks the next real product before scaling up in Bash', () => {
+  const source = `const limit = 1000.0;
+let place = 1.0;
+while (limit >= place * 10.0) {
+  place *= 10.0;
+}
+console.log(place);
+`;
+  const written = checkProgram(translator.toMeta(source, 'javascript'));
+  const both = checkProgram(
+    translator.toMeta(
+      source.replace(
+        'console.log(place);',
+        'while (place >= 10.0) { place = place / 10.0; } console.log(place);'
+      ),
+      'javascript'
+    )
+  );
+  const strict = checkProgram(
+    translator.toMeta(source.replace('limit >=', '1000.0 >'), 'javascript')
+  );
+  if (!translationOnly) {
+    assert.equal(run(written), '1000\n');
+    assert.equal(run(strict), '100\n');
+    assert.equal(run(both), '1\n');
+  }
+  for (const invalid of [
+    source.replace('1.0;', '0.0;'),
+    source.replaceAll('10.0', '1.0'),
+    source.replace('*= 10.0', '*= 2.0'),
+    source.replace('1000.0', '500.0 + 500.0'),
+    source.replace('1000.0', '1000000000000000.0'),
+    source.replace('place *= 10.0;', 'place *= 10.0; place = 1.0;'),
+  ]) {
+    assert.throws(
+      () => translator.translate(invalid, 'javascript', 'bash'),
+      /does not support real-number/u
+    );
+  }
+});

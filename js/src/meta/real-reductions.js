@@ -362,7 +362,7 @@ function numericCondition({ condition, otherwise }) {
 
 // From a finite literal, division by at least two drops below one in
 // at most 1024 iterations. Only an independent unit counter may accompany it.
-function scalingLoop({ condition, body }, literals) {
+function scalingLoop({ condition, body }, bounds) {
   const { left, right, operator } = condition;
   const steps = executable(body.statements);
   const [scale, count] = steps;
@@ -370,11 +370,11 @@ function scalingLoop({ condition, body }, literals) {
     ['greater', 'greaterOrEqual'].includes(operator) &&
     left.kind === 'Name' &&
     left.type === 'real' &&
-    literals.has(left.name) &&
+    bounds.has(left.name) &&
     right.kind === 'Number' &&
     right.value >= 1 &&
     shrinksValue(scale, left.name) &&
-    (steps.length === 1 || (steps.length === 2 && unitCounter(count, literals)))
+    (steps.length === 1 || (steps.length === 2 && unitCounter(count, bounds)))
   );
 }
 
@@ -391,11 +391,11 @@ function shrinksValue(scale, name) {
   );
 }
 
-function unitCounter(count, literals) {
+function unitCounter(count, bounds) {
   const value = count.value;
   return (
     count.kind === 'Assignment' &&
-    literals.get(count.name) === 0 &&
+    bounds.get(count.name) === 0 &&
     value?.type === 'integer' &&
     ['add', 'subtract'].includes(value.operator) &&
     value.left.kind === 'Name' &&
@@ -405,17 +405,64 @@ function unitCounter(count, literals) {
   );
 }
 
+// A successful comparison bounds the assigned product by the limit.
+// Keep the new upper bound for subsequent loops. Only values already
+// at least one can grow, so a zero bound still proves a fresh counter.
+function growingScale({ condition, body }, bounds) {
+  const { operator, left, right } = condition;
+  const steps = executable(body.statements);
+  const [update] = steps;
+  if (
+    !['greater', 'greaterOrEqual'].includes(operator) ||
+    !['Name', 'Number'].includes(left.kind) ||
+    right.operator !== 'multiply' ||
+    right.left.kind !== 'Name' ||
+    right.left.type !== 'real' ||
+    right.right.kind !== 'Number' ||
+    steps.length !== 1 ||
+    update.kind !== 'Assignment' ||
+    update.name !== right.left.name ||
+    !sameMeaning(update.value, right)
+  ) {
+    return false;
+  }
+  const start = bounds.get(update.name);
+  const limit = left.kind === 'Number' ? left.value : bounds.get(left.name);
+  const maximum = growthBound(start, limit, right.right.value);
+  if (maximum === undefined) {
+    return false;
+  }
+  bounds.set(update.name, maximum);
+  return true;
+}
+
+function growthBound(start, limit, factor) {
+  const maximum = Math.max(start, limit);
+  // The final failed test also multiplies. Require exact integers even there.
+  return start >= 1 &&
+    factor >= 2 &&
+    [start, limit, factor, maximum * factor].every(Number.isSafeInteger)
+    ? maximum
+    : undefined;
+}
+
 function checkedLoops({ statements }) {
   let checked = 0;
-  const literals = new Map();
+  const bounds = new Map();
   for (const item of executable(statements)) {
-    if (item.kind === 'While' && scalingLoop(item, literals)) {
-      checked++;
+    if (item.kind === 'While') {
+      if (growingScale(item, bounds)) {
+        checked++;
+        continue;
+      }
+      if (scalingLoop(item, bounds)) {
+        checked++;
+      }
     }
     if (item.kind === 'Declaration' && item.value?.kind === 'Number') {
-      rememberLiteral(literals, item);
+      rememberLiteral(bounds, item);
     } else {
-      literals.clear();
+      bounds.clear();
     }
   }
   return checked;

@@ -422,7 +422,7 @@ fn bounded_powers(program: &Node) -> bool {
 
 // From a finite literal, division by at least two drops below one in
 // at most 1024 iterations. Only an independent unit counter may accompany it.
-fn scaling_loop(item: &Node, literals: &HashMap<String, f64>) -> Option<bool> {
+fn scaling_loop(item: &Node, bounds: &HashMap<String, f64>) -> Option<bool> {
     let condition = item.node("condition")?;
     let left = condition.node("left")?;
     let name = left.str("name")?;
@@ -437,7 +437,7 @@ fn scaling_loop(item: &Node, literals: &HashMap<String, f64>) -> Option<bool> {
             Some("greater" | "greaterOrEqual")
         ) && left.is("Name")
             && left.str("type") == Some("real")
-            && literals.contains_key(name)
+            && bounds.contains_key(name)
             && limit.is("Number")
             && limit.number("value")? >= 1.0
             && scale.is("Assignment")
@@ -446,16 +446,16 @@ fn scaling_loop(item: &Node, literals: &HashMap<String, f64>) -> Option<bool> {
             && value.node("left")?.is_name(name)
             && divisor.is("Number")
             && divisor.number("value")? >= 2.0
-            && (steps.len() == 1 || (steps.len() == 2 && unit_counter(steps[1], literals)?)),
+            && (steps.len() == 1 || (steps.len() == 2 && unit_counter(steps[1], bounds)?)),
     )
 }
 
-fn unit_counter(count: &Node, literals: &HashMap<String, f64>) -> Option<bool> {
+fn unit_counter(count: &Node, bounds: &HashMap<String, f64>) -> Option<bool> {
     let name = count.str("name")?;
     let value = count.node("value")?;
     Some(
         count.is("Assignment")
-            && literals.get(name) == Some(&0.0)
+            && bounds.get(name) == Some(&0.0)
             && value.str("type") == Some("integer")
             && matches!(value.str("operator"), Some("add" | "subtract"))
             && value.node("left")?.is_name(name)
@@ -463,17 +463,70 @@ fn unit_counter(count: &Node, literals: &HashMap<String, f64>) -> Option<bool> {
     )
 }
 
+// A successful comparison bounds the assigned product by the limit.
+// Only values already at least one can grow, so a zero bound still
+// proves a fresh counter.
+fn growing_scale(item: &Node, bounds: &mut HashMap<String, f64>) -> Option<()> {
+    let condition = item.node("condition")?;
+    let left = condition.node("left")?;
+    let limit = match left.kind.as_str() {
+        "Name" => *bounds.get(left.str("name")?)?,
+        "Number" => left.number("value")?,
+        _ => return None,
+    };
+    let product = condition.node("right")?;
+    let place = product.node("left")?;
+    let factor = product.node("right")?;
+    let steps = executable_statements(item.node("body")?);
+    let [update] = steps.as_slice() else {
+        return None;
+    };
+    let name = update.str("name")?;
+    if !matches!(
+        condition.str("operator"),
+        Some("greater" | "greaterOrEqual")
+    ) || product.str("operator") != Some("multiply")
+        || !place.is_name(name)
+        || place.str("type") != Some("real")
+        || !factor.is("Number")
+        || !update.is("Assignment")
+        || !same_meaning(update.node("value")?, product)
+    {
+        return None;
+    }
+    let maximum = growth_bound(*bounds.get(name)?, limit, factor.number("value")?)?;
+    bounds.insert(name.to_owned(), maximum);
+    Some(())
+}
+
+fn growth_bound(start: f64, limit: f64, factor: f64) -> Option<f64> {
+    let maximum = start.max(limit);
+    // The final failed test also multiplies. Require exact integers even there.
+    (start >= 1.0
+        && factor >= 2.0
+        && [start, limit, factor, maximum * factor]
+            .into_iter()
+            .all(|n| n.abs() <= super::tree::MAX_SAFE_INTEGER && n.fract() == 0.0))
+    .then_some(maximum)
+}
+
 fn checked_loops(block: &Node) -> usize {
-    let mut literals = HashMap::new();
+    let mut bounds = HashMap::new();
     let mut checked = 0;
     for item in executable_statements(block) {
-        if item.is("While") && scaling_loop(item, &literals) == Some(true) {
-            checked += 1;
+        if item.is("While") {
+            if growing_scale(item, &mut bounds).is_some() {
+                checked += 1;
+                continue;
+            }
+            if scaling_loop(item, &bounds) == Some(true) {
+                checked += 1;
+            }
         }
         if item.is("Declaration") && item.node("value").is_some_and(|v| v.is("Number")) {
-            remember_literal(&mut literals, item);
+            remember_literal(&mut bounds, item);
         } else {
-            literals.clear();
+            bounds.clear();
         }
     }
     checked

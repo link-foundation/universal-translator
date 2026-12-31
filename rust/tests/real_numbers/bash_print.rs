@@ -78,3 +78,34 @@ console.log(exponent);
         assert!(error.to_string().contains("real-number"), "{error}");
     }
 }
+
+#[test]
+fn checks_the_next_real_product_before_scaling_up_in_bash() {
+    let source = "const limit = 1000.0;
+let place = 1.0;
+while (limit >= place * 10.0) {
+  place *= 10.0;
+}
+console.log(place);
+";
+    read_back(source, "bash");
+    let both = source.replace(
+        "console.log(place);",
+        "while (place >= 10.0) { place = place / 10.0; } console.log(place);",
+    );
+    read_back(&both, "bash");
+    read_back(&source.replace("limit >=", "1000.0 >"), "bash");
+    for invalid in [
+        source.replace("1.0;", "0.0;"),
+        source.replace("10.0", "1.0"),
+        source.replace("*= 10.0", "*= 2.0"),
+        source.replace("1000.0", "500.0 + 500.0"),
+        source.replace("1000.0", "1000000000000000.0"),
+        source.replace("place *= 10.0;", "place *= 10.0; place = 1.0;"),
+    ] {
+        let error = Translator::new()
+            .translate(&invalid, "javascript", "bash", super::Mode::default())
+            .unwrap_err();
+        assert!(error.to_string().contains("real-number"), "{error}");
+    }
+}
