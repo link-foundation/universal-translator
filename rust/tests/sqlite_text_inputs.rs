@@ -10,6 +10,7 @@ fn sqlite_preserves_closed_unicode_inputs() {
         include_str!("../../examples/rosetta/6183.json"),
         include_str!("../../examples/rosetta/20278.json"),
         include_str!("../../examples/rosetta/117.json"),
+        include_str!("../../examples/rosetta/377.json"),
         include_str!("../../examples/rosetta/401.json"),
         include_str!("../../examples/rosetta/402.json"),
         include_str!("../../examples/rosetta/424.json"),
@@ -60,6 +61,37 @@ fn sqlite_preserves_closed_unicode_inputs() {
             assert!(checked.translation.contains("json_extract(v_utinput0,"));
             assert!(checked.translation.contains("ORDER BY ut_tick"));
         }
+    }
+}
+
+#[test]
+fn sqlite_snapshots_only_slices_of_one_immutable_input() {
+    let task: serde_json::Value =
+        serde_json::from_str(include_str!("../../examples/rosetta/377.json")).unwrap();
+    let source = task["source"].as_str().unwrap();
+    let translator = Translator::new();
+    let extended = source.replace("(text, start, i)", "(text, start - 1, i + 1)");
+    let checked = check_equivalence(
+        &translator,
+        (&extended, "javascript"),
+        (None, "sql"),
+        Options::default(),
+    )
+    .unwrap();
+    assert!(checked.equivalent);
+    assert!(checked.translation.contains("v_utslicestarts"));
+    for input in [
+        source.replace("count++;", r#"words[count] = "other"; count++;"#),
+        source.replace("count++;", r#"text = ""; count++;"#),
+        source.replace("(text, start, i)", r#"("other", start, i)"#),
+        source.replace(r#"fill("")"#, r#"fill("other")"#),
+    ] {
+        assert_ne!(input, source);
+        assert!(
+            translator
+                .translate(&input, "javascript", "sql", Mode::default())
+                .is_err()
+        );
     }
 }
 

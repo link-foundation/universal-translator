@@ -923,6 +923,12 @@ function copySlice(value, counter, source, statements, suffix) {
     format([name(key), at(alphabet, at(source(v).slot, name(i)))])
   );
   const body = [append];
+  let first = start;
+  if (start.kind === 'Index') {
+    const initial = `utinputfirst${suffix}`;
+    statements.push(declare(initial, 'integer', start));
+    first = name(initial);
+  }
   let bound = end;
   if (counter) {
     // Snapshot the end before the loop changes the receiver's length.
@@ -933,7 +939,7 @@ function copySlice(value, counter, source, statements, suffix) {
   }
   statements.push(
     { ...declare(key, 'text', text('')), mutable: true },
-    loop(i, start, bound, body)
+    loop(i, first, bound, body)
   );
   return name(key);
 }
@@ -945,12 +951,91 @@ function checkJump(item, depth) {
   }
 }
 
+// An array of slices of one immutable input only needs two integer vectors.
+// Capture the clamped bounds at the write, before the scan cursor advances.
+// A default pair (0, 0) denotes the initial empty string.
+function sliceBuffer(fn) {
+  const buffer = fn.body.statements.find(
+    (s) =>
+      s.kind === 'Declaration' &&
+      s.type === 'array<text>' &&
+      s.value.kind === 'NewArray' &&
+      s.value.fill.kind === 'Text' &&
+      s.value.fill.value === ''
+  );
+  if (!buffer) {
+    return fn.body;
+  }
+  const key = buffer.name;
+  const writes = [];
+  walk(fn.body, (v) => {
+    if (v.kind === 'IndexAssignment' && v.name === key) {
+      writes.push(v);
+    }
+  });
+  const [write] = writes;
+  if (writes.length !== 1 || write.value.kind !== 'TextSlice') {
+    return fn.body;
+  }
+  const input = write.value.arguments[0];
+  check(
+    input.kind === 'Name' &&
+      fn.parameters.some((p) => p.name === input.name && p.type === 'text')
+  );
+  check(['Name', 'Number'].includes(write.index.kind));
+  const bounds = ['utslicestarts', 'utsliceends'];
+  const source = () => ({
+    slot: input.name,
+    size: node('TextLength', { arguments: [input], type: 'integer' }),
+  });
+  const body = rewrite(fn.body, (v) => {
+    if (v.kind === 'Index' && v.array.kind === 'Name' && v.array.name === key) {
+      check(['Name', 'Number'].includes(v.index.kind));
+      return node('TextSlice', {
+        arguments: [input, ...bounds.map((id) => at(id, v.index))],
+        type: 'text',
+      });
+    }
+    if (v.kind !== 'Block') {
+      return v;
+    }
+    const statements = [];
+    for (const item of v.statements) {
+      if (item.kind === 'Declaration' && item.name === key) {
+        for (const id of bounds) {
+          statements.push({
+            ...item,
+            name: id,
+            type: 'array',
+            value: { ...item.value, type: 'array', fill: number(0) },
+          });
+        }
+      } else if (item.kind === 'IndexAssignment' && item.name === key) {
+        const range = sliceRange(
+          item.value,
+          source,
+          statements,
+          'utslicewrite'
+        );
+        for (const [i, value] of [range.start, range.end].entries()) {
+          statements.push({ ...item, name: bounds[i], type: 'integer', value });
+        }
+      } else {
+        statements.push(item);
+      }
+    }
+    return { ...v, statements };
+  });
+  walk(body, (v) => check(v.name !== key));
+  return body;
+}
+
 function specialize(fn, rows) {
   const words = wordTraversal(fn, rows, check, cursor);
   if (words) {
     fn = { ...fn, body: words.body, parameters: words.parameters };
   }
-  fn = { ...fn, body: scalarPairs(fn.body) };
+  fn = { ...fn, body: scalarPairs(sliceBuffer(fn)) };
   const info = inspect(fn);
   if (words) {
     for (const i of words.variables.keys()) {

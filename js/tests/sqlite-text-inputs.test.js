@@ -15,7 +15,7 @@ function sourceFor(id) {
 }
 
 for (const id of [
-  117, 401, 402, 424, 1304, 1454, 1952, 6120, 6124, 6183, 6436, 6730, 6821,
+  117, 377, 401, 402, 424, 1304, 1454, 1952, 6120, 6124, 6183, 6436, 6730, 6821,
   6990, 7241, 7293, 9670, 9740, 9861, 10038, 10065, 10271, 10608, 11753, 11937,
   12579, 12615, 12617, 12639, 12643, 12990, 13563, 13607, 13614, 13641, 13823,
   14162, 14298, 14323, 20278, 20283, 21357, 21361,
@@ -38,6 +38,26 @@ for (const id of [
     }
   });
 }
+
+it('snapshots clamped bounds only for slices of one immutable input', () => {
+  const source = sourceFor(377);
+  const checked = checkEquivalence(translator, {
+    source: source.replace('(text, start, i)', '(text, start - 1, i + 1)'),
+    from: 'javascript',
+    to: 'sql',
+  });
+  assert.ok(checked.equivalent);
+  assert.match(checked.translation, /v_utslicestarts/u);
+  for (const input of [
+    source.replace('count++;', 'words[count] = "other"; count++;'),
+    source.replace('count++;', 'text = ""; count++;'),
+    source.replace('(text, start, i)', '("other", start, i)'),
+    source.replace('fill("")', 'fill("other")'),
+  ]) {
+    assert.notEqual(input, source);
+    assert.throws(() => translator.translate(input, 'javascript', 'sql'));
+  }
+});
 
 it('requires a pure first-match helper and full pairs for SQLite lookup', () => {
   const source = sourceFor(14298);

@@ -1,7 +1,102 @@
 //! Ranges in closed text inputs are immutable views into scalar tables.
 use super::{
     Node, Source, Tables, assign, at, binary, branch, counted, declare, jump, name, number,
+    rewrite, text_value, walk,
 };
+
+// Store slices of one immutable argument as pairs of scalar offsets. The
+// default (0, 0) is the empty string. Snapshot both ends at each write.
+pub(super) fn buffer(body: &Node, params: &[&Node]) -> Option<Node> {
+    let array = body.nodes("statements").into_iter().find(|item| {
+        item.is("Declaration")
+            && item.str("type") == Some("array<text>")
+            && item.node("value").is_some_and(|v| {
+                v.is("NewArray") && v.node("fill").and_then(text_value) == Some("")
+            })
+    })?;
+    let key = array.str("name")?;
+    let mut writes = Vec::new();
+    walk(body, |item| {
+        if item.is("IndexAssignment") && item.str("name") == Some(key) {
+            writes.push(item.clone());
+        }
+    });
+    let [write] = writes.as_slice() else {
+        return None;
+    };
+    let slice = write.node("value")?;
+    let [input, start, end]: [&Node; 3] = slice.nodes("arguments").try_into().ok()?;
+    let slot = input.str("name")?;
+    let simple = |v: &Node| v.is("Name") || v.is("Number");
+    if !slice.is("TextSlice")
+        || !simple(write.node("index")?)
+        || !input.is("Name")
+        || !params
+            .iter()
+            .any(|p| p.str("name") == Some(slot) && p.str("type") == Some("text"))
+    {
+        return None;
+    }
+    let size = Node::new("TextLength")
+        .with("arguments", vec![input.clone()])
+        .with("type", "integer");
+    let updated = rewrite(body.clone(), |v| {
+        if v.is("Index")
+            && v.node("array")
+                .is_some_and(|a| a.is("Name") && a.str("name") == Some(key))
+            && let Some(index) = v.node("index").filter(|i| simple(i))
+        {
+            return Node::new("TextSlice")
+                .with(
+                    "arguments",
+                    vec![
+                        input.clone(),
+                        at("utslicestarts", index.clone()),
+                        at("utsliceends", index.clone()),
+                    ],
+                )
+                .with("type", "text");
+        }
+        if !v.is("Block") {
+            return v;
+        }
+        let mut statements = Vec::new();
+        for item in v.nodes("statements") {
+            if item.str("name") == Some(key)
+                && item.is("Declaration")
+                && let Some(value) = item.node("value")
+            {
+                for id in ["utslicestarts", "utsliceends"] {
+                    statements.push(
+                        item.clone().with("name", id).with("type", "array").with(
+                            "value",
+                            value
+                                .clone()
+                                .with("type", "array")
+                                .with("fill", number(0.0)),
+                        ),
+                    );
+                }
+            } else if item.str("name") == Some(key) && item.is("IndexAssignment") {
+                let (lo, hi) = snapshot(start, end, &size, "utslicewrite", &mut statements);
+                for (id, bound) in [("utslicestarts", lo), ("utsliceends", hi)] {
+                    statements.push(
+                        item.clone()
+                            .with("name", id)
+                            .with("type", "integer")
+                            .with("value", bound),
+                    );
+                }
+            } else {
+                statements.push(item.clone());
+            }
+        }
+        v.with("statements", statements)
+    });
+    let mut valid = true;
+    walk(&updated, |v| valid &= v.str("name") != Some(key));
+    valid.then_some(updated)
+}
 
 impl Tables {
     pub(super) fn capture(&mut self, item: &Node, statements: &mut Vec<Node>) -> Option<()> {
@@ -44,32 +139,45 @@ impl Tables {
         if data.bounds.is_some() {
             return None;
         }
-        let lo = format!("{prefix}lo");
-        let hi = format!("{prefix}hi");
-        statements.push(declare(&lo, "integer", start.clone()).with("mutable", true));
-        statements.push(branch(
-            binary("less", name(&lo), number(0.0)),
-            vec![assign(&lo, number(0.0))],
-            None,
-        ));
-        statements.push(declare(&hi, "integer", end.clone()).with("mutable", true));
-        statements.push(branch(
-            binary("greater", name(&hi), data.size.clone()),
-            vec![assign(&hi, data.size.clone())],
-            None,
-        ));
-        statements.push(branch(
-            binary("less", name(&hi), name(&lo)),
-            vec![assign(&hi, name(&lo))],
-            None,
-        ));
+        let (lo, hi) = snapshot(start, end, &data.size, prefix, statements);
         Some(Source {
             slot: data.slot.clone(),
-            size: binary("subtract", name(&hi), name(&lo)),
-            bounds: Some((name(lo), name(hi))),
+            size: binary("subtract", hi.clone(), lo.clone()),
+            bounds: Some((lo, hi)),
         })
     }
+}
 
+fn snapshot(
+    start: &Node,
+    end: &Node,
+    size: &Node,
+    prefix: &str,
+    statements: &mut Vec<Node>,
+) -> (Node, Node) {
+    let lo = format!("{prefix}lo");
+    let hi = format!("{prefix}hi");
+    statements.push(declare(&lo, "integer", start.clone()).with("mutable", true));
+    statements.push(branch(
+        binary("less", name(&lo), number(0.0)),
+        vec![assign(&lo, number(0.0))],
+        None,
+    ));
+    statements.push(declare(&hi, "integer", end.clone()).with("mutable", true));
+    statements.push(branch(
+        binary("greater", name(&hi), size.clone()),
+        vec![assign(&hi, size.clone())],
+        None,
+    ));
+    statements.push(branch(
+        binary("less", name(&hi), name(&lo)),
+        vec![assign(&hi, name(&lo))],
+        None,
+    ));
+    (name(lo), name(hi))
+}
+
+impl Tables {
     pub(super) fn condition(&mut self, test: &Node, statements: &mut Vec<Node>) -> Option<Node> {
         if test.is("Binary") && matches!(test.str("operator")?, "and" | "or") {
             // Do not evaluate a guarded index until the left operand allows it.

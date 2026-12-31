@@ -117,6 +117,7 @@ case "${1:-}" in
     cli=target/debug/universal-translator
     bun experiments/issue-57-session/verify-file-input-output.mjs "$cli"
     bun experiments/issue-57-session/standard-input.mjs "$cli" sql
+    bun scripts/check-rosetta.mjs probe-text 377 sql "$cli"
     bun scripts/check-rosetta.mjs probe-text 469 sql "$cli"
     bun scripts/check-rosetta.mjs probe-text 1541 sql "$cli"
     ;;

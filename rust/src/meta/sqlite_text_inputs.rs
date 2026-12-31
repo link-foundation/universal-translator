@@ -813,6 +813,13 @@ impl Tables {
             let rank = at(&source.slot, name(&i));
             self.slices += 1;
             self.lookup = true;
+            let start = if start.is("Index") {
+                let first = format!("utinputfirst{suffix}");
+                statements.push(declare(&first, "integer", start));
+                name(first)
+            } else {
+                start
+            };
             let append = assign(&key, format(vec![name(&key), at(ALPHABET, rank)]));
             let mut items = vec![append];
             let bound = if let Some(counter) = counter {
@@ -1435,6 +1442,8 @@ pub(super) fn specialize(program: &Node) -> Option<Vec<Node>> {
         names.extend(passes.extra.iter().map(String::as_str));
     }
     let body = words.as_ref().map_or(body, |w| &w.body);
+    let buffered = slices::buffer(body, &params);
+    let body = buffered.as_ref().unwrap_or(body);
     let pairs = super::sqlite_scalar_lookup::pairs(body);
     let body = pairs.as_ref().unwrap_or(body);
     let info = Info::inspect(body, &names, function.str("returnType")? == "integer")?;
