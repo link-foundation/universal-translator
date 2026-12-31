@@ -1108,13 +1108,13 @@ After closing the initial two-record file, each program constructs the whole
 third record including LF, opens in append mode, writes, closes and reads back.
 The file assertion checks all three records even if the last line looks correct.
 
-| Language   | In memory                          | On disk      | I/O API                       | Automatic append | Concurrent writers             |
-| ---------- | ---------------------------------- | ------------ | ----------------------------- | ---------------- | ------------------------------ |
-| JavaScript | Named string and number parameters | UTF-8 passwd | `fs.appendFileSync`           | Yes              | Per write on local POSIX files |
-| Python     | Text and integer arguments         | UTF-8 passwd | `open(path, "ab")`            | Yes              | Per write on local POSIX files |
-| Rust       | String slices and signed IDs       | UTF-8 passwd | `OpenOptions::append(true)`   | Yes              | Per write on local POSIX files |
-| Go         | Strings and integers               | UTF-8 passwd | `os.OpenFile` with `O_APPEND` | Yes              | Per write on local POSIX files |
-| Fortran    | Text fields and IDs                | UTF-8 passwd | C `fopen` with `ab`           | Yes              | Per write on local POSIX files |
+| Language   | In memory                          | On disk      | I/O API                        | Automatic append | Concurrent writers             |
+| ---------- | ---------------------------------- | ------------ | ------------------------------ | ---------------- | ------------------------------ |
+| JavaScript | Named string and number parameters | UTF-8 passwd | `fs.appendFileSync`            | Yes              | Per write on local POSIX files |
+| Python     | Text and integer arguments         | UTF-8 passwd | `open(path, "ab")`             | Yes              | Per write on local POSIX files |
+| Rust       | String slices and signed IDs       | UTF-8 passwd | `OpenOptions::append(true)`    | Yes              | Per write on local POSIX files |
+| Go         | Strings and integers               | UTF-8 passwd | `os.OpenFile` with `O_APPEND`  | Yes              | Per write on local POSIX files |
+| Fortran    | Text fields and IDs                | UTF-8 passwd | C `fopen` with `ab`            | Yes              | Per write on local POSIX files |
 | SQLite     | Text and integer columns           | UTF-8 passwd | `ut_append_file` via C `fopen` | Yes              | Per write on local POSIX files |
 
 Colon separates the seven fields. Comma separates the five GECOS values.
