@@ -689,3 +689,69 @@ diagnostics and graphics. Run them with
 `node --test --test-concurrency=1 examples/universal-app/e2e/execution.e2e.mjs js/tests/live-execution.test.js`.
 This verifies the execution controls independently of H67.2 and
 the open cross-language coverage requirements.
+
+## Guarded Bash word comparisons
+
+On December 31 at 11:13 UTC, the [independent probe](evidence/bash72.gz)
+reached the two-minute process limit on page 18182. The nested search for
+shared character pairs in 1,794 titles called the Unicode scalar ordering
+routine even for equality. The input generator also evaluated comparisons
+before a guard that could have skipped them.
+
+Use `node experiments/issue-89/bash-probe.mjs 9573 12993 14304 18182`
+to reproduce. The Bash generator and both translators now use quoted
+`builtin test` inside short-circuited groups for pure indexed word equality.
+This avoids both pattern matching and the shell's case-insensitive matching
+option. Ordering and calls still use the existing helpers.
+
+- The [regression](evidence/eq73red.gz) failed on the prior output.
+  [The 26 Bash tests and one independent input check](evidence/test73.gz)
+  cover wildcards, empty words, Unicode and malformed operators.
+- [Page 18182](evidence/dice73.gz) finished in about 44 seconds with
+  the same limit. The [remaining 28 changed fixtures](evidence/bash73.gz)
+  passed independently. The [native comparison](evidence/probe74.gz)
+  ran `node scripts/check-rosetta.mjs probe-text 18182 bash` on the
+  reference and translated programs. The [input hashes](evidence/hash73.gz)
+  matched. Ten parity groups remain open, including 36 historical rows.
+- The last 11 failed shard logs complete the set of 64 translation
+  shards on afcf1c34e, an earlier commit. [Job 163920352709](evidence/163920352709.log.gz)
+  lines 671–674 show one Bash and nine SQL failures in each engine.
+  Summing the final counts across shards gives [27 Bash and 325 SQL](evidence/afcf73.gz)
+  in each engine. These totals overlap by task. Adding four Bash inputs
+  leaves other inputs missing on those tasks.
+
+## Published rule reader compatibility
+
+At 11:14 UTC, [review feedback](https://github.com/link-foundation/universal-translator/pull/102#issuecomment-8252388355)
+added [issue 103](sources/issue-103.txt) to this PR. Its
+[correction](https://github.com/link-foundation/universal-translator/issues/103#issuecomment-8249189149)
+specifies `createTranslator().withRules(readRules(text)).translate(...)`.
+
+The [registry metadata](evidence/103-npm.log.gz) for the latest JavaScript
+release identifies 0.33.0 at 213ac4d74. The v0.33.0 tag predates dea080d22,
+which added the Meta stages. Revision 9fd92c08d includes that commit
+and still reports 0.33.0. The old smoke test checked only that the library
+had exports, so it could not detect the mismatch.
+
+1. Install `@link-foundation/universal-translator@0.33.0` in an empty
+   directory with scripts disabled. Run the [documented example](../../../../../../docs/api.md#rules-on-meta-nodes)
+   with the unchanged `examples/rules/meta-stages.lino` from 9fd92c08d.
+   The [released build](evidence/103-package.log.gz) lists four stages and
+   fails before translation at line 7.
+2. The [package check](evidence/103-pack.gz) on Node 26.15.1 reproduced
+   that error at line 9, then passed at line 25 on a clean install
+   of the local npm tarball. The new release probe checks the documented
+   Python output through the installed public entry point. [All 28 tests](evidence/103-check.gz)
+   passed under both Node and Bun.
+3. No published version with both capabilities was available. The minor
+   changeset targets 0.34.0. Confirm the installed package passes the same
+   test before removing Anygram's guard. Publication and the downstream
+   comparison have not occurred.
+
+The [regex audit](regex-audit.md) and [Rattle audit](rattle-audit.md)
+record what native checks covered. Both requirements remain open.
+For issue 100, the latest completed checks on 36dfde2aa again passed
+on [ARM Linux](evidence/163947908208.log.gz) lines 641–644, 953 and 964–965
+and [x86-64 Linux](evidence/163947908465.log.gz) lines 659–662, 971 and
+982–983. They build the CLI, run it offline, install a profile and test
+the development shell. Darwin remains evaluation-only.
