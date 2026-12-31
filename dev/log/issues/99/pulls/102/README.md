@@ -792,3 +792,22 @@ on each of the first five pages and 130 on the last, where SQL remains
 open. The [inventory](evidence/mach-short-inv.gz) counts 889 complete
 input sets, 324 partial and 581 missing. These counts do not establish
 recursive equivalence or native execution of every combination.
+
+### Native Bun dispatch
+
+The [first native run](https://github.com/link-foundation/universal-translator/actions/runs/52901970165/job/163779338414)
+on f5e9c8af5 combined coverage and external toolchains. Lines 16292–16307
+of the [job log](evidence/native-bun-163779338414.log.gz) show the missing
+LLVM interpreter when running the disjoint Rust locals test, followed by
+the 600 second budget at line 19921. The runner image lists Clang but
+does not guarantee an unversioned interpreter. Set LLI to lli-18 and
+install llvm-18 if needed. Use wat2wasm from the lockfile. Reproduce with
+`LLI=lli-18 WAT2WASM="$PWD/node_modules/.bin/wat2wasm" bun test --test-name-pattern='keeps disjoint Rust locals' js/tests/lexical-counters.test.js`.
+The [native comparison](evidence/llvm-bun.gz) passed.
+
+Preserve the global, translation-only coverage job on dispatch and add
+two separate timed partitions with execution enabled in native mode.
+This keeps the coverage denominator and 600 second budget unchanged.
+The [workflow checks](evidence/bun-native-workflow.gz) exercise push, PR
+synchronization, ready for review and both manual cases. Native runtime
+and budget still need a new dispatch.

@@ -272,11 +272,13 @@ jobs:
         run: npx --yes -p secretlint@15.3.0 secretlint "**/*"
 
   test:
-    name: ${{ matrix.partition == '2/2' && 'Test (bun) second partition' || 'Test (bun)' }}
+    name: ${{ matrix.partition == '2/2' && 'Test (bun) second partition' || matrix.partition == '1/2' && inputs.release_mode == 'native' && 'Test (bun) first native partition' || 'Test (bun)' }}
     strategy:
       fail-fast: false
       matrix:
-        partition: ${{ fromJSON(github.event_name == 'pull_request' && github.event.action != 'ready_for_review' && '["1/2","2/2"]' || '["1/1"]') }}
+        # Native runs keep one global coverage report and execute all tests again
+        # in two partitions with external toolchains enabled.
+        partition: ${{ fromJSON(inputs.release_mode == 'native' && '["1/1","1/2","2/2"]' || github.event_name == 'pull_request' && github.event.action != 'ready_for_review' && '["1/2","2/2"]' || '["1/1"]') }}
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     needs: &test-checks
@@ -311,12 +313,22 @@ jobs:
       - *restore-grammar
       - name: Install locked dependencies and materialize the grammar
         run: bash scripts/run-with-budget-warning.sh 240 "Bun test dependencies" npm ci --no-audit --no-fund
+      - name: Ensure the LLVM interpreter is available
+        if: inputs.release_mode == 'native' && matrix.partition != '1/1'
+        run: |
+          if ! command -v lli-18; then
+            sudo apt-get update
+            sudo apt-get install -y --no-install-recommends llvm-18
+          fi
       - name: Run tests (Bun)
         # The flag is a per-test bound and does not bound the suite.
         env:
           VERIFY_GRAMMAR_SOURCES: '1'
           BUN_TEST_PARTITION: ${{ matrix.partition }}
-          COLLECT_COVERAGE: ${{ github.event_name != 'pull_request' || github.event.action == 'ready_for_review' }}
+          COLLECT_COVERAGE: ${{ matrix.partition == '1/1' }}
+          UT_TRANSLATION_ONLY: ${{ (matrix.partition == '1/1' || inputs.release_mode != 'native') && '1' || '' }}
+          LLI: lli-18
+          WAT2WASM: ${{ github.workspace }}/node_modules/.bin/wat2wasm
         run: bash scripts/run-with-budget-warning.sh 600 "Bun test suite" bash scripts/test-bun.sh
 
   language-parity:
