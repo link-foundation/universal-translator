@@ -140,7 +140,15 @@ function readSubroutine(parser) {
   });
 }
 
-function readArrayIndex(parser) {
+function readTextArray(parser) {
+  if (parser.commonLibrary && parser.is('ut_fill_text') && parser.is('(', 1)) {
+    parser.position += 2;
+    const length = parser.expression();
+    parser.expect(',');
+    const fill = parser.expression();
+    parser.expect(')');
+    return node('NewArray', { length, fill });
+  }
   if (
     parser.commonLibrary &&
     ['[', 'ut_key', '::'].every((token, i) => parser.is(token, i))
@@ -176,7 +184,9 @@ function readArrayIndex(parser) {
     parser.expect(')');
     return element;
   }
+}
 
+function readArrayIndex(parser) {
   const token = parser.peek();
   const binding = token.value.toLowerCase();
   if (
@@ -683,6 +693,7 @@ const statements = (Base) =>
       const expression =
         integerConstructor(this) ??
         readTextIntrinsic(this) ??
+        readTextArray(this) ??
         readArrayIndex(this);
       if (expression) {
         return expression;

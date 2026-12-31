@@ -418,6 +418,20 @@ contains
         call move_alloc(larger, items)
     end subroutine ut_append_text
 
+    ! SPREAD can copy the descriptor of an allocatable component without
+    ! copying its bytes. Allocate the text of each element independently.
+    function ut_fill_text(n, value) result(items)
+        integer(8), intent(in) :: n
+        character(*), intent(in) :: value
+        type(ut_key), allocatable :: items(:)
+        integer(8) :: i
+
+        allocate(items(n))
+        do i = 1, n
+            items(i)%text = value
+        end do
+    end function ut_fill_text
+
     ! Copy a variable-length function result before constructing an array element.
     function ut_make_key(value) result(item)
         character(*), intent(in) :: value

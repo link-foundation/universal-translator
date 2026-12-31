@@ -230,6 +230,16 @@ impl ParserDialect for Fortran {
             return Ok(text("\n"));
         }
         let library = p.state::<Result_>().common_library;
+        if library && p.is("ut_fill_text") && p.is_at("(", 1) {
+            p.position += 2;
+            let length = p.expression()?;
+            p.expect(",")?;
+            let fill = p.expression()?;
+            p.expect(")")?;
+            return Ok(Node::new("NewArray")
+                .with("length", length)
+                .with("fill", fill));
+        }
         if library
             && ["[", "ut_key", "::"]
                 .iter()

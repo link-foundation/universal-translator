@@ -78,6 +78,10 @@ export function raiseForEach(program, { from } = {}) {
 // or there is no first element to supply the constructor's type.
 const utf8 = new globalThis.TextEncoder();
 function needsBoxedText(item) {
+  // A directly returned constructor bypasses local array declarations.
+  if (item.returnType === 'array<text>') {
+    return true;
+  }
   // A local array with deferred character length can leave its length
   // descriptor uninitialized in gfortran. Direct literal arguments have
   // no such descriptor and can still use the native fixed-width form.
@@ -103,21 +107,20 @@ function needsBoxedText(item) {
 }
 
 function boxTextValue(item) {
-  const field =
-    item.kind === 'NewArray' && item.type === 'array<text>'
-      ? 'fill'
-      : item.kind === 'IndexAssignment' && item.type === 'text'
-        ? 'value'
-        : undefined;
-  return field
-    ? {
-        ...item,
-        [field]: node('Call', {
-          callee: 'ut_make_key',
-          arguments: [item[field]],
-        }),
-      }
-    : item;
+  if (item.kind === 'NewArray' && item.type === 'array<text>') {
+    return node('Call', {
+      callee: 'ut_fill_text',
+      arguments: [item.length, item.fill],
+      type: item.type,
+    });
+  }
+  if (item.kind === 'IndexAssignment' && item.type === 'text') {
+    return {
+      ...item,
+      value: node('Call', { callee: 'ut_make_key', arguments: [item.value] }),
+    };
+  }
+  return item;
 }
 
 // Languages without a for-each loop write a counting loop over an index, and

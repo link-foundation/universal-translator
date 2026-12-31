@@ -101,6 +101,22 @@ it('separates Objective-C argument collections from local text arrays', () => {
   ).toBeUndefined();
 });
 
+it('keeps Fortran text array results writable at different widths', () => {
+  const source =
+    'function make(n) { return new Array(n).fill("a"); } const words = make(2); words[0] = "longer"; console.log(words[0] + words[1]);';
+  const expected = translator.toMeta(source, 'javascript');
+  const written = translator.fromMeta(expected, 'fortran');
+  expect(written).toContain("ut_fill_text(n, 'a')");
+  for (const name of ['make_result', 'words']) {
+    expect(written).toContain(
+      `type(ut_key), allocatable, dimension(:) :: ${name}`
+    );
+  }
+  expect(
+    meaningDifference(expected, translator.toMeta(written, 'fortran'))
+  ).toBeUndefined();
+});
+
 it('boxes filled Fortran text arrays before wider assignments', () => {
   const source =
     'function first(n) { const words = new Array(n).fill(""); words[0] = label("one"); return words[0]; } function label(s) { return s + "!"; } console.log(first(2));';

@@ -90,6 +90,10 @@ pub(crate) fn raise_formal_for_each(program: Node, settings: &Settings) -> Node 
 // Variable-width elements need their own allocatable strings. An empty
 // constructor also needs an explicit type, shared with other call sites.
 fn needs_boxed_text(item: &Node) -> bool {
+    // A directly returned constructor bypasses local array declarations.
+    if item.str("returnType") == Some("array<text>") {
+        return true;
+    }
     // Avoid a deferred-length character descriptor on local arrays.
     // Direct fixed-width literal arguments can keep the native form.
     if item.is("Declaration")
@@ -118,14 +122,21 @@ fn needs_boxed_text(item: &Node) -> bool {
 }
 
 fn box_text_value(mut item: Node) -> Node {
-    let field = match (item.kind.as_str(), item.str("type")) {
-        ("NewArray", Some("array<text>")) => "fill",
-        ("IndexAssignment", Some("text")) => "value",
-        _ => return item,
-    };
-    if let Some(value) = item.node(field).cloned() {
+    if item.is("NewArray")
+        && item.str("type") == Some("array<text>")
+        && let (Some(length), Some(fill)) = (item.node("length"), item.node("fill"))
+    {
+        return Node::new("Call")
+            .with("callee", "ut_fill_text")
+            .with("arguments", vec![length.clone(), fill.clone()])
+            .with("type", "array<text>");
+    }
+    if item.is("IndexAssignment")
+        && item.str("type") == Some("text")
+        && let Some(value) = item.node("value").cloned()
+    {
         item.set(
-            field,
+            "value",
             Node::new("Call")
                 .with("callee", "ut_make_key")
                 .with("arguments", vec![value]),
