@@ -65,6 +65,10 @@ const portPaths = new Map([
   ['questions/identities.js', ['questions/catalog.rs']],
   ['meta/sql-integers.js', ['meta/sqlite_recurrence.rs']],
   [
+    'meta/sqlite-array-inputs.js',
+    ['meta/sqlite_array_inputs.rs', 'meta/sqlite_array_inputs/storage.rs'],
+  ],
+  [
     'meta/sqlite-text-inputs.js',
     ['meta/sqlite_text_inputs.rs', 'meta/sqlite_text_inputs/slices.rs'],
   ],
