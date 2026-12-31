@@ -649,3 +649,39 @@ in `object-targets`, `machine-system`, `natural-objects` and `member-calls`
 cover method dispatch, thread and socket operations and target-specific
 support. These are the four requested example programs. Coverage of
 independent source fixtures in the full catalog remains a separate check.
+
+### Nested layout and repeated operands
+
+Run `node experiments/issue-99/nested-layout.mjs`. The [original display](evidence/nested-before.gz)
+placed the same comment in an if branch and the parent function and
+placed an opening C entry comment before main. Only top-level blocks
+were handing their comments to layout. The [revised display](evidence/nested-clean.gz)
+collects comments and gaps inside nested blocks first. An explicit
+entry point owns its leading comment. Script headers remain at file level.
+
+The unusual space in `a + a + a  + a` had three possible locations.
+Count matching adjacent tokens within the current statement. Only the
+exceptional space needs a link, with occurrence 3. The [31 tests](evidence/nested-tests.gz)
+include a new statement that resets the count. The full CST and both
+compact forms are checked separately.
+
+### Bash array expansion
+
+Run `node experiments/issue-99/lean-growth.mjs bash`. The
+[original failure](evidence/bash-growth-before.gz) came from excluding
+every append that read the array. Bash expands the element before
+appending it. Keep the existing restrictions on aliasing and ownership
+while permitting that read. [Stern–Brocot](evidence/bash-growth-after.gz)
+passed readback and execution. The [135 tests](evidence/bash-growth-tests.gz)
+include unsafe expansion and unknown binding refusals.
+
+### Checks on d71f0b373
+
+The two Bun partitions passed [4,148](evidence/163766890396.log.gz)
+and [4,988](evidence/163766890405.log.gz) tests respectively with 170 skipped.
+The [first inventory](evidence/163765652645.log.gz) at line 396 and
+[second inventory](evidence/163765653016.log.gz) at line 335 retained 910
+gaps. The first job received an HTTP 403 at line 447. The preceding live
+verification is recorded above. The [programs job](evidence/163765652989.log.gz)
+reported zero failed translations at line 308 and ten incomplete groups
+at line 2289, before the member and object checks documented above.
