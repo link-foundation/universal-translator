@@ -1173,3 +1173,8 @@ writes and 1,072 JavaScript round trips](evidence/agda-fr4.gz), including
 the nested FizzBuzz branches. The [107 tests](evidence/agda-fr-tests.gz)
 cover closed terms and malformed input. The [inventory](evidence/agda-fr-parity.gz)
 is current. Native Agda type checking and the paired Rust tests require CI.
+
+For a native check, run `node experiments/issue-99/agda.mjs --fragment --type-check`
+with Agda 2.9.0 and AGDA_STDLIB pointing at stdlib 2.1. The function,
+returning branch and comparison were byte-identical to the terms in the
+enclosing program. [Agda accepted the module](evidence/agda-fr-type.gz).

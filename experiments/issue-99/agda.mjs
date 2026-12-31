@@ -1,3 +1,4 @@
+import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -34,9 +35,39 @@ function typeCheck(program) {
 }
 
 const translator = createTranslator();
-const pages = [
-  4709, 8047, 11717, 10646, 11801, 18723, 18874, 18182, 18335, 796,
-];
+const fragment = process.argv.includes('--fragment');
+if (fragment) {
+  const expression = 'x < 2';
+  const statement = `if (${expression}) {return x;} return 3;`;
+  const declaration = `function choose(x) {${statement}}`;
+  let enclosing = translator.translate(
+    `${declaration} console.log(choose(1));`,
+    'javascript',
+    'agda'
+  );
+  const program = enclosing;
+  for (const input of [declaration, statement, expression]) {
+    const term = translator
+      .translateFragment(input, 'javascript', 'agda')
+      .trim();
+    assert.ok(enclosing.includes(term));
+    assert.equal(
+      translator.translateFragment(term, 'agda', 'javascript'),
+      translator.translateFragment(input, 'javascript', 'javascript')
+    );
+    enclosing = term;
+  }
+  console.log(
+    'Function, statement and expression match their enclosing Agda terms'
+  );
+  if (process.argv.includes('--type-check')) {
+    typeCheck(program);
+    console.log('Agda type checked all three in context');
+  }
+}
+const pages = fragment
+  ? []
+  : [4709, 8047, 11717, 10646, 11801, 18723, 18874, 18182, 18335, 796];
 for (const page of pages) {
   const { source } = JSON.parse(
     readFileSync(
