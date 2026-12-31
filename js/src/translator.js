@@ -1288,12 +1288,12 @@ function buildTranslator(settings, wrapReader = (read) => read) {
   const write = (adapted, to, from, options = {}) =>
     custom.output(writeTarget(stages, adapted, to, from, options), to);
 
-  function writeMeta(meta, to, options = {}) {
-    return write(adapt(meta, to, options), to, options.from, options);
-  }
+  const writeMeta = (meta, to, options = {}) =>
+    write(adapt(meta, to, options), to, options.from, options);
 
   const fragments = createFragmentTranslator({
     toMeta,
+    understand,
     adapt,
     write,
     emit: (adapted, to) => custom.output(emit(adapted, to), to),

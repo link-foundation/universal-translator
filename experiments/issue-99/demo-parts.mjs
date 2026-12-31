@@ -49,15 +49,7 @@ function verify(to, name, input, part, kind, full) {
     if (!output.trim() || output.includes('untranslated')) {
       throw new Error('empty or incomplete output');
     }
-    if (
-      (to === 'sql' && kind === 'Expression') ||
-      (['fortran', 'matlab'].includes(to) &&
-        kind === 'Statement' &&
-        output.includes('result(ut_fragment_result')) ||
-      (to === 'elixir' &&
-        kind === 'Statement' &&
-        output.includes('throw({:ut_return,'))
-    ) {
+    if (checkReadback(to, kind, output, full)) {
       const back = translator.translateFragment(output, to, 'javascript');
       if (
         back !== translator.translateFragment(input, 'javascript', 'javascript')
@@ -77,4 +69,17 @@ function verify(to, name, input, part, kind, full) {
       error.message.split('\n')[0].slice(0, 160)
     );
   }
+}
+
+function checkReadback(to, kind, output, full) {
+  return (
+    (to === 'agda' && !full) ||
+    (to === 'sql' && kind === 'Expression') ||
+    (['fortran', 'matlab'].includes(to) &&
+      kind === 'Statement' &&
+      output.includes('result(ut_fragment_result')) ||
+    (to === 'elixir' &&
+      kind === 'Statement' &&
+      output.includes('throw({:ut_return,'))
+  );
 }

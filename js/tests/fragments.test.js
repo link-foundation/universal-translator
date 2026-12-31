@@ -513,3 +513,30 @@ describe('function output variables in statement fragments', () => {
     });
   }
 });
+
+it('keeps Agda application fragments closed around their continuation', () => {
+  for (const input of [
+    'return 42;',
+    'if (x < 2) { return x; }',
+    'if (x < 0) { console.log(1); } else if (x < 3) { console.log(2); } else { console.log(x); }',
+    'for (const line of lines) { console.log(line); }',
+    'x + 1',
+    '[]',
+    'console.log(Math.abs(signedValue));',
+    'function isSmall(n) { if (n < 2) {return true;} return false; }',
+  ]) {
+    const output = translateFragment(input, 'javascript', 'agda');
+    expect(translateFragment(output, 'agda', 'javascript')).toBe(
+      translateFragment(input, 'javascript', 'javascript')
+    );
+  }
+  expect(translateFragment('return 42;', 'javascript', 'agda')).toBe(
+    '(next (yield (integer (pos 42))) done)\n'
+  );
+  for (const source of [
+    '(next (yield (integer (pos 42))) (',
+    '(next (yield unit) done) done',
+  ]) {
+    expect(() => parseFragment(source, 'agda')).toThrow();
+  }
+});

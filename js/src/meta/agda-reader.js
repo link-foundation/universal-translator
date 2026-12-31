@@ -1,6 +1,6 @@
 import data from '../../../data/runtime/agda-equations.json' with { type: 'json' };
 import { readSelection } from './agda-selection.js';
-import { node, block, walk } from './tree.js';
+import { node, block, rewrite, walk } from './tree.js';
 import {
   application,
   numeric,
@@ -568,6 +568,12 @@ function readEquations(bodyText, offset, locate, cli) {
       const start = offset;
       declarations.push(equation(signature, take(), locate, start));
     }
+    if (cli === undefined) {
+      expect(
+        !lines.length && declarations.some((item) => item.kind === 'Function')
+      );
+      return declarations;
+    }
     expect(take() === '');
   }
   expect(
@@ -580,6 +586,41 @@ function readEquations(bodyText, offset, locate, cli) {
   arity(main, 1);
   expect(main[0] === (cli ? 'executeStatus' : 'execute'));
   return [...declarations, ...body(main[1]).statements];
+}
+
+// Recognize only complete applications or a complete mutual block. Pure
+// syntax, including parenthesized arithmetic, stays with the usual reader.
+export function readAgdaFragment(source) {
+  if (source.length > 64001) {
+    return undefined;
+  }
+  const locate = sourceLocator(source);
+  try {
+    if (source.trimStart().startsWith('(')) {
+      const term = application(source, locate);
+      const main =
+        ['next', 'local'].includes(term[0]) || term[0].startsWith('-- ')
+          ? body(term)
+          : block([node('Evaluate', { expression: expression(term) })]);
+      return rewrite(main, (item) => {
+        const branch = item.otherwise?.statements;
+        if (
+          item.kind === 'If' &&
+          branch?.length === 1 &&
+          branch[0].kind === 'If'
+        ) {
+          item.otherwise = branch[0];
+        }
+        return item;
+      }).statements;
+    }
+    if (source.includes('{-# NON_TERMINATING #-}')) {
+      return readEquations(source, 0, locate);
+    }
+  } catch {
+    // Allow the regular Agda parser to diagnose malformed input.
+  }
+  return undefined;
 }
 
 function memberName(token) {

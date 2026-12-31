@@ -543,20 +543,7 @@ fn needs_io(program: &Node) -> bool {
     });
     needed
 }
-pub(crate) fn plan(program: &Node) -> Option<String> {
-    if let Some(selection) = super::agda_selection::plan(program) {
-        return Some(selection);
-    }
-    let imports = program.texts("imports");
-    if !program.is("Program")
-        || !program.nodes("imports").is_empty()
-        || (program.nodes("definitions").is_empty()
-            && !imports.iter().any(|s| s == "#include <iostream>")
-            && !returns_status(program)
-            && !needs_io(program))
-    {
-        return None;
-    }
+fn definitions(program: &Node) -> Option<String> {
     let mut body = String::new();
     comments(&mut body, program, "");
     if !body.is_empty() {
@@ -576,6 +563,74 @@ pub(crate) fn plan(program: &Node) -> Option<String> {
         }
         body.push('\n');
     }
+    Some(body)
+}
+
+// Cutting between comments would split a nested continuation. The fragment
+// uses the same IO terms as a module, which supplies the runtime and free
+// variables. Unknown numeric and display operands default to Int.
+pub(crate) fn fragment(program: &Node) -> Option<String> {
+    if !program.texts("imports").is_empty()
+        || !program.nodes("imports").is_empty()
+        || !program.nodes("definitions").is_empty()
+    {
+        return None;
+    }
+    let mut free = false;
+    let typed = super::rewrite(program.clone(), |mut item| {
+        if item.str("type").is_none()
+            && (matches!(item.kind.as_str(), "Name" | "Call" | "AbsoluteValue")
+                || item.str("operation") == Some("map-get"))
+        {
+            free = true;
+            item.set("type", "integer");
+        }
+        item
+    });
+    if !free && !returns_status(&typed) && !needs_io(&typed) {
+        return None;
+    }
+    if !typed.nodes("functions").is_empty() {
+        let mut text = definitions(&typed)?;
+        text.pop();
+        return (text.encode_utf16().count() <= 64000 && super::agda_reader::within_limits(&text))
+            .then_some(text);
+    }
+    let mut items: Vec<_> = typed
+        .texts("comments")
+        .into_iter()
+        .map(|text| Node::new("Comment").with("text", text))
+        .collect();
+    items.extend(typed.node("main")?.node_list("statements"));
+    let value = if let [item] = items.as_slice()
+        && item.is("Evaluate")
+    {
+        Some(expr(item.node("expression")?)?)
+    } else {
+        None
+    };
+    let text = match value {
+        Some(text) if text != "empty" => text,
+        _ => block(&super::block(items))?,
+    };
+    (text.encode_utf16().count() <= 64000 && super::agda_reader::valid_application(&text))
+        .then(|| format!("{text}\n"))
+}
+pub(crate) fn plan(program: &Node) -> Option<String> {
+    if let Some(selection) = super::agda_selection::plan(program) {
+        return Some(selection);
+    }
+    let imports = program.texts("imports");
+    if !program.is("Program")
+        || !program.nodes("imports").is_empty()
+        || (program.nodes("definitions").is_empty()
+            && !imports.iter().any(|s| s == "#include <iostream>")
+            && !returns_status(program)
+            && !needs_io(program))
+    {
+        return None;
+    }
+    let mut body = definitions(program)?;
     let flags = runtime_features(program);
     let standard = DATA["standardImports"].as_array()?;
     if !((flags.cli || flags.byte_stream) && imports == ["#include <stdio.h>"])

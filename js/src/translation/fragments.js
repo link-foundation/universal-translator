@@ -22,6 +22,8 @@ import {
   sameMeaning,
   walk,
 } from '../meta/tree.js';
+import { agdaFragment } from '../meta/agda-equations.js';
+import { readAgdaFragment } from '../meta/agda-reader.js';
 import { inferTypes } from '../meta/types.js';
 import { readSqlScalar, writeSqlScalar } from '../formal/dialects/sql.js';
 import { tokenize } from '../formal/lexer.js';
@@ -646,7 +648,19 @@ function textHelpersForFragment(source, to) {
   return helpers;
 }
 
-function readDirect(source, from, count, failures, toMeta) {
+function readDirect(source, from, count, failures, toMeta, understand) {
+  if (from === 'agda') {
+    const parts = readAgdaFragment(source);
+    if (parts) {
+      const meta = understand(
+        node('SourceProgram', { language: from, items: parts })
+      );
+      return {
+        kind: programKind(meta),
+        program: retainLayout(meta, source, from),
+      };
+    }
+  }
   if (from === 'fortran' || from === 'matlab') {
     const body = readResultBody(source, from, toMeta);
     if (body) {
@@ -668,6 +682,7 @@ function readDirect(source, from, count, failures, toMeta) {
 
 export function createFragmentTranslator({
   toMeta,
+  understand,
   adapt,
   write,
   emit,
@@ -707,7 +722,14 @@ export function createFragmentTranslator({
     languageSyntax(from);
     const count = sourceLines(source).findLastIndex((line) => line.trim()) + 1;
     const failures = [];
-    const direct = readDirect(source, from, count, failures, toMeta);
+    const direct = readDirect(
+      source,
+      from,
+      count,
+      failures,
+      toMeta,
+      understand
+    );
     if (direct) {
       return direct;
     }
@@ -772,6 +794,10 @@ export function createFragmentTranslator({
     );
     if (!kind || kind === 'program' || isNaturalLanguage(to)) {
       return write(adapted, to, from, options);
+    }
+    const action = to === 'agda' ? agdaFragment(adapted) : undefined;
+    if (action !== undefined) {
+      return action;
     }
     if (kind === 'statements' && to === 'sql') {
       const Emitter = emitterFor('sql');

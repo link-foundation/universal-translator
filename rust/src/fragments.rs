@@ -683,6 +683,17 @@ pub fn parse_fragment(
         };
     }
     languages::language_syntax(from)?;
+    if from == "agda"
+        && let Some(tree) = crate::meta::agda_reader::fragment(source)
+    {
+        let meta = translator.understand(tree)?;
+        if let Some(kind) = program_kind(&meta) {
+            return Ok(Fragment {
+                kind,
+                program: crate::meta::source_layout::fragment(meta, source, from),
+            });
+        }
+    }
     if matches!(from, "fortran" | "matlab")
         && let Some(body) = read_result_body(translator, source, from)?
     {
@@ -985,6 +996,11 @@ fn portable_fragment(
     let adapted = translator.adapt(bound.as_ref().unwrap_or(&meta), to, Some(from), options)?;
     if kind == FragmentKind::Program || natural::is_natural_language(to) {
         return translator.write_with(&adapted, to, Some(from), options);
+    }
+    if to == "agda"
+        && let Some(text) = crate::meta::agda_equations::fragment(&adapted)
+    {
+        return Ok(text);
     }
     if kind == FragmentKind::Statements
         && to == "sql"

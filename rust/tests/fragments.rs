@@ -613,3 +613,33 @@ fn nested_return_in_a_result_body_keeps_its_scalar_helpers() {
         );
     }
 }
+
+#[test]
+fn agda_fragments_close_the_continuation() {
+    for input in [
+        "return 42;",
+        "if (x < 2) { return x; }",
+        "if (x < 0) { console.log(1); } else if (x < 3) { console.log(2); } else { console.log(x); }",
+        "for (const line of lines) { console.log(line); }",
+        "x + 1",
+        "[]",
+        "console.log(Math.abs(signedValue));",
+        "function isSmall(n) { if (n < 2) {return true;} return false; }",
+    ] {
+        let output = translate(input, "javascript", "agda");
+        assert_eq!(
+            translate(&output, "agda", "javascript"),
+            translate(input, "javascript", "javascript")
+        );
+    }
+    assert_eq!(
+        translate("return 42;", "javascript", "agda"),
+        "(next (yield (integer (pos 42))) done)\n"
+    );
+    for source in [
+        "(next (yield (integer (pos 42))) (",
+        "(next (yield unit) done) done",
+    ] {
+        assert!(parse_fragment(source, "agda").is_err());
+    }
+}

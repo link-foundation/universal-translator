@@ -1151,3 +1151,25 @@ compiled Fortran calls](evidence/outvar-native.gz), including both palindrome
 outcomes. The [95 focused tests](evidence/outvar-tests.gz) passed and the
 [structural inventory](evidence/outvar-parity.gz) is current. MATLAB native
 execution and Rust tests need separate evidence.
+
+### Agda expressions, continuations and free names
+
+The [short reproducer](evidence/agda-fr-before.gz) translated a function
+return as an unclosed application. The line holding the end comment also
+contained the rest of its continuation. The [trace](evidence/agda-fr-trace.gz)
+from `UT_TRACE_AGDA=1 node experiments/issue-99/return-fragments.mjs agda`
+also shows the missing type of x after extraction from its function.
+
+The writers now use the existing Agda IO grammar to produce whole terms or
+mutual blocks. The readers check their arity and nesting, then run the
+ordinary source rules for names, loops and mutability. The enclosing module
+supplies the Agda runtime and free names. Without a declaration the fragment
+writer assumes integer operands for arithmetic and display. Readback
+preserves the expression but cannot prove that assumption for arbitrary
+inputs. Whole programs retain the original type requirements.
+
+Run `bun experiments/issue-99/demo-parts.mjs agda` for the [40 program
+writes and 1,072 JavaScript round trips](evidence/agda-fr4.gz), including
+the nested FizzBuzz branches. The [107 tests](evidence/agda-fr-tests.gz)
+cover closed terms and malformed input. The [inventory](evidence/agda-fr-parity.gz)
+is current. Native Agda type checking and the paired Rust tests require CI.

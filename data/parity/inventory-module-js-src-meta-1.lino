@@ -32,20 +32,24 @@ modules:
     files
       javascript
         js/src/meta/agda-equations.js
-          sha256 22905154bd8e14090e11c7ca99400d1d1c60a9230c36e685f34fd993d9f8816a
+          sha256 933b2562dcadb44a6a1dd6d50f936a7efd8e54922a1896806e323b51538f67f9
           reexports
             prefix
             network
             random
       rust
         rust/src/meta/agda_equations.rs
-          sha256 fc8feeec09f2df9e418e491c4e99c35da2320bf01e4bab2194abf0a4db7d8336
+          sha256 56a6160c924117065a261241cab2e20bd82740219f18fe000ffadbe6289119e6
           reexports
     api
       agdacapabilities
         implementations
           javascript
-            js/src/meta/agda-equations.js VariableDeclarator agdaCapabilities 632
+            js/src/meta/agda-equations.js VariableDeclarator agdaCapabilities 688
+      agdafragment
+        implementations
+          javascript
+            js/src/meta/agda-equations.js function agdaFragment 588
       agdaplan
         implementations
           javascript
@@ -86,6 +90,10 @@ modules:
         implementations
           javascript
             js/src/meta/agda-equations.js VariableDeclarator floorDivision 30
+      fragment
+        implementations
+          rust
+            rust/src/meta/agda_equations.rs function fragment 572
       growth
         implementations
           javascript
@@ -117,7 +125,7 @@ modules:
       plan
         implementations
           rust
-            rust/src/meta/agda_equations.rs function plan 546
+            rust/src/meta/agda_equations.rs function plan 619
       predicates
         implementations
           javascript
@@ -139,31 +147,43 @@ modules:
       supports
         implementations
           rust
-            rust/src/meta/agda_equations.rs function supports 654
+            rust/src/meta/agda_equations.rs function supports 709
   'module:js/src/meta/agda-reader.js'
     kind module
     files
       javascript
         js/src/meta/agda-reader.js
-          sha256 2bf9150538d2b2f4b12b49e300a20e3ef11dfa610317bc69db234233dcde3b3b
+          sha256 d9cc7e5b406e7e66978aacd8121b08a7d8c59b2a1daa9243f933dc401c7fb75b
           reexports
       rust
         rust/src/meta/agda_reader.rs
-          sha256 b5aea7ad810fabe782e7d440827750b5de2c9921a6e935059b692abc2f82ffed
+          sha256 275e5f0558b75dec9b478e96b89195a6d186a16e606503ae717cb781e6493f9d
           reexports
     api
       expressionhelpers
         implementations
           rust
             rust/src/meta/agda_reader.rs function expression_helpers 419
+      fragment
+        implementations
+          rust
+            rust/src/meta/agda_reader.rs function fragment 603
       read
         implementations
           rust
-            rust/src/meta/agda_reader.rs function read 538
+            rust/src/meta/agda_reader.rs function read 638
       readagda
         implementations
           javascript
             js/src/meta/agda-reader.js function readAgda 486
+      readagdafragment
+        implementations
+          javascript
+            js/src/meta/agda-reader.js function readAgdaFragment 593
+      validapplication
+        implementations
+          rust
+            rust/src/meta/agda_reader.rs function valid_application 599
       withinlimits
         implementations
           rust
@@ -1458,28 +1478,3 @@ modules:
         implementations
           javascript
             js/src/meta/question-aspects.js VariableDeclarator ASPECTS 2
-  'module:js/src/meta/questions.js'
-    kind module
-    files
-      javascript
-        js/src/meta/questions.js
-          sha256 484751f440bdb9c57dd9baff386f68629bf3407a52134a0473ec2acceb4e4710
-          reexports
-            questionAspects
-      rust
-        rust/src/meta/question_keys.rs
-          sha256 0c910db6e4ddbe52e4785493fe7c5c148b431dd0975497d96e784ee0d50013bc
-          reexports
-    api
-      answerkey
-        implementations
-          javascript
-            js/src/meta/questions.js function answerKey 6
-          rust
-            rust/src/meta/question_keys.rs function answer_key 8
-      questionkey
-        implementations
-          javascript
-            js/src/meta/questions.js function questionKey 4
-          rust
-            rust/src/meta/question_keys.rs function question_key 4

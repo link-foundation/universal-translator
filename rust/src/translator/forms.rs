@@ -151,7 +151,7 @@ impl Translator {
             .with("language", from))
     }
 
-    fn understand(&self, mut source_tree: Node) -> Result<Node, GrammarError> {
+    pub(crate) fn understand(&self, mut source_tree: Node) -> Result<Node, GrammarError> {
         let Some(language) = source_tree
             .str("language")
             .filter(|_| source_tree.is("SourceProgram"))

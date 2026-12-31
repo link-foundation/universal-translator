@@ -8,7 +8,7 @@ modules:
           reexports
       rust
         rust/src/translator/forms.rs
-          sha256 bfb13f5df64202947cea753ae46c7c7467e9097f04b102112e1c711500ecadcf
+          sha256 bc7e5584cdb7bedf2f39916827b6eb7b37bf234db1706c87efc8aa3786153f75
           reexports
     api
       generalizemeta
@@ -39,6 +39,10 @@ modules:
         implementations
           rust
             rust/src/translator/forms.rs function type_reading 40
+      understand
+        implementations
+          rust
+            rust/src/translator/forms.rs function understand 154
       writetyped
         implementations
           javascript

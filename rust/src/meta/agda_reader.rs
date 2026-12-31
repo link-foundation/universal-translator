@@ -535,6 +535,106 @@ fn equation(signature: &str, line: &str, locator: &SourceLocator, offset: usize)
             .with("comments", Vec::<String>::new()),
     )
 }
+fn read_equations(
+    body: &str,
+    locator: &SourceLocator,
+    first: usize,
+    execute: Option<&str>,
+) -> Option<Vec<Node>> {
+    let mut lines = equations(body.trim_end())
+        .map(|(i, line)| (locator.line_start(first + i), line))
+        .peekable();
+    let mut items = Vec::new();
+    while let Some((offset, line)) = lines.next_if(|(_, line)| line.starts_with("-- ")) {
+        let origin = locator.range(offset, offset + line.chars().count());
+        items.push(comment(&line[3..], Some(origin))?);
+    }
+    if !items.is_empty() {
+        if !lines.next()?.1.is_empty() {
+            return None;
+        }
+        items.push(Node::new("Blank"));
+    }
+    if lines.peek().map(|(_, line)| *line) == Some("{-# NON_TERMINATING #-}") {
+        lines.next();
+        if lines.next()?.1 != "mutual" {
+            return None;
+        }
+        loop {
+            if execute.is_none() && lines.peek().is_none() {
+                return items
+                    .iter()
+                    .any(|item| item.is("Function"))
+                    .then_some(items);
+            }
+            let (offset, line) = lines.next()?;
+            if line.is_empty() {
+                break;
+            }
+            if let Some(text) = line.strip_prefix("  -- ") {
+                if lines.peek()?.1.is_empty() {
+                    return None;
+                }
+                let origin = locator.range(offset + 2, offset + line.chars().count());
+                items.push(comment(text, Some(origin))?);
+                continue;
+            }
+            let (start, definition) = lines.next()?;
+            items.push(equation(line, definition, locator, start)?);
+        }
+    }
+    let execute = execute?;
+    if lines.next()?.1 != "main : IO ⊤" {
+        return None;
+    }
+    let (start, main) = lines.next()?;
+    let code = located_application(main.strip_prefix("main = ")?, Some(locator), start + 7)?;
+    if lines.next().is_some() || code.head != execute || code.args.len() != 1 {
+        return None;
+    }
+    items.extend(code.args[0].body()?.node_list("statements"));
+    Some(items)
+}
+
+pub(super) fn valid_application(text: &str) -> bool {
+    application(text).is_some()
+}
+
+pub(crate) fn fragment(source: &str) -> Option<Node> {
+    if source.encode_utf16().count() > 64001 {
+        return None;
+    }
+    let locator = SourceLocator::new(source);
+    let items = if source.trim_start().starts_with('(') {
+        let term = located_application(source, Some(&locator), 0)?;
+        if matches!(term.head, "next" | "local") || term.head.starts_with("-- ") {
+            let main = super::rewrite(term.body()?, |mut item| {
+                if item.is("If")
+                    && let Some(branch) = item.node("otherwise")
+                    && let [child] = branch.nodes("statements").as_slice()
+                    && child.is("If")
+                {
+                    let child = (*child).clone();
+                    item.set("otherwise", child);
+                }
+                item
+            });
+            main.node_list("statements")
+        } else {
+            vec![Node::new("Evaluate").with("expression", term.expression()?)]
+        }
+    } else if source.contains("{-# NON_TERMINATING #-}") {
+        read_equations(source, &locator, 0, None)?
+    } else {
+        return None;
+    };
+    Some(
+        Node::new("SourceProgram")
+            .with("language", "agda")
+            .with("items", items),
+    )
+}
+
 pub(crate) fn read(source: &str) -> Option<Node> {
     let normalized = source.replace("\r\n", "\n");
     let Some(rest) = normalized
@@ -592,51 +692,7 @@ pub(crate) fn read(source: &str) -> Option<Node> {
         .filter(|b| *b == b'\n')
         .count();
     let body = source.splitn(first + 1, '\n').nth(first)?;
-    let mut lines = equations(body.trim_end())
-        .map(|(i, line)| (locator.line_start(first + i), line))
-        .peekable();
-    let mut items = Vec::new();
-    while let Some((offset, line)) = lines.next_if(|(_, line)| line.starts_with("-- ")) {
-        let origin = locator.range(offset, offset + line.chars().count());
-        items.push(comment(&line[3..], Some(origin))?);
-    }
-    if !items.is_empty() {
-        if !lines.next()?.1.is_empty() {
-            return None;
-        }
-        items.push(Node::new("Blank"));
-    }
-    if lines.peek().map(|(_, line)| *line) == Some("{-# NON_TERMINATING #-}") {
-        lines.next();
-        if lines.next()?.1 != "mutual" {
-            return None;
-        }
-        loop {
-            let (offset, line) = lines.next()?;
-            if line.is_empty() {
-                break;
-            }
-            if let Some(text) = line.strip_prefix("  -- ") {
-                if lines.peek()?.1.is_empty() {
-                    return None;
-                }
-                let origin = locator.range(offset + 2, offset + line.chars().count());
-                items.push(comment(text, Some(origin))?);
-                continue;
-            }
-            let (start, definition) = lines.next()?;
-            items.push(equation(line, definition, &locator, start)?);
-        }
-    }
-    if lines.next()?.1 != "main : IO ⊤" {
-        return None;
-    }
-    let (start, main) = lines.next()?;
-    let code = located_application(main.strip_prefix("main = ")?, Some(&locator), start + 7)?;
-    if lines.next().is_some() || code.head != execute || code.args.len() != 1 {
-        return None;
-    }
-    items.extend(code.args[0].body()?.node_list("statements"));
+    let items = read_equations(body, &locator, first, Some(execute))?;
     let tree = Node::new("SourceProgram").with("items", items);
     let flags = super::agda_equations::runtime_features(&tree);
     if flags.cli != cli.is_some()

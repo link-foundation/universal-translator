@@ -3,7 +3,7 @@
 import data from '../../../data/runtime/agda-equations.json' with { type: 'json' };
 import { selectionPlan } from './agda-selection.js';
 import { withOrigin } from '../translation/source-origins.js';
-import { walk } from './tree.js';
+import { rewrite, walk } from './tree.js';
 const { types, ops, calls } = data;
 export const legacyPrefix = `${data.library.join('\n')}\n`;
 const previousPrefix = legacyPrefix.replace(
@@ -581,6 +581,62 @@ export function agdaPlan(program, target) {
   }
   return selectionPlan(program) ?? actionPlan(program);
 }
+// In the IO grammar each statement encloses its continuation. Cutting the
+// text between two comment markers would leave that application unclosed.
+// The containing module supplies the runtime and any free names. As in
+// ordinary inference, unknown arithmetic and display operands default to Int.
+export function agdaFragment(program) {
+  if (program.imports?.length || program.definitions?.length) {
+    return undefined;
+  }
+  let free = false;
+  const typed = rewrite(program, (item) => {
+    if (
+      !item.type &&
+      (['Name', 'Call', 'AbsoluteValue'].includes(item.kind) ||
+        item.operation === 'map-get')
+    ) {
+      free = true;
+      item.type = 'integer';
+    }
+    return item;
+  });
+  if (!free && !returnsStatus(typed) && !needsIO(typed)) {
+    return undefined;
+  }
+  try {
+    if (typed.functions.length) {
+      const lines = definitions(typed);
+      validateEquations(lines);
+      const text = lines.join('\n');
+      requireValue(text.length <= 64000);
+      return text;
+    }
+    return fragmentAction(typed);
+  } catch (error) {
+    if (!(error instanceof RangeError)) {
+      throw error;
+    }
+    return undefined;
+  }
+}
+
+function fragmentAction(typed) {
+  const statements = [
+    ...(typed.comments ?? []).map((text) => ({ kind: 'Comment', text })),
+    ...typed.main.statements,
+  ];
+  const value =
+    statements.length === 1 && statements[0].kind === 'Evaluate'
+      ? expr(statements[0].expression)
+      : undefined;
+  // A bare "empty" is also a valid identifier in a pure equation.
+  const text = value && value !== 'empty' ? value : block({ statements });
+  requireValue(text.length <= 64000);
+  application(text);
+  return `${text}\n`;
+}
+
 // Generated equations must fit the same bounds as handwritten input.
 function validateEquations(lines) {
   for (const line of lines) {

@@ -1,4 +1,29 @@
 modules:
+  'module:js/src/meta/questions.js'
+    kind module
+    files
+      javascript
+        js/src/meta/questions.js
+          sha256 484751f440bdb9c57dd9baff386f68629bf3407a52134a0473ec2acceb4e4710
+          reexports
+            questionAspects
+      rust
+        rust/src/meta/question_keys.rs
+          sha256 0c910db6e4ddbe52e4785493fe7c5c148b431dd0975497d96e784ee0d50013bc
+          reexports
+    api
+      answerkey
+        implementations
+          javascript
+            js/src/meta/questions.js function answerKey 6
+          rust
+            rust/src/meta/question_keys.rs function answer_key 8
+      questionkey
+        implementations
+          javascript
+            js/src/meta/questions.js function questionKey 4
+          rust
+            rust/src/meta/question_keys.rs function question_key 4
   'module:js/src/meta/range-selection.js'
     kind module
     files
