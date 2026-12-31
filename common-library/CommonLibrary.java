@@ -254,11 +254,45 @@ final class CommonLibrary {
         }
     }
 
+    private static String[] kaffeDirectory(File directory) throws IOException {
+        // Kaffe 1.1.8 returns an empty File.list() for the entire directory
+        // if any entry contains a four-byte UTF-8 character. Read raw names
+        // with GNU find, without a shell. Only the starting path may be followed.
+        Process find = Runtime.getRuntime().exec(new String[] {
+            "/usr/bin/find", "-H", directory.getAbsolutePath(), "-mindepth", "1",
+            "-maxdepth", "1", "-printf", "%f\\0"
+        });
+        java.io.InputStream input = find.getInputStream();
+        ByteArrayOutputStream bytes = new ByteArrayOutputStream();
+        try {
+            byte[] buffer = new byte[4096];
+            int count;
+            while ((count = input.read(buffer)) != -1) {
+                bytes.write(buffer, 0, count);
+            }
+            if (find.waitFor() != 0) throw new IOException("Cannot list " + directory);
+        } catch (InterruptedException error) {
+            Thread.currentThread().interrupt();
+            throw new RuntimeException(error);
+        } finally {
+            input.close();
+            find.destroy();
+        }
+        java.util.StringTokenizer entries = new java.util.StringTokenizer(bytes.toString("UTF-8"), "\0");
+        String[] names = new String[entries.countTokens()];
+        for (int i = 0; i < names.length; i++) names[i] = entries.nextToken();
+        return names;
+    }
+
     static String[] listDirectory(String path) {
-        String[] names = new File(path).list();
+        File directory = new File(path);
+        String[] names = directory.list();
         if (names == null) throw new IllegalArgumentException("Cannot list " + path);
         // Natural String order is UTF-16. Sort unsigned UTF-8 bytes instead.
         try {
+            if (names.length == 0 && "Kaffe".equals(System.getProperty("java.vm.name"))) {
+                names = kaffeDirectory(directory);
+            }
             for (int i = 0; i < names.length; i++) {
                 names[i] = new String(names[i].getBytes("UTF-8"), "ISO-8859-1");
             }
