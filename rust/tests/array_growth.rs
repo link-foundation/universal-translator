@@ -1496,17 +1496,17 @@ console.log(words[2]);"#;
 }
 
 #[test]
-fn reads_the_current_lean_array_while_computing_the_next_appended_value() {
+fn reads_the_current_lean_or_bash_array_while_computing_the_next_appended_value() {
     use universal_translator::translator::meaning_difference;
     let translator = Translator::new();
     let source = "const a = [1, 1]; for (let i = 1; i < 4; i++) { a.push(a[i-1] + a[i]); a.push(a[i]); } console.log(a[4]);";
     let expected = translator.to_meta(source, "javascript").unwrap();
-    let written = translator
-        .translate(source, "javascript", "lean", Mode::default())
-        .unwrap();
-    assert!(written.contains("Array.push"));
-    assert_eq!(
-        meaning_difference(&expected, &translator.to_meta(&written, "lean").unwrap()),
-        None
-    );
+    for (target, append) in [("lean", "Array.push"), ("bash", "a+=(")] {
+        let written = translator
+            .from_meta(&expected, target, Some("javascript"), Mode::default())
+            .unwrap();
+        assert!(written.contains(append));
+        let read = translator.to_meta(&written, target).unwrap();
+        assert_eq!(meaning_difference(&expected, &read), None, "{target}");
+    }
 }

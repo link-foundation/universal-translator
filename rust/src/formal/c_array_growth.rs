@@ -522,7 +522,7 @@ fn growable_locals(
                         || !integer_append_value(value, &|n, ty| {
                             (n.is("Name") || n.is("Call")) && n.str("type") == Some(ty)
                         })))
-                || (!matches!(target, "ada" | "pascal" | "d" | "zig" | "lean")
+                || (!matches!(target, "ada" | "pascal" | "d" | "zig" | "lean" | "bash")
                     && names_of(value, str::to_owned).contains(&id))
             {
                 excluded.insert(id.clone());

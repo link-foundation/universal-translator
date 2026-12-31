@@ -1357,15 +1357,20 @@ it('keeps independent machine buffers and parameters local to each procedure', (
   }
 });
 
-it('reads the current Lean array while computing the next appended value', () => {
+it('reads the current Lean or Bash array while computing the next appended value', () => {
   const source =
     'const a = [1, 1]; for (let i = 1; i < 4; i++) { a.push(a[i-1] + a[i]); a.push(a[i]); } console.log(a[4]);';
   const expected = translator.toMeta(source, 'javascript');
-  const output = translator.fromMeta(expected, 'lean');
-  expect(output).toContain('Array.push');
-  expect(
-    meaningDifference(expected, translator.toMeta(output, 'lean'))
-  ).toBeUndefined();
+  for (const [target, append] of [
+    ['lean', 'Array.push'],
+    ['bash', 'a+=('],
+  ]) {
+    const output = translator.fromMeta(expected, target);
+    expect(output).toContain(append);
+    expect(
+      meaningDifference(expected, translator.toMeta(output, target))
+    ).toBeUndefined();
+  }
 });
 
 it('trims a growing machine array before its final call and rejects early transfers', () => {
