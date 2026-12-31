@@ -240,3 +240,42 @@ start these builds. The [60 local workflow tests](evidence/nix47-bun.gz),
 [workflow policy](evidence/nix47-policy.gz) and [format and lint](evidence/nix47-lint.gz)
 passed. Native Darwin execution remains outside the Linux CI policy of
 [issue 59](https://github.com/link-foundation/universal-translator/issues/59).
+
+## Linux installations and CI on earlier commits
+
+Both native [Nix jobs](https://github.com/link-foundation/universal-translator/actions/runs/52937909669)
+passed on 6d0088728. The [x86-64 log](evidence/163896560289.log.gz)
+shows the build and offline run at lines 647–651, the installed command
+at 959–962 and developer tools at 970–1049. Compare the [ARM64 log](evidence/163896560645.log.gz)
+at 623–627, 935–938 and 946–1025. Both jobs evaluated the Darwin outputs.
+The [browser execution log](evidence/163896547841.log.gz) shows the
+enabled worker at line 490 and seven uploaded artifacts at lines 492–503.
+
+Three earlier commits each reported 902 incomplete contracts, including
+581 absent tasks, and failed the open requirements check. The two
+inventory jobs split the direction checks.
+
+| Commit | First direction group | Second direction group | Open requirements |
+| --- | --- | --- | --- |
+| 67a80111f | [427](evidence/163851981503.log.gz) | [328](evidence/163851981256.log.gz) | [2307](evidence/163851981608.log.gz) |
+| b9cf7289b | [417](evidence/163859789633.log.gz) | [328](evidence/163859789782.log.gz) | [2285](evidence/163859789611.log.gz) |
+| 2df198915 | [428](evidence/163867597617.log.gz) | [342](evidence/163867597171.log.gz) | [2288](evidence/163867597707.log.gz) |
+
+## Decimal groups and Rosetta Code page 12515
+
+The [first translation](evidence/numbers-red.gz) of Java
+`System.out.println(1__234_567L);` stopped after 1 and treated
+`__234_567L` as an identifier. Both readers now consume a group only
+when another decimal digit follows. This leaves a Crystal width suffix
+available for the suffix reader. The [rules and examples](../../../../../../examples/rosetta/integer-search/README.md#numeric-separator-syntax)
+compare language specifications. The independent fixtures group operands
+before assembling statements. Older editions retain plain decimal digits.
+
+Run `PATH="$PWD/node_modules/.bin:$PATH" node experiments/issue-57-session/build-integer-search.mjs --check 12515`.
+The [first attempt](evidence/sep-build.gz) lacked wat2wasm on PATH.
+The [second](evidence/sep-build2.gz) used the pinned tool. The supplemental
+inputs bring the [behavioral readback](evidence/sep-independent.gz) to
+131 text profiles. Run `ROSETTA_VERBOSE=1 node scripts/check-rosetta.mjs probe 12515 python,cpp,perl,ruby,php,java,typescript`
+with the same PATH for [native references, translations and two binaries](evidence/sep-verbose.gz).
+See also the [100 focused checks](evidence/sep-test.gz), [lint](evidence/sep-lint.gz)
+and [parity inventory](evidence/sep-parity.gz). Rust tests require CI.

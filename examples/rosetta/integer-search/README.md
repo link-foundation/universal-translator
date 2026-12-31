@@ -11,6 +11,36 @@ Allowing 18 seconds per page leaves room before the 966-second warning.
 Check the assignment and coverage with
 `bun test js/tests/rosetta-integer-search.test.js -t 'room for slow|schedules every'`.
 
+## Numeric separator syntax
+
+[Page 12515](../12515.json) illustrates the [grouping task](https://github.com/acmeism/RosettaCodeData/blob/main/Task/Numeric-separator-syntax/00-TASK.txt)
+with two decimal integers. The first line prints the value of `1_234_567`.
+The second adds `1_000` to it and prints `1235567`. Separators change the
+spelling only. The groups can have different lengths.
+
+| Decimal integer examples | Separator rule |
+| --- | --- |
+| [JavaScript](https://tc39.es/ecma262/multipage/ecmascript-language-lexical-grammar.html#sec-literals-numeric-literals), [TypeScript](https://www.typescriptlang.org/docs/handbook/release-notes/typescript-2-7.html), [Python 3.6+](https://peps.python.org/pep-0515/), [Go 1.13+](https://go.dev/ref/spec#Integer_literals), [PHP 7.4+](https://www.php.net/manual/en/language.types.integer.php) | One underscore between adjacent digits, as in `12_34`. The decimal spelling cannot start or end with it. |
+| [Java 7+](https://docs.oracle.com/javase/specs/jls/se21/html/jls-3.html#jls-3.10.1), [Kotlin](https://kotlinlang.org/spec/syntax-and-grammar.html), [C# 7+](https://learn.microsoft.com/en-us/dotnet/csharp/language-reference/language-specification/lexical-structure#6453-integer-literals) | One or more underscores between digits. In `1__234L` the last digit precedes the type suffix directly. |
+| [C++14+](https://eel.is/c++draft/lex.icon) | One apostrophe between digits, as in `1'234'567`. A second apostrophe cannot follow the first. |
+| [Rust](https://doc.rust-lang.org/reference/tokens.html#integer-literals) | After the first digit, underscores may repeat or trail the digits, including before a suffix as in `1__234_i64`. |
+| [Crystal](https://crystal-lang.org/reference/latest/syntax_and_semantics/literals/integers.html) | The example uses a single underscore between digit groups. A separate optional underscore introduces the suffix in `1_234_i64`. |
+
+Other grouped sources use just one underscore between digits, including
+[Ada](https://www.adaic.org/resources/add_content/standards/12rm/html/RM-2-4-1.html),
+[Elixir](https://hexdocs.pm/elixir/syntax-reference.html#integers),
+[Julia](https://docs.julialang.org/en/v1/manual/integers-and-floating-point-numbers/),
+[Nim](https://nim-lang.org/docs/manual.html#lexical-analysis-numerical-constants)
+and [Ruby](https://docs.ruby-lang.org/en/master/syntax/literals_rdoc.html).
+The independent fixtures for Python 2 and 3.5, ES5, Java 1.4, PHP 5 and
+C# 5 use plain decimal digits. Profiles without a demonstrated grouping
+syntax use the same plain values as controls. A successful value comparison
+alone does not establish support for grouping. The [reader tests](../../../js/tests/integer-literals.test.js)
+also check invalid placements and suffixes. Other bases, fractions and
+exponents have separate lexical rules.
+
+## Searches and simulations
+
 [Countdown](../18219.json) solves the [published draw](https://github.com/acmeism/RosettaCodeData/blob/main/Task/Countdown/00-TASK.txt)
 of 3, 6, 25, 50, 75 and 100 for a target of 952. The [two searches](countdown.mjs)
 try card assignments in the family `((a + b) * (c * d) - e) / f`. JavaScript
