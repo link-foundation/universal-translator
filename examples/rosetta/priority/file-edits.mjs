@@ -13,6 +13,7 @@ import { hq9 } from './hq9.mjs';
 import { config } from './config.mjs';
 import { licenseLog } from './license-log.mjs';
 import { titleSearch } from './title-search.mjs';
+import { chronologicalOrder } from './chronological-order.mjs';
 import { withText } from './strings.mjs';
 
 const quote = [
@@ -310,6 +311,7 @@ export const fileEdits = [
   reverse,
   licenseLog,
   titleSearch,
+  chronologicalOrder,
   config,
   updateConfig,
   appendRecord,

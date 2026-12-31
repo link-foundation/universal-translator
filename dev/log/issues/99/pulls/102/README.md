@@ -743,3 +743,29 @@ Steffensen’s method, CORDIC and Singular value decomposition. Agda had a
 300 MiB heap limit and 16 MiB stack limit. The [249 tests](evidence/agda-bun.gz)
 include helper deletion, mixed append types and library staging.
 These checks do not establish the runtime behavior of the compiled programs.
+
+### Chronological order
+
+Page 21766, revision 420800, lacked a contract. The [pinned task](evidence/Chronological-order.txt.gz)
+includes two stretch tables. Use each as `table.txt`, with and without a
+terminal newline. All three inputs matched the originals byte for byte.
+The third title with digits needs a year parser that works backwards
+from the era. Preserve the row while sorting on the signed year. The
+[fixture](../../../../../examples/rosetta/priority/chronological-order.mjs)
+uses insertion, repeated minimum selection, rank and adjacent swaps.
+The reference uses a regex and stable sort. Two more runs cover empty
+input, CRLF, non-ASCII text, tabs and stable ordering within a year.
+
+Run `node --test --test-name-pattern='four-language case once|four sources for page 21766$' js/tests/rosetta-progress.test.js`
+for [the four references](evidence/test21766.gz) and
+`node experiments/issue-99/independent.mjs 21766` for [123 input readbacks](evidence/replay21766.gz)
+using the JavaScript engine. The [individual checks](evidence/inputs21766.gz)
+include native Bash. The [typed candidate](evidence/native-typed21766.gz)
+also ran in C, C++, Fortran and Java. The [native probes](evidence/native21766.gz)
+cover Python, Go, C and Bash. The JavaScript writer
+[translated to 130 profiles](evidence/probe21766-1.gz). SQLite's file
+planner recognizes simple forward and reverse output, but cannot combine
+the dynamic table with this key function and sort. The [inventory](evidence/inv21766.gz)
+still fails. Eight textual inputs and two binary inputs are absent for
+this page. Of 1,794 tasks, 884 have full input sets, 329 are partial
+and 581 are absent.

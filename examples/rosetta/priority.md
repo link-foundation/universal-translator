@@ -17,7 +17,7 @@ with Node. The unsharded command still visits every page.
 Run `bun experiments/issue-89/priority-inputs.mjs elixir 245 1917` to
 translate two independent callback examples and check their behavior.
 Omit the page numbers for all controlled inputs. Set `UT_RUST` to the Rust
-CLI path to check both engines. All 569 pages in the controlled manifest
+CLI path to check both engines. The original 569 pages in the controlled manifest
 passed JavaScript and Rust readback for Ada, Agda, Blood, Crystal, Elixir, Kova, Lean, MATLAB, Rattle,
 Rocq and Zig.
 Set `UT_TRANSLATION_ONLY=1` to reproduce routine CI. This checks translation
@@ -160,7 +160,7 @@ bun experiments/issue-89/typed-candidates.mjs --wide 12373 18416 --native=c --na
 node experiments/issue-99/wide-text.mjs
 ```
 
-The 439 Bash inputs include file operations, numeric array results and
+The 440 Bash inputs include file operations, numeric array results and
 functions that return more than one value. Run
 `bun experiments/issue-89/bash-recipes.mjs` to check appends of binary
 data, numbers and text containing spaces and shell metacharacters.
@@ -1161,6 +1161,7 @@ a digit-cycle search respectively.
 | [1606](1606.json)   | Build an XML document from parallel lists. Preserve all five predefined entities, attribute whitespace, newlines and supplementary characters, and check the sample and empty lists.                                                                                                                             |
 | [9105](9105.json)   | Compute the maximum number of top-card prefix reversals for every deck size from one through ten. Assign unknown cards on demand and compare against all starting permutations.                                                                                                                                  |
 | [18182](18182.json) | Rank the pinned task and draft titles for all four misspellings by Sørensen–Dice coefficient. Include the query, each exact ratio and the five closest titles. Test repeated pairs, case, punctuation, tabs and ties.                                                                                            |
+| [21766](21766.json) | Sort all three historical tables by era and year without changing column spacing. Check tied years, digits in titles, CRLF and both final newline choices.                                                                                                                                                       |
 | [14304](14304.json) | Check all eight autograms with the specified punctuation modes. Test letter and punctuation claims, alternate capitalization, an empty sentence, and the seventh sentence with punctuation ignored.                                                                                                              |
 | [18762](18762.json) | List primes with preceding and following tetraprime pairs below 100000. At 100000, one million and ten million, count matches, pairs with a factor of seven and the minimum, median and maximum prime gaps per side and in the union.                                                                            |
 | [9984](9984.json)   | Select lucky and even lucky numbers by rank or value on the command line. Check both first twenties, both ranges from 6000 through 6100 and both 10000th numbers. Exercise mixed case, the comma placeholder, an empty range and rejected inputs.                                                                |
