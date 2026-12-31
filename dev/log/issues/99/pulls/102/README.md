@@ -558,3 +558,64 @@ of five operands and all seven Word search readbacks. The
 execution fixtures on each of ARM64 and LLVM. The [focused suite](evidence/branches-tests.gz)
 also includes effectful operands. Penney's game has separate draw
 ordering errors at [lines 474 and 476](evidence/163742377116.log.gz).
+
+### Draws, local variables and array arguments
+
+For Penney's game, moving a draw across an expression can change the number
+or order of draws. Fortran now permits a single comparison to an attainable
+literal and LLVM verifies a single immediate comparison and branch.
+Run `LLI=lli-18 node experiments/issue-99/draw-branches.mjs`.
+After the [readback errors](evidence/draw-before.gz), gfortran
+[rejected the local text array](evidence/draw-compiler.gz) under
+`-Werror`. Using the existing derived element type keeps variable lengths
+and avoids the deferred-length array warning. The [native replay](evidence/draw-final.gz)
+matched all 12 recorded cases. [Regression tests](evidence/draw-tests.gz)
+also cover discarded and delayed draws.
+
+The Elixir reader treated a name reused after a comprehension as a previous
+binding. Compare the [original result](evidence/elixir-before.gz) with
+`node experiments/issue-99/elixir-bindings.mjs` and
+[its output](evidence/elixir-final.gz). Keeping loop variables local fixes
+both [Singular value decomposition, line 488](evidence/163742377242.log.gz)
+and [Welch's t-test, line 481](evidence/163742376999.log.gz).
+These are [readback checks](evidence/elixir-tests.gz). Native Elixir was unavailable locally.
+
+[Lucky and even lucky numbers, line 480](evidence/163742377305.log.gz)
+[passed an Objpak collection](evidence/objc-before.gz) to a C function that
+expects an array and a count. With text array parameters the writer now
+registers the launch arguments and uses the common library's C buffer.
+The parser still rejects an unrelated count. Python exposed an
+[additional mismatch](evidence/arith-before.gz) when lowering floor division.
+The generated arithmetic helper can be pure even when an operand has
+effects. Check the operands recursively to keep such calls ordered.
+Run `node experiments/issue-99/objc-argv.mjs` on Linux with Clang and the GCC
+Objective-C headers. All four sources passed readback and 19 native runs
+each under `-Werror`. See the [translation and results](evidence/objc-final.gz)
+and [102 focused tests](evidence/arith-final.gz).
+
+[Variadic function, lines 471–477](evidence/163742377235.log.gz)
+[failed in all seven machine targets](evidence/last-before.gz) because the
+ownership check recognized a final call only in a declaration. Trim the
+buffer at its last call before handing it to the callee. Earlier transfers
+and aliases remain [rejected](evidence/last-tests.gz).
+Run `LLI=lli-18 WAT2WASM="$PWD/node_modules/.bin/wat2wasm" node experiments/issue-99/last-array-call.mjs arm64 llvm wat`
+for [28 readbacks and 12 executions](evidence/last-after.gz).
+The SQL limitation remains.
+
+### Checks on 48b902ee8
+
+The previous run passed [Long stairs](evidence/163742377371.log.gz)
+and [Countdown](evidence/163742377195.log.gz) at line 488 of each job.
+On 48b902ee8 the first [catalog job](evidence/163758498271.log.gz)
+verified all 1,794 live memberships at line 460. Lines 409 and 321 of
+the first and [second](evidence/163758498324.log.gz) jobs retain the 910
+contract gaps. The [programs job](evidence/163758498317.log.gz) reported
+zero failed translations at line 310 and ten open groups at line 2291.
+
+[Clippy at line 15672](evidence/163763350966.log.gz) flagged indexing
+NASM slots by a range. Iterating the parameter prefix and skipping register
+arguments keeps the original stack indexes. The [second Bun partition](evidence/163763350991.log.gz)
+at lines 13239–13266 flagged the two raw fixture lines starting with
+`if` in machine-booleans.test.js as conditional test registration.
+Quoting the lines separately preserves the input and the registration check.
+The [targeted Bun run](evidence/registration-after.gz) passed all 1,127 tests.
