@@ -906,3 +906,62 @@ fresh live membership verification in the first batch at line 469 and
 in the [local retry](evidence/catalog87.gz). This requires the upstream
 site to accept the ordinary read-only category request. The last
 successful live result is separate from the pinned inventory.
+
+## Machine selections and checked array indices on 31 December
+
+Choose Statement at `/to/wat/?seed=2090`. The [first draw](machine-scope-before.png)
+silently replaced a recursive return with another task. On each of seven machine
+profiles, the [initial probe](evidence/parts-mach90.gz) kept 40 of 40 programs,
+15 of 18 functions, 308 of 791 expressions and 62 of 263 statements.
+[Free variables and missing callees](evidence/parts-mach90-errors.gz)
+prevented the other fragments from standing alone.
+
+The [same draw](machine-scope-after.png) now carries the recursive procedure
+and a typed input. A selected conditional return gets an explicit input for
+the other path. Queue, stack and map handles need their local construction
+and earlier mutations. The [focused tests](evidence/scope93-green.gz) check
+call cycles, queue order, and rejection of undeclared bindings. The
+[execution test](evidence/scope96-runtime.gz) checked the value 5 after
+WebAssembly readback and a call with inputs 2 and 1.
+
+The [second probe](evidence/scope94.gz) exposed [50 LLVM cases](evidence/scope94-errors.gz).
+Discarded comparisons, literals and initialized arrays need an observable
+instruction in the IR to round-trip their syntax. The reader recognizes
+the unused result and keeps a freeze that has consumers distinct.
+LLVM 18 assembled the [generated file](evidence/discard95.ll.gz) and
+`lli-18` [printed 2](evidence/native95.gz). See the [regression](evidence/llvm95-red.gz)
+and [corrected readback](evidence/llvm95-green.gz).
+
+On 033996a9d the [programs job](evidence/163983568144.log.gz) passed
+84 programs in 139 profiles at line 315 and reported ten unfinished
+groups at line 2296. [Line 436](evidence/163983568052.log.gz) and
+[line 332](evidence/163983567578.log.gz) give 577 absent and 314 partial
+contracts. All twelve directions passed for the 609 and 608 available
+inputs. Line 487 of the first batch records HTTP 403 for live membership.
+
+The same run exposed three independent regressions.
+
+- [Lines 841–842](evidence/163990841129.log.gz) found stale C# and Kotlin
+  Hailstone results after widening the recurrence. The [program and fragment
+  checks](evidence/golden98.gz) pass with 64-bit coefficients and counters.
+- [Lines 464 and 772](evidence/163990841060.log.gz) exposed fixture and
+  documentation drift. [39 generated sources](evidence/drift97.gz) had
+  retained the names fraction or power after those intrinsics were
+  reserved. The [repeat check](evidence/fixture98.gz) compares all 598
+  independent inputs and tests both changed profiles. The priority table
+  now includes pages 10052, 10826 and 20396.
+- [Line 4928](evidence/163990841385.log.gz) exposed a hidden cursor.
+  [Java and Kotlin](evidence/app99.gz) need checked positions when an
+  array recurrence requires long integers. Removing those conversions
+  after inference was too late to recognize the original cursor name.
+  The reader now considers the unwrapped positions only when it can
+  prove the exact allocation, cursor updates and initialized reads.
+  Run `node experiments/issue-99/append-readback.mjs` to check [all four
+  JVM editions](evidence/app100.gz). The [50 focused tests](evidence/app102.gz)
+  include a changed capacity that must fail equivalence.
+
+The [final probe](evidence/scope103.gz) ran
+`node experiments/issue-99/demo-parts.mjs nasm gas arm64 cil jvm llvm wat`.
+All 7,784 draws kept the selected task and passed the app's translation
+and readback checks. This measures selection coverage. It does not execute
+every possible call or establish effect equivalence for all inputs.
