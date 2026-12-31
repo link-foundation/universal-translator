@@ -5,6 +5,8 @@ use crate::formal::emitter::{Emitter, Result, field};
 use crate::formal::lexer::TokenType;
 use crate::formal::parser::{Parsed, Parser};
 use crate::formal::sqlite_recurrence::SqliteQueries;
+use crate::meta::collections::OPERATIONS as COLLECTIONS;
+use crate::meta::io::OPERATIONS as IO;
 use crate::meta::map_selections::deferred_field;
 use crate::meta::queries::query;
 use crate::meta::runtime_operations::operation;
@@ -732,8 +734,7 @@ fn with_row_separator(statement: &Node, query: String) -> String {
     }
 }
 
-// Only the pure text operations from the stream extension belong in a
-// projection. Filesystem operations have their own ordering rules.
+// Only pure operations can be embedded in other expressions.
 fn read_text_projection(part: &Node) -> Option<Node> {
     let id = part.str("callee")?;
     if id.eq_ignore_ascii_case("ut_join") {
@@ -780,6 +781,11 @@ fn text_argument(part: &Node, expected: Option<&str>) -> bool {
     if !scalar_operand(part) {
         return false;
     }
+    if part.is("CollectionCall") {
+        let spec = &COLLECTIONS[part.str("operation").unwrap()];
+        return (spec.result == "element" && expected.is_none())
+            || (spec.result == "integer" && expected != Some("text"));
+    }
     let textual = matches!(
         part.kind.as_str(),
         "Name" | "Index" | "Text" | "Interpolation" | "Call"
@@ -806,6 +812,86 @@ fn text_projection(part: &Node) -> bool {
             .into_iter()
             .zip(*params)
             .all(|(arg, ty)| text_argument(arg, Some(ty)))
+}
+
+// A stateful action must be the entire projection. SQLite does not
+// guarantee an evaluation order for sibling expressions.
+const INPUT_BINDINGS: [&str; 4] = ["ReadLine", "ReadFile", "ReadFileLines", "WriteFile"];
+
+fn input_binding(kind: &str) -> String {
+    format!("ut_{}", IO[kind].name.replace('-', "_"))
+}
+
+fn collection_projection(part: &Node, root: bool) -> bool {
+    let Some(spec) = part.str("operation").and_then(|name| COLLECTIONS.get(name)) else {
+        return false;
+    };
+    let args = part.nodes("arguments");
+    spec.arity == args.len()
+        && (root || spec.access.as_deref() == Some("read"))
+        && (spec.access.is_none() || args[0].is("Name"))
+        && (!spec.key || matches!(args[1].kind.as_str(), "Name" | "Text"))
+        && args.into_iter().all(scalar_operand)
+}
+
+fn projection(part: &Node) -> bool {
+    match part.kind.as_str() {
+        kind if INPUT_BINDINGS.contains(&kind) => {
+            let args = part.nodes("arguments");
+            args.len() == IO[kind].parameters.len()
+                && args
+                    .into_iter()
+                    .all(|arg| (arg.is("Name") || arg.is("Text")) && scalar_operand(arg))
+        }
+        "ProcessArguments" => part.flag("includeProgram") != Some(true),
+        "TextCharacters" => {
+            matches!(part.nodes("arguments").as_slice(), [arg] if text_argument(arg, Some("text")))
+        }
+        "NewArray" => {
+            part.node("length")
+                .is_some_and(|n| scalar_operand(n) && integer_part(n))
+                && part.node("fill").is_some_and(|v| {
+                    matches!(v.kind.as_str(), "Number" | "Text" | "Name") && scalar_operand(v)
+                })
+        }
+        "CollectionCall" => collection_projection(part, true),
+        _ => scalar_operand(part),
+    }
+}
+
+fn read_host_projection(part: &Node) -> Option<Node> {
+    let id = part.str("callee")?;
+    if let Some(kind) = INPUT_BINDINGS
+        .into_iter()
+        .find(|kind| id.eq_ignore_ascii_case(&input_binding(kind)))
+    {
+        return Some(Node::new(kind).with("arguments", part.node_list("arguments")));
+    }
+    if id.eq_ignore_ascii_case("ut_collection") {
+        let mut args = part.node_list("arguments");
+        if args.first()?.is("Text") {
+            let name = args.remove(0);
+            return Some(
+                Node::new("CollectionCall")
+                    .with("operation", name.str("value")?)
+                    .with("arguments", args),
+            );
+        }
+    }
+    if let Some([length, fill]) = call_arguments(part, "ut_array_fill") {
+        return Some(
+            Node::new("NewArray")
+                .with("length", length.clone())
+                .with("fill", fill.clone()),
+        );
+    }
+    if id.eq_ignore_ascii_case("ut_scalar_characters") {
+        return operation("TextCharacters")?.expression(part.node_list("arguments"));
+    }
+    if let Some([]) = call_arguments(part, "ut_arguments") {
+        return Some(Node::new("ProcessArguments").with("includeProgram", false));
+    }
+    None
 }
 
 // Scalar projection fragments have no SELECT or output of their own.
@@ -836,7 +922,9 @@ fn read_scalar_call(part: Node) -> Node {
             .with("array", array.clone())
             .with("index", index.clone());
     }
-    read_text_projection(&part).unwrap_or(part)
+    read_text_projection(&part)
+        .or_else(|| read_host_projection(&part))
+        .unwrap_or(part)
 }
 
 fn scalar_call(part: Node) -> Node {
@@ -852,6 +940,23 @@ fn scalar_call(part: Node) -> Node {
         return call(function, part.node_list("arguments"));
     }
     match part.kind.as_str() {
+        kind if INPUT_BINDINGS.contains(&kind) => {
+            call(&input_binding(kind), part.node_list("arguments"))
+        }
+        "CollectionCall" => {
+            let mut args = part.node_list("arguments");
+            args.insert(0, text(part.str("operation").unwrap()));
+            call("ut_collection", args)
+        }
+        "NewArray" => call(
+            "ut_array_fill",
+            vec![
+                part.node("length").unwrap().clone(),
+                part.node("fill").unwrap().clone(),
+            ],
+        ),
+        "TextCharacters" => call("ut_scalar_characters", part.node_list("arguments")),
+        "ProcessArguments" => call("ut_arguments", vec![]),
         "Interpolation" => call("ut_join", part.node_list("parts")),
         "AbsoluteValue" => call("abs", part.node_list("arguments")),
         "ArrayLiteral" => call("json_array", part.node_list("elements")),
@@ -941,6 +1046,7 @@ fn bind_column(part: Node, javascript: bool) -> Node {
 // Only use operators with matching scalar syntax in both directions.
 fn scalar_operand(part: &Node) -> bool {
     match part.kind.as_str() {
+        "CollectionCall" => collection_projection(part, false),
         "Call" => bound_call(part),
         "ArrayLiteral" => {
             let elements = part.nodes("elements");
@@ -1019,7 +1125,7 @@ pub(crate) fn read_sql_scalar(source: &str) -> Option<Node> {
         read_scalar_call,
     );
     parser.skip_newlines();
-    (parser.kind(0) == TokenType::End && scalar_operand(&expression))
+    (parser.kind(0) == TokenType::End && projection(&expression))
         .then(|| rewrite(expression, unbind_call))
 }
 
@@ -1045,7 +1151,7 @@ pub(crate) fn write_sql_scalar(program: &Node, from: &str) -> Option<Result<Stri
     }
     let javascript = matches!(from.split('@').next(), Some("javascript" | "typescript"));
     let scalar = rewrite(expression.clone(), |part| bind_column(part, javascript));
-    if !scalar_operand(&scalar) {
+    if !projection(&scalar) {
         return None;
     }
     let syntax = crate::formal::languages::language_syntax("sql").ok()?;

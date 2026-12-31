@@ -551,6 +551,8 @@ it('keeps Agda application fragments closed around their continuation', () => {
     'x + 1',
     '[]',
     'console.log(Math.abs(signedValue));',
+    "import { stackPop } from './common-library.mjs';\nconsole.log(stackPop(stack));",
+    "import { queuePeek } from './common-library.mjs';\nconsole.log(queuePeek(queue));",
     'function isSmall(n) { if (n < 2) {return true;} return false; }',
   ]) {
     const output = translateFragment(input, 'javascript', 'agda');
@@ -596,6 +598,56 @@ describe('SQLite Unicode projections', () => {
       "ut_remove_file('x')",
     ]) {
       expect(() => parseFragment(source, 'sql')).toThrow();
+    }
+  });
+});
+
+describe('SQLite projections with a host binding', () => {
+  it('keeps imported operations distinct from free calls', () => {
+    for (const to of ['javascript', 'javascript@es5', 'typescript']) {
+      for (const sql of [
+        "ut_collection('stack-create')",
+        "ut_call('stackCreate')",
+        'ut_read_line()',
+      ]) {
+        const js = translateFragment(sql, 'sql', to);
+        expect(translateFragment(js, to, 'sql').trim()).toBe(sql);
+      }
+    }
+  });
+  it('round-trips collection operations, arrays and individual input and output actions', () => {
+    for (const sql of [
+      "ut_collection('stack-create')",
+      `ut_collection('queue-enqueue', "items", 2)`,
+      `ut_collection('queue-dequeue', "items")`,
+      `ut_collection('map-set', "colors", 'blue', 23)`,
+      `ut_join("key", ' ', ut_collection('map-get', "colors", "key"))`,
+      `ut_array_fill(("limit" + 1), 1)`,
+      'ut_scalar_characters("word")',
+      'ut_arguments()',
+      'ut_read_line()',
+      "ut_read_file('in.txt')",
+      "ut_read_file_lines('in.txt')",
+      `ut_write_file('out.txt', "contents")`,
+    ]) {
+      const js = translateFragment(sql, 'sql', 'javascript');
+      expect(translateFragment(js, 'javascript', 'sql').trim()).toBe(sql);
+    }
+  });
+  it('requires a known operation with the right arity and isolates effects', () => {
+    for (const sql of [
+      "ut_collection('unknown')",
+      `ut_collection('stack-create', "items")`,
+      `ut_collection('map-set', "colors", 'blue')`,
+      "ut_collection('map-get', 5, 'blue')",
+      `ut_collection('stack-pop', "a") + 1`,
+      'ut_join(ut_read_line(), ut_read_line())',
+      "ut_write_file('x')",
+      'ut_arguments(1)',
+      'ut_array_fill(1.25, 0)',
+      'ut_scalar_characters(1)',
+    ]) {
+      expect(() => parseFragment(sql, 'sql')).toThrow();
     }
   });
 });

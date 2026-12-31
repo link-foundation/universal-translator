@@ -580,7 +580,10 @@ pub(crate) fn fragment(program: &Node) -> Option<String> {
     let typed = super::rewrite(program.clone(), |mut item| {
         if item.str("type").is_none()
             && (matches!(item.kind.as_str(), "Name" | "Call" | "AbsoluteValue")
-                || item.str("operation") == Some("map-get"))
+                || item
+                    .str("operation")
+                    .and_then(|name| super::collections::OPERATIONS.get(name))
+                    .is_some_and(|spec| spec.result == "element"))
         {
             free = true;
             item.set("type", "integer");

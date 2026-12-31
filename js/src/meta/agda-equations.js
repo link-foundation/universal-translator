@@ -4,6 +4,7 @@ import data from '../../../data/runtime/agda-equations.json' with { type: 'json'
 import { selectionPlan } from './agda-selection.js';
 import { withOrigin } from '../translation/source-origins.js';
 import { rewrite, walk } from './tree.js';
+import { collectionOperations } from './collections.js';
 const { types, ops, calls } = data;
 export const legacyPrefix = `${data.library.join('\n')}\n`;
 const previousPrefix = legacyPrefix.replace(
@@ -594,7 +595,7 @@ export function agdaFragment(program) {
     if (
       !item.type &&
       (['Name', 'Call', 'AbsoluteValue'].includes(item.kind) ||
-        item.operation === 'map-get')
+        collectionOperations.get(item.operation)?.result === 'element')
     ) {
       free = true;
       item.type = 'integer';

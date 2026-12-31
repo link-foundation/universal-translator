@@ -588,6 +588,21 @@ function writeBetweenMarkers(adapted, kind, to, emit) {
     return `${dedent(inner).join('\n')}\n`;
   }
   const helpers = textHelpersForFragment(source, to);
+  // These imports distinguish a library operation from a user's
+  // function with the same name when the fragment is read on its own.
+  if (['javascript', 'typescript'].includes(languageSyntax(to).id)) {
+    const imports = lines
+      .slice(0, start)
+      .filter(
+        (line) =>
+          (line.startsWith('import { ') &&
+            line.includes(" from './common-library.")) ||
+          line === "var utCommon = require('./common-library.cjs');"
+      );
+    if (imports.length) {
+      helpers.unshift(...imports);
+    }
+  }
   if (kind === 'statements') {
     const declarations = ['javascript', 'typescript', 'matlab'].includes(
       languageSyntax(to).id

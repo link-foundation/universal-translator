@@ -1,5 +1,7 @@
 // SQL selects relations and SQLite scripts can render portable scalar output.
 import { deferredField } from '../../meta/map-selections.js';
+import { collectionOperations } from '../../meta/collections.js';
+import { ioOperations } from '../../meta/io.js';
 import { asciiLowercase } from '../../meta/names.js';
 import {
   isSqlOutput,
@@ -613,8 +615,7 @@ function validateScriptProgram(parser, program) {
 // A fragment can be a scalar in a SELECT list with names bound by the
 // surrounding query. Keep this separate from standalone script output.
 const scalarOperators = new Set(Object.values(operators).map(([op]) => op));
-// Only the pure text operations from the stream extension belong in
-// a projection. Filesystem operations have their own ordering rules.
+// Only pure operations can be embedded in other expressions.
 const textOperations = new Map(
   [...streamOperations].filter(([kind]) => kind.startsWith('Text'))
 );
@@ -653,6 +654,13 @@ function textArgument(part, expected) {
   if (!scalarOperand(part)) {
     return false;
   }
+  if (part.kind === 'CollectionCall') {
+    const result = collectionOperations.get(part.operation).result;
+    return (
+      (result === 'element' && !expected) ||
+      (result === 'integer' && expected !== 'text')
+    );
+  }
   const textual =
     ['Name', 'Index', 'Text', 'Interpolation', 'Call'].includes(part.kind) ||
     textOperations.get(part.kind)?.[1] === 'text';
@@ -678,6 +686,80 @@ function textProjection(part) {
   );
 }
 
+// Evaluate a stateful projection once, as the whole SELECT item. SQLite
+// does not specify an order for the effects in sibling subexpressions.
+const inputBindings = new Map(
+  ['ReadLine', 'ReadFile', 'ReadFileLines', 'WriteFile'].map((kind) => [
+    kind,
+    `ut_${ioOperations.get(kind).name.replaceAll('-', '_')}`,
+  ])
+);
+function collectionProjection(part, root) {
+  const spec = collectionOperations.get(part.operation);
+  const args = part.arguments;
+  return (
+    spec?.arity === args.length &&
+    (root || spec.access === 'read') &&
+    (!spec.access || args[0].kind === 'Name') &&
+    (!spec.key || ['Name', 'Text'].includes(args[1].kind)) &&
+    args.every(scalarOperand)
+  );
+}
+
+function projection(part) {
+  if (inputBindings.has(part.kind)) {
+    return (
+      part.arguments.length === ioOperations.get(part.kind).parameters.length &&
+      part.arguments.every(
+        (arg) => ['Name', 'Text'].includes(arg.kind) && scalarOperand(arg)
+      )
+    );
+  }
+  switch (part.kind) {
+    case 'ProcessArguments':
+      return !part.includeProgram;
+    case 'TextCharacters':
+      return (
+        part.arguments.length === 1 && textArgument(part.arguments[0], 'text')
+      );
+    case 'NewArray':
+      return (
+        scalarOperand(part.length) &&
+        integerPart(part.length) &&
+        ['Number', 'Text', 'Name'].includes(part.fill?.kind) &&
+        scalarOperand(part.fill)
+      );
+    case 'CollectionCall':
+      return collectionProjection(part, true);
+    default:
+      return scalarOperand(part);
+  }
+}
+
+function readHostProjection(part) {
+  const id = asciiLowercase(part.callee);
+  const args = part.arguments;
+  const binding = [...inputBindings].find(([, fn]) => id === fn);
+  if (binding) {
+    return node(binding[0], { arguments: args });
+  }
+  if (id === 'ut_collection' && args[0]?.kind === 'Text') {
+    return node('CollectionCall', {
+      operation: args[0].value,
+      arguments: args.slice(1),
+    });
+  }
+  if (id === 'ut_array_fill' && args.length === 2) {
+    return node('NewArray', { length: args[0], fill: args[1] });
+  }
+  if (id === 'ut_scalar_characters' && args.length === 1) {
+    return runtimeOperation('TextCharacters', args);
+  }
+  if (id === 'ut_arguments' && !args.length) {
+    return node('ProcessArguments', { includeProgram: false });
+  }
+}
+
 // Use the SQLite JSON array representation shared with whole programs.
 // Only the path format emitted for zero-based integer indices is reversible.
 function readScalarCall(part) {
@@ -699,15 +781,26 @@ function readScalarCall(part) {
   const [format, index] = callArguments(path, 'printf', 2);
   return format?.kind === 'Text' && format.value === '$[%d]'
     ? node('Index', { array, index })
-    : (readTextProjection(part) ?? part);
+    : (readTextProjection(part) ?? readHostProjection(part) ?? part);
 }
 
 function scalarCall(part) {
   const call = (callee, args) => node('Call', { callee, arguments: args });
+  if (inputBindings.has(part.kind)) {
+    return call(inputBindings.get(part.kind), part.arguments);
+  }
   if (textOperations.has(part.kind)) {
     return call(textOperations.get(part.kind)[0], part.arguments);
   }
   switch (part.kind) {
+    case 'CollectionCall':
+      return call('ut_collection', [text(part.operation), ...part.arguments]);
+    case 'NewArray':
+      return call('ut_array_fill', [part.length, part.fill]);
+    case 'TextCharacters':
+      return call('ut_scalar_characters', part.arguments);
+    case 'ProcessArguments':
+      return call('ut_arguments', []);
     case 'Interpolation':
       return call('ut_join', part.parts);
     case 'AbsoluteValue':
@@ -786,6 +879,8 @@ function bindColumn(part, javascript) {
 
 function scalarOperation(part) {
   switch (part.kind) {
+    case 'CollectionCall':
+      return collectionProjection(part, false);
     case 'Call':
       return boundCall(part);
     case 'ArrayLiteral':
@@ -844,7 +939,7 @@ export function readSqlScalar(parser) {
     readScalarCall
   );
   parser.skipNewlines();
-  return parser.peek().type === 'end' && scalarOperand(expression)
+  return parser.peek().type === 'end' && projection(expression)
     ? rewrite(expression, unbindCall)
     : undefined;
 }
@@ -861,7 +956,7 @@ export function writeSqlScalar(emitter, program, from) {
     const scalar = rewrite(item.expression, (part) =>
       bindColumn(part, javascript)
     );
-    if (scalarOperand(scalar)) {
+    if (projection(scalar)) {
       return sqlScalar(emitter, rewrite(scalar, scalarCall));
     }
   }

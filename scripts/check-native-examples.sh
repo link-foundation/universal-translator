@@ -105,6 +105,7 @@ case "${1:-}" in
     ;;
   sqlite)
     node examples/queries/sql-bindings.mjs
+    node examples/queries/sql-collections.mjs
     node experiments/issue-99/sql-expressions.mjs
     cli=target/debug/universal-translator
     bun experiments/issue-57-session/verify-file-input-output.mjs "$cli"

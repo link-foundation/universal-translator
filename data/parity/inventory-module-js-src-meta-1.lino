@@ -32,64 +32,64 @@ modules:
     files
       javascript
         js/src/meta/agda-equations.js
-          sha256 933b2562dcadb44a6a1dd6d50f936a7efd8e54922a1896806e323b51538f67f9
+          sha256 89464a24e1fb2db3a3de1a6e9e667dd2727026edc5186409e6981e88f5f382a8
           reexports
             prefix
             network
             random
       rust
         rust/src/meta/agda_equations.rs
-          sha256 56a6160c924117065a261241cab2e20bd82740219f18fe000ffadbe6289119e6
+          sha256 76f28324d00fe077712c09f83aaf922d463dec22a08900e9156aac1d317ef9c1
           reexports
     api
       agdacapabilities
         implementations
           javascript
-            js/src/meta/agda-equations.js VariableDeclarator agdaCapabilities 688
+            js/src/meta/agda-equations.js VariableDeclarator agdaCapabilities 689
       agdafragment
         implementations
           javascript
-            js/src/meta/agda-equations.js function agdaFragment 588
+            js/src/meta/agda-equations.js function agdaFragment 589
       agdaplan
         implementations
           javascript
-            js/src/meta/agda-equations.js function agdaPlan 578
+            js/src/meta/agda-equations.js function agdaPlan 579
       application
         implementations
           javascript
-            js/src/meta/agda-equations.js function application 532
+            js/src/meta/agda-equations.js function application 533
       booleancomparison
         implementations
           javascript
-            js/src/meta/agda-equations.js VariableDeclarator booleanComparison 26
+            js/src/meta/agda-equations.js VariableDeclarator booleanComparison 27
       bytestream
         implementations
           javascript
-            js/src/meta/agda-equations.js VariableDeclarator byteStream 27
+            js/src/meta/agda-equations.js VariableDeclarator byteStream 28
       characterinput
         implementations
           javascript
-            js/src/meta/agda-equations.js VariableDeclarator characterInput 29
+            js/src/meta/agda-equations.js VariableDeclarator characterInput 30
       chunks
         implementations
           javascript
-            js/src/meta/agda-equations.js VariableDeclarator chunks 32
+            js/src/meta/agda-equations.js VariableDeclarator chunks 33
       commandline
         implementations
           javascript
-            js/src/meta/agda-equations.js VariableDeclarator commandLine 35
+            js/src/meta/agda-equations.js VariableDeclarator commandLine 36
       expressionhelpers
         implementations
           javascript
-            js/src/meta/agda-equations.js function expressionHelpers 119
+            js/src/meta/agda-equations.js function expressionHelpers 120
       filesystem
         implementations
           javascript
-            js/src/meta/agda-equations.js VariableDeclarator filesystem 28
+            js/src/meta/agda-equations.js VariableDeclarator filesystem 29
       floordivision
         implementations
           javascript
-            js/src/meta/agda-equations.js VariableDeclarator floorDivision 30
+            js/src/meta/agda-equations.js VariableDeclarator floorDivision 31
       fragment
         implementations
           rust
@@ -97,19 +97,19 @@ modules:
       growth
         implementations
           javascript
-            js/src/meta/agda-equations.js VariableDeclarator growth 33
+            js/src/meta/agda-equations.js VariableDeclarator growth 34
       itemgrowth
         implementations
           javascript
-            js/src/meta/agda-equations.js VariableDeclarator itemGrowth 34
+            js/src/meta/agda-equations.js VariableDeclarator itemGrowth 35
       legacyprefix
         implementations
           javascript
-            js/src/meta/agda-equations.js VariableDeclarator legacyPrefix 8
+            js/src/meta/agda-equations.js VariableDeclarator legacyPrefix 9
       libraryprefixes
         implementations
           javascript
-            js/src/meta/agda-equations.js VariableDeclarator libraryPrefixes 19
+            js/src/meta/agda-equations.js VariableDeclarator libraryPrefixes 20
       lines
         implementations
           rust
@@ -117,37 +117,37 @@ modules:
       network
         implementations
           javascript
-            js/src/meta/agda-equations.js VariableDeclarator network 36
+            js/src/meta/agda-equations.js VariableDeclarator network 37
       numeric
         implementations
           javascript
-            js/src/meta/agda-equations.js VariableDeclarator numeric 113
+            js/src/meta/agda-equations.js VariableDeclarator numeric 114
       plan
         implementations
           rust
-            rust/src/meta/agda_equations.rs function plan 619
+            rust/src/meta/agda_equations.rs function plan 622
       predicates
         implementations
           javascript
-            js/src/meta/agda-equations.js VariableDeclarator predicates 31
+            js/src/meta/agda-equations.js VariableDeclarator predicates 32
       prefix
         implementations
           javascript
-            js/src/meta/agda-equations.js VariableDeclarator prefix 18
+            js/src/meta/agda-equations.js VariableDeclarator prefix 19
       random
         implementations
           javascript
-            js/src/meta/agda-equations.js VariableDeclarator random 25
+            js/src/meta/agda-equations.js VariableDeclarator random 26
       runtimefeatures
         implementations
           javascript
-            js/src/meta/agda-equations.js function runtimeFeatures 389
+            js/src/meta/agda-equations.js function runtimeFeatures 390
           rust
             rust/src/meta/agda_equations.rs function runtime_features 468
       supports
         implementations
           rust
-            rust/src/meta/agda_equations.rs function supports 709
+            rust/src/meta/agda_equations.rs function supports 712
   'module:js/src/meta/agda-reader.js'
     kind module
     files

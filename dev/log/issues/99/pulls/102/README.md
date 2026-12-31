@@ -1457,3 +1457,8 @@ The [earlier CI run](https://github.com/link-foundation/universal-translator/act
 completed on f5e9c8af5. [Error summary](evidence/52901607265-err.gz).
 Lines 194–195 of the combined log reject missing parity and conformance.
 No Swift 1 check or Rosetta task was excluded.
+
+### Further checks
+
+[Follow-up experiments](follow-up.md) cover SQLite bindings, Agda
+element types and subsequent branch checks.

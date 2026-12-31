@@ -350,66 +350,66 @@ modules:
     files
       javascript
         js/src/formal/dialects/sql.js
-          sha256 4a9f43584071ccff6e4f11e1781619f9540c08100b177de00f1e2729dd874706
+          sha256 233168967e764336a4e2fe450b2c1df5d414bc206778b17d7d02e321990b20f9
           reexports
       rust
         rust/src/formal/dialects/sql.rs
-          sha256 4174bdb3e562251150eae9160d1bea1b2220a45ffa9a8ed1639560982ced12bd
+          sha256 25b476d4d11a23c76c9951e095e951d16b3225599ef11d4e58eb478c6641d66f
           reexports
     api
       expression
         implementations
           rust
-            rust/src/formal/dialects/sql.rs trait-method expression 540
+            rust/src/formal/dialects/sql.rs trait-method expression 542
       expressionin
         implementations
           rust
-            rust/src/formal/dialects/sql.rs trait-method expression_in 1103
+            rust/src/formal/dialects/sql.rs trait-method expression_in 1209
       item
         implementations
           rust
-            rust/src/formal/dialects/sql.rs trait-method item 544
+            rust/src/formal/dialects/sql.rs trait-method item 546
       primary
         implementations
           rust
-            rust/src/formal/dialects/sql.rs trait-method primary 698
+            rust/src/formal/dialects/sql.rs trait-method primary 700
       print
         implementations
           rust
-            rust/src/formal/dialects/sql.rs trait-method print 1059
+            rust/src/formal/dialects/sql.rs trait-method print 1165
       printerror
         implementations
           rust
-            rust/src/formal/dialects/sql.rs trait-method print_error 1079
+            rust/src/formal/dialects/sql.rs trait-method print_error 1185
       program
         implementations
           rust
-            rust/src/formal/dialects/sql.rs trait-method program 449
-            rust/src/formal/dialects/sql.rs trait-method program 1240
+            rust/src/formal/dialects/sql.rs trait-method program 451
+            rust/src/formal/dialects/sql.rs trait-method program 1346
       quote
         implementations
           rust
-            rust/src/formal/dialects/sql.rs trait-method quote 1099
+            rust/src/formal/dialects/sql.rs trait-method quote 1205
       readsqlscalar
         implementations
           javascript
-            js/src/formal/dialects/sql.js function readSqlScalar 840
+            js/src/formal/dialects/sql.js function readSqlScalar 935
           rust
-            rust/src/formal/dialects/sql.rs function read_sql_scalar 989
+            rust/src/formal/dialects/sql.rs function read_sql_scalar 1095
       sql
         implementations
           javascript
-            js/src/formal/dialects/sql.js VariableDeclarator sql 1207
+            js/src/formal/dialects/sql.js VariableDeclarator sql 1302
       unary
         implementations
           rust
-            rust/src/formal/dialects/sql.rs trait-method unary 1088
+            rust/src/formal/dialects/sql.rs trait-method unary 1194
       writesqlscalar
         implementations
           javascript
-            js/src/formal/dialects/sql.js function writeSqlScalar 852
+            js/src/formal/dialects/sql.js function writeSqlScalar 947
           rust
-            rust/src/formal/dialects/sql.rs function write_sql_scalar 1036
+            rust/src/formal/dialects/sql.rs function write_sql_scalar 1142
   'module:js/src/formal/dialects/vb.js'
     kind module
     files

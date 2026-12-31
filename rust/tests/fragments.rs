@@ -655,6 +655,8 @@ fn agda_fragments_close_the_continuation() {
         "x + 1",
         "[]",
         "console.log(Math.abs(signedValue));",
+        "import { stackPop } from './common-library.mjs';\nconsole.log(stackPop(stack));",
+        "import { queuePeek } from './common-library.mjs';\nconsole.log(queuePeek(queue));",
         "function isSmall(n) { if (n < 2) {return true;} return false; }",
     ] {
         let output = translate(input, "javascript", "agda");
@@ -698,6 +700,51 @@ fn sqlite_unicode_projections_preserve_shared_text_operations() {
         "ut_join('value', 1.25)",
         "ut_join('alone')",
         "ut_remove_file('x')",
+    ] {
+        assert!(parse_fragment(source, "sql").is_err(), "{source}");
+    }
+}
+
+#[test]
+fn sqlite_host_projections_preserve_bindings_and_isolate_effects() {
+    for expression in [
+        "ut_collection('stack-create')",
+        r#"ut_collection('queue-enqueue', "items", 2)"#,
+        r#"ut_collection('queue-dequeue', "items")"#,
+        r#"ut_collection('map-set', "colors", 'blue', 23)"#,
+        r#"ut_join("key", ' ', ut_collection('map-get', "colors", "key"))"#,
+        r#"ut_array_fill(("limit" + 1), 1)"#,
+        r#"ut_scalar_characters("word")"#,
+        "ut_arguments()",
+        "ut_read_line()",
+        "ut_read_file('in.txt')",
+        "ut_read_file_lines('in.txt')",
+        r#"ut_write_file('out.txt', "contents")"#,
+    ] {
+        let js = translate(expression, "sql", "javascript");
+        assert_eq!(translate(&js, "javascript", "sql").trim(), expression);
+    }
+    for to in ["javascript", "javascript@es5", "typescript"] {
+        for expression in [
+            "ut_collection('stack-create')",
+            "ut_call('stackCreate')",
+            "ut_read_line()",
+        ] {
+            let js = translate(expression, "sql", to);
+            assert_eq!(translate(&js, to, "sql").trim(), expression);
+        }
+    }
+    for source in [
+        "ut_collection('unknown')",
+        r#"ut_collection('stack-create', "items")"#,
+        r#"ut_collection('map-set', "colors", 'blue')"#,
+        "ut_collection('map-get', 5, 'blue')",
+        r#"ut_collection('stack-pop', "a") + 1"#,
+        "ut_join(ut_read_line(), ut_read_line())",
+        "ut_write_file('x')",
+        "ut_arguments(1)",
+        "ut_array_fill(1.25, 0)",
+        "ut_scalar_characters(1)",
     ] {
         assert!(parse_fragment(source, "sql").is_err(), "{source}");
     }

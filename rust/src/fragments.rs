@@ -887,6 +887,18 @@ fn write_between_markers(
         builder.definitions.clear();
     }
     let mut helpers = Vec::new();
+    // Keep the binding that distinguishes a library operation from a free call.
+    if matches!(to.split('@').next(), Some("javascript" | "typescript")) {
+        helpers.extend(
+            lines[..start]
+                .iter()
+                .filter(|line| {
+                    (line.starts_with("import { ") && line.contains(" from './common-library."))
+                        || *line == "var utCommon = require('./common-library.cjs');"
+                })
+                .cloned(),
+        );
+    }
     if let Some(&(start, _)) = builder.definitions.first() {
         helpers.extend(source_lines(&source[..start]).into_iter().filter(|line| {
             ["stdarg.h", "stdint.h", "stdio.h", "stdlib.h", "limits.h"]
