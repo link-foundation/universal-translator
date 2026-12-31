@@ -963,7 +963,7 @@ modules:
           reexports
       rust
         rust/src/formal/collection_writer.rs
-          sha256 ac5e5f3bcf5924054a2f03938dced318358b5ed1f37e214581552e4ed91ae2ee
+          sha256 84b90b33ead75387c66c8aea609de76980c1585f6854cb0ba93d722866e6de7e
           reexports
     api
       collectionname

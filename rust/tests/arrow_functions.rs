@@ -188,6 +188,21 @@ fn reads_callable_examples_back_in_each_supported_callable_reader() {
 }
 
 #[test]
+fn rattle_passes_collection_handles_by_value_and_rust_borrows_maps() {
+    let source = include_str!("../../examples/programs/callables/function-composition.js");
+    let code = translate(source, "javascript", "rattle");
+    assert!(code.contains(r#"ut_collection_map_get(ut_fn_env, "tag")"#));
+    assert!(code.contains(r#"ut_collection_map_set(ut_fn_env, "0", ut_fn_slot0)"#));
+    let maps = r#"import { mapCreate, mapSet, mapGet } from '../../common-library/common-library.mjs';
+const m = mapCreate();
+mapSet(m, "a", 1);
+console.log(mapGet(m, "a"));"#;
+    let code = translate(maps, "javascript", "rust");
+    assert!(code.contains(r#"map_set(&mut m, "a", 1)"#));
+    assert!(code.contains(r#"map_get(&m, "a")"#));
+}
+
+#[test]
 fn keeps_nested_callable_slots_separate_from_scalar_captures() {
     let source = include_str!("../../examples/programs/callables/function-composition.js");
     for target in ["blood", "kova", "crystal"] {

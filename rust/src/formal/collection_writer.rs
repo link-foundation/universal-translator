@@ -155,7 +155,9 @@ pub(super) fn write(emitter: &mut Emitter, expression: &Node) -> Result<String, 
             "Invalid common-library collection operation {operation}"
         )));
     };
-    let rust = emitter.id() == "rust";
+    // Rattle shares the Rust syntax family, but its inline helpers take
+    // integer handles by value. Only Rust's library uses borrowed collections.
+    let rust = emitter.syntax.id == "rust";
     let mut written = Vec::with_capacity(arguments.len());
     for (index, argument) in arguments.into_iter().enumerate() {
         let value = emitter.expression_in(argument, 9.0)?;
