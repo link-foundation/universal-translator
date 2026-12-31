@@ -765,11 +765,7 @@ fn reads_real_elements_from_initializers_and_indexed_writes() {
     let mixed = "const start = 2;\nconst measurements = [start, 1.25];\nmeasurements[0] = start;\nconsole.log(measurements[0]);\n";
     let updated =
         "const measurements = [1, 2];\nmeasurements[0] = 1.25;\nconsole.log(measurements[0]);\n";
-    for target in language_ids()
-        .into_iter()
-        .chain(machine_target_ids())
-        .filter(|target| *target != "bash")
-    {
+    for target in language_ids().into_iter().chain(machine_target_ids()) {
         for source in [example, filled, mixed, updated] {
             let result = read_back(source, target);
             assert!(

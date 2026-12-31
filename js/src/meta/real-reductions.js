@@ -82,13 +82,19 @@ export function validVectors(rows) {
   );
 }
 
-function literal(expr) {
+function literal(expr, constants) {
   if (
     expr?.kind === 'ArrayLiteral' &&
     expr.elements.length <= 4096 &&
-    expr.elements.every((item) => item.kind === 'Number')
+    expr.elements.every(
+      (item) =>
+        item.kind === 'Number' ||
+        (item.kind === 'Name' && constants?.has(item.name))
+    )
   ) {
-    return expr.elements.map((item) => item.value);
+    return expr.elements.map((item) =>
+      item.kind === 'Number' ? item.value : constants.get(item.name)
+    );
   }
   if (
     expr?.kind === 'NewArray' &&
@@ -277,8 +283,8 @@ function numericUpdate(update, element) {
   );
 }
 
-function boundedVector(value) {
-  const row = literal(value);
+function boundedVector(value, constants) {
+  const row = literal(value, constants);
   return !!row && validVectors([row]);
 }
 
@@ -344,7 +350,7 @@ function numericCondition({ condition, otherwise }) {
   );
 }
 
-function arithmeticNode(item) {
+function arithmeticNode(item, constants) {
   switch (item.kind) {
     case 'CountingLoop':
       return numericLoop(item);
@@ -362,7 +368,7 @@ function arithmeticNode(item) {
         (item.index.kind === 'Name' && !item.index.type)
       );
     case 'ArrayLiteral':
-      return item.type !== arrayType || boundedVector(item);
+      return item.type !== arrayType || boundedVector(item, constants);
     case 'Unary':
       return !!bashRealHelper(item);
     case 'Binary':
@@ -381,6 +387,17 @@ function integerPower(item) {
     item.left.type === 'integer' &&
     item.right.type === 'integer'
   );
+}
+
+function rememberLiteral(constants, item) {
+  if (item.kind !== 'Declaration') {
+    return;
+  }
+  if (item.value?.kind === 'Number') {
+    constants.set(item.name, item.value.value);
+  } else {
+    constants.delete(item.name);
+  }
 }
 
 // Only lift integer powers whose operands can be resolved in declaration
@@ -418,12 +435,7 @@ function boundedPowers(program) {
     if (!safe) {
       return false;
     }
-    if (statement.kind === 'Declaration') {
-      constants.set(
-        statement.name,
-        statement.value?.kind === 'Number' ? statement.value.value : undefined
-      );
-    }
+    rememberLiteral(constants, statement);
   }
   return true;
 }
@@ -431,8 +443,20 @@ function boundedPowers(program) {
 export function bashArithmetic(program) {
   let supported = true;
   let checkPowers = false;
+  // Only resolve earlier numeric bindings in a single straight-line scope.
+  // The emitter still writes the variable, preserving its type on readback.
+  const constants = new Map();
+  const straight =
+    !program.functions?.length &&
+    program.main &&
+    executable(program.main.statements).every(({ kind }) =>
+      ['Declaration', 'IndexAssignment', 'Print'].includes(kind)
+    );
   walk(program, (item) => {
-    supported &&= arithmeticNode(item);
+    if (straight) {
+      rememberLiteral(constants, item);
+    }
+    supported &&= arithmeticNode(item, constants);
     checkPowers ||= integerPower(item);
   });
   return supported && (!checkPowers || boundedPowers(program));

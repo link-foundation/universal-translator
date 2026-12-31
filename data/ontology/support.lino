@@ -168,7 +168,7 @@ support:
   process-arguments
     writer-process-arguments 'The target has no writer for a text array of command-line arguments'
   real-number
-    bash 'Bash arithmetic works with integers only'
+    bash 'Bash built-in arithmetic handles integers only. The awk lowering supports bounded numeric programs with 17 significant digits and requires nonzero literal divisors for real division'
   real-printing
     common-library 'The common library writes a text or an integer; it has no write for a real'
   text-length

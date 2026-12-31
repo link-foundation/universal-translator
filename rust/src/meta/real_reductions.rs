@@ -94,6 +94,13 @@ pub(crate) fn valid(rows: &[Vec<f64>]) -> bool {
 }
 
 fn literal(expr: &Node) -> Option<Vec<f64>> {
+    literal_with_bindings(expr, None)
+}
+
+fn literal_with_bindings(
+    expr: &Node,
+    constants: Option<&HashMap<String, f64>>,
+) -> Option<Vec<f64>> {
     let value = |x: &Node| x.is("Number").then(|| x.number("value")).flatten();
     match expr.kind.as_str() {
         "ArrayLiteral" => {
@@ -101,7 +108,16 @@ fn literal(expr: &Node) -> Option<Vec<f64>> {
             if elements.len() > 4096 {
                 return None;
             }
-            elements.into_iter().map(value).collect()
+            elements
+                .into_iter()
+                .map(|element| {
+                    if element.is("Name") {
+                        constants?.get(element.str("name")?).copied()
+                    } else {
+                        value(element)
+                    }
+                })
+                .collect()
         }
         "NewArray" => {
             let n = value(expr.node("length")?)?;
@@ -334,6 +350,21 @@ fn integer_power(item: &Node) -> bool {
             .all(|key| item.node(key).and_then(|n| n.str("type")) == Some("integer"))
 }
 
+fn remember_literal(constants: &mut HashMap<String, f64>, statement: &Node) {
+    if statement.is("Declaration") {
+        let name = statement.str("name").unwrap_or_default();
+        if let Some(n) = statement
+            .node("value")
+            .filter(|v| v.is("Number"))
+            .and_then(|v| v.number("value"))
+        {
+            constants.insert(name.to_owned(), n);
+        } else {
+            constants.remove(name);
+        }
+    }
+}
+
 // Resolve literal bindings in order before invoking awk for a potentially
 // negative exponent. Reject singular, overflowing and underflowing powers.
 fn bounded_powers(program: &Node) -> bool {
@@ -373,18 +404,7 @@ fn bounded_powers(program: &Node) -> bool {
         if !safe {
             return false;
         }
-        if statement.is("Declaration") {
-            let name = statement.str("name").unwrap_or_default();
-            if let Some(n) = statement
-                .node("value")
-                .filter(|v| v.is("Number"))
-                .and_then(|v| v.number("value"))
-            {
-                constants.insert(name.to_owned(), n);
-            } else {
-                constants.remove(name);
-            }
-        }
+        remember_literal(&mut constants, statement);
     }
     true
 }
@@ -392,7 +412,21 @@ fn bounded_powers(program: &Node) -> bool {
 pub(crate) fn bash_arithmetic(program: &Node) -> bool {
     let mut supported = true;
     let mut check_powers = false;
+    // Resolve numeric bindings only within one straight-line scope.
+    let mut constants = HashMap::new();
+    let straight = program.nodes("functions").is_empty()
+        && program.node("main").is_some_and(|main| {
+            executable_statements(main).iter().all(|item| {
+                matches!(
+                    item.kind.as_str(),
+                    "Declaration" | "IndexAssignment" | "Print"
+                )
+            })
+        });
     super::walk(program, |item| {
+        if straight {
+            remember_literal(&mut constants, item);
+        }
         check_powers |= integer_power(item);
         supported &= match item.kind.as_str() {
             "Parameter" | "Comment" | "Blank" | "Block" | "Program" | "Return" | "Call"
@@ -415,7 +449,9 @@ pub(crate) fn bash_arithmetic(program: &Node) -> bool {
                 .iter()
                 .all(|p| p.is("Name") || p.is("Text")),
             "ArrayLiteral" => {
-                item.str("type") != Some(ARRAY) || literal(item).is_some_and(|row| valid(&[row]))
+                item.str("type") != Some(ARRAY)
+                    || literal_with_bindings(item, Some(&constants))
+                        .is_some_and(|row| valid(&[row]))
             }
             "Index" | "IndexAssignment" => item.node("index").is_some_and(|index| {
                 index.str("type") == Some("integer")

@@ -315,3 +315,26 @@ echo $(( $(ut_scalar_compare "$a" "$b") < 0 ))
     translator.toMeta(source.replace("printf '%s' -1", "printf '%s' 1"), 'bash')
   );
 });
+
+it('checks the value of a named real array initializer before accepting it', () => {
+  const source = (binding) => `${binding}
+const measurements = [start, 1.25];
+console.log(measurements[0]);`;
+  const written = checkProgram(
+    translator.toMeta(source('const start = 2;'), 'javascript')
+  );
+  assert.ok(written.includes('measurements=("$start" 1.25)'));
+  if (!translationOnly) {
+    assert.equal(run(written), '2\n');
+  }
+  for (const binding of [
+    'const start = 1025;',
+    'const start = 0.1;',
+    'let start = 2; start = 1025;',
+  ]) {
+    assert.throws(
+      () => translator.translate(source(binding), 'javascript', 'bash'),
+      /real-number/u
+    );
+  }
+});

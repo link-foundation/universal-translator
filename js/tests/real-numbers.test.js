@@ -916,9 +916,6 @@ describe('real arithmetic and arrays across grammars', () => {
     const updated =
       'const measurements = [1, 2];\nmeasurements[0] = 1.25;\nconsole.log(measurements[0]);\n';
     for (const target of [...grammarLanguageIds, ...machineTargetIds]) {
-      if (target === 'bash') {
-        continue;
-      }
       for (const source of [example('real-array'), filled, mixed, updated]) {
         const read = readBack(source, target);
         assert.match(

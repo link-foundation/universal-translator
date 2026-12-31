@@ -934,3 +934,17 @@ Pascal declaration lines 7 and 8 and first assignments on 15 and 16 link
 to Perl lines 7 and 8 respectively. See [77 focused tests](evidence/decl-focused.gz),
 the paired regression in `rust/tests/definition_mapping.rs` and the
 [structural inventory](evidence/decl-parity.gz).
+
+### Mixed typed arrays in Bash
+
+Removing the Bash exception from the [typed array test](evidence/typed-real-before.gz)
+exposed a difference between [literal and named elements](evidence/bash-arrays-first.gz).
+The bounds check saw no value for the name. Both engines now remember
+previous numeric literals inside straight-line code and check the same
+size, magnitude and exactness limits. They still emit the variable.
+Assignments, inexact input and oversized elements have negative tests.
+
+Run `node experiments/issue-99/bash-arrays.mjs` for [native output and
+readback](evidence/bash-arrays-after.gz). See [the four array cases across
+40 targets](evidence/typed-real-after.gz), [Bash tests](evidence/bash-real-new.gz)
+and [inventory check](evidence/h22-parity.gz).

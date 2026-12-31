@@ -40,51 +40,51 @@ modules:
     files
       javascript
         js/src/meta/real-reductions.js
-          sha256 b7bfbae67764b9aae9de69e4f2f9d531b7aa2f18c9d24b881797aaec70c0ebc0
+          sha256 932145440c06d25c016d8bee2897de6f49fd3daaa5ab70527b7eff2297d05e5f
           reexports
       rust
         rust/src/meta/real_reductions.rs
-          sha256 c5c0889fdb20b479d28e30aa2cf68b6cb60b3c2625f5c301539dd9504d0e7fc1
+          sha256 54be88c3a47b96748418ec24cf0b109e9433e39f0da747685429b1086c64b7ad
           reexports
     api
       basharithmetic
         implementations
           javascript
-            js/src/meta/real-reductions.js function bashArithmetic 431
+            js/src/meta/real-reductions.js function bashArithmetic 443
           rust
-            rust/src/meta/real_reductions.rs function bash_arithmetic 392
+            rust/src/meta/real_reductions.rs function bash_arithmetic 412
       bashoperators
         implementations
           javascript
-            js/src/meta/real-reductions.js VariableDeclarator bashOperators 204
+            js/src/meta/real-reductions.js VariableDeclarator bashOperators 210
           rust
-            rust/src/meta/real_reductions.rs function bash_operators 219
+            rust/src/meta/real_reductions.rs function bash_operators 235
       bashrealhelper
         implementations
           javascript
-            js/src/meta/real-reductions.js function bashRealHelper 219
+            js/src/meta/real-reductions.js function bashRealHelper 225
           rust
-            rust/src/meta/real_reductions.rs function bash_real_helper 237
+            rust/src/meta/real_reductions.rs function bash_real_helper 253
       lift
         implementations
           rust
-            rust/src/meta/real_reductions.rs function lift 169
+            rust/src/meta/real_reductions.rs function lift 185
       liftreduction
         implementations
           javascript
-            js/src/meta/real-reductions.js function liftReduction 163
+            js/src/meta/real-reductions.js function liftReduction 169
       normalizereduction
         implementations
           javascript
-            js/src/meta/real-reductions.js function normalizeReduction 197
+            js/src/meta/real-reductions.js function normalizeReduction 203
       plan
         implementations
           rust
-            rust/src/meta/real_reductions.rs function plan 135
+            rust/src/meta/real_reductions.rs function plan 151
       planreduction
         implementations
           javascript
-            js/src/meta/real-reductions.js function planReduction 131
+            js/src/meta/real-reductions.js function planReduction 137
       valid
         implementations
           rust
