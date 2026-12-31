@@ -1091,3 +1091,24 @@ eleven fragments produced no output and read back correctly, including real
 arithmetic, quoted text and arrays. A [second sweep](evidence/bash-parts.gz)
 wrote 790 of the 791 expressions, up from 668. The remaining [filled-array case](evidence/bash-parts-errors.gz)
 also fails on ten other profiles.
+
+### Filled array expressions in the demo
+
+Extract `new Array(values + 1).fill(7);` as an expression and translate
+to ES5. The [original output](evidence/array-fragment-before.gz) lost
+the seven. Java, C# and D also allocated an unfilled array. Eleven more
+profiles refused a filled array outside a declaration. The existing fill
+lowering needs a destination. For a single array with a numeric fill and
+an arithmetic bound the fragment now supplies a binding that avoids names
+from that bound. Ada also needs to emit its closing marker after its
+declare block. The [68 tests](evidence/array-tests2.gz) include all 19
+profiles, a name collision and the closing Ada statement. The corresponding
+Rust tests require CI.
+
+Run `bun experiments/issue-99/demo-parts.mjs` with the 59 text programming
+and query profiles as arguments. The [write counts](evidence/parts-wide2.gz)
+cover 40 programs, 18 functions, 791 expressions and 263 statements per
+profile. 64,257 of 65,608 translations gave nonempty output without an
+untranslated marker. The [1,351 errors](evidence/parts-wide2-errors.gz)
+affect Agda (284) and SQL (1,067). A write alone cannot prove the output
+reads back or executes with the same effects.

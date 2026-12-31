@@ -95,17 +95,17 @@ modules:
           sha256 6ba4c047b782c02f4803b5ab4545a36ef7beef2017688dc1b54b9eea2662910e
           reexports
         js/src/formal/dialects/ada.js
-          sha256 c8d1fb126189c9110f9c37a7a0b0478f657df0405d7ce5b5c7523c9f7aa2250b
+          sha256 3b0a4d2ff9f160ac5b2ae5313fa6f9cabf01a4deec378193695d0860ded5a150
           reexports
       rust
         rust/src/formal/dialects/ada.rs
-          sha256 173e77b973e18075d63261349da2e0ef576b4207c9c7faefd25a6d1e28008405
+          sha256 2c051240af54dac08414b124c71ba80fd617a026c39d560eae08300c8d900d08
           reexports
     api
       ada
         implementations
           javascript
-            js/src/formal/dialects/ada.js VariableDeclarator ada 1295
+            js/src/formal/dialects/ada.js VariableDeclarator ada 1306
       adatypes
         implementations
           javascript

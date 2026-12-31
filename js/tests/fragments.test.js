@@ -405,3 +405,44 @@ describe('function returns in top-level dialects', () => {
     });
   }
 });
+
+describe('standalone array construction', () => {
+  it('keeps the fill and avoids binding the length as its own result', () => {
+    const expression = 'new Array(values + 1).fill(7);';
+    for (const to of [
+      'javascript@es5',
+      'java',
+      'java@5',
+      'java@1.4',
+      'd',
+      'csharp',
+      'csharp@6',
+      'csharp@5',
+      'c',
+      'cpp',
+      'objc',
+      'zig',
+      'ada',
+      'lua',
+      'lua@5.1',
+      'lua@5.3',
+      'pascal',
+      'vb',
+      'bash',
+    ]) {
+      const output = translateFragment(expression, 'javascript', to);
+      expect(output).toContain('7');
+      expect(output.toLowerCase()).toContain('values');
+      expect(output.toLowerCase()).toContain('items');
+      expect(output).toBe(
+        translateFragment(`const items = ${expression}`, 'javascript', to)
+      );
+      if (to === 'ada') {
+        expect(output.trim()).toMatch(/begin\s+null;\s+end;$/u);
+      }
+    }
+    expect(
+      translateFragment(expression, 'javascript', 'javascript').trim()
+    ).toBe(expression);
+  });
+});

@@ -483,3 +483,52 @@ fn bash_expressions_expand_as_words_without_invoking_commands() {
         assert!(t.to_meta(source, "bash").is_err(), "{source}");
     }
 }
+
+#[test]
+fn standalone_filled_arrays_keep_the_fill_and_avoid_binding_the_length() {
+    let expression = "new Array(values + 1).fill(7);";
+    for to in [
+        "javascript@es5",
+        "java",
+        "java@5",
+        "java@1.4",
+        "d",
+        "csharp",
+        "csharp@6",
+        "csharp@5",
+        "c",
+        "cpp",
+        "objc",
+        "zig",
+        "ada",
+        "lua",
+        "lua@5.1",
+        "lua@5.3",
+        "pascal",
+        "vb",
+        "bash",
+    ] {
+        let output = translate(expression, "javascript", to);
+        assert!(output.contains('7'), "{to}: {output}");
+        let lower = output.to_lowercase();
+        assert!(
+            lower.contains("values") && lower.contains("items"),
+            "{to}: {output}"
+        );
+        assert_eq!(
+            output,
+            translate(&format!("const items = {expression}"), "javascript", to),
+            "{to}"
+        );
+        if to == "ada" {
+            assert!(
+                output.trim_end().ends_with("begin\n    null;\nend;"),
+                "{output}"
+            );
+        }
+    }
+    assert_eq!(
+        translate(expression, "javascript", "javascript").trim(),
+        expression
+    );
+}

@@ -576,11 +576,11 @@ modules:
     files
       javascript
         js/src/translation/fragments.js
-          sha256 f219c759ebece227ec589cdb0c4c93a15815de2fb6f80c175d4fc92ddac1a692
+          sha256 c74cf8926e93063badcb767b316567c1f50d939f285c9f23f91519a1d202a1c9
           reexports
       rust
         rust/src/fragments.rs
-          sha256 3015d447f139abcc780ac73f00f99eae0655c7bb0f28c18033bd6d33585ec3cf
+          sha256 5c357dd18a01adf49c60627b071498de517249f2717e26a947ff7f33f0bd5b70
           reexports
     api
       asstr
@@ -590,7 +590,7 @@ modules:
       createfragmenttranslator
         implementations
           javascript
-            js/src/translation/fragments.js function createFragmentTranslator 466
+            js/src/translation/fragments.js function createFragmentTranslator 520
       fmt
         implementations
           rust
@@ -598,23 +598,23 @@ modules:
       fragmentkinds
         implementations
           javascript
-            js/src/translation/fragments.js VariableDeclarator fragmentKinds 35
+            js/src/translation/fragments.js VariableDeclarator fragmentKinds 36
       parsefragment
         implementations
           rust
-            rust/src/fragments.rs function parse_fragment 527
+            rust/src/fragments.rs function parse_fragment 567
       translatefragment
         implementations
           rust
-            rust/src/fragments.rs function translate_fragment 798
+            rust/src/fragments.rs function translate_fragment 838
       writenotes
         implementations
           rust
-            rust/src/fragments.rs function write_notes 843
+            rust/src/fragments.rs function write_notes 888
       writesourcenotes
         implementations
           rust
-            rust/src/fragments.rs function write_source_notes 851
+            rust/src/fragments.rs function write_source_notes 896
   'module:js/src/translation/identifier-language.js'
     kind module
     files

@@ -1133,6 +1133,17 @@ function inputFunctions(emitter) {
   }
 }
 
+// Close array declare blocks before the fragment's closing marker.
+function mainBody(emitter, program) {
+  const body = program.main.statements;
+  if (program.statementFragment && body.at(-1)?.kind === 'Comment') {
+    emitter.body(block(body.slice(0, -1)));
+    emitter.statement(body.at(-1));
+  } else {
+    emitter.body(program.main);
+  }
+}
+
 const emitter = (Base) =>
   class AdaEmitter extends statementEmitter(Base) {
     // The subprograms come first, announced by their specifications when
@@ -1175,7 +1186,7 @@ const emitter = (Base) =>
       this.line('begin');
       this.depth = 1;
       this.comments(program, 'mainComments');
-      this.body(program.main);
+      mainBody(this, program);
       this.depth = 0;
       this.line('end Main;');
       const body = this.lines;

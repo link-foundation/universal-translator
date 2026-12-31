@@ -30,7 +30,8 @@ import { textBuildingSource } from '../formal/text-building.js';
 import { runtimeOperationSource } from '../formal/runtime-operations.js';
 import { machineTargetIds } from '../formal/machine.js';
 import { isNaturalLanguage } from '../natural/catalog.js';
-import { remapOrigins, withOrigin } from './source-origins.js';
+import { usedNames } from '../meta/for-each.js';
+import { inheritOrigin, remapOrigins, withOrigin } from './source-origins.js';
 
 export const fragmentKinds = [
   'program',
@@ -69,6 +70,59 @@ const closingFunction = (comments) =>
       ],
     })
   ).functions[0];
+
+function needsArrayBinding(to) {
+  if (
+    isNaturalLanguage(to) ||
+    machineTargetIds.includes(to) ||
+    lookupDialect(to)
+  ) {
+    return false;
+  }
+  const { id, arrayFill } = languageSyntax(to);
+  return id !== 'go' && (arrayFill || ['cpp', 'ada', 'zig'].includes(id));
+}
+
+// A standalone array has no destination for a target's allocation and
+// fill loop. Give that operation a fresh binding, keeping the existing
+// declaration lowering responsible for the target's bounds and indexing.
+function bindArray(meta, to) {
+  const [item] = meta.main.statements;
+  const value = item?.expression;
+  if (
+    meta.main.statements.length !== 1 ||
+    item?.kind !== 'Evaluate' ||
+    value?.kind !== 'NewArray' ||
+    value.fill?.kind !== 'Number' ||
+    !needsArrayBinding(to)
+  ) {
+    return meta;
+  }
+  // Some loop bounds repeat the length. Only duplicate pure arithmetic.
+  let pure = true;
+  walk(value.length, (part) => {
+    pure &&= ['Binary', 'Unary', 'Number', 'Name'].includes(part.kind);
+  });
+  if (!pure) {
+    return meta;
+  }
+  const used = new Set(
+    [...usedNames(value)].map((name) =>
+      name.toLowerCase().replaceAll(/[-_]/gu, '')
+    )
+  );
+  let name = 'values';
+  for (let i = 1; used.has(name); i++) {
+    name = i === 1 ? 'items' : `items${i}`;
+  }
+  const binding = node('Declaration', {
+    name,
+    value,
+    type: value.type,
+    mutable: false,
+  });
+  return { ...meta, main: block([inheritOrigin(binding, item)]) };
+}
 
 // The selected statement can return from its original function. Give it
 // a local boundary in Elixir, where a bare value would lose the return
@@ -568,7 +622,11 @@ export function createFragmentTranslator({
 
   function writeFragment(meta, to, options, kind = programKind(meta)) {
     const { from } = options;
-    const adapted = adapt(meta, to, options);
+    const adapted = adapt(
+      kind === 'statements' ? bindArray(meta, to) : meta,
+      to,
+      options
+    );
     if (!kind || kind === 'program' || isNaturalLanguage(to)) {
       return write(adapted, to, from, options);
     }

@@ -116,6 +116,46 @@ fn closing_function(comments: Vec<String>) -> Node {
         .clone()
 }
 
+// Give a standalone filled array a destination for declaration lowering.
+// Go already has an expression form. Avoid repeating calls in a loop bound.
+fn bind_array(meta: &Node, to: &str) -> Option<Node> {
+    let main = meta.node("main")?;
+    let body = main.nodes("statements");
+    let [item] = body.as_slice() else { return None };
+    let value = item.node("expression")?;
+    if !item.is("Evaluate") || !value.is("NewArray") || !value.node("fill")?.is("Number") {
+        return None;
+    }
+    let syntax = languages::language_syntax(to).ok()?;
+    if syntax.id == "go"
+        || (syntax.array_fill.is_none() && !matches!(syntax.id, "cpp" | "ada" | "zig"))
+    {
+        return None;
+    }
+    let mut pure = true;
+    crate::meta::walk(value.node("length")?, |part| {
+        pure &= matches!(part.kind.as_str(), "Binary" | "Unary" | "Number" | "Name");
+    });
+    if !pure {
+        return None;
+    }
+    let used: std::collections::HashSet<_> = crate::meta::for_each::used_names(value, &[])
+        .into_iter()
+        .map(|name| name.to_lowercase().replace(['-', '_'], ""))
+        .collect();
+    let name = ["values", "items"]
+        .into_iter()
+        .map(str::to_owned)
+        .chain((2usize..).map(|i| format!("items{i}")))
+        .find(|name| !used.contains(name))?;
+    let binding = Node::new("Declaration")
+        .with("name", name)
+        .with("type", value.str("type").unwrap_or("array"))
+        .with("value", value.clone())
+        .with("mutable", false);
+    Some(meta.clone().with("main", block(vec![binding])))
+}
+
 // A statement selected from a function can return from inside a branch
 // or reduction. Keep that boundary local to the Elixir fragment.
 fn elixir_return_scope(meta: &Node) -> Option<Node> {
@@ -817,7 +857,12 @@ fn portable_fragment(
         kind,
         program: meta,
     } = parse_fragment(translator, source, from)?;
-    let adapted = translator.adapt(&meta, to, Some(from), options)?;
+    let bound = if kind == FragmentKind::Statements {
+        bind_array(&meta, to)
+    } else {
+        None
+    };
+    let adapted = translator.adapt(bound.as_ref().unwrap_or(&meta), to, Some(from), options)?;
     if kind == FragmentKind::Program || natural::is_natural_language(to) {
         return translator.write_with(&adapted, to, Some(from), options);
     }
