@@ -357,3 +357,12 @@ incomplete tasks and [parity](evidence/163896563967.log.gz) remained open.
 At 54b4ae06c the [browser run](evidence/163905929525.log.gz) and offline
 Nix installation checks on [x86](evidence/163905936248.log.gz) and
 [ARM](evidence/163905936605.log.gz) passed.
+
+### Case study links
+
+The [link check](evidence/links-52940710288.log.gz) at lines 719–722
+identified four references that resolved under `dev/examples`. Corrected
+the relative paths to reach the repository root. All 600 local Markdown
+link destinations in the two reports now exist, and the typed input
+heading matches the requested fragment. The separate Cloudflare challenge
+at line 823 still prevents live verification of 48 external revisions.

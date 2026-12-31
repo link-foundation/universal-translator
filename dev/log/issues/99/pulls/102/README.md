@@ -1332,7 +1332,7 @@ small fixture sequences. Reject aliases that can observe the old binding.
 The [focused regressions](evidence/grow29-after.gz), [39 typed tests](evidence/grow29-suite.gz)
 and [supplemental hashes](evidence/grow29-hashes.gz) passed.
 
-Use the commands in [priority.md](../../../../../examples/rosetta/priority.md#additional-typed-inputs)
+Use the commands in [priority.md](../../../../../../examples/rosetta/priority.md#additional-typed-inputs)
 for [all 323 readbacks](evidence/grow29-confirm.gz), including Fortran.
 The [four native compilers](evidence/grow29-native2.gz) passed 16 pages,
 including [the literal initializers](evidence/grow29-literals.gz).
@@ -1347,7 +1347,7 @@ the controlled subset. Other subsets and the full conformance gate remain open.
 
 ### Recursive directory walk
 
-[Page 326](../../../../../examples/rosetta/326.json) exposed a limit in
+[Page 326](../../../../../../examples/rosetta/326.json) exposed a limit in
 the typed examples. Inlining the call to visit a subdirectory led back to
 the same procedure and [the generator stopped](evidence/walk31-before.gz).
 Keep a nested self-call with matching arguments as a call and return
@@ -1357,7 +1357,7 @@ that rule to library procedures too [changed unrelated source hashes](evidence/w
 After limiting it to local functions, [40 tests passed](evidence/walk31-suite.gz)
 and every prior typed source digest matched.
 
-The [commands](../../../../../examples/rosetta/priority.md#additional-typed-inputs)
+The [commands](../../../../../../examples/rosetta/priority.md#additional-typed-inputs)
 check [19 typed and Fortran inputs](evidence/walk31-recipes.gz), native
 [C, C++, Java and Fortran](evidence/walk31-native.gz) and
 [Kotlin](evidence/walk31-add.gz). [123 text inputs](evidence/walk31-independent.gz)
@@ -1389,7 +1389,7 @@ The [initial test](evidence/sqlcall33-before.gz) shows that a free column
 could be projected but a free function failed the complete-program gate.
 SQLite identifiers ignore ASCII case, and a user function can have the
 same name as a built-in. Use a literal name with a host-provided dispatcher
-for fragments. [The binding example](../../../../../examples/queries/sql-bindings.mjs)
+for fragments. [The binding example](../../../../../../examples/queries/sql-bindings.mjs)
 registers an explicit set of functions in Node's SQLite library.
 [Five cases passed](evidence/sqlcall33-native.gz), including two names
 differing only in case. Unregistered names and wrong arity failed.
