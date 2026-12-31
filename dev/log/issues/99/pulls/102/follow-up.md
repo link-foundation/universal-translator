@@ -826,3 +826,49 @@ On 0ce93d14c the [x86-64 Linux](evidence/163959466156.log.gz) and
 [ARM Linux](evidence/163959466596.log.gz) flake jobs passed. The
 [browser job](evidence/163959464320.log.gz) with execution enabled
 uploaded the test artifact at line 499.
+
+## Calendar, arrays and machine inputs on 31 December
+
+Between 12:06 and 12:19 UTC the investigation covered four more cases.
+
+- The [Swift compiler](evidence/profiles-more-native-red.gz) rejected an
+  element write through a constant returned text array. Classify mutated
+  call results as writable in Swift and Nim, leaving the other bindings
+  immutable. [Current Swift](evidence/profiles-more-native-final.gz)
+  printed `longera`. [132 tests](evidence/profiles-more-suite.gz) cover
+  generation and readback, including Swift 1. Native Swift 1 is unverified.
+- [Nested digit extraction](evidence/bash-digits-red.gz) lost track of
+  the remainder bound. A finite literal remainder, a positive place and
+  a shrinking divisor bound both loops. [22 Bash tests](evidence/bash-digits-green.gz)
+  cover acceptance and rejections including computed starting values.
+- Run `UT_SQL_TRACE=1 node experiments/issue-89/sqlite-scalar-inputs.mjs 2051`.
+  The [original trace](evidence/page2051trace.gz) enters the single
+  letter reader when the month name is a saved input slice. Store the
+  immutable dictionary as one string with checked offsets and compare
+  the slices. The [first plan](evidence/page2051a.gz) exceeded the
+  existing budget. Combining total numeric guards keeps the same limits
+  and avoids reordering indexing and division. Both [source forms](evidence/page2051b.gz),
+  [73 reader tests](evidence/dict84.gz), [24 recipe tests](evidence/sql-more-tests2.gz)
+  and [six independent programs](evidence/sql-more-final.gz) passed.
+  [Readback](evidence/dict84b.gz) covered all 131 profiles for 2051.
+- Run `node experiments/issue-99/machine-native.mjs 7760 nasm gas cil wat jvm llvm arm64`
+  and repeat for 9508, 12699, 13099 and 13672. The [initial runner](evidence/native85b.gz)
+  lacked the random replay entry points. The [complete host](evidence/native85c.gz)
+  and [70 comparisons](evidence/machines85.gz) passed on native or
+  emulated runners. Adding inputs exposed two [stale counts](evidence/bin85red.gz)
+  at lines 32 and 51. [All 16 tests](evidence/bin85green.gz) now check
+  manifests of 488 JVM and 540 WebAssembly inputs. [Each of these five
+  pages](evidence/five86.gz) still needs Bash and SQL.
+
+On 0ce93d14c the [second inventory](evidence/163959467367.log.gz) at
+line 343 reports 579 absent and 320 partial out of 1,794. The
+[first inventory](evidence/163959467755.log.gz) covers the other
+direction batch. The [programs job](evidence/163959467825.log.gz)
+reports zero failures across 84 programs and 139 profiles at line 316,
+then ten unfinished groups at line 2297. On d39097f63 the
+[x86-64](evidence/163975479165.log.gz) and [ARM64](evidence/163975479657.log.gz)
+Linux Nix jobs passed. The [browser job](evidence/163975474488.log.gz)
+uploaded its artifact at line 495. The [local checks](evidence/qa86.gz)
+pair 5,271 entries and report ten open groups, including 35 historical
+items. After calendar readback the estimate is 903 populated, 313
+partial and 578 absent. These estimates require the CI inventory.
