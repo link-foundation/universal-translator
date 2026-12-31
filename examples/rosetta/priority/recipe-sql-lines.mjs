@@ -39,6 +39,7 @@ const pathTypes = new Map([
   ['is-file', 'b'],
   ['is-directory', 'b'],
   ['is-symlink', 'b'],
+  ['real-path', 't'],
   ['file-size', 'i'],
   ['list-directory', 'v'],
   ['read-file-lines', 'v'],
@@ -178,7 +179,7 @@ class Stream {
     if (/^[\0\t\r\n]$/u.test(a)) {
       return ['t', `char(${a.codePointAt(0)})`];
     }
-    if (this.fileLines && /[\0\r\n]/u.test(a)) {
+    if (this.paths && /[\0\r\n]/u.test(a)) {
       const codes = [...a].map((c) => c.codePointAt(0));
       check(codes.length <= 64);
       return ['t', `char(${codes.join(', ')})`];

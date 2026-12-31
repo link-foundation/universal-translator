@@ -136,6 +136,14 @@ SELECT ' empty';
   assert.ok(output.includes('console.log('), output);
 });
 
+it('resolves the original file once before renaming and writing through a symlink', () => {
+  const sql = sqlSource(recipe(8068));
+  assert.equal(sql.match(/ut_real_path\('original'\)/gu)?.length, 1);
+  assert.match(sql, /ut_rename_path\(/u);
+  assert.match(sql, /ut_write_file\(/u);
+  checkInput('sql', 8068);
+});
+
 const sqlitePages = profiles.sql.reviewed;
 it('retains all reviewed SQLite inputs without duplicating a page', () => {
   assert.ok(sqlitePages.length >= 204);
