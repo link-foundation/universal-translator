@@ -338,3 +338,27 @@ console.log(measurements[0]);`;
     );
   }
 });
+
+it('prints whole Bash reals without a point and preserves their type', () => {
+  const source = [3.75, '-40.0', '100.0', '0.0', '-0.0']
+    .map((n) => `console.log(${n});`)
+    .join('\n');
+  const program = translator.toMeta(source, 'javascript');
+  const written = checkProgram(program);
+  const back = translator.toMeta(written, 'bash');
+  assert.ok(back.main.statements.every(({ value }) => value.type === 'real'));
+  if (!translationOnly) {
+    assert.equal(run(written), '3.75\n-40\n100\n0\n-0\n');
+  }
+  for (const argument of [
+    '',
+    '- 3.0',
+    '3.5',
+    '1.0 2.0',
+    '"$x"',
+    '1.00000000000000001',
+    '9007199254740992.0',
+  ]) {
+    assert.throws(() => translator.toMeta(`printf '%.0f' ${argument}`, 'bash'));
+  }
+});

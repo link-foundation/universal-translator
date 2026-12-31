@@ -449,7 +449,7 @@ fn literal_output_word(p: &Parser) -> bool {
     true
 }
 
-/// echo word, or printf with a single string conversion or line break.
+/// echo word, or printf with a single conversion or line break.
 fn output(p: &mut Parser, qualified: bool) -> Parsed {
     let printf = p.next()?.value == "printf";
     let format = if printf {
@@ -465,6 +465,9 @@ fn output(p: &mut Parser, qualified: bool) -> Parsed {
         ));
     }
     let newline = format.is_empty() || format.ends_with("\\n");
+    if format.starts_with("%.0f") {
+        return words::whole_real_output(p, newline);
+    }
     let literal = ends || literal_output_word(p);
     let value = if ends { text("") } else { word(p)? };
     let kind = if printf && stderr_redirect(p) {
@@ -499,7 +502,9 @@ fn echo_format(p: &mut Parser) -> &'static str {
 
 fn output_format(p: &mut Parser) -> Parsed<String> {
     let format = p.next()?;
-    if format.kind != TokenType::Text || !["%s", "%s\\n", "\\n"].contains(&format.value.as_str()) {
+    if format.kind != TokenType::Text
+        || !["%s", "%s\\n", "%.0f", "%.0f\\n", "\\n"].contains(&format.value.as_str())
+    {
         return Err(GrammarError::syntax(
             format!("Unsupported printf format \"{}\"", format.value),
             format.line,
@@ -1295,6 +1300,17 @@ impl EmitterDialect for Bash {
 
     fn print(&self, e: &mut Emitter, statement: &Node) -> Result<String> {
         let value = field(statement, "value")?;
+        if value.is("Number")
+            && value.str("type") == Some("real")
+            && value.number("value").is_some_and(words::safe_whole)
+        {
+            let format = if statement.flag("newline") == Some(true) {
+                "%.0f\\n"
+            } else {
+                "%.0f"
+            };
+            return Ok(format!("printf '{format}' {}", word_of(e, value, false)?));
+        }
         if e.uses.contains("input-lines") && !value.is("Text") {
             let operation = if statement.flag("newline") == Some(true) {
                 "print_line"

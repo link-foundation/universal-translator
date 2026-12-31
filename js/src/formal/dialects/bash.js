@@ -26,6 +26,8 @@ import {
   bashNumber,
   commandWord,
   numericArray,
+  negativeNumber,
+  wholeReal,
   readOutput,
   readCommandSubstitution,
   variableWord,
@@ -375,7 +377,7 @@ const words = (Base) =>
       }
       if (this.is('-') && this.peek(1).type === 'number') {
         this.next();
-        return number(-Number(this.next().value));
+        return negativeNumber(this.next().value);
       }
       if (this.peek().type === 'name') {
         return text(this.next().value);
@@ -1220,6 +1222,10 @@ const statementEmitter = (Base) =>
     }
 
     print({ value, newline }) {
+      if (wholeReal(value)) {
+        const format = newline ? '%.0f\\n' : '%.0f';
+        return `printf '${format}' ${this.word(value)}`;
+      }
       if (this.uses.has('input-lines') && value.kind !== 'Text') {
         return `${newline ? 'print_line' : 'write_text'} ${this.word(value)}`;
       }

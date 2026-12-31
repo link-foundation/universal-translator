@@ -59,8 +59,13 @@ pub(super) fn word(p: &mut Parser) -> Parsed {
     }
     if p.is("-") && p.kind(1) == TokenType::Number {
         p.position += 1;
-        let value: f64 = p.next()?.value.parse().unwrap_or(0.0);
-        return Ok(number(-value));
+        let digits = p.next()?.value;
+        let value = number(-digits.parse::<f64>().unwrap_or(0.0));
+        return Ok(if digits.contains(['.', 'e', 'E']) {
+            value.with("type", "real")
+        } else {
+            value
+        });
     }
     if p.kind(0) == TokenType::Name {
         return Ok(text(p.next()?.value));
@@ -118,6 +123,38 @@ fn numeric_word(word: &str) -> Option<Node> {
         && n.to_string() == word
         && word != "-0")
         .then(|| number(n))
+}
+
+// Read only the exact whole-real form emitted by the Bash writer.
+// Other uses of %.0f can round a fraction or repeat the conversion.
+pub(super) fn whole_real_output(p: &mut Parser, newline: bool) -> Parsed {
+    let negative = p.is("-") && adjacent(p.peek(0), p.peek(1));
+    let token = p.peek(usize::from(negative));
+    if token.kind != TokenType::Number
+        || !token
+            .value
+            .parse::<f64>()
+            .is_ok_and(|n| safe_whole(n) && token.value == real_text(n))
+    {
+        return Err(GrammarError::syntax(
+            "Expected a whole real literal",
+            token.line,
+        ));
+    }
+    let literal = word(p)?;
+    if !super::at_command_end(p) {
+        return Err(GrammarError::syntax(
+            "Expected one whole real literal",
+            p.current().line,
+        ));
+    }
+    Ok(Node::new("Print")
+        .with("value", literal)
+        .with("newline", newline))
+}
+
+pub(super) fn safe_whole(n: f64) -> bool {
+    n.fract() == 0.0 && n.abs() <= crate::meta::MAX_SAFE_INTEGER
 }
 
 fn positional_local(p: &Parser) -> bool {

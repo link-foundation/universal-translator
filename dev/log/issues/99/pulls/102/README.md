@@ -948,3 +948,15 @@ Run `node experiments/issue-99/bash-arrays.mjs` for [native output and
 readback](evidence/bash-arrays-after.gz). See [the four array cases across
 40 targets](evidence/typed-real-after.gz), [Bash tests](evidence/bash-real-new.gz)
 and [inventory check](evidence/h22-parity.gz).
+
+### Printing whole real literals
+
+Pass `console.log(-40.0);` to the strict JavaScript to Bash translation.
+The [old output](evidence/bash-whole.gz) printed the decimal point and
+the [reader lost the real type](evidence/whole-real-before.gz) when
+consuming the minus sign. The [new command](evidence/bash-whole-after.gz)
+prints `-40` and keeps the type in the operand. Both engines accept the
+format only for a single canonical whole real in the safe integer range.
+Signed zero stays negative. [15 Bash checks](evidence/whole-real-after.gz)
+include values that would round and arguments that would repeat the
+conversion. See also the [inventory check](evidence/h22-print-parity.gz).

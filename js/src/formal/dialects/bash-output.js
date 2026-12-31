@@ -1,6 +1,7 @@
 import { runtimeOperation } from '../../meta/runtime-operations.js';
 import { node, text } from '../../meta/tree.js';
 import { SyntaxError } from '../lexer.js';
+import { realText } from '../numbers.js';
 
 export function atCommandEnd(parser) {
   return (
@@ -51,7 +52,7 @@ function printfFormat(parser) {
   const format = parser.next();
   if (
     format.type !== 'text' ||
-    !['%s', '%s\\n', '\\n'].includes(format.value)
+    !['%s', '%s\\n', '%.0f', '%.0f\\n', '\\n'].includes(format.value)
   ) {
     throw new SyntaxError(
       `Unsupported printf format "${format.value}"`,
@@ -78,7 +79,27 @@ function readRedirectedOutput(parser, value, newline, literal, qualified) {
   return node('PrintError', { value, newline });
 }
 
-// echo word, or printf with a single string conversion or line break.
+// Other uses of %.0f can round a fraction or repeat the conversion.
+// Read only the exact whole-real form emitted by the Bash writer.
+function wholeRealOutput(parser, newline) {
+  const negative = parser.is('-') && adjacent(parser.peek(), parser.peek(1));
+  const token = parser.peek(Number(negative));
+  const value = Number(token.value);
+  if (
+    token.type !== 'number' ||
+    !Number.isSafeInteger(value) ||
+    token.value !== realText(value)
+  ) {
+    throw new SyntaxError('Expected a whole real literal', token.line);
+  }
+  const literal = parser.word();
+  if (!atCommandEnd(parser)) {
+    throw new SyntaxError('Expected one whole real literal', token.line);
+  }
+  return node('Print', { value: literal, newline });
+}
+
+// echo word, or printf with a single conversion or line break.
 export function readOutput(parser) {
   if (parser.is('builtin') && parser.is('printf', 1)) {
     parser.next();
@@ -100,6 +121,9 @@ function readOutputCommand(parser, qualified) {
     );
   }
   const newline = !format || format.endsWith('\\n');
+  if (format.startsWith('%.0f')) {
+    return wholeRealOutput(parser, newline);
+  }
   const literal = ends || literalOutputWord(parser);
   const value = ends ? text('') : parser.word();
   return printf && stderrRedirect(parser)
@@ -148,10 +172,21 @@ export function variableWord(value, nested) {
 
 // Words: how a value is written as an argument, inside text, and inside
 // arithmetic.
+export function negativeNumber(digits) {
+  const result = node('Number', { value: -Number(digits) });
+  if (/[.eE]/u.test(digits)) {
+    result.type = 'real';
+  }
+  return result;
+}
+
+export const wholeReal = (value) =>
+  value.kind === 'Number' &&
+  value.type === 'real' &&
+  Number.isSafeInteger(value.value);
+
 export function bashNumber(value) {
-  return value.type === 'real' && Number.isSafeInteger(value.value)
-    ? `${value.value}.0`
-    : String(value.value);
+  return value.type === 'real' ? realText(value.value) : String(value.value);
 }
 
 const lengthForLocale = new Map([

@@ -1493,3 +1493,6 @@ fn bash_passes_separately_counted_text_arrays() {
     let changed = script.replace("shift", "echo");
     assert!(Translator::new().to_meta(&changed, "bash").is_err());
 }
+
+#[path = "real_numbers/bash_print.rs"]
+mod bash_print;
