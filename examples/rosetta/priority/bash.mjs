@@ -209,6 +209,66 @@ function loopCondition(term, { test, command, type }, emit) {
   return test(term);
 }
 
+// Comparing characters in a nested search can mean millions of helper
+// calls. Test quoted words in the shell and keep subscript guards lazy.
+function indexedTest(condition, { type, test, word }) {
+  function simple([key, a]) {
+    if (key === 'element') {
+      return simple(a.index);
+    }
+    if (key === 'add' || key === 'subtract') {
+      return simple(a.left) && simple(a.right);
+    }
+    return ['name', 'number', 'text'].includes(key);
+  }
+  let indexed = false;
+  function group([key, a]) {
+    if (key === 'and' || key === 'or') {
+      const left = group(a.left);
+      const right = group(a.right);
+      if (left && right) {
+        return `{\n${left}\n} ${operators[key]} {\n${right}\n}`;
+      }
+    } else if (a.left && a.right && simple(a.left) && simple(a.right)) {
+      if (
+        ['equal', 'not-equal'].includes(key) &&
+        comparesText(key, a, type) &&
+        [a.left, a.right].some(([kind]) => kind === 'element')
+      ) {
+        indexed = true;
+        return `builtin test ${word(a.left)} ${key === 'equal' ? '=' : '!='} ${word(a.right)}`;
+      }
+      if (type(a.left) === 'int' && type(a.right) === 'int') {
+        return `(( ${test([key, a])} ))`;
+      }
+    }
+    return undefined;
+  }
+  const body = group(condition);
+  return body && indexed ? `{\n${body}\n}` : undefined;
+}
+
+function openLoop(condition, depth, values, { lines, open, emit, close }) {
+  const group = indexedTest(condition, values);
+  if (group) {
+    open(`while ${group}; do`, 'done');
+    return;
+  }
+  // Re-evaluate any commands in the test on every iteration.
+  const start = lines.length;
+  const test = loopCondition(condition, values, emit);
+  if (lines.length === start) {
+    open(`while (( ${test} )); do`, 'done');
+  } else {
+    const commands = lines.splice(start);
+    open('while (( 1 )); do', 'done');
+    lines.push(...commands.map((line) => `  ${line}`));
+    open(`if (( !(${test}) )); then`, 'fi');
+    emit('break');
+    close(depth + 1);
+  }
+}
+
 function literalInteger(a) {
   if (!/^-?(?:0|[1-9]\d*)$/u.test(a)) {
     throw new Error('Expected decimal integer');
@@ -664,31 +724,22 @@ export function bashSource(recipe) {
         }
         break;
       }
-      case 'if':
-        open(`if (( ${values.test(a.condition)} )); then`, 'fi');
+      case 'if': {
+        const test =
+          indexedTest(a.condition, values) ??
+          `(( ${values.test(a.condition)} ))`;
+        open(`if ${test}; then`, 'fi');
         break;
+      }
       case 'else':
         if (blocks.pop() !== 'fi') {
           throw new Error('Misplaced Bash else');
         }
         open('else', 'fi');
         break;
-      case 'while': {
-        // Re-evaluate any commands in the test on every iteration.
-        const start = lines.length;
-        const test = loopCondition(a.condition, values, emit);
-        if (lines.length === start) {
-          open(`while (( ${test} )); do`, 'done');
-        } else {
-          const commands = lines.splice(start);
-          open('while (( 1 )); do', 'done');
-          lines.push(...commands.map((line) => `  ${line}`));
-          open(`if (( !(${test}) )); then`, 'fi');
-          emit('break');
-          close(depth + 1);
-        }
+      case 'while':
+        openLoop(a.condition, depth, values, output);
         break;
-      }
       case 'for-stepped':
       case 'for': {
         const variable = name(a.variable);

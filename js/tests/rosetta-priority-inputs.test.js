@@ -369,6 +369,12 @@ it('checks recursive calls, Unicode operations and dense vectors in Bash', () =>
   }
 });
 
+it('compares words and guarded text elements in Bash searches', () => {
+  for (const pageid of [9573, 12993, 14304, 18182]) {
+    checkInput('bash', pageid);
+  }
+});
+
 it('preserves Bash real arrays, matrix powers and string decoders', () => {
   for (const pageid of [10646, 11752, 12274, 12288, 12451, 12717, 20173]) {
     checkInput('bash', pageid);
