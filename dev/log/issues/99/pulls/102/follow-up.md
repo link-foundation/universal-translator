@@ -565,3 +565,33 @@ with [job 163920352404](evidence/163920352404.log.gz). Line 466 counts
 12 incomplete contracts out of 29. Lines 473, 476 and 489 identify
 three translation failures, summarized at line 495. This is an older
 commit. It cannot establish conformance for the new writers.
+
+## Token ownership and unconditional loops
+
+The Kova compiler in the native run on f5e9c8af5 reported two
+`own-missing` errors (shard 31, lines 2223–2230). Replaying the
+independent tokenizer in Kova 0.3.1 reproduced them at
+[lines 43 and 51](evidence/kova64-red.gz). The accumulator is still live
+after each list store. Moving it would leave nothing to clear or reuse.
+The generated list writer [also omitted the copy](evidence/kova64-storered.gz).
+Adding only the clone caused a [readback failure](evidence/kova64-test.gz)
+because the reader lacked a text type on the named binding.
+
+Commit 6ab081ddc preserves text types and copies named and indexed
+strings at the store. The independent renderer does the same. Inverted
+index then exposed a second diagnostic in
+[the first rerun](evidence/kova65-probes.gz). Kova requires `for {` for
+an unconditional loop. The other language retains its own loop syntax.
+Run `node experiments/issue-99/list-text-copies.mjs` and
+`node scripts/check-rosetta.mjs probe-text 4709 blood,kova` with
+the [Kova](evidence/kova64-release.gz) and [Blood](evidence/blood65-release.gz)
+toolchains. The ARM64 archives matched both release digests.
+[Both native stores and readbacks](evidence/copies66.gz), all 14 examples
+for [Blood](evidence/blood66-probes.gz) and Kova (13 above and the
+[inverted index rerun](evidence/kova65-loop.gz)), and the
+[20 focused tests](evidence/kova65-after.gz) passed with the JavaScript
+engine. CI repeats the store and tokenizer probes with Rust.
+
+Another 21 failed translation shards from run 52918500936 are archived.
+For example [job 163920352722](evidence/163920352722.log.gz) identifies
+five SQL writer failures at lines 472, 478, 481, 486 and 491.
