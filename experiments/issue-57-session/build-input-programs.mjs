@@ -442,7 +442,8 @@ while (( low < high )); do
     first=$REPLY
     ut_scalar_at "$phrase" "$high"
     last=$REPLY
-    if (( $(ut_scalar_compare "$first" "$last") != 0 )); then
+    ut_scalar_compare "$first" "$last"
+    if (( REPLY != 0 )); then
         mismatches=$((mismatches + 1))
     fi
     low=$((low + 1))
@@ -468,7 +469,8 @@ fi
         while (( digit < 10 )); do
             ut_scalar_at '0123456789' "$digit"
             local numeral=$REPLY
-            if (( $(ut_scalar_compare "$character" "$numeral") == 0 )); then
+            ut_scalar_compare "$character" "$numeral"
+            if (( REPLY == 0 )); then
                 result=$((result + place * digit))
                 place=$((place * 10))
             fi
@@ -477,7 +479,8 @@ fi
     done
     ut_scalar_at "$row" 0
     local sign=$REPLY
-    if (( $(ut_scalar_compare "$sign" '-') == 0 )); then
+    ut_scalar_compare "$sign" '-'
+    if (( REPLY == 0 )); then
         result=$((0 - result))
     fi
     REPLY=$result; return
