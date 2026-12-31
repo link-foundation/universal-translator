@@ -3,19 +3,9 @@ import realPrinting from '../../../data/runtime/real-printing.json' with { type:
 import textBuilding from '../../../data/runtime/text-building.json' with { type: 'json' };
 import { operation } from './recipe-operations.mjs';
 
-import { nameTemporaries, scanBindings } from './typed-cpp.mjs';
+import { arithmetic, nameTemporaries, scanBindings } from './typed-cpp.mjs';
 import { BindingConflict, functions } from './typed-inference.mjs';
 import { encodeLiteral, scopedRows } from './recipe-signatures.mjs';
-
-function arithmetic([kind, data]) {
-  return (
-    kind === 'number' ||
-    kind === 'name' ||
-    (['add', 'subtract', 'multiply'].includes(kind) &&
-      arithmetic(data.left) &&
-      arithmetic(data.right))
-  );
-}
 
 // Only separate a draw when it is evaluated exactly once on entry to the
 // statement. Do not cross another call, a short-circuit guard or a loop test.
@@ -70,8 +60,7 @@ export function fortranBindings(rows, render) {
   const { statements } = nameTemporaries(
     separateDraws(rows),
     functions,
-    (kind) => kind === 'array',
-    arithmetic
+    (kind) => kind === 'array'
   );
   const literals = new Map();
   try {

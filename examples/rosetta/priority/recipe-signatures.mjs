@@ -67,8 +67,9 @@ export function scopedRows(rows, recordLiteral) {
       return term.map(resolve);
     }
     if (term && typeof term === 'object') {
+      // Keep symbol metadata, including the explicit text fill marker.
       return Object.fromEntries(
-        Object.entries(term).map(([field, item]) => [field, resolve(item)])
+        Reflect.ownKeys(term).map((field) => [field, resolve(term[field])])
       );
     }
     return term;

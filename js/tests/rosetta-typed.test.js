@@ -773,3 +773,23 @@ it('borrows the seed until a C array result replaces it and evaluates nested pro
     }
   }
 });
+
+it('preserves explicit text fills when scoping locals and accepts computed vector lengths', () => {
+  for (const [pageid, profile] of [
+    [12953, 'java'],
+    [2262, 'cpp'],
+  ]) {
+    const { rows } = JSON.parse(line(controlledFile, pageid));
+    const source = typedSource(rows, profile, true);
+    if (profile === 'java') {
+      assert.match(source, /var\d+\[Math\.toIntExact\(var\d+\)\] = ""/u);
+    }
+    const js = checkedTranslation(
+      javascriptEngine(),
+      source,
+      profile,
+      'javascript'
+    );
+    assertBehavior(fixtureObserver(), js, 'javascript', contract(pageid).runs);
+  }
+});

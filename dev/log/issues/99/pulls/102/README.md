@@ -1277,3 +1277,16 @@ exercise both readers. Run the typed commands with `--wide 12998 13007`
 for [C, C++, Java and Fortran](evidence/borrow26-native.gz) and the Kotlin
 batch with the same two IDs for [Kotlin](evidence/borrow26-kotlin.gz).
 These add 36 inputs and leave 23 missing typed sets.
+
+### Text array fills and computed lengths
+
+The [renderer survey](evidence/scoped25-js.gz) rejected 2262 because
+C++ required a simple vector length, and 12953 because renaming locals
+discarded the symbol marking a text array's explicit fill. Moving the
+scope pass earlier [changed a reviewed input](evidence/size27-add.gz).
+Keep the order, carry the symbol through renaming and reuse the Fortran
+arithmetic predicate for pure sizes. No existing hashes changed.
+The [37 tests](evidence/size27-test2.gz) include both cases. Use
+`--wide 2262 12953` with the four [native compilers](evidence/size27-native2.gz)
+and both IDs for [Kotlin](evidence/size27-kotlin.gz). Each of the 18
+profiles now has 549 of 570 controlled inputs and 1,192 sources in total.
