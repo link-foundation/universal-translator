@@ -22,6 +22,7 @@ import { interfaceLocales } from '../src/i18n.js';
 import { previewEditorsReady } from '../preview-readiness.mjs';
 import { checkRecomputation } from './recompute.e2e.mjs';
 import { responsiveTranslation } from './responsive.e2e.mjs';
+import { checkPartialSelection } from './selection.e2e.mjs';
 
 async function loadChromium() {
   try {
@@ -1176,6 +1177,7 @@ async function linkedSublineRegions(tab) {
       fullPage: true,
     });
   }
+  await checkPartialSelection(tab);
 }
 
 // Type unindented snippets, but paste complete files as a single edit.
