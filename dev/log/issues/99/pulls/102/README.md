@@ -147,7 +147,7 @@ ability to represent every combination remains unverified.
   on Linux without updating the lock, lists languages, translates
   JavaScript stdin to Python and checks Node, npm, Cargo, Rust and Git.
   No native Darwin execution was observed.
-* [Rosetta inventory](evidence/inventory99.log.gz). Long stairs uses a
+* [Rosetta inventory](evidence/inventory2.gz). Long stairs uses a
   [published task description](https://github.com/acmeism/RosettaCodeData/blob/main/Task/Long-stairs/00-TASK.txt)
   and a physical-list oracle. The typed manifest extends 49 partial tasks
   by 882 source inputs. Native observations exposed narrow arithmetic and
@@ -155,10 +155,10 @@ ability to represent every combination remains unverified.
   Fractional literals and symlink resolution closed SQLite gaps for pages
   6131 and 8068, which each reached 139 of 139 profile checks. Growable
   arrays on 1219 and 7461 remain unsupported.
-* `bun scripts/check-rosetta.mjs inventory` reports **882 populated, 329
+* `bun scripts/check-rosetta.mjs inventory` reports **883 populated, 328
   partial and 582 absent** out of 1,793. JavaScript, Python, Rust, Go and
   Elixir have 1,211 source fixtures each including drafts. The smallest
-  inventories are SQL (887), Bash (1,081) and machine formats (1,093).
+  inventories are SQL (888), Bash (1,081) and machine formats (1,093).
   Every task needs independent sources, expected observations, directed
   translation, recursive ontology and native behavior checks across the
   131 text profiles and two binary formats. Full coverage is unfinished.
@@ -183,3 +183,33 @@ and [Cache Storage lookup](https://developer.mozilla.org/en-US/docs/Web/API/Cach
 support using native browser facilities with a restricted cache scope.
 The failures reproduced in local translation, CSS and integration code.
 No separate defect in a third-party project was established.
+
+## Verification after opening review
+
+The draft [9b7c29a66 run](evidence/release-52876976348.log.gz) was superseded
+by the next push. The ready-for-review jobs at 01:17 UTC tested 48f0f77f6.
+The [browser job](evidence/app-52877333311.log.gz) found a race at lines
+502–531. Remove the last adapted rule after importing a set of rules.
+At that DOM mutation, the rules text still contained a removed row until
+the next render. The synchronized text now derives directly from rows.
+Only an independent draft needs its own state. Compare the [before](rules-before.png)
+and [after](rules-after.png) snapshots of the form captured at the mutation,
+before the next paint. The regression reads that same mutation in
+editsMetaRules. The responsive test also caught the version link sharing
+a class with the target endonym. A dedicated class and matching header and
+footer checks fixed that ambiguity. The [local browser suite](evidence/trans-e2e3.gz)
+passed with translation-only mode using Vite and Chromium.
+
+The [translation job](evidence/163699692762.log.gz) stopped before Rust
+compilation at lines 15500–15501. Shared settings referenced an enum from
+the formal layer. Move the enum to shared naming and re-export it at its
+original path. The [requirements check](evidence/req2.gz) and
+[paired inventory](evidence/convinv.gz) passed after this change.
+
+The initial [task snapshot](evidence/inventory99.log.gz) counted 882
+populated and 329 partial. The independent SQLite input for page 8068
+needed both a real-path operation and a text literal with a final newline.
+All [three pinned observations](evidence/8068-sql2.gz) passed natively
+and on readback. The [input regression](evidence/sql8068test.gz) checks
+that resolution occurs once, before replacement. The [updated inventory](evidence/inventory2.gz)
+counts one more populated contract and 910 unfinished tasks.
