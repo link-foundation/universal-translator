@@ -26,6 +26,7 @@ export const predicates = {
   'less-or-equal': 'sle',
 };
 export const hostFunctions = {
+  'random-below': 'random_below',
   'scalar-length': 'text_scalar_length',
   'scalar-at': 'text_scalar_at',
   'scalar-slice': 'text_scalar_slice',

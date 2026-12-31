@@ -5,10 +5,25 @@ import { join, resolve } from 'node:path';
 import { tmpdir } from 'node:os';
 import { fileURLToPath } from 'node:url';
 import { run } from '../../examples/programs/native-process.mjs';
+import { withRandomProgress } from '../../examples/programs/random-progress.mjs';
 import { assertBehavior } from '../../scripts/check-rosetta.mjs';
 import { native } from './typed-batches.mjs';
 
 export function checkX86(source, profile, runs, sysroot) {
+  // Some inputs never reach the call. Only link the replay driver when
+  // the observation supplies draws, as it checks the fixture at startup.
+  const replay = Boolean(runs[0]?.randomDraws);
+  if (runs.some((io) => Boolean(io.randomDraws) !== replay)) {
+    for (const mode of [true, false]) {
+      checkX86(
+        source,
+        profile,
+        runs.filter((io) => Boolean(io.randomDraws) === mode),
+        sysroot
+      );
+    }
+    return;
+  }
   const cwd = mkdtempSync(join(tmpdir(), 'ut-x86-'));
   const root = resolve(sysroot);
   const clang = ['--target=x86_64-linux-gnu', `--sysroot=${root}`];
@@ -24,6 +39,16 @@ export function checkX86(source, profile, runs, sysroot) {
     } else {
       run('clang', [...clang, '-c', 'source.s', '-o', 'source.o'], { cwd });
     }
+    if (replay) {
+      const driver = fileURLToPath(
+        new URL(
+          '../../examples/programs/drivers/replay-random-native.c',
+          import.meta.url
+        )
+      );
+      run('clang', [...clang, '-c', driver, '-o', 'replay.o'], { cwd });
+      clang.push('-DUT_REPLAY_RANDOM');
+    }
     run('clang', [...clang, '-c', host, '-o', 'host.o'], { cwd });
     run(
       'ld.lld',
@@ -35,6 +60,7 @@ export function checkX86(source, profile, runs, sysroot) {
         join(lib, 'crti.o'),
         'source.o',
         'host.o',
+        ...(replay ? ['replay.o'] : []),
         join(lib, 'libm.so.6'),
         join(lib, 'libc.so.6'),
         join(lib, 'libc_nonshared.a'),
@@ -45,8 +71,19 @@ export function checkX86(source, profile, runs, sysroot) {
       { cwd }
     );
     const emulator = process.env.QEMU_X86_64 ?? 'qemu-x86_64';
+    const args = ['-L', join(root, 'usr'), program];
     assertBehavior(
-      (_, _id, io) => native(io, emulator, ['-L', join(root, 'usr'), program]),
+      (_, _id, { randomDraws, ...io }) =>
+        randomDraws
+          ? withRandomProgress(join(cwd, 'progress'), randomDraws, (env) =>
+              native(io, emulator, args, {
+                ...process.env,
+                ...env,
+                UT_NATIVE_RANDOM_BOUND: String(randomDraws.bound),
+                UT_NATIVE_RANDOM_VALUES: randomDraws.values.join(','),
+              })
+            )
+          : native(io, emulator, args),
       source,
       profile,
       runs

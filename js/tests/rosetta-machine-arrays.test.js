@@ -35,3 +35,7 @@ it('infers the empty word list from later calls without changing the machine rec
 it('preserves nonzero integer fills in machine inputs', () => {
   checkArrays(13483);
 });
+
+it('consumes one bounded draw before reading the chosen text element', () => {
+  checkArrays(11933);
+});

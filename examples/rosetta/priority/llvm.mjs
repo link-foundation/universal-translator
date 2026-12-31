@@ -86,7 +86,21 @@ class Procedure extends MachineProcedure {
     const types = args.map((arg) => representation(this.type(arg)));
     const result = representation(this.type(term));
     if (Object.hasOwn(hostFunctions, a.callee[1])) {
-      return this.host(hostFunctions[a.callee[1]], values, types, result);
+      const value = this.host(
+        hostFunctions[a.callee[1]],
+        values,
+        types,
+        result
+      );
+      if (a.callee[1] !== 'random-below') {
+        return value;
+      }
+      // Consume each draw at its original sequence point, even if evaluating
+      // another operand emits instructions before the result is used.
+      const slot = this.fresh();
+      this.slots.set(slot, 'int');
+      this.emit(`store i64 ${value}, ptr %${slot}.addr`);
+      return this.temp(`load i64, ptr %${slot}.addr`);
     }
     return this.temp(
       `call ${result} @${id(a.callee)}(${values
