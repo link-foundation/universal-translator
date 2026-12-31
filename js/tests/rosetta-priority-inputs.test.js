@@ -640,3 +640,11 @@ it('reserves only the elements written by a counted append loop', () => {
     /Unsupported array-append recipe/u
   );
 });
+
+it('keeps effectful Lean operands inside the short-circuit actions', () => {
+  const source = readbackProfiles.lean.render(recipe(5351));
+  for (const op of ['andM', 'orM']) {
+    assert.ok(source.includes(`← _root_.${op} (do return`), source);
+  }
+  checkInput('lean', 5351);
+});

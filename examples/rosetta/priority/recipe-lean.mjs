@@ -86,6 +86,27 @@ function effects(functions) {
   return io;
 }
 
+function binary(key, { left, right }, type, value, io) {
+  // A lift in the right operand of && or || runs before Lean evaluates
+  // the operator. Keep both effects inside the selected IO actions.
+  if (
+    (key === 'and' || key === 'or') &&
+    contains(right, (a) => library.has(a[0]) || io.has(a.callee?.[1]))
+  ) {
+    const action = key === 'and' ? 'andM' : 'orM';
+    const branch = (t) => `(do return (${value(t)} : Bool))`;
+    return `(← _root_.${action} ${branch(left)} ${branch(right)})`;
+  }
+  if (key === 'integer-divide' || key === 'remainder') {
+    return `(Int.${key === 'remainder' ? 'tmod' : 'tdiv'} ${value(left)} ${value(right)})`;
+  }
+  const real =
+    key === 'divide' || [left, right].some((t) => type(t) === 'double');
+  const operand = (t) =>
+    real && type(t) === 'int' ? `(Float.ofInt ${value(t)})` : value(t);
+  return `(${operand(left)} ${operators[key]} ${operand(right)})`;
+}
+
 function expressions(type, name, io) {
   const helpers = new Map();
   const runtime = { helpers, strings: new Map() };
@@ -117,16 +138,6 @@ function expressions(type, name, io) {
     interpolating = false;
     return `{${text}}`;
   }
-  function binary(key, { left, right }) {
-    if (key === 'integer-divide' || key === 'remainder') {
-      return `(Int.${key === 'remainder' ? 'tmod' : 'tdiv'} ${value(left)} ${value(right)})`;
-    }
-    const real =
-      key === 'divide' || [left, right].some((t) => type(t) === 'double');
-    const operand = (t) =>
-      real && type(t) === 'int' ? `(Float.ofInt ${value(t)})` : value(t);
-    return `(${operand(left)} ${operators[key]} ${operand(right)})`;
-  }
   const application = (fn, args, lift) =>
     `(${lift ? '← ' : ''}${fn} ${args.map(value).join(' ') || '()'})`;
   function call(term) {
@@ -148,7 +159,7 @@ function expressions(type, name, io) {
       return `(s!"${part(term)}")`;
     }
     if (Object.hasOwn(operators, key) || key === 'integer-divide') {
-      return binary(key, a);
+      return binary(key, a, type, value, io);
     }
     if (library.has(key)) {
       runtime.library = true;

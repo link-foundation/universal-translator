@@ -415,3 +415,13 @@ in translation-only mode, which skips the isolated Wasm console.
 At 09:55 UTC the [formatter](evidence/163911498095.log.gz), lines 515–517,
 identified a table in the integer search README. Aligned the separator
 rules with the repository formatter and rechecked the file.
+
+### Lean independent examples
+
+The [native comparison](evidence/guard-lean-native.gz) for 5351 showed
+both lifted IO actions executing before the boolean operator. The writer
+already delayed these actions. The independent inputs now also delay the
+right action using Lean's monadic operators. The [failing test](evidence/lean-red.gz)
+now passes along with [5351](evidence/lean-green.gz) and the only other
+changed page, [7993](evidence/lean-check.gz). The [final check](evidence/lean-final.gz)
+covers readback and the extracted expression helper.
