@@ -10,11 +10,14 @@ pub use crate::meta::for_each::raise_for_each;
 
 // Keep the operation at the loop site so a failed listing still fails
 // there, and both the length and element reads use the same snapshot.
-fn bind_listings(program: Node) -> Node {
+fn bind_listings(program: Node, text_parameters: bool) -> Node {
     let mut used = crate::meta::names::declared_names(&program);
     used.extend(used_names(&program, &[]));
     let mut next = 1;
     rewrite(program, |item| {
+        if text_parameters && item.is("ProcessArguments") {
+            return item.with("callee", "process_arguments");
+        }
         if !item.is("Block") {
             return item;
         }
@@ -135,8 +138,16 @@ pub fn expand_for_each(program: Node, settings: &Settings) -> Node {
     if settings.to == "bash" && crate::meta::real_reductions::plan(&program).is_some() {
         return program;
     }
+    // Objective-C passes text arrays to C functions as pointers with a count.
+    // Use the C argument buffer throughout such programs, including aliases.
+    let text_parameters = settings.to == "objc"
+        && program.nodes("functions").iter().any(|f| {
+            f.nodes("parameters")
+                .iter()
+                .any(|p| p.str("type") == Some("array<text>"))
+        });
     let program = if settings.to == "objc" {
-        bind_listings(program)
+        bind_listings(program, text_parameters)
     } else {
         program
     };
@@ -175,7 +186,8 @@ pub fn expand_for_each(program: Node, settings: &Settings) -> Node {
                     .is_some_and(|array| array.is("ReadFileLines") || array.is("ProcessArguments"))
             || settings.to == "objc"
                 && each.node("array").is_some_and(|a| {
-                    a.str("operation") != Some("map-keys")
+                    !(text_parameters && a.str("type") == Some("array<text>"))
+                        && a.str("operation") != Some("map-keys")
                         && !a.is("ReadFileLines")
                         && !a.is("TextCharacters")
                         && !a.str("name").is_some_and(|id| keys.contains(id))

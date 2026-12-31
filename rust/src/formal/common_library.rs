@@ -586,6 +586,12 @@ pub fn spell_common_library(program: Node, settings: &Settings) -> Node {
         if js && node.flag("native") == Some(true) && node.is("CollectionCall") {
             return None;
         }
+        if settings.to == "objc"
+            && node.is("ProcessArguments")
+            && node.str("callee") == Some("process_arguments")
+        {
+            return Some("process_arguments".to_owned());
+        }
         let neutral = if let Some(io) = crate::meta::io::OPERATIONS.get(&node.kind) {
             if settings.to == "rocq" {
                 return None;

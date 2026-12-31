@@ -431,6 +431,11 @@ function recognizeOutput(current, mayRead) {
 const libraryPrint = (value, newline) =>
   node('Print', { value, newline, fromLibrary: true });
 
+const usesArgumentLibrary = (current, to) =>
+  current.kind === 'ProcessArguments' &&
+  (libraryArguments(to, current.includeProgram) ||
+    (to === 'objc' && current.callee === 'process_arguments'));
+
 function libraryOperation(current, to, useCommon) {
   // Rattle embeds its own file and collection helpers. Path operations,
   // append and system handles use the linked Rust module.
@@ -442,10 +447,7 @@ function libraryOperation(current, to, useCommon) {
       ? operation?.name
       : undefined;
   }
-  if (
-    current.kind === 'ProcessArguments' &&
-    libraryArguments(to, current.includeProgram)
-  ) {
+  if (usesArgumentLibrary(current, to)) {
     return 'process-arguments';
   }
   if (current.kind === 'CollectionCall') {
@@ -548,5 +550,8 @@ function systemHeader(to, used) {
 }
 
 function libraryCallee(kind, target, access, spelling) {
+  if (target === 'objc' && kind === 'ProcessArguments') {
+    return 'process_arguments';
+  }
   return linkedIoName(kind, target) ?? (access.prefix ?? '') + spelling;
 }

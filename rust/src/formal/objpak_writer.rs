@@ -37,15 +37,18 @@ pub(crate) fn prepare(e: &mut Emitter, program: &Node) {
             values.push('_');
         }
         let mut arguments = false;
+        let mut argument_buffer = false;
         walk(program, |current| {
             if current.is("ProcessArguments") {
                 arguments = true;
+                argument_buffer |= current.str("callee") == Some("process_arguments");
             }
         });
         let state = e.state::<super::objpak_objc::State>();
         state.count = count;
         state.values = values;
         state.arguments = arguments;
+        state.argument_buffer = argument_buffer;
     }
     e.objpak_name = "UtObjpakSet".into();
     while used.contains(&e.objpak_name) {

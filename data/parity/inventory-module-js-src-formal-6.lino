@@ -1090,29 +1090,29 @@ modules:
           reexports
       rust
         rust/src/formal/objpak_objc.rs
-          sha256 e20299962402904bfd94ddda09898453b004e56e515c0eaeea3912131a8e52f8
+          sha256 46eadd0705f05dc065f67803841227d7776d5fa9f589073ca12d2c4fd7f845ac
           reexports
     api
       collection
         implementations
           rust
-            rust/src/formal/objpak_objc.rs function collection 16
+            rust/src/formal/objpak_objc.rs function collection 17
       declaration
         implementations
           rust
-            rust/src/formal/objpak_objc.rs function declaration 49
+            rust/src/formal/objpak_objc.rs function declaration 50
       expression
         implementations
           rust
-            rust/src/formal/objpak_objc.rs function expression 25
+            rust/src/formal/objpak_objc.rs function expression 26
       foreach
         implementations
           rust
-            rust/src/formal/objpak_objc.rs function for_each 76
+            rust/src/formal/objpak_objc.rs function for_each 86
       main
         implementations
           rust
-            rust/src/formal/objpak_objc.rs function main 60
+            rust/src/formal/objpak_objc.rs function main 61
       objpakexpression
         implementations
           javascript
@@ -1190,25 +1190,25 @@ modules:
     files
       javascript
         js/src/formal/objpak-writer.js
-          sha256 442cc6643cced0d16c7a31dbe71d72145926a4a7d44921a385847c1a0bdde03d
+          sha256 a4faccf1e7ae51e065bb876a92e153935924647c2bd397444d28a123fd741a06
           reexports
       rust
         rust/src/formal/objpak_writer.rs
-          sha256 00df61602e866858fd02c2db4e5ad80ccbb0da15fc4040e4c7b3ab822416741a
+          sha256 d86295fe28d5fd4ff24fd8e6c25d8477086770a9562f2d9dc1a7f67141f903a2
           reexports
     api
       argumentmain
         implementations
           rust
-            rust/src/formal/objpak_writer.rs function argument_main 56
+            rust/src/formal/objpak_writer.rs function argument_main 59
       expression
         implementations
           rust
-            rust/src/formal/objpak_writer.rs function expression 108
+            rust/src/formal/objpak_writer.rs function expression 111
       prelude
         implementations
           rust
-            rust/src/formal/objpak_writer.rs function prelude 253
+            rust/src/formal/objpak_writer.rs function prelude 256
       prepare
         implementations
           rust
@@ -1216,7 +1216,7 @@ modules:
       withobjpakwriter
         implementations
           javascript
-            js/src/formal/objpak-writer.js function withObjpakWriter 110
+            js/src/formal/objpak-writer.js function withObjpakWriter 112
   'module:js/src/formal/objpak.js'
     kind module
     files

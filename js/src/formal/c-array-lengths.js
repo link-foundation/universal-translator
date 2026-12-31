@@ -382,7 +382,7 @@ export function prepareFileBytes(program, syntax) {
         'WriteFileBytes',
       ].includes(item.kind) ||
       item.operation === 'map-keys' ||
-      (item.kind === 'ProcessArguments' && syntax.id === 'c');
+      (item.kind === 'ProcessArguments' && item.callee === 'process_arguments');
   });
   if (!needed) {
     return program;

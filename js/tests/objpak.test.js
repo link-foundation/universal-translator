@@ -500,3 +500,31 @@ it('locates the Groovy launcher after methods and trivia only', () => {
     0
   );
 });
+
+it('passes Objective-C arguments as C text arrays with their own length', () => {
+  for (const start of [1, 2]) {
+    const meta = t.toMeta(
+      `function count(items) { return items.length; }
+const words = process.argv.slice(${start});
+for (const word of words) { console.log(word); }
+console.log(count(words));`,
+      'javascript'
+    );
+    const out = t.fromMeta(meta, 'objc');
+    assert.ok(
+      out.includes(
+        `ut_file_lines words = process_arguments(${start === 1 ? 'YES' : 'NO'});`
+      )
+    );
+    assert.ok(out.includes('count(words, ut_file_length(words))'));
+    assert.ok(sameMeaning(meta, t.toMeta(out, 'objc')));
+    assert.throws(
+      () =>
+        t.toMeta(
+          out.replace('count(words, ut_file_length(words))', 'count(words, 1)'),
+          'objc'
+        ),
+      /Invalid C array length/u
+    );
+  }
+});

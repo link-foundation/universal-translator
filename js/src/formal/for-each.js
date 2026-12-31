@@ -14,10 +14,13 @@ import {
 
 // Keep the operation at the loop site so a failed listing still fails
 // there, and both the length and element reads use the same snapshot.
-function bindListings(program) {
+function bindListings(program, textParameters) {
   const used = new Set([...declaredNames(program), ...usedNames(program)]);
   let next = 1;
   return rewrite(program, (item) => {
+    if (textParameters && item.kind === 'ProcessArguments') {
+      return { ...item, callee: 'process_arguments' };
+    }
     if (item.kind !== 'Block') {
       return item;
     }
@@ -120,8 +123,15 @@ export function expandForEach(program, { to, target = to }) {
   if (to === 'bash' && planReduction(program)) {
     return program;
   }
+  // Objective-C passes text arrays to C functions as pointers with a count.
+  // Use the C argument buffer throughout such programs, including aliases.
+  const textParameters =
+    to === 'objc' &&
+    program.functions.some((fn) =>
+      fn.parameters?.some((p) => p.type === 'array<text>')
+    );
   if (to === 'objc') {
-    program = bindListings(program);
+    program = bindListings(program, textParameters);
   }
   // A named directory listing has C array storage in Objective-C. The
   // indexed loop can reuse the binding without repeating the file operation.
@@ -150,6 +160,7 @@ export function expandForEach(program, { to, target = to }) {
         (to === 'rocq' &&
           ['ReadFileLines', 'ProcessArguments'].includes(loop.array.kind)) ||
         (to === 'objc' &&
+          !(textParameters && loop.array.type === 'array<text>') &&
           !keys.has(loop.array.name) &&
           loop.array.operation !== 'map-keys' &&
           !['ReadFileLines', 'TextCharacters'].includes(loop.array.kind) &&
