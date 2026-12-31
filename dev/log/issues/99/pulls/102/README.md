@@ -165,7 +165,7 @@ ability to represent every combination remains unverified.
   Tasks requiring prohibited cryptanalysis or credential attacks were
   excluded from implementation and remain counted by the gate.
 * `node scripts/check-active-requirements.mjs --parity` reports ten open
-  parity groups including 68 historical checks. Inspect original text
+  parity groups including 62 historical checks. Inspect original text
   with `--issue=21` or another issue number. Add executable evidence for
   each claim before checking it off. The [matrix](../../../../../../docs/REQUIREMENTS.md)
   separates layout, semantics, agreement, operators, frameworks, grammar,
@@ -213,3 +213,39 @@ All [three pinned observations](evidence/8068-sql2.gz) passed natively
 and on readback. The [input regression](evidence/sql8068test.gz) checks
 that resolution occurs once, before replacement. The [updated inventory](evidence/inventory2.gz)
 counts one more populated contract and 910 unfinished tasks.
+
+## Follow-up on CI and historical reports
+
+The [ready-for-review run](https://github.com/link-foundation/universal-translator/actions/runs/52877333466)
+reported five failed Bun tests at lines 60528–60532 of its combined log.
+The source dependency is covered above. Importing the natural catalog in
+formal rules also introduced a cycle through the natural writer, layout
+and formal runtime operations. Comment translation now owns that bridge.
+The independent Bash input generator still captured stdout from a function
+that now returns its comparison through REPLY. The comparison and palindrome
+inputs now read it before the next call. The refusal test in both query
+suites now uses 1.1, outside the SQLite lowering for exact sixteenths.
+The positive tests retain 1.5. The demo status test now expects the seven
+jobs left after consolidating publication. The [five tests](evidence/ci-repro-tests.gz)
+and [broader checks](evidence/repro-expanded.gz) passed locally.
+
+Rust formatting and Clippy passed on 8b104e478. The [package audit](evidence/163702117386.log.gz)
+at lines 15892–15895 found three missing test inputs. Adding 6131, 8068 and
+9399 to the manifest brought the [Cargo package list](evidence/fixture-check2.gz)
+to all 486 statically referenced fixtures. Listing the package and checking
+metadata do not build Rust.
+
+The [execution-enabled browser checks](https://github.com/link-foundation/universal-translator/actions/runs/52878407340)
+passed on the same commit. On a local HTTP loopback server with a subpath
+scope, Chromium reported zero bytes transferred on a repeat request for a
+fingerprinted stylesheet. It returned that asset offline. The document and an
+asset outside the scope were absent from Cache Storage. This checks the worker
+in isolation. Measuring the deployed site's full warm load requires a release.
+
+The [historical regression run](evidence/merged-cases.gz) verified H52.1
+and H53.1 against the reported Lean definition and the recursive Rust golden.
+H54.1 and H55.1 preserve the full 19-digit operand in Python. H56.1 retains
+the exact C long long declaration and reads the value back. H98.1 keeps
+the original three macro rows and converts the table on request. C++17
+static assertions passed for both outputs. The [remaining checklist](evidence/newhistory.gz)
+still includes the separate H56.2 follow-up and the broader parity work.

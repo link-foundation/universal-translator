@@ -129,11 +129,11 @@ counterexamples when testing each item. Link evidence for every check.
 
 ### Reproductions, releases and user interfaces
 
-- [ ] H52.1 Auto-detect Lean rather than Pascal for the supplied sumTo fragment, then translate its recursive match to Rust.
-- [ ] H53.1 Translate the explicit Lean sumTo example to Rust without losing multiline match arms or inventing a do block.
-- [ ] H54.1 Preserve 1000111222333444555 plus one from English to Python without rounding the literal.
-- [ ] H55.1 Detect the Russian arithmetic fragment and preserve its 1000111222333444555 operand in Python.
-- [ ] H56.1 Preserve Python integer 1000111222333444544 in C and verify the resulting type and value.
+- [x] H52.1 Auto-detect Lean rather than Pascal for the supplied sumTo fragment, then translate its recursive match to Rust. [Evidence](../js/tests/fragments.test.js)
+- [x] H53.1 Translate the explicit Lean sumTo example to Rust without losing multiline match arms or inventing a do block. [Evidence](../js/tests/fragments.test.js)
+- [x] H54.1 Preserve 1000111222333444555 plus one from English to Python without rounding the literal. [Evidence](../js/tests/integer-arithmetic.test.js)
+- [x] H55.1 Detect the Russian arithmetic fragment and preserve its 1000111222333444555 operand in Python. [Evidence](../js/tests/natural-wordings.test.js)
+- [x] H56.1 Preserve Python integer 1000111222333444544 in C and verify the resulting type and value. [Evidence](../js/tests/integer-arithmetic.test.js)
 - [ ] H56.2 Recheck issue 65, release readiness and the CI diagnostics listed in the follow-up, accounting for later stricter inventory rules.
 - [ ] H57.1 Verify every Rosetta task with deep recursive ontology and behavior before completion. Keep the full UT-57.1 gate.
 - [ ] H59.1 Verify change-aware Linux CI, Bun and Rust coverage, preserved platform code, best practices, warning and failure classification and upstream template reports.
@@ -157,7 +157,7 @@ counterexamples when testing each item. Link evidence for every check.
 - [ ] H88.1 Check Rattle support against the reported feedback, upstream dependency, grammar source and real test execution.
 - [ ] H89.1 Check full feature, bug fix, grammar import, merge and override parity across languages, docs and UI locales. Recheck historic discussions, default-branch diagnostics, CI enforcement and every WebAssembly demo.
 - [ ] H97.1 Test strict TypeScript regex and test-call translation to Elixir, self-readback, all five example strings, source locations for unsupported constructs and matching semantics in every programming language.
-- [ ] H98.1 Verify the original C macro in C++, including configurable preservation and X-macro conversion to a constexpr array.
+- [x] H98.1 Verify the original C macro in C++, including configurable preservation and X-macro conversion to a constexpr array. [Evidence](../js/tests/c-macros.test.js)
 
 ### Historical verification
 
