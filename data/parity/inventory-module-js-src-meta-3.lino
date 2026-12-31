@@ -102,13 +102,17 @@ modules:
     files
       javascript
         js/src/meta/sqlite-word-inputs.js
-          sha256 4b9dc532b99e42585a2e03aadfe41c9483e83bd0f1633666cf2e4dbfbee67704
+          sha256 3635cfccc800e9570b9ce1f5db25ff97480d361334c56f39db8fbca90292f5f3
           reexports
       rust
         rust/src/meta/sqlite_word_inputs.rs
           sha256 271308ad187a40c19edbd6053ca9c7ff31a4a060502ec62cebdb00e9dafe00de
           reexports
     api
+      dictionaryslices
+        implementations
+          javascript
+            js/src/meta/sqlite-word-inputs.js function dictionarySlices 597
       encodebatch
         implementations
           rust

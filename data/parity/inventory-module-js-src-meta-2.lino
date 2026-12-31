@@ -65,19 +65,19 @@ modules:
     files
       javascript
         js/src/meta/real-reductions.js
-          sha256 9db5e7a3b94416d80acfa46fe770575b1d20ff7f9b2747c91a4af6b8b0aa8d19
+          sha256 50182724f57d5eaa29cff90380e094f7fdc69ab0da68db7cb10b03c9cb9131d8
           reexports
       rust
         rust/src/meta/real_reductions.rs
-          sha256 d3cbcbb20552a88416097561910eb8db1661a40e0e674fbbfc15c14338ba59dd
+          sha256 a2d063fa6a9b6c010e2be5722695c48e0b11fe0ff3cf39eda2668827b08630a3
           reexports
     api
       basharithmetic
         implementations
           javascript
-            js/src/meta/real-reductions.js function bashArithmetic 561
+            js/src/meta/real-reductions.js function bashArithmetic 644
           rust
-            rust/src/meta/real_reductions.rs function bash_arithmetic 535
+            rust/src/meta/real_reductions.rs function bash_arithmetic 634
       bashoperators
         implementations
           javascript
@@ -1434,14 +1434,14 @@ modules:
     files
       javascript
         js/src/meta/sqlite-text-inputs.js
-          sha256 b462ba50bbe76367101cdcf35a623e44c26593b68cefeff11e995038f4915d87
+          sha256 118d5766edb28ab859a9d54f9174bcfb98fb0f8e21dccdb3cdd644223a3e323f
           reexports
       rust
         rust/src/meta/sqlite_text_inputs.rs
-          sha256 5ec8a79c821c1862637dea41d41e4f8875e4d516bfbeb231f84dc18bb66436e2
+          sha256 38aa1e8e493527a7594629f97b5e64beb8549c5f69585854288412db00a9604f
           reexports
         rust/src/meta/sqlite_text_inputs/slices.rs
-          sha256 7d33a9a692579588136d3140b096425da885f37c6d5d804e2ae12aa1ad88b987
+          sha256 6bc8c3b2fcd46fd614a0ed48a2056b3d78e6ad41730fe00b07b9f10fe9aa0aa8
           reexports
     api
       buffer
@@ -1456,6 +1456,10 @@ modules:
         implementations
           rust
             rust/src/meta/sqlite_text_inputs/slices.rs function condition 190
+      dictionary
+        implementations
+          rust
+            rust/src/meta/sqlite_text_inputs/slices.rs function dictionary 271
       specialize
         implementations
           rust
@@ -1463,7 +1467,7 @@ modules:
       specializetextinputs
         implementations
           javascript
-            js/src/meta/sqlite-text-inputs.js function specializeTextInputs 1416
+            js/src/meta/sqlite-text-inputs.js function specializeTextInputs 1457
   'module:js/src/meta/sqlite-text-tables.js'
     kind module
     files
