@@ -138,6 +138,14 @@ export function scalarOutput(flow, key, quote) {
   return text;
 }
 
+// A constant zero start cannot need clamping or change after binding.
+function sliceStart(flow, start, sub) {
+  if (flow.compactDictionary && start[0] === 'number' && start[1] === '0') {
+    return '0';
+  }
+  return flow.bind(sub(start));
+}
+
 // Keep slices as views into the packed input. Clamp the bounds independently
 // so a reversed interval is empty and cannot read into the next argument.
 export function sliceView(flow, term, sub, immediate = false) {
@@ -145,7 +153,11 @@ export function sliceView(flow, term, sub, immediate = false) {
   const [input, start, end] = sliced ? term[1].arguments[1] : [term];
   const source =
     input[0] === 'element'
-      ? flow.wordView(input, sub, { snapshot: true, immutable: true })
+      ? flow.wordView(input, sub, {
+          snapshot: true,
+          immutable: true,
+          immediate: immediate && !sliced,
+        })
       : sub(input);
   if (!source?.alphabet || (source.mutable && !immediate)) {
     throw new Error('Unsupported SQL recipe: slice source');
@@ -153,7 +165,7 @@ export function sliceView(flow, term, sub, immediate = false) {
   if (!sliced) {
     return source;
   }
-  const index = flow.bind(sub(start));
+  const index = sliceStart(flow, start, sub);
   const limit = flow.bind(sub(end));
   const clamp = (key, operator, bound) => {
     flow.emit({
@@ -162,7 +174,9 @@ export function sliceView(flow, term, sub, immediate = false) {
     });
     flow.emit({ key, value: bound });
   };
-  clamp(index, '<', '0');
+  if (index !== '0') {
+    clamp(index, '<', '0');
+  }
   clamp(limit, '>', source.length);
   clamp(limit, '<', index);
   return {

@@ -106,27 +106,45 @@ export function nestedTest(item, dense, following) {
   );
 }
 
+// A saved text view may be compared with successive entries of a dictionary.
+export function wordPair({ left, right }) {
+  const [entry, view] = left[0] === 'element' ? [left, right] : [right, left];
+  if (
+    entry[0] === 'element' &&
+    entry[1].array[0] === 'name' &&
+    view[0] === 'name'
+  ) {
+    return { table: entry[1].array[1], name: view[1] };
+  }
+}
+
 // Loading a word's bounds or comparing two slices emits steps of its own.
 // A loop must repeat those steps before testing the next iteration.
-function staged(term) {
+function staged(term, scope) {
   if (!term || typeof term !== 'object') {
     return false;
+  }
+  if (
+    ['equal', 'not-equal'].includes(term[0]) &&
+    scope.get(wordPair(term[1])?.name)?.alphabet
+  ) {
+    return true;
   }
   const op = term.callee?.[1];
   return (
     op === 'scalar-slice' ||
     (['scalar-at', 'scalar-length'].includes(op) &&
       term.arguments[1][0][0] === 'element') ||
-    Object.values(term).some(staged)
+    Object.values(term).some((child) => staged(child, scope))
   );
 }
 
 // Recompute a guarded right operand on each iteration. A failed test
 // exits the loop before the original body can observe a missing element.
-export function splitLoop(item, compact) {
+export function splitLoop(item, compact, scope) {
   if (
     item.kind !== 'while' ||
-    (!guarded(item.condition) && !staged(item.condition))
+    (!guarded(item.condition) && !staged(item.condition, scope))
   ) {
     return item;
   }
@@ -136,7 +154,7 @@ export function splitLoop(item, compact) {
     compact &&
     item.condition[0] === 'and' &&
     !guarded(item.condition[1].left) &&
-    !staged(item.condition[1].left);
+    !staged(item.condition[1].left, scope);
   const condition = split ? item.condition[1].right : item.condition;
   return {
     ...item,

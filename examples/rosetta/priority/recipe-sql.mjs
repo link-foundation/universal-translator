@@ -459,6 +459,12 @@ class Flow {
     const key = constants.get(name);
     if (this.words.has(key) && onlyWordReads(rest, name)) {
       this.immutableWords.set(key, this.words.get(key));
+      // A large literal needs several writes to construct. Hoist those
+      // writes out of the loop that compares each word with a saved slice.
+      if (this.scalars && this.tested.dictionaries.has(name)) {
+        this.compactDictionary = this.compact;
+        this.packedWords.set(key, this.packedInput(this.words.get(key), true));
+      }
     }
   }
 
@@ -776,7 +782,7 @@ class Flow {
     }
     return this.block(depth === 0 ? base.body : fn.body.slice(1), local);
   }
-  wordView(input, sub, { snapshot, immutable } = {}) {
+  wordView(input, sub, { snapshot, immutable, immediate } = {}) {
     const table = sub(input[1].array);
     const key = table.array ?? table;
     // A slice can outlive the current subscript. Its packed character
@@ -788,13 +794,21 @@ class Flow {
     if (!this.packedWords.has(key)) {
       this.packedWords.set(key, this.packedInput(entries, true));
     }
-    const position = snapshot
-      ? this.bind(sub(input[1].index))
-      : sub(input[1].index);
+    // Comparison changes only its own cursor. Read the dictionary bounds
+    // in place, keeping snapshots for views that can outlive the test.
+    const inline =
+      immediate &&
+      this.compact &&
+      this.tested.dictionaries.has(input[1].array[1]);
+    const position =
+      snapshot && !inline
+        ? this.bind(sub(input[1].index))
+        : sub(input[1].index);
     const index = table.offset ? `(${table.offset} + ${position})` : position;
-    return this.packedWords
-      .get(key)
-      .read((column) => this.bind(this.element(column, index)), index);
+    return this.packedWords.get(key).read((column) => {
+      const ref = this.element(column, index);
+      return inline ? ref : this.bind(ref);
+    }, index);
   }
   scalarOperation(a, sub) {
     const op = a.callee?.[1];
@@ -1318,7 +1332,7 @@ class Flow {
 
   control(items, i, scope, exits, term) {
     const item = nestedTest(
-      splitLoop(items[i], this.compact),
+      splitLoop(items[i], this.compact, scope),
       this.dense,
       items[i + 1]
     );

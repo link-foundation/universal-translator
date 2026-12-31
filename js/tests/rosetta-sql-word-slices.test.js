@@ -113,3 +113,22 @@ it('rejects packed views of a locally modified word table', () => {
   );
   assert.throws(() => sqlSource(rows), /mutable word slice/u);
 });
+
+it('searches a constant dictionary with a saved slice and a changing index', () => {
+  const saved = name('saved');
+  const dictionary = name('dictionary');
+  const entry = ['element', { array: dictionary, index: cursor }];
+  const labels = ['a'.repeat(65), '🍏é', '🍏', ''];
+  check(
+    [
+      [1, 'declare', { name: dictionary, value: words(labels) }],
+      [1, 'declare', { name: saved, value: prefix(zero, number(2)) }],
+      [1, 'declare', { name: cursor, value: zero }],
+      [1, 'while', { condition: binary('not-equal', saved, entry) }],
+      [2, 'assign', { name: cursor, value: binary('add', cursor, number(1)) }],
+      [1, 'return-value', { value: cursor }],
+    ],
+    [['🍏é?'], ['🍏'], ['']],
+    '1\n2\n3\n'
+  );
+});
