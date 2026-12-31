@@ -5,6 +5,7 @@
 // JavaScript indented by two spaces. The Rust twin is rust/src/style.rs.
 
 import { tokenize } from '../formal/lexer.js';
+import { conventions } from '../formal/names.js';
 
 export const braceStyles = ['same-line', 'next-line'];
 
@@ -31,7 +32,19 @@ function indentUnit(indent) {
   return ' '.repeat(width);
 }
 
-export function checkStyle({ braces, indent } = {}, syntax) {
+export function checkStyle(
+  { braces, indent, functionNaming, variableNaming } = {},
+  syntax
+) {
+  for (const convention of [functionNaming, variableNaming]) {
+    if (
+      convention !== undefined &&
+      (typeof convention !== 'string' ||
+        !Object.hasOwn(conventions, convention))
+    ) {
+      throw new Error(`Unknown naming convention "${String(convention)}"`);
+    }
+  }
   if (braces !== undefined && !braceStyles.includes(braces)) {
     throw new Error(
       `Unsupported brace style "${braces}": same-line or next-line`

@@ -28,11 +28,12 @@ export const conventions = {
   pascal: (words) => words.map(capitalize).join(''),
   ada: (words) => words.map(capitalize).join('_'),
   snake: (words) => words.join('_'),
+  'screaming-snake': (words) => words.join('_').toUpperCase(),
 };
 
 export function spellName(neutral, convention) {
   const spell = conventions[convention];
-  if (!spell) {
+  if (!Object.hasOwn(conventions, convention)) {
     throw new Error(`Unknown naming convention "${convention}"`);
   }
   return spell(neutral.split('-'));

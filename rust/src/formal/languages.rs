@@ -18,6 +18,7 @@ pub enum Convention {
     Snake,
     /// Capitalized words joined by underscores, as Ada writes `Is_Prime`.
     Ada,
+    ScreamingSnake,
 }
 
 /// Naming conventions per role: functions and variables.

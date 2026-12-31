@@ -96,7 +96,7 @@ function runTranslation(
  * GET /languages lists the programming and natural languages;
  * POST /translate takes {source, from (or "auto"), to, fragment?, mode?,
  * commonLibrary?, questionApi?, commentLanguage?, commentFrom?, identifierLanguage?,
- * identifierFrom?, layout?, braces?, indent?, allOrNothing?, rules?} and answers {output, complete, errors, coverage?, lineMap?,
+ * identifierFrom?, layout?, braces?, indent?, functionNaming?, variableNaming?, allOrNothing?, rules?} and answers {output, complete, errors, coverage?, lineMap?,
  * regionMap?, detected?} or {error}. lineMap pairs 0-based source and target
  * lines; regionMap uses half-open UTF-8 byte ranges. The
  * rules are Links Notation text (or an object). Rules with regular

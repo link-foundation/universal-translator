@@ -100,6 +100,8 @@ export function checkRequest(body, { allowRegexRules = false } = {}) {
       layout: body.layout,
       braces: body.braces,
       indent: body.indent,
+      functionNaming: body.functionNaming,
+      variableNaming: body.variableNaming,
     },
   };
 }

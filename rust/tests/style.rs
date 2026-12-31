@@ -128,3 +128,45 @@ fn rejects_styles_a_language_cannot_be_written_in() {
     assert_eq!("16".parse::<Indent>(), Ok(Indent::Spaces(16)));
     assert!("+2".parse::<Indent>().is_err());
 }
+
+#[test]
+fn spells_functions_variables_and_references_in_live_and_meta_output() {
+    use universal_translator::formal::languages::Convention;
+
+    let source = "function addOne(inputValue) {\n  return inputValue + 1;\n}\nconst valueHere = addOne(2);\nconsole.log(valueHere);\n";
+    let names = Options {
+        function_naming: Some(Convention::Pascal),
+        variable_naming: Some("screaming-snake".parse().unwrap()),
+        ..options(None, Some(Indent::Spaces(2)))
+    };
+    let target = "def AddOne(INPUT_VALUE):\n  return INPUT_VALUE + 1\nVALUE_HERE = AddOne(2)\nprint(VALUE_HERE)\n";
+    let translator = Translator::new();
+    assert_eq!(
+        translator
+            .translate_partial(source, "javascript", "python", names, false)
+            .unwrap()
+            .text,
+        target
+    );
+    let meta = translator.to_meta(source, "javascript").unwrap();
+    assert_eq!(
+        translator
+            .from_meta_with(&meta, "python", Some("javascript"), names)
+            .unwrap(),
+        target
+    );
+    assert!("constructor".parse::<Convention>().is_err());
+}
+
+#[test]
+fn keeps_distinct_declarations_when_spelling_would_merge_them() {
+    let source = "const Test = 1; const test = 2; console.log(Test + test);";
+    let names = Options {
+        variable_naming: Some("screaming-snake".parse().unwrap()),
+        ..Options::default()
+    };
+    let text = Translator::new()
+        .translate_with(source, "javascript", "python", names)
+        .unwrap();
+    assert!(text.contains("print(utid_54_65_73_74 + utid_74_65_73_74)"));
+}

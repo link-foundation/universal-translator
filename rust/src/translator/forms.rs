@@ -6,6 +6,8 @@ fn reading_settings(from: &str) -> Settings {
         from: from.to_owned(),
         to: from.to_owned(),
         target: from.to_owned(),
+        function_naming: None,
+        variable_naming: None,
         mode: Mode::default(),
     }
 }

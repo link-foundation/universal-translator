@@ -76,6 +76,7 @@ function usage() {
     '            --braces same-line|next-line puts the brace that opens a block on',
     '            the line of its statement or on a line of its own',
     '            --indent <n|tab> indents each block by n spaces or by a tab',
+    '            --function-naming and --variable-naming accept camel, pascal, snake, ada or screaming-snake',
     '            <to> may name a version: python@2',
     '            Parts that cannot be translated become comments and are listed',
     '            on standard error; --all-or-nothing fails instead',
@@ -203,6 +204,8 @@ const valueOptions = {
   '--layout': 'layout',
   '--braces': 'braces',
   '--indent': 'indent',
+  '--function-naming': 'functionNaming',
+  '--variable-naming': 'variableNaming',
 };
 
 // Options without a value, and the translation option each one turns on.
@@ -361,6 +364,8 @@ function translateCommand(
     layout: options.layout,
     braces: options.braces,
     indent: options.indent,
+    functionNaming: options.functionNaming,
+    variableNaming: options.variableNaming,
   };
   const binary = binaryTranslation.get(from);
   validateWholeProgram(options, binary);

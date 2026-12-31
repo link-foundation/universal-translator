@@ -209,6 +209,12 @@ fn options_field(
         common_library: body.get("commonLibrary") == Some(&Value::Bool(true)),
         layout: layout_field(body)?,
         style: style_field(body)?,
+        function_naming: optional_text(body, "functionNaming")?
+            .map(str::parse)
+            .transpose()?,
+        variable_naming: optional_text(body, "variableNaming")?
+            .map(str::parse)
+            .transpose()?,
         ..Options::default()
     };
     if let Some(value) = body.get("cppMacros") {

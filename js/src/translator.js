@@ -567,10 +567,12 @@ function inPlace(source, language, options, toMeta) {
 function canTranslateInPlace(
   from,
   to,
-  { commentLanguage, identifierLanguage }
+  { commentLanguage, identifierLanguage, functionNaming, variableNaming }
 ) {
   return (
     from === to &&
+    !functionNaming &&
+    !variableNaming &&
     ((commentLanguage && !identifierLanguage) ||
       (identifierLanguage &&
         !isNaturalLanguage(from) &&
@@ -862,6 +864,7 @@ function writeTarget(stages, adapted, to, from, options) {
 // The settings of the rules for a target: the rules adapt to the language;
 // only writing depends on its version.
 function settingsOf(to, options = {}) {
+  checkStyle(options);
   const {
     from = to,
     mode = 'context-dependent',
@@ -876,6 +879,8 @@ function settingsOf(to, options = {}) {
     // The target with its version, for the rules that depend on it.
     target: to,
     mode,
+    ...(options.functionNaming && { functionNaming: options.functionNaming }),
+    ...(options.variableNaming && { variableNaming: options.variableNaming }),
   };
 }
 
@@ -1122,16 +1127,27 @@ function metaCompletion(infer, meaning) {
   };
 }
 
+function styledForms({ write, ...forms }) {
+  const emit = styledText((meta, from, to, options) =>
+    write(meta, to, from, options)
+  );
+  return metaForms({
+    ...forms,
+    write: (meta, to, from, options) => emit(meta, from, to, options),
+  });
+}
+
 function metaWriter({ complete, writeFragment, writeMeta }) {
   // A meta program given from outside may be written in its general form
   // (calls to the standard library) and leave out empty lists and types.
-  return function fromMeta(meta, to, options = {}) {
+  const emit = styledText((meta, from, to, options) => {
     const typed =
-      meta.kind === 'CDefinitions' ? meta : complete(meta, to, options.from);
+      meta.kind === 'CDefinitions' ? meta : complete(meta, to, from);
     return options.fragment
       ? writeFragment(typed, to, options)
       : writeMeta(typed, to, options);
-  };
+  });
+  return (meta, to, options = {}) => emit(meta, options.from, to, options);
 }
 
 // Transform before route and target support checks, so the writer and
@@ -1301,7 +1317,7 @@ function buildTranslator(settings, wrapReader = (read) => read) {
   return {
     languages: listLanguages,
     naturalLanguages: listNaturalLanguages,
-    ...metaForms({ toMeta, parseMeta, understand, adapt, write, complete }),
+    ...styledForms({ toMeta, parseMeta, understand, adapt, write, complete }),
     ...binaryMethods(typeMachine, typeLifted, writeMeta),
     fromMeta,
     translate: styledText(translate),

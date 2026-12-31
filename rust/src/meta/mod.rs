@@ -133,6 +133,8 @@ pub struct Settings {
     /// The target with its version (`python@2`), for the rules that depend
     /// on it.
     pub target: String,
+    pub function_naming: Option<crate::formal::languages::Convention>,
+    pub variable_naming: Option<crate::formal::languages::Convention>,
     pub mode: Mode,
 }
 

@@ -116,3 +116,44 @@ text analysis.
 echo 'console.log(Math.abs(-7));' | universal-translator meta javascript - --specialized
 echo 'console.log(Math.abs(-7));' | universal-translator meta javascript - --generalized --json
 ```
+
+## Choose an output style
+
+Set `functionNaming` for declared functions and `variableNaming` for
+parameters and local variables. References follow their declarations.
+Omit either option to keep that role's target convention. For example,
+the words in `item count` have five spellings.
+
+| Option            | Result       |
+| ----------------- | ------------ |
+| `camel`           | `itemCount`  |
+| `pascal`          | `ItemCount`  |
+| `snake`           | `item_count` |
+| `ada`             | `Item_Count` |
+| `screaming-snake` | `ITEM_COUNT` |
+
+```js
+const code = 'function addOne(inputValue) { return inputValue + 1; }';
+const options = {
+  functionNaming: 'pascal',
+  variableNaming: 'snake',
+  indent: 2,
+};
+console.log(t.translate(code, 'javascript', 'python', options));
+// def AddOne(input_value):
+//   return input_value + 1
+```
+
+Use the same options with `translatePartial`, `fromMeta` or the live
+translation API. For separate stages, pass naming to `specializeMeta`
+and layout to `emitMeta`. Both CLIs accept `--function-naming` and
+`--variable-naming`. Rust uses `Options::function_naming` and
+`Options::variable_naming` with `formal::languages::Convention`.
+
+An explicit `indent` (1 to 16 spaces or `tab`) or `braces` (`same-line`
+or `next-line`) reformats the target. Go requires same-line braces.
+Target restrictions still apply. For example, Ruby prefixes uppercase
+local names with an underscore, and names that would collide can receive
+distinct encoded spellings. SQL keeps the canonical internal names of
+generated state columns. Naming options leave external library names,
+string literals and comments alone.

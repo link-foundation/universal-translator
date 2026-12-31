@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'test-anywhere';
 
-import { createTranslator } from '../src/index.js';
+import { createTranslator, languages, machineTargetIds } from '../src/index.js';
+import { translatePair } from '../src/live/translate-pair.js';
 
 const translator = createTranslator();
 
@@ -121,5 +122,95 @@ describe('brace placement and indent width', () => {
     ).toThrow(
       'Unsupported indent "0": a number of spaces from 1 to 16 or "tab"'
     );
+  });
+});
+
+describe('target naming conventions', () => {
+  const source = [
+    'function addOne(inputValue) {',
+    '  return inputValue + 1;',
+    '}',
+    'const valueHere = addOne(2);',
+    'console.log(valueHere);',
+    '',
+  ].join('\n');
+  const names = { functionNaming: 'pascal', variableNaming: 'screaming-snake' };
+
+  it('spells declarations on every target with ordinary bindings', () => {
+    for (const target of [...Object.keys(languages), ...machineTargetIds]) {
+      if (target === 'sql') {
+        continue;
+      }
+      const code = translator.translate(source, 'javascript', target, names);
+      expect(code).toContain('AddOne');
+      expect(code).toContain('INPUT_VALUE');
+      expect(code).toContain('VALUE_HERE');
+    }
+  });
+
+  it('preserves SQLite internal state columns', () => {
+    const sum =
+      'const userAge = 1; const itemCount = 2; console.log(userAge + itemCount);';
+    expect(translator.translate(sum, 'javascript', 'sql', names)).toContain(
+      'v_user_age, v_item_count'
+    );
+  });
+
+  it('styles references and declarations together in live and Meta output', () => {
+    const options = { ...names, indent: 2 };
+    const expected =
+      'def AddOne(INPUT_VALUE):\n  return INPUT_VALUE + 1\nVALUE_HERE = AddOne(2)\nprint(VALUE_HERE)\n';
+    const pair = translatePair({
+      input: source,
+      from: 'javascript',
+      to: 'python',
+      ...options,
+    });
+    expect(pair.text).toBe(expected);
+    expect(pair.views[1].source).toBe(expected);
+    const program = translator.toMeta(source, 'javascript');
+    const adapted = translator.specializeMeta(program, 'python', names);
+    expect(translator.emitMeta(adapted, 'python', { indent: 2 })).toBe(
+      expected
+    );
+    expect(
+      translator.fromMeta(program, 'python', { from: 'javascript', ...options })
+    ).toBe(expected);
+  });
+
+  it('leaves other roles and later requests at their defaults', () => {
+    expect(
+      translator.translate(source, 'javascript', 'python', {
+        functionNaming: 'ada',
+      })
+    ).toContain('def Add_One(input_value)');
+    expect(
+      translator.translate(source, 'javascript', 'python', {
+        variableNaming: 'camel',
+      })
+    ).toContain('def add_one(inputValue)');
+    expect(translator.translate(source, 'javascript', 'python')).toContain(
+      'def add_one(input_value)'
+    );
+    expect(
+      translator.translate(source, 'javascript', 'javascript', {
+        functionNaming: 'snake',
+      })
+    ).toContain('function add_one(inputValue)');
+  });
+
+  it('keeps distinct declarations when case folding would merge them', () => {
+    const pair = 'const Test = 1; const test = 2; console.log(Test + test);';
+    expect(translator.translate(pair, 'javascript', 'python', names)).toContain(
+      'print(utid_54_65_73_74 + utid_74_65_73_74)'
+    );
+  });
+
+  it('rejects unknown conventions before attempting partial translation', () => {
+    expect(() =>
+      translator.translatePartial(source, 'javascript', 'python', {
+        variableNaming: 'constructor',
+      })
+    ).toThrow('Unknown naming convention "constructor"');
   });
 });

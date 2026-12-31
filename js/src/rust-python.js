@@ -29,7 +29,9 @@ function enabled(from, to, options) {
     (options.mode ?? 'context-dependent') === 'context-dependent' &&
     !options.commonLibrary &&
     !options.commentLanguage &&
-    !options.identifierLanguage
+    !options.identifierLanguage &&
+    !options.functionNaming &&
+    !options.variableNaming
   );
 }
 

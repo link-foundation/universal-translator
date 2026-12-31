@@ -62,6 +62,7 @@ export type {
   StageName,
   Stages,
   TranslationMode,
+  NamingConvention,
   TranslationOptions,
 } from './translator.js';
 import type { FragmentKind } from './translator.js';

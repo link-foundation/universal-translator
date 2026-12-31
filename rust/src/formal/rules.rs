@@ -1932,12 +1932,21 @@ pub fn copy_reassigned_parameters(mut program: Node, settings: &Settings) -> Nod
 
 // A target can merge two otherwise reversible spellings, such as dogCount
 // and dogcount. Compare names after applying the target's reserved words.
-fn spell_folded_bindings(program: Node, syntax: &Syntax) -> Node {
+fn spell_unique_bindings(
+    program: Node,
+    syntax: &Syntax,
+    spell: impl Fn(&str, Role) -> String,
+) -> Node {
+    let folded = folded_bindings(syntax.id);
     // Nim ignores underscores. Fixed-width scalar codes keep adjacent
     // digits unambiguous even when a compiler drops the separators.
     let nim = syntax.id == "nim";
     let fold = |name: &str| {
-        let lower = name.to_lowercase();
+        let lower = if folded {
+            name.to_lowercase()
+        } else {
+            name.to_owned()
+        };
         if nim { lower.replace('_', "") } else { lower }
     };
     let (prefix, width) = if nim { ("utid", 6) } else { ("utid_", 1) };
@@ -1955,8 +1964,7 @@ fn spell_folded_bindings(program: Node, syntax: &Syntax) -> Node {
         } else {
             Role::Variable
         };
-        let spelled = spell_name(&id, syntax.naming_convention(role));
-        let name = avoid_reserved(ascii_name(spelled, syntax.id, false), syntax.id);
+        let name = spell(&id, role);
         let key = fold(&name);
         if !used.insert(key.clone()) {
             collisions.insert(key);
@@ -1968,8 +1976,8 @@ fn spell_folded_bindings(program: Node, syntax: &Syntax) -> Node {
         let key = fold(name);
         if key.starts_with(prefix)
             || collisions.contains(&key)
-            || (!id.is_ascii() && id.chars().count() == 1)
-            || (id.is_ascii() && neutral_name(&restore_reserved(name, syntax.id)) != id)
+            || (folded && !id.is_ascii() && id.chars().count() == 1)
+            || (folded && id.is_ascii() && neutral_name(&restore_reserved(name, syntax.id)) != id)
         {
             super::names::encoded_symbol(id, width)
         } else {
@@ -1980,15 +1988,27 @@ fn spell_folded_bindings(program: Node, syntax: &Syntax) -> Node {
 
 /// Spell every declared name in the target's naming convention.
 pub fn spell_names(program: Node, settings: &Settings) -> Node {
-    let Ok(syntax) = language_syntax(&settings.to) else {
+    let Ok(mut syntax) = language_syntax(&settings.to) else {
         return program;
     };
+    // SQL uses internal state column names that its reader matches literally.
+    if syntax.id != "sql" {
+        if let Some(convention) = settings.function_naming {
+            syntax.naming.function = convention;
+        }
+        if let Some(convention) = settings.variable_naming {
+            syntax.naming.variable = convention;
+        }
+    }
     let program = super::function_scope::adapt(program, settings);
     if folded_bindings(syntax.id) {
-        return spell_folded_bindings(program, &syntax);
+        return spell_unique_bindings(program, &syntax, |id, role| {
+            let spelled = spell_name(id, syntax.naming_convention(role));
+            avoid_reserved(ascii_name(spelled, syntax.id, false), syntax.id)
+        });
     }
     let native_rattle = syntax.id == "rattle" && program.node("rattle").is_some();
-    rename_declared(program, |identifier, role| {
+    let spell = |identifier: &str, role| {
         // The wildcard binds no name. Escaping it as __ can shadow a real binding.
         // Rattle syntax/src/token.rt::is_name_in_rs permits these in .rs units.
         if native_rattle
@@ -2031,8 +2051,8 @@ pub fn spell_names(program: Node, settings: &Settings) -> Node {
         } else {
             ascii_name(spelled, syntax.id, false)
         };
-        // Ruby and Crystal treat an initial capital as a constant, even in a method.
-        if matches!(syntax.id, "ruby" | "crystal")
+        // Initial capitals denote constants in Ruby and Crystal and aliases in Elixir.
+        if matches!(syntax.id, "ruby" | "crystal" | "elixir")
             && name
                 .trim_start_matches('_')
                 .chars()
@@ -2045,5 +2065,10 @@ pub fn spell_names(program: Node, settings: &Settings) -> Node {
             return format!("{name}_");
         }
         avoid_reserved(name, syntax.id)
-    })
+    };
+    if settings.function_naming.is_some() || settings.variable_naming.is_some() {
+        spell_unique_bindings(program, &syntax, spell)
+    } else {
+        rename_declared(program, spell)
+    }
 }

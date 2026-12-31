@@ -42,6 +42,8 @@ function checkedPair(body, options) {
     layout: settings.layout,
     braces: settings.braces,
     indent: settings.indent,
+    functionNaming: settings.functionNaming,
+    variableNaming: settings.variableNaming,
     ...direction({ from, to, reverse, autoLanguage, ...settings }),
   };
 }
