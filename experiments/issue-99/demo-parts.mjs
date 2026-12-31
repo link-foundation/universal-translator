@@ -2,9 +2,11 @@
 // fragments that are valid translations but cannot run without their scope.
 import { readFileSync, readdirSync } from 'node:fs';
 import { createTranslator, reconstructConcrete } from '../../js/src/index.js';
+import { machineTargetIds } from '../../js/src/formal/machine-targets.js';
 import {
   exampleKinds,
   exampleParts,
+  randomExample,
   writeExamplePart,
 } from '../../examples/universal-app/src/examples.js';
 const directory = new URL('../../examples/programs/', import.meta.url);
@@ -23,12 +25,19 @@ for (const name of readdirSync(directory).filter((s) => s.endsWith('.js'))) {
   for (const kind of exampleKinds) {
     const full = kind === 'Program';
     const selected = full ? [meta] : exampleParts(meta, kind);
-    for (const part of selected) {
+    for (const [index, part] of selected.entries()) {
       const input = full
         ? source
         : writeExamplePart(translator, meta, kind, part);
       for (const to of targets) {
-        verify(to, name, input, part, kind, full);
+        verify(to, {
+          name,
+          input,
+          part,
+          kind,
+          source,
+          position: (index + 0.5) / selected.length,
+        });
       }
     }
   }
@@ -37,7 +46,27 @@ for (const [label, count] of all) {
   console.log(label, count);
 }
 
-function verify(to, name, input, part, kind, full) {
+// Machine targets only accept whole programs. Replay a single deterministic
+// draw through the app, including both readbacks and the WebAssembly check.
+// The last-resort addition example cannot count as a successful selection.
+function machineExample(target, name, source, kind, position) {
+  const draws = [0, 0, position];
+  const example = randomExample(translator, {
+    programs: { [name]: source },
+    languages: ['javascript', 'rust', target],
+    target,
+    kind,
+    random: () => draws.shift() ?? 0,
+    attempts: 1,
+  });
+  if (example?.task !== name) {
+    throw new Error('the selected part was replaced');
+  }
+  return example.views[1].source;
+}
+
+function verify(to, { name, input, part, kind, source, position }) {
+  const full = kind === 'Program';
   const key = `${to} ${kind}`;
   if (!all.has(key)) {
     all.set(key, { passed: 0, failed: 0 });
@@ -45,7 +74,9 @@ function verify(to, name, input, part, kind, full) {
   const count = all.get(key);
   try {
     const write = full ? translator.translate : translator.translateFragment;
-    const output = write(input, 'javascript', to);
+    const output = machineTargetIds.includes(to)
+      ? machineExample(to, name, source, kind, position)
+      : write(input, 'javascript', to);
     if (!output.trim() || output.includes('untranslated')) {
       throw new Error('empty or incomplete output');
     }

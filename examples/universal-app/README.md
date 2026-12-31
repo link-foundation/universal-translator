@@ -128,7 +128,16 @@ The WebAssembly examples that read input get sample arguments, standard input
 or private files. File writes appear in Output. Editing the code detaches
 these inputs. The worker has no access to your files.
 
-A fragment can depend on a surrounding declaration. If a draw cannot run,
+A fragment can depend on a surrounding declaration. Machine targets require
+whole programs. When a selected part needs its surroundings, the demo can
+show a Rust function with the missing inputs as parameters and include
+the functions it calls. For a conditional return, the extra `fallthrough`
+parameter supplies the result on paths that continue. Collection examples
+keep earlier writes and removals. You can call the function from `main` with
+your own values. The demo leaves it uncalled, as it does for other function
+definitions.
+
+If a draw cannot run,
 the demo tries another, then falls back to a small addition example. Editing
 the text or choosing another example cancels a pending draw. If custom rules
 or runtime limits prevent even the fallback, the demo restores your original text.

@@ -152,3 +152,93 @@ it('keeps the SQL Function fallback free of a top-level call', () => {
     expect(program.main.statements.length).toBe(0);
   }
 });
+
+function machineExample(source, kind, position, target = 'wat') {
+  const draws = [0, 0, position];
+  return randomExample(t, {
+    programs: { selected: source },
+    languages: ['javascript', 'rust', target],
+    target,
+    kind,
+    random: () => draws.shift() ?? 0,
+    attempts: 1,
+  });
+}
+
+it('keeps a recursive return and its typed inputs on a machine page', () => {
+  const example = machineExample(
+    programs['ackermann-function.js'],
+    'Statement',
+    0.999
+  );
+  expect(example.task).toBe('selected');
+  expect(example.from).toBe('rust');
+  expect(example.fragment).toBe(false);
+  expect(example.source).toContain('fn selection(first: i64, second: i64)');
+  expect(example.source).toContain(
+    'return ackermann(first - 1, ackermann(first, second - 1));'
+  );
+  for (const { program } of example.views) {
+    expect(program.functions.length).toBe(2);
+    expect(program.main.statements.length).toBe(0);
+  }
+});
+
+it('keeps both sides of a mutual call but no unrelated function', () => {
+  const example = machineExample(
+    `${programs['mutual-recursion.js']}\nfunction other() {return 1;}`,
+    'Function',
+    0,
+    'jvm'
+  );
+  expect(example.task).toBe('selected');
+  expect(example.source).toContain('fn male(');
+  expect(example.source).toContain('fn female(');
+  expect(example.source.includes('other')).toBe(false);
+});
+
+it('replays writes and removals before the selected queue statement only', () => {
+  const example = machineExample(
+    programs['queue-definition.js'],
+    'Statement',
+    5.5 / 7
+  );
+  expect(example.task).toBe('selected');
+  expect(example.source).toContain('queue_enqueue(&mut queue, 2);');
+  expect(example.source).toContain('queue_dequeue(&mut queue);');
+  expect(example.source).toContain(
+    'println!("{}", queue_dequeue(&mut queue));'
+  );
+  expect(example.source.includes('queue_peek')).toBe(false);
+  expect(example.source.includes('queue_size')).toBe(false);
+});
+
+it('does not invent bindings for names missing from the whole program', () => {
+  const example = machineExample('console.log(missing);', 'Expression', 0);
+  expect(example.task).toBe('addition');
+});
+
+it('passes the continuation result explicitly when a selected branch returns early', () => {
+  const example = machineExample(
+    'function choose(value) { if (value === 0) { return 3; } return 4; }',
+    'Statement',
+    0
+  );
+  expect(example.task).toBe('selected');
+  expect(example.source).toContain(
+    'fn selection(value: i64, fallthrough: i64)'
+  );
+  expect(example.source).toContain('return fallthrough;');
+});
+
+it('captures only the selected loop variable and visible bindings', () => {
+  const example = machineExample(
+    'const ignored = 1; for (let i = 0; i < 3; i++) { console.log(i); }',
+    'Expression',
+    0.999,
+    'llvm'
+  );
+  expect(example.task).toBe('selected');
+  expect(example.source).toContain('fn selection(i: i64)');
+  expect(example.source.includes('ignored')).toBe(false);
+});

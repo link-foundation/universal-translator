@@ -135,3 +135,40 @@ it('shows both editors before execution and allows another draw during the first
   assert.deepEqual(shown, ['console.log(42);', 'print(42)']);
   assert.equal(await first, undefined);
 });
+
+it('runs the selected recursive return with supplied inputs after machine readback', async () => {
+  const task = 'ackermann-function';
+  const source = readFileSync(
+    new URL(`../../programs/${task}.js`, import.meta.url),
+    'utf8'
+  );
+  const draws = [0, 0, 0.999];
+  const example = await runnableExample(
+    translator,
+    {
+      ...examples,
+      programs: { [task]: source },
+      languages: ['javascript', 'rust', 'wat'],
+      target: 'wat',
+      kind: 'Statement',
+      random: () => draws.shift() ?? 0,
+      backend: 'wasm',
+    },
+    signal(),
+    run
+  );
+  assert.equal(example?.task, task);
+  const input = example.source.replace(
+    'fn main() {',
+    'fn main() { println!("{}", selection(2, 1));'
+  );
+  assert.notEqual(input, example.source);
+  const result = translator.translate(input, example.from, example.to);
+  const program = translator.toMeta(result, example.to);
+  const { output, error } = await run(
+    { program, language: example.to },
+    'wasm'
+  );
+  assert.equal(error, undefined);
+  assert.equal(output, '5\n');
+});

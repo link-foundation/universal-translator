@@ -3,6 +3,7 @@
 // button names (a program, a function, a statement or an expression) and written in a
 // random language; the target is another random language that can say it.
 
+import { scopedPart } from './example-scope.js';
 import { demoInputForTask } from '../../../js/src/live/demo-input.js';
 import { runExecution, sameOutput, translationOnly } from './execution.js';
 import { machineTargetIds } from '../../../js/src/formal/machine-targets.js';
@@ -98,11 +99,17 @@ export function writeExamplePart(translator, meta, kind, part) {
 
 function cut(translator, source, kind, random) {
   if (kind === 'Program') {
-    return source;
+    return { javascript: source };
   }
   const meta = translator.toMeta(source, 'javascript');
   const part = pick(exampleParts(meta, kind), random);
-  return part && writeExamplePart(translator, meta, kind, part);
+  return (
+    part && {
+      javascript: writeExamplePart(translator, meta, kind, part),
+      meta,
+      part,
+    }
+  );
 }
 
 // All four controls remain available when the random tasks require features
@@ -170,6 +177,35 @@ function languagePair(languages, target, random) {
   return { from, to };
 }
 
+function selectedExample(translator, selection, example, languages, options) {
+  const { kind, from, to } = example;
+  try {
+    const write =
+      kind === 'Program' ? translator.translate : translator.translateFragment;
+    const written = write(selection.javascript, 'javascript', from);
+    const source =
+      kind === 'Expression' ? written.trimEnd().replace(/;$/u, '') : written;
+    return checkExample(translator, { ...example, source }, options);
+  } catch (error) {
+    // Machine modules cannot refer to a variable outside the selection.
+    // Retain the draw with its dependencies in a typed source language.
+    if (
+      !selection.part ||
+      !machineTargetIds.includes(to) ||
+      !languages.includes('rust')
+    ) {
+      throw error;
+    }
+    const scope = scopedPart(selection.meta, kind, selection.part);
+    const source = translator.fromMeta(scope, 'rust');
+    return checkExample(
+      translator,
+      { ...example, from: 'rust', source },
+      options
+    );
+  }
+}
+
 function* candidates(
   translator,
   {
@@ -193,18 +229,17 @@ function* candidates(
     const task = pick(tasks, random);
     const { from, to } = languagePair(languages, target, random);
     try {
-      const javascript = cut(translator, programs[task], kind, random);
-      if (javascript === undefined) {
+      const selection = cut(translator, programs[task], kind, random);
+      if (!selection) {
         continue;
       }
-      const write =
-        kind === 'Program'
-          ? translator.translate
-          : translator.translateFragment;
-      const written = write(javascript, 'javascript', from);
-      const source =
-        kind === 'Expression' ? written.trimEnd().replace(/;$/u, '') : written;
-      yield checkExample(translator, { task, kind, from, to, source }, options);
+      yield selectedExample(
+        translator,
+        selection,
+        { task, kind, from, to },
+        languages,
+        options
+      );
       draws++;
     } catch {
       // This pair cannot say this fragment: try another one.
