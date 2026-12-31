@@ -318,12 +318,7 @@ struct Scope {
     events: Vec<Event>,
 }
 
-fn declarations(
-    program: &Node,
-    layout: &Node,
-    view: &mut Node,
-    mut events: Vec<Event>,
-) -> Vec<Node> {
+fn declarations(program: &Node, layout: &Node, view: &mut Node, events: Vec<Event>) -> Vec<Node> {
     let original = program.nodes("functions");
     let statements = program
         .node("main")
