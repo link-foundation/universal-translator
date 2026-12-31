@@ -38,7 +38,7 @@ function separateDraw(term, bind) {
   return term;
 }
 
-function separateDraws(rows) {
+export function separateDraws(rows) {
   const { names } = scanBindings(rows, functions);
   let index = 0;
   return rows.flatMap(([depth, key, a]) => {

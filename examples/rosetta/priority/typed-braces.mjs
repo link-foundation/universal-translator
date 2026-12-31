@@ -14,6 +14,7 @@ import {
   fortranExpression,
   fortranProgram,
   fortranBindings,
+  separateDraws,
 } from './typed-fortran.mjs';
 import { vbProgram } from './typed-vb.mjs';
 import { nimProgram, nimExpression } from './typed-nim.mjs';
@@ -531,7 +532,7 @@ export function typedSource(rows, language, wide = false) {
   if (language === 'pascal') {
     // Pascal loop variables live in the enclosing procedure. Use private
     // counters even for constant bounds when the recipe reuses a name.
-    const expanded = expandSteps(rows, language);
+    const expanded = expandSteps(separateDraws(rows), language);
     // A Unicode literal can widen Concat to WideString. Bind it as
     // UTF8String to avoid an implicit, lossy conversion back to bytes.
     const { statements, prototypes } = nameTemporaries(
@@ -753,11 +754,18 @@ function otherSource(rows, language, cpp, wide) {
     body.unshift('CommonLibrary.setProcessArguments(this, args)');
   }
   if (swift || groovy) {
-    return [...helpers.values(), ...methods, ...body, '']
-      .map((line) => line.replace(/;$/u, ''))
-      .join('\n');
+    return scriptProgram(language, helpers, methods, body);
   }
   return wrapped({ language, kotlin, cpp, cs, helpers, methods, body });
+}
+function scriptProgram(language, helpers, methods, body) {
+  const imports =
+    language === 'swift@1' && helpers.has('ut_random_below')
+      ? ['import Darwin']
+      : [];
+  return [...imports, ...helpers.values(), ...methods, ...body, '']
+    .map((line) => line.replace(/;$/u, ''))
+    .join('\n');
 }
 function dartProgram(helpers, methods, body) {
   const imports = [];
@@ -768,6 +776,11 @@ function dartProgram(helpers, methods, body) {
   const lines = [...methods, ...body];
   if (lines.some((line) => line.includes('stdout.write('))) {
     imports.push("import 'dart:io';");
+  }
+  // Keep the dart:math directive in the draw helper before any declaration.
+  if (helpers.has('ut_random_below')) {
+    imports.push(helpers.get('ut_random_below'));
+    helpers.delete('ut_random_below');
   }
   const argv = lines.some((line) => line.includes('processArguments('));
   if (argv) {

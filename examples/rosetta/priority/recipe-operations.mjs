@@ -65,7 +65,10 @@ export function operation(id, language, helpers, comment) {
           : id.endsWith('-radix')
             ? 'integer radix'
             : 'Unicode scalar';
-  const body = runtime[language][operations[id]].replaceAll('@NAME@', fn);
+  // The bounded draw implementation exposes the same replay ABI to C++
+  // through its extern "C" declaration.
+  const target = language === 'cpp' && id === 'random-below' ? 'c' : language;
+  const body = runtime[target][operations[id]].replaceAll('@NAME@', fn);
   helpers.set(
     fn,
     `${comment} Universal Translator ${family} operation: ${fn}\n${body}`

@@ -140,6 +140,15 @@ bun experiments/issue-89/typed-candidates.mjs 252 --native=c --native=java --nat
 bun experiments/issue-89/typed-candidates.mjs --wide 3859 9987 13947 --native=c --native=java --native=fortran
 ```
 
+Eleven more pages replay bounded random draws across the 19 typed inputs.
+On [page 11933](11933.json), Pascal stores each draw before indexing the
+array. The C++ helper links to the same replay function as C. The following
+command checks all 19 JavaScript readbacks and four native implementations.
+
+```sh
+bun experiments/issue-89/typed-candidates.mjs 2023 6102 6114 6715 7373 8934 8935 9651 10323 11500 11933 --native=c --native=cpp --native=java --native=fortran
+```
+
 The 439 Bash inputs include file operations, numeric array results and
 functions that return more than one value. Run
 `bun experiments/issue-89/bash-recipes.mjs` to check appends of binary
