@@ -86,13 +86,13 @@ it('keeps prove! goals inside the block where their facts hold', () => {
     proofs.map(({ after, term }) => [after, term]),
     [
       ['{;', 'y ≡ args.x'],
-      ['{', '0 < y'],
+      ['{', 'pos 0 <ℤ y'],
     ]
   );
   const output = translator.fromMeta(tree, 'rattle');
   assert.match(
     output,
-    /let y: i64 = x;\s*prove! \{ y ≡ args.x \};\s*if y > 0 \{\s*prove! \{ 0 < y \};\s*return y;/u
+    /let y: i64 = x;\s*prove! \{ y ≡ args.x \};\s*if y > 0 \{\s*prove! \{ pos 0 <ℤ y \};\s*return y;/u
   );
   assert.deepEqual(translator.toMeta(output, 'rattle').rattle, tree.rattle);
   assert.throws(
