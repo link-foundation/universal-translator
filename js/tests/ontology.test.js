@@ -958,7 +958,7 @@ describe('whole-program writer refusals', () => {
     const point = 'class Point { constructor(x) { this.x = x; } }';
     const cases = [
       [
-        '// Print in JavaScript.\nconsole.log(1.5);',
+        '// Print in JavaScript.\nconsole.log(1.51);',
         'javascript',
         'sql',
         'non-query-program',

@@ -1,4 +1,4 @@
-//! Exact fixed-point helpers and vectors. SQLite performs the arithmetic on
+//! Exact fixed-point literals, helpers and vectors. SQLite performs the arithmetic on
 //! integers. Verify all divisions are exact on the 1/16 grid before emission.
 use super::{
     Node, binary, name, number, sqlite_helper::declare, sqlite_recurrence::integer_literal,
@@ -56,9 +56,19 @@ fn expression(expr: &Node, key: &str, arg: f64, depth: usize) -> Option<(f64, No
         ),
     ))
 }
-fn helper(item: &Node, functions: &BTreeMap<&str, &Node>, index: usize) -> Option<[Node; 2]> {
+fn scalar(item: &Node, functions: &BTreeMap<&str, &Node>) -> Option<Node> {
     let call = item.node("value")?;
-    if !item.is("Print") || item.flag("newline") != Some(true) || !call.is("Call") {
+    if !item.is("Print") || item.flag("newline") != Some(true) {
+        return None;
+    }
+    if functions.is_empty() {
+        // SQLite prints a trailing .0 for integral REAL values.
+        if call.str("type")? == "real" && call.number("value")?.fract() != 0.0 {
+            return Some(number(literal(call)?));
+        }
+        return None;
+    }
+    if !call.is("Call") {
         return None;
     }
     let [arg]: [&Node; 1] = call.nodes("arguments").try_into().ok()?;
@@ -69,6 +79,10 @@ fn helper(item: &Node, functions: &BTreeMap<&str, &Node>, index: usize) -> Optio
         return None;
     }
     let (_, term) = expression(result.node("value")?, param.str("name")?, literal(arg)?, 0)?;
+    Some(term)
+}
+fn helper(item: &Node, functions: &BTreeMap<&str, &Node>, index: usize) -> Option<[Node; 2]> {
+    let term = scalar(item, functions)?;
     let key = format!("utreal{index}");
     Some([declare(&key, term), output(name(key))])
 }
@@ -156,7 +170,7 @@ pub(super) fn specialize(program: &Node) -> Option<Node> {
             return None;
         }
     }
-    let statements = if functions.is_empty() {
+    let statements = if functions.is_empty() && items.first()?.is("Declaration") {
         vector(&items)?
     } else {
         let mut output = Vec::new();
