@@ -927,7 +927,7 @@ function needsFillLoop(created, style, to) {
   if (to === 'go' && !['Number', 'Name', 'Text'].includes(created.fill.kind)) {
     return false;
   }
-  if (to === 'java' && created.type === 'array<text>') {
+  if (['java', 'csharp'].includes(to) && created.type === 'array<text>') {
     return simpleText(created.fill);
   }
   if ((to === 'go' || to === 'd') && created.type === 'array<text>') {
@@ -981,7 +981,8 @@ export function expandArrayFills(program, { to, target = to }) {
             : {
                 ...created,
                 fill:
-                  to === 'java' && created.type === 'array<text>'
+                  ['java', 'csharp'].includes(to) &&
+                  created.type === 'array<text>'
                     ? node('Null')
                     : zeroValue(created.type),
               },

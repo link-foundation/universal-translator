@@ -313,3 +313,23 @@ The [automatic run on 1a71c6192](https://github.com/link-foundation/universal-tr
 still reported 901 incomplete contracts at [line 423](evidence/163888936784.log.gz)
 and [line 314](evidence/163888936809.log.gz). The [program job](evidence/163888936887.log.gz)
 lists ten parity groups at line 2286, including 38 historical criteria.
+
+## String array allocation on page 377
+
+The native logs for shard 31 show C# assigning an integer buffer to a
+string array (2241), Swift repeating a string as an Int (2243) and VB
+converting an empty string to Long (2263). The constructors chose their
+integer default even when the declaration carried the text element type.
+C# now allocates references and fills every slot, Swift spells the element
+type in both initializer orders and VB uses the declared element type.
+This also preserves the difference between an empty string and a null
+reference in C#.
+
+Run `bun --smol test js/tests/array-growth.test.js -t 'allocates and fills'`
+for the [five failures](evidence/slots-red.gz) and [results after repair](evidence/slots-green.gz).
+Run `ROSETTA_VERBOSE=1 node scripts/check-rosetta.mjs probe-text 377 csharp,csharp@5,vb,swift`
+for [native comparisons](evidence/slots-native.gz). During cleanup
+[lint](evidence/slots-test.gz) caught a misplaced newline in a shared
+element type helper. The [repeat check](evidence/slots-recheck.gz)
+includes lint, 127 passing tests and native execution for VB and Swift.
+Swift 1 has readback coverage only.

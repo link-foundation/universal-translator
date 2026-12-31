@@ -486,13 +486,14 @@ impl Emitter {
             return Ok(format!("new long[{length}]"));
         }
         let fill = if expression.str("type") == Some("array<text>") {
-            if id == "java" {
+            if matches!(id, "java" | "csharp") {
                 if !field(expression, "fill")?.is("Null") {
-                    return Err(GrammarError::new(
-                        "Java needs a declaration to fill a text array",
-                    ));
+                    return Err(GrammarError::new(format!(
+                        "{} needs a declaration to fill a text array",
+                        self.syntax.label
+                    )));
                 }
-                return Ok(format!("new String[{length}]"));
+                return Ok(format!("new {}[{length}]", self.type_name("text")));
             }
             if id == "kotlin" {
                 let fill = field(expression, "fill")?;
@@ -519,6 +520,13 @@ impl Emitter {
         } else {
             self.array_value(field(expression, "fill")?, real)?
         };
+        if id == "swift" && expression.str("type") == Some("array<text>") {
+            return Ok(if version == Some("1") {
+                format!("[String](count: {length}, repeatedValue: {fill})")
+            } else {
+                format!("[String](repeating: {fill}, count: {length})")
+            });
+        }
         if id == "matlab" && expression.str("type") == Some("array<text>") {
             return Ok(format!("repmat({{{fill}}}, 1, {length})"));
         }
@@ -696,15 +704,11 @@ impl Emitter {
                 let length = self.expression(field(value, "length")?)?;
                 return Ok(format!("{name} := nil; SetLength({name}, {length});"));
             }
-            // Dim a(last) As Long: the bound is the last index, and the new
-            // elements are zeros.
+            // The bound in a VB declaration is the last index, inclusive.
             "vb" if created => {
                 let last = offset(field(value, "length")?.clone(), -1);
                 let last = self.expression(&last)?;
-                return Ok(format!(
-                    "Dim {name}({last}) As {}",
-                    self.type_name(if real { "real" } else { "integer" })
-                ));
+                return Ok(format!("Dim {name}({last}) As {element}"));
             }
             "rust" => {
                 if self.syntax.id == "rattle" && value.flag("rattleFixed") == Some(true) {

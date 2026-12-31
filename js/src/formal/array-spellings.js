@@ -388,6 +388,7 @@ const realConstructors = {
 const arrayConstructors = {
   [realArray]: realConstructors,
   'array<text>': {
+    swift: (length, fill) => `[String](repeating: ${fill}, count: ${length})`,
     kova: (size, value) => `List<String>.filled(usize(${size}), ${value})`,
   },
 };
@@ -409,6 +410,14 @@ function emptyGrowingArray(
   return undefined;
 }
 
+function arrayElement(emitter, type) {
+  return type === 'array<text>'
+    ? emitter.type('text')
+    : type === realArray
+      ? emitter.type('real')
+      : emitter.type('integer');
+}
+
 function filledArrayDeclaration(emitter, name, value, type) {
   switch (emitter.id) {
     case 'cpp':
@@ -418,9 +427,8 @@ function filledArrayDeclaration(emitter, name, value, type) {
       // Pascal hoists locals out of loops. SetLength alone preserves old elements.
       return `${name} := nil; SetLength(${name}, ${emitter.expression(value.length)});`;
     case 'vb':
-      // Dim a(last) As Long: the bound is the last index, and the new
-      // elements are zeros.
-      return `Dim ${name}(${emitter.expression(offset(value.length, -1))}) As ${emitter.type(type === realArray ? 'real' : 'integer')}`;
+      // The bound in a VB declaration is the last index, inclusive.
+      return `Dim ${name}(${emitter.expression(offset(value.length, -1))}) As ${arrayElement(emitter, type)}`;
     default:
       return undefined;
   }
@@ -436,11 +444,13 @@ function textAllocation(emitter, length, fill) {
   if (emitter.id === 'matlab') {
     return `repmat({${emitter.expression(fill)}}, 1, ${emitter.expression(length)})`;
   }
-  if (emitter.id === 'java') {
+  if (['java', 'csharp'].includes(emitter.id)) {
     if (fill.kind !== 'Null') {
-      throw new Error('Java needs a declaration to fill a text array');
+      throw new Error(
+        `${emitter.syntax.label} needs a declaration to fill a text array`
+      );
     }
-    return `new String[${emitter.expression(length)}]`;
+    return `new ${emitter.type('text')}[${emitter.expression(length)}]`;
   }
   if (fill.kind !== 'Text' || fill.value !== '') {
     throw new Error(
@@ -469,12 +479,12 @@ function newArray(emitter, { length, fill, type }, parent) {
   }
   if (
     type === 'array<text>' &&
-    ['java', 'd', 'matlab', 'kotlin'].includes(emitter.id)
+    ['java', 'csharp', 'd', 'matlab', 'kotlin'].includes(emitter.id)
   ) {
     return textAllocation(emitter, length, fill);
   }
   if (emitter.id === 'swift' && emitter.syntax.version === '1') {
-    const element = type === realArray ? 'Double' : 'Int';
+    const element = arrayElement(emitter, type);
     return `[${element}](count: ${emitter.expression(length)}, repeatedValue: ${arrayValue(emitter, fill, type)})`;
   }
   const spelling = emitter.spelling();
@@ -502,12 +512,7 @@ function cArrayDeclaration(emitter, statement, type) {
     const buffer = type === 'array<text>' ? 'ut_file_lines' : 'ut_file_bytes';
     return `${buffer} ${name} = ${emitter.expression(value)};`;
   }
-  const element =
-    type === 'array<text>'
-      ? emitter.type('text')
-      : type === realArray
-        ? emitter.type('real')
-        : emitter.type('integer');
+  const element = arrayElement(emitter, type);
   return value.kind === 'NewArray'
     ? `${element} ${name}[${emitter.expression(value.length)}];`
     : `${element} ${name}[] = ${emitter.expression(value)};`;

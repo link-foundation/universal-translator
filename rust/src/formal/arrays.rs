@@ -1004,7 +1004,7 @@ pub fn expand_array_fills(mut program: Node, settings: &Settings) -> Node {
                     continue;
                 }
                 // Keep effectful or computed text outside the loop.
-                if matches!(settings.to.as_str(), "go" | "java" | "d")
+                if matches!(settings.to.as_str(), "go" | "java" | "csharp" | "d")
                     && created.str("type") == Some("array<text>")
                     && !created
                         .node("fill")
@@ -1036,7 +1036,9 @@ pub fn expand_array_fills(mut program: Node, settings: &Settings) -> Node {
                 } else {
                     created.clone().with(
                         "fill",
-                        if settings.to == "java" && created.str("type") == Some("array<text>") {
+                        if matches!(settings.to.as_str(), "java" | "csharp")
+                            && created.str("type") == Some("array<text>")
+                        {
                             Node::new("Null")
                         } else {
                             zero_value(created.str("type"))

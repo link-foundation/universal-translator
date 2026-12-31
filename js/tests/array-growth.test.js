@@ -1398,3 +1398,24 @@ while (n <= 5) { squares.push(n * n); n++; }
     );
   }
 });
+
+for (const [target, allocation] of [
+  ['csharp', 'new string[3]'],
+  ['csharp@5', 'new string[3]'],
+  ['swift', '[String](repeating:'],
+  ['swift@1', '[String](count:'],
+  ['vb', 'Dim words(2) As String'],
+]) {
+  it(`allocates and fills text slots as strings in ${target}`, () => {
+    for (const initial of ['""', '"empty"']) {
+      const source = `const words = new Array(3).fill(${initial}); words[0] = "red"; console.log(words[1]);`;
+      const expected = translator.toMeta(source, 'javascript');
+      const written = translator.fromMeta(expected, target);
+      expect(written).toContain(allocation);
+      expect(written).toContain(initial);
+      expect(
+        meaningDifference(expected, translator.toMeta(written, target))
+      ).toBeUndefined();
+    }
+  });
+}
