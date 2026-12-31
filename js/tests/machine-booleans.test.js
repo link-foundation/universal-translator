@@ -38,9 +38,11 @@ const forwarded = [
   'if (result) { console.log(1); }',
 ].join('\n');
 
-const nested = `function probe(x) { console.log(x); return x > 0; }
-if ((probe(1) || (probe(2) && probe(3))) && probe(4)) { console.log(5); }
-if (((probe(6) && probe(7)) || (probe(8) && probe(9))) && probe(10)) { console.log(11); }`;
+const nested = [
+  'function probe(x) { console.log(x); return x > 0; }',
+  'if ((probe(1) || (probe(2) && probe(3))) && probe(4)) { console.log(5); }',
+  'if (((probe(6) && probe(7)) || (probe(8) && probe(9))) && probe(10)) { console.log(11); }',
+].join('\n');
 
 const shortCircuit = [
   'function probe() { console.log(44); return 1 < 2; }',

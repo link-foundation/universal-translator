@@ -699,7 +699,7 @@ modules:
             machineTargets
       rust
         rust/src/formal/machine.rs
-          sha256 3f16b2995a2741827711d25d216b7d09e81be998bc12d74800afea06d2ed04e8
+          sha256 db197eeb984b32b241991debf3ed41063f5e597d52b6a2bb04caaccd3302f360
           reexports
     api
       cilexit
@@ -711,7 +711,7 @@ modules:
           javascript
             js/src/formal/machine.js function emitMachine 854
           rust
-            rust/src/formal/machine.rs function emit_machine 1103
+            rust/src/formal/machine.rs function emit_machine 1109
       isjasminword
         implementations
           javascript
@@ -725,7 +725,7 @@ modules:
           javascript
             js/src/formal/machine.js function jasminVariable 87
           rust
-            rust/src/formal/machine.rs function jasmin_variable 847
+            rust/src/formal/machine.rs function jasmin_variable 853
       jvmexit
         implementations
           javascript
@@ -735,11 +735,11 @@ modules:
           javascript
             js/src/formal/machine.js function jvmParameterLayout 418
           rust
-            rust/src/formal/machine.rs function jvm_parameter_layout 457
+            rust/src/formal/machine.rs function jvm_parameter_layout 463
       writemachine
         implementations
           rust
-            rust/src/formal/machine.rs function write_machine 1086
+            rust/src/formal/machine.rs function write_machine 1092
   'module:js/src/formal/named-parameters.js'
     kind module
     files

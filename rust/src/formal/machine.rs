@@ -103,8 +103,14 @@ fn nasm_procedure(
     for (index, register) in REGISTERS.iter().enumerate().take(item.parameter_count) {
         body.push(format!("mov {}, {register}", offset(index)));
     }
-    for index in REGISTERS.len()..item.parameter_count {
-        body.extend(NativeAbi::Nasm.stack_parameter(index, &item.slot_names[index], frame));
+    for (index, name) in item
+        .slot_names
+        .iter()
+        .enumerate()
+        .take(item.parameter_count)
+        .skip(REGISTERS.len())
+    {
+        body.extend(NativeAbi::Nasm.stack_parameter(index, name, frame));
     }
     if item.name == "main" && initialize_arguments {
         body.push(NativeAbi::Nasm.entry());
