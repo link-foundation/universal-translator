@@ -19,12 +19,13 @@ import {
 import { vbProgram } from './typed-vb.mjs';
 import { nimProgram, nimExpression } from './typed-nim.mjs';
 import { scalaProgram, scalaType, scalaIndex } from './typed-scala.mjs';
-import { reserveAppends } from './recipe-appends.mjs';
+import { typedAppends } from './typed-growth.mjs';
 import { braceLines, range } from './recipe-range.mjs';
 import { operation, symbols } from './recipe-operations.mjs';
 
 import {
   BindingConflict,
+  wideFileBytes,
   system,
   comparison,
   functions,
@@ -538,7 +539,7 @@ function prepareRows(rows, language, wide, scope = scopedRows) {
     }
   }
   rows = resolveEmptyArrays(
-    language === 'fortran' ? rows : reserveAppends(rows)
+    language === 'fortran' ? rows : typedAppends(rows, language)
   );
   if (
     ['java', 'java@1.4', 'csharp', 'csharp@5', 'd', 'pascal', 'vb'].includes(
@@ -586,8 +587,11 @@ function renderTyped(rows, language, wide) {
       functions,
       cArguments(rows, infer(rows, 'c', wide))
     );
-    return cProgram(bindings, language, (custom) =>
-      expressions(bindings.statements, 'c', custom, wide)
+    return cProgram(
+      bindings,
+      language,
+      (custom) => expressions(bindings.statements, 'c', custom, wide),
+      wideFileBytes(rows, wide)
     );
   }
   if (language === 'pascal') {

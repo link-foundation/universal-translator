@@ -1319,3 +1319,28 @@ escapes from the message bytes. The existing CI assertion in
 `bun experiments/issue-57-session/build-terminal-programs.mjs --check`
 now [reproduces all 17 files](evidence/term30-after.gz), including the bell
 with no trailing text, the two Swift editions, SQLite and the JVM and Wasm bytes.
+
+### Variable-length local arrays
+
+For the remaining controlled append recipes the final length depends on
+input or a condition. [The original failure](evidence/grow29-before.gz)
+preceded translation. The [first attempt](evidence/grow29-v1.gz) exposed
+a C copy helper limited to numeric result types. Use the independent C
+and Objective-C growth macros with a temporary for the value. Other fixed
+array dialects copy into a new array. This costs quadratic time over the
+small fixture sequences. Reject aliases that can observe the old binding.
+The [focused regressions](evidence/grow29-after.gz), [39 typed tests](evidence/grow29-suite.gz)
+and [supplemental hashes](evidence/grow29-hashes.gz) passed.
+
+Use the commands in [priority.md](../../../../../examples/rosetta/priority.md#additional-typed-inputs)
+for [all 323 readbacks](evidence/grow29-confirm.gz), including Fortran.
+The [four native compilers](evidence/grow29-native2.gz) passed 16 pages,
+including [the literal initializers](evidence/grow29-literals.gz).
+On 11603 the unsigned input 0xffffffff overflowed a signed 32-bit integer.
+Using 64-bit values exposed [an incompatible C pointer](evidence/grow29-wide2.gz)
+and [an IntArray-only Kotlin writer](evidence/grow29-add.gz). Use the C
+library's wide byte typedef for both directions. Validate the full value
+before narrowing in Kotlin and C#. The [wide rerun](evidence/grow29-wide5.gz),
+[both C# editions](evidence/grow29-csharp.gz) and [17 Kotlin fixtures](evidence/grow29-kotlin.gz)
+passed. This adds 306 sources and leaves only 326 without a typed set in
+the controlled subset. Other subsets and the full conformance gate remain open.

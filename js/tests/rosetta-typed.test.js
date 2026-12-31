@@ -793,3 +793,32 @@ it('preserves explicit text fills when scoping locals and accepts computed vecto
     assertBehavior(fixtureObserver(), js, 'javascript', contract(pageid).runs);
   }
 });
+
+it('grows local integer and text arrays across branches and repeated calls', () => {
+  for (const pageid of [10529, 8047, 11603]) {
+    const { rows } = JSON.parse(line(controlledFile, pageid));
+    const test = contract(pageid);
+    for (const language of ['java', 'cpp', 'c']) {
+      const source = typedSource(rows, language, pageid === 11603);
+      const js = javascriptEngine().translate(source, language, 'javascript');
+      assertBehavior(fixtureObserver(), js, 'javascript', test.runs);
+    }
+  }
+});
+
+it('rejects a growing local vector shared by another binding', () => {
+  const { rows } = JSON.parse(line(controlledFile, 10529));
+  const index = rows.findIndex(([, kind]) => kind === 'array-append');
+  const target = rows[index][2].array;
+  rows.splice(index, 0, [
+    rows[index][0],
+    'declare',
+    { name: ['name', 'var99'], value: target },
+  ]);
+  for (const language of ['c', 'java']) {
+    assert.throws(
+      () => typedSource(rows, language),
+      /Unsupported array-append recipe/u
+    );
+  }
+});

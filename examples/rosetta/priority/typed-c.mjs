@@ -1,5 +1,6 @@
 // C and Objective-C use the same typed expressions and stdio ABI. Use the
 // portable library headers and the repository's audited storage routines.
+import grow from '../../../data/runtime/c-array-grow.json' with { type: 'json' };
 import storage from '../../../data/runtime/c-array.json' with { type: 'json' };
 import results from '../../../data/runtime/c-array-results.json' with { type: 'json' };
 import replace from '../../../data/runtime/c-array-replace.json' with { type: 'json' };
@@ -79,7 +80,61 @@ function arrayAssignments(rows) {
   return { borrowed, reassigned, replacing };
 }
 
-function buffers(rows) {
+function bufferPrelude({
+  wideBytes,
+  counted,
+  padded,
+  producer,
+  growing,
+  replaces,
+  factory,
+}) {
+  const header = [];
+  if (counted || padded) {
+    header.push(
+      '/* Arrays carry their logical lengths. */',
+      'typedef int ut_array_length;'
+    );
+  }
+  if (padded) {
+    header.push('enum { ut_empty_array = 1 };');
+  }
+  if (wideBytes) {
+    header.push('#define UT_WIDE_FILE_BYTES 1');
+  }
+  if (padded || producer || growing.size) {
+    header.push('', routine(storage));
+  }
+  if (producer || growing.size) {
+    header.push(routine(results).replaceAll('$INTEGER$', producer ?? 'int'));
+  }
+  if (replaces) {
+    header.push(routine(replace));
+  }
+  if (growing.size) {
+    header.push(routine(grow));
+  }
+  if (factory) {
+    header.push(factory);
+  }
+  return header;
+}
+
+function growthDeclaration(name, type, term, v) {
+  const args = (term[1].elements?.[1] ?? []).map(v);
+  if (type === 'String[]') {
+    return args.length
+      ? `ut_heap_strings(${name}, ${args.join(', ')})`
+      : `ut_heap_empty_strings(${name})`;
+  }
+
+  const values = args.length
+    ? `ut_heap_literal(${args.join(', ')})`
+    : 'ut_heap_empty()';
+  return `ut_heap_take(${name}, ${values})`;
+}
+
+function buffers(rows, wideBytes) {
   const { borrowed, reassigned, replacing } = arrayAssignments(rows);
   const parameters = new Set();
   let returnsParameter;
@@ -88,6 +143,13 @@ function buffers(rows) {
   const allocated = new Set();
   let counted = 0;
   let padded = false;
+  const growing = new Set(
+    rows
+      .filter(([, kind]) => kind === 'array-append')
+      .map(([, , a]) => a.array[1])
+  );
+  const measured = (name) =>
+    growing.size ? `ut_heap_length(${name})` : `ut_heap_size(${name})`;
   let producer;
   let replaces = false;
 
@@ -130,6 +192,14 @@ function buffers(rows) {
     return `ut_heap_${slot}(${name}, ${count}, ut_empty_array);\n  for (int ${i} = 0; ${i} < ${count}; ${i}++) {\n    ${name}[${i}] = ${v(term.fill)};\n  }`;
   }
   function declaration(name, type, term, v) {
+    if (growing.has(name) && ['array', 'new-array'].includes(term[0])) {
+      sizes.set(name, measured(name));
+      allocated.add(name);
+      if (type !== 'String[]') {
+        producer = element(type);
+      }
+      return growthDeclaration(name, type, term, v);
+    }
     if (term[0] === 'array') {
       return `${element(type)} ${name}[] = {${term[1].elements[1].map(v).join(', ')}}`;
     }
@@ -138,7 +208,7 @@ function buffers(rows) {
       // Borrow only the original parameter. Later producer calls adopt
       // their own result and may return a different logical length.
       if (replacing.has(name) && parameters.has(v(term))) {
-        sizes.set(name, `ut_heap_size(${name})`);
+        sizes.set(name, measured(name));
         replaces = true;
         return `ut_heap_borrow(${name}, ${v(term)}, ${count})`;
       }
@@ -158,18 +228,18 @@ function buffers(rows) {
       );
       factory = `ut_heap_result newValues(int count) {\n  ${init}\n  return ut_heap_from_heap(items);\n}`;
       producer = element(type);
-      sizes.set(name, `ut_heap_size(${name})`);
+      sizes.set(name, measured(name));
       allocated.add(name);
       return `ut_heap_take(${name}, newValues(${v(term[1].length)}))`;
     }
     if (term[0] === 'call' && term[1].callee[1] !== 'scalar-characters') {
       producer = element(type);
-      sizes.set(name, `ut_heap_size(${name})`);
+      sizes.set(name, measured(name));
       allocated.add(name);
       return `ut_heap_take(${name}, ${v(term)})`;
     }
     sizes.set(name, `ut_file_length(${name})`);
-    return `${type === 'int[]' ? 'ut_file_bytes' : 'ut_file_lines'} ${name} = ${v(term)}`;
+    return `${type === 'String[]' ? 'ut_file_lines' : 'ut_file_bytes'} ${name} = ${v(term)}`;
   }
   function result(type, term, v) {
     if (returnsParameter) {
@@ -195,31 +265,7 @@ function buffers(rows) {
     replaces = true;
     return `ut_heap_replace(${id}, ${v(term)})`;
   }
-  function prelude() {
-    const header = [];
-    if (counted || padded) {
-      header.push(
-        '/* Arrays carry their logical lengths. */',
-        'typedef int ut_array_length;'
-      );
-    }
-    if (padded) {
-      header.push('enum { ut_empty_array = 1 };');
-    }
-    if (padded || producer) {
-      header.push('', routine(storage));
-    }
-    if (producer) {
-      header.push(routine(results).replaceAll('$INTEGER$', producer));
-    }
-    if (replaces) {
-      header.push(routine(replace));
-    }
-    if (factory) {
-      header.push(factory);
-    }
-    return header;
-  }
+
   return {
     allocated,
     scope,
@@ -229,7 +275,16 @@ function buffers(rows) {
     declaration,
     assign,
     result,
-    prelude,
+    prelude: () =>
+      bufferPrelude({
+        wideBytes,
+        counted,
+        padded,
+        producer,
+        growing,
+        replaces,
+        factory,
+      }),
   };
 }
 
@@ -265,9 +320,10 @@ function formats(helpers, types, v) {
 export function cProgram(
   { statements: rows, prototypes, argumentsUsed },
   language,
-  expressions
+  expressions,
+  wideBytes
 ) {
-  const arrays = buffers(rows);
+  const arrays = buffers(rows, wideBytes);
   const library = (name) =>
     language === 'c'
       ? name
@@ -336,6 +392,12 @@ export function cProgram(
       return range(a, v, types(a.variable) === 'long' ? 'long long ' : 'int ');
     }
   }
+  function output(type, term, line) {
+    if (type === 'String') {
+      return `${library(line ? 'print_line' : 'write_text')}(${v(term)})`;
+    }
+    return format([term], true, line);
+  }
   function statement(key, a) {
     const type = a.value && types(a.value);
     switch (key) {
@@ -349,6 +411,8 @@ export function cProgram(
           return arrays.assign(v(a.name), a.value, v);
         }
         return `${v(a.name)} = ${v(a.value)}`;
+      case 'array-append':
+        return `ut_heap_push(${v(a.array)}, ${v(a.value)})`;
       case 'set-element':
         return `${v(a.name)}[${v(a.index)}] = ${v(a.value)}`;
       case 'evaluate':
@@ -361,10 +425,7 @@ export function cProgram(
         }`;
       case 'print-line':
       case 'print':
-        if (type === 'String') {
-          return `${library(key === 'print-line' ? 'print_line' : 'write_text')}(${v(a.value)})`;
-        }
-        return format([a.value], true, key === 'print-line');
+        return output(type, a.value, key === 'print-line');
       default:
         throw Error(`Unsupported statement ${key}`);
     }

@@ -1,5 +1,7 @@
 import { reserveCounted } from './recipe-counted.mjs';
 
+export class UnsupportedAppend extends Error {}
+
 // In a straight-line block every append has a known destination. Reserve
 // those slots in the initializer and expose only the prefix written so far.
 // Reject escaping references since an alias could observe the extra slots.
@@ -20,7 +22,7 @@ export function reserveAppends(rows) {
   }
   const vectors = new Map();
   const reject = () => {
-    throw new Error('Unsupported array-append recipe');
+    throw new UnsupportedAppend('Unsupported array-append recipe');
   };
   const number = (n) => ['number', String(n)];
   const reference = (term) => term?.[0] === 'name' && vectors.get(term[1]);

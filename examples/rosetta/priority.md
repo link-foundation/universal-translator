@@ -185,6 +185,18 @@ bun experiments/issue-89/typed-candidates.mjs 1598 10265 --native=c --native=cpp
 bun experiments/issue-89/kotlin-inputs.mjs 1035 1598 6783 7300 8193 8946 10095 10265 11535 12999 14308 18335 18733
 ```
 
+For local arrays that grow conditionally, [10529](10529.json) appends
+one or two digits per character. Page [11603](11603.json) also needs a
+wide accumulator for a four-byte input. All byte writers must reject
+out-of-range values before converting to a byte.
+
+```sh
+bun experiments/issue-89/typed-recipes.mjs 722 1194 1440 1447 1548 1557 1982 2635 4709 7117 8047 9573 10529 10591 11603 11717 20594
+bun experiments/issue-89/typed-candidates.mjs 722 1194 1440 1447 1548 1557 1982 2635 4709 7117 8047 9573 10529 10591 11717 20594 --native=c --native=cpp --native=java --native=fortran
+bun experiments/issue-89/typed-candidates.mjs --wide 11603 --native=c --native=cpp --native=java --native=fortran --native=csharp --native=csharp@5
+bun experiments/issue-89/kotlin-inputs.mjs 722 1194 1440 1447 1548 1557 1982 2635 4709 7117 8047 9573 10529 10591 11603 11717 20594
+```
+
 Page [9984](9984.json) reads the original argument vector inside its sole
 entry call. This keeps empty arguments and whitespace intact in Bash.
 
