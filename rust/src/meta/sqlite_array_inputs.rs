@@ -1349,13 +1349,14 @@ fn columns(
     let Some(index) = params.iter().position(|p| p.str("type") == Some("array")) else {
         return prefix_inputs(program);
     };
-    if params.len() > 5
-        || (params.len() > 3
-            && params
-                .iter()
-                .filter(|p| p.str("type") == Some("array"))
-                .count()
-                != 1)
+    // Every vector gets its own data and offset columns. The flow planner
+    // checks the combined storage, step count and bounds of every read.
+    if params.len() > 6
+        || params
+            .iter()
+            .filter(|p| p.str("type") == Some("array"))
+            .count()
+            > 4
         || params
             .iter()
             .any(|p| !matches!(p.str("type"), Some("integer" | "array")))

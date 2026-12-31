@@ -730,3 +730,27 @@ fn sqlite_parses_signed_digits_only_in_forwarding_procedures() {
         );
     }
 }
+
+#[test]
+fn sqlite_keeps_four_parallel_vector_arguments_separate_across_calls() {
+    let translator = Translator::new();
+    let task: serde_json::Value =
+        serde_json::from_str(include_str!("../../examples/rosetta/20396.json")).unwrap();
+    let source = task["source"].as_str().unwrap();
+    let rust = translator
+        .translate(source, "javascript", "rust", Mode::default())
+        .unwrap();
+    for input in [(source, "javascript"), (rust.as_str(), "rust")] {
+        let checked =
+            check_equivalence(&translator, input, (None, "sql"), Options::default()).unwrap();
+        assert!(checked.equivalent);
+        assert!(checked.translation.contains("json_extract(v_utarraydata4,"));
+    }
+    let invalid = source.replace("actions[word[index]]", "actions[actions.length]");
+    assert_ne!(source, invalid);
+    assert!(
+        translator
+            .translate(&invalid, "javascript", "sql", Mode::default())
+            .is_err()
+    );
+}

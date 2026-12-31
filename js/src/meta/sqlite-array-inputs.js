@@ -651,8 +651,10 @@ function signature(fn) {
   const params = fn.parameters;
   const arrays = params.filter((p) => p.type === 'array');
   if (
-    params.length > 5 ||
-    (params.length > 3 && arrays.length !== 1) ||
+    // Each vector has separate data and offset columns. The flow planner
+    // checks the combined storage, step count and bounds of every read.
+    params.length > 6 ||
+    arrays.length > 4 ||
     !arrays.length ||
     params.some(
       (p) =>

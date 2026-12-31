@@ -13,6 +13,7 @@ import propose from '../../examples/rosetta/5428.json' with { type: 'json' };
 import puzzle from '../../examples/rosetta/10176.json' with { type: 'json' };
 import prefixes from '../../examples/rosetta/12412.json' with { type: 'json' };
 import histogram from '../../examples/rosetta/13386.json' with { type: 'json' };
+import lsystem from '../../examples/rosetta/20396.json' with { type: 'json' };
 import latin from '../../examples/rosetta/12398.json' with { type: 'json' };
 import scopes from '../../examples/rosetta/14232.json' with { type: 'json' };
 import grid from '../../examples/rosetta/13943.json' with { type: 'json' };
@@ -570,4 +571,14 @@ it('parses signed digits in SQLite without skipping the rest of a procedure', ()
       /non-query-program/u
     );
   }
+});
+
+it('keeps four parallel vector arguments separate across SQLite calls', () => {
+  checkRows(lsystem);
+  const changed = lsystem.source.replace(
+    'actions[word[index]]',
+    'actions[actions.length]'
+  );
+  assert.notEqual(changed, lsystem.source);
+  assert.throws(() => translator.translate(changed, 'javascript', 'sql'));
 });
