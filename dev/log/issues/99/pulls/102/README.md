@@ -1264,3 +1264,16 @@ The container killed the combined inventory check under memory pressure.
 Both manifest updates validated the typed hashes and a separate Node
 process with a 320 MiB heap checked the supplemental hashes. Use CI for
 the combined inventory.
+
+### Borrowed C input arrays
+
+The [failing test](evidence/borrow26-before.gz) showed that the C input
+generator replaced a plain pointer without giving it ownership metadata.
+It also measured a nested array call using the size of a result structure.
+The C and Objective-C recipes now use the runtime's existing borrow operation
+for a replaceable parameter alias, track its current length and evaluate
+nested producers in temporaries. The [new tests](evidence/borrow26-test.gz)
+exercise both readers. Run the typed commands with `--wide 12998 13007`
+for [C, C++, Java and Fortran](evidence/borrow26-native.gz) and the Kotlin
+batch with the same two IDs for [Kotlin](evidence/borrow26-kotlin.gz).
+These add 36 inputs and leave 23 missing typed sets.

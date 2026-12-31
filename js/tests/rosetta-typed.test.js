@@ -750,3 +750,26 @@ it('still rejects two incompatible types in the same typed binding', () => {
     /inconsistent types/u
   );
 });
+
+it('borrows the seed until a C array result replaces it and evaluates nested producers once', () => {
+  for (const pageid of [12998, 13007]) {
+    const { rows } = JSON.parse(line(controlledFile, pageid));
+    for (const lang of ['c', 'objc']) {
+      const source = typedSource(rows, lang, true);
+      assert.match(source, /ut_heap_borrow\(var\d+, var\d+, ut_count\d+\)/u);
+      assert.doesNotMatch(source, /sizeof var\d+\(/u);
+      const js = checkedTranslation(
+        javascriptEngine(),
+        source,
+        lang,
+        'javascript'
+      );
+      assertBehavior(
+        fixtureObserver(),
+        js,
+        'javascript',
+        contract(pageid).runs
+      );
+    }
+  }
+});

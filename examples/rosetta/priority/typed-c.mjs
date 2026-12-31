@@ -24,7 +24,10 @@ const isFunction = (key) =>
 export function cArguments(rows, types) {
   const nested = new Set();
   for (const [, key, { value }] of rows) {
-    if (key !== 'return-value' || value[0] !== 'call') {
+    if (
+      !['return-value', 'declare', 'assign'].includes(key) ||
+      value[0] !== 'call'
+    ) {
       continue;
     }
     for (const term of value[1].arguments[1]) {
@@ -60,11 +63,25 @@ function borrowedResults(rows) {
   return borrowed;
 }
 
-function buffers(rows) {
-  const reassigned = new Set(
-    rows.filter(([, key]) => key === 'assign').map(([, , a]) => a.name[1])
-  );
+function arrayAssignments(rows) {
   const borrowed = borrowedResults(rows);
+  const reassigned = new Set();
+  const replacing = new Set();
+  for (const [, key, a] of rows) {
+    if (key !== 'assign') {
+      continue;
+    }
+    reassigned.add(a.name[1]);
+    if (a.value[0] === 'call' && !borrowed.has(a.value[1].callee[1])) {
+      replacing.add(a.name[1]);
+    }
+  }
+  return { borrowed, reassigned, replacing };
+}
+
+function buffers(rows) {
+  const { borrowed, reassigned, replacing } = arrayAssignments(rows);
+  const parameters = new Set();
   let returnsParameter;
   let factory;
   const sizes = new Map();
@@ -76,6 +93,7 @@ function buffers(rows) {
 
   function scope(name) {
     sizes.clear();
+    parameters.clear();
     allocated.clear();
     returnsParameter = borrowed.has(name);
   }
@@ -85,6 +103,7 @@ function buffers(rows) {
     }
     const size = `ut_count${counted++}`;
     sizes.set(name, size);
+    parameters.add(name);
     return `${element(type)} ${name}[], ut_array_length ${size}`;
   }
   function length(term, v) {
@@ -115,7 +134,15 @@ function buffers(rows) {
       return `${element(type)} ${name}[] = {${term[1].elements[1].map(v).join(', ')}}`;
     }
     if (term[0] === 'name') {
-      sizes.set(name, length(term, v));
+      const count = length(term, v);
+      // Borrow only the original parameter. Later producer calls adopt
+      // their own result and may return a different logical length.
+      if (replacing.has(name) && parameters.has(v(term))) {
+        sizes.set(name, `ut_heap_size(${name})`);
+        replaces = true;
+        return `ut_heap_borrow(${name}, ${v(term)}, ${count})`;
+      }
+      sizes.set(name, count);
       return `${element(type)}* ${name} = ${v(term)}`;
     }
     if (term[0] === 'new-array') {
