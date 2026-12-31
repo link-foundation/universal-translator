@@ -69,10 +69,12 @@ fn with_operands(mut item: Node, values: Vec<Node>, array: Option<usize>) -> Nod
 fn effectful(item: &Node) -> bool {
     let mut found = false;
     walk(item, |node| {
-        found |= matches!(
-            node.kind.as_str(),
-            "Call" | "Update" | "SetInsert" | "AssignmentExpression"
-        );
+        // The arithmetic helper itself is pure. Continue walking its operands.
+        found |= (node.is("Call") && node.flag("arithmeticHelper") != Some(true))
+            || matches!(
+                node.kind.as_str(),
+                "Update" | "SetInsert" | "AssignmentExpression"
+            );
     });
     found
 }

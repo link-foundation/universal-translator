@@ -398,3 +398,20 @@ int main() {
     }
   });
 });
+
+it('keeps pure nested integer arithmetic free of C evaluation temporaries', () => {
+  const source =
+    'rank = 7\nstep = 3\nrank += (rank - 1) // (step - 1)\nprint(rank)\n';
+  const meta = t.toMeta(source, 'python');
+  for (const to of ['c', 'cpp', 'objc']) {
+    const out = t.translate(source, 'python', to);
+    assert.doesNotMatch(out, /ut_?evaluation/i);
+    assert.equal(meaningDifference(meta, t.toMeta(out, to)), undefined);
+    const calls = t.translate(
+      'def step():\n    print(2)\n    return 3\nrank = 7\nprint(rank + (rank - 1) // step())\n',
+      'python',
+      to
+    );
+    assert.match(calls, /ut_?evaluation/i);
+  }
+});

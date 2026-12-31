@@ -303,3 +303,21 @@ fn extracts_cpp_words_and_signed_ints_before_a_guarded_throw() {
         }
     }
 }
+
+#[test]
+fn pure_nested_arithmetic_needs_no_c_evaluation_temporaries() {
+    let t = Translator::new();
+    let source = "rank = 7\nstep = 3\nrank += (rank - 1) // (step - 1)\nprint(rank)\n";
+    let meta = t.to_meta(source, "python").unwrap();
+    for to in ["c", "cpp", "objc"] {
+        let out = t.translate(source, "python", to, Mode::default()).unwrap();
+        let read = t.to_meta(&out, to).unwrap();
+        assert!(!contains(&read, "ExpressionSequence"));
+        assert!(same_meaning(&meta, &read));
+        let calls = t.translate("def step():\n    print(2)\n    return 3\nrank = 7\nprint(rank + (rank - 1) // step())\n", "python", to, Mode::default()).unwrap();
+        assert!(contains(
+            &t.to_meta(&calls, to).unwrap(),
+            "ExpressionSequence"
+        ));
+    }
+}

@@ -754,33 +754,33 @@ modules:
     files
       javascript
         js/src/meta/evaluation-order.js
-          sha256 d854f59c73698f76e0090572f2f6ef089afb87ece832597fb4c06435e1262326
+          sha256 2ef9410e79a00a758dfb0d2f4d43aa5997131d99dbc769a4699eec1984a400cb
           reexports
       rust
         rust/src/meta/evaluation_order.rs
-          sha256 b53559d78431b149c75ead7f4d732744b46e100180d623142bb6057d145c1e2e
+          sha256 ab60da07d8cd7a51f122f12065616e704490a80eb907048d9620ba94206e08e5
           reexports
     api
       lower
         implementations
           rust
-            rust/src/meta/evaluation_order.rs function lower 160
+            rust/src/meta/evaluation_order.rs function lower 162
       lowerevaluationorder
         implementations
           javascript
-            js/src/meta/evaluation-order.js function lowerEvaluationOrder 69
+            js/src/meta/evaluation-order.js function lowerEvaluationOrder 70
       raise
         implementations
           rust
-            rust/src/meta/evaluation_order.rs function raise 298
+            rust/src/meta/evaluation_order.rs function raise 300
       raisearrays
         implementations
           rust
-            rust/src/meta/evaluation_order.rs function raise_arrays 301
+            rust/src/meta/evaluation_order.rs function raise_arrays 303
       raiseevaluationorder
         implementations
           javascript
-            js/src/meta/evaluation-order.js function raiseEvaluationOrder 170
+            js/src/meta/evaluation-order.js function raiseEvaluationOrder 171
   'module:js/src/meta/for-each.js'
     kind module
     files
@@ -878,11 +878,11 @@ modules:
     files
       javascript
         js/src/meta/integer-arithmetic.js
-          sha256 55f29290a3f32798ee0b2623c14f7b8d39ea2edc40538ae691145f602248df9f
+          sha256 3aebe0cff1eedb276c86d3289ad2d7c510d2e74ebe3e73a02ea15f39fbac767e
           reexports
       rust
         rust/src/meta/integer_arithmetic.rs
-          sha256 a898eb062d9e064b9a43ceb5f9350ed399052b0b257fa4d9b738e33b3148e938
+          sha256 b3c7f6534721bd2f7c3fe4d5158a3e037ea92089baea1f3ddf20bbc43ff427e7
           reexports
     api
       floordivision
@@ -900,7 +900,7 @@ modules:
       lower
         implementations
           rust
-            rust/src/meta/integer_arithmetic.rs function lower 224
+            rust/src/meta/integer_arithmetic.rs function lower 227
       lowerintegerarithmetic
         implementations
           javascript
@@ -924,11 +924,11 @@ modules:
       raise
         implementations
           rust
-            rust/src/meta/integer_arithmetic.rs function raise 270
+            rust/src/meta/integer_arithmetic.rs function raise 273
       raiseintegerarithmetic
         implementations
           javascript
-            js/src/meta/integer-arithmetic.js function raiseIntegerArithmetic 198
+            js/src/meta/integer-arithmetic.js function raiseIntegerArithmetic 199
   'module:js/src/meta/io.js'
     kind module
     files
