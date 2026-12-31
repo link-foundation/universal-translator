@@ -155,10 +155,10 @@ ability to represent every combination remains unverified.
   Fractional literals and symlink resolution closed SQLite gaps for pages
   6131 and 8068, which each reached 139 of 139 profile checks. Growable
   arrays on 1219 and 7461 remain unsupported.
-* `bun scripts/check-rosetta.mjs inventory` reports **883 populated, 328
-  partial and 582 absent** out of 1,793. JavaScript, Python, Rust, Go and
-  Elixir have 1,211 source fixtures each including drafts. The smallest
-  inventories are SQL (888), Bash (1,081) and machine formats (1,093).
+* `bun scripts/check-rosetta.mjs inventory` reports **884 populated, 328
+  partial and 582 absent** out of 1,794. JavaScript, Python, Rust, Go and
+  Elixir have 1,212 source fixtures each including drafts. The smallest
+  inventories are SQL (889), Bash (1,082) and machine formats (1,094).
   Every task needs independent sources, expected observations, directed
   translation, recursive ontology and native behavior checks across the
   131 text profiles and two binary formats. Full coverage is unfinished.
@@ -374,3 +374,51 @@ slice on identical data. Run `node experiments/issue-99/wide-text.mjs`.
   tracks the component defects. This was browser emulation.
 * The [registry check](evidence/registry-check.gz) still returned E404
   for `meta-language@1.0.0`. The pinned source is still required.
+
+### Live membership and independent program checks
+
+The [live check](evidence/163718060029.log.gz) on 955bd2c7a reported three
+differences at lines 470–473. The output gave no revision IDs, and the local
+API returned a Cloudflare challenge. The [new regression](evidence/rows-before.gz)
+requires a diagnostic for the changed pages and preserves the original error
+if the diagnostic request fails. It passed with the [other checks](evidence/rows-after.gz).
+Set `ROSETTA_VERBOSE=1` for `node scripts/rosetta-catalog.mjs check` to request
+one batch of revision metadata after a complete, mismatching scan.
+
+The [next successful fetch](evidence/163724697071.log.gz), lines 461–467,
+confirmed that 22232 and 22248 moved to Programming Tasks. Their reviewed
+contract revisions stay pinned. The new draft 22964 at revision 423758
+has no fixture. The [updated inventory](evidence/updated-inv.gz) includes it
+in the denominator and distinguishes the older published-source audit.
+
+[Countdown](../../../../../../examples/rosetta/integer-search/countdown.mjs)
+is a new contract for the published draw on 18219. The [fixture test](evidence/countdown-b.gz)
+rebuilds the inputs. The [card replay](evidence/count-regression.gz) checks
+a single use per card and exact integer division for 952, 124 and 232.
+The JavaScript engine [read 131 independent sources](evidence/count-src.gz)
+and passed [263 translation checks](evidence/count-round.gz). Reproduce
+the [native checks](evidence/count-native.gz) with
+`node scripts/check-rosetta.mjs probe-text 18219 python,c,sql`.
+The search covers one expression shape for this draw.
+
+[All 1,625 naming combinations](evidence/naming1.gz) passed with
+`node experiments/issue-99/naming.mjs`. Each uses one of five function
+styles and five variable styles in a non-SQL programming profile, then
+executes a JavaScript readback. For H97.1,
+`node experiments/issue-89/regex-profiles.mjs` passed
+[139 readbacks](evidence/regex-profiles.gz), including SQLite execution
+with three database encodings. Native execution in every profile remains open.
+
+### Signed Rattle proofs
+
+For H88.1, dispatch the Checks and release workflow with `release_mode=rattle`.
+The [compiler failure](evidence/163722660888.log.gz) at lines 278–284
+identified the natural-number comparison in the translated signed proof.
+The source example used the same invalid term. The
+[pinned compiler's signed tests](https://github.com/ever-guild/rattle/blob/b49407d26f132d3c2dc5433d9f2c59a73d01c19c/rattle/library/core/tests/numbers/signed/src/lib.rt#L54)
+use `pos 0 <ℤ a`. The paired fixtures now preserve that syntax.
+[433 JavaScript tests](evidence/rattle-js.gz) passed. The
+[second compiler run](evidence/163724696764.log.gz), lines 259–282,
+accepted the comparison and rejected three applications of `omega` to
+equality between signed values. Each goal reduced to equality of the
+input with itself. The proof now uses `refl`, as in the identity example.
