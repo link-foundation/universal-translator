@@ -706,3 +706,40 @@ a [missing Rocq action terminator](evidence/throw-tests.gz) and a
 as the random draw. Complete the conditional action and isolate the draw
 in the import test. All 20 tests passed in [Bun](evidence/throw-tests3.gz)
 and [Node](evidence/throw-tests-node2.gz).
+
+### Checks on 929834047
+
+The [first inventory](evidence/163773118809.log.gz) confirmed all 1,794
+catalog memberships at line 471. Line 420 and the
+[second inventory](evidence/163773118932.log.gz) at line 331 still report
+582 missing contracts and 328 partial contracts. The
+[programs job](evidence/163773118806.log.gz) reported zero failed translations
+at line 310 and ten incomplete groups at line 2291, including 43 historical
+checks. Both Bun partitions passed with [4,148](evidence/163774374940.log.gz)
+and [4,990](evidence/163774374924.log.gz) tests and 170 total skips.
+[Rust lint](evidence/163774375035.log.gz) stopped at lines 15675–15684.
+The layout routine moves its events into a new list. Its argument no
+longer needs a mutable binding.
+
+### Typed list growth and small reals in Agda
+
+Run `UT_TRACE_AGDA=1 node experiments/issue-99/agda.mjs`. The
+[original refusals](evidence/agda99.gz) came from the IO writer before
+the generic capability diagnostic. It accepted integer appends only and
+rejected decimal literals whose shortest spelling used a negative exponent.
+Match text and real element types before emitting a polymorphic append,
+retaining the integer helper for existing programs. Check helper presence
+against application tokens, so a data string cannot require a library.
+Expand the exponent by moving the decimal point without rounding.
+
+Run `node experiments/issue-99/agda.mjs --type-check`. The
+[first attempt](evidence/agda-stage-before.gz) exposed an incomplete
+standard library copy. Since [stdlib 2.1](https://github.com/agda/agda-stdlib/blob/v2.1/src/IO/Primitive.agda)
+the primitive module imports Core, which uses Level. Stage each source if
+present. Using [Agda 2.9.0](https://github.com/agda/agda/releases/tag/v2.9.0)
+and stdlib 2.1, all [ten programs](evidence/agda-final.gz) passed readback
+and type checking, including Mad Libs, Word frequency, Inverted index,
+Steffensen’s method, CORDIC and Singular value decomposition. Agda had a
+300 MiB heap limit and 16 MiB stack limit. The [249 tests](evidence/agda-bun.gz)
+include helper deletion, mixed append types and library staging.
+These checks do not establish the runtime behavior of the compiled programs.
