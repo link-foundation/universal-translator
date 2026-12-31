@@ -11,21 +11,6 @@ use super::languages::{Convention, Role};
 pub use crate::meta::names::{declared_names, name_words, neutral_name};
 use crate::meta::{Node, rewrite, walk};
 
-impl std::str::FromStr for Convention {
-    type Err = String;
-
-    fn from_str(value: &str) -> Result<Self, Self::Err> {
-        Ok(match value {
-            "camel" => Self::Camel,
-            "pascal" => Self::Pascal,
-            "snake" => Self::Snake,
-            "ada" => Self::Ada,
-            "screaming-snake" => Self::ScreamingSnake,
-            _ => return Err(format!(r#"Unknown naming convention "{value}""#)),
-        })
-    }
-}
-
 fn capitalize(word: &str) -> String {
     let mut characters = word.chars();
     match characters.next() {

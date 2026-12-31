@@ -17,7 +17,7 @@ modules:
           sha256 ce71af5371cf5bf9ded8c531f5acbb3c8d8384bdc5ef6e0fef262572f1eabca3
           reexports
         rust/src/meta/mod.rs
-          sha256 a7f206612ca60d7d03b7a9345db280707d33c99f7d9545e3b89ed8a2887babb0
+          sha256 840f95ae9175290625f746837914e8a72d150b83810f0d1fa20e6757cd95b25a
           reexports
         rust/src/translator.rs
           sha256 83eb1db896f4c3df7285ec849e4dcf1341c990748bb33e7f94f8ea776cb0c1f1

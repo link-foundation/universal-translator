@@ -1286,7 +1286,7 @@ modules:
           reexports
       rust
         rust/src/meta/names.rs
-          sha256 f308537b537ec5973fee722d502ad548ae44240a06f10111ea6358c4db303d13
+          sha256 7f6a2101ad8e45b8d402c15b92b706da57ee095d73f542e638a648e9adf75b23
           reexports
     api
       asciilowercase
@@ -1302,7 +1302,11 @@ modules:
           javascript
             js/src/meta/names.js function declaredNames 26
           rust
-            rust/src/meta/names.rs function declared_names 37
+            rust/src/meta/names.rs function declared_names 63
+      fromstr
+        implementations
+          rust
+            rust/src/meta/names.rs trait-method from_str 24
       librarysource
         implementations
           javascript
@@ -1312,13 +1316,13 @@ modules:
           javascript
             js/src/meta/names.js function nameWords 12
           rust
-            rust/src/meta/names.rs function name_words 14
+            rust/src/meta/names.rs function name_words 40
       neutralname
         implementations
           javascript
             js/src/meta/names.js function neutralName 21
           rust
-            rust/src/meta/names.rs function neutral_name 32
+            rust/src/meta/names.rs function neutral_name 58
   'module:js/src/meta/notation.js'
     kind module
     files

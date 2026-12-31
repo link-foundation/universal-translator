@@ -7,6 +7,32 @@ use regex::Regex;
 
 use super::{Node, walk};
 
+/// How a language spells the neutral words of a declared name.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Convention {
+    Camel,
+    Pascal,
+    Snake,
+    /// Capitalized words joined by underscores, as Ada writes `Is_Prime`.
+    Ada,
+    ScreamingSnake,
+}
+
+impl std::str::FromStr for Convention {
+    type Err = String;
+
+    fn from_str(value: &str) -> Result<Self, Self::Err> {
+        Ok(match value {
+            "camel" => Self::Camel,
+            "pascal" => Self::Pascal,
+            "snake" => Self::Snake,
+            "ada" => Self::Ada,
+            "screaming-snake" => Self::ScreamingSnake,
+            _ => return Err(format!(r#"Unknown naming convention "{value}""#)),
+        })
+    }
+}
+
 /// The words of an identifier: "greatestCommonDivisor",
 /// "greatest_common_divisor" and "GreatestCommonDivisor" all become
 /// `["greatest", "common", "divisor"]`. Letters of every script count:

@@ -730,7 +730,7 @@ modules:
             neutralName
       rust
         rust/src/formal/names.rs
-          sha256 11d5a9c9f085854435196eed3fef6a6e8d10bee793a3a1e165b5133b8acdfdc3
+          sha256 c18f1de23495a92a655de7899d2161aae7fbfee8cec96b3b44714b96949902b4
           reexports
     api
       asciiname
@@ -738,19 +738,19 @@ modules:
           javascript
             js/src/formal/names.js function asciiName 327
           rust
-            rust/src/formal/names.rs function ascii_name 418
+            rust/src/formal/names.rs function ascii_name 403
       asciinames
         implementations
           javascript
             js/src/formal/names.js function asciiNames 290
           rust
-            rust/src/formal/names.rs function ascii_names 365
+            rust/src/formal/names.rs function ascii_names 350
       avoidreserved
         implementations
           javascript
             js/src/formal/names.js function avoidReserved 231
           rust
-            rust/src/formal/names.rs function avoid_reserved 285
+            rust/src/formal/names.rs function avoid_reserved 270
       conventions
         implementations
           javascript
@@ -760,43 +760,39 @@ modules:
           javascript
             js/src/formal/names.js function encodedSymbol 55
           rust
-            rust/src/formal/names.rs function encoded_symbol 443
+            rust/src/formal/names.rs function encoded_symbol 428
       foreachnamepart
         implementations
           javascript
             js/src/formal/names.js function forEachNamePart 337
           rust
-            rust/src/formal/names.rs function for_each_name_part 479
-      fromstr
-        implementations
-          rust
-            rust/src/formal/names.rs trait-method from_str 17
+            rust/src/formal/names.rs function for_each_name_part 464
       isreserved
         implementations
           rust
-            rust/src/formal/names.rs function is_reserved 331
+            rust/src/formal/names.rs function is_reserved 316
       machinesymbol
         implementations
           javascript
             js/src/formal/names.js function machineSymbol 44
           rust
-            rust/src/formal/names.rs function machine_symbol 436
+            rust/src/formal/names.rs function machine_symbol 421
       readmachinesymbol
         implementations
           javascript
             js/src/formal/names.js function readMachineSymbol 59
           rust
-            rust/src/formal/names.rs function read_machine_symbol 452
+            rust/src/formal/names.rs function read_machine_symbol 437
       renamedeclared
         implementations
           javascript
             js/src/formal/names.js function renameDeclared 79
           rust
-            rust/src/formal/names.rs function rename_declared 70
+            rust/src/formal/names.rs function rename_declared 55
       renamedeclaredwithmemberspelling
         implementations
           rust
-            rust/src/formal/names.rs function rename_declared_with_member_spelling 74
+            rust/src/formal/names.rs function rename_declared_with_member_spelling 59
       reservedwords
         implementations
           javascript
@@ -806,17 +802,17 @@ modules:
           javascript
             js/src/formal/names.js function restoreReserved 259
           rust
-            rust/src/formal/names.rs function restore_reserved 313
+            rust/src/formal/names.rs function restore_reserved 298
       spellname
         implementations
           javascript
             js/src/formal/names.js function spellName 34
           rust
-            rust/src/formal/names.rs function spell_name 63
+            rust/src/formal/names.rs function spell_name 48
       spellwords
         implementations
           rust
-            rust/src/formal/names.rs function spell_words 38
+            rust/src/formal/names.rs function spell_words 23
   'module:js/src/formal/numbers.js'
     kind module
     files
@@ -1481,3 +1477,23 @@ modules:
         implementations
           javascript
             js/src/formal/vocabulary.js function writeLanguageVersion 129
+  'module:js/src/formal/python-defaults.js'
+    kind module
+    files
+      javascript
+        js/src/formal/python-defaults.js
+          sha256 b96ab44a9802336a57fc8738600a25b5d16799a9191311675a6205ead8cc640b
+          reexports
+      rust
+        rust/src/formal/parser/python_defaults.rs
+          sha256 5fe2cf75e51da68e69debde78bc471b3a2084ff2ef33abaaed13ac89c9d2f9f8
+          reexports
+    api
+      completepythondefaults
+        implementations
+          rust
+            rust/src/formal/parser/python_defaults.rs function complete_python_defaults 189
+      withpythondefaults
+        implementations
+          javascript
+            js/src/formal/python-defaults.js function withPythonDefaults 215
