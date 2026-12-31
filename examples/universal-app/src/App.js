@@ -468,9 +468,20 @@ function useExample({ target, entries, state, update, rules }) {
     const current = rules.count
       ? translator.withRules(rules.rules)
       : translator;
+    // Keep the last accepted text through retries and rapid successive draws.
+    const { from, to, input, exampleTask, fragment, reverse } = state;
+    const before = preview?.before ?? {
+      from,
+      to,
+      input,
+      exampleTask,
+      fragment,
+      reverse,
+    };
     const display = (candidate) => {
       setDraw({
         ...candidate,
+        before,
         backend: state.backend,
         timeoutMs: state.timeoutMs,
         signal,
@@ -520,8 +531,16 @@ function useExample({ target, entries, state, update, rules }) {
         display(example);
       }
       if (example?.results) {
-        setDraw((current) => ({ ...current, ...example, running: false }));
+        setDraw((current) => ({
+          ...current,
+          ...example,
+          before: undefined,
+          running: false,
+        }));
       } else if (!example) {
+        if (showing) {
+          update(before, signal);
+        }
         setDraw(undefined);
       }
     }
@@ -682,14 +701,19 @@ function useTargetState(target) {
     [braces, indent, functionNaming, variableNaming]
   );
   const update = useCallback(
-    (changes) =>
-      setState((current) => ({
-        ...current,
-        exampleSignal: undefined,
-        ...('input' in changes ? { exampleTask: undefined } : {}),
-        ...changes,
-        ...(target ? { to: target.id } : {}),
-      })),
+    (changes, expectedSignal) =>
+      setState((current) => {
+        if (expectedSignal && expectedSignal !== current.exampleSignal) {
+          return current;
+        }
+        return {
+          ...current,
+          exampleSignal: undefined,
+          ...('input' in changes ? { exampleTask: undefined } : {}),
+          ...changes,
+          ...(target ? { to: target.id } : {}),
+        };
+      }),
     [target]
   );
 

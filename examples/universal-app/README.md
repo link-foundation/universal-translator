@@ -25,13 +25,18 @@ Use the arrow keys, Home and End to switch between Translate, Rules, Simplify,
 Standards and Docs while a tab has focus. The header offers skin, color scheme and
 interface language on every tab. Settings also includes contrast, motion,
 text size, editor and wrapping. Preferences persist in the browser.
-The footer shows the build version and links to its GitHub release.
+The header and footer show the build version and link to its GitHub release.
+On Pages, the demo caches fingerprinted assets for that version under its
+own URL scope. The browser still checks the HTML on each visit. If storage
+is unavailable, assets load from the network.
 
 In Translate, the pane beside Output opens in **Meta language** mode.
 Choose **Source** or **Translation** to inspect either side. **Generalized**
 shows the operations shared across languages. **Specialized** shows how
-the selected language expresses them. Both forms keep concrete syntax and
-layout. Switching forms leaves the editors and execution results unchanged.
+the selected language expresses them. The compact view groups functions, including main, and shows
+relative layout references and deviations from the observed style. Fold
+layout at its heading, even when a quoted comment spans several lines.
+The full concrete syntax remains available through the translator API. Switching forms leaves the editors and execution results unchanged.
 
 On the **Rules** tab, `parsed` matches specialized source nodes and
 `generalized` matches shared nodes. Both use the source language filter.
@@ -100,9 +105,11 @@ Under each language picker are the natural languages of the comments and
 identifiers. The source side's default is found from the text; on the
 target side the default keeps the source's. The options used less often
 (the mode, fragments, all-or-nothing, word wrap) are
-below the editors. Braces and Indent write the translation in a style: the
-opening brace on the line of its statement or on a line of its own, and
-blocks indented by 2, 4 or 8 spaces or a tab.
+below the editors. Choose where opening braces go and indent by
+1 to 16 spaces or a tab where the target format allows it. Choose
+camelCase, PascalCase, Ada_Case, snake_case or SCREAMING_SNAKE_CASE
+independently for functions and variables. The browser remembers the
+chosen styles across sessions. Leave an option blank for the default.
 
 ![Braces on lines of their own and a two-space indent](../../docs/case-studies/issue-14/screenshots/app-style.png)
 
@@ -112,9 +119,9 @@ blocks indented by 2, 4 or 8 spaces or a tab.
 
 Choose Program, Function, Statement or Expression. The demo looks for a
 self-contained example from [the sample programs](../programs/), keeping
-the destination fixed on each target page. It reads both texts back,
-compiles them to WebAssembly text and runs them in isolated workers before
-replacing your input. Meta and WebAssembly check WebAssembly execution.
+the destination fixed on each target page. It shows both texts as soon
+as they translate and compile, then checks them in isolated workers.
+The execution indicator starts when the worker reports that it is running. Meta and WebAssembly check WebAssembly execution.
 JavaScript checks JavaScript execution. Both sides must finish successfully
 with the same output. Functions and expressions may produce no console text.
 The WebAssembly examples that read input get sample arguments, standard input
@@ -124,7 +131,7 @@ these inputs. The worker has no access to your files.
 A fragment can depend on a surrounding declaration. If a draw cannot run,
 the demo tries another, then falls back to a small addition example. Editing
 the text or choosing another example cancels a pending draw. If custom rules
-or runtime limits prevent even the fallback, your text stays in place.
+or runtime limits prevent even the fallback, the demo restores your original text.
 The same applies if the browser blocks execution workers. Check that the
 app can load its worker files if you repeatedly see “No example was found”.
 

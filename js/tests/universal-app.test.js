@@ -266,7 +266,7 @@ describe('the language pickers of the example app', () => {
 
 it('remembers independent function and variable styles without saving source text', async () => {
   const { styleOptions, savedStyle, saveStyle } =
-    await import('../../examples/universal-app/src/Options.js');
+    await import('../../examples/universal-app/src/style-options.js');
   let value;
   const storage = {
     getItem: () => value,

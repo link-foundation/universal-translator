@@ -621,7 +621,46 @@ async function writesTheStyleAskedFor() {
   );
 }
 
+async function restoresRejectedExamples() {
+  const original = await page.inputValue('#source-text');
+  await page.evaluate(() => {
+    const RealWorker = globalThis.Worker;
+    globalThis.Worker = class extends RealWorker {
+      constructor(url, options) {
+        if (String(url).includes('execution-worker')) {
+          throw new Error('Execution blocked');
+        }
+        super(url, options);
+      }
+    };
+    globalThis.restoreWorker = () => {
+      globalThis.Worker = RealWorker;
+    };
+  });
+  try {
+    await page.evaluate(async () => {
+      for (const kind of ['Program', 'Function']) {
+        globalThis.document
+          .querySelector(`button[data-kind="${kind}"]`)
+          .click();
+        await new Promise((resolve) =>
+          globalThis.requestAnimationFrame(resolve)
+        );
+      }
+    });
+    await page.waitForFunction(() =>
+      globalThis.document
+        .querySelector('#example-note')
+        .textContent.includes('No example')
+    );
+    assert.equal(await page.inputValue('#source-text'), original);
+  } finally {
+    await page.evaluate(() => globalThis.restoreWorker());
+  }
+}
+
 async function showsRandomExamples() {
+  await restoresRejectedExamples();
   await page.selectOption('#backend', 'wasm');
   for (const kind of ['Program', 'Function', 'Statement', 'Expression']) {
     await page.click(`button[data-kind="${kind}"]`);
