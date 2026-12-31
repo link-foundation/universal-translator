@@ -172,6 +172,16 @@ export function assertBehavior(observe, code, target, runs) {
         stdout = run.stdout;
       }
     }
+    if (process.env.ROSETTA_VERBOSE === '1' && stdout !== expected.stdout) {
+      let offset = 0;
+      while (stdout[offset] === expected.stdout[offset]) {
+        offset++;
+      }
+      const preview = (text) => JSON.stringify(text.slice(offset, offset + 80));
+      throw new Error(
+        `${target} fixture ${index + 1}/${runs.length} stdout differs at offset ${offset}: expected ${preview(expected.stdout)}, observed ${preview(stdout)}`
+      );
+    }
     compareExecution(expected, stdout, actual.files);
     if (run.stderr !== undefined && actual.stderr !== run.stderr) {
       throw new Error(
