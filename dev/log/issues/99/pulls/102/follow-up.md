@@ -664,3 +664,28 @@ shards are [command arguments](evidence/163920352741.log.gz) line 473,
 and [Bash floating point file output](evidence/163920352790.log.gz)
 line 463. H22.1 permits an explicit Bash precision limit. These failed
 translations still count against UT-57.1.
+
+## Preserving output during execution
+
+H67.3. Start the example app with its default execution support and
+run `node examples/universal-app/e2e/translate.e2e.mjs <url>`. The
+[earlier Chromium run](evidence/163918193513.log.gz) lines 448–460
+exercises the two editor panes, the separate Meta and output panes,
+WebAssembly and JavaScript, a red canvas pixel and SVG decoding.
+
+To observe a slow startup deterministically, the new
+[recomputation check](../../../../../../examples/universal-app/e2e/recompute.e2e.mjs)
+holds the worker before its first message. The [Chromium observations](evidence/recompute72.gz)
+compare the actual and expected values on the development server. With
+the default ten seconds selected, a change from Meta to JavaScript left
+the old console visible and flagged the pane as busy. The running label
+stayed blank during startup. Changing the field to 0.2 seconds produced
+a 200 ms diagnostic. Restoring the real worker and ten seconds yielded
+the same output in JavaScript.
+
+The [12 worker and runtime tests](evidence/execution72.gz) cover automatic
+fallback for unsupported math, the forced backend, cancellation,
+diagnostics and graphics. Run them with
+`node --test --test-concurrency=1 examples/universal-app/e2e/execution.e2e.mjs js/tests/live-execution.test.js`.
+This verifies the execution controls independently of H67.2 and
+the open cross-language coverage requirements.

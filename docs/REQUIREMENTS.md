@@ -142,7 +142,7 @@ counterexamples when testing each item. Link evidence for every check.
 - [ ] H66.2 Verify target context discovery with public examples, libraries and Formal AI experiments before relying on proposed answers.
 - [ ] H67.1 Compare the listed predecessor projects and their PRs, assess SQL and GraphQL simplifications, and preserve equivalent failure states, empty input and the smallest untranslated region.
 - [ ] H67.2 Verify continuous two-way editing, language changes, exact selection, context-sensitive language names, nested Links Notation, recursive rules and CLI, API and Docker parity.
-- [ ] H67.3 Verify the four panes, worker execution, WebAssembly preference, JavaScript fallback, configurable ten-second timeout, diagnostics, console and graphics, and previous output during recomputation.
+- [x] H67.3 Verify the four panes, worker execution, WebAssembly preference, JavaScript fallback, configurable ten-second timeout, diagnostics, console and graphics, and previous output during recomputation. [Evidence](../dev/log/issues/99/pulls/102/follow-up.md#preserving-output-during-execution)
 - [ ] H69.1 Recheck Pages deployment and visible release identity. Test modern UI components, tabs, controls, themes, skins, locales and upstream issue workarounds.
 - [ ] H71.1 Reproduce the Pages release path, audit all CI failures and diagnostics, and preserve the later mandatory Rosetta checks despite the earlier warning exception.
 - [x] H75.1 Test the site documentation tab, concise README, linked feature details and a manual installation and testing quick start. [Evidence](../examples/universal-app/e2e/responsive.e2e.mjs)

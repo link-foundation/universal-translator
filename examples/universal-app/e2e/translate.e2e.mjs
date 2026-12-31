@@ -20,6 +20,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { interfaceLocales } from '../src/i18n.js';
 import { previewEditorsReady } from '../preview-readiness.mjs';
+import { checkRecomputation } from './recompute.e2e.mjs';
 import { responsiveTranslation } from './responsive.e2e.mjs';
 
 async function loadChromium() {
@@ -509,6 +510,7 @@ async function showsTheMetaLanguage() {
       await page.locator('#run-status').textContent(),
       /WebAssembly/u
     );
+    await checkRecomputation(page);
     for (const [mode, pattern] of [
       ['javascript', /console\.log/u],
       ['wasm', /\(module/u],
