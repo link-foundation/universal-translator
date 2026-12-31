@@ -422,6 +422,35 @@ fn agda_integer_array_growth_requires_its_helper() {
 }
 
 #[test]
+fn agda_typed_append_and_small_reals_preserve_both_helpers() {
+    let t = Translator::new();
+    let source = r#"const names = ["appendInt"];
+names.push("blue");
+const measures = [2.0];
+measures.push(-0.0000000125);
+const ids = [1];
+ids.push(2);
+console.log(names[1]);
+console.log(measures[1]);
+console.log(ids[1]);"#;
+    let checked = universal_translator::check_equivalence(
+        &t,
+        (source, "javascript"),
+        (None, "agda"),
+        universal_translator::Options::default(),
+    )
+    .unwrap();
+    assert!(checked.equivalent);
+    let code = checked.translation;
+    assert!(code.contains(r#"(appendItem v-names (string "blue"))"#));
+    assert!(code.contains("0.0000000125"));
+    assert!(code.contains("(appendInt v-ids"));
+    for signature in ["snocItem [] v = v ∷ []", "snocInt [] v = v ∷ []"] {
+        assert!(t.to_meta(&code.replace(signature, ""), "agda").is_err());
+    }
+}
+
+#[test]
 fn agda_negated_map_membership_preserves_the_lookup_key() {
     let t = Translator::new();
     let source = include_str!("../../examples/programs/collections/empty-collections.js");

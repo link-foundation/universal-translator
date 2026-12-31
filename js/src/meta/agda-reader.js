@@ -9,6 +9,7 @@ import {
   commandLine,
   runtimeFeatures,
   growth,
+  itemGrowth,
   byteStream,
   characterInput,
   filesystem,
@@ -281,6 +282,7 @@ function mutation(term) {
         operator: '=',
         value: expression(b),
       });
+    case 'appendItem':
     case 'appendInt':
       arity(term, 2);
       return node('ArrayAppend', {
@@ -297,7 +299,7 @@ function mutation(term) {
   }
 }
 function statement(term) {
-  if (['assign', 'appendInt', 'replace'].includes(term[0])) {
+  if (['assign', 'appendInt', 'appendItem', 'replace'].includes(term[0])) {
     return mutation(term);
   }
   const [head, a, b, c] = term;
@@ -437,10 +439,19 @@ function equation(signature, line, locate, offset) {
   });
 }
 function readRuntime(rest) {
-  const flags = {};
+  const flags = { cli: rest.startsWith(commandLine) };
+  if (flags.cli) {
+    rest = rest.slice(commandLine.length);
+  }
+  const beforeAppend = rest;
+  if (rest.startsWith(growth)) {
+    rest = rest.slice(growth.length);
+  }
+  if (rest.startsWith(itemGrowth)) {
+    rest = rest.slice(itemGrowth.length);
+  }
+  const append = beforeAppend.slice(0, beforeAppend.length - rest.length);
   for (const [key, body] of Object.entries({
-    cli: commandLine,
-    append: growth,
     floorDivision,
     predicates,
     booleanComparison,
@@ -467,7 +478,9 @@ function readRuntime(rest) {
   if (hasNetwork) {
     rest = rest.slice(network.length);
   }
-  expect(rest.length <= 64001 && helpers === expressionHelpers(rest));
+  expect(rest.length <= 64001);
+  const needed = expressionHelpers(rest);
+  expect(append === needed.append && helpers === needed.expressions);
   return { rest, flags, hasNetwork };
 }
 export function readAgda(source, target) {

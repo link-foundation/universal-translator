@@ -4,8 +4,8 @@ use super::{
     Node,
     agda_equations::{
         BOOLEAN_COMPARISON, BYTE_STREAM, CHARACTER_INPUT, CHUNKS, COLLECTION_PREFIX, COMMAND_LINE,
-        DATA, FILESYSTEM, FLOOR_DIVISION, GROWTH, IDENT, LEGACY_PREFIX, NETWORK, NUMERIC,
-        PREDICATES, PREFIX, PREVIOUS_PREFIX, RANDOM,
+        DATA, FILESYSTEM, FLOOR_DIVISION, GROWTH, IDENT, ITEM_GROWTH, LEGACY_PREFIX, NETWORK,
+        NUMERIC, PREDICATES, PREFIX, PREVIOUS_PREFIX, RANDOM,
     },
     block, number, text, walk,
 };
@@ -314,7 +314,7 @@ impl<'a> Term<'a> {
                 .with("name", name(n.atom()?, "v")?)
                 .with("operator", "=")
                 .with("value", x.expression()?),
-            ("appendInt", [n, x]) => Node::new("ArrayAppend")
+            ("appendInt" | "appendItem", [n, x]) => Node::new("ArrayAppend")
                 .with(
                     "array",
                     Node::new("Name").with("name", name(n.atom()?, "v")?),
@@ -409,7 +409,14 @@ fn reverse(table: &str, token: &str) -> Option<&'static str> {
         .iter()
         .find_map(|(k, v)| (v == token).then_some(k.as_str()))
 }
-pub(super) fn expression_helpers(body: &str) -> Option<(bool, bool)> {
+#[derive(Debug, Default, PartialEq)]
+pub(super) struct Helpers {
+    pub numbers: bool,
+    pub joined: bool,
+    pub integers: bool,
+    pub items: bool,
+}
+pub(super) fn expression_helpers(body: &str) -> Option<Helpers> {
     static HELPERS: LazyLock<Vec<&str>> = LazyLock::new(|| {
         NUMERIC
             .lines()
@@ -417,15 +424,16 @@ pub(super) fn expression_helpers(body: &str) -> Option<(bool, bool)> {
             .collect()
     });
     let mut rest = body.trim_start();
-    let mut numbers = false;
-    let mut joined = false;
+    let mut helpers = Helpers::default();
     while !rest.is_empty() {
         let token = TOKENS.find(rest)?;
-        numbers |= HELPERS.contains(&token.as_str());
-        joined |= token.as_str() == "joinChunks";
+        helpers.numbers |= HELPERS.contains(&token.as_str());
+        helpers.joined |= token.as_str() == "joinChunks";
+        helpers.integers |= token.as_str() == "appendInt";
+        helpers.items |= token.as_str() == "appendItem";
         rest = rest[token.end()..].trim_start();
     }
-    Some((numbers, joined))
+    Some(helpers)
 }
 fn application(source: &str) -> Option<Term<'_>> {
     located_application(source, None, 0)
@@ -546,6 +554,8 @@ pub(crate) fn read(source: &str) -> Option<Node> {
     };
     let append = rest.strip_prefix(GROWTH.as_str());
     let rest = append.unwrap_or(rest);
+    let item_growth = rest.strip_prefix(ITEM_GROWTH.as_str());
+    let rest = item_growth.unwrap_or(rest);
     let floor = rest.strip_prefix(FLOOR_DIVISION.as_str());
     let rest = floor.unwrap_or(rest);
     let predicates = rest.strip_prefix(PREDICATES.as_str());
@@ -566,9 +576,13 @@ pub(crate) fn read(source: &str) -> Option<Node> {
     let rest = chunks.unwrap_or(rest);
     let network = rest.strip_prefix(NETWORK.as_str());
     let rest = network.unwrap_or(rest);
-    if rest.encode_utf16().count() > 64001
-        || expression_helpers(rest)? != (numeric.is_some(), chunks.is_some())
-    {
+    let supplied = Helpers {
+        numbers: numeric.is_some(),
+        joined: chunks.is_some(),
+        integers: append.is_some(),
+        items: item_growth.is_some(),
+    };
+    if rest.encode_utf16().count() > 64001 || expression_helpers(rest)? != supplied {
         return None;
     }
     let locator = SourceLocator::new(source);
@@ -626,7 +640,6 @@ pub(crate) fn read(source: &str) -> Option<Node> {
     let tree = Node::new("SourceProgram").with("items", items);
     let flags = super::agda_equations::runtime_features(&tree);
     if flags.cli != cli.is_some()
-        || flags.append != append.is_some()
         || flags.floor_division != floor.is_some()
         || flags.predicates != predicates.is_some()
         || flags.boolean_comparison != comparison.is_some()
@@ -842,10 +855,16 @@ func main() {
     #[test]
     fn typed_numeric_actions_preserve_promoted_operands() {
         let code = "(lessF (toFloat (fetch v-x)) (decimal 2.5))";
-        assert_eq!(super::expression_helpers(code), Some((true, false)));
+        assert_eq!(
+            super::expression_helpers(code),
+            Some(super::Helpers {
+                numbers: true,
+                ..Default::default()
+            })
+        );
         assert_eq!(
             super::expression_helpers(r#"(string "lessF joinChunks")"#),
-            Some((false, false))
+            Some(super::Helpers::default())
         );
         let comparison = application(code).unwrap().expression().unwrap();
         assert_eq!(comparison.str("operator"), Some("less"));

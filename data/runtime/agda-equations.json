@@ -764,6 +764,13 @@
     "appendInt : Var Ints → IO Int → Flow A",
     "appendInt xs value = effect (value >>= λ v → fetch xs >>= λ ys → store xs (snocInt ys v))"
   ],
+  "itemGrowth": [
+    "snocItem : List B → B → List B",
+    "snocItem [] v = v ∷ []",
+    "snocItem (x ∷ xs) v = x ∷ snocItem xs v",
+    "appendItem : Var (List B) → IO B → Flow A",
+    "appendItem xs value = effect (value >>= λ v → fetch xs >>= λ ys → store xs (snocItem ys v))"
+  ],
   "commandLine": [
     "{-# FOREIGN GHC import qualified System.Exit as Exit #-}",
     "postulate",

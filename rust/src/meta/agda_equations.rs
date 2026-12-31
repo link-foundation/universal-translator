@@ -1,6 +1,6 @@
 //! Typed IO actions and continuation bindings. A statement yields an Outcome
 //! so that control can leave nested loops without throwing exceptions.
-use super::{Node, format_number, walk};
+use super::{Node, walk};
 use regex::Regex;
 use serde_json::Value as Json;
 use std::sync::LazyLock;
@@ -40,6 +40,7 @@ pub(super) static BYTE_STREAM: LazyLock<String> = LazyLock::new(|| lines("byteSt
 pub(super) static FLOOR_DIVISION: LazyLock<String> = LazyLock::new(|| lines("floorDivision"));
 pub(super) static PREDICATES: LazyLock<String> = LazyLock::new(|| lines("predicates"));
 pub(super) static CHUNKS: LazyLock<String> = LazyLock::new(|| lines("chunks"));
+pub(super) static ITEM_GROWTH: LazyLock<String> = LazyLock::new(|| lines("itemGrowth"));
 pub(super) static GROWTH: LazyLock<String> = LazyLock::new(|| lines("growth"));
 pub(super) static COMMAND_LINE: LazyLock<String> = LazyLock::new(|| lines("commandLine"));
 pub(super) static FILESYSTEM: LazyLock<String> = LazyLock::new(|| lines("filesystem"));
@@ -66,11 +67,9 @@ fn number(value: f64, real: bool) -> Option<String> {
         let s = if value.fract() == 0.0 {
             format!("{:.1}", value.abs())
         } else {
-            format_number(value.abs())
+            // Display emits plain decimal digits even for tiny reals.
+            value.abs().to_string()
         };
-        if s.contains('e') {
-            return None;
-        }
         return Some(if value < 0.0 {
             format!("(decimal (primFloatNegate {s}))")
         } else {
@@ -301,14 +300,16 @@ fn statement(s: &Node) -> Option<String> {
         }
         "ArrayAppend" => {
             let array = s.node("array")?;
-            if !array.is("Name")
-                || array.str("type") != Some("array")
-                || s.node("value")?.str("type") != Some("integer")
-            {
+            if !array.is("Name") {
                 return None;
             }
+            let append = match (array.str("type")?, s.node("value")?.str("type")?) {
+                ("array", "integer") => "appendInt",
+                ("array<text>", "text") | ("array<real>", "real") => "appendItem",
+                _ => return None,
+            };
             format!(
-                "(appendInt {} {})",
+                "({append} {} {})",
                 id("v", array.str("name")?)?,
                 get("value")?
             )
@@ -444,7 +445,6 @@ fn equation(f: &Node) -> Option<String> {
 #[derive(Default)]
 pub(super) struct RuntimeFeatures {
     pub cli: bool,
-    pub append: bool,
     pub floor_division: bool,
     pub predicates: bool,
     pub byte_stream: bool,
@@ -472,7 +472,6 @@ pub(super) fn runtime_features(program: &Node) -> RuntimeFeatures {
     };
     walk(program, |x| {
         flags.cli |= x.is("ProcessArguments") && x.flag("includeProgram") == Some(true);
-        flags.append |= x.is("ArrayAppend");
         flags.floor_division |= x.str("operator") == Some("floorDivide");
         flags.predicates |= x.is("Unary") || x.str("operation") == Some("map-has");
         flags.boolean_comparison |= boolean_inequality(x);
@@ -598,11 +597,24 @@ pub(crate) fn plan(program: &Node) -> Option<String> {
     if body.encode_utf16().count() > 64000 || !super::agda_reader::within_limits(&body) {
         return None;
     }
-    let (numbers, joined) = super::agda_reader::expression_helpers(&body)?;
-    let chunks = if joined { CHUNKS.as_str() } else { "" };
-    let numeric = if numbers { NUMERIC.as_str() } else { "" };
+    let helpers = super::agda_reader::expression_helpers(&body)?;
+    let chunks = if helpers.joined { CHUNKS.as_str() } else { "" };
+    let numeric = if helpers.numbers {
+        NUMERIC.as_str()
+    } else {
+        ""
+    };
     let net = if flags.network { NETWORK.as_str() } else { "" };
-    let growth = if flags.append { GROWTH.as_str() } else { "" };
+    let growth = if helpers.integers {
+        GROWTH.as_str()
+    } else {
+        ""
+    };
+    let items = if helpers.items {
+        ITEM_GROWTH.as_str()
+    } else {
+        ""
+    };
     let floor = if flags.floor_division {
         FLOOR_DIVISION.as_str()
     } else {
@@ -635,7 +647,7 @@ pub(crate) fn plan(program: &Node) -> Option<String> {
     };
     let random = if flags.random { RANDOM.as_str() } else { "" };
     Some(format!(
-        "{}{cli}{growth}{floor}{predicates}{comparison}{stream}{character}{filesystem}{random}{numeric}{chunks}{net}\n{body}",
+        "{}{cli}{growth}{items}{floor}{predicates}{comparison}{stream}{character}{filesystem}{random}{numeric}{chunks}{net}\n{body}",
         PREFIX.as_str()
     ))
 }

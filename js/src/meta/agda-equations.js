@@ -31,6 +31,7 @@ export const floorDivision = `${data.floorDivision.join('\n')}\n`;
 export const predicates = `${data.predicates.join('\n')}\n`;
 export const chunks = `${data.chunks.join('\n')}\n`;
 export const growth = `${data.growth.join('\n')}\n`;
+export const itemGrowth = `${data.itemGrowth.join('\n')}\n`;
 export const commandLine = `${data.commandLine.join('\n')}\n`;
 const network = `${data.network.join('\n')}\n`;
 const app = (...args) => `(${args.join(' ')})`;
@@ -73,10 +74,13 @@ function number(x) {
       !Object.is(n, -0)
   );
   if (x.type === 'real') {
-    const s = Number.isInteger(n)
-      ? Math.abs(n).toFixed(1)
-      : String(Math.abs(n));
-    requireValue(!s.includes('e'));
+    let s = Number.isInteger(n) ? Math.abs(n).toFixed(1) : String(Math.abs(n));
+    // The magnitude bound above leaves only negative exponents. Preserve
+    // every significant digit in the decimal syntax accepted by the reader.
+    if (s.includes('e-')) {
+      const [digits, places] = s.split('e-');
+      s = `0.${'0'.repeat(Number(places) - 1)}${digits.replace('.', '')}`;
+    }
     return app('decimal', n < 0 ? app('primFloatNegate', s) : s);
   }
   requireValue(Number.isInteger(n));
@@ -115,11 +119,18 @@ const numericHelpers = new Set(
 export function expressionHelpers(body) {
   let numbers = false;
   let joined = false;
+  let integers = false;
+  let items = false;
   for (const { token } of applicationTokens(body)) {
     numbers ||= numericHelpers.has(token);
     joined ||= token === 'joinChunks';
+    integers ||= token === 'appendInt';
+    items ||= token === 'appendItem';
   }
-  return (numbers ? numeric : '') + (joined ? chunks : '');
+  return {
+    append: (integers ? growth : '') + (items ? itemGrowth : ''),
+    expressions: (numbers ? numeric : '') + (joined ? chunks : ''),
+  };
 }
 function operand(v, expected) {
   if (expected === 'real' && v.type === 'integer') {
@@ -241,12 +252,15 @@ function mutation(s) {
       requireValue(s.operator === '=');
       return app('assign', variable(s.name), expr(s.value));
     case 'ArrayAppend':
+      requireValue(s.array.kind === 'Name');
+      if (s.array.type === 'array' && s.value.type === 'integer') {
+        return app('appendInt', variable(s.array.name), expr(s.value));
+      }
       requireValue(
-        s.array.kind === 'Name' &&
-          s.array.type === 'array' &&
-          s.value.type === 'integer'
+        (s.array.type === 'array<text>' && s.value.type === 'text') ||
+          (s.array.type === 'array<real>' && s.value.type === 'real')
       );
-      return app('appendInt', variable(s.array.name), expr(s.value));
+      return app('appendItem', variable(s.array.name), expr(s.value));
     case 'IndexAssignment':
       return app('replace', variable(s.name), expr(s.index), expr(s.value));
   }
@@ -375,7 +389,6 @@ function returnsStatus(program) {
 export function runtimeFeatures(program) {
   const flags = {
     cli: Boolean(returnsStatus(program)),
-    append: false,
     byteStream: false,
     characterInput: false,
     filesystem: false,
@@ -387,7 +400,6 @@ export function runtimeFeatures(program) {
   };
   walk(program, (x) => {
     flags.cli ||= x.kind === 'ProcessArguments' && x.includeProgram === true;
-    flags.append ||= x.kind === 'ArrayAppend';
     flags.floorDivision ||= x.operator === 'floorDivide';
     flags.predicates ||= x.kind === 'Unary' || x.operation === 'map-has';
     flags.booleanComparison ||= booleanInequality(x);
@@ -399,11 +411,11 @@ export function runtimeFeatures(program) {
   });
   return flags;
 }
-function runtime(flags) {
+function runtime(flags, append) {
   return (
     prefix +
     (flags.cli ? commandLine : '') +
-    (flags.append ? growth : '') +
+    append +
     (flags.floorDivision ? floorDivision : '') +
     (flags.predicates ? predicates : '') +
     (flags.booleanComparison ? booleanComparison : '') +
@@ -569,6 +581,15 @@ export function agdaPlan(program, target) {
   }
   return selectionPlan(program) ?? actionPlan(program);
 }
+// Generated equations must fit the same bounds as handwritten input.
+function validateEquations(lines) {
+  for (const line of lines) {
+    const sep = line.indexOf(' = ');
+    if (sep >= 0 && !line.trimStart().startsWith('-- ')) {
+      application(line.slice(sep + 3));
+    }
+  }
+}
 function actionPlan(program) {
   if (
     !program.definitions?.length &&
@@ -589,22 +610,20 @@ function actionPlan(program) {
       ''
     );
     const body = lines.join('\n');
-    const result = `${
-      runtime(flags) + expressionHelpers(body) + (flags.network ? network : '')
-    }\n${body}`;
-    if (body.length <= 64000) {
-      // The generated equations must fit the same bounds as handwritten input.
-      for (const line of lines) {
-        const sep = line.indexOf(' = ');
-        if (sep >= 0 && !line.trimStart().startsWith('-- ')) {
-          application(line.slice(sep + 3));
-        }
-      }
-      return result;
-    }
+    requireValue(body.length <= 64000);
+    validateEquations(lines);
+    const helpers = expressionHelpers(body);
+    const prelude =
+      runtime(flags, helpers.append) +
+      helpers.expressions +
+      (flags.network ? network : '');
+    return `${prelude}\n${body}`;
   } catch (error) {
     if (!(error instanceof RangeError)) {
       throw error;
+    }
+    if (globalThis.process?.env?.UT_TRACE_AGDA === '1') {
+      console.warn(error.stack);
     }
   }
 }
