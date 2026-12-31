@@ -336,3 +336,37 @@ fn avoids_offset_lowering_for_escaping_arrays_and_out_of_slice_indices() {
         assert_eq!(first.str("name"), Some("xs"));
     }
 }
+
+#[test]
+fn trims_machine_array_before_final_call_and_rejects_early_transfers() {
+    let program = "function display(...values) { console.log(values.length); }
+const squares = [];
+let n = 1;
+while (n <= 5) { squares.push(n * n); n++; }
+display(...squares);";
+    let t = Translator::new();
+    let meta = t.to_meta(program, "javascript").unwrap();
+    for to in ["wat", "nasm", "gas", "arm64", "cil", "jvm", "llvm"] {
+        let text = t.from_meta(&meta, to, None, Mode::default()).unwrap();
+        assert_eq!(
+            meaning_difference(&meta, &t.to_meta(&text, to).unwrap()),
+            None,
+            "{to}"
+        );
+    }
+    for extra in [
+        "squares.push(9);",
+        "display(...squares);",
+        "console.log(squares.length);",
+    ] {
+        let error = t
+            .translate(
+                &format!("{program}{extra}"),
+                "javascript",
+                "wat",
+                Mode::default(),
+            )
+            .unwrap_err();
+        assert!(error.to_string().contains("array-growth"), "{error}");
+    }
+}

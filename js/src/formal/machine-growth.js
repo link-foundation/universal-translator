@@ -36,10 +36,15 @@ const initialArray = (item, producers) =>
   (!item.type || ['array', 'array<text>'].includes(item.type));
 
 function passesBuffer(statement, array) {
+  const call =
+    statement.kind === 'Evaluate'
+      ? statement.expression
+      : ['Declaration', 'Print', 'Return'].includes(statement.kind)
+        ? statement.value
+        : undefined;
   return (
-    statement.kind === 'Declaration' &&
-    statement.value?.kind === 'Call' &&
-    statement.value.arguments.some((v) => v.kind === 'Name' && v.name === array)
+    call?.kind === 'Call' &&
+    call.arguments.some((v) => v.kind === 'Name' && v.name === array)
   );
 }
 

@@ -1367,3 +1367,29 @@ it('reads the current Lean array while computing the next appended value', () =>
     meaningDifference(expected, translator.toMeta(output, 'lean'))
   ).toBeUndefined();
 });
+
+it('trims a growing machine array before its final call and rejects early transfers', () => {
+  const setup = `function display(...values) { console.log(values.length); }
+const squares = [];
+let n = 1;
+while (n <= 5) { squares.push(n * n); n++; }
+`;
+  const program = `${setup}display(...squares);`;
+  const original = translator.toMeta(program, 'javascript');
+  for (const to of ['wat', 'nasm', 'gas', 'arm64', 'cil', 'jvm', 'llvm']) {
+    const text = translator.fromMeta(original, to);
+    expect(
+      meaningDifference(original, translator.toMeta(text, to))
+    ).toBeUndefined();
+  }
+  for (const extra of [
+    'squares.push(9);',
+    'display(...squares);',
+    'console.log(squares.length);',
+  ]) {
+    throws(
+      () => translator.translate(program + extra, 'javascript', 'wat'),
+      /array-growth/u
+    );
+  }
+});
