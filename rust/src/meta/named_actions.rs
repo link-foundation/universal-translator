@@ -201,61 +201,56 @@ fn specialize(program: &Node, target: &str) -> Option<(Vec<Node>, Node)> {
         }
         references += usize::from(item.is("FunctionReference"));
     });
+    // Ordinary helpers may dispatch to multiple actions. Keep consumers
+    // that themselves require specialization out of the caller set.
+    let main = program.node("main")?;
+    let mut callers = vec![main];
     for function in program.nodes("functions") {
-        let consumer = consumers.contains_key(function.str("name")?);
-        walk(function, |item| {
-            valid &= (consumer || !item.is("Invoke"))
-                && !item
+        if consumers.contains_key(function.str("name")?) {
+            walk(function, |item| {
+                valid &= !item
                     .str("callee")
                     .is_some_and(|id| consumers.contains_key(id));
-        });
+            });
+        } else {
+            callers.push(function);
+        }
     }
-    let main = program.node("main")?;
     let mut count = 0;
     let mut budget = 65536usize;
-    walk(main, |item| {
-        valid &= !item.is("Invoke");
-        let Some(consumer) = item.str("callee").and_then(|id| consumers.get_mut(id)) else {
-            return;
-        };
-        let Some(bindings) = consumer.bindings(item) else {
-            valid = false;
-            return;
-        };
-        valid &= item.is("Call")
-            && consumer.actions.iter().zip(&bindings).all(|(&i, id)| {
-                callbacks.get(id.as_str()).map(String::as_str) == consumer.parameters[i].str("type")
-            });
-        references -= bindings.len();
-        if valid && !consumer.copies.iter().any(|(tuple, _)| tuple == &bindings) {
-            count += 1;
-            let name = format!("bound-action{count}");
-            if count > 64 || consumer.body_size > budget || used.contains(&name) {
+    for caller in callers {
+        walk(caller, |item| {
+            valid &= !item.is("Invoke");
+            let Some(consumer) = item.str("callee").and_then(|id| consumers.get_mut(id)) else {
+                return;
+            };
+            let Some(bindings) = consumer.bindings(item) else {
                 valid = false;
                 return;
+            };
+            valid &= item.is("Call")
+                && consumer.actions.iter().zip(&bindings).all(|(&i, id)| {
+                    callbacks.get(id.as_str()).map(String::as_str)
+                        == consumer.parameters[i].str("type")
+                });
+            references -= bindings.len();
+            if valid && !consumer.copies.iter().any(|(tuple, _)| tuple == &bindings) {
+                count += 1;
+                let name = format!("bound-action{count}");
+                if count > 64 || consumer.body_size > budget || used.contains(&name) {
+                    valid = false;
+                    return;
+                }
+                budget -= consumer.body_size;
+                consumer.copies.push((bindings, name));
             }
-            budget -= consumer.body_size;
-            consumer.copies.push((bindings, name));
-        }
-    });
+        });
+    }
     if !valid || references != 0 {
         return None;
     }
 
-    let mut functions = Vec::new();
-    for function in program.nodes("functions") {
-        if let Some(consumer) = consumers.get(function.str("name")?) {
-            if consumer.copies.is_empty() {
-                return None;
-            }
-            for (bindings, name) in &consumer.copies {
-                functions.push(consumer.copy(function, bindings, name)?);
-            }
-        } else {
-            functions.push(function.clone());
-        }
-    }
-    let main = rewrite(main.clone(), |mut item| {
+    let bind = |mut item: Node| {
         if let Some(consumer) = item.str("callee").and_then(|id| consumers.get(id)) {
             let bindings = consumer.bindings(&item).expect("validated call");
             let (_, name) = consumer
@@ -267,8 +262,21 @@ fn specialize(program: &Node, target: &str) -> Option<(Vec<Node>, Node)> {
             item.set("arguments", consumer.data(item.nodes("arguments")));
         }
         item
-    });
-    Some((functions, main))
+    };
+    let mut functions = Vec::new();
+    for function in program.nodes("functions") {
+        if let Some(consumer) = consumers.get(function.str("name")?) {
+            if consumer.copies.is_empty() {
+                return None;
+            }
+            for (bindings, name) in &consumer.copies {
+                functions.push(consumer.copy(function, bindings, name)?);
+            }
+        } else {
+            functions.push(rewrite(function.clone(), bind));
+        }
+    }
+    Some((functions, rewrite(main.clone(), bind)))
 }
 
 #[cfg(test)]
@@ -308,6 +316,23 @@ mod tests {
             let args = call.nodes("arguments");
             assert_eq!(args.len(), 1);
             assert!(args[0].is_number(count));
+        }
+    }
+
+    #[test]
+    fn helper_dispatches_to_three_real_callbacks() {
+        let task: serde_json::Value =
+            serde_json::from_str(include_str!("../../../examples/rosetta/796.json")).unwrap();
+        let translator = crate::Translator::new();
+        for target in ["elixir", "fortran", "arm64", "llvm", "wat"] {
+            let report = crate::check_equivalence(
+                &translator,
+                (task["source"].as_str().unwrap(), "javascript"),
+                (None, target),
+                crate::Options::default(),
+            )
+            .unwrap();
+            assert!(report.equivalent, "{target}: {:?}", report.differences);
         }
     }
 

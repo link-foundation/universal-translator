@@ -1262,11 +1262,11 @@ modules:
     files
       javascript
         js/src/meta/named-actions.js
-          sha256 640366702e3df077bf737c253273f6d9a81792df9f1dd04c76673bc709c82d58
+          sha256 8d9f24e32bdcf2dc2fbc4a35b62ca651e0ba578f44a3f7d3c1b4a6fd522a5fe3
           reexports
       rust
         rust/src/meta/named_actions.rs
-          sha256 97313663244ca285281b063735033984c91334dc75bb38864e0b5827fffca970
+          sha256 e942f05e36301db9bbe623d546d04ad6984672d0320e69a819413fd7900db574
           reexports
     api
       lower
@@ -1276,7 +1276,7 @@ modules:
       lowernamedactions
         implementations
           javascript
-            js/src/meta/named-actions.js function lowerNamedActions 214
+            js/src/meta/named-actions.js function lowerNamedActions 215
   'module:js/src/meta/names.js'
     kind module
     files
