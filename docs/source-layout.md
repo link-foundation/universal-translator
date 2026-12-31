@@ -26,11 +26,47 @@ By default the dictionary groups functions, imports, comments and top-level stat
 
 - Use `toMeta(source, from, { representation: 'sequence' })` for a program with ordered `items`. Each item carries the original field and value. Positioned items follow source order. Unpositioned items follow them in field order. Both views work with `fromMeta`.
 - Use `toMeta(source, from, { syntax: 'cst' })` or `materializeMeta(program)` for JSON that includes layout. In the default in-memory view the layout properties are non-enumerable so existing walkers and semantic comparisons continue to operate on meaning alone.
-- Use `{ syntax: 'ast' }` for a tree without layout. It works with either representation. To inspect layout in Links Notation, use `formatMeta(program, { layout: true })`.
+- Use `{ syntax: 'ast' }` for a tree without layout. It works with either representation.
 
 In Rust, `Translator::to_meta` keeps the CST on the result. Borrow it with `program.concrete()` and use `reconstruct_concrete` for the text. Call `node.layout()` for a node's child references. Use `to_sequence()`, `to_dictionary()` and `to_ast()` to select the representation. `Translator::from_meta` accepts either program view.
 
 See the [runnable JavaScript example](../experiments/issue-81/layout.mjs) and the [Rust regression test](../rust/tests/source_layout.rs).
+
+## Read the relative layout
+
+The editor and `formatMeta(program, { layout: true })` show a sequence of
+links. In Rust, call `format_form(&program.with_layout(), false)`. For a
+Python program that imports math, declares a helper and prints its result,
+the root layout might read as follows.
+
+```text
+  layout
+    comment '# A sample'
+    import 'import math'
+    empty line
+    function foo
+    empty line
+    function main
+```
+
+Look up each function under `functions`. Top-level statements form the
+body of `function main`. If they surround a declaration, the layout names
+the successive parts of main in source order. If the source also declares
+a function called main, `entry true` identifies the script.
+
+`style` summarizes the concrete language, line ending, final newline,
+shortest nonempty indentation, opening brace placement and spacing around
+recognized binary operators. The last two use the most frequent observed
+choice. A function with comments, empty lines or unusual spacing can have
+its own layout. For example, `whitespace '  ' (after a) (before +)` places
+two spaces between those tokens in the preceding statement. An empty
+quoted value means the tokens touch. Statement numbers start at one.
+The specialized form keeps the reader's grammar items and refers to those
+items by number.
+
+The compact view is for inspection. For exact edits, token boundaries and
+source reconstruction, keep the CST. The JavaScript option
+`formatMeta(program, { layout: 'full' })` prints the complete record.
 
 ## Follow a program through the translator
 
@@ -72,8 +108,9 @@ Rust exposes the same stages as `parse_meta`, `generalize_meta`,
 display or serialization. Keep the original tree for semantic work.
 
 Both command lines accept one form switch on the `meta` command. Each form
-shows the reader's tree directly, including token and trivia data. Omit
-the switch to keep the existing nested text analysis and compact output.
+shows the relative layout in Links Notation. Add `--json` for complete
+token and trivia data. Omit the form switch to keep the existing nested
+text analysis.
 
 ```sh
 echo 'console.log(Math.abs(-7));' | universal-translator meta javascript - --specialized

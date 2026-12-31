@@ -1,3 +1,4 @@
+import { relativeLayout } from './relative-layout.js';
 import { materializeMeta } from './source-layout.js';
 // A meta program as indented Links Notation, for people to read. Every node
 // is one line: its kind, its main value as a plain word and its other plain
@@ -42,6 +43,17 @@ function atom(value) {
 
 // The field written as a plain word right after the kind.
 const mainField = {
+  Empty: 'value',
+  FinalNewline: 'value',
+  Import: 'value',
+  Braces: 'value',
+  Indent: 'value',
+  Item: 'value',
+  LineEnding: 'value',
+  OperatorSpacing: 'value',
+  Part: 'value',
+  Statement: 'value',
+  Whitespace: 'value',
   Assignment: 'name',
   AssignmentExpression: 'name',
   Binary: 'operator',
@@ -73,6 +85,7 @@ const mainField = {
 
 // The order in which child nodes are read; other fields follow by name.
 const childOrder = [
+  'style',
   'comments',
   'source',
   'condition',
@@ -208,7 +221,12 @@ export function formatMeta(
   } else if (form !== 'specialized') {
     throw new Error(`Unknown Meta form ${form}`);
   }
-  if (layout || representation) {
+  if (layout === true) {
+    if (representation) {
+      program = materializeMeta(program, { representation });
+    }
+    program = relativeLayout(program);
+  } else if (layout || representation) {
     program = materializeMeta(program, {
       representation,
       syntax: layout ? 'cst' : 'ast',

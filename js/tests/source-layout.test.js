@@ -1,7 +1,9 @@
 import { expect, it } from 'test-anywhere';
+import { parseLinks } from '../src/meta/links.js';
 import {
   createTranslator,
   formatMeta,
+  languages,
   machineTargetIds,
   versionsOf,
   materializeMeta,
@@ -297,5 +299,83 @@ console.log(plus(2));`;
     const reread = t.toMeta(output, id);
     expect(reread.functions[0].body.statements[0].text).toBe('漢字 β');
     expect(reconstructConcrete(sequence.layout.syntax)).toBe(written);
+  }
+});
+
+it('shows defaults once and orders relative references around imports and main', () => {
+  const input =
+    '# π\r\nimport math\r\n\r\n# helper\r\ndef foo(a):\r\n    return a + 1\r\n\r\nprint(foo(1))\r\n';
+  const program = t.toMeta(input, 'python');
+  const full = formatMeta(program, { layout: 'full' });
+  const text = formatMeta(program, { layout: true });
+  expect(text.startsWith('program\n  style\n')).toBe(true);
+  expect(text).toContain(
+    'line-ending crlf\n    indent 4\n    final-newline true'
+  );
+  expect(text).toContain('operator-spacing spaced');
+  expect(text).toContain('  functions\n    function foo');
+  expect(text).toContain('    function main\n      body\n');
+  expect(text.slice(text.indexOf('  layout\n'))).toBe(
+    "  layout\n    comment '# π'\n    import 'import math'\n    empty line\n    comment '# helper'\n    function foo\n    empty line\n    function main\n"
+  );
+  expect(text.split('layout\n').length).toBe(2);
+  expect(full).toContain('layout-reference');
+  expect(text.length < full.length / 2).toBe(true);
+  expect(reconstructConcrete(program.layout.syntax)).toBe(input);
+  expect(formatMeta(program, { layout: 'full' })).toBe(full);
+});
+
+it('keeps unusual gaps in the function that contains them', () => {
+  const input =
+    'function plus(a)\n{\n\t// note\n\treturn a  + 1;\n}\nconsole.log(plus(1));\n';
+  const text = formatMeta(t.toMeta(input, 'javascript'), { layout: true });
+  expect(text).toContain('indent tab\n    braces next-line');
+  expect(text).toContain(
+    "      layout\n        comment '// note'\n        statement 1\n        whitespace '  ' (after a) (before +)\n    function main"
+  );
+  const compact = formatMeta(
+    t.toMeta('const x = 1 + 2;\nconsole.log(x+3);', 'javascript'),
+    { layout: true }
+  );
+  expect(compact).toContain("whitespace '' (after x) (before +)");
+  expect(compact).toContain("whitespace '' (after +) (before 3)");
+  expect(compact).not.toContain('layout-reference');
+  expect(parseLinks(compact).length > 0).toBe(true);
+});
+
+it('distinguishes split scripts and explicit functions named main', () => {
+  const text = formatMeta(t.toMeta(source, 'javascript'), { layout: true });
+  expect(text).toContain(
+    'part 1\n        statement 1\n        part 2\n        statement 2'
+  );
+  expect(text).toContain(
+    'function main (part 1)\n    function plus\n    function main (part 2)'
+  );
+  const named = formatMeta(
+    t.toMeta('function main() { console.log(1); }\nmain();\n', 'javascript'),
+    { layout: true }
+  );
+  expect(named).toContain(
+    '  layout\n    function main\n    function main (entry true)'
+  );
+});
+
+it('keeps both Meta forms compact across the language catalog', () => {
+  const example =
+    '// hi\nconst x = 1 + 2;\nconsole.log(x+3);\n// another\nconsole.log(2);';
+  for (const id of [...Object.keys(languages), 'english', 'russian']) {
+    const input =
+      id === 'sql'
+        ? 'SELECT age FROM people;'
+        : t.translate(example, 'javascript', id);
+    for (const form of ['specialized', 'generalized']) {
+      const program = t.toMeta(input, id, { form });
+      const text = formatMeta(program, { form, layout: true, nested: true });
+      expect(text).toContain(`language ${id}`);
+      expect(text).not.toContain('layout-reference');
+      expect(/^\s*(start|end) \d+/mu.test(text)).toBe(false);
+      expect(parseLinks(text).length > 0).toBe(true);
+      expect(reconstructConcrete(program.layout.syntax)).toBe(input);
+    }
   }
 });

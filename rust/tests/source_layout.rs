@@ -413,3 +413,51 @@ console.log(plus(2));";
         );
     }
 }
+
+#[test]
+fn relative_layout_keeps_style_and_named_references_in_source_order() {
+    use universal_translator::meta::notation::format_form;
+    let source = "# π\r\nimport math\r\n\r\n# helper\r\ndef foo(a):\r\n    return a + 1\r\n\r\nprint(foo(1))\r\n";
+    let program = Translator::new().to_meta(source, "python").unwrap();
+    let text = format_form(&program.clone().with_layout(), false);
+    assert!(text.starts_with("program\n  style\n"));
+    assert!(text.contains("line-ending crlf\n    indent 4\n    final-newline true"));
+    assert!(text.contains("operator-spacing spaced"));
+    assert!(text.contains("  functions\n    function foo"));
+    assert!(text.contains("    function main\n      body\n"));
+    assert!(text.ends_with("  layout\n    comment '# π'\n    import 'import math'\n    empty line\n    comment '# helper'\n    function foo\n    empty line\n    function main\n"));
+    assert_eq!(text.matches("layout\n").count(), 1);
+    assert_eq!(
+        reconstruct_concrete(program.concrete().unwrap()).unwrap(),
+        source
+    );
+}
+
+#[test]
+fn relative_layout_localizes_trivia_and_keeps_script_sections_distinct() {
+    use universal_translator::meta::notation::format_form;
+    let translator = Translator::new();
+    let show = |input: &str| {
+        format_form(
+            &translator
+                .to_meta(input, "javascript")
+                .unwrap()
+                .with_layout(),
+            false,
+        )
+    };
+    let text = show("function plus(a)\n{\n\t// note\n\treturn a  + 1;\n}\nconsole.log(plus(1));\n");
+    assert!(text.contains("indent tab\n    braces next-line"));
+    assert!(text.contains("      layout\n        comment '// note'\n        statement 1\n        whitespace '  ' (after a) (before +)\n    function main"));
+    let compact = show("const x = 1 + 2;\nconsole.log(x+3);");
+    assert!(compact.contains("whitespace '' (after x) (before +)"));
+    assert!(compact.contains("whitespace '' (after +) (before 3)"));
+    assert!(!compact.contains("layout-reference"));
+    let split = show("const x = 1;\nfunction plus(a) { return a + 1; }\nconsole.log(plus(x));\n");
+    assert!(split.contains("part 1\n        statement 1\n        part 2\n        statement 2"));
+    assert!(
+        split.contains("function main (part 1)\n    function plus\n    function main (part 2)")
+    );
+    let named = show("function main() { console.log(1); }\nmain();\n");
+    assert!(named.contains("  layout\n    function main\n    function main (entry true)"));
+}

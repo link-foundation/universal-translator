@@ -379,7 +379,7 @@ export declare function formatMeta(
   options?: {
     nested?: boolean;
     form?: 'generalized' | 'specialized';
-    layout?: boolean;
+    layout?: boolean | 'full';
     representation?: 'dictionary' | 'sequence';
   }
 ): string;
