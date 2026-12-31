@@ -182,6 +182,18 @@ return
   ).not.toThrow();
 });
 
+it('keeps a discarded host effect inside its branch', () => {
+  const source = readFileSync(
+    new URL('../../experiments/issue-99/GuardedDirectory.j', import.meta.url),
+    'utf8'
+  );
+  const expected = `import { makeDirectory } from './common-library.mjs';
+if (1 > 0) { makeDirectory("folder"); }`;
+  expect(translator.translate(source, 'jvm', 'javascript')).toBe(
+    translator.translate(expected, 'javascript', 'javascript')
+  );
+});
+
 it('lifts a machine conditional whose first arm returns directly', () => {
   const jasmin = readFileSync(
     new URL(

@@ -1085,6 +1085,19 @@ impl<'a> FunctionLifting<'a> {
                 (otherwise, otherwise)
             }
             Some(Instruction::Jump(done)) => (otherwise - 1, self.label_index(done)?),
+            // Discarding the dummy result of a host effect completes a
+            // statement. An arbitrary pop need not end a branch.
+            Some(Instruction::Pop)
+                if inside
+                    && otherwise >= found.end + 2
+                    && matches!(
+                        self.at(otherwise - 2),
+                        Some(Instruction::HostIo(op))
+                            if op.is_file_effect() || *op == super::machine_io::HostIo::WriteByte
+                    ) =>
+            {
+                (otherwise, otherwise)
+            }
             Some(
                 Instruction::Return
                 | Instruction::ReturnNothing

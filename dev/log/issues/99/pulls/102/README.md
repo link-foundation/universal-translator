@@ -1418,3 +1418,16 @@ Native conformance on f5e9c8af5 isolated missing Swift 1 support in
 [shard 22](evidence/163797002923.log.gz) lines 2456–2459. The 24 tasks
 failed in independent execution and in both translation directions to
 Swift 1. The compiler requirement described above remains in force.
+
+### A guarded host operation
+
+In [10265](evidence/m35-before.gz) a branch ends with `make_directory`
+and a pop of its dummy result. Both lifters expected a second jump at the
+join. The [minimal failure](evidence/m35-fail.gz) reproduces this without
+the surrounding loop. Reproduce with
+`bun test js/tests/machine-dialects.test.js -t 'discarded host effect|first arm returns'`.
+Both [JavaScript checks](evidence/m35-guarded.gz) pass. An unrelated pop
+still fails. [Six native checks](evidence/m35-guard-native.gz) confirm
+the directory tree on three different initial filesystems. The paired
+test awaits Rust CI. [Inventory validation](evidence/m35-parity.gz)
+checks structural coverage only.

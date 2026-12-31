@@ -184,6 +184,22 @@ return
 }
 
 #[test]
+fn keeps_a_discarded_host_effect_inside_its_branch() {
+    let translator = Translator::new();
+    let source = include_str!("../../experiments/issue-99/GuardedDirectory.j");
+    let expected = r#"import { makeDirectory } from './common-library.mjs';
+if (1 > 0) { makeDirectory("folder"); }"#;
+    assert_eq!(
+        translator
+            .translate(source, "jvm", "javascript", Mode::default())
+            .unwrap(),
+        translator
+            .translate(expected, "javascript", "javascript", Mode::default())
+            .unwrap()
+    );
+}
+
+#[test]
 fn lifts_a_machine_conditional_whose_first_arm_returns_directly() {
     let translator = Translator::new();
     let jasmin = include_str!("../../experiments/issue-57-session/JasminReturnGuard.j");

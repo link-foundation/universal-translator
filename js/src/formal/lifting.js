@@ -27,7 +27,11 @@ import {
   withOrigin,
 } from '../translation/source-origins.js';
 
-import { liftMachineIo, machineIoParameters } from './machine-io.js';
+import {
+  liftMachineIo,
+  machineFileEffect,
+  machineIoParameters,
+} from './machine-io.js';
 import { readMachineRange, slotSpans } from './machine-stepped-range.js';
 import { countingLoops } from '../meta/counting-loops.js';
 
@@ -940,6 +944,12 @@ class FunctionLifting {
       (['return', 'return-nothing', 'store', 'print-newline', 'label'].includes(
         jump
       ) ||
+        // The host ABI returns a dummy word after an effect. A bare
+        // pop of an arbitrary value is not evidence of a statement.
+        (jump === 'pop' &&
+          otherwise - 2 >= end &&
+          this.at(otherwise - 2)[0] === 'host-io' &&
+          machineFileEffect(this.at(otherwise - 2)[1])) ||
         (jump === 'jump' && loop?.get(done) === 'break'))
     );
   }

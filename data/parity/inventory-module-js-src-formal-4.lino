@@ -1135,20 +1135,20 @@ modules:
     files
       javascript
         js/src/formal/lifting.js
-          sha256 d9f4d8508516fb90fd45e5244773cd3d92fc1ad75ff89706034a6da4cdc2e116
+          sha256 4a37a742f7e87e3d9eb7fbcd290eefc8195d466372ce0ea8c959476a395cbc40
           reexports
             countingLoops
       rust
         rust/src/formal/lifting.rs
-          sha256 4858272a0d1a06457cc98ac31ec18dd76682a7a04d4b6e8adeb0b113ca2b99e5
+          sha256 c4f3403f2efe3764babacddde1b4398a7c1767ab29ee4724700924e867a6e59f
           reexports
     api
       liftprogram
         implementations
           javascript
-            js/src/formal/lifting.js function liftProgram 1122
+            js/src/formal/lifting.js function liftProgram 1132
           rust
-            rust/src/formal/lifting.rs function lift_program 1376
+            rust/src/formal/lifting.rs function lift_program 1389
   'module:js/src/formal/loop-control.js'
     kind module
     files
