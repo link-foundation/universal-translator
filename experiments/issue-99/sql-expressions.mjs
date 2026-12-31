@@ -22,6 +22,13 @@ const expressions = [
   ['3.5', 3.5],
   ['3.0 / 2', 1.5],
   ['count * 9.0 / 5', 9],
+  ['[1.0, 2.5]', [1, 2.5]],
+  ['[31, 41, 59, 26, 53]', [31, 41, 59, 26, 53]],
+  ['measurements[0] + 2.75', 4.25],
+  ['numbers[index + 1]', 9],
+  ['numbers.length', 3],
+  ['Math.abs(value - 10)', 2],
+  ['Math.abs(numbers[0])', 3],
 ];
 const projections = expressions.map(([source]) => {
   const sql = translator.translateFragment(source, 'javascript', 'sql').trim();
@@ -34,7 +41,8 @@ const projections = expressions.map(([source]) => {
   console.log(source, '=>', sql);
   return sql;
 });
-const query = `WITH input("limit", "count", "number", "value", "enabled") AS (VALUES (4, 5, 7, 8, 0))
+const query = `WITH input("limit", "count", "number", "value", "enabled", "measurements", "numbers", "index")
+AS (VALUES (4, 5, 7, 8, 0, '[1.5, 2.5]', '[-3, 6, 9]', 1))
 SELECT json_array(${projections.join(', ')}) FROM input;`;
 const output = execFileSync('sqlite3', ['-batch', '-bail', ':memory:', query], {
   encoding: 'utf8',

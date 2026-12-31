@@ -1172,9 +1172,30 @@ Run `bun experiments/issue-99/demo-parts.mjs agda` for the [40 program
 writes and 1,072 JavaScript round trips](evidence/agda-fr4.gz), including
 the nested FizzBuzz branches. The [107 tests](evidence/agda-fr-tests.gz)
 cover closed terms and malformed input. The [inventory](evidence/agda-fr-parity.gz)
-is current. Native Agda type checking and the paired Rust tests require CI.
+is current. The paired Rust tests require CI.
 
 For a native check, run `node experiments/issue-99/agda.mjs --fragment --type-check`
 with Agda 2.9.0 and AGDA_STDLIB pointing at stdlib 2.1. The function,
 returning branch and comparison were byte-identical to the terms in the
 enclosing program. [Agda accepted the module](evidence/agda-fr-type.gz).
+
+### JSON arrays in SQL projection fragments
+
+Reproduce with `node experiments/issue-99/sql-expressions.mjs`. The [first
+array projection](evidence/sqlarr-before.gz) fell through to whole-program
+checks. SQLite already uses JSON arrays in programs. The fragment readers
+and writers now apply the same representation to literals, indexing, array
+length and numeric absolute values. For a free JavaScript or TypeScript
+binding such as `numbers.length`, supply a JSON array column. Use integer
+indices in range. A free variable alone cannot distinguish an array from
+an object's length field.
+
+The [49 tests](evidence/sqlarr-test.gz) include malformed paths and arities.
+All [23 native SQLite observations](evidence/sqlarr-n2.gz) match and the
+[structural inventory](evidence/sqlarr-parity.gz) is current. The
+[59-profile demo sweep](evidence/parts-wide3.gz) recorded 65,221 successful
+writes out of 65,608. The remaining [387 failures](evidence/parts-wide3-errors.gz)
+are SQL functions (18), statements (258) and expressions (111). The sweep
+also checks readback for SQL expressions, all Agda fragments and selected
+function bodies. It does not establish native behavior for arbitrary free
+bindings or every profile.

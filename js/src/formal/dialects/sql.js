@@ -613,6 +613,95 @@ function validateScriptProgram(parser, program) {
 // A fragment can be a scalar in a SELECT list with names bound by the
 // surrounding query. Keep this separate from standalone script output.
 const scalarOperators = new Set(Object.values(operators).map(([op]) => op));
+// Use the SQLite JSON array representation shared with whole programs.
+// Only the path format emitted for zero-based integer indices is reversible.
+function readScalarCall(part) {
+  if (part.kind !== 'Call') {
+    return part;
+  }
+  if (asciiLowercase(part.callee) === 'json_array') {
+    return node('ArrayLiteral', { elements: part.arguments });
+  }
+  const [operand] = callArguments(part, 'abs', 1);
+  if (operand) {
+    return node('AbsoluteValue', { arguments: [operand] });
+  }
+  const [source] = callArguments(part, 'json_array_length', 1);
+  if (source) {
+    return node('Length', { array: source });
+  }
+  const [array, path] = callArguments(part, 'json_extract', 2);
+  const [format, index] = callArguments(path, 'printf', 2);
+  return format?.kind === 'Text' && format.value === '$[%d]'
+    ? node('Index', { array, index })
+    : part;
+}
+
+function scalarCall(part) {
+  const call = (callee, args) => node('Call', { callee, arguments: args });
+  switch (part.kind) {
+    case 'AbsoluteValue':
+      return call('abs', part.arguments);
+    case 'ArrayLiteral':
+      return call('json_array', part.elements);
+    case 'Length':
+      return call('json_array_length', [part.array]);
+    case 'Index':
+      return call('json_extract', [
+        part.array,
+        call('printf', [text('$[%d]'), part.index]),
+      ]);
+    default:
+      return part;
+  }
+}
+
+function arrayIndex(part) {
+  if (part.kind === 'Number') {
+    return (
+      part.type !== 'real' &&
+      Number.isSafeInteger(part.value) &&
+      part.value >= 0
+    );
+  }
+  if (part.kind === 'Name') {
+    return scalarOperand(part);
+  }
+  return (
+    part.kind === 'Binary' &&
+    ['add', 'subtract', 'multiply', 'divide', 'remainder'].includes(
+      part.operator
+    ) &&
+    arrayIndex(part.left) &&
+    arrayIndex(part.right)
+  );
+}
+
+function scalarOperation(part) {
+  switch (part.kind) {
+    case 'ArrayLiteral':
+      return (
+        part.elements.length <= 127 &&
+        part.elements.every(
+          (item) =>
+            ['Number', 'Text', 'Name'].includes(item.kind) &&
+            scalarOperand(item)
+        )
+      );
+    case 'Length':
+    case 'Index':
+      return (
+        ['Name', 'ArrayLiteral'].includes(part.array.kind) &&
+        scalarOperand(part.array) &&
+        (part.kind === 'Length' || arrayIndex(part.index))
+      );
+    case 'AbsoluteValue':
+      return part.arguments.length === 1 && scalarOperand(part.arguments[0]);
+    default:
+      return false;
+  }
+}
+
 function scalarOperand(part) {
   switch (part.kind) {
     case 'Name':
@@ -635,29 +724,42 @@ function scalarOperand(part) {
         scalarOperand(part.right)
       );
     default:
-      return false;
+      return scalarOperation(part);
   }
 }
 
 export function readSqlScalar(parser) {
   parser.skipNewlines();
-  const expression = scriptProjection(parser.expression());
+  const expression = rewrite(
+    scriptProjection(parser.expression()),
+    readScalarCall
+  );
   parser.skipNewlines();
   return parser.peek().type === 'end' && scalarOperand(expression)
     ? expression
     : undefined;
 }
 
-export function writeSqlScalar(emitter, program) {
+export function writeSqlScalar(emitter, program, from) {
   const [item] = program.main.statements;
   if (
     program.main.statements.length === 1 &&
     !program.comments?.length &&
     !program.mainComments?.length &&
-    item.kind === 'Evaluate' &&
-    scalarOperand(item.expression)
+    item.kind === 'Evaluate'
   ) {
-    return sqlScalar(emitter, item.expression);
+    // A free JS binding has no declaration to resolve .length against.
+    // As with free indexed columns, its query must provide a JSON array.
+    const scalar = /^(javascript|typescript)(@|$)/u.test(from)
+      ? rewrite(item.expression, (part) =>
+          part.kind === 'Name' && part.name.endsWith('.length')
+            ? node('Length', { array: name(part.name.slice(0, -7)) })
+            : part
+        )
+      : item.expression;
+    if (scalarOperand(scalar)) {
+      return sqlScalar(emitter, rewrite(scalar, scalarCall));
+    }
   }
   return undefined;
 }

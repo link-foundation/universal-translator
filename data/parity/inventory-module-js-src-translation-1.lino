@@ -576,11 +576,11 @@ modules:
     files
       javascript
         js/src/translation/fragments.js
-          sha256 1cf9ae59f78556344f8a5c03370795eb46d566559804b7039d3922b81f657bf4
+          sha256 b0ede9b0b535f577f96f7b7035e99956ec1d705811e4351e37ab31e70254644e
           reexports
       rust
         rust/src/fragments.rs
-          sha256 06d9afbfc70409765b04764f2488cc95cdb8b87539c0cef202fde6039c18c927
+          sha256 3e94d83cf15fbcf8fb3423ae287f9ef3aa58cc07f6459a90c0a246da1403e76e
           reexports
     api
       asstr

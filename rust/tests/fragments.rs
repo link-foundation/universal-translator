@@ -544,6 +544,17 @@ fn sql_scalar_fragments_do_not_turn_into_prints() {
         ("(count + 2) * 3", r#"(("count" + 2) * 3)"#),
         ("value % 2 === 0", r#"(("value" % 2) = 0)"#),
         ("number !== 1", r#"("number" <> 1)"#),
+        ("[1.0, 2.5]", r#"json_array(1.0, 2.5)"#),
+        (
+            "measurements[0] + 2.75",
+            r#"(json_extract("measurements", printf('$[%d]', 0)) + 2.75)"#,
+        ),
+        (
+            "numbers[index + 1]",
+            r#"json_extract("numbers", printf('$[%d]', ("index" + 1)))"#,
+        ),
+        ("numbers.length", r#"json_array_length("numbers")"#),
+        ("Math.abs(value)", r#"abs("value")"#),
     ] {
         let written = translate(source, "javascript", "sql");
         assert_eq!(written.trim(), sql);
@@ -564,6 +575,13 @@ fn sql_scalar_fragments_do_not_turn_into_prints() {
         "1; SELECT 2;",
         "1 -- title",
         "1 IS NULL",
+        "abs(1, 2)",
+        "json_extract(numbers, 1)",
+        "json_extract(numbers, printf('bad', 2))",
+        "json_extract(numbers, printf('$[%d]', -1))",
+        "json_extract(numbers, printf('$[%d]', 1.5))",
+        "json_array_length(1, 2)",
+        "json_array(unknown(1))",
     ] {
         assert!(parse_fragment(source, "sql").is_err(), "{source}");
     }

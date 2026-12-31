@@ -732,9 +732,101 @@ fn with_row_separator(statement: &Node, query: String) -> String {
 }
 
 // Scalar projection fragments have no SELECT or output of their own.
+// Use the same SQLite JSON arrays as whole programs. Only the path
+// format emitted for zero-based integer indices is reversible.
+fn read_scalar_call(part: Node) -> Node {
+    if !part.is("Call") {
+        return part;
+    }
+    if part
+        .str("callee")
+        .is_some_and(|id| id.eq_ignore_ascii_case("json_array"))
+    {
+        return Node::new("ArrayLiteral").with("elements", part.node_list("arguments"));
+    }
+    if let Some([operand]) = call_arguments(&part, "abs") {
+        return Node::new("AbsoluteValue").with("arguments", vec![operand.clone()]);
+    }
+    if let Some([array]) = call_arguments(&part, "json_array_length") {
+        return Node::new("Length").with("array", array.clone());
+    }
+    if let Some([array, path]) = call_arguments(&part, "json_extract")
+        && let Some([format, index]) = call_arguments(path, "printf")
+        && format.is("Text")
+        && format.str("value") == Some("$[%d]")
+    {
+        return Node::new("Index")
+            .with("array", array.clone())
+            .with("index", index.clone());
+    }
+    part
+}
+
+fn scalar_call(part: Node) -> Node {
+    let call = |callee: &str, arguments: Vec<Node>| {
+        Node::new("Call")
+            .with("callee", callee)
+            .with("arguments", arguments)
+    };
+    match part.kind.as_str() {
+        "AbsoluteValue" => call("abs", part.node_list("arguments")),
+        "ArrayLiteral" => call("json_array", part.node_list("elements")),
+        "Length" => call(
+            "json_array_length",
+            vec![part.node("array").unwrap().clone()],
+        ),
+        "Index" => call(
+            "json_extract",
+            vec![
+                part.node("array").unwrap().clone(),
+                call(
+                    "printf",
+                    vec![text("$[%d]"), part.node("index").unwrap().clone()],
+                ),
+            ],
+        ),
+        _ => part,
+    }
+}
+
+fn array_index(part: &Node) -> bool {
+    match part.kind.as_str() {
+        "Number" => {
+            part.str("type") != Some("real")
+                && part.number("value").is_some_and(|value| {
+                    (0.0..=9_007_199_254_740_991.0).contains(&value) && value.fract() == 0.0
+                })
+        }
+        "Name" => scalar_operand(part),
+        "Binary" => {
+            matches!(
+                part.str("operator"),
+                Some("add" | "subtract" | "multiply" | "divide" | "remainder")
+            ) && part.node("left").is_some_and(array_index)
+                && part.node("right").is_some_and(array_index)
+        }
+        _ => false,
+    }
+}
+
 // Only use operators with matching scalar syntax in both directions.
 fn scalar_operand(part: &Node) -> bool {
     match part.kind.as_str() {
+        "ArrayLiteral" => {
+            let elements = part.nodes("elements");
+            elements.len() <= 127
+                && elements.iter().all(|item| {
+                    matches!(item.kind.as_str(), "Number" | "Text" | "Name") && scalar_operand(item)
+                })
+        }
+        "Length" | "Index" => {
+            part.node("array").is_some_and(|array| {
+                matches!(array.kind.as_str(), "Name" | "ArrayLiteral") && scalar_operand(array)
+            }) && (part.is("Length") || part.node("index").is_some_and(array_index))
+        }
+        "AbsoluteValue" => {
+            matches!(part.nodes("arguments").as_slice(), [value] if scalar_operand(value))
+        }
         "Name" => {
             part.get("parts").is_none()
                 && part.str("name").is_some_and(|name| {
@@ -792,7 +884,10 @@ pub(crate) fn read_sql_scalar(source: &str) -> Option<Node> {
     }
     let mut parser = Parser::new(tokens, syntax);
     parser.skip_newlines();
-    let expression = script_projection(parser.expression().ok()?);
+    let expression = rewrite(
+        script_projection(parser.expression().ok()?),
+        read_scalar_call,
+    );
     parser.skip_newlines();
     (parser.kind(0) == TokenType::End && scalar_operand(&expression)).then_some(expression)
 }
@@ -807,19 +902,38 @@ fn sql_scalar(e: &mut Emitter, scalar: &Node) -> Result<String> {
     e.expression(&expression)
 }
 
-pub(crate) fn write_sql_scalar(program: &Node) -> Option<Result<String>> {
+pub(crate) fn write_sql_scalar(program: &Node, from: &str) -> Option<Result<String>> {
     let body = program.node("main")?.nodes("statements");
     let [item] = body.as_slice() else { return None };
     let expression = item.node("expression")?;
     if !program.texts("comments").is_empty()
         || !program.texts("mainComments").is_empty()
         || !item.is("Evaluate")
-        || !scalar_operand(expression)
     {
         return None;
     }
+    // A free JS binding has no declaration to resolve .length against.
+    // As with free indexed columns, its query must provide a JSON array.
+    let scalar = if matches!(from.split('@').next(), Some("javascript" | "typescript")) {
+        rewrite(expression.clone(), |part| {
+            if part.is("Name")
+                && let Some(array) = part.str("name").and_then(|id| id.strip_suffix(".length"))
+            {
+                return Node::new("Length").with("array", name(array));
+            }
+            part
+        })
+    } else {
+        expression.clone()
+    };
+    if !scalar_operand(&scalar) {
+        return None;
+    }
     let syntax = crate::formal::languages::language_syntax("sql").ok()?;
-    Some(sql_scalar(&mut Emitter::new(syntax), expression))
+    Some(sql_scalar(
+        &mut Emitter::new(syntax),
+        &rewrite(scalar, scalar_call),
+    ))
 }
 
 impl EmitterDialect for Sql {

@@ -1004,7 +1004,7 @@ fn portable_fragment(
     }
     if kind == FragmentKind::Statements
         && to == "sql"
-        && let Some(scalar) = crate::formal::dialects::write_sql_scalar(&adapted)
+        && let Some(scalar) = crate::formal::dialects::write_sql_scalar(&adapted, from)
     {
         return Ok(scalar? + "\n");
     }

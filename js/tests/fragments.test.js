@@ -458,6 +458,17 @@ describe('SQL projection fragments', () => {
       ['(count + 2) * 3', '(("count" + 2) * 3)'],
       ['value % 2 === 0', '(("value" % 2) = 0)'],
       ['number !== 1', '("number" <> 1)'],
+      ['[1.0, 2.5]', 'json_array(1.0, 2.5)'],
+      [
+        'measurements[0] + 2.75',
+        '(json_extract("measurements", printf(\'$[%d]\', 0)) + 2.75)',
+      ],
+      [
+        'numbers[index + 1]',
+        'json_extract("numbers", printf(\'$[%d]\', ("index" + 1)))',
+      ],
+      ['numbers.length', 'json_array_length("numbers")'],
+      ['Math.abs(value)', 'abs("value")'],
     ]) {
       const written = translateFragment(source, 'javascript', 'sql');
       expect(written.trim()).toBe(sql);
@@ -479,6 +490,13 @@ describe('SQL projection fragments', () => {
       '1; SELECT 2;',
       '1 -- title',
       '1 IS NULL',
+      'abs(1, 2)',
+      'json_extract(numbers, 1)',
+      "json_extract(numbers, printf('bad', 2))",
+      "json_extract(numbers, printf('$[%d]', -1))",
+      "json_extract(numbers, printf('$[%d]', 1.5))",
+      'json_array_length(1, 2)',
+      'json_array(unknown(1))',
     ]) {
       expect(() => parseFragment(source, 'sql')).toThrow();
     }

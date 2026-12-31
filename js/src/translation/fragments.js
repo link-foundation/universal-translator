@@ -803,7 +803,8 @@ export function createFragmentTranslator({
       const Emitter = emitterFor('sql');
       const scalar = writeSqlScalar(
         new Emitter(languageSyntax('sql')),
-        adapted
+        adapted,
+        from
       );
       if (scalar !== undefined) {
         return `${scalar}\n`;
