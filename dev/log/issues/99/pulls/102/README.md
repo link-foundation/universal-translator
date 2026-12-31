@@ -1290,3 +1290,21 @@ The [37 tests](evidence/size27-test2.gz) include both cases. Use
 `--wide 2262 12953` with the four [native compilers](evidence/size27-native2.gz)
 and both IDs for [Kotlin](evidence/size27-kotlin.gz). Each of the 18
 profiles now has 549 of 570 controlled inputs and 1,192 sources in total.
+
+### Counted array appends
+
+Pages 1219, 7461 and 10451 [failed before translation](evidence/loop28-before.gz).
+The straight-line planner rejected every loop. For a constant positive number
+of writes per iteration, reserve exactly the final size and replace appends
+with indexed writes. Check the counter step, bound and initialized prefix.
+[The regression](evidence/loop28-after.gz) also rejects an uninitialized read
+and a stalled counter. The [90 priority tests](evidence/loop28-suite.gz) pass.
+
+Use the three IDs with the [typed checks](evidence/loop28-typed.gz) for C,
+C++, Java and Fortran and [Kotlin](evidence/loop28-add.gz). All 18 typed
+profiles now have 552 of 570 controlled inputs. The [machine readers](evidence/loop28-machine.gz),
+[six native profiles](evidence/loop28-native.gz) and [WebAssembly](evidence/loop28-stack.gz)
+passed. [SQLite](evidence/loop28-sql.gz) rejects the 2,048 slots on 10451
+at its 1,024-element bound. The [independent checks](evidence/loop28-build.gz)
+covered 131, 131 and 130 inputs. This leaves 321 partial and 581 absent
+tasks if a SQL-only gap is counted once. The full CI gate remains open.

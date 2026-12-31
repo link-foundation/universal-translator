@@ -146,7 +146,7 @@ it('resolves the original file once before renaming and writing through a symlin
 
 const sqlitePages = profiles.sql.reviewed;
 it('retains all reviewed SQLite inputs without duplicating a page', () => {
-  assert.ok(sqlitePages.length >= 247);
+  assert.ok(sqlitePages.length >= 249);
   assert.equal(new Set(sqlitePages).size, sqlitePages.length);
 });
 
@@ -595,3 +595,29 @@ for (const [page, vector] of [
     verifySource({ ...fixture, sources }, 'blood', javascriptEngine());
   });
 }
+
+it('reserves only the elements written by a counted append loop', () => {
+  for (const pageid of [1219, 7461, 10451]) {
+    const source = profiles.nasm.render(recipe(pageid));
+    const fixture = JSON.parse(
+      readFileSync(
+        new URL(`../../examples/rosetta/${pageid}.json`, import.meta.url),
+        'utf8'
+      )
+    );
+    const js = javascriptEngine().translate(source, 'nasm', 'javascript');
+    assertBehavior(fixtureObserver(), js, 'javascript', fixture.runs);
+  }
+  const rows = recipe(10451);
+  rows[5][2].value[1].index = ['number', '2'];
+  assert.throws(
+    () => profiles.nasm.render(rows),
+    /Unsupported array-append recipe/u
+  );
+  const loop = recipe(7461);
+  loop[8][2].value[1].right = ['number', '0'];
+  assert.throws(
+    () => profiles.nasm.render(loop),
+    /Unsupported array-append recipe/u
+  );
+});

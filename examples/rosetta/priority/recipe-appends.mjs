@@ -1,3 +1,5 @@
+import { reserveCounted } from './recipe-counted.mjs';
+
 // In a straight-line block every append has a known destination. Reserve
 // those slots in the initializer and expose only the prefix written so far.
 // Reject escaping references since an alias could observe the extra slots.
@@ -9,6 +11,12 @@ export function reserveAppends(rows) {
   );
   if (!targets.size) {
     return rows;
+  }
+  if (targets.size === 1) {
+    const loop = reserveCounted(rows, [...targets][0]);
+    if (loop) {
+      return loop;
+    }
   }
   const vectors = new Map();
   const reject = () => {
