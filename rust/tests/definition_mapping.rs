@@ -129,3 +129,20 @@ fn machine_locals_share_their_first_implicit_assignments_in_both_directions() {
         }
     }
 }
+
+#[test]
+fn aligns_separate_pascal_names_to_their_own_perl_assignments() {
+    let input = include_str!("../../examples/programs/translated/linear-search/linear-search.pas")
+        .replace("Wanted", "My_Value")
+        .replace("Position", "MyValue");
+    let result = translate(&input, "pascal", "perl");
+    assert!(
+        result
+            .text
+            .contains("my $My_Value = 53;\nmy $MyValue = -1;")
+    );
+    for row in [6, 7] {
+        assert_eq!(targets(&result, row), [row]);
+        assert_eq!(targets(&result, row + 8), [row]);
+    }
+}

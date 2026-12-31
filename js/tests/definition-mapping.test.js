@@ -110,3 +110,21 @@ it('pairs machine locals with their first assignments in both directions', () =>
     }
   }
 });
+
+it('keeps separate Pascal names when aligning declarations to Perl assignments', () => {
+  const input = readFileSync(
+    'examples/programs/translated/linear-search/linear-search.pas',
+    'utf8'
+  )
+    .replaceAll('Wanted', 'My_Value')
+    .replaceAll('Position', 'MyValue');
+  const result = translatePair({ input, from: 'pascal', to: 'perl' });
+  expect(result.errors).toEqual([]);
+  expect(result.text).toContain('my $My_Value = 53;\nmy $MyValue = -1;');
+  expect(result.lineMap.filter(([a]) => [6, 7, 14, 15].includes(a))).toEqual([
+    [6, 6],
+    [7, 7],
+    [14, 6],
+    [15, 7],
+  ]);
+});

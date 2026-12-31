@@ -915,3 +915,22 @@ for writes across live operands in `js/tests/wasm-binary.test.js`.
 The [paired inventory](evidence/game-parity.gz) is current. The
 [task inventory](evidence/game-inv.gz) counts 1,142 independent inputs
 per machine profile and 904 tasks still missing one or more contracts.
+
+### Separate declarations with similar spelling
+
+In the original linear search replace `Wanted` with `My_Value` and
+`Position` with `MyValue`. Both became [the same Perl variable](evidence/declaration-before.gz).
+The [native result](evidence/decl-result-before.gz) was `Found -1 at position -1`.
+Two independent normalizations were involved. The source reader skipped
+the collision check for Pascal, Ada, Fortran and Visual Basic. Separately,
+the line matcher ignored underscores when looking for the first use in
+the same language. Use each reader's collision check and compare local
+spellings with its own case rules, keeping the broader matching key
+for the link between languages.
+
+Run `node experiments/issue-99/declaration-spelling.mjs`. The [four Perl
+programs](evidence/decl-native.gz) now print `Found 53 at position 4`.
+Pascal declaration lines 7 and 8 and first assignments on 15 and 16 link
+to Perl lines 7 and 8 respectively. See [77 focused tests](evidence/decl-focused.gz),
+the paired regression in `rust/tests/definition_mapping.rs` and the
+[structural inventory](evidence/decl-parity.gz).

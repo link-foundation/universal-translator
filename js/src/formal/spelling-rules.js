@@ -99,7 +99,7 @@ export function neutralNames(program, { from } = {}) {
       'lean',
       'rocq',
       'gml',
-      'sql',
+      ...foldedBindings,
       'javascript',
       'typescript',
       'python',

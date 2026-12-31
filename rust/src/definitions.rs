@@ -88,13 +88,22 @@ fn local_definitions(
     replaced: &mut HashSet<usize>,
     bindings: &mut Bindings,
 ) {
+    // The layout key ignores underscores, but My_Value and MyValue can
+    // identify distinct bindings even in a case-insensitive language.
+    let binding_name = |name: &str| {
+        if syntax.case_insensitive {
+            name.to_lowercase()
+        } else {
+            name.to_owned()
+        }
+    };
     let mut names = HashMap::new();
     for (row, line) in lines.iter().enumerate() {
         let code = line
             .split_once(syntax.line_comment)
             .map_or(*line, |(code, _)| code);
         if let Some(fields) = declaration.captures(code.trim()) {
-            names.insert(row, fields[1].to_lowercase());
+            names.insert(row, fields[1].to_owned());
         }
     }
     if names.is_empty() {
@@ -123,17 +132,18 @@ fn local_definitions(
             }
             if let Some(list) = names.get(&row) {
                 for name in list.split(',') {
-                    pending.insert(format!("w{}", name.trim().replace('_', "")), row);
+                    pending.insert(binding_name(name.trim()), row);
                 }
             }
             if key == keyword {
                 last_loop = Some(row);
             }
         }
-        if names.contains_key(&row) {
+        if names.contains_key(&row) || pending.is_empty() {
             continue;
         }
-        let Some(definition) = pending.remove(key) else {
+        let spelling: String = chars[token.start..token.end].iter().collect();
+        let Some(definition) = pending.remove(&binding_name(&spelling)) else {
             continue;
         };
         let owner = binding_line(row, lines, last_loop, links, syntax.id);

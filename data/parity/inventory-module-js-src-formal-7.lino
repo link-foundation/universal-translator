@@ -17,14 +17,14 @@ modules:
             raiseCountingLoops
             declareOnFirstAssignment
         js/src/formal/spelling-rules.js
-          sha256 bf8fbf30f85c37aa8d7b16e2a0ce81641651edbea54723bee05ce80a7c6746fd
+          sha256 96bd6c04c1d36a225185e18cce70c99c5d345afb0b5c420a64110f4983abd661
           reexports
         js/src/formal/vocabulary.js
           sha256 baa48f22ee62f9b38ab6ce1abf56065226fa79837472b1134a7cbcdefe842990
           reexports
       rust
         rust/src/formal/rules.rs
-          sha256 c576de8a189d69250354928c745457f78f5d1fd2558c552677811f27ee0bc99e
+          sha256 7268f895e90df44dec9eff0b6187c803ae54174919f2f516840c7f32deb8b513
           reexports
     api
       adaptcomments

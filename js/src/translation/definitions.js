@@ -87,6 +87,12 @@ function bindingLine(line, lines, loop, links, id) {
     : line;
 }
 
+// Alignment ignores case and separators across languages. Within a single
+// source, My_Value and MyValue are distinct even in Pascal.
+function bindingName(name, syntax) {
+  return syntax.caseInsensitive ? name.toLowerCase() : name;
+}
+
 function declarationRows(lines, syntax) {
   const declarations = new Map();
   for (const [row, line] of lines.entries()) {
@@ -97,7 +103,7 @@ function declarationRows(lines, syntax) {
     if (names) {
       declarations.set(
         row,
-        names.split(',').map((name) => name.trim().toLowerCase())
+        names.split(',').map((name) => bindingName(name.trim(), syntax))
       );
     }
   }
@@ -111,6 +117,15 @@ function rememberBinding(bindings, owner, key, declaration) {
   bindings.get(owner).set(key, declaration);
 }
 
+function startLine(pending, declarations, line, key) {
+  if (['wfunction', 'wprocedure', 'wsubroutine'].includes(key)) {
+    pending.clear();
+  }
+  for (const name of declarations.get(line) ?? []) {
+    pending.set(name, line);
+  }
+}
+
 function localDefinitions(lines, syntax, links, connect, replaced, bindings) {
   const declarations = declarationRows(lines, syntax);
   if (!declarations.size) {
@@ -118,31 +133,30 @@ function localDefinitions(lines, syntax, links, connect, replaced, bindings) {
   }
   // Only consider identifiers in code. A comment or a literal containing
   // the name before its initialisation is not a use.
-  const tokens = layoutTokens([...lines.join('\n')], layoutSyntax(syntax));
+  const chars = [...lines.join('\n')];
+  const tokens = layoutTokens(chars, layoutSyntax(syntax));
   const pending = new Map();
   let previous = -1;
   let loop;
-  for (const { kind, key, line } of tokens) {
+  for (const { kind, key, line, start, end } of tokens) {
     if (kind !== 'word') {
       continue;
     }
     if (line !== previous) {
       previous = line;
-      if (['wfunction', 'wprocedure', 'wsubroutine'].includes(key)) {
-        pending.clear();
-      }
-      for (const name of declarations.get(line) ?? []) {
-        pending.set(`w${name.replaceAll('_', '')}`, line);
-      }
+      startLine(pending, declarations, line, key);
       if (key === (syntax.id === 'fortran' ? 'wdo' : 'wfor')) {
         loop = line;
       }
     }
-    if (declarations.has(line) || !pending.has(key)) {
+    if (declarations.has(line) || !pending.size) {
       continue;
     }
-    const declaration = pending.get(key);
-    pending.delete(key);
+    const name = bindingName(chars.slice(start, end).join(''), syntax);
+    const declaration = pending.get(name);
+    if (!pending.delete(name)) {
+      continue;
+    }
     const owner = bindingLine(line, lines, loop, links, syntax.id);
     const first = links.get(owner)?.[0];
     if (first !== undefined) {

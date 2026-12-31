@@ -1455,6 +1455,7 @@ pub fn neutral_names(program: Node, from: &str) -> Node {
         neutral_name(&restore_reserved(name, language))
     };
     if !super::languages::SCALAR_LANGUAGE_IDS.contains(&language)
+        && !folded_bindings(language)
         && !matches!(
             language,
             "objc"
@@ -1463,7 +1464,6 @@ pub fn neutral_names(program: Node, from: &str) -> Node {
                 | "lean"
                 | "rocq"
                 | "gml"
-                | "sql"
                 | "javascript"
                 | "typescript"
                 | "python"
