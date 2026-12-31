@@ -872,3 +872,37 @@ uploaded its artifact at line 495. The [local checks](evidence/qa86.gz)
 pair 5,271 entries and report ten open groups, including 35 historical
 items. After calendar readback the estimate is 903 populated, 313
 partial and 578 absent. These estimates require the CI inventory.
+
+## Record search and inventory on 31 December
+
+At 12:19–12:23 UTC, added [Search a list of records](https://github.com/acmeism/RosettaCodeData/blob/main/Task/Search-a-list-of-records/00-TASK.txt)
+at pinned revision 418260. To support targets without records and closures,
+use the row index to associate two columns and pass a predicate number.
+The programs preserve the task's ten records and use hundredths of a million.
+They also search an unsorted set with duplicate names, an exact threshold,
+a non-ASCII initial, a zero decimal digit and a missing match.
+
+- Run `node --test js/tests/rosetta-record-search.test.js`. A separate
+  object-based `findIndex` oracle and [four readers](evidence/draft87.gz)
+  agreed on all seven results. The required first three are 6,
+  Khartoum-Omdurman and 4.58. [Native C and typed readback](evidence/typed87.gz)
+  passed, as did [Bash](evidence/probe87.gz).
+- [All fourteen machine comparisons](evidence/build87.gz) and
+  [four binary tests](evidence/qa87.gz) passed. The manifests now
+  contain 489 JVM classes and 541 WebAssembly modules.
+- The task remains partial. Run `node experiments/issue-89/sql-recipes.mjs 10826`
+  and `UT_SQL_TRACE=1 node experiments/issue-89/sqlite-scalar-inputs.mjs 10826`.
+  The [trace](evidence/probe87.gz) shows the independent SQL reader needs
+  a scalar comparison for word and key. The translator's text path also
+  excludes the parallel integer array. No SQL entry was credited.
+
+On d39097f63, [line 330](evidence/163975481537.log.gz) and
+[line 418](evidence/163975481685.log.gz) give 892 incomplete out of
+1,794. The two direction batches exercised 607 and 609 tasks with
+zero failures in each of twelve directions. The [programs job](evidence/163975481803.log.gz)
+at line 328 passed the 84-program sweep. Line 2309 failed on ten open
+groups including 35 historical items. A Cloudflare challenge prevented
+fresh live membership verification in the first batch at line 469 and
+in the [local retry](evidence/catalog87.gz). This requires the upstream
+site to accept the ordinary read-only category request. The last
+successful live result is separate from the pinned inventory.
