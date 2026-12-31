@@ -10,11 +10,22 @@ newline_format: .asciz "\n"
 .type is_prime, %function
 is_prime:
     .set is_prime.number, 0
-    .set is_prime.divisor, 8
+    .set is_prime.utid_bool1, 8
+    .set is_prime.divisor, 16
+    .set is_prime.utid_bool3, 24
     stp x29, x30, [sp, #-16]!
-    sub sp, sp, #16
+    sub sp, sp, #32
     mov x29, sp
     str x0, [x29, #is_prime.number]
+// @types _ _ boolean _ boolean
+    mov x0, #0
+    str x0, [sp, #-16]!
+    ldr x0, [sp], #16
+    str x0, [x29, #is_prime.utid_bool1]
+    mov x0, #1
+    str x0, [sp, #-16]!
+    ldr x0, [sp], #16
+    str x0, [x29, #is_prime.utid_bool3]
     ldr x0, [x29, #is_prime.number]
     str x0, [sp, #-16]!
     mov x0, #2
@@ -23,11 +34,11 @@ is_prime:
     ldr x0, [sp], #16
     cmp x0, x1
     b.ge .Lis_prime_L1
-    mov x0, #0
+    ldr x0, [x29, #is_prime.utid_bool1]
     str x0, [sp, #-16]!
     ldr x0, [sp], #16
     mov sp, x29
-    add sp, sp, #16
+    add sp, sp, #32
     ldp x29, x30, [sp], #16
     ret
     b .Lis_prime_L2
@@ -67,11 +78,11 @@ is_prime:
     ldr x0, [sp], #16
     cmp x0, x1
     b.ne .Lis_prime_L5
-    mov x0, #0
+    ldr x0, [x29, #is_prime.utid_bool1]
     str x0, [sp, #-16]!
     ldr x0, [sp], #16
     mov sp, x29
-    add sp, sp, #16
+    add sp, sp, #32
     ldp x29, x30, [sp], #16
     ret
     b .Lis_prime_L6
@@ -89,11 +100,11 @@ is_prime:
     str x0, [x29, #is_prime.divisor]
     b .Lis_prime_L3
 .Lis_prime_L4:
-    mov x0, #1
+    ldr x0, [x29, #is_prime.utid_bool3]
     str x0, [sp, #-16]!
     ldr x0, [sp], #16
     mov sp, x29
-    add sp, sp, #16
+    add sp, sp, #32
     ldp x29, x30, [sp], #16
     ret
 .size is_prime, .-is_prime

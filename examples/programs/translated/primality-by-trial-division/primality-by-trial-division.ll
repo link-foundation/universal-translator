@@ -8,14 +8,20 @@ declare i32 @printf(ptr, ...)
 
 define i64 @is_prime(i64 %number) {
 entry.0:
+  ; @types _ _ boolean _ boolean
   %number.addr = alloca i64
+  %utid_bool1.addr = alloca i64
   %divisor.addr = alloca i64
+  %utid_bool3.addr = alloca i64
   store i64 %number, ptr %number.addr
+  store i64 0, ptr %utid_bool1.addr
+  store i64 1, ptr %utid_bool3.addr
   %t.1 = load i64, ptr %number.addr
   %t.2 = icmp sge i64 %t.1, 2
   br i1 %t.2, label %L1, label %next.1
 next.1:
-  ret i64 0
+  %t.3 = load i64, ptr %utid_bool1.addr
+  ret i64 %t.3
 dead.2:
   br label %L2
 L1:
@@ -24,31 +30,33 @@ L2:
   store i64 2, ptr %divisor.addr
   br label %L3
 L3:
-  %t.3 = load i64, ptr %divisor.addr
   %t.4 = load i64, ptr %divisor.addr
-  %t.5 = mul i64 %t.3, %t.4
-  %t.6 = load i64, ptr %number.addr
-  %t.7 = icmp sgt i64 %t.5, %t.6
-  br i1 %t.7, label %L4, label %next.3
+  %t.5 = load i64, ptr %divisor.addr
+  %t.6 = mul i64 %t.4, %t.5
+  %t.7 = load i64, ptr %number.addr
+  %t.8 = icmp sgt i64 %t.6, %t.7
+  br i1 %t.8, label %L4, label %next.3
 next.3:
-  %t.8 = load i64, ptr %number.addr
-  %t.9 = load i64, ptr %divisor.addr
-  %t.10 = srem i64 %t.8, %t.9
-  %t.11 = icmp ne i64 %t.10, 0
-  br i1 %t.11, label %L5, label %next.4
+  %t.9 = load i64, ptr %number.addr
+  %t.10 = load i64, ptr %divisor.addr
+  %t.11 = srem i64 %t.9, %t.10
+  %t.12 = icmp ne i64 %t.11, 0
+  br i1 %t.12, label %L5, label %next.4
 next.4:
-  ret i64 0
+  %t.13 = load i64, ptr %utid_bool1.addr
+  ret i64 %t.13
 dead.5:
   br label %L6
 L5:
   br label %L6
 L6:
-  %t.12 = load i64, ptr %divisor.addr
-  %t.13 = add i64 %t.12, 1
-  store i64 %t.13, ptr %divisor.addr
+  %t.14 = load i64, ptr %divisor.addr
+  %t.15 = add i64 %t.14, 1
+  store i64 %t.15, ptr %divisor.addr
   br label %L3
 L4:
-  ret i64 1
+  %t.16 = load i64, ptr %utid_bool3.addr
+  ret i64 %t.16
 }
 
 define i32 @main() {

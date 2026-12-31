@@ -7,7 +7,10 @@
   (memory (export "memory") 256)
 
   (func $is_prime (param $number i64) (result i64)
+    ;; @types _ _ boolean _ boolean
+    (local $utid_bool1 i64)
     (local $divisor i64)
+    (local $utid_bool3 i64)
     (local $.pc i32)
     loop $dispatch
     block $L4
@@ -20,11 +23,15 @@
     local.get $.pc
     br_table $start $L1 $L2 $L3 $L5 $L6 $L4 $start
     end ;; start
+    i64.const 0
+    local.set $utid_bool1
+    i64.const 1
+    local.set $utid_bool3
     local.get $number
     i64.const 2
     i64.ge_s
     br_if $L1
-    i64.const 0
+    local.get $utid_bool1
     return
     br $L2
     end ;; L1
@@ -44,7 +51,7 @@
     i64.const 0
     i64.ne
     br_if $L5
-    i64.const 0
+    local.get $utid_bool1
     return
     br $L6
     end ;; L5
@@ -57,7 +64,7 @@
     local.set $.pc
     br $dispatch
     end ;; L4
-    i64.const 1
+    local.get $utid_bool3
     return
     end ;; dispatch
     unreachable

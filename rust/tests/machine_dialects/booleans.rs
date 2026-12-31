@@ -134,3 +134,29 @@ fn refuses_a_used_llvm_freeze_result() {
         .to_string();
     assert!(error.contains("used freeze result"), "{error}");
 }
+
+#[test]
+fn keeps_isolated_returns_and_discarded_boolean_literals() {
+    let translator = Translator::new();
+    for target in machine_target_ids() {
+        for source in [
+            "function choose(x) { if (x < 2) { return false; } return true; }",
+            "false; true; 0; 1;",
+            "function stop() { return; }",
+            "return;",
+        ] {
+            let code = translator
+                .translate(source, "javascript", target, Mode::default())
+                .unwrap();
+            assert_eq!(
+                translator
+                    .translate(&code, target, "javascript", Mode::default())
+                    .unwrap(),
+                translator
+                    .translate(source, "javascript", "javascript", Mode::default())
+                    .unwrap(),
+                "{target}: {source}"
+            );
+        }
+    }
+}

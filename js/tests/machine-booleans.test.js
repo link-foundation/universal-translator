@@ -129,3 +129,19 @@ it('refuses an LLVM freeze whose result is used as a value', () => {
     /used freeze result/u
   );
 });
+
+for (const target of machineTargetIds) {
+  it(`keeps isolated returns and discarded Boolean literals in ${target}`, () => {
+    for (const source of [
+      'function choose(x) { if (x < 2) { return false; } return true; }',
+      'false; true; 0; 1;',
+      'function stop() { return; }',
+      'return;',
+    ]) {
+      const code = translator.translate(source, 'javascript', target);
+      expect(translator.translate(code, target, 'javascript')).toBe(
+        translator.translate(source, 'javascript', 'javascript')
+      );
+    }
+  });
+}

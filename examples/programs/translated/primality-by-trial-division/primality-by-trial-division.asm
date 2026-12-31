@@ -13,18 +13,27 @@ section .text
 is_prime:
     %push is_prime
     %define %$number qword [rbp - 8]
-    %define %$divisor qword [rbp - 16]
+    %define %$utid_bool1 qword [rbp - 16]
+    %define %$divisor qword [rbp - 24]
+    %define %$utid_bool3 qword [rbp - 32]
     push rbp
     mov rbp, rsp
-    sub rsp, 16
+    sub rsp, 32
     mov %$number, rdi
+; @types _ _ boolean _ boolean
+    push 0
+    pop rax
+    mov %$utid_bool1, rax
+    push 1
+    pop rax
+    mov %$utid_bool3, rax
     push %$number
     push 2
     pop rcx
     pop rax
     cmp rax, rcx
     jge .L1
-    push 0
+    push %$utid_bool1
     pop rax
     leave
     ret
@@ -59,7 +68,7 @@ is_prime:
     pop rax
     cmp rax, rcx
     jne .L5
-    push 0
+    push %$utid_bool1
     pop rax
     leave
     ret
@@ -76,7 +85,7 @@ is_prime:
     mov %$divisor, rax
     jmp .L3
 .L4:
-    push 1
+    push %$utid_bool3
     pop rax
     leave
     ret

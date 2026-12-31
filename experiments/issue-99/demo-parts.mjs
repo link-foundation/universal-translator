@@ -2,6 +2,8 @@
 // fragments that are valid translations but cannot run without their scope.
 import { readFileSync, readdirSync } from 'node:fs';
 import { createTranslator, reconstructConcrete } from '../../js/src/index.js';
+import { languageSyntax } from '../../js/src/formal/languages.js';
+import { tokenize } from '../../js/src/formal/lexer.js';
 import { machineTargetIds } from '../../js/src/formal/machine-targets.js';
 import {
   exampleKinds,
@@ -62,7 +64,27 @@ function machineExample(target, name, source, kind, position) {
   if (example?.task !== name) {
     throw new Error('the selected part was replaced');
   }
+  const [left, right] = example.views.map(({ program, language }) =>
+    translator.fromMeta(program, 'javascript', { from: language })
+  );
+  if (left !== right && spelling(left) !== spelling(right)) {
+    throw new Error(`changed on machine readback: ${right}`);
+  }
   return example.views[1].source;
+}
+
+// A machine floating-point instruction promotes an integer operand such
+// as 43 to 43.0. Only normalize that spelling on JavaScript number tokens.
+function spelling(source) {
+  return JSON.stringify(
+    tokenize(source, languageSyntax('javascript')).map(
+      ({ type, value, line }) => [
+        type,
+        type === 'number' ? value.replace(/^(\d+)\.0$/u, '$1') : value,
+        line,
+      ]
+    )
+  );
 }
 
 function verify(to, { name, input, part, kind, source, position }) {

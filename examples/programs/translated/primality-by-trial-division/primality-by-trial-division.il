@@ -10,40 +10,45 @@
     .method public static int64 IsPrime(int64 number) cil managed
     {
         .maxstack 2
-        .locals init (int64 divisor)
+        .locals init (int64 utid_bool1, int64 divisor, int64 utid_bool3)
+        // @types _ _ boolean _ boolean
+        ldc.i8 0
+        stloc 0
+        ldc.i8 1
+        stloc 2
         ldarg 0
         ldc.i8 2
         bge L1
-        ldc.i8 0
+        ldloc 0
         ret
         br L2
       L1:
       L2:
         ldc.i8 2
-        stloc 0
+        stloc 1
       L3:
-        ldloc 0
-        ldloc 0
+        ldloc 1
+        ldloc 1
         mul
         ldarg 0
         bgt L4
         ldarg 0
-        ldloc 0
+        ldloc 1
         rem
         ldc.i8 0
         bne.un L5
-        ldc.i8 0
+        ldloc 0
         ret
         br L6
       L5:
       L6:
-        ldloc 0
+        ldloc 1
         ldc.i8 1
         add
-        stloc 0
+        stloc 1
         br L3
       L4:
-        ldc.i8 1
+        ldloc 2
         ret
     }
 

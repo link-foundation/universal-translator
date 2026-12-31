@@ -406,7 +406,7 @@ impl<'a> FunctionLowering<'a> {
                         .functions
                         .get(&self.name)
                         .is_some_and(|signature| signature.kind == "real");
-                    self.value_as(value, real)?;
+                    self.typed_operand(value, real)?;
                     self.emit(Instruction::Return);
                 }
                 None => self.emit(Instruction::ReturnNothing),
@@ -425,7 +425,7 @@ impl<'a> FunctionLowering<'a> {
             }
             "Evaluate" => {
                 let expression = field(node, "expression")?;
-                self.value(expression)?;
+                self.typed_operand(expression, false)?;
                 if !expression.is("Call") || self.returns_value(expression) {
                     self.emit(if is_array_value(expression) {
                         Instruction::PopArray
@@ -816,7 +816,7 @@ impl<'a> FunctionLowering<'a> {
                     {
                         self.array_literal(argument, kind)?;
                     } else if kind == Some("boolean") {
-                        self.branch_operand(argument, false)?;
+                        self.typed_operand(argument, false)?;
                     } else {
                         self.value_as(argument, kind == Some("real"))?;
                     }
@@ -949,10 +949,11 @@ impl<'a> FunctionLowering<'a> {
         self.branch(node, target, false)
     }
 
+    // Comparisons, returns and discarded values have no typed destination.
     // A plain zero in a comparison is the implicit truth test for a flag.
     // An explicit Boolean operand gets an immutable local in the reserved
     // machine namespace so flag == false remains distinct from !flag.
-    fn branch_operand(&mut self, node: &Node, real: bool) -> Result<()> {
+    fn typed_operand(&mut self, node: &Node, real: bool) -> Result<()> {
         if !node.is("Boolean") {
             return self.value_as(node, real);
         }
@@ -985,8 +986,8 @@ impl<'a> FunctionLowering<'a> {
             let real = [left, right]
                 .iter()
                 .any(|side| side.str("type") == Some("real"));
-            self.branch_operand(left, real)?;
-            self.branch_operand(right, real)?;
+            self.typed_operand(left, real)?;
+            self.typed_operand(right, real)?;
             if real {
                 self.emit(Instruction::CompareRealJump(
                     relation(operator),
@@ -1017,7 +1018,7 @@ impl<'a> FunctionLowering<'a> {
                 self.emit(Instruction::Label(skip));
             }
         } else {
-            self.branch_operand(node, false)?;
+            self.typed_operand(node, false)?;
             if self.host_io && node.str("type") == Some("text") {
                 self.emit(Instruction::TextValue(String::new()));
             } else {
@@ -1037,7 +1038,9 @@ impl<'a> FunctionLowering<'a> {
         {
             self.returns = true;
         }
-        if !self.returns && self.code.last() != Some(&Instruction::ReturnNothing) {
+        // Lifting removes the implicit epilogue. Emit it separately even when
+        // the source ends with an explicit bare return, including in main.
+        if !self.returns {
             self.emit(Instruction::ReturnNothing);
         }
         if !self.branch_literals.is_empty() {

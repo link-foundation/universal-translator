@@ -1292,11 +1292,11 @@ modules:
     files
       javascript
         js/src/formal/lowering.js
-          sha256 478da43dade70d0ebfd22ce842f5fbc090e6663164b8abd3ee2d09e05f32d23d
+          sha256 7cb5df46a1128c0eb124476d37b9b336702ad2c242306328fe062a12a56ab892
           reexports
       rust
         rust/src/formal/lowering.rs
-          sha256 3e210927d145281a502cf69cc81ffa8a2af5c1e4998f201f324b470ea5e20ad0
+          sha256 532dbb19707d04ffdc3cbf406ba6357b0376b80d66e64692935fb17e2ce8ac1a
           reexports
     api
       isrelation
@@ -1306,17 +1306,17 @@ modules:
       lowerfortarget
         implementations
           rust
-            rust/src/formal/lowering.rs function lower_for_target 1103
+            rust/src/formal/lowering.rs function lower_for_target 1106
       lowerprogram
         implementations
           javascript
-            js/src/formal/lowering.js function lowerProgram 813
+            js/src/formal/lowering.js function lowerProgram 816
           rust
-            rust/src/formal/lowering.rs function lower_program 1099
+            rust/src/formal/lowering.rs function lower_program 1102
       powercode
         implementations
           rust
-            rust/src/formal/lowering.rs function power_code 1185
+            rust/src/formal/lowering.rs function power_code 1188
       requireplatformio
         implementations
           rust
