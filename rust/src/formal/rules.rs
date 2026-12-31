@@ -1671,17 +1671,66 @@ fn replace_bounded(
     result
 }
 
+// Match self-references in program titles, without rewriting unrelated
+// language names or mistaking C++ and C# for C.
+fn adapt_language_label(comment: &str, source: &str, target: &str) -> String {
+    static SUFFIX: LazyLock<regex::Regex> =
+        LazyLock::new(|| regex::Regex::new(r"^[\p{L}\p{M}\p{N}_#+-]").unwrap());
+    let mut output = String::new();
+    let mut start = 0;
+    for (index, _) in comment.match_indices(source) {
+        let before = &comment[..index];
+        let prefix = before.trim_end_matches([' ', '\t']);
+        let end = index + source.len();
+        if prefix.len() < before.len()
+            && ["in", "In", "language:", "Language:"].iter().any(|word| {
+                prefix
+                    .strip_suffix(*word)
+                    .is_some_and(|left| !left.chars().next_back().is_some_and(is_word_character))
+            })
+            && !SUFFIX.is_match(&comment[end..])
+        {
+            output.push_str(&comment[start..index]);
+            output.push_str(target);
+            start = end;
+        }
+    }
+    output.push_str(&comment[start..]);
+    output
+}
+
+fn comment_label(id: &str) -> Option<&'static str> {
+    if let Ok(language) = crate::natural::natural_language(id) {
+        return Some(&language.label);
+    }
+    language_syntax(id).ok().map(|syntax| syntax.label)
+}
+
+// Natural language targets skip formal syntax adaptation. The original
+// source id still matters for comments in either direction.
+pub(crate) fn adapt_natural_comments(
+    program: Node,
+    from: Option<&str>,
+    to: &str,
+    settings: &Settings,
+) -> Node {
+    if settings.mode == Mode::SameEffect && crate::natural::is_natural_language(to) {
+        return adapt_comments(program, settings);
+    }
+    if settings.mode != Mode::ContextDependent || from == Some(to) {
+        return program;
+    }
+    let (Some(source), Some(target)) = (from.and_then(comment_label), comment_label(to)) else {
+        return program;
+    };
+    map_comments(program, |text| adapt_language_label(text, source, target))
+}
+
 /// Rename the source language and its terms in a comment: "in C" becomes
 /// "in C#", "function call" becomes "method call".
 pub fn adapt_comment_text(comment: &str, source: &Syntax, target: &Syntax) -> String {
     let not_word = |character: Option<char>| !character.is_some_and(is_word_character);
-    let mut result = replace_bounded(
-        comment,
-        &format!("in {}", source.label),
-        &format!("in {}", target.label),
-        not_word,
-        |character| !character.is_some_and(|c| is_word_character(c) || c == '#' || c == '+'),
-    );
+    let mut result = adapt_language_label(comment, source.label, target.label);
     let pairs = [
         (source.terms.call, target.terms.call),
         (source.terms.routine, target.terms.routine),
@@ -1692,18 +1741,6 @@ pub fn adapt_comment_text(comment: &str, source: &Syntax, target: &Syntax) -> St
         }
     }
     result
-}
-
-fn adapt_function_comments(program: &mut Node, adapt: impl Fn(&str) -> String) {
-    let functions: Vec<Node> = program
-        .node_list("functions")
-        .into_iter()
-        .map(|item| {
-            let comments: Vec<String> = item.texts("comments").iter().map(|c| adapt(c)).collect();
-            item.with("comments", comments)
-        })
-        .collect();
-    program.set("functions", functions);
 }
 
 /// Change the text of every comment of a program: comment statements, the
@@ -1762,24 +1799,7 @@ pub fn adapt_comments(program: Node, settings: &Settings) -> Node {
     ) else {
         return program;
     };
-    let adapt = |value: &str| adapt_comment_text(value, &source, &target);
-    let mut adapted = rewrite(program, |current| {
-        if !current.is("Comment") {
-            return current;
-        }
-        let changed = adapt(current.str("text").unwrap_or_default());
-        current.with("text", changed)
-    });
-    let comments: Vec<String> = adapted.texts("comments").iter().map(|c| adapt(c)).collect();
-    let main_comments: Vec<String> = adapted
-        .texts("mainComments")
-        .iter()
-        .map(|c| adapt(c))
-        .collect();
-    adapted.set("comments", comments);
-    adapted.set("mainComments", main_comments);
-    adapt_function_comments(&mut adapted, adapt);
-    adapted
+    map_comments(program, |value| adapt_comment_text(value, &source, &target))
 }
 
 /// Rust, Kotlin and Swift parameters cannot be reassigned. When a function

@@ -33,6 +33,7 @@ import {
   spellTruthBindings as spellNumericTruthBindings,
 } from '../meta/truth.js';
 import { languageSyntax } from './languages.js';
+import { isNaturalLanguage, naturalLanguage } from '../natural/catalog.js';
 import { pythonUtf8Declaration, splitVersion } from './versions.js';
 import { arithmeticOperator, slashOperator } from './numbers.js';
 import { recognizeQuestions } from './questions.js';
@@ -1012,13 +1013,44 @@ function escapeExpression(value) {
   return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 }
 
+// A title such as "Leap year in Bash" describes the current program.
+// A comparison with Bash, or the same text in a string literal, does not.
+function adaptLanguageLabel(comment, source, target) {
+  return comment.replace(
+    new RegExp(
+      `(\\b(?:[Ii]n|[Ll]anguage:)[ \\t]+)${escapeExpression(source)}(?![\\p{L}\\p{M}\\p{N}_#+-])`,
+      'gu'
+    ),
+    (_, prefix) => prefix + target
+  );
+}
+
+function commentLabel(id) {
+  return isNaturalLanguage(id)
+    ? naturalLanguage(id).label
+    : languageSyntax(id).label;
+}
+
+// Natural languages have no formal syntax rules. Preserve the actual source
+// identity for titles even when the rest of the pipeline assumes target syntax.
+export function adaptNaturalComments(program, from, to, settings) {
+  if (settings.mode === 'same-effect' && isNaturalLanguage(to)) {
+    return adaptComments(program, settings);
+  }
+  if (!from || from === to || settings.mode !== 'context-dependent') {
+    return program;
+  }
+  const source = commentLabel(from);
+  const target = commentLabel(to);
+  return mapComments(program, (text) =>
+    adaptLanguageLabel(text, source, target)
+  );
+}
+
 export function adaptCommentText(comment, from, to) {
   const source = languageSyntax(from);
   const target = languageSyntax(to);
-  let result = comment.replace(
-    new RegExp(`(\\bin )${escapeExpression(source.label)}(?![\\w#+])`, 'g'),
-    `$1${target.label}`
-  );
+  let result = adaptLanguageLabel(comment, source.label, target.label);
   for (const [term, sourceWord] of Object.entries(source.terms)) {
     const targetWord = target.terms[term];
     if (targetWord && sourceWord !== targetWord) {

@@ -72,6 +72,7 @@ import {
 } from './formal/languages.js';
 import { parseProgram } from './formal/parser.js';
 import {
+  adaptNaturalComments,
   contextRules,
   inferCompoundMutability,
   inferMutability,
@@ -1229,7 +1230,11 @@ function buildTranslator(settings, wrapReader = (read) => read) {
       ? raiseEvaluationOrder(transformed)
       : transformed;
     const scalar = lowerScalarImports(ordered, settings);
-    const rounded = lowerIntegerArithmetic(scalar, settings);
+    const lowered = lowerIntegerArithmetic(scalar, settings);
+    const rounded =
+      natural || isNaturalLanguage(options.from)
+        ? adaptNaturalComments(lowered, options.from, to, settings)
+        : lowered;
     if (natural) {
       return inCommentLanguage(rounded, options);
     }
