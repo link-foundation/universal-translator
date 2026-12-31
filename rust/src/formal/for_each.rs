@@ -86,7 +86,15 @@ pub(crate) fn raise_formal_for_each(program: Node, settings: &Settings) -> Node 
 
 // Variable-width elements need their own allocatable strings. An empty
 // constructor also needs an explicit type, shared with other call sites.
-fn variable_width(item: &Node) -> bool {
+fn needs_boxed_text(item: &Node) -> bool {
+    // Avoid a deferred-length character descriptor on local arrays.
+    // Direct fixed-width literal arguments can keep the native form.
+    if item.is("Declaration")
+        && item.str("type") == Some("array<text>")
+        && item.node("value").is_some_and(|v| v.is("ArrayLiteral"))
+    {
+        return true;
+    }
     if item.is("ArrayAppend")
         && item.node("array").and_then(|a| a.str("type")) == Some("array<text>")
     {
@@ -147,7 +155,7 @@ pub fn expand_for_each(program: Node, settings: &Settings) -> Node {
     let mut box_text_arrays = false;
     if matches!(settings.to.as_str(), "objc" | "fortran") {
         crate::meta::walk(&program, |item| {
-            box_text_arrays |= settings.to == "fortran" && variable_width(item);
+            box_text_arrays |= settings.to == "fortran" && needs_boxed_text(item);
             if boxed(item)
                 && let Some(name) = item.str("name")
             {

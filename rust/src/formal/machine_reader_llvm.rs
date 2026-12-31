@@ -655,6 +655,17 @@ impl<'a> LlvmBody<'a> {
             return false;
         };
         let literal = pattern_regex(r"^-?\d+$");
+        let comparison = pattern_regex(&format!(
+            r"^({LOCAL_NAME}) = icmp (?:eq|ne|slt|sle|sgt|sge) i64 (\S+), (\S+)$"
+        ));
+        if let Some(parts) = comparison.captures(next) {
+            return ((&parts[2] == name && literal.is_match(&parts[3]))
+                || (&parts[3] == name && literal.is_match(&parts[2])))
+                && self.uses.get(&parts[1]) == Some(&1)
+                && pattern_regex(CONDITIONAL_JUMP)
+                    .captures(last)
+                    .is_some_and(|jump| jump[1] == parts[1]);
+        }
         let math = pattern_regex(&format!(
             r"^({LOCAL_NAME}) = (?:add|sub|mul) i64 (\S+), (\S+)$"
         ));

@@ -187,7 +187,7 @@ Extraction "extracted.ml" main.
 });
 
 it('keeps LLVM and Fortran draws next to their single arithmetic or array assignment', () => {
-  for (const id of [6102, 6114, 7373, 8935, 9651]) {
+  for (const id of [6102, 6114, 7373, 8935, 9651, 10323]) {
     const path = new URL(`../../examples/rosetta/${id}.json`, import.meta.url);
     const { source, sources } = JSON.parse(readFileSync(path, 'utf8'));
     for (const [from, input] of [
@@ -220,5 +220,32 @@ it('keeps LLVM and Fortran draws next to their single arithmetic or array assign
         }
       }
     }
+  }
+});
+
+it('requires a branch to consume the draw once and rejects constant Fortran comparisons', () => {
+  const draw = 'Math.floor(Math.random() * 2)';
+  const source = `if (${draw} === 1) { console.log(1); }`;
+  assertRoundTrip(read(source, 'javascript'), 'fortran');
+  for (const comparison of [
+    `${draw} === 2`,
+    `false && ${draw} === 1`,
+    `${draw} !== ${draw}`,
+  ]) {
+    expect(() =>
+      translator.translate(
+        `if (${comparison}) { console.log(1); }`,
+        'javascript',
+        'fortran'
+      )
+    ).toThrow(/complete value/u);
+  }
+  const llvm = translator.translate(source, 'javascript', 'llvm');
+  const branch = llvm.split('\n').find((line) => line.includes('br i1 '));
+  expect(typeof branch).toBe('string');
+  for (const addition of [branch, '  call i64 @ut_host_random_below(i64 2)']) {
+    expect(() =>
+      read(llvm.replace(branch, `${addition}\n${branch}`), 'llvm')
+    ).toThrow(/immediate consumer/u);
   }
 });

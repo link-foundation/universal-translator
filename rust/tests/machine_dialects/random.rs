@@ -1,7 +1,7 @@
 use super::{Mode, Translator, meaning_difference};
 
 #[test]
-fn llvm_draws_stay_next_to_their_single_arithmetic_or_array_assignment() {
+fn llvm_and_fortran_draws_stay_next_to_their_single_assignment_or_branch() {
     let translator = Translator::new();
     for fixture in [
         include_str!("../../../examples/rosetta/6102.json"),
@@ -9,6 +9,7 @@ fn llvm_draws_stay_next_to_their_single_arithmetic_or_array_assignment() {
         include_str!("../../../examples/rosetta/7373.json"),
         include_str!("../../../examples/rosetta/8935.json"),
         include_str!("../../../examples/rosetta/9651.json"),
+        include_str!("../../../examples/rosetta/10323.json"),
     ] {
         let task: serde_json::Value = serde_json::from_str(fixture).unwrap();
         for (from, source) in [
@@ -16,12 +17,14 @@ fn llvm_draws_stay_next_to_their_single_arithmetic_or_array_assignment() {
             ("rust", &task["sources"]["rust"]),
         ] {
             let input = source.as_str().unwrap();
-            let llvm = translator
-                .translate(input, from, "llvm", Mode::default())
-                .unwrap();
             let expected = translator.to_meta(input, from).unwrap();
-            let actual = translator.to_meta(&llvm, "llvm").unwrap();
-            assert_eq!(meaning_difference(&expected, &actual), None);
+            for target in ["llvm", "fortran"] {
+                let written = translator
+                    .translate(input, from, target, Mode::default())
+                    .unwrap();
+                let actual = translator.to_meta(&written, target).unwrap();
+                assert_eq!(meaning_difference(&expected, &actual), None);
+            }
         }
     }
 }
@@ -46,4 +49,29 @@ fn rejects_repeated_or_delayed_llvm_draw_results() {
             .unwrap_err();
         assert!(error.to_string().contains("immediate consumer"), "{error}");
     }
+}
+
+#[test]
+fn rejects_delayed_draw_branches_and_constant_fortran_comparisons() {
+    let translator = Translator::new();
+    let source = "if (Math.floor(Math.random() * 2) === 1) { console.log(1); }";
+    let llvm = translator
+        .translate(source, "javascript", "llvm", Mode::default())
+        .unwrap();
+    let branch = llvm.lines().find(|line| line.contains("br i1 ")).unwrap();
+    for extra in [branch, "  call i64 @ut_host_random_below(i64 2)"] {
+        let error = translator
+            .to_meta(&llvm.replace(branch, &format!("{extra}\n{branch}")), "llvm")
+            .unwrap_err();
+        assert!(error.to_string().contains("immediate consumer"), "{error}");
+    }
+    let error = translator
+        .translate(
+            &source.replace("=== 1", "=== 2"),
+            "javascript",
+            "fortran",
+            Mode::default(),
+        )
+        .unwrap_err();
+    assert!(error.to_string().contains("complete value"), "{error}");
 }

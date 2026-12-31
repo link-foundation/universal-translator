@@ -74,7 +74,17 @@ export function raiseForEach(program, { from } = {}) {
 // runtime's allocatable strings throughout a program when lengths differ
 // or there is no first element to supply the constructor's type.
 const utf8 = new globalThis.TextEncoder();
-function variableWidth(item) {
+function needsBoxedText(item) {
+  // A local array with deferred character length can leave its length
+  // descriptor uninitialized in gfortran. Direct literal arguments have
+  // no such descriptor and can still use the native fixed-width form.
+  if (
+    item.kind === 'Declaration' &&
+    item.type === 'array<text>' &&
+    item.value?.kind === 'ArrayLiteral'
+  ) {
+    return true;
+  }
   if (item.kind === 'ArrayAppend' && item.array.type === 'array<text>') {
     return true;
   }
@@ -126,7 +136,7 @@ export function expandForEach(program, { to, target = to }) {
   let boxTextArrays = false;
   if (to === 'objc' || to === 'fortran') {
     walk(program, (item) => {
-      boxTextArrays ||= to === 'fortran' && variableWidth(item);
+      boxTextArrays ||= to === 'fortran' && needsBoxedText(item);
       if (boxed(item)) {
         keys.add(item.name);
       }

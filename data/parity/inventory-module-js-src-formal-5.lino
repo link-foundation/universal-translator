@@ -1011,19 +1011,19 @@ modules:
     files
       javascript
         js/src/formal/machine-reader-llvm.js
-          sha256 19ace3715c34e60d050b31b5530300e056b49e2c9ecf4da2c405a42630062d6f
+          sha256 28d496e8350731d8f3f63b04e0efea30ab0758b2f50ff83401daccc4b02f24ed
           reexports
       rust
         rust/src/formal/machine_reader_llvm.rs
-          sha256 caa3bfd3383fbc1afc868182a8133209c3eeba988d8369f2f16231251ee945d3
+          sha256 d353a2ec1e467d651b51f8def5b31fd3799861bf5538085b1a5c55156e2bd3f5
           reexports
     api
       readllvm
         implementations
           javascript
-            js/src/formal/machine-reader-llvm.js function readLlvm 999
+            js/src/formal/machine-reader-llvm.js function readLlvm 1018
           rust
-            rust/src/formal/machine_reader_llvm.rs function read_llvm 1186
+            rust/src/formal/machine_reader_llvm.rs function read_llvm 1197
   'module:js/src/formal/machine-reader-shared.js'
     kind module
     files

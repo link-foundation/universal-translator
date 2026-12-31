@@ -1,6 +1,7 @@
 import { bashRealHelper, bashOperators } from '../meta/real-reductions.js';
 import runtimes from '../../../data/runtime/runtime-operations.json' with { type: 'json' };
 import {
+  isRandomBound,
   runtimeOperation,
   runtimeOperations,
   usesNativeByteText,
@@ -366,6 +367,31 @@ function simpleOperand(value, functions) {
   );
 }
 
+// A Fortran comparison must depend on the draw. Checking equality against
+// a possible result of a nonconstant draw leaves both outcomes reachable.
+function drawEquality(value, isDraw) {
+  if (
+    value.kind !== 'Binary' ||
+    !['equal', 'notEqual'].includes(value.operator)
+  ) {
+    return false;
+  }
+  const [draw, item] = isDraw(value.left)
+    ? [value.left, value.right]
+    : [value.right, value.left];
+  const limit = draw.arguments?.[0];
+  return (
+    isDraw(draw) &&
+    isRandomBound(limit) &&
+    limit.value > 1 &&
+    item.kind === 'Number' &&
+    item.type !== 'real' &&
+    Number.isInteger(item.value) &&
+    item.value >= 0 &&
+    item.value < limit.value
+  );
+}
+
 function isolatedDraw(value, isDraw, functions, target) {
   // Fortran permits skipping operands that cannot affect the result.
   // An additive offset needs the draw even when the other side is zero.
@@ -402,7 +428,7 @@ function drawPosition(current, target, functions) {
   ) {
     return current.value;
   }
-  if (target !== 'fortran' && current.kind === 'If') {
+  if (current.kind === 'If') {
     return current.condition;
   }
   if (
@@ -442,9 +468,12 @@ export function assertCompleteRandomDraws(
       draws += 1;
     }
     const value = drawPosition(current, target, functions);
+    const needsComparison = target === 'fortran' && current.kind === 'If';
     if (
       value &&
-      (isDraw(value) || isolatedDraw(value, isDraw, functions, target))
+      (needsComparison
+        ? drawEquality(value, isDraw)
+        : isDraw(value) || isolatedDraw(value, isDraw, functions, target))
     ) {
       complete += 1;
     }
