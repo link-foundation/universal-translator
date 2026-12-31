@@ -20,6 +20,24 @@ const typed = new Set([
   'objc',
 ]);
 const data = new Set(['nasm', 'arm64', 'gas', 'llvm', 'wat']);
+const locals = {
+  jvm: {
+    declaration: /^\.var (\d+) is (\w+)\b/u,
+    use: /^[ailfd](?:store|load) (\d+)$/u,
+  },
+  cil: {
+    declaration: /^\.locals init \((.+)\)$/u,
+    use: /^(?:st|ld)loc (\d+)$/u,
+  },
+  llvm: {
+    declaration: /^%(\w+)\.addr = alloca /u,
+    use: /^(?:store |%\S+ = load ).*, ptr %(\w+)\.addr$/u,
+  },
+  wat: {
+    declaration: /^\(local \$(\w+) /u,
+    use: /^local\.(?:get|set|tee) \$(\w+)$/u,
+  },
+};
 
 function variables(line, id) {
   switch (id) {
@@ -174,7 +192,7 @@ function textDefinitions(lines, id, links, connect) {
     const line = lines[row];
     const ref = wat
       ? /^\s*i32\.const (\d+)$/u.exec(line)
-      : /^\s+(?![;#/]).*?\b(text[_.]\d+)\b/u.exec(line);
+      : /^\s+(?![\s;#/]).*?\b(text[_.]\d+)\b/u.exec(line);
     const definition = ref && labels.get(ref[1]);
     if (!Number.isInteger(definition) || definition === row) {
       continue;
@@ -193,6 +211,57 @@ function textDefinitions(lines, id, links, connect) {
   }
 }
 
+// CIL encodes a whole local declaration list in one line. The JVM uses
+// explicit slot numbers. The other targets refer to each local by name.
+function rememberSlots(pending, id, fields, row) {
+  if (id === 'cil') {
+    for (const [slot, entry] of fields[1].split(',').entries()) {
+      pending.set(String(slot), [row, entry.trim().split(/\s+/u).at(-1)]);
+    }
+  } else {
+    pending.set(fields[1], [row, fields[2] ?? fields[1]]);
+  }
+}
+
+function machineLocals(lines, id, links, connect, other) {
+  const pending = new Map();
+  const { declaration, use } = locals[id];
+  let previous;
+  for (const [row, line] of lines.entries()) {
+    const code = line.trim();
+    if (/^(?:\.method |define |\(func )/u.test(code)) {
+      pending.clear();
+      previous = undefined;
+    }
+    const fields = declaration.exec(code);
+    if (fields) {
+      rememberSlots(pending, id, fields, row);
+    }
+    const slot = use.exec(code)?.[1];
+    if (pending.has(slot)) {
+      const [definition, name] = pending.get(slot);
+      pending.delete(slot);
+      let peer = links.get(row)?.[0];
+      // A foreach folds the element fetch into the preceding loop header.
+      // Only inherit it if that header binds the same variable.
+      if (peer === undefined && previous !== undefined) {
+        const binding =
+          /^\s*for(?:each)?\s*(?:\(\s*)?(?:(?:my|let|const|var)\s+)?\$?(\w+)\b/iu.exec(
+            other[previous]
+          );
+        if (binding && binding[1] === name) {
+          peer = previous;
+          connect(row, peer);
+        }
+      }
+      if (peer !== undefined) {
+        connect(definition, peer);
+      }
+    }
+    previous = links.get(row)?.[0] ?? previous;
+  }
+}
+
 export function definitionLines(texts, syntaxes, pairs) {
   if (syntaxes[0].id === syntaxes[1].id) {
     return pairs;
@@ -202,7 +271,7 @@ export function definitionLines(texts, syntaxes, pairs) {
   const bindings = [new Map(), new Map()];
   syntaxes.forEach((syntax, side) => {
     const id = syntax.id;
-    if (!typed.has(id) && !data.has(id)) {
+    if (!typed.has(id) && !data.has(id) && !Object.hasOwn(locals, id)) {
       return;
     }
     const links = new Map();
@@ -220,7 +289,10 @@ export function definitionLines(texts, syntaxes, pairs) {
     const lines = texts[side].split(/\r?\n/u);
     if (data.has(id)) {
       textDefinitions(lines, id, links, connect);
-    } else {
+    }
+    if (Object.hasOwn(locals, id)) {
+      machineLocals(lines, id, links, connect, texts[1 - side].split(/\r?\n/u));
+    } else if (typed.has(id)) {
       localDefinitions(
         lines,
         syntax,

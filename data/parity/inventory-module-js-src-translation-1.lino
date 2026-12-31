@@ -312,21 +312,21 @@ modules:
     files
       javascript
         js/src/translation/definitions.js
-          sha256 589e50c277825a3267c37452fad944a474d26d7daffc2fd449b826389a261355
+          sha256 8b5ebdd5645f92b59b97d9f9ebb2d8d4862ddb28aa5755799ae51413db415ba0
           reexports
       rust
         rust/src/definitions.rs
-          sha256 97c1373ae825d7ade227bc5be456b49f9b1bd5150df3de9b66192afcae5568e1
+          sha256 5e6a3ec14e0250beb9f69fe00e56412361bc24a1d4ac1a027bfb983ca396d385
           reexports
     api
       definitionlines
         implementations
           javascript
-            js/src/translation/definitions.js function definitionLines 196
+            js/src/translation/definitions.js function definitionLines 265
       link
         implementations
           rust
-            rust/src/definitions.rs function link 212
+            rust/src/definitions.rs function link 293
   'module:js/src/translation/detect.js'
     kind module
     files

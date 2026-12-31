@@ -101,3 +101,31 @@ fn shared_data_links_to_both_uses_in_either_direction() {
         assert_eq!(targets(&reverse, row), [0, 1], "{id}");
     }
 }
+
+#[test]
+fn machine_locals_share_their_first_implicit_assignments_in_both_directions() {
+    let source = include_str!("../../examples/programs/translated/linear-search/linear-search.pl");
+    for (id, first) in [("jvm", 8), ("cil", 13), ("llvm", 13), ("wat", 12)] {
+        let forward = translate(source, "perl", id);
+        let back = translate(&forward.text, id, "perl");
+        for reverse in [false, true] {
+            let rows = |row| -> Vec<_> {
+                if reverse {
+                    return targets(&back, row);
+                }
+                forward
+                    .line_map
+                    .iter()
+                    .filter_map(|&(a, b)| (b == row).then_some(a))
+                    .collect()
+            };
+            if id == "cil" {
+                assert_eq!(rows(first), [5, 6, 7, 8, 9], "{id} reverse={reverse}");
+            } else {
+                for (i, row) in [5, 6, 7, 8, 9, 9].into_iter().enumerate() {
+                    assert_eq!(rows(first + i), [row], "{id} reverse={reverse}, local {i}");
+                }
+            }
+        }
+    }
+}

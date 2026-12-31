@@ -207,6 +207,87 @@ fn text_definitions(
     }
 }
 
+fn machine_patterns(id: &str) -> Option<&'static (Regex, Regex)> {
+    fn patterns(declaration: &str, usage: &str) -> (Regex, Regex) {
+        (js_regex(declaration).unwrap(), js_regex(usage).unwrap())
+    }
+    static JVM: LazyLock<(Regex, Regex)> =
+        LazyLock::new(|| patterns(r"^\.var (\d+) is (\w+)\b", r"^[ailfd](?:store|load) (\d+)$"));
+    static CIL: LazyLock<(Regex, Regex)> =
+        LazyLock::new(|| patterns(r"^\.locals init \((.+)\)$", r"^(?:st|ld)loc (\d+)$"));
+    static LLVM: LazyLock<(Regex, Regex)> = LazyLock::new(|| {
+        patterns(
+            r"^%(\w+)\.addr = alloca ",
+            r"^(?:store |%\S+ = load ).*, ptr %(\w+)\.addr$",
+        )
+    });
+    static WAT: LazyLock<(Regex, Regex)> =
+        LazyLock::new(|| patterns(r"^\(local \$(\w+) ", r"^local\.(?:get|set|tee) \$(\w+)$"));
+    Some(match id {
+        "jvm" => &JVM,
+        "cil" => &CIL,
+        "llvm" => &LLVM,
+        "wat" => &WAT,
+        _ => return None,
+    })
+}
+
+// Machine locals may share one declaration and use numbered slots.
+// Never carry those slots from one routine into another.
+fn machine_locals(
+    lines: &[&str],
+    id: &str,
+    patterns: &(Regex, Regex),
+    links: &Links,
+    mut connect: impl FnMut(usize, usize),
+    other: &str,
+) {
+    static HEADER: LazyLock<Regex> =
+        LazyLock::new(|| js_regex(r"^(?:\.method |define |\(func )").unwrap());
+    static BINDING: LazyLock<Regex> = LazyLock::new(|| {
+        js_regex(r"(?i)^\s*for(?:each)?\s*(?:\(\s*)?(?:(?:my|let|const|var)\s+)?\$?(\w+)\b")
+            .unwrap()
+    });
+    let other: Vec<_> = other.lines().collect();
+    let mut pending = HashMap::new();
+    let mut previous: Option<usize> = None;
+    for (row, line) in lines.iter().enumerate() {
+        let code = line.trim();
+        if HEADER.is_match(code) {
+            pending.clear();
+            previous = None;
+        }
+        if let Some(fields) = patterns.0.captures(code) {
+            if id == "cil" {
+                for (slot, entry) in fields.get(1).unwrap().as_str().split(',').enumerate() {
+                    if let Some(name) = entry.split_whitespace().next_back() {
+                        pending.insert(slot.to_string(), (row, name));
+                    }
+                }
+            } else {
+                let name = fields.get(2).or_else(|| fields.get(1)).unwrap().as_str();
+                pending.insert(fields[1].to_owned(), (row, name));
+            }
+        }
+        let peer = links.get(&row).and_then(|peers| peers.first()).copied();
+        if let Some(slot) = patterns.1.captures(code)
+            && let Some((definition, name)) = pending.remove(&slot[1])
+        {
+            if let Some(peer) = peer {
+                connect(definition, peer);
+            } else if let Some(header) = previous
+                && let Some(binding) = other.get(header).and_then(|line| BINDING.captures(line))
+                && &binding[1] == name
+            {
+                // A foreach folds the matching element fetch into the header.
+                connect(row, header);
+                connect(definition, header);
+            }
+        }
+        previous = peer.or(previous);
+    }
+}
+
 /// Add links in either direction after semantic and lexical ownership have
 /// been merged, before constructing finer regions from those line pairs.
 pub(crate) fn link(result: &mut PartialTranslation, source: &str, from: &str, to: &str) {
@@ -220,7 +301,8 @@ pub(crate) fn link(result: &mut PartialTranslation, source: &str, from: &str, to
     for (side, id) in ids.into_iter().enumerate() {
         let data = matches!(id, "nasm" | "gas" | "arm64" | "llvm" | "wat");
         let declaration = declarations(id);
-        if !data && declaration.is_none() {
+        let slots = machine_patterns(id);
+        if !data && declaration.is_none() && slots.is_none() {
             continue;
         }
         let mut links = Links::new();
@@ -228,13 +310,17 @@ pub(crate) fn link(result: &mut PartialTranslation, source: &str, from: &str, to
             let (row, peer) = if side == 0 { (a, b) } else { (b, a) };
             links.entry(row).or_default().push(peer);
         }
-        let connect = |row, peer| {
+        let mut connect = |row, peer| {
             extra.insert(if side == 0 { (row, peer) } else { (peer, row) });
         };
         let text = if side == 0 { source } else { &result.text };
         let lines: Vec<_> = text.lines().collect();
         if data {
-            text_definitions(&lines, id == "wat", &links, connect);
+            text_definitions(&lines, id == "wat", &links, &mut connect);
+        }
+        if let Some(patterns) = slots {
+            let other = if side == 0 { &result.text } else { source };
+            machine_locals(&lines, id, patterns, &links, connect, other);
         } else if let Some(pattern) = declaration
             && let Ok(syntax) = language_syntax(if side == 0 { from } else { to })
         {

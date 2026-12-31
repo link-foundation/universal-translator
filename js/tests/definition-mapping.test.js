@@ -78,3 +78,35 @@ it('links a shared data constant to both uses, including in reverse', () => {
     }).toEqual({ to, uses: [0, 1] });
   }
 });
+
+it('pairs machine locals with their first assignments in both directions', () => {
+  const input = readFileSync(
+    'examples/programs/translated/linear-search/linear-search.pl',
+    'utf8'
+  );
+  for (const [to, first] of [
+    ['jvm', 8],
+    ['cil', 13],
+    ['llvm', 13],
+    ['wat', 12],
+  ]) {
+    const forward = translatePair({ input, from: 'perl', to });
+    const back = translatePair({ input: forward.text, from: to, to: 'perl' });
+    expect(forward.errors).toEqual([]);
+    expect(back.errors).toEqual([]);
+    for (const [map, side] of [
+      [forward.lineMap, 1],
+      [back.lineMap, 0],
+    ]) {
+      const rows = (row) =>
+        map.filter((pair) => pair[side] === row).map((pair) => pair[1 - side]);
+      if (to === 'cil') {
+        expect(rows(first)).toEqual([5, 6, 7, 8, 9]);
+      } else {
+        for (const [i, row] of [5, 6, 7, 8, 9, 9].entries()) {
+          expect([to, side, i, rows(first + i)]).toEqual([to, side, i, [row]]);
+        }
+      }
+    }
+  }
+});
