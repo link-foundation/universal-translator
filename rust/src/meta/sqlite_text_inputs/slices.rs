@@ -100,9 +100,18 @@ pub(super) fn buffer(body: &Node, params: &[&Node]) -> Option<Node> {
 
 impl Tables {
     pub(super) fn capture(&mut self, item: &Node, statements: &mut Vec<Node>) -> Option<()> {
-        // A word cursor reuses its storage on the next pass.
-        if item.flag("mutable") == Some(true) || !self.word_setup.is_empty() {
+        if item.flag("mutable") == Some(true) {
             return None;
+        }
+        // A word cursor reuses its storage on the next pass. Materialize
+        // a saved slice before the next iteration can overwrite it.
+        if !self.word_setup.is_empty() {
+            if self.predicate {
+                return None;
+            }
+            let part = self.unpack(item.node("value")?, None, statements)?;
+            statements.push(item.clone().with("value", super::format(vec![part])));
+            return Some(());
         }
         let prefix = format!("utinputspan{}", self.inputs.len() + self.plain.len());
         let view = self.slice_range(item.node("value")?, &prefix, statements, false)?;

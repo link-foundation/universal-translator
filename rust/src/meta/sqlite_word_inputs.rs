@@ -509,7 +509,8 @@ fn pair_in<'a>(target: &'a Node, key: &str) -> Option<Pair<'a>> {
 // remain inside both guards, not before the test on an empty list.
 struct Scan<'a> {
     variable: &'a str,
-    alias: &'a str,
+    alias: Option<&'a str>,
+    reads: usize,
 }
 fn guarded_scan<'a>(init: &Node, item: &'a Node, key: &str) -> Option<Scan<'a>> {
     let guard = item.node("condition")?;
@@ -535,7 +536,8 @@ fn guarded_scan<'a>(init: &Node, item: &'a Node, key: &str) -> Option<Scan<'a>> 
         && next.node("right")?.is_number(1.0))
     .then_some(Scan {
         variable,
-        alias: word_binding(items.first()?, key, variable)?,
+        alias: word_binding(items.first()?, key, variable),
+        reads: word_reads(item, key, variable)?,
     })
 }
 
@@ -548,7 +550,8 @@ fn word_scan<'a>(body: &'a Node, key: &str) -> Option<Scan<'a>> {
                 .node("body")?
                 .nodes("statements")
                 .windows(2)
-                .find_map(|items| guarded_scan(items[0], items[1], key))
+                .filter_map(|items| guarded_scan(items[0], items[1], key))
+                .find(|scan| scan.reads > 0)
         })
 }
 
@@ -626,7 +629,9 @@ fn word_loops<'a>(item: &'a Node, key: &str, counts: &BTreeSet<String>, loops: &
         word_loops(child, key, counts, loops);
     }
     if item.is("CountingLoop")
-        && item.node("start").is_some_and(|v| v.is_number(0.0))
+        && item
+            .node("start")
+            .is_some_and(|v| v.is_number(0.0) || v.is_number(1.0))
         && item.node("end").is_some_and(|v| {
             list_length(v, key)
                 || (v.is("Name") && v.str("name").is_some_and(|id| counts.contains(id)))
@@ -674,7 +679,7 @@ impl<'a> WordTraversal<'a> {
         let pair = target.and_then(|item| pair_in(item, key));
         let scan = target.is_none().then(|| word_scan(body, key)).flatten();
         let variable = if let Some(s) = &scan {
-            names[index] = s.alias;
+            names[index] = s.alias.unwrap_or(key);
             s.variable
         } else {
             target?.str("variable")?
@@ -688,7 +693,7 @@ impl<'a> WordTraversal<'a> {
         let mut lengths_used = 0;
         let mut extra = Vec::new();
         let mut buffers = BTreeMap::new();
-        let mut reads = if pair.is_some() { 2 } else { 1 };
+        let mut reads = scan.as_ref().map_or(2, |s| s.reads);
         if pair.is_none()
             && let Some(item) = target
         {
@@ -750,12 +755,31 @@ impl<'a> WordTraversal<'a> {
         }
         let body = rewrite(body.clone(), |v| {
             if v.is("Declaration")
-                && scan
-                    .as_ref()
-                    .is_some_and(|s| v.str("name") == Some(s.alias))
-                && v.node("value").is_some_and(|a| a.is_name(key))
+                && scan.as_ref().and_then(|s| s.alias).is_some_and(|alias| {
+                    v.str("name") == Some(alias)
+                        && v.node("value").is_some_and(|a| a.is_name(alias))
+                })
             {
                 return Node::new("WordCursor").with("variable", variable);
+            }
+            if scan.as_ref().is_some_and(|s| s.alias.is_none())
+                && v.is("While")
+                && let Some(condition) = v.node("condition")
+                && condition.str("operator") == Some("and")
+                && condition
+                    .node("left")
+                    .and_then(|left| left.node("left"))
+                    .is_some_and(|n| n.is_name(variable))
+                && let Some(nested) = v.node("body")
+                && nested
+                    .nodes("statements")
+                    .last()
+                    .and_then(|step| step.str("name"))
+                    == Some(variable)
+            {
+                let mut items = nested.node_list("statements");
+                items.insert(0, Node::new("WordCursor").with("variable", variable));
+                return v.with("body", block(items));
             }
             if v.is("CountingLoop")
                 && pair
@@ -775,7 +799,10 @@ impl<'a> WordTraversal<'a> {
                         .and_then(|i| i.str("name"))
                         .and_then(|id| buffers.get(id))
                         .and_then(|&i| extra.get(i));
-                    return name(buffer.map_or(key, String::as_str));
+                    return name(buffer.map_or_else(
+                        || scan.as_ref().and_then(|s| s.alias).unwrap_or(key),
+                        String::as_str,
+                    ));
                 }
                 if v.is("Length") {
                     return at("utinputcounts", name(cursor));
@@ -793,4 +820,87 @@ impl<'a> WordTraversal<'a> {
             offsets,
         })
     }
+}
+
+// An empty row can use a placeholder only when the function returns a
+// literal before evaluating any subscript.
+fn skips_empty(body: &Node, key: &str) -> Option<bool> {
+    let first = *body.nodes("statements").first()?;
+    let test = first.node("condition")?;
+    let [exit]: [&Node; 1] = first.node("then")?.nodes("statements").try_into().ok()?;
+    Some(
+        first.is("If")
+            && test.str("operator")? == "equal"
+            && list_length(test.node("left")?, key)
+            && test.node("right")?.is_number(0.0)
+            && exit.is("Return")
+            && exit.node("value")?.is("Text"),
+    )
+}
+
+// Project a stable subscript to one separate scalar column. A scan can
+// then compare the current word with the selected element of its own row.
+pub(super) fn select_word<'a>(
+    body: &Node,
+    params: &[&Node],
+    names: &mut Vec<&str>,
+    rows: &mut [Vec<&'a Node>],
+    index: usize,
+    empty: &'a Node,
+) -> Option<Node> {
+    const SELECTED: &str = "utwordselected";
+    let key = names[index];
+    let mut integers: BTreeMap<_, _> = params
+        .iter()
+        .enumerate()
+        .filter(|(_, p)| p.str("type") == Some("integer"))
+        .filter_map(|(i, p)| Some((p.str("name")?, i)))
+        .collect();
+    walk(body, |v| {
+        if v.is("Assignment")
+            && let Some(id) = v.str("name")
+        {
+            integers.remove(id);
+        }
+    });
+    let mut column = None;
+    let mut valid = true;
+    let projected = rewrite(body.clone(), |v| {
+        if v.is("Index")
+            && v.node("array").is_some_and(|a| a.is_name(key))
+            && let Some(sub) = v.node("index")
+        {
+            let arg = sub.str("name").and_then(|id| integers.get(id)).copied();
+            if sub.is_number(0.0) || sub.is("Name") && arg.is_some() {
+                valid &= *column.get_or_insert(arg) == arg;
+                return name(SELECTED);
+            }
+        }
+        v
+    });
+    if !valid {
+        return None;
+    }
+    if let Some(arg) = column {
+        let guarded = skips_empty(body, key) == Some(true);
+        for row in rows {
+            let words = row[index].nodes("elements");
+            let pos = if let Some(col) = arg {
+                let n = row[col].number("value")?;
+                if n < 0.0 && !(guarded && words.is_empty()) {
+                    return None;
+                }
+                n as usize
+            } else {
+                0
+            };
+            row.push(if guarded && words.is_empty() {
+                empty
+            } else {
+                *words.get(pos)?
+            });
+        }
+        names.push(SELECTED);
+    }
+    Some(projected)
 }

@@ -345,14 +345,41 @@ function wordScan(body, matches) {
       const init = items[index - 1];
       const first = item.body.statements[0];
       const step = item.body.statements.at(-1);
-      if (
-        variable &&
-        unitScan(init, variable, step) &&
-        wordBinding(first, variable, matches)
-      ) {
-        return { variable, first, step };
+      if (variable && unitScan(init, variable, step) && first) {
+        const alias = wordBinding(first, variable, matches);
+        const reads = wordReads({ variable, body: item.body }, matches);
+        if (reads.size) {
+          return { variable, first: alias ? first : undefined, step, reads };
+        }
       }
     }
+  }
+}
+
+// A binding at the start of the body can be replaced directly. For
+// unaliased reads insert the load inside the validated search loop.
+function loadWord(v, scan) {
+  const { variable } = scan;
+  if (
+    scan.first &&
+    v.kind === 'Declaration' &&
+    v.name === scan.first.name &&
+    v.value.kind === 'Name' &&
+    v.value.name === scan.first.name
+  ) {
+    return node('WordCursor', { variable });
+  }
+  if (
+    !scan.first &&
+    v.kind === 'While' &&
+    v.condition.operator === 'and' &&
+    v.condition.left.left?.name === variable &&
+    v.body.statements.at(-1)?.name === variable
+  ) {
+    return {
+      ...v,
+      body: block([node('WordCursor', { variable }), ...v.body.statements]),
+    };
   }
 }
 
@@ -376,7 +403,7 @@ function wordLoops(body, matches) {
     if (
       item.kind === 'CountingLoop' &&
       item.start.kind === 'Number' &&
-      item.start.value === 0 &&
+      [0, 1].includes(item.start.value) &&
       (length(item.end) ||
         (item.end.kind === 'Name' && counts.has(item.end.name)))
     ) {
@@ -419,9 +446,7 @@ export function wordTraversal(fn, rows, check, cursor) {
   const pair = target && wordPair(target, matches);
   const scan = target ? undefined : check(wordScan(fn.body, matches));
   const variable = scan?.variable ?? target.variable;
-  const names = scan
-    ? new Set([scan.first.value.array])
-    : wordReads(target, matches, pair);
+  const names = scan ? scan.reads : wordReads(target, matches, pair);
   check(names.size);
   const variables = new Map([[index, variable]]);
   const parameters = fn.parameters.slice();
@@ -432,7 +457,7 @@ export function wordTraversal(fn, rows, check, cursor) {
     parameters,
     names
   );
-  if (scan) {
+  if (scan?.first) {
     parameters[index] = { name: scan.first.name, type: 'text' };
   }
   if (pair) {
@@ -470,20 +495,15 @@ export function wordTraversal(fn, rows, check, cursor) {
   });
   check(values.length && values.length <= 63);
   const body = rewrite(fn.body, (v) => {
-    if (
-      scan &&
-      v.kind === 'Declaration' &&
-      v.name === scan.first.name &&
-      v.value.kind === 'Name' &&
-      v.value.name === key
-    ) {
-      return node('WordCursor', { variable });
+    const load = scan && loadWord(v, scan);
+    if (load) {
+      return load;
     }
     if (pair && v.kind === 'CountingLoop' && v.variable === pair.variable) {
       return { ...v, body: block(v.body.statements.slice(2)) };
     }
     if (v.kind === 'Index' && matches(v.array)) {
-      return name(buffers.get(v.index.name) ?? key);
+      return name(buffers.get(v.index.name) ?? scan?.first?.name ?? key);
     }
     if (v.kind === 'Length' && matches(v.array)) {
       return at('utinputcounts', name(cursor));
@@ -499,5 +519,74 @@ export function wordTraversal(fn, rows, check, cursor) {
     lengths,
     offsets,
     setup: new Map(),
+  };
+}
+
+// An empty row has no first element. It may only use a placeholder if
+// the function returns a literal before evaluating any subscript.
+function skipsEmpty(body, key) {
+  const first = body.statements[0];
+  const test = first?.condition;
+  const arm = first?.then?.statements;
+  return (
+    first?.kind === 'If' &&
+    test.operator === 'equal' &&
+    test.left.kind === 'Length' &&
+    test.left.array.name === key &&
+    test.right.kind === 'Number' &&
+    test.right.value === 0 &&
+    arm?.length === 1 &&
+    arm[0].kind === 'Return' &&
+    arm[0].value?.kind === 'Text'
+  );
+}
+
+// A scan can compare each word with one constant element of its own list.
+// Use a separate scalar column for the element selected by each call.
+export function selectWord(fn, rows, check) {
+  const index = fn.parameters.findIndex((p) => p.type === 'array<text>');
+  if (index < 0) {
+    return fn;
+  }
+  const key = fn.parameters[index].name;
+  const selected = 'utwordselected';
+  let column;
+  const immutable = new Set(
+    fn.parameters.filter((p) => p.type === 'integer').map((p) => p.name)
+  );
+  walk(fn.body, (v) => {
+    if (v.kind === 'Assignment') {
+      immutable.delete(v.name);
+    }
+  });
+  const body = rewrite(fn.body, (v) => {
+    if (v.kind !== 'Index' || v.array.name !== key) {
+      return v;
+    }
+    const first = v.index.kind === 'Number' && v.index.value === 0;
+    if (!first && !(v.index.kind === 'Name' && immutable.has(v.index.name))) {
+      return v;
+    }
+    const i = first
+      ? -1
+      : fn.parameters.findIndex((p) => p.name === v.index.name);
+    check(column === undefined || column === i);
+    column = i;
+    return name(selected);
+  });
+  if (column === undefined) {
+    return fn;
+  }
+  const guarded = skipsEmpty(fn.body, key);
+  for (const row of rows) {
+    const list = row[index];
+    const i = column === -1 ? 0 : row[column].value;
+    check((guarded && !list.length) || (i >= 0 && i < list.length));
+    row.push(list[i] ?? '');
+  }
+  return {
+    ...fn,
+    parameters: [...fn.parameters, { name: selected, type: 'text' }],
+    body,
   };
 }

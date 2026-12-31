@@ -4,6 +4,11 @@ use universal_translator::{Mode, Options, Translator, check_equivalence};
 fn sqlite_preserves_closed_unicode_inputs() {
     let translator = Translator::new();
     for fixture in [
+        include_str!("../../examples/rosetta/10558.json"),
+        include_str!("../../examples/rosetta/11633.json"),
+        include_str!("../../examples/rosetta/12606.json"),
+        include_str!("../../examples/rosetta/12980.json"),
+        include_str!("../../examples/rosetta/21333.json"),
         include_str!("../../examples/rosetta/1304.json"),
         include_str!("../../examples/rosetta/6436.json"),
         include_str!("../../examples/rosetta/6821.json"),
@@ -1141,6 +1146,32 @@ fn sqlite_keeps_literal_path_and_size_for_each_file_status_call() {
         assert!(
             translator
                 .translate(&bad, "sql", "javascript", Mode::default())
+                .is_err()
+        );
+    }
+}
+
+#[test]
+fn sqlite_checks_fixed_word_indices_and_direct_scans_in_each_row() {
+    let translator = Translator::new();
+    let selected = include_str!("../../examples/rosetta/21333.json");
+    let first = include_str!("../../examples/rosetta/10558.json");
+    let direct = include_str!("../../examples/rosetta/11633.json");
+    for (fixture, before, after) in [
+        (selected, r#"["xxyyzzz"], 0"#, r#"["xxyyzzz"], 1"#),
+        (selected, "let total = 0;", "index++; let total = 0;"),
+        (first, "words.length === 0", "words.length === 1"),
+        (first, "const n =", r#"words[0] = ""; const n ="#),
+        (direct, "j++;", "j += 2;"),
+        (direct, "j < words.length", "j <= words.length"),
+    ] {
+        let task: serde_json::Value = serde_json::from_str(fixture).unwrap();
+        let source = task["source"].as_str().unwrap();
+        let changed = source.replacen(before, after, 1);
+        assert_ne!(changed, source);
+        assert!(
+            translator
+                .translate(&changed, "javascript", "sql", Mode::default())
                 .is_err()
         );
     }

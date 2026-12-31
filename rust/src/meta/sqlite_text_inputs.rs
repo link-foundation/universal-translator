@@ -4,7 +4,7 @@
 mod slices;
 
 use super::sql_values::{text_value, writes_unescaped};
-use super::sqlite_word_inputs::{WordTraversal, optional_letters, reuse_input_sizes};
+use super::sqlite_word_inputs::{WordTraversal, optional_letters, reuse_input_sizes, select_word};
 use super::{
     Node, Value, binary, block, name, number, rewrite, text, tree::MAX_SAFE_INTEGER, walk,
 };
@@ -712,8 +712,18 @@ impl Tables {
                 {
                     return Some(binary(op, name(length), number(0.0)));
                 }
-                if left.is("TextSlice") {
-                    return matches!(op, "equal" | "notEqual").then_some(v);
+                if left.is("TextSlice") || right.is("TextSlice") {
+                    if !matches!(op, "equal" | "notEqual") {
+                        return None;
+                    }
+                    if left.is("TextSlice") {
+                        return Some(v);
+                    }
+                    let compare = v
+                        .node("left")?
+                        .clone()
+                        .with("arguments", vec![right.clone(), left.clone()]);
+                    return Some(v.with("left", compare));
                 }
                 Some(binary(op, self.letter(left)?, self.letter(right)?))
             }
@@ -1113,7 +1123,12 @@ impl Tables {
 // Leave straight-line integer calls to the ordinary helper planner.
 // Text loops need per-call unwinding for returns and rank tables for indexing.
 fn needs_text_loop(function: &Node) -> bool {
-    if function.str("returnType") != Some("text") {
+    if function.str("returnType") != Some("text")
+        && !function
+            .nodes("parameters")
+            .iter()
+            .any(|p| p.str("type") == Some("array<text>"))
+    {
         return false;
     }
     let mut needs_loop = false;
@@ -1423,7 +1438,9 @@ pub(super) fn specialize(program: &Node) -> Option<Vec<Node>> {
         .iter()
         .map(|p| p.str("name"))
         .collect::<Option<Vec<_>>>()?;
-    let rows = calls
+    let empty = text("");
+    let selected;
+    let mut rows = calls
         .into_iter()
         .map(|item| arguments(item, function, &params))
         .collect::<Option<Vec<_>>>()?;
@@ -1432,8 +1449,9 @@ pub(super) fn specialize(program: &Node) -> Option<Vec<Node>> {
         .iter()
         .position(|p| p.str("type") == Some("array<text>"))
     {
+        selected = select_word(body, &params, &mut names, &mut rows, index, &empty)?;
         Some(WordTraversal::parse(
-            body, &mut names, index, &rows, CURSOR,
+            &selected, &mut names, index, &rows, CURSOR,
         )?)
     } else {
         None

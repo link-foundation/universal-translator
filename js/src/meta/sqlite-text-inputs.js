@@ -4,7 +4,7 @@
 import { block, name, node, number, rewrite, text, walk } from './tree.js';
 import { appendHelper, substitute } from './sqlite-array-inputs.js';
 import { expandRadixParser } from './sqlite-radix.js';
-import { wordTraversal } from './sqlite-word-inputs.js';
+import { selectWord, wordTraversal } from './sqlite-word-inputs.js';
 import { scalarPairs, scalarSearch } from './sqlite-scalar-lookup.js';
 import { floorTerm } from './sqlite-helper.js';
 import { sqliteWritesUnescaped } from './sql-values.js';
@@ -554,9 +554,11 @@ function compare(v, letter, info) {
   if (length && blank.kind === 'Text' && blank.value === '') {
     return bin(v.operator, name(length), number(0));
   }
-  if (v.left.arguments[0].kind === 'TextSlice') {
+  if (value.kind === 'TextSlice' || blank.kind === 'TextSlice') {
     check(['equal', 'notEqual'].includes(v.operator));
-    return v;
+    return value.kind === 'TextSlice'
+      ? v
+      : { ...v, left: { ...v.left, arguments: [blank, value] } };
   }
   const [left, right] = v.left.arguments.map(letter);
   return bin(v.operator, left, right);
@@ -741,11 +743,18 @@ function capturesInput(item, info) {
   );
 }
 
-function scalarState(item, { info, letter, setups, source, refs }) {
+function scalarState(item, { info, letter, setups, output, source, refs }) {
   if (item.value.kind === 'TextSlice') {
     const statements = [];
     // A word cursor reuses its storage on the next pass.
-    check(!item.mutable && !setups.size);
+    check(!item.mutable);
+    if (setups.size) {
+      const materialized = output(item.value);
+      const part = materialized.pop().value;
+      check(part?.kind === 'Name');
+      materialized.push({ ...item, value: format([part]) });
+      return materialized;
+    }
     const view = sliceRange(
       item.value,
       source,
@@ -788,7 +797,7 @@ function localState(item, { info, letter, setups, output, source, refs }) {
     item.kind === 'Declaration' &&
     ['TextCompare', 'TextSlice'].includes(item.value.kind)
   ) {
-    return scalarState(item, { info, letter, setups, source, refs });
+    return scalarState(item, { info, letter, setups, output, source, refs });
   }
   if (
     item.kind === 'Declaration' &&
@@ -1031,6 +1040,7 @@ function sliceBuffer(fn) {
 }
 
 function specialize(fn, rows) {
+  fn = selectWord(fn, rows, check);
   const words = wordTraversal(fn, rows, check, cursor);
   if (words) {
     fn = { ...fn, body: words.body, parameters: words.parameters };
@@ -1207,7 +1217,10 @@ function reuseInputSizes(items, refs) {
 // Leave straight-line integer calls to the ordinary helper planner.
 // Text loops need per-call unwinding for returns and rank tables for indexing.
 function needsTextLoop(fn) {
-  if (fn.returnType !== 'text') {
+  if (
+    fn.returnType !== 'text' &&
+    !fn.parameters.some((p) => p.type === 'array<text>')
+  ) {
     return false;
   }
   let needsLoop = false;
