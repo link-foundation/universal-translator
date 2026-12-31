@@ -650,23 +650,29 @@ modules:
     files
       javascript
         js/src/translation/layout.js
-          sha256 d33f30896740b0d8b1c276601f8181d8bb389a332686843406250d1941d52d78
+          sha256 20d61d455ecab50276bfab100f1a432f5976e425b45c5c4e524470cc6e31fc85
           reexports
       rust
         rust/src/layout.rs
-          sha256 09404ca1963ac1d3086ecdf6a5544b780d9d16fcdd6cd7e63c4cb5f353d10651
+          sha256 82333358343cf09d31b472661bfb6c59be9525ec801887b8e4e436cfdfb81bb7
           reexports
     api
       aligncomments
         implementations
           javascript
-            js/src/translation/layout.js function alignComments 354
+            js/src/translation/layout.js function alignComments 357
       aligntokens
         implementations
           javascript
-            js/src/translation/layout.js function alignTokens 321
+            js/src/translation/layout.js function alignTokens 324
           rust
             rust/src/layout.rs function align_tokens 409
+      fixedrows
+        implementations
+          javascript
+            js/src/translation/layout.js function fixedRows 625
+          rust
+            rust/src/layout.rs function fixed_rows 797
       fromstr
         implementations
           rust
@@ -674,11 +680,11 @@ modules:
       layoutsyntax
         implementations
           javascript
-            js/src/translation/layout.js function layoutSyntax 80
+            js/src/translation/layout.js function layoutSyntax 83
       layouttokens
         implementations
           javascript
-            js/src/translation/layout.js function layoutTokens 177
+            js/src/translation/layout.js function layoutTokens 180
           rust
             rust/src/layout.rs function layout_tokens 261
       of
@@ -688,9 +694,9 @@ modules:
       transferlayout
         implementations
           javascript
-            js/src/translation/layout.js function transferLayout 623
+            js/src/translation/layout.js function transferLayout 690
           rust
-            rust/src/layout.rs function transfer_layout 797
+            rust/src/layout.rs function transfer_layout 845
   'module:js/src/translation/nesting.js'
     kind module
     files
@@ -1142,27 +1148,27 @@ modules:
     files
       javascript
         js/src/translation/style.js
-          sha256 bcb4bfbf3214adfc2e1721c8f66467f2e1ae4612bd97d9fc82a302c545eeec79
+          sha256 62df0477942d3c09f740ec8d92239edcc70fda008252fcc60f47185edd290591
           reexports
       rust
         rust/src/style.rs
-          sha256 bc163b0cc437b0dc90107323401a6edea1ba093efb77c631cbba775bb2c60c90
+          sha256 66e15728c5d4ba00d5cf86d69e4c71d0b4317b867bb9a608b92486eecd0537f5
           reexports
     api
       applystyle
         implementations
           javascript
-            js/src/translation/style.js function applyStyle 112
+            js/src/translation/style.js function applyStyle 113
           rust
             rust/src/style.rs function apply_style 163
       bracestyles
         implementations
           javascript
-            js/src/translation/style.js VariableDeclarator braceStyles 10
+            js/src/translation/style.js VariableDeclarator braceStyles 11
       checkstyle
         implementations
           javascript
-            js/src/translation/style.js function checkStyle 35
+            js/src/translation/style.js function checkStyle 36
           rust
             rust/src/style.rs function check_style 94
       fromstr
@@ -1173,7 +1179,7 @@ modules:
       hasstyle
         implementations
           javascript
-            js/src/translation/style.js function hasStyle 13
+            js/src/translation/style.js function hasStyle 14
       isset
         implementations
           rust

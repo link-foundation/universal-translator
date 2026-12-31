@@ -20,6 +20,12 @@ const targets = requested.length
   : profileIds(translator.languages());
 for (const id of targets) {
   const forward = translator.translatePartial(source, 'javascript', id);
+  try {
+    translator.toMeta(forward.text, id);
+  } catch (e) {
+    console.error(id, e.message.split('\n')[0]);
+    continue;
+  }
   const back = translator.translatePartial(forward.text, id, 'javascript');
   console.log(id, forward.errors.length, back.errors.length);
   const peers = (pairs, i, side) =>
@@ -29,7 +35,9 @@ for (const id of targets) {
       .join(',');
   for (const [i, line] of forward.text.split('\n').entries()) {
     if (
-      requested.length ? line : /(?:input|inner|first|last)_?value/iu.test(line)
+      requested.length
+        ? line
+        : /(?:input|inner|first|last)[_-]?value/iu.test(line)
     ) {
       console.log(
         id,

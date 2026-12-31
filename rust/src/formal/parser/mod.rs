@@ -46,6 +46,7 @@ mod arrays;
 mod arrows;
 pub(crate) mod callbacks;
 mod concrete;
+pub(crate) use concrete::library_definitions;
 mod cpp_template;
 mod evaluation;
 mod exceptions;

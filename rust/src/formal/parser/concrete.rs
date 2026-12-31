@@ -2,13 +2,14 @@ mod constant_writes;
 mod python_recovery;
 
 use super::{Parsed, Parser};
+use crate::formal::objpak_reader::LibrarySource;
 use crate::formal::{
     c_array_lengths,
     languages::Syntax,
     lexer::{TokenType, tokenize},
     objpak, objpak_reader, stepped_range,
 };
-use crate::meta::Node;
+use crate::meta::{GrammarError, Node};
 
 #[derive(Default)]
 struct ClosureHandles;
@@ -67,8 +68,22 @@ impl Parser {
     }
 }
 
-// Parsing and library contracts share one lossless concrete source record.
-pub(super) fn parse_program(source: &str, syntax: &Syntax) -> Parsed {
+struct Libraries {
+    sql_library: LibrarySource,
+    between_bindings: Vec<String>,
+    in_bindings: Vec<String>,
+    real_library: LibrarySource,
+    binary64: LibrarySource,
+    text_library: LibrarySource,
+    runtime_operations: LibrarySource,
+    range_library: LibrarySource,
+    library: LibrarySource,
+    array_lengths: LibrarySource,
+    closures: LibrarySource,
+    definitions: Vec<(usize, usize)>,
+}
+
+fn source_libraries(source: &str, syntax: &Syntax) -> Result<Libraries, GrammarError> {
     let (sql_library, between_bindings, in_bindings) =
         crate::formal::sql_values::prepare_source(source, syntax);
     let real_library = crate::formal::real_printing::prepare_source(source, syntax);
@@ -97,6 +112,45 @@ pub(super) fn parse_program(source: &str, syntax: &Syntax) -> Parsed {
         .chain(&range_library.definitions)
         .copied()
         .collect::<Vec<_>>();
+    Ok(Libraries {
+        sql_library,
+        between_bindings,
+        in_bindings,
+        real_library,
+        binary64,
+        text_library,
+        runtime_operations,
+        range_library,
+        library,
+        array_lengths,
+        closures,
+        definitions,
+    })
+}
+
+pub(crate) fn library_definitions(source: &str, syntax: &Syntax) -> Vec<(usize, usize)> {
+    // A partial editing buffer may contain an incomplete library.
+    source_libraries(source, syntax)
+        .map(|libs| libs.definitions)
+        .unwrap_or_default()
+}
+
+// Parsing and library contracts share one lossless concrete source record.
+pub(super) fn parse_program(source: &str, syntax: &Syntax) -> Parsed {
+    let Libraries {
+        sql_library,
+        between_bindings,
+        in_bindings,
+        real_library,
+        binary64,
+        text_library,
+        runtime_operations,
+        range_library,
+        library,
+        array_lengths,
+        closures,
+        definitions,
+    } = source_libraries(source, syntax)?;
     let masked = objpak_reader::mask_definitions(source, &definitions);
     // Retry syntax errors only. Keep all library and array validations.
     let retry = |error| {

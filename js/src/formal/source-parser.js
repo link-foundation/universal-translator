@@ -56,7 +56,7 @@ export function readProgram(source, syntax, parserFor) {
   );
 }
 
-export function parseSource(source, syntax, LanguageParser) {
+export function sourceLibraries(source, syntax) {
   const arrayLengths = cArrayLengthSource(source, syntax);
   const closures = subprogramSource(arrayLengths.source, syntax.id);
   const textLibrary = textBuildingSource(closures.source, syntax);
@@ -69,6 +69,44 @@ export function parseSource(source, syntax, LanguageParser) {
   const binary64 = binary64Source(realLibrary.source, syntax);
   const rangeLibrary = rangeRuntimeSource(binary64.source, syntax);
   const library = objpakSource(rangeLibrary.source, syntax.id, syntax);
+  const definitions = [
+    ...library.definitions,
+    ...arrayLengths.definitions,
+    ...closures.definitions,
+    ...runtimeOperations.definitions,
+    ...sqlLibrary.definitions,
+    ...realLibrary.definitions,
+    ...binary64.definitions,
+    ...rangeLibrary.definitions,
+    ...textLibrary.definitions,
+  ];
+  return {
+    arrayLengths,
+    closures,
+    textLibrary,
+    runtimeOperations,
+    sqlLibrary,
+    realLibrary,
+    binary64,
+    rangeLibrary,
+    library,
+    definitions,
+  };
+}
+
+export function parseSource(source, syntax, LanguageParser) {
+  const {
+    arrayLengths,
+    closures,
+    textLibrary,
+    runtimeOperations,
+    sqlLibrary,
+    realLibrary,
+    binary64,
+    rangeLibrary,
+    library,
+    definitions,
+  } = sourceLibraries(source, syntax);
   const parsed = readSyntax({
     source,
     syntax,
@@ -146,17 +184,7 @@ export function parseSource(source, syntax, LanguageParser) {
   validateLiteralConstants(tree, parser.literalConstants, tokens);
   const concreteTokens = tokens.filter(
     ({ rawSpan }) =>
-      ![
-        ...library.definitions,
-        ...arrayLengths.definitions,
-        ...closures.definitions,
-        ...runtimeOperations.definitions,
-        ...sqlLibrary.definitions,
-        ...realLibrary.definitions,
-        ...binary64.definitions,
-        ...rangeLibrary.definitions,
-        ...textLibrary.definitions,
-      ].some(
+      !definitions.some(
         ([start, end]) => rawSpan && rawSpan[0] >= start && rawSpan[1] <= end
       )
   );

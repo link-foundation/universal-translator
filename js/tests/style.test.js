@@ -1,4 +1,5 @@
 import { throws } from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'test-anywhere';
 
 import { createTranslator, languages, machineTargetIds } from '../src/index.js';
@@ -18,6 +19,50 @@ const sign = [
 ].join('\n');
 
 describe('brace placement and indent width', () => {
+  it('preserves verified runtime definitions when styling user code', () => {
+    const source =
+      'function scale(x) {\n    return x * 2;\n}\nconsole.log(scale(21));\n';
+    for (const target of ['r', 'agda']) {
+      for (const options of [{}, { indent: 3 }]) {
+        const { text, errors } = translator.translatePartial(
+          source,
+          'javascript',
+          target,
+          options
+        );
+        expect(errors).toEqual([]);
+        translator.toMeta(text, target);
+        if (target === 'r' && options.indent) {
+          expect(text).toContain('\n   return(');
+        }
+      }
+    }
+  });
+
+  it('keeps generated library and query templates readable in styled demos', () => {
+    for (const [target, demo] of [
+      ['c', 'sieve-of-eratosthenes'],
+      ['objc', 'sieve-of-eratosthenes'],
+      ['rocq', 'temperature-conversion'],
+      ['sql', 'mutual-recursion'],
+    ]) {
+      const source = readFileSync(
+        new URL(`../../examples/programs/${demo}.js`, import.meta.url),
+        'utf8'
+      );
+      for (const options of [{}, { indent: 3 }]) {
+        const { text, errors } = translator.translatePartial(
+          `\n${source}`,
+          'javascript',
+          target,
+          options
+        );
+        expect(errors).toEqual([]);
+        translator.toMeta(text, target);
+      }
+    }
+  });
+
   it('puts each opening brace of C# on a line of its own', () => {
     const { text, lineMap } = translator.translatePartial(
       sign,

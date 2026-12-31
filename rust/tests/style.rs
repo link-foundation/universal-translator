@@ -14,6 +14,56 @@ fn options(braces: Option<Braces>, indent: Option<Indent>) -> Options {
 }
 
 #[test]
+fn preserves_verified_runtime_definitions_when_styling_user_code() {
+    let source = "function scale(x) {\n    return x * 2;\n}\nconsole.log(scale(21));\n";
+    let translator = Translator::new();
+    for target in ["r", "agda"] {
+        for indent in [None, Some(Indent::Spaces(3))] {
+            let translation = translator
+                .translate_partial(source, "javascript", target, options(None, indent), false)
+                .unwrap();
+            assert!(translation.errors.is_empty());
+            translator.to_meta(&translation.text, target).unwrap();
+            if target == "r" && indent.is_some() {
+                assert!(translation.text.contains("\n   return("));
+            }
+        }
+    }
+}
+
+#[test]
+fn keeps_generated_library_and_query_templates_readable_in_styled_demos() {
+    let translator = Translator::new();
+    let sieve = include_str!("../../examples/programs/sieve-of-eratosthenes.js");
+    for (target, demo) in [
+        ("c", sieve),
+        ("objc", sieve),
+        (
+            "rocq",
+            include_str!("../../examples/programs/temperature-conversion.js"),
+        ),
+        (
+            "sql",
+            include_str!("../../examples/programs/mutual-recursion.js"),
+        ),
+    ] {
+        for indent in [None, Some(Indent::Spaces(3))] {
+            let translation = translator
+                .translate_partial(
+                    &format!("\n{demo}"),
+                    "javascript",
+                    target,
+                    options(None, indent),
+                    false,
+                )
+                .unwrap();
+            assert!(translation.errors.is_empty());
+            translator.to_meta(&translation.text, target).unwrap();
+        }
+    }
+}
+
+#[test]
 fn puts_each_opening_brace_of_csharp_on_a_line_of_its_own() {
     let translation = Translator::new()
         .translate_partial(

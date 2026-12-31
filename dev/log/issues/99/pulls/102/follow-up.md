@@ -163,3 +163,37 @@ The case includes both locals whose first assignment folds into the
 same foreach header. The [parity inventory](evidence/def43-parity.gz)
 was refreshed. The scan also found missing parameter links and an
 Agda readback failure. Those require separate checks.
+
+## 08:46 UTC. Reading formatted programs back
+
+Run `node experiments/issue-99/layout-readback.mjs` and repeat with
+`--demo`. The experiment uses target layout, automatic source layout and
+three-space indentation. It rejects partial writes and calls the strict
+reader on each result. The [three small programs](evidence/read44-before.gz)
+exposed R and Agda failures. Across 40 demo programs, the initial
+[R and Agda pass](evidence/read44-demo.gz) had 103 failures out of 240.
+[Five further profiles](evidence/read44-more.gz) added two failures on
+the C sieve. The [remaining 59](evidence/read44-others.gz) exposed the
+same error in Objective-C and four more cases in Rocq and SQLite.
+
+Both engines had allowed the layout and style passes to change helpers
+whose readers require exact definitions. The R reader then tried to parse
+an internal one-line return as user code, as the [failing regression
+test](evidence/style44-red.gz) shows. Agda lost its library match and
+stopped at the first universal quantifier. C and Objective-C rejected
+the changed storage allocator. Rocq lost its real-number prelude and
+SQLite could no longer identify the two recursive queries.
+
+The formatter now reuses the parser's verified definition ranges and
+keeps the layout of Agda equation and projection programs and recognised
+SQLite recursive queries. It preserves the Rocq prelude at byte zero.
+The tests check that three-space indentation still reaches R user code.
+The [focused checks](evidence/style45-check.gz) passed 51 tests. JavaScript
+read back [594 small translations](evidence/read45-small.gz) and
+[7,920 demo translations](evidence/read45-all.gz). The [structural
+inventory](evidence/parity45.gz) passed. Native execution and the new
+Rust tests remain separate checks.
+
+The [program check on a4c7ae6c5](evidence/163842411254.log.gz) still
+reports open requirements at lines 2295–2296 despite zero translation
+failures for 84 programs in 139 profiles.

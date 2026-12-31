@@ -162,6 +162,7 @@ fn depth_of<'a>(leading: &'a str, unit: &str) -> (usize, &'a str) {
 /// The text in the style.
 pub fn apply_style(text: &str, syntax: &Syntax, style: Style) -> Result<Styled, GrammarError> {
     check_style(style, syntax)?;
+    let fixed = crate::layout::fixed_rows(text, syntax.id);
     let next_line = style.braces == Some(Braces::NextLine) && syntax.blocks == Blocks::Braces;
     let braces = if next_line {
         brace_lines(text, syntax)?
@@ -176,6 +177,10 @@ pub fn apply_style(text: &str, syntax: &Syntax, style: Style) -> Result<Styled, 
     let mut starts = Vec::new();
     for (index, line) in text.split('\n').enumerate() {
         starts.push(output.len() + 1);
+        if fixed.as_ref().is_none_or(|rows| rows.contains(&index)) {
+            output.push(line.to_owned());
+            continue;
+        }
         let code_start = line.len() - line.trim_start_matches([' ', '\t']).len();
         let (depth, rest) = depth_of(&line[..code_start], written);
         let indentation = format!("{}{rest}", unit.repeat(depth));

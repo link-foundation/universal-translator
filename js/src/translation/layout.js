@@ -25,6 +25,9 @@
 // The Rust port (rust/src/layout.rs) follows this file step by step, so
 // both write the same characters.
 
+import { readRecursion } from '../meta/sqlite-recursions.js';
+import { rocqReals } from '../formal/rocq-runtime.js';
+import { sourceLibraries } from '../formal/source-parser.js';
 import { isRuntimeHeading } from '../formal/runtime-operations.js';
 import { blockCommentEnd } from './comment-syntax.js';
 
@@ -615,6 +618,70 @@ function respacedBody(target, start, gaps) {
   return text + target.chars.slice(at, Math.max(at, end)).join('');
 }
 
+// Reader-verified libraries must survive both whitespace transfer and explicit
+// style changes. Mark whole definitions (including interior empty lines), never
+// an arbitrary region following a marker. The Agda equation and projection
+// grammars also prescribe the indentation of the declarations after the prelude.
+export function fixedRows(text, syntax = {}) {
+  if (
+    syntax.id === 'agda' &&
+    text.startsWith('module Main where\n\nopen import Agda.Builtin.')
+  ) {
+    return undefined;
+  }
+  // SQLite's specialised recursive queries are complete, verified templates.
+  if (syntax.id === 'sql' && readRecursion(text)) {
+    return undefined;
+  }
+  if (!syntax.id) {
+    return new Set();
+  }
+  let ranges;
+  try {
+    ranges = sourceLibraries(text, syntax).definitions.sort(
+      ([a], [b]) => a - b
+    );
+  } catch {
+    // A partial editing buffer may contain an incomplete library.
+    return new Set();
+  }
+  if (syntax.id === 'rocq' && syntax.header && text.startsWith(syntax.header)) {
+    const extended = `${syntax.header}\n${rocqReals}`;
+    ranges.unshift([
+      0,
+      text.startsWith(extended) ? extended.length : syntax.header.length,
+    ]);
+  }
+  return rowsWithin(text, ranges);
+}
+
+function rowsWithin(text, ranges) {
+  const rows = new Set();
+  let offset = 0;
+  let row = 0;
+  for (const [start, end] of ranges) {
+    while (offset < end) {
+      if (offset >= start) {
+        rows.add(row);
+      }
+      const newline = text.indexOf('\n', offset);
+      offset = newline < 0 ? text.length + 1 : newline + 1;
+      row++;
+    }
+  }
+  return rows;
+}
+
+function editableGaps(pairs, sourceSide, targetSide, language, fixed) {
+  const gaps = respacedGaps(pairs, [sourceSide, targetSide], language);
+  for (const j of gaps.keys()) {
+    if (fixed.has(targetSide.tokens[j].line)) {
+      gaps.delete(j);
+    }
+  }
+  return gaps;
+}
+
 // The target with the whitespace of the source, and the lines of the
 // target matched to the lines of the source.
 //
@@ -652,10 +719,11 @@ export function transferLayout(source, target, from, to, options = {}) {
   };
   const sourceStart = firstContent(sourceSide.chars);
   const targetStart = firstContent(targetSide.chars);
-  if (!respace || sourceStart < 0 || targetStart < 0) {
+  const fixed = respace && fixedRows(target, to);
+  if (!fixed || sourceStart < 0 || targetStart < 0) {
     return { text: target, lines: mapLines((line) => line) };
   }
-  const gaps = respacedGaps(pairs, [sourceSide, targetSide], language);
+  const gaps = editableGaps(pairs, sourceSide, targetSide, language, fixed);
   let body = respacedBody(targetSide, targetStart, gaps).split('\n');
   // Blank lines between two target lines that hold the tokens of two
   // source lines with only blank lines between them: as many as the source.
@@ -663,6 +731,7 @@ export function transferLayout(source, target, from, to, options = {}) {
   const spans = lineSpans(pairs, sourceSide.tokens, targetSide.tokens);
   const insideSource = insideLines(sourceSide.tokens);
   const insideTarget = insideLines(targetSide.tokens);
+  fixed.forEach((row) => insideTarget.add(row));
   const targetLead = countBreaks(targetSide.chars.slice(0, targetStart));
   // Indentation in the steps of the source (two spaces, a tab).
   const sourceUnit = indentUnit(sourceLines, insideSource, 0);
@@ -710,12 +779,17 @@ export function transferLayout(source, target, from, to, options = {}) {
     previous = index;
   });
   // Blank lines around the code, as the source has them.
-  const lead = sourceSide.chars.slice(0, sourceStart);
+  // The reader looks for a leading prelude at byte zero.
+  const lead = fixed.has(0) ? [] : sourceSide.chars.slice(0, sourceStart);
   const breaks = countBreaks(
     sourceSide.chars.slice(lastContent(sourceSide.chars))
   );
   let text = `${lead.join('')}${lines.join('\n')}${'\n'.repeat(Math.max(1, breaks))}`;
-  if (source.includes('\r\n') && !/(^|[^\r])\n/.test(source)) {
+  if (
+    !(fixed.has(0) && to.id === 'rocq') &&
+    source.includes('\r\n') &&
+    !/(^|[^\r])\n/.test(source)
+  ) {
     text = text.replace(/\r?\n/g, '\r\n');
   }
   const sourceLead = countBreaks(lead);
