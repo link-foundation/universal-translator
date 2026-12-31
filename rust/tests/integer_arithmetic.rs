@@ -855,3 +855,31 @@ fn widens_fibonacci_sums_stored_back_into_an_integer_array() {
         assert!(result.equivalent, "{:?}", result.differences);
     }
 }
+
+#[test]
+fn checks_capacity_before_recovering_appends_through_jvm_index_conversions() {
+    let source = "function build() {
+        const a = [1, 1];
+        for (let i = 1; i < 47; i++) {
+            a.push(a[i - 1] + a[i]);
+        }
+        return a[47];
+    }
+    console.log(build());";
+    let t = Translator::new();
+    for to in ["java", "java@1.4", "java@5", "kotlin"] {
+        let result =
+            check_equivalence(&t, (source, "javascript"), (None, to), Options::default()).unwrap();
+        assert!(result.equivalent, "{:?}", result.differences);
+        let altered = result.translation.replacen("48L", "49L", 1);
+        assert_ne!(altered, result.translation);
+        let wrong = check_equivalence(
+            &t,
+            (source, "javascript"),
+            (Some(&altered), to),
+            Options::default(),
+        )
+        .unwrap();
+        assert!(!wrong.equivalent, "{to}");
+    }
+}

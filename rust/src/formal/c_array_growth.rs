@@ -311,19 +311,44 @@ pub(crate) fn uses_fixed_append_storage(language: &str) -> bool {
 }
 
 pub(crate) fn bounded_growth(program: Node, reading: bool) -> Node {
-    adapt(program, reading, false)
+    adapt(program, reading, false, false)
 }
 
 // Some readers infer array and cursor types after recognizing the storage pattern.
 pub(crate) fn raise_inferred(program: Node) -> Node {
-    adapt(program, true, true)
+    adapt(program, true, true, false)
 }
 
-fn adapt(program: Node, reading: bool, untyped: bool) -> Node {
+pub(crate) fn raise_checked(program: Node, untyped: bool) -> Node {
+    adapt(program, true, untyped, true)
+}
+
+fn is_cursor(n: &Node) -> bool {
+    n.is("Declaration") && n.str("name").is_some_and(|s| s.starts_with("ut_used_"))
+}
+
+// Match checked JVM indices before the cursor name is normalized. Only use
+// this candidate if raise proves capacity, cursor updates and initialized reads.
+fn checked_index(mut item: Node) -> Node {
+    let field = match item.kind.as_str() {
+        "Index" | "IndexAssignment" => "index",
+        "NewArray" => "length",
+        _ => return item,
+    };
+    if let Some(operand) = item
+        .node(field)
+        .and_then(super::wide_accumulators::java_index_operand)
+    {
+        item.set(field, operand.clone());
+    }
+    item
+}
+
+fn adapt(program: Node, reading: bool, untyped: bool, checked_indices: bool) -> Node {
     let mut needed = false;
     walk(&program, |n| {
         needed |= if reading {
-            n.is("Declaration") && n.str("name").is_some_and(|s| s.starts_with("ut_used_"))
+            is_cursor(n)
         } else {
             n.is("ArrayAppend")
         };
@@ -337,12 +362,20 @@ fn adapt(program: Node, reading: bool, untyped: bool) -> Node {
             return current;
         }
         let statements = current.node_list("statements");
+        let checked = (checked_indices && statements.iter().any(is_cursor)).then(|| {
+            statements
+                .iter()
+                .cloned()
+                .map(|s| rewrite(s, checked_index))
+                .collect::<Vec<_>>()
+        });
+        let candidate = checked.as_deref().unwrap_or(&statements);
         let mut result = Vec::new();
         let mut i = 0;
         while i < statements.len() {
             let found = match &used {
                 Some(used) => lower(&statements[i..], used),
-                None => raise(&statements[i..], untyped),
+                None => raise(&candidate[i..], untyped),
             };
             if let Some((count, items)) = found {
                 result.extend(items);

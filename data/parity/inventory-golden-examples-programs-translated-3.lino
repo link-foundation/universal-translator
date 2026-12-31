@@ -892,7 +892,7 @@ modules:
     files
       shared
         examples/programs/translated/hailstone-sequence/hailstone-sequence.cs
-          sha256 1e475556250f72199dc5a9a14986bef8a9c2c8a5ecb26ceabe123c1789b28f30
+          sha256 5fa103cda7ee2a57058c5e74429e744bac08dc64d84b1c43649c0fa4849aefb2
   'golden:examples/programs/translated/hailstone-sequence/hailstone-sequence.d'
     kind golden
     files
@@ -964,7 +964,7 @@ modules:
     files
       shared
         examples/programs/translated/hailstone-sequence/hailstone-sequence.kt
-          sha256 09e05317cccbcd983bca1c942e2a271a07050a476898228aae317b37b70f9cb5
+          sha256 f17bbbaa94a23330b1400c66aa38fc3014e73fca57d148bd03e083a0ebc5bbbf
   'golden:examples/programs/translated/hailstone-sequence/hailstone-sequence.lean'
     kind golden
     files

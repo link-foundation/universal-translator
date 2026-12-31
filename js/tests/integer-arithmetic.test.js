@@ -754,3 +754,25 @@ it('widens Fibonacci sums stored back into an integer array', () => {
     assert.ok(result.equivalent, JSON.stringify(result.differences));
   }
 });
+
+it('checks the capacity before recovering appends through JVM index conversions', () => {
+  const source = `function build() {
+    const a = [1, 1];
+    for (let i = 1; i < 47; i++) {
+      a.push(a[i - 1] + a[i]);
+    }
+    return a[47];
+  }
+  console.log(build());`;
+  for (const to of ['java', 'java@1.4', 'java@5', 'kotlin']) {
+    const options = { source, from: 'javascript', to };
+    const result = checkEquivalence(translator, options);
+    assert.ok(result.equivalent, JSON.stringify(result.differences));
+    const translation = result.translation.replace('48L', '49L');
+    assert.notEqual(translation, result.translation);
+    assert.ok(
+      !checkEquivalence(translator, { ...options, translation }).equivalent,
+      to
+    );
+  }
+});

@@ -11,6 +11,7 @@ import {
   subtract,
   walk,
 } from '../meta/tree.js';
+import { javaIndexOperand } from './wide-accumulators.js';
 import { writeVectors } from './ada-vectors.js';
 import { namesOf } from './real-printing.js';
 import { SyntaxError } from '../translation/source-syntax.js';
@@ -305,12 +306,29 @@ function raise(statements, start, untyped) {
   };
 }
 
-export function boundedGrowth(program, reading, { untyped = false } = {}) {
+// Match JVM storage before inference normalizes the synthetic cursor name.
+// Use the unwrapped indices only if raise proves the exact capacity, cursor
+// updates and initialized reads. Otherwise keep every original conversion.
+function checkedIndex(item) {
+  const key = item.kind === 'NewArray' ? 'length' : 'index';
+  if (!['NewArray', 'Index', 'IndexAssignment'].includes(item.kind)) {
+    return item;
+  }
+  const operand = javaIndexOperand(item[key]);
+  return operand ? { ...item, [key]: operand } : item;
+}
+
+const isCursor = (n) =>
+  n.kind === 'Declaration' && n.name.startsWith('ut_used_');
+
+export function boundedGrowth(
+  program,
+  reading,
+  { untyped = false, checkedIndices = false } = {}
+) {
   let needed = false;
   walk(program, (n) => {
-    needed ||= reading
-      ? n.kind === 'Declaration' && n.name.startsWith('ut_used_')
-      : n.kind === 'ArrayAppend';
+    needed ||= reading ? isCursor(n) : n.kind === 'ArrayAppend';
   });
   if (!needed) {
     return program;
@@ -321,10 +339,14 @@ export function boundedGrowth(program, reading, { untyped = false } = {}) {
       return current;
     }
     const { statements } = current;
+    const candidate =
+      checkedIndices && statements.some(isCursor)
+        ? rewrite(statements, checkedIndex)
+        : statements;
     const result = [];
     for (let i = 0; i < statements.length;) {
       const match = reading
-        ? raise(statements, i, untyped)
+        ? raise(candidate, i, untyped)
         : lower(statements, i, used);
       if (match) {
         result.push(...match.items);

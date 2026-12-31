@@ -1112,7 +1112,7 @@ fn lowers_bounded_append_loops_to_verified_fixed_integer_storage() {
     let source = "function build() { const a = [1, 1]; for (let i = 1; i < 5; i++) { a.push(a[i - 1] + a[i]); a.push(a[i]); } return a.length; } console.log(build());";
     let t = Translator::new();
     let output = translate(source, "javascript", "c");
-    assert!(output.contains("int a[10]"), "{output}");
+    assert!(output.contains("long long a[10LL]"), "{output}");
     let original = t.to_meta(source, "javascript").unwrap();
     assert!(same_meaning(&original, &t.to_meta(&output, "c").unwrap()));
     for target in machine_target_ids().into_iter().chain([
@@ -1153,7 +1153,7 @@ fn lowers_bounded_append_loops_to_verified_fixed_integer_storage() {
         }
     }
     for edit in [
-        output.replace("a[10]", "a[11]"),
+        output.replace("a[10LL]", "a[11LL]"),
         output.replace("ut_used_a = 2", "ut_used_a = 3"),
         output.replacen("return ", "ut_used_a = 2; return ", 1),
     ] {

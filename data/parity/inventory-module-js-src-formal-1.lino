@@ -146,11 +146,11 @@ modules:
     files
       javascript
         js/src/formal/array-growth.js
-          sha256 dafaf4582f1105bfa275ac792eb0a2064e7a4cdbedd2b14594747b9c3ea76f7f
+          sha256 7f39918f05fc4408148b5991f65548fece9a0b260a6303b0290c713421ecc721
           reexports
       rust
         rust/src/formal/array_growth.rs
-          sha256 aeefd9eb0f1cf19b6e684236a71fc698a09317465d64fb4e4891b7d85cec32b1
+          sha256 ff4a73b67e3c5db55d79bbb0f7010a555a94c05e4f8fd47982e69aadefbf47c3
           reexports
     api
       recognize
@@ -172,11 +172,11 @@ modules:
       write
         implementations
           rust
-            rust/src/formal/array_growth.rs function write 428
+            rust/src/formal/array_growth.rs function write 430
       writearrayappend
         implementations
           javascript
-            js/src/formal/array-growth.js function writeArrayAppend 344
+            js/src/formal/array-growth.js function writeArrayAppend 345
   'module:js/src/formal/array-parser.js'
     kind module
     files
@@ -443,45 +443,49 @@ modules:
     files
       javascript
         js/src/formal/c-array-growth.js
-          sha256 a57d1ccb9f4eb8ee3265d15a0dec2d26396a44c145bbf126d8d83ebc939e5f69
+          sha256 b5276692af65c7e4888605dd0205c21f1fd7e5c1b8222a2b5bfc5ae9ecef4e39
           reexports
       rust
         rust/src/formal/c_array_growth.rs
-          sha256 06b9b47134cac34a3d1680c5ce243d6a3271a7baa7ab697be98879068fc0d5ad
+          sha256 62b5899ee7d547b5ef69d889ebd81071c14a1e3ee61fc259a38336241f790826
           reexports
     api
       boundedgrowth
         implementations
           javascript
-            js/src/formal/c-array-growth.js function boundedGrowth 308
+            js/src/formal/c-array-growth.js function boundedGrowth 324
           rust
             rust/src/formal/c_array_growth.rs function bounded_growth 313
       checkfortranappends
         implementations
           javascript
-            js/src/formal/c-array-growth.js function checkFortranAppends 454
+            js/src/formal/c-array-growth.js function checkFortranAppends 476
           rust
-            rust/src/formal/c_array_growth.rs function check_fortran_appends 539
+            rust/src/formal/c_array_growth.rs function check_fortran_appends 572
       integerappendvalue
         implementations
           javascript
-            js/src/formal/c-array-growth.js function integerAppendValue 426
+            js/src/formal/c-array-growth.js function integerAppendValue 448
           rust
-            rust/src/formal/c_array_growth.rs function integer_append_value 361
+            rust/src/formal/c_array_growth.rs function integer_append_value 394
       linkedappend
         implementations
           javascript
-            js/src/formal/c-array-growth.js VariableDeclarator linkedAppend 547
+            js/src/formal/c-array-growth.js VariableDeclarator linkedAppend 569
       localgrowth
         implementations
           javascript
-            js/src/formal/c-array-growth.js function localGrowth 715
+            js/src/formal/c-array-growth.js function localGrowth 737
           rust
-            rust/src/formal/c_array_growth.rs function local_growth 782
+            rust/src/formal/c_array_growth.rs function local_growth 815
       ownedresult
         implementations
           javascript
-            js/src/formal/c-array-growth.js function ownedResult 342
+            js/src/formal/c-array-growth.js function ownedResult 364
+      raisechecked
+        implementations
+          rust
+            rust/src/formal/c_array_growth.rs function raise_checked 322
       raiseinferred
         implementations
           rust
@@ -489,19 +493,19 @@ modules:
       returnsownedarray
         implementations
           rust
-            rust/src/formal/c_array_growth.rs function returns_owned_array 403
+            rust/src/formal/c_array_growth.rs function returns_owned_array 436
       usesfixedappendstorage
         implementations
           javascript
-            js/src/formal/c-array-growth.js function usesFixedAppendStorage 19
+            js/src/formal/c-array-growth.js function usesFixedAppendStorage 20
           rust
             rust/src/formal/c_array_growth.rs function uses_fixed_append_storage 296
       validatedappends
         implementations
           javascript
-            js/src/formal/c-array-growth.js function validateDAppends 520
+            js/src/formal/c-array-growth.js function validateDAppends 542
           rust
-            rust/src/formal/c_array_growth.rs function validate_d_appends 554
+            rust/src/formal/c_array_growth.rs function validate_d_appends 587
   'module:js/src/formal/c-array-lengths.js'
     kind module
     files
