@@ -3,7 +3,11 @@
 
 import { tokenize } from '../formal/lexer.js';
 import { languageSyntax } from '../formal/languages.js';
-import { mapComments } from '../formal/rules.js';
+import {
+  adaptComments,
+  adaptLanguageLabel,
+  mapComments,
+} from '../formal/rules.js';
 import { isNaturalLanguage, naturalLanguage } from '../natural/catalog.js';
 import { noteSpans } from '../natural/lines.js';
 import { blockCommentEnd } from './comment-syntax.js';
@@ -12,6 +16,28 @@ import {
   detectCommentLanguage,
   translateCommentText,
 } from '../natural/comments.js';
+
+function commentLabel(id) {
+  return isNaturalLanguage(id)
+    ? naturalLanguage(id).label
+    : languageSyntax(id).label;
+}
+
+// Natural languages have no formal syntax rules. Preserve the actual source
+// identity for titles even when the rest of the pipeline assumes target syntax.
+export function adaptNaturalComments(program, from, to, settings) {
+  if (settings.mode === 'same-effect' && isNaturalLanguage(to)) {
+    return adaptComments(program, settings);
+  }
+  if (!from || from === to || settings.mode !== 'context-dependent') {
+    return program;
+  }
+  const source = commentLabel(from);
+  const target = commentLabel(to);
+  return mapComments(program, (text) =>
+    adaptLanguageLabel(text, source, target)
+  );
+}
 
 function commentSpans(source, language) {
   if (isNaturalLanguage(language)) {

@@ -72,7 +72,6 @@ import {
 } from './formal/languages.js';
 import { parseProgram } from './formal/parser.js';
 import {
-  adaptNaturalComments,
   contextRules,
   inferCompoundMutability,
   inferMutability,
@@ -143,6 +142,7 @@ import { readNatural } from './natural/reader.js';
 import { writeNatural } from './natural/writer.js';
 import { translateCommentText } from './natural/comments.js';
 import {
+  adaptNaturalComments,
   translateComments,
   translateProgramComments,
 } from './translation/comment-language.js';

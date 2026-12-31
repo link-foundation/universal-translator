@@ -10,7 +10,7 @@ modules:
           sha256 14299abb5784df57de73d44aee49f1ba60a111489f01a21673830db37dd7c255
           reexports
         js/src/translator.js
-          sha256 fd64a2ca814dc12c23ff38371b55eb3a09b49f50f88b5dd0b91a9688d75857bd
+          sha256 520c22bb66bb52f550e1862303af17ebb08ddf3ad6a77710352b13bd75afe320
           reexports
       rust
         rust/src/formal/mod.rs

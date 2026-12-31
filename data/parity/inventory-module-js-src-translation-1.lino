@@ -24,13 +24,17 @@ modules:
     files
       javascript
         js/src/translation/comment-language.js
-          sha256 4e62cf250539e93a10cd90d53543b333a2b4de5a999e23adb362aefa1f7660cd
+          sha256 a45e7181ccd2ba2ce712064720d6603867be786d5f7b605c3dd6a94cf05e818d
           reexports
       rust
         rust/src/comment_language.rs
           sha256 ca680fc7192ee5916ec17670760734ce2129b510645e3ea3c25b07043b9e2c98
           reexports
     api
+      adaptnaturalcomments
+        implementations
+          javascript
+            js/src/translation/comment-language.js function adaptNaturalComments 28
       dictionarytranslator
         implementations
           rust
@@ -38,7 +42,7 @@ modules:
       translatecomments
         implementations
           javascript
-            js/src/translation/comment-language.js function translateComments 59
+            js/src/translation/comment-language.js function translateComments 85
           rust
             rust/src/comment_language.rs function translate_comments 78
       translatecommentswith
@@ -48,7 +52,7 @@ modules:
       translateprogramcomments
         implementations
           javascript
-            js/src/translation/comment-language.js function translateProgramComments 82
+            js/src/translation/comment-language.js function translateProgramComments 108
           rust
             rust/src/comment_language.rs function translate_program_comments 114
   'module:js/src/translation/comment-syntax.js'
