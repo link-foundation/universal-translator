@@ -149,10 +149,19 @@ fn inspect(body: &Node, key: &str, function: &Node, max_nodes: usize) -> Option<
             .str("name")
             .or_else(|| v.str("variable"))
             .unwrap_or_default();
-        if count > max_nodes || id.starts_with("utarray") || v.is("Call") || v.is("ForEach") {
+        if count > max_nodes
+            || id.starts_with("utarray")
+            || v.is("Call")
+            || (v.is("ForEach")
+                && !v
+                    .node("array")
+                    .filter(|a| a.is("Name"))
+                    .and_then(|a| a.str("name"))
+                    .is_some_and(|n| arrays.contains(n)))
+        {
             valid = false;
         }
-        if v.is("Declaration") || v.is("CountingLoop") {
+        if v.is("Declaration") || v.is("CountingLoop") || v.is("ForEach") {
             valid &= names.insert(id.to_owned());
         }
         if v.is("Assignment")

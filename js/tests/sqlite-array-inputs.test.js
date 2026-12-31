@@ -1,4 +1,5 @@
 import { translationOnly } from './translation-only.js';
+import distance from '../../examples/rosetta/10052.json' with { type: 'json' };
 import csv from '../../examples/rosetta/18312.json' with { type: 'json' };
 import formatted from '../../examples/rosetta/13979.json' with { type: 'json' };
 import zodiac from '../../examples/rosetta/11571.json' with { type: 'json' };
@@ -60,6 +61,13 @@ function checkRows(task) {
     }
   }
 }
+
+it('keeps nested scans of integer parameters and checks each subscript', () => {
+  checkRows(distance);
+  const invalid = distance.source.replace('a[symbol]', 'a[symbol + width]');
+  assert.notEqual(invalid, distance.source);
+  assert.throws(() => translator.translate(invalid, 'javascript', 'sql'));
+});
 
 it('passes a fresh vector to a read-only SQLite helper', () => {
   checkRows(histogram);

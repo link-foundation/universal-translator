@@ -123,11 +123,13 @@ function inspect(body, key, parameters, maxNodes) {
     if (
       ++count > maxNodes ||
       id?.startsWith('utarray') ||
-      ['Call', 'ForEach'].includes(v.kind)
+      v.kind === 'Call' ||
+      (v.kind === 'ForEach' &&
+        (v.array.kind !== 'Name' || !arrays.has(v.array.name)))
     ) {
       valid = false;
     }
-    if (v.kind === 'Declaration' || v.kind === 'CountingLoop') {
+    if (['Declaration', 'CountingLoop', 'ForEach'].includes(v.kind)) {
       valid &&= !names.has(id);
       names.add(id);
     }

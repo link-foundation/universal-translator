@@ -1,6 +1,30 @@
 use universal_translator::{Mode, Options, Translator, check_equivalence};
 
 #[test]
+fn sqlite_keeps_nested_scans_and_checks_each_subscript() {
+    let translator = Translator::new();
+    let task: serde_json::Value =
+        serde_json::from_str(include_str!("../../examples/rosetta/10052.json")).unwrap();
+    let source = task["source"].as_str().unwrap();
+    let rust = translator
+        .translate(source, "javascript", "rust", Mode::default())
+        .unwrap();
+    for input in [(source, "javascript"), (rust.as_str(), "rust")] {
+        let checked =
+            check_equivalence(&translator, input, (None, "sql"), Options::default()).unwrap();
+        assert!(checked.equivalent);
+        assert!(checked.translation.contains("json_extract(v_utarraydata,"));
+    }
+    let invalid = source.replacen("a[symbol]", "a[symbol + width]", 1);
+    assert_ne!(invalid, source);
+    assert!(
+        translator
+            .translate(&invalid, "javascript", "sql", Mode::default())
+            .is_err()
+    );
+}
+
+#[test]
 fn sqlite_passes_a_fresh_vector_to_a_read_only_helper() {
     let translator = Translator::new();
     let task: serde_json::Value =
