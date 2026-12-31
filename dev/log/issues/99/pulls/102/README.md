@@ -751,7 +751,7 @@ includes two stretch tables. Use each as `table.txt`, with and without a
 terminal newline. All three inputs matched the originals byte for byte.
 The third title with digits needs a year parser that works backwards
 from the era. Preserve the row while sorting on the signed year. The
-[fixture](../../../../../examples/rosetta/priority/chronological-order.mjs)
+[fixture](../../../../../../examples/rosetta/priority/chronological-order.mjs)
 uses insertion, repeated minimum selection, rank and adjacent swaps.
 The reference uses a regex and stable sort. Two more runs cover empty
 input, CRLF, non-ASCII text, tabs and stable ordering within a year.
@@ -769,3 +769,26 @@ the dynamic table with this key function and sort. The [inventory](evidence/inv2
 still fails. Eight textual inputs and two binary inputs are absent for
 this page. Of 1,794 tasks, 884 have full input sets, 329 are partial
 and 581 are absent.
+
+### Six more machine input sets
+
+The earlier machine list omitted pages 13808, 14397, 18171, 18429,
+19517 and 21766. Their controlled recipes now render without changes to
+the translators. All six passed the JavaScript reader and the native JVM,
+CIL, LLVM and ARM64 runners. See [Juggler and Riordan](evidence/mach-short-native-b.gz),
+[the three table and card problems](evidence/mach-short-native.gz) and
+[Chronological order](evidence/mach21766a.gz). NASM and GAS used
+[QEMU 7.2 and a separate x86-64 sysroot](evidence/mach-short-x86-final.gz).
+The [two additional Bash inputs](evidence/add-bash.gz) passed too.
+Run `node experiments/issue-89/priority-inputs.mjs jvm 13808 14397 18171 18429 19517 21766`
+and substitute each native profile. See [toolchain setup](../../../../../../examples/rosetta/priority.md#controlled-input-checks).
+
+Use the independent assemblers in `experiments/issue-89/build-wasm-inputs.mjs`
+and `build-jvm-inputs.mjs`. The latter [ran 13 cases](evidence/mach-short-build.gz).
+The [14 binary checks](evidence/mach-short-binary.gz) exercise both
+manifests and all six new WebAssembly and class file inputs. The
+[readbacks](evidence/mach-short-independent.gz) now cover 131 input profiles
+on each of the first five pages and 130 on the last, where SQL remains
+open. The [inventory](evidence/mach-short-inv.gz) counts 889 complete
+input sets, 324 partial and 581 missing. These counts do not establish
+recursive equivalence or native execution of every combination.
