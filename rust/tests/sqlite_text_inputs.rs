@@ -921,7 +921,9 @@ console.log(rows[rows.length - 1]);"#;
     assert!(
         translator
             .translate(source, "javascript", "sql", Mode::default())
-            .is_err()
+            .unwrap_err()
+            .to_string()
+            .contains("file-append: The SQLite stream planner")
     );
 }
 

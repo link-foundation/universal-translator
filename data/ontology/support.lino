@@ -156,12 +156,16 @@ support:
   standard-input
     writer-standard-input 'The target has no runtime binding for reading standard input'
   file-io
+    sql 'The SQLite stream planner cannot translate the file reads or writes in this program'
     writer-io 'The target has no runtime bindings for reading and writing UTF-8 files'
   file-append
+    sql 'The SQLite stream planner cannot translate the file appends in this program'
     writer-file-append 'The target has no runtime binding for appending UTF-8 text to a file'
   filesystem
+    sql 'The SQLite stream planner cannot translate the filesystem operations in this program'
     writer-filesystem 'The target lacks the required filesystem operations'
   file-lines
+    sql 'The SQLite stream planner cannot translate the line reads in this program'
     writer-file-lines 'The target has no runtime binding for reading a UTF-8 file as lines'
   file-bytes
     writer-file-bytes 'The target has no runtime bindings for reading and writing files as bytes'

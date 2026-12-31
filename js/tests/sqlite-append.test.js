@@ -85,5 +85,8 @@ function twice(value) {
   return \`\${value},\${value}\\n\`;
 }
 appendFile("a", twice(readLine()));`;
-  assert.throws(() => t.translate(source, 'javascript', 'sql'));
+  assert.throws(
+    () => t.translate(source, 'javascript', 'sql'),
+    /file-append: The SQLite stream planner/u
+  );
 });
