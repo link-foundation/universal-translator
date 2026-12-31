@@ -1065,11 +1065,11 @@ modules:
           sha256 45577794124da281a8d65533816b893a80df6ff5e082b6403bcb9802f3ece349
           reexports
         js/src/formal/exceptions.js
-          sha256 c358665b3dc9ed8112146816cf5b1fbb60478aaa69750b9ed89669081268988c
+          sha256 21489ae54c627b225d47ba75a5bcb7906f49781ce8853af781013dca0e796efe
           reexports
       rust
         rust/src/formal/exceptions.rs
-          sha256 5465fcb694d1918c812619a0d51ed76463d53e7b8b80eac0f90fd7600535c1b3
+          sha256 45bb4ac0aadbc0fbacaee2c6ae2761071287ebb879ff30d26daabb25f843fa43
           reexports
     api
       exceptionmain

@@ -356,6 +356,7 @@ function writeBetweenMarkers(adapted, kind, to, emit) {
           ...adapted,
           comments: [],
           mainComments: [],
+          statementFragment: true,
           functions: [],
           main: block([
             comment(startMarker),

@@ -1057,3 +1057,20 @@ targets of each source before the common library tests.
   [split Elixir state module](evidence/parts-parity.gz). Rust compilation and
   the corresponding readback tests run only in CI. This is partial H79.1
   evidence while checking the other targets.
+
+### Function returns in script targets
+
+The wider demo sweep found the same 39 statements rejected by 16 other
+profiles. The exception writer interpreted the temporary fragment wrapper
+as the process entry point. Both engines now identify the wrapper explicitly.
+Complete scripts still require valid process exit semantics.
+
+- Run `node experiments/issue-99/return-fragments.mjs ruby lua lua@5.3 lua@5.1 php php@7 php@5 swift swift@2 swift@1 perl r groovy nim bash crystal`.
+  All [48 readbacks](evidence/return16.gz) preserved bare, conditional and
+  unconditional returns. [58 tests](evidence/local-return-tests.gz) cover
+  fragments, exceptions and rejection of an invalid complete script.
+- Using those targets with `bun experiments/issue-99/demo-parts.mjs` gave
+  [4,208 translated statements](evidence/return16-sweep.gz) out of 4,208.
+  Remaining [expression errors](evidence/return16-sweep-errors.gz) included
+  123 Bash and three Lua cases. These counts measure successful writing.
+  Reading back and native behavior require separate checks.

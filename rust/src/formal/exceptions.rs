@@ -276,7 +276,11 @@ impl Emitter {
 
     pub(crate) fn exception_main(&mut self, program: &Node) -> Result<bool> {
         let main = field(program, "main")?;
-        if self.syntax.entry_point != EntryPoint::TopLevel || !returns_from_entry(main) {
+        // A statement cut from a function returns to its caller, not the OS.
+        if program.flag("statementFragment") == Some(true)
+            || self.syntax.entry_point != EntryPoint::TopLevel
+            || !returns_from_entry(main)
+        {
             return Ok(false);
         }
         if !["python", "javascript", "typescript"].contains(&self.id()) {

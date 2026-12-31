@@ -675,7 +675,7 @@ fn write_between_markers(
             .chain(statements(adapted))
             .chain(std::iter::once(comment(END_MARKER)))
             .collect();
-        with_fields(adapted, Vec::new(), main)
+        with_fields(adapted, Vec::new(), main).with("statementFragment", true)
     } else if kind == FragmentKind::Definitions {
         let marked: Vec<String> = std::iter::once(START_MARKER.to_owned())
             .chain(comments.iter().cloned())

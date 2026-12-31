@@ -425,3 +425,28 @@ fn standalone_comments_use_the_same_meta_translation_as_programs() {
         "// one\n// two\n"
     );
 }
+
+#[test]
+fn extracted_returns_are_not_script_exit_codes() {
+    let t = Translator::new();
+    for target in [
+        "ruby", "lua", "lua@5.3", "lua@5.1", "php", "php@7", "php@5", "swift", "swift@2",
+        "swift@1", "perl", "r", "groovy", "nim", "bash", "crystal",
+    ] {
+        for source in ["return 42;", "if (x < 2) { return x; }", "return;"] {
+            let code = translate(source, "javascript", target);
+            assert_eq!(
+                translate(&code, target, "javascript"),
+                translate(source, "javascript", "javascript"),
+                "{target}: {code}"
+            );
+        }
+        assert!(
+            t.translate("return 42;", "javascript", target, Mode::default())
+                .unwrap_err()
+                .to_string()
+                .contains("entry point"),
+            "{target}"
+        );
+    }
+}

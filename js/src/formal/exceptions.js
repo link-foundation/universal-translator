@@ -135,7 +135,10 @@ export const withExceptions = (Base) =>
     }
 
     main(program) {
+      // A statement cut from a function still returns to its caller.
+      // Only a complete script needs a process exit adapter.
       if (
+        program.statementFragment ||
         this.syntax.entryPoint !== 'top-level' ||
         !returnsFromEntry(program.main)
       ) {

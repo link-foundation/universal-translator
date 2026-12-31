@@ -368,3 +368,40 @@ describe('Elixir statement return scope', () => {
     ).toThrow();
   });
 });
+
+describe('function returns in top-level dialects', () => {
+  for (const target of [
+    'ruby',
+    'lua',
+    'lua@5.3',
+    'lua@5.1',
+    'php',
+    'php@7',
+    'php@5',
+    'swift',
+    'swift@2',
+    'swift@1',
+    'perl',
+    'r',
+    'groovy',
+    'nim',
+    'bash',
+    'crystal',
+  ]) {
+    it(`keeps an extracted return local in ${target}`, () => {
+      for (const source of [
+        'return 42;',
+        'if (x < 2) { return x; }',
+        'return;',
+      ]) {
+        const code = translator.translateFragment(source, 'javascript', target);
+        expect(translator.translateFragment(code, target, 'javascript')).toBe(
+          translator.translateFragment(source, 'javascript', 'javascript')
+        );
+      }
+      expect(() =>
+        translator.translate('return 42;', 'javascript', target)
+      ).toThrow(/entry point/u);
+    });
+  }
+});
