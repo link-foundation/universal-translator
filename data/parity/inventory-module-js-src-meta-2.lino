@@ -116,19 +116,19 @@ modules:
     files
       javascript
         js/src/meta/relative-layout.js
-          sha256 e656f5fd3328392190b2d9e61cab4b8866fe7f9b67a7469cd75981d22474bb64
+          sha256 6e29b64d274049c1b119ae3d74f672b7c863b758ae43965f9a5840cf1949e77d
           reexports
       rust
         rust/src/meta/relative_layout.rs
-          sha256 91fb8082d9acef472e2d09e38958bc89fb7281fc53bcb9a1f9a5eb6f4c86960d
+          sha256 e8ea2e284efdcd2342447b89aa9e6429d0cda38fe8e8a5f7b61fb64a6cbc892e
           reexports
     api
       relativelayout
         implementations
           javascript
-            js/src/meta/relative-layout.js function relativeLayout 334
+            js/src/meta/relative-layout.js function relativeLayout 435
           rust
-            rust/src/meta/relative_layout.rs function relative_layout 456
+            rust/src/meta/relative_layout.rs function relative_layout 542
   'module:js/src/meta/rocq-selection.js'
     kind module
     files
