@@ -509,3 +509,59 @@ installation. Job 163918199280 line 423 still counts 580 absent and 320
 partial contracts. Job 163918199265 line 2309 lists ten unfinished groups,
 including 38 historical checks. The GitHub diff hit the 300-file API limit.
 All 1,053 file paths from paginated PR data matched the local main comparison.
+
+### December 31, 10:16–10:43 UTC — native execution and helper composition
+
+1. **Agda and Ada.** The independent Agda output printed tiny fractions
+   in [exponential notation](evidence/agda60-red.gz). A separate type
+   error at [line 448](evidence/agda61-red.gz) showed that a function
+   returning a closure was assigned unit as its result. Carry the callable
+   result through the generated signature and use decimal output for
+   native real values. For Ada, mark unused scalar capture helpers
+   explicitly. Run `node experiments/issue-99/agda.mjs --independent --type-check --haskell 6131 1917`.
+   Both forms [type checked](evidence/agda64-verify.gz) using the local
+   minimal IO interface. This verified generated Haskell, with GHC execution
+   left to the managed job. The [focused tests](evidence/agda61-final.gz)
+   covered four independent Agda cases and 105 action cases.
+2. **Rattle.** The Rust writer used the Rust family to choose borrowed
+   arguments for Rattle collection handles. The dialect passes these handles
+   by value. See the [generated calls](evidence/rattle61.gz) and
+   [85 JavaScript checks](evidence/rattle61-tests.gz). The Rust build is CI-only.
+3. **Directory names.** The [verbose difference](evidence/kaffe61-probe.gz)
+   isolated fixture 3 of 4 for both the independent and generated Java 1.4
+   programs. Set `ROSETTA_VERBOSE=1` to see the fixture number, the first
+   differing offset and a bounded excerpt. A [single astral filename](evidence/kaffe62-raw.gz)
+   produced no entries from Kaffe 1.1.8. Empty results on this VM now
+   use GNU find at /usr/bin/find with a NUL delimiter, no shell, and
+   no recursion into child directories. See the [isolated recovery](evidence/kaffe62-probe.gz).
+   Run `node scripts/check-rosetta.mjs probe-text 10192 java@1.4` and
+   repeat for java. Both [Kaffe](evidence/kaffe62-green.gz) and
+   [current Java](evidence/java62.gz) passed. We verified the
+   [runtime packages](evidence/kaffe61-install.gz) and [emulator](evidence/qemu61-pkgs.gz),
+   ran ECJ on the host and executed Kaffe via QEMU using
+   `experiments/issue-99/kaffe-emulated.sh`. The excerpt regression
+   ran with [38 passes and 12 execution-only skips](evidence/kaffe61-tracegreen.gz).
+4. **SQLite.** The original [tokenizer](evidence/sql62-red.gz) stored
+   slices of one argument in a text array. Snapshot the clamped start
+   and end offsets at each assignment so the scan cursor can advance
+   independently. The [histogram](evidence/sql64-red.gz) passed a freshly
+   allocated vector to a second helper. Give both helpers distinct locals
+   and require read-only parameters. Neither transformation increases
+   the flow or memory budgets. Run
+   `node experiments/issue-89/sqlite-scalar-inputs.mjs 377 13386`.
+   Both JavaScript and Rust source passed native SQLite and readback
+   via the JavaScript engine for [377](evidence/sql63-check.gz) and
+   [13386](evidence/sql64-check.gz). Independent SQL also passed for the
+   [tokenizer](evidence/sql63-probe.gz) and [histogram](evidence/sql64-probe.gz).
+   The [65 text](evidence/sql63-tests.gz) and [42 array](evidence/sql64-tests.gz)
+   tests cover mutable arguments, repeated writes, nonempty initial state,
+   clamping, aliasing and early exits. Both Rust tests and both native
+   probes are included for CI. These fixes address execution for existing
+   contracts. They do not add missing independent sources.
+
+Eighteen completed translation shards from run 52918500936 on afcf1c34e
+reported SQL gaps. Three also reported Bash gaps. The saved logs start
+with [job 163920352404](evidence/163920352404.log.gz). Line 466 counts
+12 incomplete contracts out of 29. Lines 473, 476 and 489 identify
+three translation failures, summarized at line 495. This is an older
+commit. It cannot establish conformance for the new writers.
