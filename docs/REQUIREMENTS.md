@@ -71,3 +71,94 @@ before it can be checked off. Completed groups are stored in
 - [ ] Complete reviewed behavioral contracts for every programming and draft task in the pinned catalog and verify live membership.
 - [ ] Verify strict recursive ontology round trips and independent behavior across all supported languages, editions and binary input formats in both implementations.
 - [ ] Record passing full conformance and reviewed evidence on the issue branch. [Issue 57 case study](case-studies/issue-57/README.md)
+
+## UT-99.1 Recheck requirements from every issue closed by a merge
+
+The [merge inventory](../dev/log/issues/99/pulls/102/history/README.md)
+binds each H number below to an issue, its complete wording, its comments
+and its closing pull request. A box tracks the current verification of that
+scope. An unchecked box can include previously delivered behavior that
+still needs a regression check. The [inherited criteria](case-studies/issue-16/data/inherited-requirements-readable.txt)
+and [issue 16 inventory](case-studies/issue-16/REQUIREMENTS.md) retain
+the earlier breakdowns. Keep the original qualifications, options and
+counterexamples when testing each item. Link evidence for every check.
+
+### Foundational requirements
+
+- [ ] H1.1 Verify dependent readings, ambiguity, referent identity, narrowing types, quantified uncertainty and corpus frequencies in formal and natural language.
+- [ ] H1.2 Round-trip the original examples through the shared meta language, including Portable Object Compiler, library source, machine and bytecode forms, and popular programming languages.
+- [ ] H1.3 Check the default context-dependent mode, same-effect alternatives, comment and identifier adaptation, common libraries and layered project, organization and style rules.
+- [ ] H1.4 Check the paired JavaScript and Rust implementations, portable Meta Language integration, associative architecture and original distribution requirements against the inherited evidence.
+- [ ] H2.1 Reconcile the original unscoped npm request with the later ownership directive. Verify the package, executable, examples, docs, tests, pack and release checks contain no template identity.
+- [ ] H2.2 Verify the bootstrap release, OIDC trusted publisher, registry lookup and executable version on the approved package name.
+- [ ] H6.1 Check both meta views, editable fragments and random algorithms, languages, functions and statements, including the ordering and removal of the redundant sentence action.
+- [ ] H6.2 Verify semantic primes, dialect and edition selection, UI languages, skins and themes. Edit, save and reuse standards, dictionaries and custom variants.
+- [ ] H6.3 Preserve CST layout and independently selected comment languages. Recheck the inherited issue 1 requirements.
+- [ ] H8.1 Test Russian comparison variants, default detection, partial translation with visible gaps and configurable rules at every stage.
+- [ ] H8.2 Verify published Rosetta solutions through the full finished task dataset.
+- [ ] H10.1 Compare complete workflow trees with the requested language templates and CI guidance. Resolve warnings, errors and both kinds of false result.
+- [ ] H12.1 Exercise varying input sizes, aligned editors and controls, wrapping, custom Monaco highlighting, standards tabs, skin changes and placement of explanatory text.
+- [ ] H12.2 Check Links Notation defaults for rules, standards and settings, with unique named definitions and correct repeated relations. Reassess inherited gaps and upstream UI defects.
+- [ ] H14.1 Verify default lossless CSTs, whitespace, comment translation, synchronized Monaco folding, selection, cursors, scrolling and settings placement.
+- [ ] H14.2 Check deeper recursive dictionaries, parsed comment meanings, questions, readable generalized meta forms, assembly dialects, Rosetta coverage, prior art and inherited work.
+- [ ] H16.1 Recheck acceptance rows 16.1–16.8 for roles, trivia, mappings, Java interpolation, inflection, comment vocabulary, operators and Spring syntax.
+- [ ] H16.2 Recheck 16.9–16.17 for grammar transformations, detection, mutation, introspection, exceptions, source correction, compositional translation, reports and gutter behavior.
+- [ ] H16.3 Recheck 16.18–16.24 and the archived follow-ups for inherited work, prior art, CSTs, architecture, investigation, tracing and upstream reports.
+- [ ] H18.1 Verify formal recursive ontology definitions, grammar import and architectural changes against all inherited issue and PR requirements.
+- [ ] H18.2 Reconcile the 80% milestone with full Rosetta coverage. Verify successor issues, self-translation, multirepository synchronization, custom rules, styles and CI evidence.
+
+### Language capabilities and verification
+
+- [ ] H20.1 Check function types, arguments and results, closures and target-specific capture or explicit lowering limits. Run the four named tasks natively and compare both engines and goldens.
+- [ ] H21.1 Check typed record declaration, construction, field reads and writes, map ordering, stacks, queues, declared support and the four named native programs.
+- [ ] H21.2 Verify append and push in both fragments and whole programs, with one growth concept and declared fixed-size limits.
+- [ ] H22.1 Check real arithmetic and shortest printing in machine languages, Bash precision or declared limits, Rocq printing, typed real array inference and readback, support data and goldens.
+- [ ] H23.1 Check shortest round trips or the documented normalization in Fortran, Pascal, Ada and Lean. Preserve whole-real source conventions and natural-language type identity. Verify support data and goldens.
+- [ ] H24.1 Verify safe growing text outside print in C, Objective-C, Pascal, Fortran, Ada and Zig, including capacity, repeat-a-string readback, support data and goldens.
+- [ ] H25.1 Verify Rust owned text inference, concatenation, borrowed arguments, readback, support data and the repeat-a-string golden.
+- [ ] H26.1 Test Unicode scalar length, indexing, substring, iteration and comparison, UTF-8 decoding, declared capabilities and all six named native tasks.
+- [ ] H27.1 Check stdin, file reads and writes, argv and platform lowerings. Compare stdout and output files against fixed inputs for all four named examples.
+- [ ] H28.1 Resolve standard library members by ontology across Rosetta examples and name the exact unresolved member in diagnostics.
+- [ ] H29.1 Check query, record and native entry capabilities from typed terms in both engines. Compare unsupportedConcepts with actual refusal for every example and target.
+- [ ] H30.1 Verify objects, methods, thread and network operations, per-target support decisions and the four native examples for classes, polymorphism, concurrency and sockets.
+- [ ] H31.1 Import tree-sitter grammars and node types to Links Notation, map concepts and surface syntax, report uncovered productions, and test generated readers and writers against CST regressions starting with JS, Python and Rust. Audit upstream licenses.
+- [ ] H32.1 Translate all engine JavaScript sources to Rust, record per-file diffs and missing capabilities, then enforce regeneration for every derived module.
+- [ ] H33.1 Check the parity inventory against each public function, rule set, golden and support declaration, both engines against shared files, and reusable sync diagnostics against other repositories.
+- [ ] H34.1 Measure slow JVM and .NET compilation on ordinary and slow runners. Verify the chosen batching, sharding or compiler reuse preserves native checks within budget.
+- [ ] H50.1 Verify recursively defined meanings for formal and natural languages, without hardcoded string templates. Check Meta Ontology and Meta Language integration, documented upstream blockers and any temporary download and patch mechanism.
+
+### Reproductions, releases and user interfaces
+
+- [ ] H52.1 Auto-detect Lean rather than Pascal for the supplied sumTo fragment, then translate its recursive match to Rust.
+- [ ] H53.1 Translate the explicit Lean sumTo example to Rust without losing multiline match arms or inventing a do block.
+- [ ] H54.1 Preserve 1000111222333444555 plus one from English to Python without rounding the literal.
+- [ ] H55.1 Detect the Russian arithmetic fragment and preserve its 1000111222333444555 operand in Python.
+- [ ] H56.1 Preserve Python integer 1000111222333444544 in C and verify the resulting type and value.
+- [ ] H56.2 Recheck issue 65, release readiness and the CI diagnostics listed in the follow-up, accounting for later stricter inventory rules.
+- [ ] H57.1 Verify every Rosetta task with deep recursive ontology and behavior before completion. Keep the full UT-57.1 gate.
+- [ ] H59.1 Verify change-aware Linux CI, Bun and Rust coverage, preserved platform code, best practices, warning and failure classification and upstream template reports.
+- [ ] H65.1 Translate the supplied Rust file to Python in project context, preserving imports, modules, unresolved dependencies, sort semantics and the maximum valid surrounding code.
+- [ ] H66.1 Translate questions into parameterized answering functions and explain the expanded meaning on return. Test simple idiomatic answers across languages, data models, query formats and APIs.
+- [ ] H66.2 Verify target context discovery with public examples, libraries and Formal AI experiments before relying on proposed answers.
+- [ ] H67.1 Compare the listed predecessor projects and their PRs, assess SQL and GraphQL simplifications, and preserve equivalent failure states, empty input and the smallest untranslated region.
+- [ ] H67.2 Verify continuous two-way editing, language changes, exact selection, context-sensitive language names, nested Links Notation, recursive rules and CLI, API and Docker parity.
+- [ ] H67.3 Verify the four panes, worker execution, WebAssembly preference, JavaScript fallback, configurable ten-second timeout, diagnostics, console and graphics, and previous output during recomputation.
+- [ ] H69.1 Recheck Pages deployment and visible release identity. Test modern UI components, tabs, controls, themes, skins, locales and upstream issue workarounds.
+- [ ] H71.1 Reproduce the Pages release path, audit all CI failures and diagnostics, and preserve the later mandatory Rosetta checks despite the earlier warning exception.
+- [ ] H75.1 Test the site documentation tab, concise README, linked feature details and a manual installation and testing quick start.
+- [ ] H76.1 Verify Elixir, Crystal, Hebrew, Rattle and Agda and alphabetical ordering inside every language group.
+- [ ] H77.1 Verify Blood and Kova support and branded, discoverable landing pages for each language with shared UI, four panes and locked targets.
+- [ ] H78.1 Check the original C to C++ recursive key search, parser callbacks, pointer updates, static and dynamic paths and failure behavior.
+- [ ] H79.1 Test the supplied main, malformed-call, module and mutation examples, preserving argument passing and effects in programs, functions, statements and expressions across the random demo set.
+- [ ] H79.2 Verify real meta translation, dictionary and sequence representations, nested layout with comments, CST default and optional AST. Reproduce the linked screenshots and assess image input.
+- [ ] H80.1 Test font controls, mobile and tablet Monaco, pane alignment and viewport stability under swipe and zoom. Track shared defects with the UI project.
+- [ ] H81.1 Reconcile the full sub-issue and comment scope of PR 82 against its delivery, including the original exclusion of new Rosetta coverage.
+- [ ] H85.1 Test whole-document Links Notation ownership with two implementation records, duplicate definitions and grammar escapes. Verify checker availability and severity choices.
+- [ ] H88.1 Check Rattle support against the reported feedback, upstream dependency, grammar source and real test execution.
+- [ ] H89.1 Check full feature, bug fix, grammar import, merge and override parity across languages, docs and UI locales. Recheck historic discussions, default-branch diagnostics, CI enforcement and every WebAssembly demo.
+- [ ] H97.1 Test strict TypeScript regex and test-call translation to Elixir, self-readback, all five example strings, source locations for unsupported constructs and matching semantics in every programming language.
+- [ ] H98.1 Verify the original C macro in C++, including configurable preservation and X-macro conversion to a constexpr array.
+
+### Historical verification
+
+- [ ] H99.1 For all 49 issues, reconcile applicable process requirements for research, contemporaneous logs, timelines, reproductions, alternatives, debugging, upstream reports, work limits and delivery in the requested PR. Record missing historical evidence explicitly. Current tests cannot establish what ran on an earlier commit.
