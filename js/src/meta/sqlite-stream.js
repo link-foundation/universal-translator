@@ -319,7 +319,7 @@ function exitsOnEof(guard, writes, steps, start) {
     );
   }
   const { left, right } = guard;
-  if (left.kind !== 'Name' || !writes.has(left.name)) {
+  if (left?.kind !== 'Name' || !writes.has(left.name)) {
     return false;
   }
   const index = writes.get(left.name);

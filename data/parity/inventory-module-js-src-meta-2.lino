@@ -1390,7 +1390,7 @@ modules:
     files
       javascript
         js/src/meta/sqlite-stream.js
-          sha256 e1a54d98db367c9ec8ba39302e9de9a80f554e76a3adad6883ed4f01410f66c5
+          sha256 3cb9ccc17fd6135242a6a867ce8e4765796a6d5fad8321ebb8621ed555737392
           reexports
       rust
         rust/src/meta/sqlite_stream.rs

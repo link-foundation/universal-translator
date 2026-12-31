@@ -47,3 +47,15 @@ it('rejects references to a previous invocation and recursive path calls', () =>
     assert.throws(() => t.translate(edit, 'javascript', 'sql'));
   }
 });
+
+it('rejects a path loop whose guard cannot prove termination on EOF', () => {
+  const source = `import { readLine, isFile } from "./common-library.mjs";
+while (!isFile("stop")) {
+  const line = readLine();
+  console.log(line);
+}`;
+  assert.throws(
+    () => t.translate(source, 'javascript', 'sql'),
+    /sql does not support/u
+  );
+});
