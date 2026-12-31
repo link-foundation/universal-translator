@@ -53,6 +53,15 @@ for (const [profile, { render, excluded }] of Object.entries(
   });
 }
 
+it('orders Rocq text through the Unicode scalar comparison helper', () => {
+  for (const pageid of [13607, 13614]) {
+    const input = readbackProfiles.rocq.render(recipe(pageid));
+    assert.match(input, /\(ut_scalar_compare \w+ \w+\) >\? 0/u);
+    assert.match(input, /\(ut_scalar_compare \w+ \w+\) <\? 0/u);
+    checkInput('rocq', pageid);
+  }
+});
+
 it('gives empty Crystal arguments the element type of their text siblings', () => {
   for (const pageid of [
     6730, 9746, 10147, 10271, 10551, 11753, 12990, 13607, 13614, 18312, 18956,
