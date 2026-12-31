@@ -7,7 +7,7 @@ import { demoInputForTask } from '../../../js/src/live/demo-input.js';
 import { runExecution, sameOutput, translationOnly } from './execution.js';
 import { machineTargetIds } from '../../../js/src/formal/machine-targets.js';
 
-export const exampleKinds = ['Program', 'Function', 'Statement', 'Expression'];
+export const exampleKinds = ['Program', 'Function', 'Expression', 'Statement'];
 
 const pick = (items, random) => items[Math.floor(random() * items.length)];
 

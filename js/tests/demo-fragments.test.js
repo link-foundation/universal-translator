@@ -19,6 +19,15 @@ const programs = Object.fromEntries(
     .map((name) => [name, readFileSync(new URL(name, dir), 'utf8')])
 );
 const t = createTranslator();
+it('keeps Statement last and offers expressions without a duplicate Sentence', () => {
+  expect(exampleKinds).toEqual([
+    'Program',
+    'Function',
+    'Expression',
+    'Statement',
+  ]);
+});
+
 for (const [name, source] of Object.entries(programs)) {
   it(`translates every selectable part of ${name} on its own`, () => {
     const meta = t.toMeta(source, 'javascript');

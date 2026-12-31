@@ -394,6 +394,11 @@ async function keepsTheLayoutStill() {
     );
     assert.ok(source.height >= 250, 'a pane has room for a few lines');
     assert.ok(source.height <= 900 * 0.7 + 1, 'a pane stops growing');
+    assert.ok(Math.abs(source.y - target.y) < 1, 'editor tops align');
+    assert.ok(
+      (await box('.about-panel')).y >= target.y + target.height,
+      'the explanation follows the editors'
+    );
     assert.deepEqual(await box('#translator-title'), title);
     assert.equal((await box('#target-language')).y, picker.y);
   }
@@ -682,6 +687,12 @@ async function restoresRejectedExamples() {
 }
 
 async function showsRandomExamples() {
+  assert.deepEqual(
+    await page
+      .locator('button[data-kind]')
+      .evaluateAll((buttons) => buttons.map((button) => button.dataset.kind)),
+    ['Program', 'Function', 'Expression', 'Statement']
+  );
   if (!translationOnly) {
     await restoresRejectedExamples();
   }
