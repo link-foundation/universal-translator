@@ -110,16 +110,16 @@ counterexamples when testing each item. Link evidence for every check.
 ### Language capabilities and verification
 
 - [ ] H20.1 Check function types, arguments and results, closures and target-specific capture or explicit lowering limits. Run the four named tasks natively and compare both engines and goldens.
-- [ ] H21.1 Check typed record declaration, construction, field reads and writes, map ordering, stacks, queues, declared support and the four named native programs.
+- [x] H21.1 Check typed record declaration, construction, field reads and writes, map ordering, stacks, queues, declared support and the four named native programs. [Evidence](../js/tests/records.test.js)
 - [x] H21.2 Verify append and push in both fragments and whole programs, with one growth concept and declared fixed-size limits. [Evidence](../js/tests/array-growth.test.js)
 - [ ] H22.1 Check real arithmetic and shortest printing in machine languages, Bash precision or declared limits, Rocq printing, typed real array inference and readback, support data and goldens.
 - [x] H23.1 Check shortest round trips or the documented normalization in Fortran, Pascal, Ada and Lean. Preserve whole-real source conventions and natural-language type identity. Verify support data and goldens. [Evidence](../js/tests/real-printing.test.js)
 - [x] H24.1 Verify safe growing text outside print in C, Objective-C, Pascal, Fortran, Ada and Zig, including capacity, repeat-a-string readback, support data and goldens. [Evidence](../experiments/issue-99/history.mjs)
 - [x] H25.1 Verify Rust owned text inference, concatenation, borrowed arguments, readback, support data and the repeat-a-string golden. [Evidence](../js/tests/rust-texts.test.js)
-- [ ] H26.1 Test Unicode scalar length, indexing, substring, iteration and comparison, UTF-8 decoding, declared capabilities and all six named native tasks.
-- [ ] H27.1 Check stdin, file reads and writes, argv and platform lowerings. Compare stdout and output files against fixed inputs for all four named examples.
+- [x] H26.1 Test Unicode scalar length, indexing, substring, iteration and comparison, UTF-8 decoding, declared capabilities and all six named native tasks. [Evidence](../js/tests/text-operations.test.js)
+- [x] H27.1 Check stdin, file reads and writes, argv and platform lowerings. Compare stdout and output files against fixed inputs for all four named examples. [Evidence](../js/tests/io.test.js)
 - [ ] H28.1 Resolve standard library members by ontology across Rosetta examples and name the exact unresolved member in diagnostics.
-- [ ] H29.1 Check query, record and native entry capabilities from typed terms in both engines. Compare unsupportedConcepts with actual refusal for every example and target.
+- [x] H29.1 Check query, record and native entry capabilities from typed terms in both engines. Compare unsupportedConcepts with actual refusal for every example and target. [Evidence](../js/tests/ontology.test.js)
 - [ ] H30.1 Verify objects, methods, thread and network operations, per-target support decisions and the four native examples for classes, polymorphism, concurrency and sockets.
 - [ ] H31.1 Import tree-sitter grammars and node types to Links Notation, map concepts and surface syntax, report uncovered productions, and test generated readers and writers against CST regressions starting with JS, Python and Rust. Audit upstream licenses.
 - [ ] H32.1 Translate all engine JavaScript sources to Rust, record per-file diffs and missing capabilities, then enforce regeneration for every derived module.
@@ -137,7 +137,7 @@ counterexamples when testing each item. Link evidence for every check.
 - [ ] H56.2 Recheck issue 65, release readiness and the CI diagnostics listed in the follow-up, accounting for later stricter inventory rules.
 - [ ] H57.1 Verify every Rosetta task with deep recursive ontology and behavior before completion. Keep the full UT-57.1 gate.
 - [ ] H59.1 Verify change-aware Linux CI, Bun and Rust coverage, preserved platform code, best practices, warning and failure classification and upstream template reports.
-- [ ] H65.1 Translate the supplied Rust file to Python in project context, preserving imports, modules, unresolved dependencies, sort semantics and the maximum valid surrounding code.
+- [x] H65.1 Translate the supplied Rust file to Python in project context, preserving imports, modules, unresolved dependencies, sort semantics and the maximum valid surrounding code. [Evidence](../js/tests/rust-python.test.js)
 - [ ] H66.1 Translate questions into parameterized answering functions and explain the expanded meaning on return. Test simple idiomatic answers across languages, data models, query formats and APIs.
 - [ ] H66.2 Verify target context discovery with public examples, libraries and Formal AI experiments before relying on proposed answers.
 - [ ] H67.1 Compare the listed predecessor projects and their PRs, assess SQL and GraphQL simplifications, and preserve equivalent failure states, empty input and the smallest untranslated region.
@@ -151,7 +151,7 @@ counterexamples when testing each item. Link evidence for every check.
 - [x] H78.1 Check the original C to C++ recursive key search, parser callbacks, pointer updates, static and dynamic paths and failure behavior. [Evidence](../experiments/issue-81/check.cpp)
 - [ ] H79.1 Test the supplied main, malformed-call, module and mutation examples, preserving argument passing and effects in programs, functions, statements and expressions across the random demo set.
 - [ ] H79.2 Verify real meta translation, dictionary and sequence representations, nested layout with comments, CST default and optional AST. Reproduce the linked screenshots and assess image input.
-- [ ] H80.1 Test font controls, mobile and tablet Monaco, pane alignment and viewport stability under swipe and zoom. Track shared defects with the UI project.
+- [x] H80.1 Test font controls, mobile and tablet Monaco, pane alignment and viewport stability under swipe and zoom. Track shared defects with the UI project. [Evidence](../examples/universal-app/e2e/responsive.e2e.mjs)
 - [ ] H81.1 Reconcile the full sub-issue and comment scope of PR 82 against its delivery, including the original exclusion of new Rosetta coverage.
 - [x] H85.1 Test whole-document Links Notation ownership with two implementation records, duplicate definitions and grammar escapes. Verify checker availability and severity choices. [Evidence](../js/tests/link-definitions.test.js)
 - [ ] H88.1 Check Rattle support against the reported feedback, upstream dependency, grammar source and real test execution.

@@ -147,10 +147,10 @@ ability to represent every combination remains unverified.
   on Linux without updating the lock, lists languages, translates
   JavaScript stdin to Python and checks Node, npm, Cargo, Rust and Git.
   No native Darwin execution was observed.
-* [Rosetta inventory](evidence/inventory2.gz). Long stairs uses a
+* [Rosetta inventory](evidence/width-inventory.gz). Long stairs uses a
   [published task description](https://github.com/acmeism/RosettaCodeData/blob/main/Task/Long-stairs/00-TASK.txt)
-  and a physical-list oracle. The typed manifest extends 49 partial tasks
-  by 882 source inputs. Native observations exposed narrow arithmetic and
+  and a physical-list oracle. The typed manifest extends 51 partial tasks
+  by 918 source inputs. Native observations exposed narrow arithmetic and
   draw-order problems. See [replay commands](../../../../../../examples/rosetta/priority.md).
   Fractional literals and symlink resolution closed SQLite gaps for pages
   6131 and 8068, which each reached 139 of 139 profile checks. Growable
@@ -165,7 +165,7 @@ ability to represent every combination remains unverified.
   Tasks requiring prohibited cryptanalysis or credential attacks were
   excluded from implementation and remain counted by the gate.
 * `node scripts/check-active-requirements.mjs --parity` reports ten open
-  parity groups including 53 historical checks. Inspect original text
+  parity groups including 47 historical checks. Inspect original text
   with `--issue=21` or another issue number. Add executable evidence for
   each claim before checking it off. The [matrix](../../../../../../docs/REQUIREMENTS.md)
   separates layout, semantics, agreement, operators, frameworks, grammar,
@@ -211,7 +211,7 @@ populated and 329 partial. The independent SQLite input for page 8068
 needed both a real-path operation and a text literal with a final newline.
 All [three pinned observations](evidence/8068-sql2.gz) passed natively
 and on readback. The [input regression](evidence/sql8068test.gz) checks
-that resolution occurs once, before replacement. The [updated inventory](evidence/inventory2.gz)
+that resolution occurs once, before replacement. The [updated inventory](evidence/width-inventory.gz)
 counts one more populated contract and 910 unfinished tasks.
 
 ## Follow-up on CI and historical reports
@@ -312,3 +312,65 @@ of this rule. Ambiguous spellings retain the enclosing region.
 Chromium. Selecting `val` on the right also selected `Val` on the left.
 The [66 checks](evidence/name-test2.gz) include Cyrillic input and selections
 crossing a new underscore.
+
+### Wide integer positions
+
+On pages 12373 and 18416 a wide square can exceed 32 bits while the
+position of a digit stays between zero and eleven. [Java rejected both](evidence/more-wide.gz)
+because the scalar helper took an int. The [recipe regression](evidence/repro-wide.gz)
+failed before the JVM inputs used the checked conversion already used
+for array indices. Use a long position directly in C#. Translating a
+radix parser together with scalar indexing exposed the same mismatch
+in [Kotlin output](evidence/width-emit-fail.gz). Allow integer arguments of
+either width there and clip or check bounds before converting to Int.
+Both readers still verify the complete helper definitions.
+
+Run the [typed input commands](../../../../../../examples/rosetta/priority.md#additional-typed-inputs)
+to compare all 19 JavaScript readbacks and the native runs in
+[C, C++, Java, Fortran](evidence/width-reviewed.gz), [Kotlin](evidence/wide-kotlin.gz)
+and [two C# editions](evidence/wide-dotnet.gz). Fortran already had
+both pages. The other 18 profiles gained 36 inputs, bringing each to
+1,156. [All 42 tests](evidence/width-tests.gz) passed. The [native scalar check](evidence/width-native.gz)
+compares a supplementary character, an out-of-range read and a clipped
+slice on identical data. Run `node experiments/issue-99/wide-text.mjs`.
+
+### Additional checks of inherited issues
+
+* For H21.1, H26.1 and H27.1, [run the native verifier](../../../../../../examples/programs/verify-native.mjs)
+  with `--jobs=1 --require-all python c` and the 18 task names in the
+  [comparison log](evidence/native-hist.gz) as a comma-separated
+  `--tasks` argument. All 36 pairs matched. This includes the four
+  ordered collection cases, all six scalar string tasks and the four
+  I/O cases with fixed input, arguments and file observation. The
+  [seven suites](evidence/more-hist.gz) check typed records and writes,
+  character boundaries, UTF-8 and capability data. [All 28 I/O tests](evidence/hist27.gz)
+  ran with execution enabled, including the three omitted in translation-only
+  mode. The four callable tasks also passed in C and Python. H20.1 still
+  needs native evidence for all other applicable targets.
+* For H29.1 compare the [84 JavaScript checks](evidence/ontology-163705890731.gz)
+  with the [Rust result](evidence/ontology-163705890762.gz) from
+  [the same run](https://github.com/link-foundation/universal-translator/actions/runs/52879482095).
+  Each engine checks the 139-profile reference and compares actual
+  refusals with support reporting. The [focused checks](evidence/hist28.gz)
+  include query, record and native entry requirements and named unresolved
+  members. H28.1 remains open for the wider library audit.
+* For H65.1, [eight checks](evidence/hist65.gz) cover the Rust benchmark
+  and imported helper, aliases, unresolved modules, surrounding valid
+  items and sorted output. The translated three-node case ran in Python.
+  This covers the requested example with default naming. The specialized
+  project reader does not handle custom renaming.
+* The [original H79 cases](evidence/hist79.gz), [78 tests](evidence/hist79t.gz)
+  and [demo replay](evidence/hist79demo.gz) cover 18 functions, 263 statements
+  and 791 expressions from JavaScript to Python. Other language pairs
+  and full structural editing remain open.
+* For H80.1, the [responsive browser test](../../../../../../examples/universal-app/e2e/responsive.e2e.mjs)
+  passed in [Chromium](https://github.com/link-foundation/universal-translator/actions/runs/52881410877).
+  In a separate 430 × 932 touch session, the slider measured 292 pixels
+  and the Monaco option 402 × 48. Plain input was the default. Monaco edits
+  produced `print(430)` and `print(768)` on phone and tablet. Both editor
+  heights were 460 pixels. Horizontal page overflow and scroll stayed zero
+  on a swipe. Panning at 1.5× moved the visual viewport by 143 pixels and
+  returning to 1× restored zero offset. The [shared UI issue](https://github.com/link-foundation/ui/issues/355)
+  tracks the component defects. This was browser emulation.
+* The [registry check](evidence/registry-check.gz) still returned E404
+  for `meta-language@1.0.0`. The pinned source is still required.
