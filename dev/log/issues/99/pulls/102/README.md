@@ -427,7 +427,7 @@ The [third run](evidence/163726718420.log.gz) at 0972a611b verified
 claims at line 284 and the API with its two dependencies at line 306.
 The [hosted compiler job](https://github.com/link-foundation/universal-translator/actions/runs/52886152554/job/163726718420)
 also checked translated upstream dialect crates and expected failure
-diagnostics. The [original feedback](../../../../89/pulls/91/rattle-feedback.jpg)
+diagnostics. The [original feedback](../../../89/pulls/91/rattle-feedback.jpg)
 concerns production support, including verification. The browser does
 not check proofs, and the [documented crate restrictions](../../../../../../examples/rattle/README.md)
 still apply. H88.1 remains open.
