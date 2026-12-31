@@ -189,6 +189,9 @@ fn snapshot(
 impl Tables {
     pub(super) fn condition(&mut self, test: &Node, statements: &mut Vec<Node>) -> Option<Node> {
         if test.is("Binary") && matches!(test.str("operator")?, "and" | "or") {
+            if total_guard(test) {
+                return Some(test.clone());
+            }
             // Do not evaluate a guarded index until the left operand allows it.
             let left = self.condition(test.node("left")?, statements)?;
             let key = format!("utinputguard{}", self.comparisons);
@@ -237,4 +240,95 @@ impl Tables {
         ));
         Some(binary(test.str("operator")?, name(prefix), number(0.0)))
     }
+}
+
+// Only combine total integer predicates. In particular an index or a
+// variable divisor must stay behind the earlier guard.
+fn total_guard(test: &Node) -> bool {
+    if test.is("Name") || test.is("Number") {
+        return true;
+    }
+    let (Some(left), Some(right)) = (test.node("left"), test.node("right")) else {
+        return false;
+    };
+    test.is("Binary")
+        && match test.str("operator") {
+            Some("remainder") => {
+                right.is("Number")
+                    && right.number("value").is_some_and(|n| n > 0.0)
+                    && total_guard(left)
+            }
+            Some(
+                "equal" | "notEqual" | "less" | "lessOrEqual" | "greater" | "greaterOrEqual"
+                | "and" | "or",
+            ) => total_guard(left) && total_guard(right),
+            _ => false,
+        }
+}
+
+// Store dictionary entries as scalar spans. Both endpoint arrays have
+// exactly the original length so out-of-range indices cannot alias a word.
+pub(super) fn dictionary(body: &Node, vectors: &mut Vec<Node>) -> Option<Node> {
+    let position = body.nodes("statements").iter().position(|v| {
+        v.is("Declaration")
+            && v.str("type") == Some("array<text>")
+            && v.flag("mutable") != Some(true)
+            && v.node("value").is_some_and(|value| {
+                let entries = value.nodes("elements");
+                value.is("ArrayLiteral")
+                    && (1..=64).contains(&entries.len())
+                    && entries.iter().all(|entry| entry.is("Text"))
+            })
+    })?;
+    let mut items = body.node_list("statements");
+    let dict = items.remove(position);
+    let key = dict.str("name")?;
+    let mut contents = String::new();
+    let mut positions = vec![number(0.0)];
+    let mut offset = 0;
+    for word in dict.node("value")?.nodes("elements") {
+        let value = text_value(word)?;
+        contents.push_str(value);
+        offset += value.chars().count();
+        positions.push(number(offset as f64));
+    }
+    if contents.encode_utf16().count() > 128 || !super::writes_unescaped(&contents) {
+        return None;
+    }
+    let bounds = ["utinputdictlo", "utinputdicthi"];
+    let mut used = false;
+    let candidate = rewrite(super::block(items), |v| {
+        if !v.is("TextCompare") {
+            return v;
+        }
+        let mut args = v.node_list("arguments");
+        for term in &mut args {
+            if term.is("Index")
+                && term
+                    .node("array")
+                    .is_some_and(|a| a.is("Name") && a.str("name") == Some(key))
+                && let Some(index) = term.node("index")
+            {
+                let mut parts = vec![super::text(&contents)];
+                parts.extend(bounds.map(|id| at(id, index.clone())));
+                *term = Node::new("TextSlice")
+                    .with("arguments", parts)
+                    .with("type", "text");
+                used = true;
+            }
+        }
+        v.with("arguments", args)
+    });
+    // Any mutation, alias or other use needs the original representation.
+    walk(&candidate, |v| used &= v.str("name") != Some(key));
+    if !used {
+        return None;
+    }
+    vectors.push(super::vector(
+        bounds[0],
+        "array",
+        positions[..positions.len() - 1].to_vec(),
+    ));
+    vectors.push(super::vector(bounds[1], "array", positions[1..].to_vec()));
+    Some(candidate)
 }

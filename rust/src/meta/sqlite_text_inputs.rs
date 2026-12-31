@@ -1462,6 +1462,9 @@ pub(super) fn specialize(program: &Node) -> Option<Vec<Node>> {
     let body = words.as_ref().map_or(body, |w| &w.body);
     let buffered = slices::buffer(body, &params);
     let body = buffered.as_ref().unwrap_or(body);
+    let mut vectors = Vec::new();
+    let dictionary = slices::dictionary(body, &mut vectors);
+    let body = dictionary.as_ref().unwrap_or(body);
     let pairs = super::sqlite_scalar_lookup::pairs(body);
     let body = pairs.as_ref().unwrap_or(body);
     let info = Info::inspect(body, &names, function.str("returnType")? == "integer")?;
@@ -1487,6 +1490,7 @@ pub(super) fn specialize(program: &Node) -> Option<Vec<Node>> {
         return None;
     }
     let mut tables = Tables::build(&names, &rows, &info, words.as_ref())?;
+    tables.outer.extend(vectors);
     tables.predicate = function.str("returnType")? == "boolean";
     tables.lengths = info.lengths.clone();
     tables.emptiness = info.emptiness.clone();

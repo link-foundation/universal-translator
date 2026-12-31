@@ -21,6 +21,7 @@ fn sqlite_preserves_closed_unicode_inputs() {
         include_str!("../../examples/rosetta/424.json"),
         include_str!("../../examples/rosetta/1454.json"),
         include_str!("../../examples/rosetta/1952.json"),
+        include_str!("../../examples/rosetta/2051.json"),
         include_str!("../../examples/rosetta/9861.json"),
         include_str!("../../examples/rosetta/10608.json"),
         include_str!("../../examples/rosetta/14162.json"),
@@ -1167,6 +1168,27 @@ fn sqlite_checks_fixed_word_indices_and_direct_scans_in_each_row() {
     ] {
         let task: serde_json::Value = serde_json::from_str(fixture).unwrap();
         let source = task["source"].as_str().unwrap();
+        let changed = source.replacen(before, after, 1);
+        assert_ne!(changed, source);
+        assert!(
+            translator
+                .translate(&changed, "javascript", "sql", Mode::default())
+                .is_err()
+        );
+    }
+}
+
+#[test]
+fn sqlite_checks_dictionary_indices_and_rejects_mutation() {
+    let translator = Translator::new();
+    let fixture = include_str!("../../examples/rosetta/2051.json");
+    let task: serde_json::Value = serde_json::from_str(fixture).unwrap();
+    let source = task["source"].as_str().unwrap();
+    for (before, after) in [
+        ("months[month - 1]", "months[month + 12]"),
+        ("months[month - 1]", "months[month - 2]"),
+        ("let edge = 0;", r#"months[0] = "other"; let edge = 0;"#),
+    ] {
         let changed = source.replacen(before, after, 1);
         assert_ne!(changed, source);
         assert!(

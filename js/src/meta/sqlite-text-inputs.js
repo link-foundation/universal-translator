@@ -4,7 +4,11 @@
 import { block, name, node, number, rewrite, text, walk } from './tree.js';
 import { appendHelper, substitute } from './sqlite-array-inputs.js';
 import { expandRadixParser } from './sqlite-radix.js';
-import { selectWord, wordTraversal } from './sqlite-word-inputs.js';
+import {
+  dictionarySlices,
+  selectWord,
+  wordTraversal,
+} from './sqlite-word-inputs.js';
 import { scalarPairs, scalarSearch } from './sqlite-scalar-lookup.js';
 import { floorTerm } from './sqlite-helper.js';
 import { sqliteWritesUnescaped } from './sql-values.js';
@@ -587,10 +591,45 @@ function sliceRange(slice, source, statements, prefix) {
   };
 }
 
+// Total integer predicates can stay together in one checked flow guard.
+// Never evaluate an index, a call, or a variable divisor speculatively.
+function totalGuard(test) {
+  if (test.kind === 'Number' || test.kind === 'Name') {
+    return true;
+  }
+  if (test.kind !== 'Binary') {
+    return false;
+  }
+  if (test.operator === 'remainder') {
+    return (
+      test.right.kind === 'Number' &&
+      test.right.value > 0 &&
+      totalGuard(test.left)
+    );
+  }
+  return (
+    [
+      'equal',
+      'notEqual',
+      'less',
+      'lessOrEqual',
+      'greater',
+      'greaterOrEqual',
+      'and',
+      'or',
+    ].includes(test.operator) &&
+    totalGuard(test.left) &&
+    totalGuard(test.right)
+  );
+}
+
 function sliceCondition(info, source) {
   let comparisons = 0;
   return function condition(test, statements) {
     if (test.kind === 'Binary' && ['and', 'or'].includes(test.operator)) {
+      if (totalGuard(test)) {
+        return test;
+      }
       // SQLite can evaluate both operands of a logical expression. Preserve
       // the source guard before lowering an indexed read or slice comparison.
       const left = condition(test.left, statements);
@@ -1045,7 +1084,8 @@ function specialize(fn, rows) {
   if (words) {
     fn = { ...fn, body: words.body, parameters: words.parameters };
   }
-  fn = { ...fn, body: scalarPairs(sliceBuffer(fn)) };
+  const vectors = [];
+  fn = { ...fn, body: scalarPairs(dictionarySlices(sliceBuffer(fn), vectors)) };
   const info = inspect(fn);
   if (words) {
     for (const i of words.variables.keys()) {
@@ -1054,6 +1094,7 @@ function specialize(fn, rows) {
   }
   check(!wholeTextLoop(fn, info));
   const { outer, inner, refs, literals, chars } = tables(fn, rows, info, words);
+  outer.push(...vectors);
   let lookup = false;
   function letter(value) {
     if (value.kind === 'Text' && [...value.value].length <= 1) {

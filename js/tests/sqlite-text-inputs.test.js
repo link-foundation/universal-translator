@@ -15,11 +15,11 @@ function sourceFor(id) {
 }
 
 for (const id of [
-  117, 377, 401, 402, 424, 1304, 1454, 1952, 6120, 6124, 6183, 6436, 6730, 6821,
-  6990, 7241, 7293, 9670, 9740, 9861, 10038, 10065, 10271, 10558, 10608, 11633,
-  11753, 11937, 12579, 12606, 12615, 12617, 12639, 12643, 12980, 12990, 13563,
-  13607, 13614, 13641, 13823, 14162, 14298, 14323, 20278, 20283, 21333, 21357,
-  21361,
+  117, 377, 401, 402, 424, 1304, 1454, 1952, 2051, 6120, 6124, 6183, 6436, 6730,
+  6821, 6990, 7241, 7293, 9670, 9740, 9861, 10038, 10065, 10271, 10558, 10608,
+  11633, 11753, 11937, 12579, 12606, 12615, 12617, 12639, 12643, 12980, 12990,
+  13563, 13607, 13614, 13641, 13823, 14162, 14298, 14323, 20278, 20283, 21333,
+  21357, 21361,
 ]) {
   it(`preserves closed Unicode inputs in SQLite for Rosetta ${id}`, () => {
     const source = sourceFor(id);
@@ -391,6 +391,19 @@ it('validates a fixed word selection before scanning the rest of each row', () =
     [first, 'const n =', 'words[0] = ""; const n ='],
     [direct, 'j++;', 'j += 2;'],
     [direct, 'j < words.length', 'j <= words.length'],
+  ]) {
+    const changed = source.replace(before, after);
+    assert.notEqual(changed, source);
+    assert.throws(() => translator.translate(changed, 'javascript', 'sql'));
+  }
+});
+
+it('checks stored dictionary indices and rejects mutable entries', () => {
+  const source = sourceFor(2051);
+  for (const [before, after] of [
+    ['months[month - 1]', 'months[month + 12]'],
+    ['months[month - 1]', 'months[month - 2]'],
+    ['let edge = 0;', 'months[0] = "other"; let edge = 0;'],
   ]) {
     const changed = source.replace(before, after);
     assert.notEqual(changed, source);

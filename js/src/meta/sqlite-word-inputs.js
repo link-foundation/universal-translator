@@ -590,3 +590,73 @@ export function selectWord(fn, rows, check) {
     body,
   };
 }
+
+// Local dictionaries used only for comparisons can share one scalar table.
+// Give each endpoint exactly as many entries as the original array so even
+// a negative subscript or one past the end fails the ordinary index check.
+export function dictionarySlices(body, vectors) {
+  const dict = body.statements.find(
+    (v) =>
+      v.kind === 'Declaration' &&
+      v.type === 'array<text>' &&
+      !v.mutable &&
+      v.value.kind === 'ArrayLiteral' &&
+      v.value.elements.length > 0 &&
+      v.value.elements.length <= 64 &&
+      v.value.elements.every((word) => word.kind === 'Text')
+  );
+  if (!dict) {
+    return body;
+  }
+  const words = dict.value.elements.map((word) => word.value);
+  const contents = words.join('');
+  if (contents.length > 128 || !sqliteWritesUnescaped(contents)) {
+    return body;
+  }
+  const bounds = ['utinputdictlo', 'utinputdicthi'];
+  let used = false;
+  const candidate = rewrite(
+    block(body.statements.filter((v) => v !== dict)),
+    (v) => {
+      if (v.kind !== 'TextCompare') {
+        return v;
+      }
+      const args = v.arguments.map((term) => {
+        if (
+          term.kind !== 'Index' ||
+          term.array.kind !== 'Name' ||
+          term.array.name !== dict.name
+        ) {
+          return term;
+        }
+        used = true;
+        return node('TextSlice', {
+          arguments: [
+            text(contents),
+            ...bounds.map((id) => at(id, term.index)),
+          ],
+          type: 'text',
+        });
+      });
+      return { ...v, arguments: args };
+    }
+  );
+  // Keep the original representation for mutations and all other uses.
+  walk(candidate, (v) => {
+    if (v.name === dict.name) {
+      used = false;
+    }
+  });
+  if (!used) {
+    return body;
+  }
+  const positions = [number(0)];
+  for (const word of words) {
+    positions.push(number(positions.at(-1).value + [...word].length));
+  }
+  vectors.push(
+    table(bounds[0], 'array', positions.slice(0, -1)),
+    table(bounds[1], 'array', positions.slice(1))
+  );
+  return candidate;
+}
