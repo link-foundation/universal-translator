@@ -307,7 +307,29 @@ async function editsMetaRules() {
       await page.inputValue(`#rule-${stage}-0-replace`),
       'console.log'
     );
-    await page.click(`#stage-${stage} button[data-action="remove-rule"]`);
+    const remove = `#stage-${stage} button[data-action="remove-rule"]`;
+    if (stage === 'adapted') {
+      // Read the exact render that removed the last row, before the next paint.
+      const text = await page.evaluate((selector) => {
+        const doc = globalThis.document;
+        return new Promise((resolve) => {
+          const observer = new globalThis.MutationObserver(() => {
+            if (!doc.querySelector(selector)) {
+              observer.disconnect();
+              resolve(doc.querySelector('#rules-text').value);
+            }
+          });
+          observer.observe(doc.querySelector('#stage-adapted'), {
+            childList: true,
+            subtree: true,
+          });
+          doc.querySelector(selector).click();
+        });
+      }, remove);
+      assert.equal(text, '');
+    } else {
+      await page.click(remove);
+    }
   }
   assert.equal(await page.inputValue('#rules-text'), '');
   await page.click('#tab-translate');
@@ -660,7 +682,9 @@ async function restoresRejectedExamples() {
 }
 
 async function showsRandomExamples() {
-  await restoresRejectedExamples();
+  if (!translationOnly) {
+    await restoresRejectedExamples();
+  }
   await page.selectOption('#backend', 'wasm');
   for (const kind of ['Program', 'Function', 'Statement', 'Expression']) {
     await page.click(`button[data-kind="${kind}"]`);
