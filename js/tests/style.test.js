@@ -1,3 +1,4 @@
+import { throws } from 'node:assert/strict';
 import { describe, expect, it } from 'test-anywhere';
 
 import { createTranslator, languages, machineTargetIds } from '../src/index.js';
@@ -107,20 +108,23 @@ describe('brace placement and indent width', () => {
   });
 
   it('rejects styles a language cannot be written in', () => {
-    expect(() =>
-      translator.translatePartial(sign, 'javascript', 'go', {
-        braces: 'next-line',
-      })
-    ).toThrow('Go needs the opening brace on the line of its statement');
-    expect(() =>
-      translator.translatePartial(sign, 'javascript', 'c', {
-        braces: 'below',
-      })
-    ).toThrow('Unsupported brace style "below": same-line or next-line');
-    expect(() =>
-      translator.translate(sign, 'javascript', 'c', { indent: 0 })
-    ).toThrow(
-      'Unsupported indent "0": a number of spaces from 1 to 16 or "tab"'
+    throws(
+      () =>
+        translator.translatePartial(sign, 'javascript', 'go', {
+          braces: 'next-line',
+        }),
+      /Go needs the opening brace on the line of its statement/u
+    );
+    throws(
+      () =>
+        translator.translatePartial(sign, 'javascript', 'c', {
+          braces: 'below',
+        }),
+      /Unsupported brace style "below": same-line or next-line/u
+    );
+    throws(
+      () => translator.translate(sign, 'javascript', 'c', { indent: 0 }),
+      /Unsupported indent "0": a number of spaces from 1 to 16 or "tab"/u
     );
   });
 });
@@ -207,10 +211,12 @@ describe('target naming conventions', () => {
   });
 
   it('rejects unknown conventions before attempting partial translation', () => {
-    expect(() =>
-      translator.translatePartial(source, 'javascript', 'python', {
-        variableNaming: 'constructor',
-      })
-    ).toThrow('Unknown naming convention "constructor"');
+    throws(
+      () =>
+        translator.translatePartial(source, 'javascript', 'python', {
+          variableNaming: 'constructor',
+        }),
+      /Unknown naming convention "constructor"/u
+    );
   });
 });

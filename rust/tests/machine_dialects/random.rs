@@ -59,10 +59,26 @@ fn rejects_delayed_draw_branches_and_constant_fortran_comparisons() {
         .translate(source, "javascript", "llvm", Mode::default())
         .unwrap();
     let branch = llvm.lines().find(|line| line.contains("br i1 ")).unwrap();
-    for extra in [branch, "  call i64 @ut_host_random_below(i64 2)"] {
-        let error = translator
-            .to_meta(&llvm.replace(branch, &format!("{extra}\n{branch}")), "llvm")
-            .unwrap_err();
+    // An adjacent second terminator is already invalid before checking uses.
+    let malformed = llvm.replace(branch, &format!("{branch}\n{branch}"));
+    let error = translator.to_meta(&malformed, "llvm").unwrap_err();
+    assert!(
+        error.to_string().contains("neither branch target"),
+        "{error}"
+    );
+    let (_, fallthrough) = branch.rsplit_once("label %").unwrap();
+    let repeated = branch.replace(&format!("%{fallthrough}"), "%repeated");
+    for changed in [
+        llvm.replace(
+            branch,
+            &format!("  call i64 @ut_host_random_below(i64 2)\n{branch}"),
+        ),
+        llvm.replace(
+            &format!("{fallthrough}:"),
+            &format!("{fallthrough}:\n{repeated}\nrepeated:"),
+        ),
+    ] {
+        let error = translator.to_meta(&changed, "llvm").unwrap_err();
         assert!(error.to_string().contains("immediate consumer"), "{error}");
     }
     let error = translator
