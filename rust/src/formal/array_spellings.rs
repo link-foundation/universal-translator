@@ -662,8 +662,17 @@ impl Emitter {
             statement.str("name").unwrap_or_default(),
             field(statement, "index")?,
         )?;
-        let value = self.stored_element(field(statement, "value")?, statement.str("type"))?;
-        Ok(format!("{element} {operator} {value}{}", self.terminator()))
+        let mut stored = self.stored_element(value, statement.str("type"))?;
+        if matches!(self.id(), "blood" | "kova")
+            && value.is("Index")
+            && statement.str("type").or_else(|| value.str("type")) == Some("text")
+        {
+            stored.push_str(".clone()");
+        }
+        Ok(format!(
+            "{element} {operator} {stored}{}",
+            self.terminator()
+        ))
     }
 
     fn array_declaration(&mut self, statement: &Node) -> Result<String> {

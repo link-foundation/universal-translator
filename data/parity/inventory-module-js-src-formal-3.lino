@@ -29,11 +29,11 @@ modules:
     files
       javascript
         js/src/formal/dialects/scalar-borrows.js
-          sha256 378843d45e371ed83f028afa54f5b066167c0703500fada94fc744815d43d918
+          sha256 d8cc09e99337f9d6cfca8671a7b3c2fd015b60622ed77faa6861223f56debfd5
           reexports
       rust
         rust/src/formal/dialects/scalar/borrows.rs
-          sha256 20d0cf711a0232ff9c31083ddc2d59b9fec188b885163d7457da02ff39226482
+          sha256 9f751f0fdaf423f21fd175d13db4aea592de2d6b4fb5b7ad88aa22b7d7332c30
           reexports
     api
       borrowedvalues
@@ -45,11 +45,11 @@ modules:
       prepare
         implementations
           rust
-            rust/src/formal/dialects/scalar/borrows.rs function prepare 164
+            rust/src/formal/dialects/scalar/borrows.rs function prepare 166
       scalarborrows
         implementations
           javascript
-            js/src/formal/dialects/scalar-borrows.js function scalarBorrows 98
+            js/src/formal/dialects/scalar-borrows.js function scalarBorrows 102
   'module:js/src/formal/dialects/scalar-handles.js'
     kind module
     files

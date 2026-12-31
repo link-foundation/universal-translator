@@ -48,7 +48,7 @@ export function borrowedValues(fn, reading) {
         strings.add(s.name);
       }
     } else if (
-      ['Declaration', 'Assignment'].includes(s.kind) &&
+      ['Declaration', 'Assignment', 'IndexAssignment'].includes(s.kind) &&
       s.value?.kind === 'Name' &&
       s.value.type === 'text'
     ) {
@@ -68,7 +68,11 @@ export function borrowedValues(fn, reading) {
     }
   }
   return rewrite(fn.body, (s) => {
-    if (!['Return', 'Declaration', 'Assignment'].includes(s.kind)) {
+    if (
+      !['Return', 'Declaration', 'Assignment', 'IndexAssignment'].includes(
+        s.kind
+      )
+    ) {
       return s;
     }
     const value = s.value;

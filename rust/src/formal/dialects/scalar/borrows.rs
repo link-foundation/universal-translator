@@ -81,8 +81,8 @@ fn body(block: Node, routines: &Routines, id: &str) -> Node {
     })
 }
 
-// Reading parameters borrows their storage. Only a binding or a return
-// needs a copy of a borrowed string or array. Keep other calls intact.
+// Reading parameters borrows their storage. Bindings, list stores and
+// returns need a copy of borrowed values. Keep other calls intact.
 pub(super) fn borrowed_values(f: &Node, block: Node, reading: bool) -> Node {
     let borrowed: HashSet<&str> = f
         .nodes("parameters")
@@ -106,8 +106,10 @@ pub(super) fn borrowed_values(f: &Node, block: Node, reading: bool) -> Node {
             {
                 strings.insert(name.to_owned());
             }
-        } else if (s.is("Declaration") || s.is("Assignment"))
-            && let Some(value) = s.node("value")
+        } else if matches!(
+            s.kind.as_str(),
+            "Declaration" | "Assignment" | "IndexAssignment"
+        ) && let Some(value) = s.node("value")
             && value.is("Name")
             && value.str("type") == Some("text")
             && let Some(name) = value.str("name")
@@ -121,7 +123,7 @@ pub(super) fn borrowed_values(f: &Node, block: Node, reading: bool) -> Node {
     rewrite(block, |mut statement| {
         if matches!(
             statement.kind.as_str(),
-            "Return" | "Declaration" | "Assignment"
+            "Return" | "Declaration" | "Assignment" | "IndexAssignment"
         ) && let Some(value) = statement.node("value")
         {
             let needs_copy = |n: &&str| {

@@ -447,6 +447,25 @@ fn crystal_integer_arrays_have_the_same_width_for_empty_inputs() {
 }
 
 #[test]
+fn copies_named_and_indexed_text_stored_into_a_list() {
+    use universal_translator::{Options, check_equivalence};
+    let translator = Translator::new();
+    let source = r#"const words = ["", ""]; const word = "elm"; words[0] = word; words[1] = words[0]; console.log(word); console.log(words[1]);"#;
+    for to in ["blood", "kova"] {
+        let check = check_equivalence(
+            &translator,
+            (source, "javascript"),
+            (None, to),
+            Options::default(),
+        )
+        .unwrap();
+        assert!(check.equivalent, "{to}: {:?}", check.differences);
+        assert!(check.translation.contains("words[0] = word.clone()"));
+        assert!(check.translation.contains("words[1] = words[0].clone()"));
+    }
+}
+
+#[test]
 fn copies_borrowed_text_array_elements_only_when_retained() {
     use universal_translator::{Options, check_equivalence};
     let translator = Translator::new();

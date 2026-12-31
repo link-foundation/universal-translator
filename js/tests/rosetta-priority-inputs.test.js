@@ -623,6 +623,19 @@ it('widens the Crystal size used as the Hopido puzzle sentinel', () => {
   checkInput('crystal', 10176);
 });
 
+it('copies the live Kova string accumulator when storing tokens', () => {
+  const { kova } = priorityInputs(recipe(377), 377);
+  assert.equal(kova.match(/\[usize\(var3\)\] = var4\.clone\(\)/gu)?.length, 2);
+  checkInput('kova', 377);
+});
+
+it('writes the unconditional Kova loop without a true guard', () => {
+  const { kova } = priorityInputs(recipe(4709), 4709);
+  assert.match(kova, /\bfor \{/u);
+  assert.doesNotMatch(kova, /\bfor true \{/u);
+  checkInput('kova', 4709);
+});
+
 it('anchors literal arithmetic in Blood and Kova interpolations', () => {
   const { blood, kova } = priorityInputs(recipe(3157), 3157);
   assert.ok(blood.includes('1i64 * 2'));

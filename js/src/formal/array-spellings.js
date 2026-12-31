@@ -622,6 +622,23 @@ function isArrayDeclaration(statement) {
   );
 }
 
+function indexAssignment(emitter, { name, index, value, type }) {
+  if (emitter.id === 'elixir') {
+    return `${name} = List.replace_at(${name}, ${emitter.writtenIndex(index)}, ${emitter.expression(value)})`;
+  }
+  const operator = emitter.syntax.assignment ?? '=';
+  const text = (type ?? value.type) === 'text';
+  const element = emitter.element(name, index, text);
+  const stored = arrayValue(
+    emitter,
+    value,
+    type === 'real' ? realArray : type === 'text' ? 'array<text>' : undefined
+  );
+  const copy =
+    text && value.kind === 'Index' && ['blood', 'kova'].includes(emitter.id);
+  return `${element} ${operator} ${stored}${copy ? '.clone()' : ''}${emitter.terminator()}`;
+}
+
 export const withArrays = (Base) =>
   class ArrayEmitter extends Base {
     returnStatement(statement) {
@@ -754,12 +771,8 @@ export const withArrays = (Base) =>
       return super.statement(statement);
     }
 
-    indexAssignment({ name, index, value, type }) {
-      if (this.id === 'elixir') {
-        return `${name} = List.replace_at(${name}, ${this.writtenIndex(index)}, ${this.expression(value)})`;
-      }
-      const operator = this.syntax.assignment ?? '=';
-      return `${this.element(name, index, (type ?? value.type) === 'text')} ${operator} ${arrayValue(this, value, type === 'real' ? realArray : type === 'text' ? 'array<text>' : undefined)}${this.terminator()}`;
+    indexAssignment(statement) {
+      return indexAssignment(this, statement);
     }
 
     arrayDeclaration(statement) {
