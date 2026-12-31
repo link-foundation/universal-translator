@@ -1333,6 +1333,7 @@ impl EmitterDialect for Fortran {
         variables(e, field(program, "main")?, &[]);
         e.line("");
         e.comments(program, "mainComments");
+        e.state::<Result_>().name = program.str("fragmentResult").map(str::to_owned);
         e.body(field(program, "main")?)?;
         let functions = program.nodes("functions");
         let mut unicode_routines = super::super::runtime_operations::definitions(e);

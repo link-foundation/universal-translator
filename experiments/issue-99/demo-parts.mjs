@@ -51,6 +51,9 @@ function verify(to, name, input, part, kind, full) {
     }
     if (
       (to === 'sql' && kind === 'Expression') ||
+      (['fortran', 'matlab'].includes(to) &&
+        kind === 'Statement' &&
+        output.includes('result(ut_fragment_result')) ||
       (to === 'elixir' &&
         kind === 'Statement' &&
         output.includes('throw({:ut_return,'))

@@ -45,6 +45,20 @@ for (const [name, source] of Object.entries(programs)) {
     }
   });
 }
+it('keeps Unicode operations and a nested return in result-variable languages', () => {
+  const meta = t.toMeta(programs['palindrome-detection.js'], 'javascript');
+  const loop = exampleParts(meta, 'Statement').find(
+    (part) => part.kind === 'CountingLoop'
+  );
+  const input = writeExamplePart(t, meta, 'Statement', loop);
+  for (const to of ['fortran', 'matlab']) {
+    const text = t.translateFragment(input, 'javascript', to);
+    expect(t.translateFragment(text, to, 'javascript')).toBe(
+      t.translateFragment(input, 'javascript', 'javascript')
+    );
+  }
+});
+
 it('keeps the language-page target when picking expressions', () => {
   const example = randomExample(t, {
     programs,

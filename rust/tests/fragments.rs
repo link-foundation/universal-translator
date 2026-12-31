@@ -568,3 +568,48 @@ fn sql_scalar_fragments_do_not_turn_into_prints() {
         assert!(parse_fragment(source, "sql").is_err(), "{source}");
     }
 }
+
+#[test]
+fn value_returns_in_result_variable_languages_preserve_their_function_scope() {
+    for to in ["fortran", "matlab"] {
+        for input in [
+            "return 42;",
+            "if (x < 2) { return x; }",
+            "if (x < 2) { return x; } return 3;",
+            "return ut_fragment_result + 1;",
+        ] {
+            let output = translate(input, "javascript", to);
+            assert!(
+                output.contains("return") && !output.contains("stop "),
+                "{to}: {output}"
+            );
+            assert_eq!(
+                translate(&output, to, "javascript"),
+                translate(input, "javascript", "javascript")
+            );
+        }
+        let ordinary = if to == "matlab" {
+            "ut_fragment_result = x;\nreturn;"
+        } else {
+            "ut_fragment_result = x\nreturn"
+        };
+        assert!(!translate(ordinary, to, "javascript").contains("return x;"));
+    }
+}
+
+#[test]
+fn nested_return_in_a_result_body_keeps_its_scalar_helpers() {
+    let (helpers, palindrome) = include_str!("../../examples/programs/palindrome-detection.js")
+        .split_once("function palindrome(input) {")
+        .unwrap();
+    let (_, loop_body) = palindrome.split_once("  for (").unwrap();
+    let (body, _) = loop_body.split_once("  return 'yes';").unwrap();
+    let input = format!("{helpers}for ({body}");
+    for to in ["fortran", "matlab"] {
+        let output = translate(&input, "javascript", to);
+        assert_eq!(
+            translate(&output, to, "javascript"),
+            translate(&input, "javascript", "javascript")
+        );
+    }
+}

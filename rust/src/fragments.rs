@@ -156,6 +156,94 @@ fn bind_array(meta: &Node, to: &str) -> Option<Node> {
     Some(meta.clone().with("main", block(vec![binding])))
 }
 
+// An extracted function body lacks the header declaring its result.
+// Retain that binding in a native comment, avoiding the fragment's names.
+fn result_binding(meta: &Node, to: &str) -> Option<String> {
+    if !matches!(to, "fortran" | "matlab") {
+        return None;
+    }
+    let main = meta.node("main")?;
+    let mut valued = false;
+    crate::meta::walk(main, |item| {
+        valued |= item.is("Return") && item.node("value").is_some()
+    });
+    if !valued {
+        return None;
+    }
+    let used: std::collections::HashSet<_> = crate::meta::for_each::used_names(main, &[])
+        .into_iter()
+        .map(|name| name.to_lowercase().replace(['-', '_'], ""))
+        .collect();
+    std::iter::once(String::new())
+        .chain((2usize..).map(|i| i.to_string()))
+        .find(|suffix| !used.contains(&format!("utfragmentresult{suffix}")))
+        .map(|suffix| format!("ut_fragment_result{suffix}"))
+}
+
+fn read_result_body(
+    translator: &Translator,
+    source: &str,
+    from: &str,
+) -> Result<Option<Fragment>, GrammarError> {
+    let fortran = from == "fortran";
+    let marker = if fortran { "! result(" } else { "% result(" };
+    let mut lines = source_lines(source);
+    let Some(name) = lines[0]
+        .trim()
+        .strip_prefix(marker)
+        .and_then(|s| s.strip_suffix(')'))
+        .filter(|s| {
+            s.strip_prefix("ut_fragment_result")
+                .is_some_and(|suffix| suffix.bytes().all(|b| b.is_ascii_digit()))
+        })
+    else {
+        return Ok(None);
+    };
+    let (mut prefix, suffix) = if fortran {
+        (
+            vec![
+                "program main".to_owned(),
+                "implicit none".to_owned(),
+                "contains".to_owned(),
+                format!("recursive integer(8) function fragment_body() result({name})"),
+            ],
+            "end function fragment_body\nend program main\n",
+        )
+    } else {
+        (vec![format!("function {name} = fragment_body()")], "end\n")
+    };
+    // Runtime procedures are masked by the reader. Mask their separator
+    // too, only when a verified helper immediately follows it.
+    if fortran && lines.iter().any(|s| s == "contains") {
+        let syntax = languages::language_syntax(from)?;
+        let helpers = runtime_operations::prepare_source(source, &syntax, &[]);
+        if let Some(&(start, _)) = helpers.definitions.first()
+            && let Some(previous) = source[..start].lines().count().checked_sub(1)
+            && lines[previous] == "contains"
+        {
+            lines[previous].clear();
+        }
+    }
+    let mut origins = vec![None; prefix.len()];
+    origins.extend(own_origins(source).into_iter().skip(1));
+    prefix.extend(lines.into_iter().skip(1));
+    prefix.push(suffix.to_owned());
+    let parsed = translator.to_meta(&prefix.join("\n"), from)?;
+    let functions = parsed.nodes("functions");
+    if functions.len() != 1 || !statements(&parsed).is_empty() {
+        return Err(GrammarError::new("Expected a single function body"));
+    }
+    let body = functions[0]
+        .node("body")
+        .ok_or_else(|| GrammarError::new("Missing function body"))?;
+    let mut meta = program(Vec::new(), body.node_list("statements"), Vec::new());
+    crate::source_origins::remap_origins(&mut meta, source, &origins);
+    Ok(Some(Fragment {
+        kind: FragmentKind::Statements,
+        program: crate::meta::source_layout::fragment(meta, source, from),
+    }))
+}
+
 // A statement selected from a function can return from inside a branch
 // or reduction. Keep that boundary local to the Elixir fragment.
 fn elixir_return_scope(meta: &Node) -> Option<Node> {
@@ -595,6 +683,11 @@ pub fn parse_fragment(
         };
     }
     languages::language_syntax(from)?;
+    if matches!(from, "fortran" | "matlab")
+        && let Some(body) = read_result_body(translator, source, from)?
+    {
+        return Ok(body);
+    }
     let count = source_lines(source)
         .iter()
         .rposition(|line| !line.trim().is_empty())
@@ -719,7 +812,7 @@ fn write_between_markers(
 ) -> Result<String, GrammarError> {
     let comments = adapted.texts("comments");
     let functions = adapted.nodes("functions");
-    let shape = if kind == FragmentKind::Statements {
+    let mut shape = if kind == FragmentKind::Statements {
         let main: Vec<Node> = std::iter::once(comment(START_MARKER))
             .chain(comments.iter().map(|text| comment(text)))
             .chain(statements(adapted))
@@ -751,6 +844,11 @@ fn write_between_markers(
         written.push(closing_function(vec![END_MARKER.to_owned()]));
         with_fields(adapted, written, Vec::new())
     };
+    if kind == FragmentKind::Statements
+        && let Some(name) = result_binding(adapted, to)
+    {
+        shape.set("fragmentResult", name);
+    }
     let source = translator.emit_text(&shape, to)?;
     let lines = source_lines(&source);
     let (Some(start), Some(end)) = (
@@ -794,14 +892,18 @@ fn write_between_markers(
         .into_iter()
         .chain(operations.definitions)
     {
-        if start < limit {
+        if start < limit
+            || (to == "fortran" && source.find(END_MARKER).is_some_and(|end| start > end))
+        {
             helpers.extend(dedent(&source_lines(&source[start..end])));
             helpers.push(String::new());
         }
     }
     let above = if kind == FragmentKind::Statements
-        && matches!(to.split('@').next(), Some("javascript" | "typescript"))
-    {
+        && matches!(
+            to.split('@').next(),
+            Some("javascript" | "typescript" | "matlab")
+        ) {
         Vec::new()
     } else if kind == FragmentKind::Statements {
         let declared: Vec<String> = adapted
@@ -835,11 +937,19 @@ fn write_between_markers(
             .cloned()
             .collect()
     };
-    let parts = if above.is_empty() {
+    let mut parts = if above.is_empty() {
         inner
     } else {
         [dedent(&above), vec![String::new()], inner].concat()
     };
+    if let Some(name) = shape.str("fragmentResult") {
+        if to == "fortran" && !helpers.is_empty() {
+            parts.push("contains".to_owned());
+            parts.append(&mut helpers);
+        }
+        let marker = if to == "fortran" { "!" } else { "%" };
+        helpers.insert(0, format!("{marker} result({name})"));
+    }
     helpers.extend(parts);
     Ok(format!("{}\n", helpers.join("\n")))
 }

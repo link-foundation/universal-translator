@@ -543,14 +543,14 @@ modules:
     files
       javascript
         js/src/formal/dialects/fortran.js
-          sha256 4732f0cb75e774ac0c41471a5e34bd53ee3576148afe07febb578a2a53108e6a
+          sha256 73a6a411709b4fac56fff2f40a495c524d148b559cd412cfda2a5acfec322251
           reexports
         js/src/formal/dialects/fortran/output-imports.js
           sha256 df6fb3640b6eeb05d23968a2c1f31bd4c45751ef92cc55c02716c78d18689b10
           reexports
       rust
         rust/src/formal/dialects/fortran.rs
-          sha256 799e369a0007873e143166b74815faed9a967227ccb5cb6c48fd43ed9eeb5a48
+          sha256 1b0bc9069dd1e75af3c4e9ba4b03b1a53f8d6d796ad4a6ddabd3e4d41714df5c
           reexports
     api
       binary
@@ -580,7 +580,7 @@ modules:
       fortran
         implementations
           javascript
-            js/src/formal/dialects/fortran.js VariableDeclarator fortran 1396
+            js/src/formal/dialects/fortran.js VariableDeclarator fortran 1397
       functiondefinition
         implementations
           rust
@@ -1086,11 +1086,11 @@ modules:
     files
       javascript
         js/src/formal/dialects/matlab.js
-          sha256 976a908242c70c1cf510b9138b0f1c2c719b39da7f549666c0b4d9f2f0650c26
+          sha256 903b2d4cdb0451c1750d01fdf96f02101ffe6f6d655b1331db92fdb4498d79bb
           reexports
       rust
         rust/src/formal/dialects/matlab.rs
-          sha256 466cf124f3f6cfffbca12b11681a6b0b59c9474dc9fc12f8313825eef6a188a2
+          sha256 dccb5703be49d67a8c5a4534f4221521cc369026fd532a6b6f4658cb71817473
           reexports
     api
       binary
@@ -1100,20 +1100,20 @@ modules:
       countingloop
         implementations
           rust
-            rust/src/formal/dialects/matlab.rs trait-method counting_loop 611
+            rust/src/formal/dialects/matlab.rs trait-method counting_loop 613
       declaration
         implementations
           rust
-            rust/src/formal/dialects/matlab.rs trait-method declaration 575
+            rust/src/formal/dialects/matlab.rs trait-method declaration 577
       functiondefinition
         implementations
           rust
             rust/src/formal/dialects/matlab.rs trait-method function_definition 184
-            rust/src/formal/dialects/matlab.rs trait-method function_definition 629
+            rust/src/formal/dialects/matlab.rs trait-method function_definition 631
       ifstatement
         implementations
           rust
-            rust/src/formal/dialects/matlab.rs trait-method if_statement 584
+            rust/src/formal/dialects/matlab.rs trait-method if_statement 586
       interpolation
         implementations
           rust
@@ -1121,7 +1121,7 @@ modules:
       matlab
         implementations
           javascript
-            js/src/formal/dialects/matlab.js VariableDeclarator matlab 567
+            js/src/formal/dialects/matlab.js VariableDeclarator matlab 570
       primary
         implementations
           rust
@@ -1138,7 +1138,7 @@ modules:
         implementations
           rust
             rust/src/formal/dialects/matlab.rs trait-method program 147
-            rust/src/formal/dialects/matlab.rs trait-method program 654
+            rust/src/formal/dialects/matlab.rs trait-method program 656
       quote
         implementations
           rust
@@ -1154,7 +1154,7 @@ modules:
       whilestatement
         implementations
           rust
-            rust/src/formal/dialects/matlab.rs trait-method while_statement 603
+            rust/src/formal/dialects/matlab.rs trait-method while_statement 605
   'module:js/src/formal/dialects/objc.js'
     kind module
     files

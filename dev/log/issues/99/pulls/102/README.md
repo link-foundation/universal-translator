@@ -1132,3 +1132,22 @@ errors](evidence/sql-expr-back2-errors.gz). The 142 unsupported expressions
 include arrays, calls and interpolations. The [138 focused tests](evidence/sql-f-tests2.gz)
 include invalid clauses and the four locked demo buttons. Rust checks run
 on CI.
+
+### Result variables in extracted statements
+
+A function body loses its output binding when the demo selects just one
+statement. In the [original failure](evidence/outvar-before.gz) a valued
+Fortran return became a stop code and MATLAB read the value as an ordinary
+assignment. The two writers now reserve a fresh result name and mark that
+binding in a native comment. The readers restore function scope only for
+that marker. Ordinary assignments followed by an empty return stay separate.
+
+The palindrome example exposed a second issue. Fortran emits its Unicode
+helpers after the main block. MATLAB's helper declarations had also been
+mistaken for locals. The [2,224 demo translations](evidence/outvar-parts3.gz)
+to both languages now include round trips of marked statements. Run
+`node experiments/issue-99/result-bodies.mjs` for [six readbacks and four
+compiled Fortran calls](evidence/outvar-native.gz), including both palindrome
+outcomes. The [95 focused tests](evidence/outvar-tests.gz) passed and the
+[structural inventory](evidence/outvar-parity.gz) is current. MATLAB native
+execution and Rust tests need separate evidence.

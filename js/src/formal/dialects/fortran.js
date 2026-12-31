@@ -1345,6 +1345,7 @@ const emitter = (Base) =>
       this.variables(program.main);
       this.line();
       this.comments(program, 'mainComments');
+      this.result = program.fragmentResult;
       this.body(program.main);
       const unicodeRoutines = runtimeOperationDefinitions(this);
       // The routine that writes a real is the last internal procedure: a

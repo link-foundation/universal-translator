@@ -485,3 +485,31 @@ describe('SQL projection fragments', () => {
     expect(() => translator.translate('42;', 'javascript', 'sql')).toThrow();
   });
 });
+
+describe('function output variables in statement fragments', () => {
+  for (const target of ['fortran', 'matlab']) {
+    it(`keeps the return value and exits its branch in ${target}`, () => {
+      for (const expression of [
+        'return 42;',
+        'if (x < 2) { return x; }',
+        'if (x < 2) { return x; } return 3;',
+        'return ut_fragment_result + 1;',
+      ]) {
+        const output = translateFragment(expression, 'javascript', target);
+        expect(output).not.toContain('undefined');
+        expect(output).not.toContain('stop ');
+        expect(output).toContain('return');
+        expect(translateFragment(output, target, 'javascript')).toBe(
+          translateFragment(expression, 'javascript', 'javascript')
+        );
+      }
+      const ordinary =
+        target === 'matlab'
+          ? 'ut_fragment_result = x;\nreturn;'
+          : 'ut_fragment_result = x\nreturn';
+      expect(translateFragment(ordinary, target, 'javascript')).not.toContain(
+        'return x;'
+      );
+    });
+  }
+});
