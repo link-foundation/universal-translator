@@ -50,6 +50,7 @@ const markKind = (char) => {
   return separators.has(char) ? 'separator' : 'sticky';
 };
 const isOperatorChar = (char) =>
+  char !== '"' &&
   !isWordChar(char) &&
   char.codePointAt(0) > 0x20 &&
   !opening.has(char) &&

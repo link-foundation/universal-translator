@@ -1,0 +1,60 @@
+import { readFileSync } from 'node:fs';
+import { expect, it } from 'test-anywhere';
+import { translatePair } from '../src/live/translate-pair.js';
+
+function example(name, ext, from, to) {
+  const input = readFileSync(
+    `examples/programs/translated/${name}/${name}.${ext}`,
+    'utf8'
+  );
+  const result = translatePair({ input, from, to, mode: 'context-dependent' });
+  expect(result.errors).toEqual([]);
+  return (line) => result.lineMap.filter(([a]) => a === line).map(([, b]) => b);
+}
+
+it('keeps adjacent operators and string delimiters separate when aligning Bash', () => {
+  const rows = example('repeat-a-string', 'groovy', 'groovy', 'bash');
+  expect(rows(4)).toEqual([7]);
+  expect(rows(9)).toEqual([12, 13]);
+  expect(rows(10)).toEqual([14, 15]);
+});
+
+it('relates explicit Pascal declarations and assignments to implicit Perl declarations', () => {
+  const rows = example('linear-search', 'pas', 'pascal', 'perl');
+  for (let i = 5; i <= 8; i++) {
+    expect(rows(i)).toEqual([i]);
+    expect(rows(i + 8)).toEqual([i]);
+  }
+  expect(rows(9)).toEqual([9]);
+  expect(rows(10)).toEqual([9]);
+  expect(rows(19)).toEqual([9]);
+});
+
+it('maps Ada string output to both the NASM data definition and its use', () => {
+  const rows = example('sum-digits-of-an-integer', 'adb', 'ada', 'nasm');
+  expect(rows(23).includes(10)).toBe(true);
+  expect(rows(23).includes(67)).toBe(true);
+});
+
+it('links a shared data constant to both uses, including in reverse', () => {
+  for (const to of ['nasm', 'gas', 'arm64', 'llvm', 'wat']) {
+    const input = 'console.log("hello");\nconsole.log("hello");\n';
+    const result = translatePair({ input, from: 'javascript', to });
+    const row = result.text
+      .split('\n')
+      .findIndex((line) => line.includes('hello'));
+    const reverse = translatePair({
+      input: result.text,
+      from: to,
+      to: 'javascript',
+    });
+    expect({
+      to,
+      uses: result.lineMap.filter(([, b]) => b === row).map(([a]) => a),
+    }).toEqual({ to, uses: [0, 1] });
+    expect({
+      to,
+      uses: reverse.lineMap.filter(([a]) => a === row).map(([, b]) => b),
+    }).toEqual({ to, uses: [0, 1] });
+  }
+});

@@ -82,7 +82,8 @@ fn mark_kind(c: char) -> Kind {
 }
 
 fn is_operator_char(c: char) -> bool {
-    !is_word_char(c)
+    c != '"'
+        && !is_word_char(c)
         && (c as u32) > 0x20
         && !OPENING.contains(&c)
         && !CLOSING.contains(&c)

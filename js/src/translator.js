@@ -157,6 +157,7 @@ import { createRegionMapper } from './translation/region-map.js';
 import { createCandidateTranslator } from './translation/candidates.js';
 import { createLanguageDetector } from './translation/detect.js';
 import { compileCustomRules } from './translation/custom-rules.js';
+import { definitionLines } from './translation/definitions.js';
 import { transferLayout } from './translation/layout.js';
 import { applyStyle, checkStyle, hasStyle } from './translation/style.js';
 import { metaForms, writeTyped } from './translator/forms.js';
@@ -627,11 +628,20 @@ function partialTranslator(translate, fragments, partial, withoutTrace) {
       splitVersion(to).id,
       syntax
     );
-    const { text, lineMap } = python2Output(
+    const { text, lineMap: emittedLines } = python2Output(
       placed.text,
       to,
       mergeLineMaps(semantic, placed.lineMap ?? [], placed.errors),
       semantic
+    );
+    const sourceSyntax =
+      isNaturalLanguage(from) || lookupDialect(from)
+        ? {}
+        : languageSyntax(from);
+    const lineMap = definitionLines(
+      [source, text],
+      [sourceSyntax, syntax],
+      emittedLines
     );
     const translation = {
       ...placed,
