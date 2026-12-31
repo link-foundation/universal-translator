@@ -178,6 +178,14 @@ columns to the expected types. Interpolation accepts text and integers.
 [Native comparisons](../experiments/issue-99/sql-expressions.mjs) include
 a string containing an embedded NUL.
 
+A free function also needs a binding. For example, `factorial(n)` projects
+as `ut_call('factorial', "n")`. Register `ut_call` in the host application
+with an explicit set of functions. Each takes up to 126 scalar arguments.
+The [Node example](../examples/queries/sql-bindings.mjs) keeps case and
+distinguishes a function named `abs` from the built-in absolute value.
+It rejects unregistered names and mismatched arity. Run it with
+`node examples/queries/sql-bindings.mjs` on Node 24 or later.
+
 Limits:
 
 - Variables that the fragment uses but does not declare stay undeclared.

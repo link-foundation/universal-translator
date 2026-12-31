@@ -643,7 +643,7 @@ function integerPart(part) {
   }
   return part.kind === 'Number'
     ? part.type !== 'real' && Number.isSafeInteger(part.value)
-    : ['Name', 'Length', 'Index'].includes(part.kind) ||
+    : ['Name', 'Length', 'Index', 'Call'].includes(part.kind) ||
         textOperations.get(part.kind)?.[1] === 'integer';
 }
 
@@ -654,7 +654,7 @@ function textArgument(part, expected) {
     return false;
   }
   const textual =
-    ['Name', 'Index', 'Text', 'Interpolation'].includes(part.kind) ||
+    ['Name', 'Index', 'Text', 'Interpolation', 'Call'].includes(part.kind) ||
     textOperations.get(part.kind)?.[1] === 'text';
   return (
     (expected !== 'integer' && textual) ||
@@ -747,8 +747,47 @@ function arrayIndex(part) {
   );
 }
 
+// A free function belongs to the enclosing application. Pass its name
+// as a literal to an explicitly registered dispatcher. This preserves
+// case and keeps a user binding such as abs distinct from SQLite abs().
+function boundCall(part) {
+  const [callee, ...args] = part.arguments;
+  return (
+    part.callee === 'ut_call' &&
+    !part.typeArguments &&
+    callee?.kind === 'Text' &&
+    /^[A-Za-z_][A-Za-z_0-9]*$/u.test(callee.value) &&
+    args.length <= 126 &&
+    args.every(scalarOperand)
+  );
+}
+
+function unbindCall(part) {
+  if (part.kind !== 'Call') {
+    return part;
+  }
+  const [callee, ...args] = part.arguments;
+  return node('Call', { callee: callee.value, arguments: args });
+}
+
+function bindColumn(part, javascript) {
+  if (part.kind === 'Call' && !part.typeArguments) {
+    return node('Call', {
+      callee: 'ut_call',
+      arguments: [text(part.callee), ...part.arguments],
+    });
+  }
+  // A free JS binding has no declaration to resolve .length against.
+  // As with free indexed columns, its query must provide a JSON array.
+  return javascript && part.kind === 'Name' && part.name.endsWith('.length')
+    ? node('Length', { array: name(part.name.slice(0, -7)) })
+    : part;
+}
+
 function scalarOperation(part) {
   switch (part.kind) {
+    case 'Call':
+      return boundCall(part);
     case 'ArrayLiteral':
       return (
         part.elements.length <= 127 &&
@@ -806,7 +845,7 @@ export function readSqlScalar(parser) {
   );
   parser.skipNewlines();
   return parser.peek().type === 'end' && scalarOperand(expression)
-    ? expression
+    ? rewrite(expression, unbindCall)
     : undefined;
 }
 
@@ -818,15 +857,10 @@ export function writeSqlScalar(emitter, program, from) {
     !program.mainComments?.length &&
     item.kind === 'Evaluate'
   ) {
-    // A free JS binding has no declaration to resolve .length against.
-    // As with free indexed columns, its query must provide a JSON array.
-    const scalar = /^(javascript|typescript)(@|$)/u.test(from)
-      ? rewrite(item.expression, (part) =>
-          part.kind === 'Name' && part.name.endsWith('.length')
-            ? node('Length', { array: name(part.name.slice(0, -7)) })
-            : part
-        )
-      : item.expression;
+    const javascript = /^(javascript|typescript)(@|$)/u.test(from);
+    const scalar = rewrite(item.expression, (part) =>
+      bindColumn(part, javascript)
+    );
     if (scalarOperand(scalar)) {
       return sqlScalar(emitter, rewrite(scalar, scalarCall));
     }

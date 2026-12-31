@@ -555,6 +555,14 @@ fn sql_scalar_fragments_do_not_turn_into_prints() {
         ),
         ("numbers.length", r#"json_array_length("numbers")"#),
         ("Math.abs(value)", r#"abs("value")"#),
+        ("factorial(number)", r#"ut_call('factorial', "number")"#),
+        (
+            "f(g(a, b), 3)",
+            r#"ut_call('f', ut_call('g', "a", "b"), 3)"#,
+        ),
+        ("toCelsius(99.5)", "ut_call('toCelsius', 99.5)"),
+        ("abs(-3)", "ut_call('abs', -3)"),
+        (r#"repeat("😀", 2)"#, "ut_call('repeat', '😀', 2)"),
     ] {
         let written = translate(source, "javascript", "sql");
         assert_eq!(written.trim(), sql);
@@ -582,6 +590,11 @@ fn sql_scalar_fragments_do_not_turn_into_prints() {
         "json_extract(numbers, printf('$[%d]', 1.5))",
         "json_array_length(1, 2)",
         "json_array(unknown(1))",
+        "ut_call()",
+        r#"ut_call("column", 1)"#,
+        "ut_call('a.b', 1)",
+        "ut_call('f)', 1)",
+        "ut_call('f', unknown(1))",
     ] {
         assert!(parse_fragment(source, "sql").is_err(), "{source}");
     }

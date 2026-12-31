@@ -300,16 +300,16 @@ fn bind_columns(
     Ok(bound)
 }
 
+fn simple_identifier(id: &str) -> bool {
+    let mut bytes = id.bytes();
+    bytes
+        .next()
+        .is_some_and(|first| first.is_ascii_alphabetic() || first == b'_')
+        && bytes.all(|byte| byte.is_ascii_alphanumeric() || byte == b'_')
+}
+
 fn range_variable(alias: Option<&str>) -> &str {
-    alias
-        .filter(|alias| {
-            let mut bytes = alias.bytes();
-            bytes
-                .next()
-                .is_some_and(|first| first.is_ascii_alphabetic() || first == b'_')
-                && bytes.all(|byte| byte.is_ascii_alphanumeric() || byte == b'_')
-        })
-        .unwrap_or("row")
+    alias.filter(|id| simple_identifier(id)).unwrap_or("row")
 }
 
 fn projection_list(p: &mut Parser) -> Parsed {
@@ -767,7 +767,7 @@ fn integer_part(part: &Node) -> bool {
                     .number("value")
                     .is_some_and(|n| n.abs() <= 9_007_199_254_740_991.0 && n.fract() == 0.0)
         }
-        "Name" | "Length" | "Index" => true,
+        "Name" | "Length" | "Index" | "Call" => true,
         kind => {
             kind.starts_with("Text") && operation(kind).is_some_and(|op| op.result == "integer")
         }
@@ -782,7 +782,7 @@ fn text_argument(part: &Node, expected: Option<&str>) -> bool {
     }
     let textual = matches!(
         part.kind.as_str(),
-        "Name" | "Index" | "Text" | "Interpolation"
+        "Name" | "Index" | "Text" | "Interpolation" | "Call"
     ) || (part.kind.starts_with("Text")
         && operation(&part.kind).is_some_and(|op| op.result == "text"));
     (expected != Some("integer") && textual) || (expected != Some("text") && integer_part(part))
@@ -893,9 +893,55 @@ fn array_index(part: &Node) -> bool {
     }
 }
 
+// Pass a free function's name as a literal to an explicitly registered
+// dispatcher, preserving case and separating bindings from SQLite builtins.
+fn bound_call(part: &Node) -> bool {
+    let arguments = part.nodes("arguments");
+    let Some((callee, args)) = arguments.split_first() else {
+        return false;
+    };
+    part.str("callee") == Some("ut_call")
+        && part.get("typeArguments").is_none()
+        && callee.is("Text")
+        && callee.str("value").is_some_and(simple_identifier)
+        && args.len() <= 126
+        && args.iter().all(|arg| scalar_operand(arg))
+}
+
+fn unbind_call(part: Node) -> Node {
+    if !part.is("Call") {
+        return part;
+    }
+    let mut args = part.node_list("arguments");
+    let name = args.remove(0);
+    Node::new("Call")
+        .with("callee", name.str("value").unwrap())
+        .with("arguments", args)
+}
+
+fn bind_column(part: Node, javascript: bool) -> Node {
+    if part.is("Call") && part.get("typeArguments").is_none() {
+        let mut args = part.node_list("arguments");
+        args.insert(0, text(part.str("callee").unwrap_or_default()));
+        return Node::new("Call")
+            .with("callee", "ut_call")
+            .with("arguments", args);
+    }
+    // A free JS binding has no declaration to resolve .length against.
+    // As with free indexed columns, its query must provide a JSON array.
+    if javascript
+        && part.is("Name")
+        && let Some(array) = part.str("name").and_then(|id| id.strip_suffix(".length"))
+    {
+        return Node::new("Length").with("array", name(array));
+    }
+    part
+}
+
 // Only use operators with matching scalar syntax in both directions.
 fn scalar_operand(part: &Node) -> bool {
     match part.kind.as_str() {
+        "Call" => bound_call(part),
         "ArrayLiteral" => {
             let elements = part.nodes("elements");
             elements.len() <= 127
@@ -973,7 +1019,8 @@ pub(crate) fn read_sql_scalar(source: &str) -> Option<Node> {
         read_scalar_call,
     );
     parser.skip_newlines();
-    (parser.kind(0) == TokenType::End && scalar_operand(&expression)).then_some(expression)
+    (parser.kind(0) == TokenType::End && scalar_operand(&expression))
+        .then(|| rewrite(expression, unbind_call))
 }
 
 fn sql_scalar(e: &mut Emitter, scalar: &Node) -> Result<String> {
@@ -996,20 +1043,8 @@ pub(crate) fn write_sql_scalar(program: &Node, from: &str) -> Option<Result<Stri
     {
         return None;
     }
-    // A free JS binding has no declaration to resolve .length against.
-    // As with free indexed columns, its query must provide a JSON array.
-    let scalar = if matches!(from.split('@').next(), Some("javascript" | "typescript")) {
-        rewrite(expression.clone(), |part| {
-            if part.is("Name")
-                && let Some(array) = part.str("name").and_then(|id| id.strip_suffix(".length"))
-            {
-                return Node::new("Length").with("array", name(array));
-            }
-            part
-        })
-    } else {
-        expression.clone()
-    };
+    let javascript = matches!(from.split('@').next(), Some("javascript" | "typescript"));
+    let scalar = rewrite(expression.clone(), |part| bind_column(part, javascript));
     if !scalar_operand(&scalar) {
         return None;
     }

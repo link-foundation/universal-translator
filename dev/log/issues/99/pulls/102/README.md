@@ -1382,3 +1382,23 @@ have matching inventory entries. The Rust tests require CI.
 In `bun experiments/issue-99/demo-parts.mjs sql`, [712 of 791 expressions](evidence/sqltext32-parts.gz)
 round-trip. [Open failures](evidence/sqltext32-errors.gz) include calls,
 collection operations, statements and functions.
+
+### Function calls inside SQL expressions
+
+The [initial test](evidence/sqlcall33-before.gz) shows that a free column
+could be projected but a free function failed the complete-program gate.
+SQLite identifiers ignore ASCII case, and a user function can have the
+same name as a built-in. Use a literal name with a host-provided dispatcher
+for fragments. [The binding example](../../../../../examples/queries/sql-bindings.mjs)
+registers an explicit set of functions in Node's SQLite library.
+[Five cases passed](evidence/sqlcall33-native.gz), including two names
+differing only in case. Unregistered names and wrong arity failed.
+This requires the caller to bind the functions. It does not translate a
+standalone function declaration.
+
+The [101 tests](evidence/sqlcall33-suite.gz) cover fragments, SQL values and
+query identifiers. The [inventory](evidence/sqlcall33-parity.gz) is current.
+[757 expressions](evidence/sqlcall33-parts.gz) now round-trip in the SQL
+demo replay. The [remaining cases](evidence/sqlcall33-errors.gz) include
+26 collection calls, I/O and statement contexts. The native SQLite CI
+step runs both new examples.
