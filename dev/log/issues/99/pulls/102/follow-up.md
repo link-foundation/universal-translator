@@ -411,3 +411,7 @@ readback if the final store uses another value.
 [Task 5351](evidence/guards-native.gz) now prints the expected call order
 for all four truth table rows. [143 tests passed](evidence/guards-lint.gz)
 in translation-only mode, which skips the isolated Wasm console.
+
+At 09:55 UTC the [formatter](evidence/163911498095.log.gz), lines 515–517,
+identified a table in the integer search README. Aligned the separator
+rules with the repository formatter and rechecked the file.
