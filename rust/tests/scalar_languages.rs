@@ -1377,3 +1377,15 @@ fn kova_move_is_an_operand_in_grouped_expressions_and_arguments() {
     let original = t.to_meta(source, "javascript").unwrap();
     assert!(same_meaning(&original, &t.to_meta(&code, "kova").unwrap()));
 }
+
+#[test]
+fn elixir_does_not_leak_the_comprehension_variable_into_a_sibling_scope() {
+    let translator = Translator::new();
+    let source = "const data = [1, 2]; for (const x of data) { console.log(x); } const x = 4; console.log(x);";
+    let meta = translator.to_meta(source, "javascript").unwrap();
+    let code = translator
+        .from_meta(&meta, "elixir", Some("javascript"), Mode::default())
+        .unwrap();
+    let back = translator.to_meta(&code, "elixir").unwrap();
+    assert!(same_meaning(&meta, &back), "{code}");
+}

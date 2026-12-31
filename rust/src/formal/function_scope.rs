@@ -378,7 +378,15 @@ impl Declarer {
             fresh_counters: block_scoped
                 || matches!(
                     id,
-                    "python" | "ruby" | "crystal" | "matlab" | "php" | "julia" | "r" | "fortran"
+                    "python"
+                        | "ruby"
+                        | "crystal"
+                        | "elixir"
+                        | "matlab"
+                        | "php"
+                        | "julia"
+                        | "r"
+                        | "fortran"
                 ),
             block_scoped,
             counters: if lexical {
