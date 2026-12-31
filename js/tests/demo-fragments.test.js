@@ -136,3 +136,19 @@ it('keeps standalone expressions in Bash and SQL after an incompatible draw', ()
     }
   }
 });
+
+it('keeps the SQL Function fallback free of a top-level call', () => {
+  const example = randomExample(t, {
+    programs: { output: 'console.log(1);' },
+    languages: ['javascript', 'sql'],
+    target: 'sql',
+    kind: 'Function',
+    attempts: 1,
+    random: () => 0.06,
+  });
+  expect(example.task).toBe('addition');
+  for (const { program } of example.views) {
+    expect(program.functions.length).toBe(1);
+    expect(program.main.statements.length).toBe(0);
+  }
+});

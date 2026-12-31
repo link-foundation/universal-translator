@@ -97,3 +97,14 @@ measures writing across 59 profiles, with selected reverse and native
 checks. The Rust tests require CI. The [program parity job](https://github.com/link-foundation/universal-translator/actions/runs/52918500936/job/163832722600)
 still lists ten incomplete groups and 38 open historical checks at
 [line 2283](evidence/163832722600.log.gz).
+
+## 08:10 UTC. Locked SQL demo
+
+In a fresh Chromium page at `/to/sql/`, use a constant random value of
+0.06 before loading the app. Press Function. The selected task lacks
+functions. The addition fallback [included a call](sql-function-before.png)
+to let the SQL program writer specialize its arguments. With isolated
+definitions available, the fallback can [keep just the function](sql-function-after.png).
+The [48 demo tests](evidence/sql40-demo.gz) include an assertion that each
+pane contains one function and no top-level statement. The browser check
+used the translation-only build.
