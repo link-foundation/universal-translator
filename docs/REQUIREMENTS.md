@@ -150,7 +150,7 @@ counterexamples when testing each item. Link evidence for every check.
 - [x] H77.1 Verify Blood and Kova support and branded, discoverable landing pages for each language with shared UI, four panes and locked targets. [Evidence](../js/tests/universal-app-targets.test.js)
 - [x] H78.1 Check the original C to C++ recursive key search, parser callbacks, pointer updates, static and dynamic paths and failure behavior. [Evidence](../experiments/issue-81/check.cpp)
 - [ ] H79.1 Test the supplied main, malformed-call, module and mutation examples, preserving argument passing and effects in programs, functions, statements and expressions across the random demo set.
-- [ ] H79.2 Verify real meta translation, dictionary and sequence representations, nested layout with comments, CST default and optional AST. Reproduce the linked screenshots and assess image input.
+- [x] H79.2 Verify real meta translation, dictionary and sequence representations, nested layout with comments, CST default and optional AST. Reproduce the linked screenshots and assess image input. [Evidence](../dev/log/issues/99/pulls/102/README.md#screenshot-and-concrete-syntax-replay)
 - [x] H80.1 Test font controls, mobile and tablet Monaco, pane alignment and viewport stability under swipe and zoom. Track shared defects with the UI project. [Evidence](../examples/universal-app/e2e/responsive.e2e.mjs)
 - [ ] H81.1 Reconcile the full sub-issue and comment scope of PR 82 against its delivery, including the original exclusion of new Rosetta coverage.
 - [x] H85.1 Test whole-document Links Notation ownership with two implementation records, duplicate definitions and grammar escapes. Verify checker availability and severity choices. [Evidence](../js/tests/link-definitions.test.js)

@@ -1012,3 +1012,24 @@ targets of each source before the common library tests.
   and [run 51038662202](https://github.com/link-foundation/universal-translator/actions/runs/51038662202).
   This verifies the earlier publication. The pending changeset remains
   unreleased.
+
+### Screenshot and concrete syntax replay
+
+- H79.2. Both downloads matched the archived [Python](../../../79/pulls/82/python.jpg)
+  and [C++](../../../79/pulls/82/pointers.png) images byte for byte. Run
+  `DEBUG=1 node experiments/issue-81/read-images.mjs "$modelDir"` with the
+  demo's English 4.0.0_best_int model. The [word boxes](evidence/ocr-layout.gz)
+  reproduce the indentation. The [preview](evidence/ocr-default-images.gz)
+  kept the single equals and misspelled print in the original. Translating
+  that preview produced the [expected comparison and calls](evidence/ocr-repaired.gz).
+  A [different English model](evidence/ocr-images.gz) lost the comparison.
+- Neither model recovered the repeated asterisks in the ten-pointer chain.
+  Correct the editable preview using `experiments/issue-81/pointers.cpp`
+  before translating. The [C++17 program](evidence/pointers-native.gz) and
+  [translated JavaScript](evidence/pointers-js.gz) printed identical
+  output, including four reads of 42849 through shared storage. OCR alone
+  cannot establish that these two programs are equivalent.
+- The [28 tests](evidence/img-checks.gz) in source-layout, context-fragments,
+  code-image and pointer-examples passed. They read dictionary and sequence
+  forms back for translation, reconstruct the original bytes including
+  nested comments and check translation with and without concrete layout.
