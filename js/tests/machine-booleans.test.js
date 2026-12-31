@@ -1,3 +1,4 @@
+import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'test-anywhere';
 import { createGrammarTranslator } from '../src/translator.js';
@@ -106,5 +107,25 @@ it('reads typed JVM Boolean value joins and rejects a changed false arm', () => 
   bytes[branch + 5] = 2;
   expect(() => translator.toMetaJvmClass(bytes)).toThrow(
     /invalid typed Boolean join/u
+  );
+});
+
+it('keeps discarded branch results, literals and initialized arrays in LLVM', () => {
+  const source =
+    'const x = 2; x === 0; [5, 3]; [1.5, 2.5]; 41; 0.25; console.log(x);';
+  const llvm = translator.translate(source, 'javascript', 'llvm');
+  expect(translator.translate(llvm, 'llvm', 'javascript')).toBe(
+    translator.translate(source, 'javascript', 'javascript')
+  );
+});
+
+it('refuses an LLVM freeze whose result is used as a value', () => {
+  const llvm = translator
+    .translate('console.log(41);', 'javascript', 'llvm')
+    .replace('entry.0:', 'entry.0:\n  %kept = freeze i64 41')
+    .replace('i64 41)', 'i64 %kept)');
+  assert.throws(
+    () => translator.translate(llvm, 'llvm', 'javascript'),
+    /used freeze result/u
   );
 });

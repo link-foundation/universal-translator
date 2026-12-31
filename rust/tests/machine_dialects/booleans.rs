@@ -102,3 +102,35 @@ fn reads_boolean_value_joins_and_rejects_a_changed_false_arm() {
     let error = read_jvm_class(&altered).unwrap_err().to_string();
     assert!(error.contains("invalid typed Boolean join"), "{error}");
 }
+
+#[test]
+fn reads_discarded_llvm_branch_results_literals_and_initialized_arrays() {
+    let translator = Translator::new();
+    let source = "const x = 2; x === 0; [5, 3]; [1.5, 2.5]; 41; 0.25; console.log(x);";
+    let llvm = translator
+        .translate(source, "javascript", "llvm", Mode::default())
+        .unwrap();
+    assert_eq!(
+        translator
+            .translate(&llvm, "llvm", "javascript", Mode::default())
+            .unwrap(),
+        translator
+            .translate(source, "javascript", "javascript", Mode::default())
+            .unwrap()
+    );
+}
+
+#[test]
+fn refuses_a_used_llvm_freeze_result() {
+    let translator = Translator::new();
+    let llvm = translator
+        .translate("console.log(41);", "javascript", "llvm", Mode::default())
+        .unwrap()
+        .replace("entry.0:", "entry.0:\n  %kept = freeze i64 41")
+        .replace("i64 41)", "i64 %kept)");
+    let error = translator
+        .translate(&llvm, "llvm", "javascript", Mode::default())
+        .unwrap_err()
+        .to_string();
+    assert!(error.contains("used freeze result"), "{error}");
+}

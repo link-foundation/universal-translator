@@ -797,6 +797,16 @@ class LlvmBody {
     const named = (pattern) => new RegExp(`^(${localName}) = ${pattern}$`);
     return [
       [
+        named(`freeze (?:i64|double|ptr) ${value}`),
+        ([line, name, operand]) => {
+          if (this.uses.has(name)) {
+            throw readError('llvm', line, 'used freeze result');
+          }
+          this.emit(this.operand(operand));
+          this.code.push(['pop']);
+        },
+      ],
+      [
         named(`sitofp i64 ${value} to double`),
         ([, name, operand]) =>
           this.define(name, { kind: 'to-real', value: this.operand(operand) }),

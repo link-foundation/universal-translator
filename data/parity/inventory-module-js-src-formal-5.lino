@@ -142,11 +142,11 @@ modules:
     files
       javascript
         js/src/formal/machine-llvm.js
-          sha256 af44313bb1014450fb9458679139288af13ab6538d964e37eae91a11b9d9b68d
+          sha256 2849d761745b4b96474408e48fddab1280d074168e337bcda4d6f2c55bbfae0a
           reexports
       rust
         rust/src/formal/machine_llvm.rs
-          sha256 968e2e0174f4f15a910cf15963477d56a2ffdeee333e928fb5a4e999c2bcf87b
+          sha256 72ee55a4e3678288b6d926e69837acaae67e23fddce4a15eff86d701b07ec885
           reexports
     api
       llvmtext
@@ -158,9 +158,9 @@ modules:
       writellvm
         implementations
           javascript
-            js/src/formal/machine-llvm.js function writeLlvm 440
+            js/src/formal/machine-llvm.js function writeLlvm 449
           rust
-            rust/src/formal/machine_llvm.rs function write_llvm 592
+            rust/src/formal/machine_llvm.rs function write_llvm 604
   'module:js/src/formal/machine-managed-io.js'
     kind module
     files
@@ -1011,19 +1011,19 @@ modules:
     files
       javascript
         js/src/formal/machine-reader-llvm.js
-          sha256 28d496e8350731d8f3f63b04e0efea30ab0758b2f50ff83401daccc4b02f24ed
+          sha256 ec6054ee7e477a83bd91a45e10ff1322e3719a0303400a4732e3775ce1afb642
           reexports
       rust
         rust/src/formal/machine_reader_llvm.rs
-          sha256 d353a2ec1e467d651b51f8def5b31fd3799861bf5538085b1a5c55156e2bd3f5
+          sha256 5c6afdd96b522dae8392671a0c6c3266305ffe899630d93fa3e36bfb12219a43
           reexports
     api
       readllvm
         implementations
           javascript
-            js/src/formal/machine-reader-llvm.js function readLlvm 1018
+            js/src/formal/machine-reader-llvm.js function readLlvm 1028
           rust
-            rust/src/formal/machine_reader_llvm.rs function read_llvm 1197
+            rust/src/formal/machine_reader_llvm.rs function read_llvm 1207
   'module:js/src/formal/machine-reader-shared.js'
     kind module
     files
