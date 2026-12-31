@@ -38,6 +38,8 @@ import { SyntaxError } from '../lexer.js';
 import { query } from '../query-parser.js';
 import { checkAliasReferences, selectItem, tableAlias } from './sql-aliases.js';
 import { writeFrame } from './sql-frame.js';
+import { writeSteps } from './sql-steps.js';
+import { renameDeclared, neutralName, spellName } from '../names.js';
 import { writeIndexedArray } from '../sqlite-indexed-array.js';
 import { writeDrawLoop } from '../sqlite-draw-loop.js';
 import {
@@ -968,26 +970,48 @@ export function readSqlScalar(parser, receiver) {
     : receiver && indexedUpdate(receiver, expression);
 }
 
+export function scalarWriter(emitter, from) {
+  const javascript = /^(javascript|typescript)(@|$)/u.test(from);
+  return (expression) => {
+    const scalar = rewrite(expression, (part) => bindColumn(part, javascript));
+    return projection(scalar)
+      ? sqlScalar(emitter, rewrite(scalar, scalarCall))
+      : undefined;
+  };
+}
+
 export function writeSqlScalar(emitter, program, from) {
-  const [item] = program.main.statements;
   if (
-    program.main.statements.length === 1 &&
-    !program.comments?.length &&
-    !program.mainComments?.length &&
-    !isSqlOutput(item) &&
-    (item.kind !== 'IndexAssignment' || arrayIndex(item.index))
+    program.comments?.length ||
+    program.mainComments?.length ||
+    program.definitions?.length
   ) {
-    const javascript = /^(javascript|typescript)(@|$)/u.test(from);
-    return writeFrame(item, (expression) => {
-      const scalar = rewrite(expression, (part) =>
-        bindColumn(part, javascript)
-      );
-      return projection(scalar)
-        ? sqlScalar(emitter, rewrite(scalar, scalarCall))
-        : undefined;
-    });
+    return;
   }
-  return undefined;
+  const write = scalarWriter(emitter, from);
+  const items = [...program.functions, ...program.main.statements];
+  if (items.length !== 1) {
+    return;
+  }
+  const [item] = items;
+  if (item.kind !== 'Function' && isSqlOutput(item)) {
+    return;
+  }
+  if (item.kind === 'IndexAssignment' && !arrayIndex(item.index)) {
+    return;
+  }
+  const direct = writeFrame(item, write);
+  if (direct) {
+    return direct;
+  }
+  const scoped = renameDeclared(program, (name) =>
+    spellName(neutralName(name), 'camel')
+  );
+  return writeSteps(
+    scoped.functions[0] ?? scoped.main.statements[0],
+    write,
+    arrayIndex
+  );
 }
 
 const parser = (Base) =>

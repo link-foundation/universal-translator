@@ -58,3 +58,42 @@ There are [78 errors](evidence/parts-wide7-errors.gz), including 18 functions.
 verified live membership of all 1,794 tasks. See [line 473](evidence/163832722551.log.gz).
 Lines 439–457 checked 12 directions on 607 tasks. Lines 422–424
 failed on 581 absent and 323 incomplete contracts on that revision.
+
+## December 31, 07:57–08:08 UTC. Branches, loops and functions
+
+The [78 failed selections](evidence/parts-wide7-errors.gz) are the
+25 conditionals, 35 loops and 18 functions that need a continuation
+after the current operation. A statement can also return out of its
+enclosing loops. Inlining a function at a call site requires a caller,
+which is absent when the user selects the function alone.
+
+Translate instructions into SQLite temporary triggers. The enclosing
+application updates a tick and the active instruction changes the program
+counter. A recursive trigger per iteration would exhaust SQLite's trigger
+depth on even the demo's 10,000-number loop. A private connection and
+a step budget bound each invocation. The reader checks every jump and
+side effect by re-emitting the structured fragment and comparing the
+complete script. See the [embedding contract](../../../../../../examples/queries/README.md#embedding-sqlite-fragments)
+for scope, name, cursor, type and callback requirements.
+
+Run the [native checks](evidence/sql39-final.gz) with Node 24 or newer.
+
+- `node examples/queries/sql-steps.mjs` checked 2,000 iterations, a
+  conditional exit, array traversal and ordered output.
+- `node experiments/issue-99/sql-parts.mjs` executed all 18 function
+  definitions across 21 calls, including recursive dispatch, mutual
+  recursion and Unicode indexing.
+- `node experiments/issue-99/sql-controls.mjs` compared all 60 control
+  statements with JavaScript for one finite scope each. It checked
+  writes to enclosing bindings, output and returns. Each side used
+  the same JavaScript functions for its free calls.
+
+[321 tests](evidence/sql38-suite.gz), [scalar checks](evidence/sql38-native.gz),
+[format and lint](evidence/sql39-format.gz), [inventory](evidence/sql38-parity.gz)
+and [eight module checks](evidence/sql38-mapping.gz) passed.
+The [59-profile replay](evidence/parts-wide8.gz) wrote all 65,608 selections.
+All 1,072 SQL fragments also returned to their JavaScript forms. This
+measures writing across 59 profiles, with selected reverse and native
+checks. The Rust tests require CI. The [program parity job](https://github.com/link-foundation/universal-translator/actions/runs/52918500936/job/163832722600)
+still lists ten incomplete groups and 38 open historical checks at
+[line 2283](evidence/163832722600.log.gz).

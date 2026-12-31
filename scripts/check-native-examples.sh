@@ -107,6 +107,9 @@ case "${1:-}" in
     node examples/queries/sql-bindings.mjs
     node examples/queries/sql-collections.mjs
     node examples/queries/sql-frame.mjs
+    node examples/queries/sql-steps.mjs
+    node experiments/issue-99/sql-parts.mjs
+    node experiments/issue-99/sql-controls.mjs
     node experiments/issue-99/sql-expressions.mjs
     cli=target/debug/universal-translator
     bun experiments/issue-57-session/verify-file-input-output.mjs "$cli"

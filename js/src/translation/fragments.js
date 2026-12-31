@@ -25,7 +25,13 @@ import {
 import { agdaFragment } from '../meta/agda-equations.js';
 import { readAgdaFragment } from '../meta/agda-reader.js';
 import { inferTypes } from '../meta/types.js';
-import { readSqlScalar, writeSqlScalar } from '../formal/dialects/sql.js';
+import { readSteps } from '../formal/dialects/sql-steps.js';
+import { renameDeclared, neutralName } from '../formal/names.js';
+import {
+  scalarWriter,
+  readSqlScalar,
+  writeSqlScalar,
+} from '../formal/dialects/sql.js';
 import { readFrame } from '../formal/dialects/sql-frame.js';
 import { tokenize } from '../formal/lexer.js';
 import { parserFor } from '../formal/parser.js';
@@ -82,6 +88,26 @@ function sqlFragment(source) {
     return readSqlScalar(new Parser(tokens, syntax), receiver);
   }
   try {
+    if (source.trimStart().startsWith('CREATE TEMP TABLE "ut_run"')) {
+      const Emitter = emitterFor('sql');
+      const item = readSteps(
+        source.trim(),
+        read,
+        scalarWriter(new Emitter(syntax), 'sql')
+      );
+      if (!item) {
+        return;
+      }
+      const fn = item.kind === 'Function';
+      const scope = program(
+        fn ? { functions: [item] } : { statements: [item] }
+      );
+      const meta = inferTypes(renameDeclared(scope, neutralName));
+      return {
+        kind: fn ? 'functions' : 'statements',
+        program: retainLayout(meta, source, 'sql'),
+      };
+    }
     const statement = readFrame(source, read);
     if (statement) {
       const meta = inferTypes(program({ statements: [statement] }));
@@ -188,6 +214,9 @@ const closingFunction = (comments) =>
   ).functions[0];
 
 function fragmentInput(kind, meta, to) {
+  if (to === 'sql' && kind === 'functions') {
+    return { ...meta, statementFragment: true };
+  }
   if (kind !== 'statements') {
     return meta;
   }
@@ -822,7 +851,7 @@ export function createFragmentTranslator({
     if (action !== undefined) {
       return action;
     }
-    if (kind === 'statements' && to === 'sql') {
+    if (['statements', 'functions'].includes(kind) && to === 'sql') {
       const Emitter = emitterFor('sql');
       const scalar = writeSqlScalar(
         new Emitter(languageSyntax('sql')),

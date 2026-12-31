@@ -722,9 +722,24 @@ pub fn parse_fragment(
     if from == "sql"
         && let Some(item) = crate::formal::dialects::read_sql_fragment(source)
     {
-        let meta = types::infer_types(program(Vec::new(), vec![item], Vec::new()));
+        let (kind, mut scope) = if item.is("Function") {
+            (
+                FragmentKind::Functions,
+                program(vec![item], Vec::new(), Vec::new()),
+            )
+        } else {
+            (
+                FragmentKind::Statements,
+                program(Vec::new(), vec![item], Vec::new()),
+            )
+        };
+        if source.trim_start().starts_with("CREATE TEMP TABLE") {
+            use crate::formal::names::{neutral_name, rename_declared};
+            scope = rename_declared(scope, |name, _| neutral_name(name));
+        }
+        let meta = types::infer_types(scope);
         return Ok(Fragment {
-            kind: FragmentKind::Statements,
+            kind,
             program: crate::meta::source_layout::fragment(meta, source, from),
         });
     }
@@ -999,7 +1014,10 @@ fn portable_fragment(
         kind,
         program: meta,
     } = parse_fragment(translator, source, from)?;
-    let bound = if kind == FragmentKind::Statements && to == "sql" && statements(&meta).len() == 1 {
+    let bound = if to == "sql"
+        && (kind == FragmentKind::Functions
+            || kind == FragmentKind::Statements && statements(&meta).len() == 1)
+    {
         Some(meta.clone().with("statementFragment", true))
     } else if kind == FragmentKind::Statements {
         bind_array(&meta, to)
@@ -1015,7 +1033,7 @@ fn portable_fragment(
     {
         return Ok(text);
     }
-    if kind == FragmentKind::Statements
+    if matches!(kind, FragmentKind::Statements | FragmentKind::Functions)
         && to == "sql"
         && let Some(scalar) = crate::formal::dialects::write_sql_fragment(&adapted, from)
     {

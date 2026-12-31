@@ -706,3 +706,39 @@ describe('SQL statements in a single-row frame', () => {
     }
   });
 });
+
+describe('SQLite control flow in a caller frame', () => {
+  it('preserves branches, nested loops, array updates and isolated functions', () => {
+    for (const source of [
+      'if (a < b) { return a; } else if (a === b) { return; } else { return b; }',
+      'for (const item of items) { if (item === wanted) { return item; } console.log(item); }',
+      'for (let i = 0; i < size; i++) { while (items[i] < i) { items[i] += 1; } }',
+      'function sumUp(count) { let total = 0; for (let i = 0; i < count; i++) { total += i; } return total; }',
+      'function factorial(n) { if (n <= 1) { return 1; } return n * factorial(n - 1); }',
+    ]) {
+      const sql = translateFragment(source, 'javascript', 'sql');
+      expect(sql.includes('AFTER UPDATE OF "tick"')).toBe(true);
+      expect(translateFragment(sql, 'sql', 'javascript')).toBe(
+        translateFragment(source, 'javascript', 'javascript')
+      );
+    }
+  });
+  it('rejects altered targets, extra side effects and non-integer indices', () => {
+    const sql = translateFragment(
+      'while (a > 0) { a -= 1; }',
+      'javascript',
+      'sql'
+    );
+    for (const changed of [
+      sql.replace("'1_b1',", "'1',"),
+      sql.replace('END;', 'DELETE FROM ut_frame;\nEND;'),
+      `${sql}DROP TABLE ut_frame;`,
+    ]) {
+      expect(changed === sql).toBe(false);
+      expect(() => parseFragment(changed, 'sql')).toThrow();
+    }
+    expect(() =>
+      translateFragment('if (ok) { data[1.5] = 3; }', 'javascript', 'sql')
+    ).toThrow();
+  });
+});

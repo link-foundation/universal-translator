@@ -19,7 +19,16 @@ use crate::meta::{GrammarError, Node, name, rewrite, text, walk};
 
 mod aliases;
 mod frame;
-pub(crate) use frame::read_sql_fragment;
+mod steps;
+
+pub(crate) fn read_sql_fragment(source: &str) -> Option<Node> {
+    let sql = source.trim();
+    if sql.starts_with(steps::START) {
+        steps::read(sql)
+    } else {
+        frame::read_sql_fragment(sql)
+    }
+}
 
 pub(super) struct Sql;
 
@@ -1164,27 +1173,44 @@ fn sql_scalar(e: &mut Emitter, scalar: &Node) -> Result<String> {
     e.expression(&expression)
 }
 
+fn scalar_fragment(expression: &Node, javascript: bool) -> Option<Result<String>> {
+    let scalar = rewrite(expression.clone(), |part| bind_column(part, javascript));
+    if !projection(&scalar) {
+        return None;
+    }
+    let syntax = crate::formal::languages::language_syntax("sql").ok()?;
+    Some(sql_scalar(
+        &mut Emitter::new(syntax),
+        &rewrite(scalar, scalar_call),
+    ))
+}
+
 pub(crate) fn write_sql_fragment(program: &Node, from: &str) -> Option<Result<String>> {
-    let body = program.node("main")?.nodes("statements");
+    use crate::formal::languages::Convention;
+    use crate::formal::names::{neutral_name, rename_declared, spell_name};
+    let mut body = program.node("main")?.nodes("statements");
+    body.extend(program.nodes("functions"));
     let [item] = body.as_slice() else { return None };
     if !program.texts("comments").is_empty()
         || !program.texts("mainComments").is_empty()
+        || !program.nodes("definitions").is_empty()
         || is_output(item)
     {
         return None;
     }
     let javascript = matches!(from.split('@').next(), Some("javascript" | "typescript"));
-    frame::write(item, |expression| {
-        let scalar = rewrite(expression.clone(), |part| bind_column(part, javascript));
-        if !projection(&scalar) {
-            return None;
-        }
-        let syntax = crate::formal::languages::language_syntax("sql").ok()?;
-        Some(sql_scalar(
-            &mut Emitter::new(syntax),
-            &rewrite(scalar, scalar_call),
-        ))
-    })
+    if let Some(direct) = frame::write(item, |expression| scalar_fragment(expression, javascript)) {
+        return Some(direct);
+    }
+    let scoped = rename_declared(program.clone(), |name, _| {
+        spell_name(&neutral_name(name), Convention::Camel)
+    });
+    let item = scoped
+        .nodes("functions")
+        .first()
+        .copied()
+        .or_else(|| scoped.node("main")?.nodes("statements").first().copied())?;
+    steps::write(item, javascript).map(Ok)
 }
 
 impl EmitterDialect for Sql {

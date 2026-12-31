@@ -802,3 +802,34 @@ fn sql_statements_preserve_single_row_bindings_output_and_returns() {
         assert!(parse_fragment(source, "sql").is_err(), "{source}");
     }
 }
+
+#[test]
+fn sql_control_flow_preserves_branches_nested_loops_updates_and_functions() {
+    for source in [
+        "if (a < b) { return a; } else if (a === b) { return; } else { return b; }",
+        "for (const item of items) { if (item === wanted) { return item; } console.log(item); }",
+        "for (let i = 0; i < size; i++) { while (items[i] < i) { items[i] += 1; } }",
+        "function sumUp(count) { let total = 0; for (let i = 0; i < count; i++) { total += i; } return total; }",
+        "function factorial(n) { if (n <= 1) { return 1; } return n * factorial(n - 1); }",
+    ] {
+        let sql = translate(source, "javascript", "sql");
+        assert!(sql.contains(r#"AFTER UPDATE OF "tick""#));
+        assert_eq!(
+            translate(&sql, "sql", "javascript"),
+            translate(source, "javascript", "javascript")
+        );
+    }
+}
+
+#[test]
+fn sql_control_flow_rejects_altered_targets_and_extra_effects() {
+    let sql = translate("while (a > 0) { a -= 1; }", "javascript", "sql");
+    for changed in [
+        sql.replace("'1_b1',", "'1',"),
+        sql.replace("END;", "DELETE FROM ut_frame;\nEND;"),
+        format!("{sql}DROP TABLE ut_frame;"),
+    ] {
+        assert_ne!(changed, sql);
+        assert!(parse_fragment(&changed, "sql").is_err(), "{changed}");
+    }
+}
