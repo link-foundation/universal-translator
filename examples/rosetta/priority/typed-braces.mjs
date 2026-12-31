@@ -377,6 +377,19 @@ function expressions(rows, language, custom, wide = false) {
     value,
     index
   );
+  function call(a) {
+    const scalar = ['scalar-at', 'scalar-slice'].includes(a.callee[1]);
+    const target = cs && wide && scalar ? 'csharp-wide' : language;
+    const fn = operation(a.callee[1], target, helpers, comment);
+    if (!/^\w+$/u.test(fn)) {
+      throw new Error('unsupported operation');
+    }
+    const args = a.arguments?.[1] ?? [];
+    const rendered = args.map((arg, position) =>
+      scalar && position > 0 ? index(arg) : value(arg)
+    );
+    return `${fn}(${rendered.join(', ')})`;
+  }
   function complex(term) {
     const [key, a] = term;
     if (Object.hasOwn(system, key)) {
@@ -396,13 +409,8 @@ function expressions(rows, language, custom, wide = false) {
         }
         return `${value(a.array)}[${index(a.index)}]`;
       case 'call':
-      case 'call-without-arguments': {
-        const fn = operation(a.callee[1], language, helpers, comment);
-        if (!/^\w+$/u.test(fn)) {
-          throw new Error('unsupported operation');
-        }
-        return `${fn}(${(a.arguments?.[1] ?? []).map(value).join(', ')})`;
-      }
+      case 'call-without-arguments':
+        return call(a);
       default:
         throw new Error(`unsupported expression ${key}`);
     }

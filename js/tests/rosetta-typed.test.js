@@ -641,6 +641,24 @@ it('preserves wide intermediates, arrays and checked JVM indices on reviewed pag
   );
 });
 
+it('checks wide scalar positions at the boundary of int helpers', () => {
+  const { rows } = JSON.parse(line(controlledFile, 12373));
+  for (const [language, index] of [
+    ['java', 'Math.toIntExact(var22)'],
+    ['java@1.4', 'Integer.parseInt(Long.toString(var22))'],
+    ['kotlin', 'Math.toIntExact(var22)'],
+    ['csharp', 'var22'],
+    ['csharp@5', 'var22'],
+    ['scala', 'var22'],
+  ]) {
+    const code = typedSource(rows, language, true);
+    assert.ok(code.includes(`ut_scalar_at(var3, ${index})`), language);
+    if (language.startsWith('csharp')) {
+      assert.match(code, /ut_scalar_at\(string text, long index\)/u);
+    }
+  }
+});
+
 it('keeps a Fortran draw at the point of evaluation', () => {
   const draw = [
     'call',

@@ -149,6 +149,17 @@ command checks all 19 JavaScript readbacks and four native implementations.
 bun experiments/issue-89/typed-candidates.mjs 2023 6102 6114 6715 7373 8934 8935 9651 10323 11500 11933 --native=c --native=cpp --native=java --native=fortran
 ```
 
+The square searches on [12373](12373.json) and [18416](18416.json)
+need wide products even though each digit indexes just 12 symbols. The
+Java and Kotlin inputs check the conversion to a scalar index. Both C#
+editions use a helper accepting a 64-bit index. The second command checks
+that a parsed index of 4,294,967,297 cannot wrap to the second character.
+
+```sh
+bun experiments/issue-89/typed-candidates.mjs --wide 12373 18416 --native=c --native=cpp --native=java --native=kotlin --native=csharp --native=csharp@5 --native=fortran
+node experiments/issue-99/wide-text.mjs
+```
+
 The 439 Bash inputs include file operations, numeric array results and
 functions that return more than one value. Run
 `bun experiments/issue-89/bash-recipes.mjs` to check appends of binary
