@@ -685,3 +685,24 @@ gaps. The first job received an HTTP 403 at line 447. The preceding live
 verification is recorded above. The [programs job](evidence/163765652989.log.gz)
 reported zero failed translations at line 308 and ten incomplete groups
 at line 2289, before the member and object checks documented above.
+
+### Diagnostic checks on d71f0b373
+
+The [Rust test job](evidence/163766890420.log.gz) failed at lines
+17166–17167. A duplicate LLVM terminator has no immediately following
+target. Both readers validate branch layout before counting uses of the
+draw. Run `node experiments/issue-99/draw-refusals.mjs` to see the
+[two different errors](evidence/draw-refusals.gz). The revised test checks
+the original rejection and inserts another use in a separate basic block
+to exercise use counting on structurally valid branches.
+
+The [matcher probe](evidence/throw-message.gz) in
+`experiments/issue-99/exception-message.mjs` demonstrates why JavaScript
+appeared to accept the expected message. See
+[test-anywhere issue 152](https://github.com/link-foundation/test-anywhere/issues/152).
+Using strict assertions for the style and random control tests also exposed
+a [missing Rocq action terminator](evidence/throw-tests.gz) and a
+[loop exit](evidence/throw-tests2.gz) that needed the same missing import
+as the random draw. Complete the conditional action and isolate the draw
+in the import test. All 20 tests passed in [Bun](evidence/throw-tests3.gz)
+and [Node](evidence/throw-tests-node2.gz).
