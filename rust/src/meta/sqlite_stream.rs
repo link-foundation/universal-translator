@@ -29,6 +29,7 @@ pub(crate) const OPERATIONS: &[(&str, &str, &str, &[&str])] = &[
     ("IsFile", "ut_is_file", "boolean", &["text"]),
     ("IsDirectory", "ut_is_directory", "boolean", &["text"]),
     ("IsSymlink", "ut_is_symlink", "boolean", &["text"]),
+    ("RealPath", "ut_real_path", "text", &["text"]),
     ("FileSize", "ut_file_size", "integer", &["text"]),
     (
         "ListDirectory",

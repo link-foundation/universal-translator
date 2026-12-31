@@ -665,6 +665,32 @@ fn sqlite_checks_file_scans_and_histogram_ranges() {
 }
 
 #[test]
+fn sqlite_resolves_symlink_chains_before_backing_up_a_file() {
+    let translator = Translator::new();
+    let task: serde_json::Value =
+        serde_json::from_str(include_str!("../../examples/rosetta/8068.json")).unwrap();
+    let source = task["source"].as_str().unwrap();
+    let result = check_equivalence(
+        &translator,
+        (source, "javascript"),
+        (None, "sql"),
+        Options::default(),
+    )
+    .unwrap();
+    assert!(result.equivalent);
+    assert!(result.translation.contains("ut_real_path('original')"));
+    let other = result.translation.replace("'original'", "'other'");
+    let edited = check_equivalence(
+        &translator,
+        (source, "javascript"),
+        (Some(&other), "sql"),
+        Options::default(),
+    )
+    .unwrap();
+    assert!(!edited.equivalent);
+}
+
+#[test]
 fn sqlite_preserves_argument_vectors_and_standalone_filesystem_effects() {
     let translator = Translator::new();
     for fixture in [

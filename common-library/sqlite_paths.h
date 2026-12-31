@@ -7,7 +7,7 @@
 
 enum path_operation {
     IS_FILE, IS_DIRECTORY, IS_SYMLINK, FILE_SIZE, LIST_DIRECTORY, READ_FILE_LINES,
-    WRITE_FILE, MAKE_DIRECTORY, REMOVE_FILE, REMOVE_DIRECTORY, RENAME_PATH
+    WRITE_FILE, MAKE_DIRECTORY, REMOVE_FILE, REMOVE_DIRECTORY, RENAME_PATH, REAL_PATH
 };
 
 static const char *path_argument(sqlite3_context *ctx, sqlite3_value *value) {
@@ -43,14 +43,19 @@ static void append_scalar(sqlite3_str *json, const unsigned char *bytes, int wid
     }
 }
 
+static int path_scalar_width(const unsigned char *name) {
+    int width = utf8_width(*name);
+    for (int i = 1; i < width; ++i) {
+        if (!valid_continuation(*name, i, name[i])) return 0;
+    }
+    return width;
+}
+
 static int append_name(sqlite3_str *json, const unsigned char *name) {
     sqlite3_str_appendchar(json, 1, '"');
     while (*name) {
-        int width = utf8_width(*name);
+        int width = path_scalar_width(name);
         if (!width) return 0;
-        for (int i = 1; i < width; ++i) {
-            if (!valid_continuation(*name, i, name[i])) return 0;
-        }
         append_scalar(json, name, width);
         name += width;
     }
@@ -161,6 +166,26 @@ static void path_call(sqlite3_context *ctx, int argc, sqlite3_value **args) {
     struct stat info;
     int rc;
     switch (op) {
+    case REAL_PATH: {
+        char *resolved = realpath(path, NULL);
+        if (!resolved) {
+            sqlite3_result_error(ctx, strerror(errno), -1);
+            return;
+        }
+        /* A symlink may name a non-UTF-8 file even when its own name is valid. */
+        const unsigned char *p = (const unsigned char *)resolved;
+        while (*p) {
+            int width = path_scalar_width(p);
+            if (!width) {
+                free(resolved);
+                sqlite3_result_error(ctx, "expected a UTF-8 path", -1);
+                return;
+            }
+            p += width;
+        }
+        sqlite3_result_text(ctx, resolved, -1, free);
+        return;
+    }
     case IS_FILE:
     case IS_DIRECTORY:
     case IS_SYMLINK:
@@ -211,6 +236,7 @@ static int register_paths(sqlite3 *db) {
     static struct { const char *name; int argc; enum path_operation op; } functions[] = {
         {"ut_is_file", 1, IS_FILE}, {"ut_is_directory", 1, IS_DIRECTORY},
         {"ut_is_symlink", 1, IS_SYMLINK}, {"ut_file_size", 1, FILE_SIZE},
+        {"ut_real_path", 1, REAL_PATH},
         {"ut_list_directory", 1, LIST_DIRECTORY}, {"ut_write_file", 2, WRITE_FILE},
         {"ut_read_file_lines", 1, READ_FILE_LINES},
         {"ut_make_directory", 1, MAKE_DIRECTORY}, {"ut_remove_file", 1, REMOVE_FILE},

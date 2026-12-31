@@ -1,6 +1,9 @@
 /* Line and Unicode scalar operations for SQLite scripts. Pass the script
  * via .read so the process input stream remains available to ut_read_line. */
 #ifdef UT_SQLITE_PATHS
+#ifndef _XOPEN_SOURCE
+#define _XOPEN_SOURCE 700
+#endif
 #define _POSIX_C_SOURCE 200809L
 #endif
 #include <sqlite3ext.h>

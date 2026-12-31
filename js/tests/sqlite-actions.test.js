@@ -6,6 +6,7 @@ import { fileURLToPath } from 'node:url';
 import { readFileSync } from 'node:fs';
 import { checkEquivalence, createTranslator } from '../src/index.js';
 import wholeFile from '../../examples/rosetta/5191.json' with { type: 'json' };
+import backup from '../../examples/rosetta/8068.json' with { type: 'json' };
 import decimals from '../../examples/rosetta/6131.json' with { type: 'json' };
 import reverseFile from '../../examples/rosetta/13766.json' with { type: 'json' };
 import {
@@ -808,5 +809,29 @@ it('reverses SQLite file lines only for a complete descending traversal', () => 
     reverseFile.source.replace('lines[remaining]', 'lines[0]'),
   ]) {
     assert.throws(() => translator.translate(changed, 'javascript', 'sql'));
+  }
+});
+it('resolves symlink chains before backing up and replacing a file', () => {
+  const route = { source: backup.source, from: 'javascript', to: 'sql' };
+  const report = checkEquivalence(translator, route);
+  assert.ok(report.equivalent, JSON.stringify(report.differences));
+  const sql = report.translation;
+  assert.ok(sql.includes("ut_real_path('original')"));
+  assert.equal(
+    checkEquivalence(translator, {
+      ...route,
+      translation: sql.replace("'original'", "'other'"),
+    }).equivalent,
+    false
+  );
+  if (!translationOnly) {
+    const observe = fixtureObserver();
+    assertBehavior(observe, sql, 'sql', backup.runs);
+    assertBehavior(
+      observe,
+      "SELECT ut_real_path('link') = ut_real_path('target');",
+      'sql',
+      [{ files: { target: '' }, symlinks: { link: 'target' }, stdout: '1\n' }]
+    );
   }
 });
