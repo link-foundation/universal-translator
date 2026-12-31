@@ -1526,6 +1526,7 @@ pub fn neutral_names(program: Node, from: &str) -> Node {
                     | "agda"
                     | "kova"
                     | "blood"
+                    | "rattle"
             ) || from == "python@2")
                 && identifier.starts_with("utid_")
             {
@@ -2043,7 +2044,7 @@ pub fn spell_names(program: Node, settings: &Settings) -> Node {
             || matches!(syntax.id, "elixir" | "kova" | "blood")
             || ((matches!(
                 syntax.id,
-                "objc" | "bash" | "matlab" | "gml" | "dart" | "lua" | "r" | "zig"
+                "objc" | "bash" | "matlab" | "gml" | "dart" | "lua" | "r" | "rattle" | "zig"
             ) || settings.target == "python@2")
                 && (!spelled.is_ascii() || spelled.starts_with("utid_")))
         {

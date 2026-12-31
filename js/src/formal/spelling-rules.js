@@ -163,6 +163,7 @@ export function neutralNames(program, { from } = {}) {
           'agda',
           'kova',
           'blood',
+          'rattle',
         ].includes(language) ||
           from === 'python@2') &&
         identifier.startsWith('utid_')
@@ -302,9 +303,17 @@ export function spellNames(
     const name =
       syntax.machine ||
       ['elixir', 'kova', 'blood'].includes(to) ||
-      ((['objc', 'bash', 'matlab', 'gml', 'dart', 'lua', 'r', 'zig'].includes(
-        to
-      ) ||
+      (([
+        'objc',
+        'bash',
+        'matlab',
+        'gml',
+        'dart',
+        'lua',
+        'r',
+        'rattle',
+        'zig',
+      ].includes(to) ||
         target === 'python@2') &&
         (/[^\p{ASCII}]/u.test(spelled) || spelled.startsWith('utid_')))
         ? machineSymbol(identifier, spelled)

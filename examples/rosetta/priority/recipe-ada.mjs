@@ -510,7 +510,10 @@ export function adaSource(rows) {
     folded.add(key);
   }
   for (const [name, literal] of literals) {
-    if (collisions.has(literal.toLowerCase())) {
+    if (
+      !/^[A-Za-z]+$/u.test(literal) ||
+      collisions.has(literal.toLowerCase())
+    ) {
       literals.set(name, encodeLiteral(literal));
     }
   }

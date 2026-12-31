@@ -6,6 +6,7 @@ import { files, operation, symbols } from './recipe-operations.mjs';
 import { recipeTree } from './recipe-range.mjs';
 import {
   callbackTypes,
+  encodeLiteral,
   id,
   scopedRows,
   specializeEmptyArrays,
@@ -360,13 +361,19 @@ function appendSuffix({ name: target, value: [key, a] }, type, fragment, name) {
   return null;
 }
 
+// Kova also enforces lowercase snake_case on locals.
+function literalName(literal, blood) {
+  const letters = blood ? /^[A-Za-z]+$/u : /^[a-z]+$/u;
+  return letters.test(literal) ? literal : encodeLiteral(literal);
+}
+
 function source(input, language) {
   const blood = language === 'blood';
   const literals = new Map();
   // Private counters retain the single evaluation of range arguments and
   // keep a loop's induction variable local to its body.
   let rows = scopedRows(expandSteps(input, 'machine'), (name, literal) =>
-    literals.set(name, literal)
+    literals.set(name, literalName(literal, blood))
   );
   const name = (term) => literals.get(id(term)) ?? id(term);
   specializeEmptyArrays(rows);

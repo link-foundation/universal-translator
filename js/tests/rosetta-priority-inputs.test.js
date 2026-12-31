@@ -118,10 +118,19 @@ for (const profile of ['lean', 'rocq', 'agda']) {
 
 for (const [profile, pageid, names] of [
   ['ada', 6667, ['dog', 'Dog', 'DOG']],
-  ['matlab', 7361, ['Δ']],
+  ['kova', 6667, ['dog', 'Dog', 'DOG']],
+  ...['matlab', 'ada', 'blood', 'kova', 'rattle'].map((profile) => [
+    profile,
+    7361,
+    ['Δ'],
+  ]),
 ]) {
-  it(`restores literal identifiers from independent ${profile} bindings`, () => {
+  it(`restores literal identifiers from independent ${profile} bindings on ${pageid}`, () => {
     const input = readbackProfiles[profile].render(recipe(pageid));
+    assert.doesNotMatch(input, /Δ/u);
+    if (profile === 'kova') {
+      assert.doesNotMatch(input, /Dog|DOG/u);
+    }
     const js = javascriptEngine().translate(input, profile, 'javascript');
     for (const name of names) {
       assert.ok(js.includes(` ${name} = `), js);

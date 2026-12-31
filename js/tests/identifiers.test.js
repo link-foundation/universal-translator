@@ -484,16 +484,28 @@ for (const name of ['sign', 'rank', 'Rank']) {
   });
 }
 
-it('keeps a user function distinct from the GameMaker mean builtin', () => {
+it('preserves distinct Unicode variables in ASCII Rattle source', () => {
   const result = checkEquivalence(createTranslator(), {
-    source: 'function mean(value) { return value + 1; } console.log(mean(7));',
+    source: 'let Δ = 1; let δ = 2; console.log(Δ + δ);',
     from: 'javascript',
-    to: 'gml',
+    to: 'rattle',
   });
   expect(result.equivalent).toBe(true);
-  expect(result.translation).toContain('function mean_(value)');
-  expect(result.translation).toContain('show_debug_message(mean_(7));');
+  expect(result.translation).toContain('utid_394 + utid_3b4');
 });
+
+for (const name of ['mean', 'power']) {
+  it(`keeps a user function distinct from the GameMaker ${name} builtin`, () => {
+    const result = checkEquivalence(createTranslator(), {
+      source: `function ${name}(value) { return value + 1; } console.log(${name}(7));`,
+      from: 'javascript',
+      to: 'gml',
+    });
+    expect(result.equivalent).toBe(true);
+    expect(result.translation).toContain(`function ${name}_(value)`);
+    expect(result.translation).toContain(`show_debug_message(${name}_(7));`);
+  });
+}
 
 it('keeps case-sensitive names distinct in SQLite temporary tables', () => {
   const source =
