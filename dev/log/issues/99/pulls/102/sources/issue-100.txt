@@ -1,0 +1,37 @@
+title:	Add Nix / NixOS packaging and installation support
+state:	OPEN
+author:	lion-lef
+labels:
+comments:	1
+assignees:
+projects:
+milestone:
+issue-type:
+parent:	link-foundation/universal-translator#99
+sub-issues:
+sub-issues-completed:
+blocked-by:
+blocking:
+number:	100
+--
+
+Add official support for **Nix** (via a `flake.nix` and/or `default.nix` in the repository) so users on NixOS and Nix-enabled Linux/macOS systems can declaratively install, build, and run Universal Translator.
+
+### Motivation
+* **Reproducible Builds:** Nix ensures all build-time and runtime dependencies are pinned and isolated, eliminating environment-specific installation issues.
+* **Declarative Configuration:** NixOS and Home Manager users prefer managing packages declaratively via flakes rather than imperative package managers or manual binary downloads.
+* **Cross-Platform Convenience:** A single `nix run` or flake input allows users across Linux and macOS to try or install the project effortlessly.
+
+### Proposed Implementation
+1. **Add a `flake.nix` (and optional `default.nix`):**
+   * Define a `packages.<system>.default` derivation that builds Universal Translator from source (or wraps the release artifact if applicable).
+   * Include a `devShells.<system>.default` with the required toolchain and dependencies for contributors.
+   * *(Optional)* Provide a NixOS / Home Manager module if configuration files or background services are needed.
+2. **Update Documentation:**
+   * Add a **Nix / NixOS** section to the `README.md` showing how to run (`nix run github:<owner>/<repo>`) and install via Flakes.
+
+### Acceptance Criteria
+- [ ] `nix build` succeeds cleanly without impure network access during the build phase.
+- [ ] `nix run` launches Universal Translator with all runtime dependencies properly wrapped.
+- [ ] `nix develop` provides a working development environment.
+- [ ] Installation instructions for Nix/NixOS are documented in `README.md`.

@@ -1,0 +1,16 @@
+title:	Fully support all Rosetta Code tasks in all our supported languages
+state:	OPEN
+author:	konard (Konstantin Diachenko)
+labels:	documentation, enhancement
+comments:	0
+assignees:
+projects:
+milestone:
+issue-type:	Feature
+parent:	link-foundation/universal-translator#99
+sub-issues:
+sub-issues-completed:
+blocked-by:
+blocking:
+number:	83
+--

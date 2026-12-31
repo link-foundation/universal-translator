@@ -1,0 +1,149 @@
+title:	Next stage of fixes and improvements for logic and UI/UX
+state:	OPEN
+author:	konard (Konstantin Diachenko)
+labels:	bug
+comments:	0
+assignees:
+projects:
+milestone:
+issue-type:	Bug
+parent:
+sub-issues:	link-foundation/universal-translator#83, link-foundation/universal-translator#100
+sub-issues-completed:	0/2
+blocked-by:
+blocking:
+number:	99
+--
+Here it is clear mapping of lines is wrong, may be something else:
+
+<img width="1824" height="1125" alt="Screenshot 2026-12-30 at 12 27 33 PM" src="https://github.com/user-attachments/assets/4c94b2c6-cb54-4158-a03c-4fe72810aeeb" />
+
+If we detect language matching the original like Bash in bash language, we should translate it to target language as well, so it will look perfectly.
+
+All other similar context dependent things must be also be translated:
+
+<img width="1824" height="1125" alt="Screenshot 2026-12-30 at 12 32 37 PM" src="https://github.com/user-attachments/assets/2b28cff5-4a4e-4724-bb80-3940e10e3822" />
+
+We must make sure our random examples are perfect in all relations.
+
+Selection must be with per symbol accuracy:
+<img width="1824" height="1125" alt="Screenshot 2026-12-30 at 12 46 29 PM" src="https://github.com/user-attachments/assets/acc92ab1-f9ea-4535-b7d8-c4a6fda5db38" />
+
+So we should keep highlighting the context (`second`), and also highlight the actual selection in the context `ond` as it maps between both left and right.
+
+Also double check for selection contrast, we need to make sure it is clearly visible. Selection of all places of them item like `second` should have less contrast than actual selection of `ond`, yet it must be clearly visible in both code versions.
+
+Double check all languages we support use our own advanced highlighting to prove visually our meta language is capable of deeply understanding languages.
+
+
+<img width="336" height="262" alt="Screenshot 2026-12-30 at 12 52 12 PM" src="https://github.com/user-attachments/assets/680ce9ff-02a5-4e54-ab10-138da8dca496" />
+
+If we do next web app deployment it is next release, and instead of package name we should show version in releases, as well as clearly showing the version in our webapp, so user can always have 1 to 1 relation, so it is easy to investigate any problems.
+
+Expanding on middle slider works, but when I try to reduce the size of text areas / editors it instead of reducing size creates empty spaced:
+
+<img width="1824" height="1125" alt="Screenshot 2026-12-30 at 12 59 01 PM" src="https://github.com/user-attachments/assets/936965f3-aef9-49da-b721-0367646cd77d" />
+
+We must double check entire codebase for wrongly handled edge cases like that, so we don't repeat such mistakes in any place.
+
+Declaration/definition of variables in typed languages should map to their first usage in dynamic languages, as there also we have declaration and definition, but it is implicit:
+
+<img width="1824" height="1125" alt="Screenshot 2026-12-30 at 1 23 19 PM" src="https://github.com/user-attachments/assets/f5441bba-472c-47bc-8366-babc07d753ec" />
+
+So it is possible that each line on right can have multiple mapped lines from left. And in general mapping can be multiple to multiple. Double check for all other cases in all programming languages.
+
+Another bloken mapping example, we clearly have definitions of string in left and right examples, but there is no visual mappings for them:
+<img width="1824" height="1125" alt="Screenshot 2026-12-30 at 1 26 15 PM" src="https://github.com/user-attachments/assets/55a215cf-143e-4805-918c-ddc756f7163d" />
+
+
+Our random code/text exploration buttons must not be blocked by execution.
+
+We must switch between random programs immediately, and only after we visually switched we execute them or use background works more.
+
+Also on startup we don't count any loading as `executing` and so on.
+
+Our web app must be optimized for browser caching, so it will load fast (immediate) if was loaded previously.
+
+Our new layout system regressed our meta language in something totally unreadable.
+
+Everything is a link, everything is a sequence.
+
+We don't need to specify lots of absolute start and end positions. We should not do layout for each and every number.
+
+Main is also a function so in the root typical program should have functions (where main function is), and layout.
+
+I also tried to collapse layout and monaco editor failed:
+
+<img width="1824" height="1125" alt="Screenshot 2026-12-30 at 1 54 03 PM" src="https://github.com/user-attachments/assets/5013a58d-40ee-4184-92aa-7983d27f55e1" />
+
+```
+program
+  comment
+  import
+  main
+  layout
+```
+
+should be transformed into
+
+```
+program
+  style
+    ... # code style defaults observed in the program
+  functions
+    function is-leap-year
+      ...
+    function main
+      ...
+  layout
+    comment '...'
+    import '...'
+    import '...'
+    whitespace ...
+    comment '...'
+    function is-leap-year
+    empty line
+    comment '...'
+    function main
+```
+
+Each program, function can have layout. And it should be a sequence of where comments are placed, functions are placed, imports are placed and so on, it should be similar to how program is structured.
+
+But having so verbose layout for every part of statement and expressing is too much.
+
+I don't know how to do it better, it we should use clear references like
+
+So in the layout we just put sequence of references in relation to each other, i'm not sure what is better empty line or whitespace, we need to make sure we have something best.
+
+Where we reference `function is-leap-year` and `function main` we put their layout injected. Where layout matches defaults we don't need to specify it recursively, like for example if number and math expression has no comments, and just uses some default spacing we don't specify defaults again if we can put them in code style defaults globally, yet if there some custom whitespace different like user explicitly made a change that is out of default style - we add specific layout with specified whitespace/comments for that experesion or statement and so on.
+
+But we don't need to specify lots of absolute start and end positions. Our layout must be relative, so it is easy to maintain and update and read and so on.
+
+Please make everything perfect, and make also ability to change code style like in IDEs for all languages, we also have global defaults, and we can use do not only translation of code, but also translation to specific styles of the codebase. Including rules like how to name variables and functions and so on (camelCase, PascalCase, snake_case and all others).
+
+We need to make sure our system as perfect, as easy to read for users as possible.
+
+It should pleasant to work with, yet it should provide a way to define CST perfectly.
+
+Double check all our previous undelivered requirements. We need to make sure exactly all requirements from all previous closed by merge issues are listed, and we carefully track them, CI/CD must fail if they don't fully deliver them after honest assessment.
+
+These also we deliver here in this pull request:
+- https://github.com/link-foundation/universal-translator/issues/83
+- https://github.com/link-foundation/universal-translator/issues/100
+
+We need to finish full Rosetta Code and programming languages parity.
+
+Use up to 24 parallel sub-agents on Astra 6.3 with low effort to bulk draft all requirements, including full language parity and full Rosetta code coverage (also be careful with available system resources, if not enough ram - use less sub-agents, prefer all heavy checks in CI/CD, not locally, if needed you can make manually triggered CI/CD for heavy checks and experiments). Use JavaScript first approach to iterate faster, Rust must be never compiled locally.
+
+Use up to 5 subagents to make sure for javascript, python, rust, go, elixir we go to the highest coverage faster.
+And all other subagents to make sure languages with lowest coverage will get faster to full coverage.
+
+So we go in depth of coverage (for collecting examples for other languages) and in wide (using existing examples to apply them across languages).
+
+We need to download all logs and data related about the issue to this repository, make sure we compile that data to `./dev/log/issues/{i-id}/pulls/{p-id}` folder, and use it to do deep case study analysis (also make sure to search online for additional facts and data), in which we will reconstruct timeline/sequence of events, list of each and all requirements from the issue, find root causes of the each problem, and propose possible solutions and solution plans for each requirement (we should also check known existing components/libraries, that solve similar problem or can help in solutions).
+
+If there is not enough data to find actual root cause, add debug output and verbose mode if not present, that will allow us to find root cause on next iteration.
+
+If issue related to any other repository/project, where we can report issues on GitHub, please do so. Each issue must contain reproducible examples, workarounds and suggestions for fix the issue in code. Also double check to fully apply requirements to entire codebase, so if we have issue in multiple places, it should be fixed in all them.
+
+Please plan and execute everything in this single pull request and a single working session, you have unlimited time and context, as context auto-compacts and you can continue indefinitely, until each and every requirement fully addressed, and everything is totally done.

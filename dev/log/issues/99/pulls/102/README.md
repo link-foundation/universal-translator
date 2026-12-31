@@ -1,0 +1,185 @@
+# Linked editors, relative layout and conformance review
+
+[Issue 99](https://github.com/link-foundation/universal-translator/issues/99) ·
+[Pull request 102](https://github.com/link-foundation/universal-translator/pull/102) ·
+[Requirements and remaining evidence](../../../../../../docs/REQUIREMENTS.md)
+
+## Sequence of events and source record
+
+* The [preceding parity review](https://github.com/link-foundation/universal-translator/pull/91)
+  recorded incomplete language and task coverage. Its merge closed issues without
+  establishing every acceptance criterion. The [history audit](history/README.md)
+  ties 49 merge-closed issues, eight issue comments and 37 closing PRs to the
+  archived wording and the active checks.
+* On 2026-12-30 at 09:31 UTC [the report](sources/issue-99.txt) opened.
+  The images below identify the individual failures. Their filenames preserve
+  the GitHub attachment IDs. The report added [Rosetta coverage](sources/issue-83.txt)
+  and [Nix support](sources/issue-100.txt) to the scope. The latter's
+  [comment](https://github.com/link-foundation/universal-translator/issues/100#issuecomment-8220800654)
+  requests a delivery check. [PR 101](https://github.com/link-foundation/universal-translator/pull/101)
+  had already provided a flake. Its merger alone left that check outstanding.
+* On 2026-12-31 at 00:45 UTC PR 102 opened from the prepared branch.
+  The [source archive](sources) includes the three issues, their comment lists,
+  the initial PR and its conversation, inline comments and reviews, the two
+  earlier PR descriptions and all eight original screenshots. There were no
+  reviews, inline requests or PR conversation comments at initial inspection.
+* Before changing the line scanner or selection, we replayed the examples in
+  the JavaScript translator and Chromium. Three line assertions and the
+  substring assertion failed. Compare the compressed [test records](evidence)
+  named regression-before, selection-before and maps-before with def2,
+  editor-tests and maps-after. To inspect a log use `gzip -dc FILE.log.gz`.
+* The first branch build at 00:57 UTC tested 0bbb52e20. The
+  [release log](evidence/release-52874621639.log.gz) records incomplete
+  contracts on lines 416 and 2986, missing parity evidence at 5357, a
+  complexity violation at 5874 and the missing changeset at 6513. The
+  declaration scanner was split and the minor changeset was added. The
+  inventory and historical checks remain strict. The
+  [Nix log](evidence/nix-52874621477.log.gz) records the CLI check at
+  649–653 and development tools at 1034–1038.
+* The second push at 01:14 UTC included the Rust counterparts, naming,
+  worker, release and audit changes. Use the current [branch checks](https://github.com/link-foundation/universal-translator/pull/102/checks)
+  to distinguish later runs from the above snapshot. All Rust compilation
+  and full product builds are reserved for CI. The available three parallel
+  workers investigated layout, task contracts and language coverage. The
+  requested model was unavailable.
+
+## Reproductions, causes and verification
+
+Run `node experiments/issue-99/mapping.mjs` after installing dependencies
+and restoring the pinned grammar. The report prints one-based source and
+target lines. Use the demo with `?debug&seed=7` for opt-in timing and a
+repeatable draw sequence. The [demo guide](../../../../../../examples/universal-app/README.md)
+includes build and browser commands. The test names below are relative to
+`js/tests` unless a different path is given.
+
+### Program mappings and comments
+
+1. [Groovy to Bash](sources/4c94b2c6-cb54-4158-a03c-4fe72810aeeb.png).
+   In repeat-a-string a run of operators swallowed a quote following an
+   assignment. The next delimiter then joined separate lines. Split quoted
+   strings at the lexer boundary in both engines. The Bash assertion now
+   sees line 7 where the old mapping returned lines 7–13.
+2. [Context-dependent names](sources/2b28cff5-4a4e-4724-bb80-3940e10e3822.png).
+   Language labels in program titles survived translation as ordinary
+   words. Match the source language in context and adapt the title to
+   the target, preserving unrelated terms and literal mode. Exercise the
+   formal and controlled-natural boundaries with language-comments.test.js
+   and rust/tests/natural.rs. Unrestricted natural-language agreement and
+   every context-dependent idiom remain open in UT-16.5.
+3. [Pascal to Perl](sources/f5441bba-472c-47bc-8366-babc07d753ec.png).
+   Separate typed declarations disappear into implicit bindings during
+   lowering. In linear-search link the declarations on lines 6–9 through
+   the corresponding uses, allowing multiple links to one loop. Resolve
+   machine strings by reference too. In [Ada to NASM](sources/55a215cf-143e-4805-918c-ddc756f7163d.png)
+   the string printed on line 24 of sum-digits-of-an-integer has both a
+   data definition on line 11 and uses. Keep repeated uses in both
+   directions. See definition-mapping.test.js and rust/tests/definition_mapping.rs.
+   These rules recognize specific declaration forms and assembly references.
+   A full grammar and scope audit, including shadowing, is still required.
+
+### Editor behavior
+
+* [Selection](sources/acc92ab1-f9ea-4535-b7d8-c4a6fda5db38.png).
+  Translate ackermann-function from D to Objective-C. Select the last
+  three characters of the second operand named `second` on line 18.
+  A statement-level match had included `ackermann(` and other operands.
+  Use the narrow operand, occurrence and offset, converting UTF-8 byte
+  ranges to UTF-16 editor columns. Keep occurrences of the word visible
+  beneath the stronger exact selection in both panes. See the
+  [before](before.png) and [after](after.png) captures and the
+  universal-app-regions and universal-app-editors tests. The built-in
+  highlighting check exercises a printable program across the registry.
+  It does not establish token coverage of every production or every skin.
+* [Shrinking](sources/936965f3-aef9-49da-b721-0367646cd77d.png).
+  Grow the central row twice and shrink it four steps. The connector SVG
+  retained a minimum derived from its previous view box. Its row stayed
+  at 368 pixels instead of returning to 304. Isolating its intrinsic
+  size and allowing a zero minimum restored the next panel's top from
+  481 to 417. Compare [before](shrink-before.png) and
+  [after](shrink-after.png) on the same Hello World example. The paired
+  capture reproduces the old sizing rules in the same page. The regression
+  runs in examples/universal-app/e2e/responsive.e2e.mjs.
+* [Meta folding](sources/5013a58d-40ee-4184-92aa-7983d27f55e1.png).
+  Continuation lines of quoted strings could end an indentation block and
+  stale folding providers outlived their models. Track quotes across
+  physical lines and dispose providers. In Chromium the layout fold
+  spanned lines 39–41, including both function references.
+* Click Program, Function and Expression one animation frame apart.
+  Execution used to block replacement of the editors. Publish each pair
+  before starting the next worker, abort obsolete draws, reuse verified
+  outputs and count only work reported as running. In Chromium only the
+  final pair started execution workers. With execution blocked, Program
+  followed by Function exhausted four attempts and restored Hello World.
+  The automated cases are in e2e/examples.mjs, execution.e2e.mjs and
+  translate.e2e.mjs. A candidate may still fail validation and be replaced.
+* [Version and loading](sources/680ce9ff-02a5-4e54-ab10-138da8dca496.png).
+  Independent Pages publishing could deploy a second build unrelated to a
+  new release. Keep the tag-driven release deployment, use the release
+  version as its title and show the link in the header and footer. Cache
+  only fingerprinted assets for that release inside the app's scope.
+  HTML stays outside the service worker cache. Tests cover restricted
+  storage, cache hits, URL boundaries, release naming and workflow wiring.
+  A live deployment and repeat-load timing have not been observed here.
+
+### Meta layout and style defaults
+
+Absolute token ranges are useful for reconstructing exact source bytes
+but were repeated throughout the displayed tree. Project the retained CST
+into style, functions and a sequence of relative references. Include main,
+ordered imports and comments, split script sections, blank lines and
+unusual spacing within functions. Omit default numeric and operator layout.
+The compact display is a projection. Use the full CST for byte-perfect
+edits. See source-layout.test.js and rust/tests/source_layout.rs.
+
+Select function PascalCase, variable snake_case and a three-space indent.
+The JavaScript to Python example produced `AddOne(some_value)`, printed
+42 and retained the choices across reload. Choices also include camel,
+Ada and screaming snake case, tabs, 1–16 spaces and brace placement.
+Persist only style keys. See style.test.js, live-api.test.js,
+universal-app.test.js and rust/tests/style.rs. Every target grammar's
+ability to represent every combination remains unverified.
+
+## Coverage and outstanding work
+
+* [Nix](../../../../../../README.md). The pinned flake provides the CLI,
+  Node runtime, package and development shell. No background service
+  needs a module. CI checks all declared systems by evaluation, builds
+  on Linux without updating the lock, lists languages, translates
+  JavaScript stdin to Python and checks Node, npm, Cargo, Rust and Git.
+  No native Darwin execution was observed.
+* [Rosetta inventory](evidence/inventory99.log.gz). Long stairs uses a
+  [published task description](https://github.com/acmeism/RosettaCodeData/blob/main/Task/Long-stairs/00-TASK.txt)
+  and a physical-list oracle. The typed manifest extends 49 partial tasks
+  by 882 source inputs. Native observations exposed narrow arithmetic and
+  draw-order problems. See [replay commands](../../../../../../examples/rosetta/priority.md).
+  Fractional literals and symlink resolution closed SQLite gaps for pages
+  6131 and 8068, which each reached 139 of 139 profile checks. Growable
+  arrays on 1219 and 7461 remain unsupported.
+* `bun scripts/check-rosetta.mjs inventory` reports **882 populated, 329
+  partial and 582 absent** out of 1,793. JavaScript, Python, Rust, Go and
+  Elixir have 1,211 source fixtures each including drafts. The smallest
+  inventories are SQL (887), Bash (1,081) and machine formats (1,093).
+  Every task needs independent sources, expected observations, directed
+  translation, recursive ontology and native behavior checks across the
+  131 text profiles and two binary formats. Full coverage is unfinished.
+  Tasks requiring prohibited cryptanalysis or credential attacks were
+  excluded from implementation and remain counted by the gate.
+* `node scripts/check-active-requirements.mjs --parity` reports ten open
+  parity groups including 68 historical checks. Inspect original text
+  with `--issue=21` or another issue number. Add executable evidence for
+  each claim before checking it off. The [matrix](../../../../../../docs/REQUIREMENTS.md)
+  separates layout, semantics, agreement, operators, frameworks, grammar,
+  queries, inherited programs, catalog verification and historical review.
+  A matching engine inventory checks file drift only.
+
+## Design references
+
+[CSS containment](https://developer.mozilla.org/en-US/docs/Web/CSS/Reference/Properties/contain)
+explains why the connector can have an independent size.
+[Animation-frame callbacks](https://developer.mozilla.org/en-US/docs/Web/API/Window/requestAnimationFrame)
+run before repaint, so awaiting a second frame allows a paint between
+publication and validation. The [service worker lifecycle](https://developer.mozilla.org/en-US/docs/Web/API/Service_Worker_API/Using_Service_Workers)
+and [Cache Storage lookup](https://developer.mozilla.org/en-US/docs/Web/API/CacheStorage/match)
+support using native browser facilities with a restricted cache scope.
+The failures reproduced in local translation, CSS and integration code.
+No separate defect in a third-party project was established.
