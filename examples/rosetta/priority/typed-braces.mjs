@@ -278,6 +278,47 @@ function formatValue(term, language, types, value) {
   return `("" + ${value(term)})`;
 }
 
+function drawBound(args) {
+  const [bound] = args;
+  if (
+    args.length !== 1 ||
+    bound[0] !== 'number' ||
+    !/^[1-9]\d*$/u.test(bound[1]) ||
+    Number(bound[1]) > 2147483647
+  ) {
+    throw new Error('Expected a positive integer draw bound');
+  }
+  return bound[1];
+}
+
+function callExpression(a, { language, wide, helpers, comment, value, index }) {
+  const scalar = ['scalar-at', 'scalar-slice'].includes(a.callee[1]);
+  const target =
+    language === 'csharp' && wide && scalar ? 'csharp-wide' : language;
+  const fn = operation(a.callee[1], target, helpers, comment);
+  if (!/^\w+$/u.test(fn)) {
+    throw new Error('unsupported operation');
+  }
+  const args = a.arguments?.[1] ?? [];
+  // A random draw accepts a positive 32-bit literal even in wide recipes.
+  if (
+    wide &&
+    a.callee[1] === 'random-below' &&
+    ['java', 'java@1.4', 'csharp', 'kotlin'].includes(language)
+  ) {
+    return `${fn}(${drawBound(args)})`;
+  }
+  const rendered = args.map((arg, position) =>
+    scalar && position > 0 ? index(arg) : value(arg)
+  );
+  const result = `${fn}(${rendered.join(', ')})`;
+  return wide &&
+    language === 'kotlin' &&
+    ['scalar-length', 'scalar-compare'].includes(a.callee[1])
+    ? `(0L + ${result})`
+    : result;
+}
+
 function expressions(rows, language, custom, wide = false) {
   const cs = language === 'csharp';
   const cpp = language === 'cpp';
@@ -377,19 +418,6 @@ function expressions(rows, language, custom, wide = false) {
     value,
     index
   );
-  function call(a) {
-    const scalar = ['scalar-at', 'scalar-slice'].includes(a.callee[1]);
-    const target = cs && wide && scalar ? 'csharp-wide' : language;
-    const fn = operation(a.callee[1], target, helpers, comment);
-    if (!/^\w+$/u.test(fn)) {
-      throw new Error('unsupported operation');
-    }
-    const args = a.arguments?.[1] ?? [];
-    const rendered = args.map((arg, position) =>
-      scalar && position > 0 ? index(arg) : value(arg)
-    );
-    return `${fn}(${rendered.join(', ')})`;
-  }
   function complex(term) {
     const [key, a] = term;
     if (Object.hasOwn(system, key)) {
@@ -407,10 +435,20 @@ function expressions(rows, language, custom, wide = false) {
         if (language === 'scala') {
           return `${value(a.array)}(${scalaIndex(a.index, value)})`;
         }
+        if (wide && kotlin && types(a.array) === 'int[]') {
+          return `(0L + ${value(a.array)}[${index(a.index)}])`;
+        }
         return `${value(a.array)}[${index(a.index)}]`;
       case 'call':
       case 'call-without-arguments':
-        return call(a);
+        return callExpression(a, {
+          language,
+          wide,
+          helpers,
+          comment,
+          value,
+          index,
+        });
       default:
         throw new Error(`unsupported expression ${key}`);
     }

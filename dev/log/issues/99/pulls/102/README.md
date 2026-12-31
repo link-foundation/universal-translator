@@ -1199,3 +1199,27 @@ are SQL functions (18), statements (258) and expressions (111). The sweep
 also checks readback for SQL expressions, all Agda fragments and selected
 function bodies. It does not establish native behavior for arbitrary free
 bindings or every profile.
+
+### Typed inputs for 17 further tasks
+
+Run `bun experiments/issue-99/recipe-gaps.mjs` to group the missing
+independent sources by the [first unsupported operation](evidence/recipe-gaps1.gz).
+The [first native check](evidence/typed-native22.gz) caught a Java type
+error on 7760 and 8170. Switching the whole program to narrow arithmetic
+[changed the random distribution](evidence/typed-narrow22.gz). The
+[regressions](evidence/wide22-before.gz) now check narrow bounds and
+buffers with wide copies and intermediates. Three more programs mixed
+Int Unicode lengths and comparisons with Long values. Both the [Kotlin
+compiler](evidence/typed-kotlin22.gz) and [source check](evidence/typed-kotlin22-before.gz)
+reproduced the mismatch.
+
+Use the [typed input commands](../../../../../../examples/rosetta/priority.md#additional-typed-inputs)
+for the 19 JavaScript readbacks per task. The [repaired pair](evidence/wide22-first-native.gz)
+passed in C, C++, Java, Fortran, [Kotlin](evidence/wide22-kotlin.gz) and
+[two C# editions](evidence/wide22-cs.gz). The other 15 passed C, Java,
+Fortran, [C++](evidence/typed-cpp22.gz) and [Kotlin](evidence/typed-kotlin22b.gz),
+including [readback after widening](evidence/typed-final22.gz).
+The [33 tests](evidence/wide22-final2.gz) passed. The
+[inventory](evidence/wide22-inv.gz) gained 306 sources, bringing each of
+18 typed profiles to 1,175. The tasks already had Fortran inputs. This
+leaves 38 missing typed sets and 904 tasks with incomplete contracts.

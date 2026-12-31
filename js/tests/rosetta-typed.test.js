@@ -659,6 +659,33 @@ it('checks wide scalar positions at the boundary of int helpers', () => {
   }
 });
 
+it('keeps the checked draw bound narrow inside wide integer recipes', () => {
+  const { rows } = JSON.parse(line(controlledFile, 7760));
+  for (const lang of ['java', 'java@1.4', 'kotlin', 'csharp', 'csharp@5']) {
+    const code = typedSource(rows, lang, true);
+    assert.match(code, /ut_random_below\(2147483646\) \+ 1L/u, lang);
+  }
+});
+
+it('widens copied byte values but preserves the library buffer type', () => {
+  const { rows } = JSON.parse(line(controlledFile, 8170));
+  for (const lang of ['java', 'java@1.4', 'csharp', 'csharp@5']) {
+    const code = typedSource(rows, lang, true);
+    assert.match(code, /int\[\] var7/u, lang);
+    assert.match(code, /long var9 = var7\[/u, lang);
+  }
+  const code = typedSource(rows, 'kotlin', true);
+  assert.match(code, /var7: IntArray/u);
+  assert.match(code, /var var9 = \(0L \+ var7\[/u);
+});
+
+it('widens Kotlin scalar helper results before array sizing and comparison', () => {
+  const { rows } = JSON.parse(line(controlledFile, 7991));
+  const source = typedSource(rows, 'kotlin', true);
+  assert.ok(source.includes('(0L + ut_scalar_length('));
+  assert.ok(source.includes('(0L + ut_scalar_compare('));
+});
+
 it('keeps a Fortran draw at the point of evaluation', () => {
   const draw = [
     'call',

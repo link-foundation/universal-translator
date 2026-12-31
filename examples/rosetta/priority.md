@@ -160,6 +160,19 @@ bun experiments/issue-89/typed-candidates.mjs --wide 12373 18416 --native=c --na
 node experiments/issue-99/wide-text.mjs
 ```
 
+Seventeen further pages use wide arithmetic. On [7760](7760.json) the
+product must stay wide while the random bound is a positive 32-bit
+integer. On [8170](8170.json) a copied byte can enter wider calculations
+without changing the file library buffer. On [7991](7991.json),
+[10921](10921.json) and [12993](12993.json) Kotlin widens Unicode
+helper results before array sizing and comparisons.
+
+```sh
+bun experiments/issue-89/typed-candidates.mjs --wide 800 7760 7991 8170 9508 10646 10673 10743 10921 11801 12699 12993 13099 13672 18204 18212 18874 --native=c --native=cpp --native=java --native=fortran
+bun experiments/issue-89/typed-candidates.mjs --wide 7760 8170 --native=kotlin --native=csharp --native=csharp@5
+bun experiments/issue-89/kotlin-inputs.mjs 800 7991 9508 10646 10673 10743 10921 11801 12699 12993 13099 13672 18204 18212 18874
+```
+
 The 449 Bash inputs include file operations, numeric array results and
 functions that return more than one value. Run
 `bun experiments/issue-89/bash-recipes.mjs` to check appends of binary

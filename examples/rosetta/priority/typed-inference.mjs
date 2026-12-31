@@ -159,7 +159,10 @@ export function infer(rows, language = '', wide = false) {
       return element && `${element}[]`;
     }
     if (key === 'element') {
-      return type(a.array)?.slice(0, -2);
+      // A library byte array stays int[] even when local arithmetic is
+      // wide. Copy each element into the recipe's integer domain.
+      const element = type(a.array)?.slice(0, -2);
+      return element === 'int' ? integer : element;
     }
     if (key === 'negate') {
       return type(a.operand);
