@@ -182,9 +182,7 @@ function countedPlan({
     last[0] !== depth + 1 ||
     counter[1] === vector ||
     !Number.isSafeInteger(first) ||
-    !increment(last, counter[1]) ||
-    body.some(([level]) => level !== depth + 1) ||
-    !checkBody(body, vector, counter[1], first, initial.length)
+    body.some(([level]) => level !== depth + 1)
   ) {
     return;
   }
@@ -197,6 +195,17 @@ function countedPlan({
     writes
   );
   const size = initial.length + iterations * writes;
+  if (!Number.isFinite(iterations)) {
+    return;
+  }
+  // A recognized counted loop must prove progress and initialized reads.
+  // Falling back to copying would hide an invalid index or a stalled loop.
+  if (
+    !increment(last, counter[1]) ||
+    !checkBody(body, vector, counter[1], first, initial.length)
+  ) {
+    throw new Error('Unsupported array-append recipe in counted loop');
+  }
   if (!(
     iterations > 0 &&
     size <= 4096 &&

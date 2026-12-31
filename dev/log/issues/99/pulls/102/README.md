@@ -1431,3 +1431,29 @@ still fails. [Six native checks](evidence/m35-guard-native.gz) confirm
 the directory tree on three different initial filesystems. The paired
 test awaits Rust CI. [Inventory validation](evidence/m35-parity.gz)
 checks structural coverage only.
+
+### Machine array growth and local slots
+
+The [candidate screen](evidence/m35-screen.gz) exercises seven readers.
+Use the private array growth helper and retry a binding conflict with
+distinct slots for local declarations and counters. [Native execution](evidence/m35-native.gz)
+and [10265](evidence/m35-guard-native.gz) cover 26 more tasks per machine
+format. The [first WebAssembly check](evidence/m35-stack-before.gz)
+found that 8047 kept a handle live during input. Evaluate the input before
+pushing the handle and check [all six profiles again](evidence/m35-read-native.gz).
+The [WebAssembly checks](evidence/m35-stack.gz) and [163 JVM observations](evidence/m35-build.gz)
+passed. Each of the nine machine formats now has 1,176 inputs.
+
+The [54 binary checks](evidence/m35-test.gz) passed. The same log records
+a regression. A rejected counted loop could enter the copy fallback even
+with an invalid index or a counter that never advanced. Keep the proof of
+bounds and progress mandatory for a recognized counted loop. The
+[focused reproducer](evidence/m35-guard-loop.gz) and [all 90 priority checks](evidence/m35-recheck.gz)
+passed after the change. The recheck verifies the typed hashes and three
+C readbacks. See also [239 translation tests](evidence/m35-suite.gz)
+and [lint](evidence/m35-lint.gz).
+
+The [earlier CI run](https://github.com/link-foundation/universal-translator/actions/runs/52901607265)
+completed on f5e9c8af5. [Error summary](evidence/52901607265-err.gz).
+Lines 194–195 of the combined log reject missing parity and conformance.
+No Swift 1 check or Rosetta task was excluded.

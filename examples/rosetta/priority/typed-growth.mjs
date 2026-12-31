@@ -2,6 +2,7 @@
 // a fresh array. Only do this for locals whose identity never escapes.
 import { scopedLocals } from './recipe-signatures.mjs';
 import { reserveAppends, UnsupportedAppend } from './recipe-appends.mjs';
+import { files } from './recipe-operations.mjs';
 
 const zero = ['number', '0'];
 const one = ['number', '1'];
@@ -124,7 +125,7 @@ function checkInitial(rows, key, data) {
   return key === 'array' || key === 'read-file-lines';
 }
 
-function expand(rows, error, native) {
+function expand(rows, error, language) {
   const targets = new Set(
     rows
       .filter(([, kind]) => kind === 'array-append')
@@ -153,7 +154,7 @@ function expand(rows, error, native) {
   if (declared.size !== targets.size) {
     throw error;
   }
-  if (native) {
+  if (language === 'c' || language === 'objc') {
     return rows.flatMap((row) => {
       const [depth, kind, a] = row;
       if (
@@ -199,21 +200,25 @@ function expand(rows, error, native) {
   }
   const helpers = [];
   const calls = new Map();
-  const body = rows.map((row) => {
+  const body = rows.flatMap((row) => {
     const [level, kind, a] = row;
     if (kind === 'array-append') {
       const callee = calls.get(a.array[1]);
       if (!callee) {
         throw error;
       }
-      const value = [
-        'call',
-        { callee, arguments: ['items', [a.array, a.value]] },
-      ];
-      return [level, 'assign', { name: a.array, value }];
+      // A dispatcher cannot keep an array handle on the operand stack
+      // across a host read. The private local cannot alias that read.
+      const read = language === 'machine' && files.has(a.value[0]);
+      const item = read ? fresh() : a.value;
+      const value = ['call', { callee, arguments: ['items', [a.array, item]] }];
+      const assign = [level, 'assign', { name: a.array, value }];
+      return read
+        ? [[level, 'declare', { name: item, value: a.value }], assign]
+        : [assign];
     }
     if (kind !== 'declare' || !targets.has(a.name[1])) {
-      return row;
+      return [row];
     }
     const [key, data] = a.value;
     const initial = key === 'array' ? data.elements[1] : [];
@@ -224,7 +229,7 @@ function expand(rows, error, native) {
     const helper = grow(fresh, fill);
     helpers.push(...helper.rows);
     calls.set(a.name[1], helper.name);
-    return row;
+    return [row];
   });
   return [...helpers, ...body];
 }
@@ -236,10 +241,6 @@ export function typedAppends(rows, language) {
     if (!(error instanceof UnsupportedAppend)) {
       throw error;
     }
-    return expand(
-      scopedLocals(rows, 'encoded'),
-      error,
-      language === 'c' || language === 'objc'
-    );
+    return expand(scopedLocals(rows, 'encoded'), error, language);
   }
 }
