@@ -197,3 +197,30 @@ Rust tests remain separate checks.
 The [program check on a4c7ae6c5](evidence/163842411254.log.gz) still
 reports open requirements at lines 2295–2296 despite zero translation
 failures for 84 programs in 139 profiles.
+
+## Function labels and argument setup
+
+Select `scaleValue` in the first line of the
+[declaration example](../../../../../../experiments/issue-99/declaration-coverage.mjs)
+on the NASM page. Chromium showed no target line [before](header-before.png).
+The function label, context, parameter macro and first store are now
+[highlighted together](header-after.png). The [regression](evidence/def46-red.gz)
+first failed at the label. Machine lowering emits these lines outside the
+statement spans. The mapper now pairs uniquely named procedures and identifies
+the binding row of each parameter. It skips ambiguous names and signatures
+inside comments or strings. Fortran parameter declarations and Agda equations
+also have their own rows.
+
+Compare the [original](evidence/def46-before.gz) and
+[updated](evidence/def46-after.gz) mappings in both directions and the
+[profile sweep](evidence/def46-all.gz). A [broader run](evidence/def46-tests.gz)
+exposed an ordering assumption in the ARM64 test. Both sides contained the
+same 114 pairs. The reverse direction orders hoisted declarations before
+either initializer. The test now checks those two links and every transposed
+pair in source order. All [57 mapping tests](evidence/def46-check.gz),
+[formatting and lint](evidence/def46-lint3.gz) and the [5,271 entry
+inventory](evidence/parity46.gz) passed locally. Rust execution runs in CI.
+
+Both inventories on a4c7ae6c5 still counted 902 incomplete contracts.
+See [direction one](evidence/163842411594.log.gz) line 424 and
+[direction two](evidence/163842411247.log.gz) line 328.

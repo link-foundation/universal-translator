@@ -154,3 +154,94 @@ fn aligns_separate_pascal_names_to_their_own_perl_assignments() {
         assert_eq!(targets(&result, row + 8), [row]);
     }
 }
+
+const SCALE: &str = "function scaleValue(inputValue) {\n    const innerValue = inputValue * 2;\n    return innerValue;\n}\nconst firstValue = 42;\nconst lastValue = scaleValue(firstValue);\nconsole.log(lastValue);\n";
+
+#[test]
+fn links_routine_headers_parameter_slots_and_their_setup_both_ways() {
+    let cases: &[(&str, &[&str])] = &[
+        (
+            "nasm",
+            &[
+                "scale_value:",
+                "%push scale_value",
+                "%define %$input_value ",
+                "mov %$input_value, rdi",
+            ],
+        ),
+        (
+            "gas",
+            &[
+                ".type scale_value, @function",
+                "scale_value:",
+                ".set scale_value.input_value",
+                "movq %rdi, scale_value.input_value",
+            ],
+        ),
+        (
+            "arm64",
+            &[
+                ".type scale_value, %function",
+                "scale_value:",
+                ".set scale_value.input_value",
+                "str x0, [x29, #scale_value.input_value",
+            ],
+        ),
+        (
+            "jvm",
+            &[".method public static scaleValue(", ".var 0 is inputValue"],
+        ),
+        ("cil", &[".method public static int64 ScaleValue("]),
+        (
+            "llvm",
+            &[
+                "define i64 @scale_value(",
+                "%input_value.addr = alloca",
+                "store i64 %input_value, ptr %input_value.addr",
+            ],
+        ),
+        ("wat", &["(func $scale_value "]),
+        (
+            "fortran",
+            &[
+                "recursive integer(8) function scale_value(",
+                "integer(8), value :: input_value",
+            ],
+        ),
+        (
+            "agda",
+            &["f-scale-value : ", "f-scale-value a-input-value = "],
+        ),
+    ];
+    for &(id, markers) in cases {
+        let forward = translate(SCALE, "javascript", id);
+        let back = translate(&forward.text, id, "javascript");
+        for &marker in markers {
+            let row = forward
+                .text
+                .lines()
+                .position(|line| line.trim().starts_with(marker))
+                .unwrap_or_else(|| panic!("{id} missing {marker}"));
+            assert!(forward.line_map.contains(&(0, row)), "{id} {marker}");
+            assert!(back.line_map.contains(&(row, 0)), "{id} {marker}");
+        }
+    }
+}
+
+#[test]
+fn uses_the_actual_shell_and_perl_parameter_binding_row() {
+    for (id, row) in [("bash", 2), ("perl", 4)] {
+        let input = translate(SCALE, "javascript", id);
+        let forward = translate(&input.text, id, "nasm");
+        let back = translate(&forward.text, "nasm", id);
+        for (line, owner) in [(11, row - 1), (12, row), (17, row), (18, row + 1)] {
+            let peers: Vec<_> = forward
+                .line_map
+                .iter()
+                .filter_map(|&(a, b)| (b == line).then_some(a))
+                .collect();
+            assert_eq!(peers, [owner], "{id} {line}");
+            assert_eq!(targets(&back, line), [owner], "{id} {line}");
+        }
+    }
+}

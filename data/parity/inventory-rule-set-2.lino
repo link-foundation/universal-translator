@@ -23,6 +23,12 @@ modules:
       shared
         data/real-reductions.json
           sha256 3a7bdad468c2de98c8b6dee08e1f295c14efb9a9b9e5215dde821e2e8a1b5082
+  'rule-set:data/routine-headers.json'
+    kind rule-set
+    files
+      shared
+        data/routine-headers.json
+          sha256 8450574287098866689573688785656c9bea3cb11d3027bc87d78a1e815d6721
   'rule-set:data/runtime/ada-zig-selections.json'
     kind rule-set
     files

@@ -134,8 +134,16 @@ it('keeps nested array instructions with their literal when a stack slot is reus
   );
   expect(restored.complete).toBe(true);
   expect(restored.text).toBe(source);
+  expect(restored.lineMap.slice(0, 2)).toEqual([
+    [9, 0],
+    [10, 1],
+  ]);
   expect(restored.lineMap).toEqual(
-    machine.lineMap.map(([statement, instruction]) => [instruction, statement])
+    // Stack declarations precede either initializer. After transposing,
+    // order the expected pairs by the new source line like the reverse map.
+    machine.lineMap
+      .map(([statement, instruction]) => [instruction, statement])
+      .sort(([a, b], [c, d]) => a - c || b - d)
   );
 });
 

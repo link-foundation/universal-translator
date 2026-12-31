@@ -256,6 +256,176 @@ fn machine_patterns(id: &str) -> Option<&'static (Regex, Regex)> {
     })
 }
 
+// Procedure prologues lie outside the instructions owned by statements.
+// Keep the signature grammar in common with the JavaScript mapper.
+struct Routine {
+    rows: Vec<usize>,
+    parameters: HashMap<String, Option<usize>>,
+}
+
+type Headers = HashMap<usize, Routine>;
+
+fn routine_key(name: &str) -> String {
+    name.replace(['_', '-'], "").to_ascii_lowercase()
+}
+
+fn routine_rows(lines: &[&str], id: &str, row: usize, name: &str, args: &str) -> Vec<usize> {
+    let mut rows = vec![row];
+    let label = if id == "nasm" {
+        row.checked_sub(1)
+    } else {
+        Some(row + 1)
+    };
+    if matches!(id, "nasm" | "gas" | "arm64")
+        && let Some(label) = label
+        && lines
+            .get(label)
+            .and_then(|line| line.trim().strip_suffix(':'))
+            == Some(name)
+    {
+        rows.push(label);
+    }
+    if id == "agda"
+        && lines
+            .get(row + 1)
+            .is_some_and(|line| line.trim().starts_with(&format!("f-{name} ")))
+    {
+        rows.push(row + 1);
+    }
+    if id == "fortran"
+        && let Some(pattern) = declarations(id)
+    {
+        for (i, line) in lines.iter().enumerate().skip(row + 1) {
+            let Some(fields) = pattern.captures(line.trim()) else {
+                break;
+            };
+            if fields[1].split(',').any(|item| {
+                args.split(',')
+                    .any(|arg| item.trim().eq_ignore_ascii_case(arg.trim()))
+            }) {
+                rows.push(i);
+            }
+        }
+    }
+    rows
+}
+
+fn parameter_rows(
+    lines: &[&str],
+    id: &str,
+    row: usize,
+    args: &str,
+) -> HashMap<String, Option<usize>> {
+    static PERL: LazyLock<Regex> = LazyLock::new(|| js_regex(r"^my \(([^)]*)\) = @_;$").unwrap());
+    static BASH: LazyLock<Regex> =
+        LazyLock::new(|| js_regex(r"^local (\w+)=\$(?:\d+|\{\d+\})$").unwrap());
+    let mut parameters = HashMap::new();
+    let mut remember = |args: &str, owner: usize| {
+        for word in args
+            .split(|c: char| !c.is_ascii_alphanumeric() && c != '_')
+            .filter(|w| !w.is_empty())
+        {
+            parameters
+                .entry(routine_key(word))
+                .and_modify(|r| *r = None)
+                .or_insert(Some(owner));
+        }
+    };
+    remember(args, row);
+    if id == "perl"
+        && let Some(fields) = lines
+            .get(row + 1)
+            .and_then(|line| PERL.captures(line.trim()))
+    {
+        remember(&fields[1], row + 1);
+    }
+    if id == "bash" {
+        for (i, line) in lines.iter().enumerate().skip(row + 1) {
+            let Some(fields) = BASH.captures(line.trim()) else {
+                break;
+            };
+            remember(&fields[1], i);
+        }
+    }
+    parameters
+}
+
+fn routines(text: &str, id: &str) -> HashMap<String, Option<Routine>> {
+    static PATTERNS: LazyLock<HashMap<String, Regex>> = LazyLock::new(|| {
+        let groups: Vec<(String, String)> =
+            serde_json::from_str(include_str!("../../data/routine-headers.json")).unwrap();
+        let mut patterns = HashMap::new();
+        for (languages, pattern) in groups {
+            let regex = js_regex(&format!("(?i){pattern}")).unwrap();
+            for language in languages.split_whitespace() {
+                patterns.insert(language.to_owned(), regex.clone());
+            }
+        }
+        patterns
+    });
+    let mut index = HashMap::new();
+    let (Some(pattern), Ok(syntax)) = (PATTERNS.get(id), language_syntax(id)) else {
+        return index;
+    };
+    let lines: Vec<_> = text.lines().collect();
+    // A signature inside a multiline comment or string is not a declaration.
+    let mut skip = HashSet::new();
+    for token in layout_tokens(&text.chars().collect::<Vec<_>>(), &Marks::of(&syntax)) {
+        if matches!(token.kind, Kind::Comment | Kind::String) {
+            skip.extend(token.line + 1..=token.last);
+        }
+    }
+    for (row, line) in lines.iter().enumerate() {
+        if skip.contains(&row) {
+            continue;
+        }
+        let Some(fields) = pattern.captures(line.trim()) else {
+            continue;
+        };
+        let name = &fields[1];
+        let args = fields.get(2).map_or("", |m| m.as_str());
+        let rows = routine_rows(&lines, id, row, name, args);
+        let parameters = parameter_rows(&lines, id, row, args);
+        index
+            .entry(routine_key(name))
+            .and_modify(|entry| *entry = None)
+            .or_insert(Some(Routine { rows, parameters }));
+    }
+    index
+}
+
+fn routine_links(
+    texts: [&str; 2],
+    ids: [&str; 2],
+    extra: &mut BTreeSet<(usize, usize)>,
+) -> [Headers; 2] {
+    let mut peers = [Headers::new(), Headers::new()];
+    if !ids
+        .iter()
+        .any(|id| machine_patterns(id).is_some() || matches!(*id, "fortran" | "agda"))
+    {
+        return peers;
+    }
+    let mut right = routines(texts[1], ids[1]);
+    for (key, a) in routines(texts[0], ids[0]) {
+        if key.is_empty() || key == "main" {
+            continue;
+        }
+        let (Some(a), Some(b)) = (a, right.remove(&key).flatten()) else {
+            continue;
+        };
+        for &from in &a.rows {
+            for &to in &b.rows {
+                extra.insert((from, to));
+            }
+        }
+        let rows = [a.rows[0], b.rows[0]];
+        peers[0].insert(rows[0], b);
+        peers[1].insert(rows[1], a);
+    }
+    peers
+}
+
 // Machine locals may share one declaration and use numbered slots.
 // Never carry those slots from one routine into another.
 fn machine_locals(
@@ -265,6 +435,7 @@ fn machine_locals(
     links: &Links,
     mut connect: impl FnMut(usize, usize),
     other: &str,
+    headers: &Headers,
 ) {
     static HEADER: LazyLock<Regex> =
         LazyLock::new(|| js_regex(r"^(?:\.method |define |\(func |%push |\.type )").unwrap());
@@ -275,10 +446,12 @@ fn machine_locals(
     let other: Vec<_> = other.lines().collect();
     let mut pending = HashMap::new();
     let mut previous: Option<usize> = None;
+    let mut routine = None;
     for (row, line) in lines.iter().enumerate() {
         let code = line.trim();
         if HEADER.is_match(code) {
             pending.clear();
+            routine = headers.get(&row);
             previous = None;
         }
         if let Some(fields) = patterns.0.captures(code) {
@@ -297,6 +470,25 @@ fn machine_locals(
         if let Some(slot) = patterns.1.captures(code)
             && let Some((definition, name)) = pending.remove(&slot[1])
         {
+            // Only JVM reads the parameter directly. The other prologues
+            // store it before the first statement.
+            let argument = match id {
+                "cil" | "wat" => false,
+                "jvm" => code.get(1..).is_some_and(|rest| rest.starts_with("load ")),
+                _ => peer.is_none(),
+            };
+            if argument
+                && let Some(owner) = routine
+                    .and_then(|entry| entry.parameters.get(&routine_key(name)))
+                    .copied()
+                    .flatten()
+            {
+                connect(definition, owner);
+                if peer.is_none() {
+                    connect(row, owner);
+                    continue;
+                }
+            }
             if let Some(peer) = peer {
                 connect(definition, peer);
             } else if let Some(header) = previous
@@ -320,6 +512,7 @@ pub(crate) fn link(result: &mut PartialTranslation, source: &str, from: &str, to
         return;
     }
     let mut extra = BTreeSet::new();
+    let headers = routine_links([source, &result.text], ids, &mut extra);
     let mut replaced = [HashSet::new(), HashSet::new()];
     let mut bindings = [Bindings::new(), Bindings::new()];
     for (side, id) in ids.into_iter().enumerate() {
@@ -344,7 +537,7 @@ pub(crate) fn link(result: &mut PartialTranslation, source: &str, from: &str, to
         }
         if let Some(patterns) = slots {
             let other = if side == 0 { &result.text } else { source };
-            machine_locals(&lines, id, patterns, &links, connect, other);
+            machine_locals(&lines, id, patterns, &links, connect, other, &headers[side]);
         } else if let Some(pattern) = declaration
             && let Ok(syntax) = language_syntax(if side == 0 { from } else { to })
         {
@@ -378,5 +571,24 @@ pub(crate) fn link(result: &mut PartialTranslation, source: &str, from: &str, to
                 .filter(|(a, b)| !replaced[0].contains(a) && !replaced[1].contains(b)),
         );
         result.line_map = extra.into_iter().collect();
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn ignores_commented_and_ambiguous_routine_spellings() {
+        let target = "scale_value:\n%push scale_value\n";
+        let header = "function scaleValue(value) {";
+        for text in [
+            format!("/*\n{header}\n*/"),
+            format!("{header}\n}}\nfunction scale_value() {{"),
+        ] {
+            let mut extra = BTreeSet::new();
+            routine_links([&text, target], ["javascript", "nasm"], &mut extra);
+            assert!(extra.is_empty());
+        }
     }
 }

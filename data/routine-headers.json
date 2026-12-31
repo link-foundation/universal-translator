@@ -1,0 +1,34 @@
+[
+  [
+    "javascript typescript lua php gml julia pascal ada vb",
+    "^(?:local )?(?:function|procedure|sub) (\\w+)\\s*\\(([^)]*)\\)"
+  ],
+  [
+    "python ruby scala crystal elixir lean",
+    "^(?:partial )?def (\\w+)\\s*\\(([^)]*)\\)"
+  ],
+  [
+    "go swift rust kotlin zig blood kova rattle nim",
+    "^(?:pub )?(?:fn|func|fun|proc) (\\w+)\\s*\\(([^)]*)\\)"
+  ],
+  [
+    "c cpp objc d java csharp dart groovy",
+    "^(?:(?:public|private|static|final|inline|unsigned) )*(?:void|int|long|double|bool|boolean|float|string|char|int64_t)(?:\\[\\]|\\*)? (\\w+)\\s*\\(([^)]*)\\)"
+  ],
+  [
+    "fortran",
+    "^(?:recursive )?(?:\\w+(?:\\(\\d+\\))? )?(?:function|subroutine) (\\w+)\\(([^)]*)\\)"
+  ],
+  ["r", "^(\\w+) <- function\\(([^)]*)\\)"],
+  ["matlab", "^function (?:\\w+ = )?(\\w+)\\(([^)]*)\\)"],
+  ["perl", "^sub (\\w+)\\s*\\{"],
+  ["bash", "^(\\w+)\\(\\)\\s*\\{"],
+  ["rocq", "^(?:Fixpoint|Definition) (\\w+)\\s*\\(([^)]*)\\)"],
+  ["agda", "^f-([a-zA-Z0-9-]+) : "],
+  ["nasm", "^%push (\\w+)$"],
+  ["gas arm64", "^\\.type (\\w+), [@%]function$"],
+  ["jvm", "^\\.method public static (\\w+)\\("],
+  ["cil", "^\\.method public static \\S+ '?(\\w+)'?\\(([^)]*)\\) cil managed$"],
+  ["llvm", "^define \\S+ @(\\w+)\\(([^)]*)\\)"],
+  ["wat", "^\\(func \\$(\\w+)\\b(.*)"]
+]

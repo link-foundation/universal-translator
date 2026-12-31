@@ -1,5 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { expect, it } from 'test-anywhere';
+import { definitionLines } from '../src/translation/definitions.js';
+import { languageSyntax } from '../src/formal/languages.js';
 import { translatePair } from '../src/live/translate-pair.js';
 
 function example(name, ext, from, to) {
@@ -130,4 +132,113 @@ it('keeps separate Pascal names when aligning declarations to Perl assignments',
     [14, 6],
     [15, 7],
   ]);
+});
+
+const scale =
+  'function scaleValue(inputValue) {\n    const innerValue = inputValue * 2;\n    return innerValue;\n}\nconst firstValue = 42;\nconst lastValue = scaleValue(firstValue);\nconsole.log(lastValue);\n';
+
+it('links routine headers, parameter slots and their setup both ways', () => {
+  const input = scale;
+  for (const [to, markers] of [
+    [
+      'nasm',
+      [
+        'scale_value:',
+        '%push scale_value',
+        '%define %$input_value ',
+        'mov %$input_value, rdi',
+      ],
+    ],
+    [
+      'gas',
+      [
+        '.type scale_value, @function',
+        'scale_value:',
+        '.set scale_value.input_value',
+        'movq %rdi, scale_value.input_value',
+      ],
+    ],
+    [
+      'arm64',
+      [
+        '.type scale_value, %function',
+        'scale_value:',
+        '.set scale_value.input_value',
+        'str x0, [x29, #scale_value.input_value',
+      ],
+    ],
+    ['jvm', ['.method public static scaleValue(', '.var 0 is inputValue']],
+    ['cil', ['.method public static int64 ScaleValue(']],
+    [
+      'llvm',
+      [
+        'define i64 @scale_value(',
+        '%input_value.addr = alloca',
+        'store i64 %input_value, ptr %input_value.addr',
+      ],
+    ],
+    ['wat', ['(func $scale_value ']],
+    [
+      'fortran',
+      [
+        'recursive integer(8) function scale_value(',
+        'integer(8), value :: input_value',
+      ],
+    ],
+    ['agda', ['f-scale-value : ', 'f-scale-value a-input-value = ']],
+  ]) {
+    const forward = translatePair({ input, from: 'javascript', to });
+    const back = translatePair({
+      input: forward.text,
+      from: to,
+      to: 'javascript',
+    });
+    expect(forward.errors).toEqual([]);
+    expect(back.errors).toEqual([]);
+    for (const marker of markers) {
+      const row = forward.text
+        .split('\n')
+        .findIndex((line) => line.trim().startsWith(marker));
+      expect([
+        to,
+        marker,
+        forward.lineMap.some(([a, b]) => a === 0 && b === row),
+        back.lineMap.some(([a, b]) => a === row && b === 0),
+      ]).toEqual([to, marker, true, true]);
+    }
+  }
+});
+
+it('ignores commented and ambiguous routine spellings', () => {
+  const syntax = ['javascript', 'nasm'].map((id) => languageSyntax(id));
+  const target = 'scale_value:\n%push scale_value\n';
+  const header = 'function scaleValue(value) {';
+  for (const text of [
+    `/*\n${header}\n*/`,
+    `${header}\n}\nfunction scale_value() {`,
+  ]) {
+    expect(definitionLines([text, target], syntax, [])).toEqual([]);
+  }
+});
+
+it('uses the actual shell and Perl parameter binding row', () => {
+  for (const [from, row] of [
+    ['bash', 2],
+    ['perl', 4],
+  ]) {
+    const { text: input } = translatePair({
+      input: scale,
+      from: 'javascript',
+      to: from,
+    });
+    const forward = translatePair({ input, from, to: 'nasm' });
+    const back = translatePair({ input: forward.text, from: 'nasm', to: from });
+    for (const [i, line] of [11, 12, 17, 18].entries()) {
+      const owner = [row - 1, row, row, row + 1][i];
+      expect(forward.lineMap.filter(([, b]) => b === line)).toEqual([
+        [owner, line],
+      ]);
+      expect(back.lineMap.filter(([a]) => a === line)).toEqual([[line, owner]]);
+    }
+  }
 });
