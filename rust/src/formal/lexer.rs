@@ -1440,7 +1440,16 @@ impl<'a> Lexer<'a> {
             self.syntax.id
         };
         let separated = matches!(id, "javascript" | "typescript" | "go" | "python" | "rust");
-        let mut length = decimal_digits(rest, separated || id == "crystal", id == "rust");
+        // Some languages group only the integer part in this reader.
+        let mut length = match id {
+            "cpp" => grouped_digits(rest, '\'', false),
+            "ada" | "crystal" | "elixir" | "groovy" | "julia" | "nim" | "perl" | "php" | "ruby"
+            | "zig" => grouped_digits(rest, '_', false),
+            "csharp" | "d" | "dart" | "java" | "kotlin" | "swift" => {
+                grouped_digits(rest, '_', true)
+            }
+            _ => decimal_digits(rest, separated, id == "rust"),
+        };
         if length == 0
             && !(separated
                 && id != "rust"
@@ -1499,8 +1508,8 @@ impl<'a> Lexer<'a> {
         let fortran = self.syntax.id == "fortran";
         length += exponent(&rest[length..], fortran, separated, id == "rust");
         let mut value = self.slice(self.index, self.index + length);
-        if value.contains('_') {
-            value = value.replace('_', "");
+        if value.contains(['_', '\'']) {
+            value = value.replace(['_', '\''], "");
             if (!matches!(id, "rust" | "go")
                 && value.starts_with('0')
                 && value.as_bytes().get(1).is_some_and(u8::is_ascii_digit))
@@ -1756,14 +1765,26 @@ fn decimal_digits(rest: &[char], separated: bool, rust: bool) -> usize {
             .take_while(|&&c| c.is_ascii_digit() || c == '_')
             .count();
     }
+    if separated {
+        grouped_digits(rest, '_', false)
+    } else {
+        rest.iter().take_while(|c| c.is_ascii_digit()).count()
+    }
+}
+
+// Leave delimiters and suffixes (e.g. Crystal's _i64) for their own readers.
+fn grouped_digits(rest: &[char], separator: char, repeated: bool) -> usize {
     let mut length = 0;
     while rest.get(length).is_some_and(char::is_ascii_digit) {
         length += 1;
-        if separated
-            && rest.get(length) == Some(&'_')
-            && rest.get(length + 1).is_some_and(char::is_ascii_digit)
-        {
-            length += 1;
+        if rest.get(length) == Some(&separator) {
+            let mut next = length + 1;
+            while repeated && rest.get(next) == Some(&separator) {
+                next += 1;
+            }
+            if rest.get(next).is_some_and(char::is_ascii_digit) {
+                length = next;
+            }
         }
     }
     length

@@ -57,9 +57,53 @@ fn rust_based_integer_suffixes() {
 }
 
 #[test]
+fn reads_grouped_decimals_without_consuming_type_suffixes_or_quotes() {
+    let translator = Translator::new();
+    for (language, source) in [
+        (
+            "java",
+            "public class Main {public static void main(String[] args) {System.out.println(1__234_567L);}}",
+        ),
+        ("kotlin", "fun main(){println(1__234_567L)}"),
+        (
+            "csharp",
+            "using System; class Program {public static void Main(){Console.WriteLine(1__234_567L);}}",
+        ),
+        (
+            "cpp",
+            "#include <iostream>\nint main(){std::cout << 1'234'567LL << std::endl;return 0;}",
+        ),
+        ("ruby", "puts 1_234_567"),
+        ("php", "<?php echo 1_234_567, \"\\n\";"),
+        ("crystal", "puts 1_234_567_i64"),
+        ("elixir", "IO.puts 1_234_567"),
+    ] {
+        assert_eq!(
+            translator
+                .translate(source, language, "python", Mode::default())
+                .unwrap(),
+            "print(1234567)\n",
+            "{language}"
+        );
+    }
+}
+
+#[test]
 fn invalid_digits_separators_prefixes_and_inexact_integers() {
     let translator = Translator::new();
     for (language, source) in [
+        (
+            "java",
+            "public class Main {public static void main(String[] args) {System.out.println(1_L);}}",
+        ),
+        ("kotlin", "fun main(){println(1_)}"),
+        ("ruby", "puts 1__2"),
+        ("php", "<?php echo 1__2, \"\\n\";"),
+        ("ruby", "puts 9_007_199_254_740_993"),
+        (
+            "cpp",
+            "#include <iostream>\nint main(){std::cout << 1''2 << std::endl;return 0;}",
+        ),
         ("go", "func main(){fmt.Println(089)}"),
         ("go", "func main(){fmt.Println(0b102)}"),
         ("go", "func main(){fmt.Println(0400000000000000001)}"),

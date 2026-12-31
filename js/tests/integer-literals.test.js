@@ -45,8 +45,46 @@ it('keeps Rust suffixes separate from the digits of a based integer', () => {
   ).toBe('print(42)\nprint(10)\nprint(7)\n');
 });
 
+it('reads grouped decimals without consuming type suffixes or quotes', () => {
+  for (const [language, source] of [
+    [
+      'java',
+      'public class Main {public static void main(String[] args) {System.out.println(1__234_567L);}}',
+    ],
+    ['kotlin', 'fun main(){println(1__234_567L)}'],
+    [
+      'csharp',
+      'using System; class Program {public static void Main(){Console.WriteLine(1__234_567L);}}',
+    ],
+    [
+      'cpp',
+      "#include <iostream>\nint main(){std::cout << 1'234'567LL << std::endl;return 0;}",
+    ],
+    ['ruby', 'puts 1_234_567'],
+    ['php', '<?php echo 1_234_567, "\\n";'],
+    ['crystal', 'puts 1_234_567_i64'],
+    ['elixir', 'IO.puts 1_234_567'],
+  ]) {
+    expect(translator.translate(source, language, 'python')).toBe(
+      'print(1234567)\n'
+    );
+  }
+});
+
 it('rejects invalid digits, separators, prefixes and inexact integers', () => {
   for (const [language, source] of [
+    [
+      'java',
+      'public class Main {public static void main(String[] args) {System.out.println(1_L);}}',
+    ],
+    ['kotlin', 'fun main(){println(1_)}'],
+    ['ruby', 'puts 1__2'],
+    ['php', '<?php echo 1__2, "\\n";'],
+    ['ruby', 'puts 9_007_199_254_740_993'],
+    [
+      'cpp',
+      "#include <iostream>\nint main(){std::cout << 1''2 << std::endl;return 0;}",
+    ],
     ['go', 'func main(){fmt.Println(089)}'],
     ['go', 'func main(){fmt.Println(0b102)}'],
     ['go', 'func main(){fmt.Println(0400000000000000001)}'],
