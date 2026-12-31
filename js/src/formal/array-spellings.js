@@ -611,12 +611,16 @@ function computedElement(writer, array, index) {
     : `${target}${open}${offset}${close}`;
 }
 
-function isArrayDeclaration(statement) {
+function isArrayDeclaration(statement, id) {
   return (
     statement.kind === 'Declaration' &&
     (statement.fileBuffer ||
       statement.type === 'array' ||
       statement.type === realArray ||
+      // A returned text array can need a mutable binding even without a literal.
+      (statement.type === 'array<text>' &&
+        statement.elementsAssigned &&
+        ['swift', 'nim'].includes(id)) ||
       statement.value?.kind === 'ArrayLiteral' ||
       statement.value?.kind === 'NewArray')
   );
@@ -764,7 +768,7 @@ export const withArrays = (Base) =>
       if (statement.kind === 'IndexAssignment') {
         return this.line(this.indexAssignment(statement));
       }
-      if (isArrayDeclaration(statement)) {
+      if (isArrayDeclaration(statement, this.id)) {
         const empty = emptyGrowingArray(this, statement);
         return this.line(empty ?? this.arrayDeclaration(statement));
       }

@@ -370,3 +370,23 @@ display(...squares);";
         assert!(error.to_string().contains("array-growth"), "{error}");
     }
 }
+
+#[test]
+fn allows_writes_to_text_arrays_returned_by_functions() {
+    let translator = Translator::new();
+    let source = r#"function make(n) { return new Array(n).fill("a"); }
+        const words = make(2);
+        const original = make(2);
+        words[0] = "longer";
+        console.log(words[0] + original[1]);"#;
+    let expected = translator.to_meta(source, "javascript").unwrap();
+    for target in ["swift", "swift@1", "nim"] {
+        let written = translator
+            .translate(source, "javascript", target, Mode::default())
+            .unwrap();
+        assert!(written.contains("var words = make(2)"), "{written}");
+        assert!(written.contains("let original = make(2)"), "{written}");
+        let actual = translator.to_meta(&written, target).unwrap();
+        assert_eq!(meaning_difference(&expected, &actual), None, "{written}");
+    }
+}

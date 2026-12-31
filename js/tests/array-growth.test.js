@@ -1447,3 +1447,20 @@ for (const [target, allocation] of [
     }
   });
 }
+
+for (const target of ['swift', 'swift@1', 'nim']) {
+  it(`allows writes to text arrays returned by functions in ${target}`, () => {
+    const source = `function make(n) { return new Array(n).fill("a"); }
+      const words = make(2);
+      const original = make(2);
+      words[0] = "longer";
+      console.log(words[0] + original[1]);`;
+    const expected = translator.toMeta(source, 'javascript');
+    const written = translator.fromMeta(expected, target);
+    expect(written).toContain('var words = make(2)');
+    expect(written).toContain('let original = make(2)');
+    expect(
+      meaningDifference(expected, translator.toMeta(written, target))
+    ).toBeUndefined();
+  });
+}

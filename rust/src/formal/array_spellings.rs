@@ -631,7 +631,13 @@ impl Emitter {
     pub(crate) fn array_statement(&mut self, statement: &Node) -> Option<Result<()>> {
         let line = if statement.is("IndexAssignment") {
             self.index_assignment(statement)
-        } else if is_array_declaration(statement) {
+        } else if is_array_declaration(statement)
+            // A returned text array can need a mutable binding even without a literal.
+            || (statement.is("Declaration")
+                && statement.str("type") == Some("array<text>")
+                && statement.flag("elementsAssigned") == Some(true)
+                && matches!(self.id(), "swift" | "nim"))
+        {
             self.array_declaration(statement)
         } else {
             return None;
