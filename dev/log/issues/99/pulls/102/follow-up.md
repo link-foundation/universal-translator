@@ -224,3 +224,19 @@ inventory](evidence/parity46.gz) passed locally. Rust execution runs in CI.
 Both inventories on a4c7ae6c5 still counted 902 incomplete contracts.
 See [direction one](evidence/163842411594.log.gz) line 424 and
 [direction two](evidence/163842411247.log.gz) line 328.
+
+## Nix installation from a profile
+
+The previous job exercised the x86-64 Linux package and evaluated the
+other outputs. Evaluation alone cannot check native libraries or the path
+through an installed profile. The [package workflow](../../../../../../.github/workflows/nix.yml)
+now also runs on ARM64 Linux. Each runner compares the result to its own
+flake output, reuses the fetched package offline for `nix run` and
+`nix profile install`, and translates stdin outside the repository with
+an empty environment except for HOME and a nonexistent PATH. This checks
+that the wrapper supplies its own runtime. The package path filters follow
+the derivation inputs, so an unrelated documentation change does not
+start these builds. The [60 local workflow tests](evidence/nix47-bun.gz),
+[workflow policy](evidence/nix47-policy.gz) and [format and lint](evidence/nix47-lint.gz)
+passed. Native Darwin execution remains outside the Linux CI policy of
+[issue 59](https://github.com/link-foundation/universal-translator/issues/59).
