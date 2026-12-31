@@ -813,6 +813,7 @@ export function App({ initialSettings }) {
       style: target ? { '--brand': target.color } : undefined,
     },
     h(AppHeader, {
+      release: { version, url: `${repositoryUrl}/releases/tag/v${version}` },
       target,
       tab,
       setTab,

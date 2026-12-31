@@ -137,12 +137,14 @@ describe('production Vite configuration', () => {
     );
     expect(workflow).toContain('npm run example:web:build');
     expect(workflow).toContain('npm run example:desktop:package');
-    expect(workflow).toContain('actions/configure-pages@v6');
-    expect(workflow).toContain('actions/upload-pages-artifact');
-    expect(workflow).toContain(
+    const release = readText('.github/workflows/release.yml');
+    expect(workflow).not.toContain('id-token: write');
+    expect(release).toContain('actions/configure-pages@v6');
+    expect(release).toContain('actions/upload-pages-artifact');
+    expect(release).toContain(
       'node --throw-deprecation scripts/deploy-pages.mjs'
     );
-    expect(workflow).toContain('id-token: write');
+    expect(release).toContain('id-token: write');
     expect(workflow).toContain('EXAMPLE_APP_ENABLE_ANDROID_BUILD');
     expect(workflow).not.toContain('EXAMPLE_APP_ENABLE_IOS_BUILD');
   });

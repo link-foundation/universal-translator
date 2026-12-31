@@ -320,28 +320,25 @@ describe('workflow reliability policy', () => {
 });
 
 describe('workflow artifact and writer reliability', () => {
-  it('checks the web build on pull requests and explains Pages configuration failures on main', () => {
+  it('uploads previews without giving an unreleased build deployment permissions', () => {
     const workflow = readWorkflow('.github/workflows/example-app.yml');
     const webBuild = getJobBlock(workflow, 'web-build');
-    const configurePages = webBuild.match(
-      /- name: Configure GitHub Pages\n([\s\S]*?)(?=\n +- name: )/u
-    )?.[1];
-    expect(configurePages).toContain(
-      "if: github.event_name == 'push' && github.ref == 'refs/heads/main'"
-    );
-    expect(configurePages).toContain('id: configure-pages');
-    expect(webBuild).toContain('      pages: read');
     expectOrdered(webBuild, [
       'name: Build app',
       'name: Upload web build artifact',
-      'name: Explain GitHub Pages deployment skip',
-      "if: github.event_name == 'pull_request'",
-      'name: Configure GitHub Pages',
     ]);
-    expect(webBuild).toContain(
+    expect(workflow).not.toContain('pages: write');
+    expect(workflow).not.toContain(
+      'run: node --throw-deprecation scripts/deploy-pages.mjs'
+    );
+    const release = getJobBlock(
+      readWorkflow('.github/workflows/release.yml'),
+      'release-web'
+    );
+    expect(release).toContain(
       "if: failure() && steps.configure-pages.conclusion == 'failure'"
     );
-    expect(webBuild).toContain(
+    expect(release).toContain(
       'In Settings > Pages, set the build source to GitHub Actions'
     );
   });
@@ -358,10 +355,8 @@ describe('workflow artifact and writer reliability', () => {
     const instantReleaseJob = getJobBlock(releaseWorkflow, 'instant-release');
     const dockerPublishJob = getJobBlock(releaseWorkflow, 'docker-publish');
     const changesetPrJob = getJobBlock(releaseWorkflow, 'changeset-pr');
-    const pagesDeployJob = getJobBlock(exampleAppWorkflow, 'pages-deploy');
 
     expectMainWriterConcurrency(previewRegenJob);
-    expectMainWriterConcurrency(pagesDeployJob);
     expectMainWriterConcurrency(releaseJob);
     expectMainWriterConcurrency(instantReleaseJob);
     expectMainWriterConcurrency(dockerPublishJob);
@@ -1185,21 +1180,6 @@ it('smoke-tests the published version before creating either release', () => {
 });
 
 describe('Pages delivery across skipped dependencies', () => {
-  it('requires the uploaded build on main even when PR detection is skipped', () => {
-    const workflow = readWorkflow('.github/workflows/example-app.yml');
-    const deploy = getJobBlock(workflow, 'pages-deploy');
-    expect(deploy).toContain(
-      "!cancelled() && needs.web-build.result == 'success'"
-    );
-    expect(deploy).toContain(
-      "github.event_name == 'push' && github.ref == 'refs/heads/main'"
-    );
-    expect(deploy).toContain('needs.web-build.outputs.digest');
-    const gate = getJobBlock(workflow, 'pipeline-status');
-    expect(gate).toContain('needs.pages-deploy.result');
-    expect(gate).toContain('if [ "$DELIVERY" != success ]');
-  });
-
   it('builds the tag in the publishing run for both release modes and gates delivery', () => {
     const workflow = readWorkflow('.github/workflows/release.yml');
     const build = getJobBlock(workflow, 'release-web');

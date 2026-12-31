@@ -92,12 +92,8 @@ jobs:
     name: Build web app
     runs-on: ubuntu-24.04
     timeout-minutes: 10
-    outputs:
-      digest: ${{ steps.fingerprint.outputs.digest }}
-      pages-artifact-id: ${{ steps.pages-artifact.outputs.artifact_id }}
     permissions:
       contents: read
-      pages: read
     concurrency:
       group: check-${{ github.workflow }}-${{ (github.event_name == 'pull_request' && github.event.action == 'synchronize' && github.event.pull_request.draft && github.ref) || github.run_id }}-web-build
       cancel-in-progress: ${{ github.event_name == 'pull_request' && github.event.action == 'synchronize' && github.event.pull_request.draft }}
@@ -155,72 +151,7 @@ jobs:
           path: examples/universal-app/dist
           if-no-files-found: error
 
-      - name: Explain GitHub Pages deployment skip
-        if: github.event_name == 'pull_request' && github.event.action == 'ready_for_review'
-        run: echo '::notice title=GitHub Pages deployment::The PR web build is available as an artifact. GitHub Pages deployment runs on pushes to main.'
-
-      - name: Configure GitHub Pages
-        id: configure-pages
-        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-        uses: actions/configure-pages@v6
-
-      - name: Explain GitHub Pages configuration failure
-        if: failure() && steps.configure-pages.conclusion == 'failure'
-        run: |
-          echo '::error title=GitHub Pages configuration::In Settings > Pages, set the build source to GitHub Actions. If Pages is already configured, review the Configure GitHub Pages step for the reported error.'
-
-      - name: Fingerprint the Pages entry point
-        id: fingerprint
-        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-        run: echo "digest=$(sha256sum examples/universal-app/dist/index.html | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
-
-      - name: Upload GitHub Pages artifact
-        id: pages-artifact
-        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-        uses: actions/upload-pages-artifact@v5
-        with:
-          path: examples/universal-app/dist
-
-  # Requires Settings → Pages → Source = GitHub Actions to be set once
-  # in the repository before this job can succeed. See README → "Deploying
-  # the example app". The Pages source cannot be configured from a workflow.
-  pages-deploy:
-    name: Deploy GitHub Pages
-    needs: [web-build]
-    # detect-changes is PR-only. Override implicit success() across the
-    # dependency chain, but never deploy a failed or skipped build.
-    if: >-
-      !cancelled() && needs.web-build.result == 'success' &&
-      github.event_name == 'push' && github.ref == 'refs/heads/main'
-    runs-on: ubuntu-24.04
-    timeout-minutes: 20
-    concurrency:
-      group: main-writer-${{ github.repository }}-main
-      cancel-in-progress: false
-      queue: max
-    permissions:
-      contents: read
-      pages: write
-      id-token: write
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
-    steps:
-      - uses: actions/checkout@v7
-        with:
-          persist-credentials: false
-
-      - uses: actions/setup-node@v7
-        with:
-          node-version: '24.x'
-
-      - name: Deploy Pages artifact
-        id: deployment
-        env:
-          GITHUB_TOKEN: ${{ github.token }}
-          PAGES_DIGEST: ${{ needs.web-build.outputs.digest }}
-          ARTIFACT_ID: ${{ needs.web-build.outputs.pages-artifact-id }}
-        run: node --throw-deprecation scripts/deploy-pages.mjs
+      # Only release.yml publishes Pages, from the exact published tag.
 
   desktop-package:
     if: github.event_name != 'pull_request' || github.event.action == 'ready_for_review'
@@ -648,7 +579,6 @@ jobs:
     needs:
       - detect-changes
       - web-build
-      - pages-deploy
       - desktop-package
       - android-build
       - web-e2e
@@ -673,16 +603,6 @@ jobs:
         uses: actions/setup-node@v7
         with:
           node-version: '24.x'
-
-      - name: Require Pages delivery on main
-        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-        env:
-          DELIVERY: ${{ needs.pages-deploy.result }}
-        run: |
-          if [ "$DELIVERY" != success ]; then
-            echo "::error::Pages deployment was $DELIVERY. Check the build artifact and deployment conditions."
-            exit 1
-          fi
 
       - name: Fail the run when a required job was cancelled or failed
         id: gate

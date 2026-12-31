@@ -72,13 +72,13 @@ describe('release naming title construction', () => {
     expect(buildReleaseTitle('1.2.3', MULTI)).toBe('[JavaScript] 1.2.3');
   });
 
-  it('uses package name and version in single-language mode', () => {
+  it('uses the web app version even when a package name is supplied', () => {
     expect(
       buildReleaseTitle('1.2.3', {
         ...SINGLE,
         packageName: '@scope/package-name',
       })
-    ).toBe('@scope/package-name 1.2.3');
+    ).toBe('v1.2.3');
   });
 
   it('normalizes prefixed versions before building multi-language titles', () => {
@@ -91,11 +91,11 @@ describe('release naming title construction', () => {
         ...SINGLE,
         packageName: 'package-name',
       })
-    ).toBe('package-name 1.2.3');
+    ).toBe('v1.2.3');
   });
 
-  it('falls back to JavaScript when a single-language package name is unavailable', () => {
-    expect(buildReleaseTitle('1.2.3', SINGLE)).toBe('JavaScript 1.2.3');
+  it('uses the web app version when the package name is unavailable', () => {
+    expect(buildReleaseTitle('1.2.3', SINGLE)).toBe('v1.2.3');
   });
 });
 

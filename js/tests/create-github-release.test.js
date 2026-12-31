@@ -415,7 +415,7 @@ describe('create-github-release.mjs', () => {
         ]);
         expect(JSON.parse(readFileSync(payloadFile, 'utf8'))).toEqual({
           tag_name: 'v1.2.3',
-          name: 'fixture-package 1.2.3',
+          name: 'v1.2.3',
           body: '### Patch Changes\n\n- Fix release creation',
         });
       } finally {
