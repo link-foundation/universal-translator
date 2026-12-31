@@ -3,6 +3,8 @@
 import { strict as assert } from 'node:assert';
 import { execFileSync } from 'node:child_process';
 import { createTranslator } from '../../js/src/index.js';
+import { observeProgram } from '../../examples/programs/verify-native.mjs';
+import { assertBehavior } from '../../scripts/check-rosetta.mjs';
 
 const translator = createTranslator();
 const expressions = [
@@ -52,3 +54,36 @@ assert.deepEqual(
   expressions.map(([, expected]) => expected)
 );
 console.log(expressions.length, 'native SQLite projections matched');
+
+// Load the same SQLite extension as the full-program runner. The input
+// column includes U+0000, where SQLite's builtin length would stop.
+const textCases = [
+  ['ut_scalar_length("word")', 5],
+  ['ut_utf16_length("word")', 6],
+  ['ut_scalar_at("word", 1)', '😀'],
+  ['ut_scalar_at("word", 7)', ''],
+  ['ut_scalar_slice("word", -1, 2)', 'a😀'],
+  ['ut_scalar_slice("word", 4, 2)', ''],
+  ['ut_scalar_slice("word", 3, 8)', 'é'],
+  ["ut_compare('😀', '')", 1],
+  ["ut_compare('cat', 'catalog')", -1],
+  ['ut_compare("word", "word")', 0],
+  [
+    `ut_join('Item ', ("index" + 1), ': ', ut_scalar_at("word", 1))`,
+    'Item 2: 😀',
+  ],
+  [`ut_scalar_length(ut_join("word", '!'))`, 6],
+];
+const textQueries = textCases.map(([expression]) => {
+  const js = translator.translateFragment(expression, 'sql', 'javascript');
+  const sql = translator.translateFragment(js, 'javascript', 'sql').trim();
+  assert.equal(sql, expression);
+  return sql;
+});
+const input = `WITH input("word", "index")
+AS (VALUES ('a😀' || char(0) || 'é', 1))
+SELECT json_array(${textQueries.join(', ')}) FROM input;`;
+assertBehavior(observeProgram, input, 'sql', [
+  { stdout: `${JSON.stringify(textCases.map(([, value]) => value))}\n` },
+]);
+console.log(textCases.length, 'SQLite extension projections matched');

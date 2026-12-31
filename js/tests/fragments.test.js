@@ -558,3 +558,34 @@ it('keeps Agda application fragments closed around their continuation', () => {
     expect(() => parseFragment(source, 'agda')).toThrow();
   }
 });
+
+describe('SQLite Unicode projections', () => {
+  it('preserves the shared text operations in either direction', () => {
+    for (const expression of [
+      'ut_scalar_length("word")',
+      'ut_utf16_length("word")',
+      'ut_scalar_at("word", 2)',
+      'ut_scalar_slice("word", -2, 3)',
+      "ut_compare('😀', '')",
+      'ut_join(\'Item \', ("index" + 1), \': \', ut_scalar_at("word", 1))',
+    ]) {
+      const js = translateFragment(expression, 'sql', 'javascript');
+      expect(translateFragment(js, 'javascript', 'sql').trim()).toBe(
+        expression
+      );
+    }
+    for (const source of [
+      'ut_scalar_length(1)',
+      'ut_scalar_at("value", 1.25)',
+      'ut_scalar_slice("word", 1)',
+      'ut_compare(1, 2)',
+      "ut_join('value', TRUE)",
+      "ut_join('flag', (1 = 2))",
+      "ut_join('value', 1.25)",
+      "ut_join('alone')",
+      "ut_remove_file('x')",
+    ]) {
+      expect(() => parseFragment(source, 'sql')).toThrow();
+    }
+  });
+});

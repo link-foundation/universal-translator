@@ -168,6 +168,16 @@ Every fragment in `examples/programs/fragments` is translated into every
 language under `examples/programs/fragments/translated`. Both test suites
 check these files and read each of them back into the same JavaScript.
 
+SQLite expression fragments go in the projection of a surrounding query.
+For example, `numbers[index]` becomes
+`json_extract("numbers", printf('$[%d]', "index"))`. Supply arrays as JSON.
+For Unicode scalar length, indexing, slicing, comparison, UTF-16 length or
+interpolation, load [sqlite_io.c](../common-library/sqlite_io.c) through
+`sqlite3_ut_io_init`. The native runner loads it automatically. Bind free
+columns to the expected types. Interpolation accepts text and integers.
+[Native comparisons](../experiments/issue-99/sql-expressions.mjs) include
+a string containing an embedded NUL.
+
 Limits:
 
 - Variables that the fragment uses but does not declare stay undeclared.

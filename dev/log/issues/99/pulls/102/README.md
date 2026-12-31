@@ -1364,3 +1364,21 @@ check [19 typed and Fortran inputs](evidence/walk31-recipes.gz), native
 reproduce all five observations through JavaScript. This brings the 18
 typed profiles to all 570 controlled recipes, or 1,213 tasks each including
 the other subsets. SQL and machine inputs for this page remain open.
+
+### SQLite text projections
+
+The [reproducer](evidence/sqltext32-before.gz) rejected a scalar operation
+when the SQL contained no surrounding query. Both fragment translators
+now use the text subset of the existing stream operation registry and
+the same interpolation helper as complete scripts. Exclude calls with
+filesystem effects and typed arguments that would rely on SQLite coercion.
+Free columns still depend on the types supplied by the enclosing query.
+
+Run `node experiments/issue-99/sql-expressions.mjs` for [35 native
+comparisons](evidence/sqltext32-native.gz) and
+`bun test js/tests/{text-operations,fragments}.test.js` for [136
+tests](evidence/sqltext32-suite.gz). The [paired sources](evidence/sqltext32-parity.gz)
+have matching inventory entries. The Rust tests require CI.
+In `bun experiments/issue-99/demo-parts.mjs sql`, [712 of 791 expressions](evidence/sqltext32-parts.gz)
+round-trip. [Open failures](evidence/sqltext32-errors.gz) include calls,
+collection operations, statements and functions.

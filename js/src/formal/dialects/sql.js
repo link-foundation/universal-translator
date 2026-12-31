@@ -18,7 +18,7 @@ import {
 } from '../../meta/sql-recurrence.js';
 import { planRepetitions } from '../../meta/text-repetition.js';
 import { planIntegerList } from '../../meta/sqlite-list.js';
-import { planStream } from '../../meta/sqlite-stream.js';
+import { planStream, streamOperations } from '../../meta/sqlite-stream.js';
 import { readStream, writeStream } from '../sqlite-stream.js';
 import { planActions } from '../../meta/sqlite-actions.js';
 import { readActions, writeActions } from '../sqlite-actions.js';
@@ -613,6 +613,71 @@ function validateScriptProgram(parser, program) {
 // A fragment can be a scalar in a SELECT list with names bound by the
 // surrounding query. Keep this separate from standalone script output.
 const scalarOperators = new Set(Object.values(operators).map(([op]) => op));
+// Only the pure text operations from the stream extension belong in
+// a projection. Filesystem operations have their own ordering rules.
+const textOperations = new Map(
+  [...streamOperations].filter(([kind]) => kind.startsWith('Text'))
+);
+
+function readTextProjection(part) {
+  const id = asciiLowercase(part.callee);
+  if (id === 'ut_join') {
+    return node('Interpolation', { parts: part.arguments, type: 'text' });
+  }
+  const entry = [...textOperations].find(([, [fn]]) => fn === id);
+  return entry && runtimeOperation(entry[0], part.arguments);
+}
+
+function integerPart(part) {
+  if (part.kind === 'Unary') {
+    return part.operator === 'negate' && integerPart(part.operand);
+  }
+  if (part.kind === 'Binary') {
+    return (
+      ['add', 'subtract', 'multiply', 'divide', 'remainder'].includes(
+        part.operator
+      ) &&
+      integerPart(part.left) &&
+      integerPart(part.right)
+    );
+  }
+  return part.kind === 'Number'
+    ? part.type !== 'real' && Number.isSafeInteger(part.value)
+    : ['Name', 'Length', 'Index'].includes(part.kind) ||
+        textOperations.get(part.kind)?.[1] === 'integer';
+}
+
+// Free columns get their types from the enclosing query. For known
+// arguments, avoid SQLite's implicit conversions of reals and booleans.
+function textArgument(part, expected) {
+  if (!scalarOperand(part)) {
+    return false;
+  }
+  const textual =
+    ['Name', 'Index', 'Text', 'Interpolation'].includes(part.kind) ||
+    textOperations.get(part.kind)?.[1] === 'text';
+  return (
+    (expected !== 'integer' && textual) ||
+    (expected !== 'text' && integerPart(part))
+  );
+}
+
+function textProjection(part) {
+  if (part.kind === 'Interpolation') {
+    return (
+      part.parts.length >= 2 &&
+      part.parts.length <= 32 &&
+      part.parts.every((p) => textArgument(p))
+    );
+  }
+  const spec = textOperations.get(part.kind);
+  return (
+    Boolean(spec) &&
+    part.arguments.length === spec.length - 2 &&
+    part.arguments.every((p, i) => textArgument(p, spec[i + 2]))
+  );
+}
+
 // Use the SQLite JSON array representation shared with whole programs.
 // Only the path format emitted for zero-based integer indices is reversible.
 function readScalarCall(part) {
@@ -634,12 +699,17 @@ function readScalarCall(part) {
   const [format, index] = callArguments(path, 'printf', 2);
   return format?.kind === 'Text' && format.value === '$[%d]'
     ? node('Index', { array, index })
-    : part;
+    : (readTextProjection(part) ?? part);
 }
 
 function scalarCall(part) {
   const call = (callee, args) => node('Call', { callee, arguments: args });
+  if (textOperations.has(part.kind)) {
+    return call(textOperations.get(part.kind)[0], part.arguments);
+  }
   switch (part.kind) {
+    case 'Interpolation':
+      return call('ut_join', part.parts);
     case 'AbsoluteValue':
       return call('abs', part.arguments);
     case 'ArrayLiteral':
@@ -698,7 +768,7 @@ function scalarOperation(part) {
     case 'AbsoluteValue':
       return part.arguments.length === 1 && scalarOperand(part.arguments[0]);
     default:
-      return false;
+      return textProjection(part);
   }
 }
 

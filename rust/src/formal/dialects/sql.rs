@@ -12,6 +12,7 @@ use crate::meta::sql_values::{
     is_output, printed_boolean, printed_integer, printed_length, printed_literal, text_value,
     writes_unescaped,
 };
+use crate::meta::sqlite_stream::OPERATIONS as STREAM_OPERATIONS;
 use crate::meta::{GrammarError, Node, name, rewrite, text, walk};
 
 mod aliases;
@@ -731,6 +732,82 @@ fn with_row_separator(statement: &Node, query: String) -> String {
     }
 }
 
+// Only the pure text operations from the stream extension belong in a
+// projection. Filesystem operations have their own ordering rules.
+fn read_text_projection(part: &Node) -> Option<Node> {
+    let id = part.str("callee")?;
+    if id.eq_ignore_ascii_case("ut_join") {
+        return Some(
+            Node::new("Interpolation")
+                .with("parts", part.node_list("arguments"))
+                .with("type", "text"),
+        );
+    }
+    let (kind, ..) = STREAM_OPERATIONS.iter().find(|(kind, function, ..)| {
+        kind.starts_with("Text") && function.eq_ignore_ascii_case(id)
+    })?;
+    operation(kind)?.expression(part.node_list("arguments"))
+}
+
+fn integer_part(part: &Node) -> bool {
+    match part.kind.as_str() {
+        "Unary" => {
+            part.str("operator") == Some("negate") && part.node("operand").is_some_and(integer_part)
+        }
+        "Binary" => {
+            matches!(
+                part.str("operator"),
+                Some("add" | "subtract" | "multiply" | "divide" | "remainder")
+            ) && part.node("left").is_some_and(integer_part)
+                && part.node("right").is_some_and(integer_part)
+        }
+        "Number" => {
+            part.str("type") != Some("real")
+                && part
+                    .number("value")
+                    .is_some_and(|n| n.abs() <= 9_007_199_254_740_991.0 && n.fract() == 0.0)
+        }
+        "Name" | "Length" | "Index" => true,
+        kind => {
+            kind.starts_with("Text") && operation(kind).is_some_and(|op| op.result == "integer")
+        }
+    }
+}
+
+// Free columns get their types from the enclosing query. For known
+// arguments avoid implicit conversions of reals and booleans.
+fn text_argument(part: &Node, expected: Option<&str>) -> bool {
+    if !scalar_operand(part) {
+        return false;
+    }
+    let textual = matches!(
+        part.kind.as_str(),
+        "Name" | "Index" | "Text" | "Interpolation"
+    ) || (part.kind.starts_with("Text")
+        && operation(&part.kind).is_some_and(|op| op.result == "text"));
+    (expected != Some("integer") && textual) || (expected != Some("text") && integer_part(part))
+}
+
+fn text_projection(part: &Node) -> bool {
+    if part.is("Interpolation") {
+        let parts = part.nodes("parts");
+        return (2..=32).contains(&parts.len())
+            && parts.into_iter().all(|p| text_argument(p, None));
+    }
+    let Some((_, _, _, params)) = STREAM_OPERATIONS
+        .iter()
+        .find(|(kind, ..)| kind.starts_with("Text") && part.is(kind))
+    else {
+        return false;
+    };
+    let args = part.nodes("arguments");
+    args.len() == params.len()
+        && args
+            .into_iter()
+            .zip(*params)
+            .all(|(arg, ty)| text_argument(arg, Some(ty)))
+}
+
 // Scalar projection fragments have no SELECT or output of their own.
 // Use the same SQLite JSON arrays as whole programs. Only the path
 // format emitted for zero-based integer indices is reversible.
@@ -759,7 +836,7 @@ fn read_scalar_call(part: Node) -> Node {
             .with("array", array.clone())
             .with("index", index.clone());
     }
-    part
+    read_text_projection(&part).unwrap_or(part)
 }
 
 fn scalar_call(part: Node) -> Node {
@@ -768,7 +845,14 @@ fn scalar_call(part: Node) -> Node {
             .with("callee", callee)
             .with("arguments", arguments)
     };
+    if let Some((_, function, ..)) = STREAM_OPERATIONS
+        .iter()
+        .find(|(kind, ..)| kind.starts_with("Text") && part.is(kind))
+    {
+        return call(function, part.node_list("arguments"));
+    }
     match part.kind.as_str() {
+        "Interpolation" => call("ut_join", part.node_list("parts")),
         "AbsoluteValue" => call("abs", part.node_list("arguments")),
         "ArrayLiteral" => call("json_array", part.node_list("elements")),
         "Length" => call(
@@ -852,7 +936,7 @@ fn scalar_operand(part: &Node) -> bool {
                 && part.node("left").is_some_and(scalar_operand)
                 && part.node("right").is_some_and(scalar_operand)
         }
-        _ => false,
+        _ => text_projection(part),
     }
 }
 

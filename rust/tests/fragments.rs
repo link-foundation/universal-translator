@@ -661,3 +661,31 @@ fn agda_fragments_close_the_continuation() {
         assert!(parse_fragment(source, "agda").is_err());
     }
 }
+
+#[test]
+fn sqlite_unicode_projections_preserve_shared_text_operations() {
+    for expression in [
+        r#"ut_scalar_length("word")"#,
+        r#"ut_utf16_length("word")"#,
+        r#"ut_scalar_at("word", 2)"#,
+        r#"ut_scalar_slice("word", -2, 3)"#,
+        "ut_compare('😀', '')",
+        r#"ut_join('Item ', ("index" + 1), ': ', ut_scalar_at("word", 1))"#,
+    ] {
+        let js = translate(expression, "sql", "javascript");
+        assert_eq!(translate(&js, "javascript", "sql").trim(), expression);
+    }
+    for source in [
+        "ut_scalar_length(1)",
+        r#"ut_scalar_at("value", 1.25)"#,
+        r#"ut_scalar_slice("word", 1)"#,
+        "ut_compare(1, 2)",
+        "ut_join('value', TRUE)",
+        "ut_join('flag', (1 = 2))",
+        "ut_join('value', 1.25)",
+        "ut_join('alone')",
+        "ut_remove_file('x')",
+    ] {
+        assert!(parse_fragment(source, "sql").is_err(), "{source}");
+    }
+}
