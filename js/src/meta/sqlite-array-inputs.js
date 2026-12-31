@@ -2,7 +2,7 @@
 // own literal into a fresh vector before the program reads or writes it.
 import { integerCallInputs } from './sql-recurrence.js';
 import { planIntegerFlow } from './sqlite-flow.js';
-import { inlineArrayUpdates } from './sqlite-array-updates.js';
+import { inlineArrayUpdates, composeArrays } from './sqlite-array-updates.js';
 import { textExits } from './sqlite-helper.js';
 import { wordInputs, wordLookup } from './sqlite-word-inputs.js';
 import { textTables } from './sqlite-text-tables.js';
@@ -1132,7 +1132,7 @@ function validHelpers(program, fields, helpers, fn) {
         !f.comments?.length &&
         Object.keys(f).every((k) => fields.has(k)) &&
         (['integer', 'text', 'boolean'].includes(f.returnType) ||
-          (f !== fn && helpers.size === 2 && f.returnType === 'array'))
+          (f !== fn && helpers.size <= 3 && f.returnType === 'array'))
     )
   );
 }
@@ -1214,6 +1214,17 @@ export function specializeArrayInputs(program, fields) {
     return dispatch(program);
   }
   helpers.delete(id);
+  return specializeHelpers(program, fields, fn, helpers);
+}
+
+function specializeHelpers(program, fields, fn, helpers) {
+  if (
+    helpers.size === 2 &&
+    [...helpers.values()].some((f) => f.returnType === 'array')
+  ) {
+    const composed = composeArrays(fn, helpers);
+    return composed && specializeColumns(program, composed, new Map());
+  }
   if (
     [...helpers.values()].some(
       (f) => !['integer', 'array', 'text'].includes(f.returnType)

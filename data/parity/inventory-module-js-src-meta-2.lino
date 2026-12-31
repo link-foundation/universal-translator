@@ -739,11 +739,11 @@ modules:
     files
       javascript
         js/src/meta/sqlite-array-inputs.js
-          sha256 ada30e49f7e7d3feb28fae6895f6e23638a5a257beb50dac13bd307a7790626e
+          sha256 2411ff18fbe91d8a36be7c757c98e54f9013fadfe2cfe187ba8dadf93d5bb6e7
           reexports
       rust
         rust/src/meta/sqlite_array_inputs.rs
-          sha256 b2477ce9dcb2a67bbb49edc09a0d84c1a0cd0859257f5d65525584c369a2960f
+          sha256 471c294272ad1c276e315a9f8f3790051bf1d0e61684291c07f7801918579057
           reexports
     api
       appendhelper
@@ -781,19 +781,25 @@ modules:
     files
       javascript
         js/src/meta/sqlite-array-updates.js
-          sha256 a099a39571b1645f07ebaf6486092512d832a9571f95b935730b0c47b90ac44d
+          sha256 971018030fa88800cb1fa67a965bf23fed01f0b82f1ae5f24cc27480d2c54f74
           reexports
       rust
         rust/src/meta/sqlite_array_updates.rs
-          sha256 e75d3f808b67981aaeedbfd11cf8aced9b6a6c477860de8ab6685dc1b1980622
+          sha256 10494cd96338644cdf03158211f6530fcd71909d76b03a4779ddc021bb0af6b4
           reexports
     api
+      composearrays
+        implementations
+          javascript
+            js/src/meta/sqlite-array-updates.js function composeArrays 90
+          rust
+            rust/src/meta/sqlite_array_updates.rs function compose_arrays 60
       inlinearrayupdates
         implementations
           javascript
-            js/src/meta/sqlite-array-updates.js function inlineArrayUpdates 88
+            js/src/meta/sqlite-array-updates.js function inlineArrayUpdates 190
           rust
-            rust/src/meta/sqlite_array_updates.rs function inline_array_updates 141
+            rust/src/meta/sqlite_array_updates.rs function inline_array_updates 235
   'module:js/src/meta/sqlite-boolean-calls.js'
     kind module
     files

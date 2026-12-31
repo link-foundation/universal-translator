@@ -1,6 +1,6 @@
 //! Reuse one loop body for closed calls with fresh writable integer arrays.
 //! The checked SQLite flow planner still validates every read and update.
-use super::sqlite_array_updates::inline_array_updates;
+use super::sqlite_array_updates::{compose_arrays, inline_array_updates};
 use super::sqlite_helper::{RETURNED, lower_text_exits};
 use super::sqlite_word_inputs::Words;
 use super::{Node, Value, binary, block, name, number, rewrite, tree::MAX_SAFE_INTEGER, walk};
@@ -1282,6 +1282,14 @@ pub(super) fn specialize(program: &Node) -> Option<Vec<Node>> {
         || !matches!(function.str("returnType")?, "text" | "integer" | "boolean")
     {
         return None;
+    }
+    if helpers.len() == 2
+        && helpers
+            .values()
+            .any(|f| f.str("returnType") == Some("array"))
+    {
+        let composed = compose_arrays(function, &helpers)?;
+        return columns(program, main, &composed, &Helpers::new(), None);
     }
     if helpers.is_empty()
         && let [key] = params.as_slice()

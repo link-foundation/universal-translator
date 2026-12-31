@@ -1,6 +1,36 @@
 use universal_translator::{Mode, Options, Translator, check_equivalence};
 
 #[test]
+fn sqlite_passes_a_fresh_vector_to_a_read_only_helper() {
+    let translator = Translator::new();
+    let task: serde_json::Value =
+        serde_json::from_str(include_str!("../../examples/rosetta/13386.json")).unwrap();
+    let source = task["source"].as_str().unwrap();
+    let rust = translator
+        .translate(source, "javascript", "rust", Mode::default())
+        .unwrap();
+    for input in [(source, "javascript"), (rust.as_str(), "rust")] {
+        let checked =
+            check_equivalence(&translator, input, (None, "sql"), Options::default()).unwrap();
+        assert!(checked.equivalent);
+        assert!(checked.translation.contains("json_extract(v_utarraydata,"));
+    }
+    for changed in [
+        source.replace("return counts;", "return data;"),
+        source.replace("let pos = 0;", "data[i] = 1; let pos = 0;"),
+        source.replace("let low =", "counts[0] = 2; let low ="),
+        source.replace("let pos = 0;", "if (i > 0) { return counts; } let pos = 0;"),
+    ] {
+        assert_ne!(source, changed);
+        assert!(
+            translator
+                .translate(&changed, "javascript", "sql", Mode::default())
+                .is_err()
+        );
+    }
+}
+
+#[test]
 fn sqlite_shares_increasing_prefixes_only_after_proving_each_original_bound() {
     let translator = Translator::new();
     let task: serde_json::Value =

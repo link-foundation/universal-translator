@@ -120,6 +120,7 @@ case "${1:-}" in
     bun scripts/check-rosetta.mjs probe-text 377 sql "$cli"
     bun scripts/check-rosetta.mjs probe-text 469 sql "$cli"
     bun scripts/check-rosetta.mjs probe-text 1541 sql "$cli"
+    bun scripts/check-rosetta.mjs probe-text 13386 sql "$cli"
     ;;
   *)
     echo "Usage: $0 sources|recipes|examples|binaries|managed|greetings|regex|regex-compiled|sqlite" >&2

@@ -12,6 +12,7 @@ import plot from '../../examples/rosetta/2998.json' with { type: 'json' };
 import propose from '../../examples/rosetta/5428.json' with { type: 'json' };
 import puzzle from '../../examples/rosetta/10176.json' with { type: 'json' };
 import prefixes from '../../examples/rosetta/12412.json' with { type: 'json' };
+import histogram from '../../examples/rosetta/13386.json' with { type: 'json' };
 import latin from '../../examples/rosetta/12398.json' with { type: 'json' };
 import scopes from '../../examples/rosetta/14232.json' with { type: 'json' };
 import grid from '../../examples/rosetta/13943.json' with { type: 'json' };
@@ -58,6 +59,23 @@ function checkRows(task) {
     }
   }
 }
+
+it('passes a fresh vector to a read-only SQLite helper', () => {
+  checkRows(histogram);
+  const { source } = histogram;
+  for (const changed of [
+    source.replace('return counts;', 'return data;'),
+    source.replace('let pos = 0;', 'data[i] = 1; let pos = 0;'),
+    source.replace('let low =', 'counts[0] = 2; let low ='),
+    source.replace(
+      'let pos = 0;',
+      'if (i > 0) { return counts; } let pos = 0;'
+    ),
+  ]) {
+    assert.notEqual(source, changed);
+    assert.throws(() => translator.translate(changed, 'javascript', 'sql'));
+  }
+});
 
 it('shares increasing SQLite prefixes only after proving each original bound', () => {
   checkRows(prefixes);
