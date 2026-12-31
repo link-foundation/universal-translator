@@ -845,3 +845,32 @@ for page in 8009 $pages; do
   node experiments/issue-99/independent.mjs "$page"
 done
 ```
+
+### Native compiler budgets
+
+For H34.1 the [slow run](https://github.com/link-foundation/universal-translator/actions/runs/46771432002/job/143085754166)
+hit the 540 second bound at [line 2987](evidence/143085754166.log.gz).
+The [comparison](https://github.com/link-foundation/universal-translator/actions/runs/46774891703/job/143097809749)
+completed in 390 seconds at [line 3026](evidence/143097809749.log.gz).
+GitHub's [first](evidence/native-46771432002.gz) and [second](evidence/native-46774891703.gz)
+step records separate installation from the elapsed time in the translator.
+The measurements in [decision 2](../../../../../../docs/case-studies/issue-18/ARCHITECTURE.md)
+attribute much of the cost to starting a new compiler for every program.
+
+Recheck the existing split with a [native dispatch](https://github.com/link-foundation/universal-translator/actions/runs/52901970165)
+on f5e9c8af5. These are seconds for the complete native example step,
+with a separate common library step. Each has a 540 second limit.
+
+| Compiler group | Examples | Common library |
+| --- | ---: | ---: |
+| [Kotlin](evidence/163779463992.log.gz) | 150 | 197 |
+| [Scala](evidence/163779464006.log.gz) | 93 | 121 |
+| [Groovy, C# and Visual Basic](evidence/163779464030.log.gz) | 128 | 113 |
+
+The [remaining targets](evidence/other-current.gz) completed the example
+step in 239 seconds. The longest measured JVM or .NET group would take
+about 290 seconds under the reported 47 percent slowdown. That projection
+assumes uniform slowdown and does not predict future runner load.
+Run `bun test js/tests/native-target-groups.test.js`. All [17 tests](evidence/native-groups.gz)
+passed, including exact coverage across groups and workers in both modes,
+explicit targets and propagation of compiler errors.

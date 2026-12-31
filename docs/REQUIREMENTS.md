@@ -124,7 +124,7 @@ counterexamples when testing each item. Link evidence for every check.
 - [ ] H31.1 Import tree-sitter grammars and node types to Links Notation, map concepts and surface syntax, report uncovered productions, and test generated readers and writers against CST regressions starting with JS, Python and Rust. Audit upstream licenses.
 - [ ] H32.1 Translate all engine JavaScript sources to Rust, record per-file diffs and missing capabilities, then enforce regeneration for every derived module.
 - [ ] H33.1 Check the parity inventory against each public function, rule set, golden and support declaration, both engines against shared files, and reusable sync diagnostics against other repositories.
-- [ ] H34.1 Measure slow JVM and .NET compilation on ordinary and slow runners. Verify the chosen batching, sharding or compiler reuse preserves native checks within budget.
+- [x] H34.1 Measure slow JVM and .NET compilation on ordinary and slow runners. Verify the chosen batching, sharding or compiler reuse preserves native checks within budget. [Evidence](../dev/log/issues/99/pulls/102/README.md#native-compiler-budgets)
 - [ ] H50.1 Verify recursively defined meanings for formal and natural languages, without hardcoded string templates. Check Meta Ontology and Meta Language integration, documented upstream blockers and any temporary download and patch mechanism.
 
 ### Reproductions, releases and user interfaces
