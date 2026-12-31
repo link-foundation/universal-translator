@@ -234,6 +234,10 @@
     "FormatIntegerRadix": "function @NAME@($value, $radix) {\n    if ($radix < 2 || $radix > 36 || abs($value) > 9007199254740991) return \"\";\n    $n = abs($value);\n    $result = \"\";\n    do {\n        $digit = $n % $radix;\n        $result = substr('0123456789abcdefghijklmnopqrstuvwxyz', $digit, 1) . $result;\n        $n = (int)(($n - $digit) / $radix);\n    } while ($n);\n    return $value < 0 ? \"-\" . $result : $result;\n}",
     "TextUtf16Length": "function @NAME@($text) {\n    return strlen($text) - preg_match_all('/[\\x80-\\xbf]/', $text, $trailing)\n        + preg_match_all('/[\\xf0-\\xf4]/', $text, $pairs);\n}"
   },
+  "kotlin-wide": {
+    "TextItem": "fun @NAME@(text: String, index: Number): String {\n    val position = index.toLong()\n    if (position < 0L || position >= text.codePointCount(0, text.length)) return \"\"\n    return String(Character.toChars(text.codePointAt(text.offsetByCodePoints(0, position.toInt()))))\n}",
+    "TextSlice": "fun @NAME@(text: String, start: Number, end: Number): String {\n    val first = maxOf(0L, start.toLong())\n    val last = minOf(end.toLong(), text.codePointCount(0, text.length).toLong())\n    if (last <= first) return \"\"\n    return text.substring(text.offsetByCodePoints(0, first.toInt()), text.offsetByCodePoints(0, last.toInt()))\n}"
+  },
   "kotlin": {
     "ReadByte": "fun @NAME@(): Int = try {\n    System.`in`.read()\n} catch (error: java.io.IOException) {\n    -1\n}",
     "WriteByte": "fun @NAME@(value: Int) {\n    System.out.write(value)\n    System.out.flush()\n}",
@@ -247,6 +251,10 @@
     "TextCompare": "fun @NAME@(left: String, right: String): Int {\n    val a = left.codePoints().iterator()\n    val b = right.codePoints().iterator()\n    while (a.hasNext() && b.hasNext()) {\n        val order = a.nextInt().compareTo(b.nextInt())\n        if (order != 0) return order\n    }\n    return a.hasNext().compareTo(b.hasNext())\n}",
     "ParseIntegerRadix": "fun @NAME@(text: String, radix: Number): Long {\n    if (text.isEmpty()) return 0L\n    val negative = text[0] == '-'\n    var i = if (negative || text[0] == '+') 1 else 0\n    var base = radix.toLong()\n    if (base == 0L) {\n        base = 10L\n        if (text.length - i >= 2 && text[i] == '0') {\n            base = when (text[i + 1]) {\n                'x', 'X' -> 16L\n                'o', 'O' -> 8L\n                'b', 'B' -> 2L\n                else -> 10L\n            }\n            if (base != 10L) i += 2\n        }\n    }\n    if (base < 2 || base > 36 || i == text.length) return 0L\n    var n = 0L\n    while (i < text.length) {\n        val c = text[i++]\n        val digit = when (c) {\n            in '0'..'9' -> c - '0'\n            in 'A'..'Z' -> c - 'A' + 10\n            in 'a'..'z' -> c - 'a' + 10\n            else -> 36\n        }\n        if (digit >= base || n > (9007199254740991L - digit) / base) return 0L\n        n = n * base + digit\n    }\n    return if (negative) -n else n\n}",
     "FormatIntegerRadix": "fun @NAME@(value: Number, radix: Number): String {\n    val n = value.toLong()\n    val base = radix.toLong()\n    if (base < 2 || base > 36 || n < -9007199254740991L || n > 9007199254740991L) return \"\"\n    return java.lang.Long.toString(n, base.toInt())\n}"
+  },
+  "csharp-wide": {
+    "TextItem": "static string @NAME@(string text, long index) {\n    if (index < 0) return \"\";\n    for (int offset = 0; offset < text.Length;) {\n        int width = char.IsHighSurrogate(text[offset]) ? 2 : 1;\n        if (index-- == 0) return text.Substring(offset, width);\n        offset += width;\n    }\n    return \"\";\n}",
+    "TextSlice": "static string @NAME@(string text, long start, long end) {\n    start = System.Math.Max(0, start);\n    if (end <= start) return \"\";\n    int first = text.Length, last = text.Length;\n    for (int offset = 0, index = 0; offset < text.Length; ++index) {\n        if (index == start) first = offset;\n        if (index == end) {\n            last = offset;\n            break;\n        }\n        offset += char.IsHighSurrogate(text[offset]) ? 2 : 1;\n    }\n    return text.Substring(first, last - first);\n}"
   },
   "csharp": {
     "ReadByte": "static int @NAME@() {\n    try {\n        return System.Console.OpenStandardInput().ReadByte();\n    } catch (System.IO.IOException) {\n        return -1;\n    }\n}",

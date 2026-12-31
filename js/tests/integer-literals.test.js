@@ -61,6 +61,38 @@ it('rejects invalid digits, separators, prefixes and inexact integers', () => {
   }
 });
 
+it('reads back scalar positions computed from wide parsed integers', () => {
+  const source = [
+    ['ParseIntegerRadix', 'ut_parse_integer_radix'],
+    ['TextItem', 'ut_scalar_at'],
+    ['TextSlice', 'ut_scalar_slice'],
+  ]
+    .map(([kind, name]) => {
+      const operation =
+        kind === 'ParseIntegerRadix' ? 'integer radix' : 'Unicode scalar';
+      const body = runtime.javascript[kind].replaceAll('@NAME@', name);
+      return `// Universal Translator ${operation} operation: ${name}\n${body}`;
+    })
+    .concat([
+      'const n = ut_parse_integer_radix("1", 10);',
+      'console.log(ut_scalar_at("a😀c", n));',
+      'console.log(ut_scalar_slice("a😀c", n, 3));',
+    ])
+    .join('\n');
+  const meta = translator.toMeta(source, 'javascript');
+  for (const target of ['csharp', 'csharp@5', 'kotlin']) {
+    const written = translator.translate(source, 'javascript', target);
+    const kotlin = target === 'kotlin';
+    expect(written).toContain(kotlin ? 'index: Number' : 'long index');
+    expect(written).toContain(
+      kotlin ? 'start: Number, end: Number' : 'long start, long end'
+    );
+    expect(meaningDifference(meta, translator.toMeta(written, target))).toBe(
+      undefined
+    );
+  }
+});
+
 it('preserves nested radix operations and checks the native adapter bodies', () => {
   const name = 'ut_parse_integer_radix';
   const helper = (kind, binding) =>

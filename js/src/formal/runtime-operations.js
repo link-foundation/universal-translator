@@ -173,6 +173,8 @@ const inputRuntime = {
   gml: 'gml-input',
 };
 
+const wideRuntime = { csharp: 'csharp-wide', kotlin: 'kotlin-wide' };
+
 const runtimeTarget = ({ id, version }) => {
   const edition = `${id}@${version}`;
   return Object.hasOwn(runtimes, edition) ? edition : id;
@@ -263,6 +265,11 @@ export function runtimeOperationSource(source, syntax, textBuilders = ['']) {
       .concat(
         inputRuntime[target]
           ? [definition(inputRuntime[target], kind, binding)]
+          : []
+      )
+      .concat(
+        wideRuntime[target]
+          ? [definition(wideRuntime[target], kind, binding)]
           : []
       )
       // Accept exact earlier definitions, including the Bash comparison
@@ -906,6 +913,7 @@ export function runtimeOperationDefinitions(emitter) {
   const lines = [];
   const { lineComment } = emitter.syntax;
   const target = runtimeTarget(emitter.syntax);
+  const wide = emitter.syntax.numberSuffix === 'L' && wideRuntime[target];
   for (const [kind, binding] of emitter.runtimeOperations) {
     if (supportsRuntimeOperation(kind, target)) {
       lines.push(
@@ -913,6 +921,7 @@ export function runtimeOperationDefinitions(emitter) {
         ...((emitter.uses.has('input-lines') &&
           inputRuntime[target] &&
           definition(inputRuntime[target], kind, binding)) ||
+          (wide && definition(wide, kind, binding)) ||
           definition(target, kind, binding, emitter.textBuilder)),
         ''
       );

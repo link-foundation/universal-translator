@@ -75,6 +75,57 @@ fn invalid_digits_separators_prefixes_and_inexact_integers() {
 }
 
 #[test]
+fn reads_back_scalar_positions_computed_from_wide_parsed_integers() {
+    use universal_translator::translator::meaning_difference;
+    let runtime: serde_json::Value =
+        serde_json::from_str(include_str!("../../data/runtime/runtime-operations.json")).unwrap();
+    let mut source = String::new();
+    for (kind, name, family) in [
+        (
+            "ParseIntegerRadix",
+            "ut_parse_integer_radix",
+            "integer radix",
+        ),
+        ("TextItem", "ut_scalar_at", "Unicode scalar"),
+        ("TextSlice", "ut_scalar_slice", "Unicode scalar"),
+    ] {
+        let body = runtime["javascript"][kind]
+            .as_str()
+            .unwrap()
+            .replace("@NAME@", name);
+        source.push_str(&format!(
+            "// Universal Translator {family} operation: {name}\n{body}\n"
+        ));
+    }
+    source.push_str(
+        r#"const n = ut_parse_integer_radix("1", 10);
+console.log(ut_scalar_at("a😀c", n));
+console.log(ut_scalar_slice("a😀c", n, 3));"#,
+    );
+    let translator = Translator::new();
+    let meta = translator.to_meta(&source, "javascript").unwrap();
+    for target in ["csharp", "csharp@5", "kotlin"] {
+        let written = translator
+            .translate(&source, "javascript", target, Mode::default())
+            .unwrap();
+        let (index, bounds) = if target == "kotlin" {
+            ("index: Number", "start: Number, end: Number")
+        } else {
+            ("long index", "long start, long end")
+        };
+        assert!(
+            written.contains(index) && written.contains(bounds),
+            "{written}"
+        );
+        assert_eq!(
+            meaning_difference(&meta, &translator.to_meta(&written, target).unwrap()),
+            None,
+            "{target}"
+        );
+    }
+}
+
+#[test]
 fn nested_radix_operations_require_exact_adapters() {
     use universal_translator::translator::meaning_difference;
     let runtime: serde_json::Value =

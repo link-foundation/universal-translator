@@ -171,6 +171,14 @@ fn input_runtime(target: &str) -> Option<&'static str> {
     }
 }
 
+fn wide_runtime(target: &str) -> Option<&'static str> {
+    match target {
+        "csharp" => Some("csharp-wide"),
+        "kotlin" => Some("kotlin-wide"),
+        _ => None,
+    }
+}
+
 fn runtime_target(syntax: &Syntax) -> &'static str {
     match (syntax.id, syntax.version) {
         ("java", Some("1.4")) => "java@1.4",
@@ -314,6 +322,7 @@ pub(crate) fn prepare_source(
             .chain(text_builders.iter().map(String::as_str))
             .filter_map(|builder| definition(target, kind, binding, builder))
             .chain(input_runtime(target).and_then(|input| definition(input, kind, binding, "")))
+            .chain(wide_runtime(target).and_then(|wide| definition(wide, kind, binding, "")))
             // Earlier Bash comparisons printed their result. Keep matching
             // the complete legacy definition, as for Kova collection methods.
             .chain(match target {
@@ -860,6 +869,8 @@ pub(super) fn definitions(emitter: &Emitter) -> Vec<String> {
     for (kind, binding) in &emitter.runtime_operations {
         let variant = if emitter.uses.contains("input-lines") {
             input_runtime(target).and_then(|input| definition(input, kind, binding, ""))
+        } else if emitter.syntax.number_suffix == Some("L") {
+            wide_runtime(target).and_then(|wide| definition(wide, kind, binding, ""))
         } else {
             None
         };
