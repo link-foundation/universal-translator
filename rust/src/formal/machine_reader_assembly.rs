@@ -14,10 +14,10 @@ use super::machine_reader_shared::{
     machine_types, real_arithmetic, real_bits, real_comparisons, typed_procedure,
 };
 use super::machine_reals::{arm_condition, native_source, x86_jump};
+use super::machine_stack_arguments::REGISTERS;
 use crate::emission_map::cloned_source_lines;
 use crate::meta::GrammarError;
 
-const GAS_ARGUMENTS: [&str; 6] = ["rdi", "rsi", "rdx", "rcx", "r8", "r9"];
 const ARM_SAVE_FRAME: &str = "stp x29, x30, [sp, #-16]!";
 const ARM_SET_FRAME: &str = "mov x29, sp";
 const ARM_RESTORE_FRAME: &str = "ldp x29, x30, [sp], #16";
@@ -530,7 +530,7 @@ fn gas_rules<'a>(
         ),
     ]);
     for count in (0..=6).rev() {
-        let mut patterns: Vec<String> = GAS_ARGUMENTS[..count]
+        let mut patterns: Vec<String> = REGISTERS[..count]
             .iter()
             .rev()
             .map(|register| exact(&format!("popq %{register}")))
@@ -572,11 +572,12 @@ fn read_gas_function(
     let argument = pattern_regex(r"^movq %(\w+), [\w.]+\(%rbp\)$");
     let mut parameter_count = 0;
     while let Some(found) = body.get(index).and_then(|line| argument.captures(line))
-        && GAS_ARGUMENTS.get(parameter_count) == Some(&group(&found, 1))
+        && REGISTERS.get(parameter_count) == Some(&group(&found, 1))
     {
         parameter_count += 1;
         index += 1;
     }
+    NativeAbi::Gas.read_stack_parameters(&body, &mut index, &mut parameter_count, &symbols);
     if name == "main" && body.get(index) == Some(&NativeAbi::Gas.entry()) {
         index += 1;
     }
@@ -945,6 +946,7 @@ fn read_arm64_function(
         parameter_count += 1;
         index += 1;
     }
+    NativeAbi::Arm64.read_stack_parameters(&body, &mut index, &mut parameter_count, &symbols);
     if name == "main" && body.get(index) == Some(&NativeAbi::Arm64.entry()) {
         index += 1;
     }

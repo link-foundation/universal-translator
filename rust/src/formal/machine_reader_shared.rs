@@ -80,6 +80,18 @@ pub(super) fn read_instructions(
     let mut origins = Vec::new();
     let mut index = 0;
     'lines: while index < lines.len() {
+        if let Some((instruction, length)) =
+            super::machine_stack_arguments::read_stack_call(&lines[index..], target)
+        {
+            let source = lines[index..index + length]
+                .iter()
+                .flat_map(|line| line_origins(line))
+                .collect::<Vec<_>>();
+            origins.push((code.len(), source));
+            code.push(Some(instruction));
+            index += length;
+            continue;
+        }
         for rule in rules {
             let matches: Option<Vec<Captures>> = rule
                 .patterns

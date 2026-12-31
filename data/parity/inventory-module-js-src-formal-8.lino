@@ -1,4 +1,53 @@
 modules:
+  'module:js/src/formal/regex-sql.js'
+    kind module
+    files
+      javascript
+        js/src/formal/regex-sql.js
+          sha256 0a40c3c285ba963f2613968b899c15071ef6fd383d955a25779ff2c557de73f0
+          reexports
+      rust
+        rust/src/formal/regex_sql.rs
+          sha256 7258bac73e468cb4be73a788ab6a80c60eca184626e747629d41f91fa524a010
+          reexports
+    api
+      read
+        implementations
+          rust
+            rust/src/formal/regex_sql.rs function read 68
+      readregexquery
+        implementations
+          javascript
+            js/src/formal/regex-sql.js function readRegexQuery 57
+      regexquery
+        implementations
+          javascript
+            js/src/formal/regex-sql.js function regexQuery 50
+      write
+        implementations
+          rust
+            rust/src/formal/regex_sql.rs function write 9
+  'module:js/src/formal/rocq-runtime.js'
+    kind module
+    files
+      javascript
+        js/src/formal/rocq-runtime.js
+          sha256 e6745ddc6a9a87a6af873663f71b96517aec62af692ed9e722cfb391bea9d96c
+          reexports
+            rocqReals
+      rust
+        rust/src/formal/rocq_runtime.rs
+          sha256 1f402526c5467b57bd8d34e1ad10d4d47885016a2394831b16ca77a970758075
+          reexports
+    api
+      rocqreals
+        implementations
+          rust
+            rust/src/formal/rocq_runtime.rs function rocq_reals 92
+      rocqruntime
+        implementations
+          javascript
+            js/src/formal/rocq-runtime.js VariableDeclarator rocqRuntime 5
   'module:js/src/formal/runtime-operations.js'
     kind module
     files

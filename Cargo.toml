@@ -183,6 +183,7 @@ include = [
     "/examples/rosetta/7373.json",
     "/examples/rosetta/7375.json",
     "/examples/rosetta/7423.json",
+    "/examples/rosetta/7796.json",
     "/examples/rosetta/780.json",
     "/examples/rosetta/7826.json",
     "/examples/rosetta/8068.json",

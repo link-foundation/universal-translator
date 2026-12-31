@@ -19,6 +19,7 @@ use super::machine_reals::{
     type_comment, uses, x86_jump,
 };
 use super::machine_shared::{comments, creates_arrays};
+use super::machine_stack_arguments::REGISTERS;
 use super::machine_wasm::write_wat;
 use crate::meta::GrammarError;
 use crate::meta::{Node, format_number};
@@ -76,8 +77,6 @@ fn nasm_arithmetic(operation: &str) -> &'static [&'static str] {
     }
 }
 
-const ARGUMENT_REGISTERS: [&str; 6] = ["rdi", "rsi", "rdx", "rcx", "r8", "r9"];
-
 fn nasm_procedure(
     item: &Procedure,
     calls: &HashMap<String, bool>,
@@ -101,18 +100,11 @@ fn nasm_procedure(
     if frame != 0 {
         body.push(format!("sub rsp, {frame}"));
     }
-    if item.parameter_count > ARGUMENT_REGISTERS.len() {
-        return Err(GrammarError::new(format!(
-            "\"{}\" has more than six parameters",
-            item.name
-        )));
-    }
-    for (index, register) in ARGUMENT_REGISTERS
-        .iter()
-        .enumerate()
-        .take(item.parameter_count)
-    {
+    for (index, register) in REGISTERS.iter().enumerate().take(item.parameter_count) {
         body.push(format!("mov {}, {register}", offset(index)));
+    }
+    for index in REGISTERS.len()..item.parameter_count {
+        body.extend(NativeAbi::Nasm.stack_parameter(index, &item.slot_names[index], frame));
     }
     if item.name == "main" && initialize_arguments {
         body.push(NativeAbi::Nasm.entry());
@@ -214,10 +206,14 @@ fn nasm_procedure(
                 body.push(format!("{} .{name}", nasm_jump(relation)));
             }
             Instruction::Call(name, count) => {
-                for register in ARGUMENT_REGISTERS.iter().take(*count).rev() {
-                    body.push(format!("pop {register}"));
+                if *count > REGISTERS.len() {
+                    body.extend(NativeAbi::Nasm.stack_call(name, *count));
+                } else {
+                    for register in REGISTERS.iter().take(*count).rev() {
+                        body.push(format!("pop {register}"));
+                    }
+                    body.push(format!("call {name}"));
                 }
-                body.push(format!("call {name}"));
                 if calls.get(name).copied().unwrap_or(false) {
                     body.push("push rax".into());
                 }

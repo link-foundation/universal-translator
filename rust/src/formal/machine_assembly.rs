@@ -11,6 +11,7 @@ use super::machine_reals::{floating_operator, native_runtime, real_bits, type_co
 use super::machine_shared::{
     all_functions, comments, creates_arrays, printable, returns_by_name, text_index,
 };
+use super::machine_stack_arguments::REGISTERS;
 use crate::meta::{GrammarError, format_number};
 
 type Result<T> = std::result::Result<T, GrammarError>;
@@ -105,8 +106,6 @@ fn gas_arithmetic(operation: &str) -> Vec<String> {
     })
 }
 
-const GAS_ARGUMENTS: [&str; 6] = ["rdi", "rsi", "rdx", "rcx", "r8", "r9"];
-
 /// Each function names its stack slots with symbols, such as
 /// "remainder.divisor", so the names cannot clash with labels or functions.
 fn gas_function(
@@ -117,12 +116,6 @@ fn gas_function(
 ) -> Result<SourceLines> {
     let symbol = |slot: usize| format!("{}(%rbp)", slot_symbol(item, slot));
     let frame = item.slot_count.div_ceil(2) * 16;
-    if item.parameter_count > GAS_ARGUMENTS.len() {
-        return Err(GrammarError::new(format!(
-            "\"{}\" has more than six parameters",
-            item.name
-        )));
-    }
     let mut body: SourceLines = (0..item.slot_names.len())
         .map(|slot| {
             format!(
@@ -136,8 +129,11 @@ fn gas_function(
     if frame != 0 {
         body.push(format!("subq ${frame}, %rsp"));
     }
-    for (index, register) in GAS_ARGUMENTS.iter().enumerate().take(item.parameter_count) {
+    for (index, register) in REGISTERS.iter().enumerate().take(item.parameter_count) {
         body.push(format!("movq %{register}, {}", symbol(index)));
+    }
+    for index in REGISTERS.len()..item.parameter_count {
+        body.extend(NativeAbi::Gas.stack_parameter(index, &slot_symbol(item, index), frame));
     }
     if item.name == "main" && initialize_arguments {
         body.push(NativeAbi::Gas.entry());
@@ -243,10 +239,14 @@ fn gas_function(
                 ));
             }
             Instruction::Call(name, count) => {
-                for register in GAS_ARGUMENTS.iter().take(*count).rev() {
-                    body.push(format!("popq %{register}"));
+                if *count > REGISTERS.len() {
+                    body.extend(NativeAbi::Gas.stack_call(name, *count));
+                } else {
+                    for register in REGISTERS.iter().take(*count).rev() {
+                        body.push(format!("popq %{register}"));
+                    }
+                    body.push(format!("call {name}"));
                 }
-                body.push(format!("call {name}"));
                 if calls.get(name).copied().unwrap_or(false) {
                     body.push("pushq %rax".into());
                 }
@@ -427,12 +427,6 @@ fn arm_function(
 ) -> Result<SourceLines> {
     let offset = |slot: usize| format!("[x29, #{}]", slot_symbol(item, slot));
     let frame = item.slot_count.div_ceil(2) * 16;
-    if item.parameter_count > 8 {
-        return Err(GrammarError::new(format!(
-            "\"{}\" has more than eight parameters",
-            item.name
-        )));
-    }
     let epilogue = [
         "mov sp, x29".to_owned(),
         format!("add sp, sp, #{frame}"),
@@ -445,8 +439,11 @@ fn arm_function(
     body.push("stp x29, x30, [sp, #-16]!".into());
     body.push(format!("sub sp, sp, #{frame}"));
     body.push("mov x29, sp".into());
-    for index in 0..item.parameter_count {
+    for index in 0..item.parameter_count.min(8) {
         body.push(format!("str x{index}, {}", offset(index)));
+    }
+    for index in 8..item.parameter_count {
+        body.extend(NativeAbi::Arm64.stack_parameter(index, &slot_symbol(item, index), frame));
     }
     if item.name == "main" && initialize_arguments {
         body.push(NativeAbi::Arm64.entry());
@@ -545,10 +542,19 @@ fn arm_function(
                 ));
             }
             Instruction::Call(name, count) => {
-                for index in 0..*count {
-                    body.push(arm_pop(&format!("x{}", count - 1 - index)));
+                if *count > 255 {
+                    return Err(GrammarError::new(
+                        "ARM64 call exceeds the immediate stack adjustment",
+                    ));
                 }
-                body.push(format!("bl {name}"));
+                if *count > 8 {
+                    body.extend(NativeAbi::Arm64.stack_call(name, *count));
+                } else {
+                    for index in 0..*count {
+                        body.push(arm_pop(&format!("x{}", count - 1 - index)));
+                    }
+                    body.push(format!("bl {name}"));
+                }
                 if calls.get(name).copied().unwrap_or(false) {
                     body.push(ARM_PUSH.into());
                 }

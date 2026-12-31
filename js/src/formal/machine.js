@@ -5,6 +5,11 @@
 // by the context rules (comment adaptation, naming) like any language
 // description.
 
+import {
+  registers as argumentRegisters,
+  stackCall,
+  stackParameter,
+} from './machine-stack-arguments.js';
 import { scalarSelection } from '../meta/scalar-selections.js';
 import cilWords from '../../../data/runtime/cil-words.json' with { type: 'json' };
 import managedRealPrinting from '../../../data/runtime/managed-real-printing.json' with { type: 'json' };
@@ -122,7 +127,6 @@ const nasmArithmetic = {
   divide: ['cqo', 'idiv rcx'],
   remainder: ['cqo', 'idiv rcx', 'mov rax, rdx'],
 };
-const argumentRegisters = ['rdi', 'rsi', 'rdx', 'rcx', 'r8', 'r9'];
 
 // Each procedure names its stack slots with context-local macros, such as
 // "%$remainder", so the names cannot clash with labels or procedures.
@@ -143,10 +147,11 @@ function nasmProcedure(item, texts) {
   if (frame) {
     body.push(`sub rsp, ${frame}`);
   }
-  if (item.parameterCount > argumentRegisters.length) {
-    throw new Error(`"${item.name}" has more than six parameters`);
-  }
   for (let index = 0; index < item.parameterCount; index += 1) {
+    if (index >= argumentRegisters.length) {
+      body.push(...stackParameter('nasm', index, item.slotNames[index], frame));
+      continue;
+    }
     body.push(`mov ${offset(index)}, ${argumentRegisters[index]}`);
   }
   if (item.name === 'main' && item.host.includes('start')) {
@@ -214,11 +219,15 @@ function nasmProcedure(item, texts) {
       `${nasmJumps[relation]} .${name}`,
     ],
     call: (name, count) => [
-      ...argumentRegisters
-        .slice(0, count)
-        .reverse()
-        .map((register) => `pop ${register}`),
-      `call ${name}`,
+      ...(count > argumentRegisters.length
+        ? stackCall('nasm', name, count)
+        : [
+            ...argumentRegisters
+              .slice(0, count)
+              .reverse()
+              .map((register) => `pop ${register}`),
+            `call ${name}`,
+          ]),
       ...(item.calls.get(name) ? ['push rax'] : []),
     ],
     return: () => ['pop rax', 'leave', 'ret'],

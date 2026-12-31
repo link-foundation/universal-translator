@@ -1318,41 +1318,41 @@ modules:
     files
       javascript
         js/src/formal/machine-assembly.js
-          sha256 c16e78d5989caa1d5e0f2b97c3778b8618be5c036551207c8e7d006c62512ae4
+          sha256 3cb82f61961f37edf6c14303bf7fc09e96cb76889eb1ab7ed810b1e7054fa645
           reexports
       rust
         rust/src/formal/machine_assembly.rs
-          sha256 9225ab579d5f37ecc94d1add1a2027874671d957335fe4f6e6e67a31b98130cc
+          sha256 dc4d3230a94e387ecaaa39397bf4206661360ad6ded26263f5c04bbdf6857c1a
           reexports
     api
       gastext
         implementations
           javascript
-            js/src/formal/machine-assembly.js function gasText 28
+            js/src/formal/machine-assembly.js function gasText 33
           rust
-            rust/src/formal/machine_assembly.rs function gas_text 20
+            rust/src/formal/machine_assembly.rs function gas_text 21
       jumplabel
         implementations
           javascript
-            js/src/formal/machine-assembly.js function jumpLabel 45
+            js/src/formal/machine-assembly.js function jumpLabel 50
           rust
-            rust/src/formal/machine_assembly.rs function jump_label 41
+            rust/src/formal/machine_assembly.rs function jump_label 42
       slotsymbol
         implementations
           javascript
-            js/src/formal/machine-assembly.js function slotSymbol 43
+            js/src/formal/machine-assembly.js function slotSymbol 48
           rust
-            rust/src/formal/machine_assembly.rs function slot_symbol 36
+            rust/src/formal/machine_assembly.rs function slot_symbol 37
       writearm64
         implementations
           javascript
-            js/src/formal/machine-assembly.js function writeArm64 486
+            js/src/formal/machine-assembly.js function writeArm64 504
           rust
-            rust/src/formal/machine_assembly.rs function write_arm64 658
+            rust/src/formal/machine_assembly.rs function write_arm64 664
       writegas
         implementations
           javascript
-            js/src/formal/machine-assembly.js function writeGas 265
+            js/src/formal/machine-assembly.js function writeGas 276
           rust
             rust/src/formal/machine_assembly.rs function write_gas 348
   'module:js/src/formal/machine-closures.js'
