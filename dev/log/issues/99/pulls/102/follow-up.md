@@ -443,3 +443,69 @@ At d51ded538 [the inventory](evidence/163913948141.log.gz) still shows
 900 incomplete contracts at line 328. The [browser suite](evidence/163913936306.log.gz)
 and [x86-64](evidence/163913946746.log.gz) and [ARM64](evidence/163913946886.log.gz)
 Linux package checks passed. The Darwin outputs were evaluated only.
+
+### CI reproductions and package contents
+
+At 10:04 UTC on December 31, the [job excerpts](evidence/ci59-extract.gz)
+showed three independent failures after the addition of executable
+SQLite fragments, library detection in layout and new Rust test inputs.
+
+- Run `node experiments/issue-57-session/check-cargo-fixtures.mjs` after
+  populating Cargo's index. The package [omitted](evidence/fixtures-before.gz)
+  page 7456 and the Jasmin directory example. Both files are explicit
+  inclusions. The [offline check](evidence/fixtures-after.gz) found all 493
+  fixtures. This check lists files and reads metadata without compiling Rust.
+- [Two Bun tests](evidence/bun-fail58.gz) exposed a cycle through layout,
+  which imports the dialect readers, and the use of Node to run seven
+  SQLite examples in a Bun job. Keep emission recording independent of
+  the final layout pass and run the examples with the workflow runtime.
+  The [64 mapping and dependency tests](evidence/chunks58.gz),
+  [eight CI runtime tests](evidence/ci-check58.gz) and
+  [seven SQLite executions](evidence/bun-sql58.gz) passed.
+
+### Native identifier and text cases
+
+The [identifier regressions](evidence/names59-red.gz) cover a GML function
+named power on page 11612 and restricted identifiers on 6667 and 7361.
+GameMaker selected its numeric built-in for the array argument. Reserve
+the name consistently in the two engines. Use reversible identifier
+encoding where the native parser rejects Unicode or Kova's lowercase
+naming rule would merge locals. The [157 checks](evidence/names59-suite.gz)
+include independent source readback and the original spelling after
+translation. Only the hashes for pages 6667 and 7361 changed in this step.
+These readbacks still require native confirmation in the full matrix.
+
+Rocq's numeric comparison notation took string arguments on 13607 and
+13614. The [regression](evidence/rocq59-red.gz) checks both ordering
+directions. Use the existing scalar comparison library and compare its
+result to zero. Recomputing hashes identified the same case on 1990 and
+8013. Run `bun --smol experiments/issue-89/rocq-recipes.mjs --native`.
+[All 50 readbacks and six executions](evidence/rocq59-nativefinal.gz)
+passed, including the four changed inputs. See [lint and inventory](evidence/rocq59-clean.gz).
+
+At 10:13 UTC the [nested call test](evidence/basharg59-red.gz)
+reproduced a distinct Bash issue. A logical group may supply the first
+argument to a command inside another test. Look for the opening brace
+of the right operand before treating the left group as part of a binary
+test. Otherwise require the exact status conversion and reconnect the
+result to its consumer. [Two native Bash tests](evidence/basharg59-native.gz)
+verify both output and call count. The [translation checks](evidence/basharg59-suite.gz)
+passed 35 tests and skipped the isolated Wasm console. See [lint](evidence/basharg59-lint.gz).
+
+### Remaining limits at 10:15 UTC
+
+The [65 SQLite candidates](evidence/sql-survey58.gz) were screened with
+`UT_SQL_TRACE=1 UT_TRANSLATION_ONLY=1 node experiments/issue-89/sql-survey.mjs`
+and the page numbers in the first column. The reader rejected 26 for
+vector budgets, 13 for transition budgets, 11 for vector lengths, four
+for indices, three for text storage and eight for control or expression
+constraints. Keep these cases open. None establishes safe bounded
+execution or earns an independent source entry.
+
+At 0bc48800e the [browser](evidence/163918193513.log.gz) and both
+[x86-64](evidence/163918196803.log.gz) and [ARM64](evidence/163918197266.log.gz)
+Linux Nix jobs passed. Darwin evaluation alone cannot verify native
+installation. Job 163918199280 line 423 still counts 580 absent and 320
+partial contracts. Job 163918199265 line 2309 lists ten unfinished groups,
+including 38 historical checks. The GitHub diff hit the 300-file API limit.
+All 1,053 file paths from paginated PR data matched the local main comparison.
