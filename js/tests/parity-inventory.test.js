@@ -117,6 +117,11 @@ const pairedModules = [
     'rust/src/formal/scalar/reader.rs',
   ],
   [
+    'js/src/formal/dialects/elixir-state.js',
+    'rust/src/formal/scalar/elixir.rs',
+    'rust/src/formal/dialects/scalar/elixir_state.rs',
+  ],
+  [
     'js/src/formal/dialects/scalar-writer.js',
     'rust/src/formal/dialects/scalar.rs',
   ],

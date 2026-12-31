@@ -478,25 +478,32 @@ modules:
     files
       javascript
         js/src/formal/dialects/elixir-state.js
-          sha256 6b208e3ab0d98cb843ed63618573a43439dfc56e7a03fada8ab68ad1252438aa
+          sha256 b1c5381832ab749bf494bedfabf45b2818d4df41c0f084a655d18f5df18c44f7
           reexports
       rust
+        rust/src/formal/dialects/scalar/elixir_state.rs
+          sha256 3cecfb228a823bf5485babdc85541bee6da44c6eb624524ae87179ffa45377b6
+          reexports
         rust/src/formal/scalar/elixir.rs
-          sha256 5b899807de34ad42771fd93b1e18f7a5e24135f3e2ad606db266182015705e0c
+          sha256 37198666951caa90fc1724f58b3bc6ba2df2ff79ad2c3546a752a4e77243f57e
           reexports
     api
       comprehension
         implementations
           javascript
-            js/src/formal/dialects/elixir-state.js function comprehension 392
+            js/src/formal/dialects/elixir-state.js function comprehension 419
+          rust
+            rust/src/formal/dialects/scalar/elixir_state.rs function comprehension 99
       controlledloop
         implementations
           javascript
-            js/src/formal/dialects/elixir-state.js function controlledLoop 354
+            js/src/formal/dialects/elixir-state.js function controlledLoop 381
+          rust
+            rust/src/formal/dialects/scalar/elixir_state.rs function controlled_loop 53
       earlyreturns
         implementations
           javascript
-            js/src/formal/dialects/elixir-state.js function earlyReturns 288
+            js/src/formal/dialects/elixir-state.js function earlyReturns 293
           rust
             rust/src/formal/scalar/elixir.rs function early_returns 268
       lower
@@ -507,10 +514,16 @@ modules:
         implementations
           javascript
             js/src/formal/dialects/elixir-state.js function lowerState 166
+      returnhandler
+        implementations
+          rust
+            rust/src/formal/dialects/scalar/elixir_state.rs function return_handler 4
       statetuple
         implementations
           javascript
             js/src/formal/dialects/elixir-state.js function stateTuple 7
+          rust
+            rust/src/formal/dialects/scalar/elixir_state.rs function state_tuple 19
   'module:js/src/formal/dialects/fortran.js'
     kind module
     files
@@ -1470,29 +1483,3 @@ modules:
           rust
             rust/src/formal/dialects/scala.rs trait-method statement 72
             rust/src/formal/dialects/scala.rs trait-method statement 195
-  'module:js/src/formal/dialects/scalar-borrows.js'
-    kind module
-    files
-      javascript
-        js/src/formal/dialects/scalar-borrows.js
-          sha256 378843d45e371ed83f028afa54f5b066167c0703500fada94fc744815d43d918
-          reexports
-      rust
-        rust/src/formal/dialects/scalar/borrows.rs
-          sha256 20d0cf711a0232ff9c31083ddc2d59b9fec188b885163d7457da02ff39226482
-          reexports
-    api
-      borrowedvalues
-        implementations
-          javascript
-            js/src/formal/dialects/scalar-borrows.js function borrowedValues 33
-          rust
-            rust/src/formal/dialects/scalar/borrows.rs function borrowed_values 86
-      prepare
-        implementations
-          rust
-            rust/src/formal/dialects/scalar/borrows.rs function prepare 164
-      scalarborrows
-        implementations
-          javascript
-            js/src/formal/dialects/scalar-borrows.js function scalarBorrows 98

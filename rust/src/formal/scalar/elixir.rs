@@ -269,13 +269,23 @@ pub(super) fn early_returns(ts: &[Token]) -> Parsed<Vec<Token>> {
     let mut out = vec![];
     let mut method = false;
     let mut pending = false;
+    let mut fragment = false;
+    let first = ts
+        .iter()
+        .position(|t| !matches!(t.kind, TokenType::Comment | TokenType::Newline));
     let mut stops = HashSet::new();
     let mut i = 0;
     while i < ts.len() {
         let t = &ts[i];
         let invalid = || GrammarError::syntax("Unmatched Elixir function return", t.line);
+        if Some(i) == first && same(ts, i, &["try", "do", "\n"]) {
+            method = true;
+            fragment = true;
+            i += 3;
+            continue;
+        }
         if at(ts, i, &["def"]) {
-            if pending {
+            if pending || fragment {
                 return Err(invalid());
             }
             method = true;
@@ -315,7 +325,15 @@ pub(super) fn early_returns(ts: &[Token]) -> Parsed<Vec<Token>> {
                 ],
             )
         {
-            i += 10;
+            if fragment
+                && ts[i + 12..]
+                    .iter()
+                    .any(|t| !matches!(t.kind, TokenType::End | TokenType::Newline))
+            {
+                return Err(invalid());
+            }
+            i += if fragment { 11 } else { 10 };
+            fragment = false;
             pending = false;
             method = false;
         } else {
@@ -323,7 +341,7 @@ pub(super) fn early_returns(ts: &[Token]) -> Parsed<Vec<Token>> {
         }
         i += 1;
     }
-    if pending {
+    if pending || fragment {
         return Err(GrammarError::new("Unmatched Elixir function return"));
     }
     Ok(out)

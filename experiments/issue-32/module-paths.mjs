@@ -42,7 +42,10 @@ const portPaths = new Map([
     'formal/array-aliases.js',
     ['formal/rules/argument_passing/array_aliases.rs'],
   ],
-  ['formal/dialects/elixir-state.js', ['formal/scalar/elixir.rs']],
+  [
+    'formal/dialects/elixir-state.js',
+    ['formal/scalar/elixir.rs', 'formal/dialects/scalar/elixir_state.rs'],
+  ],
   [
     'formal/dialects/elixir-callbacks.js',
     ['formal/dialects/scalar/elixir_callbacks.rs'],

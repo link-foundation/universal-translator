@@ -14,7 +14,14 @@ import { retainLayout } from '../meta/source-layout.js';
 // markers is the fragment.
 
 import { lookupDialect } from '../questions/lookup.js';
-import { block, laterCalls, node, number, sameMeaning } from '../meta/tree.js';
+import {
+  block,
+  laterCalls,
+  node,
+  number,
+  sameMeaning,
+  walk,
+} from '../meta/tree.js';
 import { inferTypes } from '../meta/types.js';
 import { emitProgram } from '../formal/emitter.js';
 import { declaredVariables } from '../formal/dialects/shared.js';
@@ -62,6 +69,31 @@ const closingFunction = (comments) =>
       ],
     })
   ).functions[0];
+
+// The selected statement can return from its original function. Give it
+// a local boundary in Elixir, where a bare value would lose the return
+// on readback and would not exit an enclosing branch or reduction.
+function elixirReturnScope(meta) {
+  let returns = false;
+  walk(meta.main, (item) => {
+    returns ||= item.kind === 'Return';
+  });
+  if (!returns) {
+    return undefined;
+  }
+  const body = block(
+    meta.main.statements.map((s) =>
+      s.kind === 'Return' ? { ...s, taggedReturn: true } : s
+    )
+  );
+  const scope = {
+    ...closingFunction([]),
+    name: 'fragment_body',
+    body,
+    returnScope: true,
+  };
+  return { ...meta, functions: [scope], main: block() };
+}
 
 const leadingSpace = (line) => /^\s*/.exec(line)[0];
 
@@ -538,6 +570,13 @@ export function createFragmentTranslator({
     const adapted = adapt(meta, to, options);
     if (!kind || kind === 'program' || isNaturalLanguage(to)) {
       return write(adapted, to, from, options);
+    }
+    if (kind === 'statements' && to === 'elixir') {
+      const scoped = elixirReturnScope(adapted);
+      if (scoped) {
+        requireSupport(scoped, to, from);
+        return writeBetweenMarkers(scoped, 'functions', to, emit);
+      }
     }
     requireSupport(adapted, to, from);
     if (machineTargetIds.includes(to)) {

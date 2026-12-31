@@ -1033,3 +1033,27 @@ targets of each source before the common library tests.
   code-image and pointer-examples passed. They read dictionary and sequence
   forms back for translation, reconstruct the original bytes including
   nested comments and check translation with and without concrete layout.
+
+### Return statements in Elixir fragments
+
+- Run `bun experiments/issue-99/demo-parts.mjs` to select every function,
+  statement and expression from the 40 JavaScript programs plus each program
+  itself. The [first sweep](evidence/parts5.gz) found [39 failures](evidence/parts5-errors.gz).
+  Extracting statements dropped their function, so the Elixir guard correctly
+  rejected each escaping return. [Five reduced examples](evidence/fragments-repro.gz)
+  failed while the guard for a full program held.
+- Both writers now provide a local try block and the same tagged handler used
+  by functions. A plain value would lose the return on readback. Both readers
+  require a matching handler, including the final end. The
+  [repeat sweep](evidence/parts5-scoped.gz) wrote 40 programs, 18 functions,
+  263 statements and 791 expressions to each of JavaScript, Python, Rust,
+  Go and Elixir. Each source program reconstructed byte for byte. All 39
+  affected statements translated back to their JavaScript forms.
+- [Elixir 1.14](evidence/elixir-version.gz) evaluated [six examples](evidence/parts-native.gz)
+  with `node experiments/issue-99/elixir-fragments.mjs`, including an early
+  exit from a reduction. The [113 focused tests](evidence/parts-tests.gz)
+  include the original main, malformed call, module and mutation examples.
+  The [eight inventory tests](evidence/parts-pair-tests.gz) check the
+  [split Elixir state module](evidence/parts-parity.gz). Rust compilation and
+  the corresponding readback tests run only in CI. This is partial H79.1
+  evidence while checking the other targets.

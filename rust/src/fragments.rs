@@ -116,6 +116,31 @@ fn closing_function(comments: Vec<String>) -> Node {
         .clone()
 }
 
+// A statement selected from a function can return from inside a branch
+// or reduction. Keep that boundary local to the Elixir fragment.
+fn elixir_return_scope(meta: &Node) -> Option<Node> {
+    let mut returns = false;
+    crate::meta::walk(meta.node("main")?, |item| returns |= item.is("Return"));
+    if !returns {
+        return None;
+    }
+    let mut body = statements(meta);
+    for s in &mut body {
+        if s.is("Return") {
+            s.set("taggedReturn", true);
+        }
+    }
+    let scope = closing_function(Vec::new())
+        .with("name", "fragment_body")
+        .with("body", block(body))
+        .with("returnScope", true);
+    Some(
+        meta.clone()
+            .with("functions", vec![scope])
+            .with("main", block(Vec::new())),
+    )
+}
+
 fn leading_space(line: &str) -> String {
     line.chars()
         .take_while(|character| character.is_whitespace())
@@ -795,6 +820,13 @@ fn portable_fragment(
     let adapted = translator.adapt(&meta, to, Some(from), options)?;
     if kind == FragmentKind::Program || natural::is_natural_language(to) {
         return translator.write_with(&adapted, to, Some(from), options);
+    }
+    if kind == FragmentKind::Statements
+        && to == "elixir"
+        && let Some(scoped) = elixir_return_scope(&adapted)
+    {
+        translator.require_support(&scoped, to, Some(from))?;
+        return write_between_markers(translator, &scoped, FragmentKind::Functions, to);
     }
     translator.require_support(&adapted, to, Some(from))?;
     if is_machine_target(to) {

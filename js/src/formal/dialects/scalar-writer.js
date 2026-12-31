@@ -339,7 +339,7 @@ const withOutputAndControlFlow = (Base) =>
           this.id === 'elixir' ? 'throw({:ut_return, nil})' : 'return'
         );
       }
-      if (this.id === 'elixir' && this.depth > 2) {
+      if (this.id === 'elixir' && (this.depth > 2 || s.taggedReturn)) {
         return this.line(`throw({:ut_return, ${this.valueOfNode(s.value)}})`);
       }
       return this.line(
@@ -619,7 +619,9 @@ export const scalarWriter = (Base) =>
         return;
       }
       if (this.id === 'elixir') {
-        this.line(`def ${f.name}(${params.join(', ')}) do`);
+        this.line(
+          f.returnScope ? 'try do' : `def ${f.name}(${params.join(', ')}) do`
+        );
       } else {
         const args = f.parameters.map((p) => scalarParameter(this, p));
         const result =
@@ -632,7 +634,7 @@ export const scalarWriter = (Base) =>
       this.depth += 1;
       this.body(f.body);
       this.depth -= 1;
-      if (this.id === 'elixir' && hasNestedReturn(f.body)) {
+      if (this.id === 'elixir' && (f.returnScope || hasNestedReturn(f.body))) {
         this.line('catch');
         this.depth++;
         this.line('{:ut_return, value} -> value');

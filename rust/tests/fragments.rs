@@ -86,6 +86,37 @@ fn translate(source: &str, from: &str, to: &str) -> String {
 }
 
 #[test]
+fn elixir_statement_fragments_preserve_the_return_scope() {
+    let translator = Translator::new();
+    for source in [
+        "return 42;",
+        "return;",
+        "if (number <= 1) { return 1; }",
+        "while (true) { return 7; }",
+        "return 2;\nconsole.log(3);",
+    ] {
+        let code = translate(source, "javascript", "elixir");
+        assert!(code.starts_with("try do\n"));
+        assert!(code.contains("throw({:ut_return,"));
+        assert!(code.contains("catch\n"));
+        assert_eq!(
+            translate(&code, "elixir", "javascript"),
+            translate(source, "javascript", "javascript")
+        );
+        assert!(
+            translator
+                .to_meta(&code.replace("-> value", "-> 0"), "elixir")
+                .is_err()
+        );
+    }
+    assert!(
+        translator
+            .translate("return 42;", "javascript", "elixir", Mode::default())
+            .is_err()
+    );
+}
+
+#[test]
 fn lean_nat_match_detects_and_translates_whole() {
     let translator = Translator::new();
     let source = include_str!("../../examples/translation/sum-to.lean");

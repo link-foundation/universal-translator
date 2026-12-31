@@ -338,3 +338,33 @@ describe('standalone comments', () => {
     );
   });
 });
+
+describe('Elixir statement return scope', () => {
+  for (const source of [
+    'return 42;',
+    'return;',
+    'if (number <= 1) { return 1; }',
+    'while (true) { return 7; }',
+    'return 2;\nconsole.log(3);',
+  ]) {
+    it(`keeps the return in ${source}`, () => {
+      const code = translator.translateFragment(source, 'javascript', 'elixir');
+      expect(code.startsWith('try do\n')).toBe(true);
+      expect(code).toContain('throw({:ut_return,');
+      expect(code).toContain('catch\n');
+      const back = translator.translateFragment(code, 'elixir', 'javascript');
+      expect(back).toBe(
+        translator.translateFragment(source, 'javascript', 'javascript')
+      );
+      expect(() =>
+        translator.toMeta(code.replace('-> value', '-> 0'), 'elixir')
+      ).toThrow();
+    });
+  }
+
+  it('keeps an escaping return invalid outside a fragment', () => {
+    expect(() =>
+      translator.translate('return 42;', 'javascript', 'elixir')
+    ).toThrow();
+  });
+});
