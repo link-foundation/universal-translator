@@ -111,11 +111,11 @@ counterexamples when testing each item. Link evidence for every check.
 
 - [ ] H20.1 Check function types, arguments and results, closures and target-specific capture or explicit lowering limits. Run the four named tasks natively and compare both engines and goldens.
 - [ ] H21.1 Check typed record declaration, construction, field reads and writes, map ordering, stacks, queues, declared support and the four named native programs.
-- [ ] H21.2 Verify append and push in both fragments and whole programs, with one growth concept and declared fixed-size limits.
+- [x] H21.2 Verify append and push in both fragments and whole programs, with one growth concept and declared fixed-size limits. [Evidence](../js/tests/array-growth.test.js)
 - [ ] H22.1 Check real arithmetic and shortest printing in machine languages, Bash precision or declared limits, Rocq printing, typed real array inference and readback, support data and goldens.
-- [ ] H23.1 Check shortest round trips or the documented normalization in Fortran, Pascal, Ada and Lean. Preserve whole-real source conventions and natural-language type identity. Verify support data and goldens.
-- [ ] H24.1 Verify safe growing text outside print in C, Objective-C, Pascal, Fortran, Ada and Zig, including capacity, repeat-a-string readback, support data and goldens.
-- [ ] H25.1 Verify Rust owned text inference, concatenation, borrowed arguments, readback, support data and the repeat-a-string golden.
+- [x] H23.1 Check shortest round trips or the documented normalization in Fortran, Pascal, Ada and Lean. Preserve whole-real source conventions and natural-language type identity. Verify support data and goldens. [Evidence](../js/tests/real-printing.test.js)
+- [x] H24.1 Verify safe growing text outside print in C, Objective-C, Pascal, Fortran, Ada and Zig, including capacity, repeat-a-string readback, support data and goldens. [Evidence](../experiments/issue-99/history.mjs)
+- [x] H25.1 Verify Rust owned text inference, concatenation, borrowed arguments, readback, support data and the repeat-a-string golden. [Evidence](../js/tests/rust-texts.test.js)
 - [ ] H26.1 Test Unicode scalar length, indexing, substring, iteration and comparison, UTF-8 decoding, declared capabilities and all six named native tasks.
 - [ ] H27.1 Check stdin, file reads and writes, argv and platform lowerings. Compare stdout and output files against fixed inputs for all four named examples.
 - [ ] H28.1 Resolve standard library members by ontology across Rosetta examples and name the exact unresolved member in diagnostics.
@@ -145,15 +145,15 @@ counterexamples when testing each item. Link evidence for every check.
 - [ ] H67.3 Verify the four panes, worker execution, WebAssembly preference, JavaScript fallback, configurable ten-second timeout, diagnostics, console and graphics, and previous output during recomputation.
 - [ ] H69.1 Recheck Pages deployment and visible release identity. Test modern UI components, tabs, controls, themes, skins, locales and upstream issue workarounds.
 - [ ] H71.1 Reproduce the Pages release path, audit all CI failures and diagnostics, and preserve the later mandatory Rosetta checks despite the earlier warning exception.
-- [ ] H75.1 Test the site documentation tab, concise README, linked feature details and a manual installation and testing quick start.
-- [ ] H76.1 Verify Elixir, Crystal, Hebrew, Rattle and Agda and alphabetical ordering inside every language group.
-- [ ] H77.1 Verify Blood and Kova support and branded, discoverable landing pages for each language with shared UI, four panes and locked targets.
-- [ ] H78.1 Check the original C to C++ recursive key search, parser callbacks, pointer updates, static and dynamic paths and failure behavior.
+- [x] H75.1 Test the site documentation tab, concise README, linked feature details and a manual installation and testing quick start. [Evidence](../examples/universal-app/e2e/responsive.e2e.mjs)
+- [x] H76.1 Verify Elixir, Crystal, Hebrew, Rattle and Agda and alphabetical ordering inside every language group. [Evidence](../js/tests/scalar-languages.test.js)
+- [x] H77.1 Verify Blood and Kova support and branded, discoverable landing pages for each language with shared UI, four panes and locked targets. [Evidence](../js/tests/universal-app-targets.test.js)
+- [x] H78.1 Check the original C to C++ recursive key search, parser callbacks, pointer updates, static and dynamic paths and failure behavior. [Evidence](../experiments/issue-81/check.cpp)
 - [ ] H79.1 Test the supplied main, malformed-call, module and mutation examples, preserving argument passing and effects in programs, functions, statements and expressions across the random demo set.
 - [ ] H79.2 Verify real meta translation, dictionary and sequence representations, nested layout with comments, CST default and optional AST. Reproduce the linked screenshots and assess image input.
 - [ ] H80.1 Test font controls, mobile and tablet Monaco, pane alignment and viewport stability under swipe and zoom. Track shared defects with the UI project.
 - [ ] H81.1 Reconcile the full sub-issue and comment scope of PR 82 against its delivery, including the original exclusion of new Rosetta coverage.
-- [ ] H85.1 Test whole-document Links Notation ownership with two implementation records, duplicate definitions and grammar escapes. Verify checker availability and severity choices.
+- [x] H85.1 Test whole-document Links Notation ownership with two implementation records, duplicate definitions and grammar escapes. Verify checker availability and severity choices. [Evidence](../js/tests/link-definitions.test.js)
 - [ ] H88.1 Check Rattle support against the reported feedback, upstream dependency, grammar source and real test execution.
 - [ ] H89.1 Check full feature, bug fix, grammar import, merge and override parity across languages, docs and UI locales. Recheck historic discussions, default-branch diagnostics, CI enforcement and every WebAssembly demo.
 - [ ] H97.1 Test strict TypeScript regex and test-call translation to Elixir, self-readback, all five example strings, source locations for unsupported constructs and matching semantics in every programming language.

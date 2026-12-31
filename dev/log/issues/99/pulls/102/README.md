@@ -165,7 +165,7 @@ ability to represent every combination remains unverified.
   Tasks requiring prohibited cryptanalysis or credential attacks were
   excluded from implementation and remain counted by the gate.
 * `node scripts/check-active-requirements.mjs --parity` reports ten open
-  parity groups including 62 historical checks. Inspect original text
+  parity groups including 53 historical checks. Inspect original text
   with `--issue=21` or another issue number. Add executable evidence for
   each claim before checking it off. The [matrix](../../../../../../docs/REQUIREMENTS.md)
   separates layout, semantics, agreement, operators, frameworks, grammar,
@@ -260,3 +260,39 @@ actual loop index and connect explicit declarations only through related
 first uses with matching names. The [six mapping suites](evidence/defmore-final.gz)
 passed with the new checks. The Rust test includes two more source programs,
 bringing the local Cargo fixture check to 488.
+
+## Rechecking the original reports
+
+The [growth and formatting checks](evidence/histgrowth.gz) include the three
+H21.2 append spellings in both fragments and programs. The fixed-size target
+refusal remains in the support data. For H23.1 all [16 translations](evidence/hist23.gz)
+matched the four targets' goldens. The four Fortran programs also matched
+JavaScript output natively. Run `node experiments/issue-99/history.mjs` to
+check [whole reals in 73 natural profiles](evidence/whole-history.gz) and
+the repeat-a-string translations and readback in seven languages for H24.1
+and H25.1. Rust keeps growing values owned and borrows them at calls.
+
+All [six growing-text outputs](evidence/hist24read.gz) preserved their meaning.
+C and Objective-C measure the formatted length, guard the allocation and
+verify the second write. Other targets use managed storage or a Zig arena.
+The [native run](evidence/hist24.gz) passed both library settings for C
+and Fortran. GCC lacked its Objective-C frontend and [Clang](evidence/hist24clang.gz)
+needed the GCC headers. Running `examples/texts/verify-growing.mjs objc`
+with `OBJC_CC=clang` and `OBJC_FLAGS="-idirafter $(gcc -print-file-name=include)"`
+[passed both settings](evidence/hist24objc.gz). The other targets were
+checked by translation and readback here.
+
+H75.1 covers the [quick start](evidence/hist75.gz), the README links and
+the Docs tab in the [execution-enabled browser run](https://github.com/link-foundation/universal-translator/actions/runs/52880013792).
+H76.1 covers [the four added scalar languages and picker ordering](evidence/hist2.gz)
+and [Hebrew](evidence/hist76.gz). H77.1 covers [Blood, Kova, local art and
+metadata](evidence/hist77.gz) and locked targets in the browser. Actual
+search rankings depend on external indexing. For H78.1 the [C++17 run](evidence/hist78.gz)
+used the original issue 78 source in experiments/issue-81. It checked static
+and dynamic paths, the callback's pointer changes and rejected partial keys.
+
+The same [document checks](evidence/hist2.gz) verify H85.1 across parents,
+including repeated relations, duplicate definitions and the grammar codec.
+[The upstream checker merged](evidence/links520.gz). The pinned 0.34.0
+package lacks that CLI. The vendored module reports duplicate definitions
+as errors while permitting grammar terminals such as `%20`.
