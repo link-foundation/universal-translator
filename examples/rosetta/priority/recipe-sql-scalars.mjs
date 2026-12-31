@@ -143,7 +143,10 @@ export function scalarOutput(flow, key, quote) {
 export function sliceView(flow, term, sub, immediate = false) {
   const sliced = term[1]?.callee?.[1] === 'scalar-slice';
   const [input, start, end] = sliced ? term[1].arguments[1] : [term];
-  const source = sub(input);
+  const source =
+    input[0] === 'element'
+      ? flow.wordView(input, sub, { snapshot: true, immutable: true })
+      : sub(input);
   if (!source?.alphabet || (source.mutable && !immediate)) {
     throw new Error('Unsupported SQL recipe: slice source');
   }

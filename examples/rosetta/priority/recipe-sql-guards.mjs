@@ -106,16 +106,37 @@ export function nestedTest(item, dense, following) {
   );
 }
 
+// Loading a word's bounds or comparing two slices emits steps of its own.
+// A loop must repeat those steps before testing the next iteration.
+function staged(term) {
+  if (!term || typeof term !== 'object') {
+    return false;
+  }
+  const op = term.callee?.[1];
+  return (
+    op === 'scalar-slice' ||
+    (['scalar-at', 'scalar-length'].includes(op) &&
+      term.arguments[1][0][0] === 'element') ||
+    Object.values(term).some(staged)
+  );
+}
+
 // Recompute a guarded right operand on each iteration. A failed test
 // exits the loop before the original body can observe a missing element.
 export function splitLoop(item, compact) {
-  if (item.kind !== 'while' || !guarded(item.condition)) {
+  if (
+    item.kind !== 'while' ||
+    (!guarded(item.condition) && !staged(item.condition))
+  ) {
     return item;
   }
   // The first conjunct needs no flag if it can guard the whole loop.
   // A false right operand must still break, even if the body is empty.
   const split =
-    compact && item.condition[0] === 'and' && !guarded(item.condition[1].left);
+    compact &&
+    item.condition[0] === 'and' &&
+    !guarded(item.condition[1].left) &&
+    !staged(item.condition[1].left);
   const condition = split ? item.condition[1].right : item.condition;
   return {
     ...item,

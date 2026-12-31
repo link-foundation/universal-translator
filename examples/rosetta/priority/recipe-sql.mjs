@@ -776,9 +776,14 @@ class Flow {
     }
     return this.block(depth === 0 ? base.body : fn.body.slice(1), local);
   }
-  wordView(input, sub, snapshot = false) {
+  wordView(input, sub, { snapshot, immutable } = {}) {
     const table = sub(input[1].array);
     const key = table.array ?? table;
+    // A slice can outlive the current subscript. Its packed character
+    // storage must not diverge from a later write to the word table.
+    if (immutable && !table.words && !this.immutableWords.has(key)) {
+      unsupported('mutable word slice');
+    }
     const entries = this.words.get(key) ?? unsupported('scalar table');
     if (!this.packedWords.has(key)) {
       this.packedWords.set(key, this.packedInput(entries, true));
@@ -1058,7 +1063,7 @@ class Flow {
       textElements(this, scope, value[1].array)
     ) {
       // The loop cursor can advance while this local still denotes the same word.
-      scope.set(name[1], this.wordView(value, term, true));
+      scope.set(name[1], this.wordView(value, term, { snapshot: true }));
       return;
     }
     if (this.scalars && value[1]?.callee?.[1] === 'scalar-slice') {
