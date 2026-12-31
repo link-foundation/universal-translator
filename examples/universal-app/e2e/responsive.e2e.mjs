@@ -165,4 +165,11 @@ async function lockedTargets(page, url) {
     await panes(page);
   }
   assert.equal(await page.locator('.endonym').innerText(), 'العربية');
+  const release = page.locator('.header-version');
+  const version = await release.innerText();
+  assert.match(version, /^v\d+\.\d+\.\d+/u);
+  assert.equal(version, await page.locator('#release-version').innerText());
+  assert.ok(
+    (await release.getAttribute('href')).endsWith(`/releases/tag/${version}`)
+  );
 }

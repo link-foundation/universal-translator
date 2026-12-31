@@ -117,7 +117,7 @@ export function AppHeader({
             h(
               'a',
               {
-                className: 'endonym',
+                className: 'header-version',
                 href: release.url,
                 target: '_blank',
                 rel: 'noreferrer',

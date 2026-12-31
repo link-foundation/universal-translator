@@ -856,6 +856,12 @@ button.link {
 .app-footer a:hover {
   color: var(--color-primary);
 }
+.header-version {
+  margin-inline-start: 0.75em;
+  color: inherit;
+  text-underline-offset: 0.2em;
+}
+.header-version,
 #release-version {
   font-family: var(--mono);
 }
