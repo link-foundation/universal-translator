@@ -38,6 +38,10 @@ const forwarded = [
   'if (result) { console.log(1); }',
 ].join('\n');
 
+const nested = `function probe(x) { console.log(x); return x > 0; }
+if ((probe(1) || (probe(2) && probe(3))) && probe(4)) { console.log(5); }
+if (((probe(6) && probe(7)) || (probe(8) && probe(9))) && probe(10)) { console.log(11); }`;
+
 const shortCircuit = [
   'function probe() { console.log(44); return 1 < 2; }',
   'if (false && probe()) { console.log(0); }',
@@ -50,7 +54,13 @@ const shortCircuit = [
 describe('Boolean operands in machine branches', () => {
   for (const to of machineTargetIds) {
     it(`keeps literal comparisons distinct from numeric and implicit truth tests in ${to}`, () => {
-      for (const source of [literals, shortCircuit, parameters, forwarded]) {
+      for (const source of [
+        literals,
+        shortCircuit,
+        parameters,
+        forwarded,
+        nested,
+      ]) {
         const result = checkEquivalence(translator, {
           source,
           from: 'javascript',

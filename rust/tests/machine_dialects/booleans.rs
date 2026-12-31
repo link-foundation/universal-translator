@@ -30,6 +30,10 @@ function pass(value) { return echo(value); }
 const result = pass(false) && echo(true);
 if (result) { console.log(1); }";
 
+const NESTED: &str = "function probe(x) { console.log(x); return x > 0; }
+if ((probe(1) || (probe(2) && probe(3))) && probe(4)) { console.log(5); }
+if (((probe(6) && probe(7)) || (probe(8) && probe(9))) && probe(10)) { console.log(11); }";
+
 const SHORT_CIRCUIT: &str = "function probe() {
   console.log(44);
   return 1 < 2;
@@ -44,7 +48,7 @@ if (flag !== false) { console.log(3); }";
 fn distinguishes_boolean_literals_from_numeric_and_implicit_truth_tests() {
     let translator = Translator::new();
     for target in machine_target_ids() {
-        for source in [LITERALS, SHORT_CIRCUIT, PARAMETERS, FORWARDED] {
+        for source in [LITERALS, SHORT_CIRCUIT, PARAMETERS, FORWARDED, NESTED] {
             let report = check_equivalence(
                 &translator,
                 (source, "javascript"),
