@@ -62,6 +62,13 @@ export function prepareAgdaLibrary(cwd, program, stdlib) {
     return;
   }
   mkdirSync(join(cwd, 'IO/Primitive'), { recursive: true });
+  // In stdlib 2.1 IO.Primitive re-exports Core. Both the old primitive
+  // module and its new implementation can import Level.
+  for (const file of ['IO/Primitive/Core.agda', 'Level.agda']) {
+    if (existsSync(join(root, file))) {
+      copyFileSync(join(root, file), join(cwd, file));
+    }
+  }
   for (const name of primitives) {
     const file = `${name.replaceAll('.', '/')}.agda`;
     copyFileSync(join(root, file), join(cwd, file));

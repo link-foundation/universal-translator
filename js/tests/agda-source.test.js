@@ -20,6 +20,8 @@ it('stages Agda scalar and reference imports without incompatible interfaces', (
     for (const file of [
       'IO.agda',
       'IO/Primitive.agda',
+      'IO/Primitive/Core.agda',
+      'Level.agda',
       'IO/Primitive/Finite.agda',
       'Data/Nat/Base.agda',
       'Data/Nat/Base.agdai',
@@ -35,6 +37,8 @@ it('stages Agda scalar and reference imports without incompatible interfaces', (
         stdlib
       );
       expect(existsSync(join(cwd, 'IO/Primitive.agda'))).toBe(true);
+      expect(existsSync(join(cwd, 'IO/Primitive/Core.agda'))).toBe(true);
+      expect(existsSync(join(cwd, 'Level.agda'))).toBe(true);
       expect(existsSync(join(cwd, 'IO.agda'))).toBe(
         moduleName !== 'IO.Primitive'
       );
