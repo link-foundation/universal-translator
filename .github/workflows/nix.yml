@@ -18,11 +18,13 @@ jobs:
       - uses: actions/checkout@v7
         with:
           persist-credentials: false
-      - uses: cachix/install-nix-action@v32.1.1
+      - uses: cachix/install-nix-action@f0447bf06aa65bf41cbcb8dc59be1676534b620c # v32.1.1
       - name: Check flake outputs and build the CLI
         run: |
           nix flake check --all-systems --no-build --no-update-lock-file
           nix build --no-update-lock-file
           nix run . -- languages | grep -F python
+          result=$(echo 'console.log("Hello");' | nix run . -- translate javascript python -)
+          test "$result" = 'print("Hello")'
       - name: Check contributor tools
         run: nix develop --command bash -ec 'node --version && npm --version && cargo --version && rustc --version && git --version'
