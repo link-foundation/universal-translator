@@ -443,11 +443,11 @@ modules:
     files
       javascript
         js/src/formal/c-array-growth.js
-          sha256 109feb463336b8ad56e97fd6438ec2f41ba8b4d6beb540389b5f2311d73f0ce5
+          sha256 0abf6af7b2e456ed26b2d6ea6d5be561746f096d266c941f74dafbb8e6cad85a
           reexports
       rust
         rust/src/formal/c_array_growth.rs
-          sha256 1b409d39da3ab8933d9aa9c5f9b6b63064fbbd6c1ef9cc4f95652a80b4c97b83
+          sha256 361f3361438387bef60619ebbcfb3bbe61728657f158a4f56236e185294af8be
           reexports
     api
       boundedgrowth

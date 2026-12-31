@@ -503,7 +503,7 @@ function growableLocals(body, parameters, producers, reading, target) {
       appended.add(id);
       if (
         (!reading && !writableAppend(n, target)) ||
-        (!['ada', 'pascal', 'd', 'zig'].includes(target) &&
+        (!['ada', 'pascal', 'd', 'zig', 'lean'].includes(target) &&
           namesOf(n.value, (s) => s).has(id))
       ) {
         excluded.add(id);
