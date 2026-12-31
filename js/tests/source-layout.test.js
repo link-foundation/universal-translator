@@ -416,3 +416,13 @@ it('locates a comment once in its nested branch or explicit entry body', () => {
     expect(reconstructConcrete(program.layout.syntax)).toBe(input);
   }
 });
+
+it('counts repeated token pairs relative to the current statement', () => {
+  const input =
+    'const a = 1; console.log(a + a + a  + a); console.log(a + a  + a);';
+  const text = formatMeta(t.toMeta(input, 'javascript'), { layout: true });
+  expect(text.match(/whitespace .+/gu)).toEqual([
+    "whitespace '  ' (after a) (before +) (occurrence 3)",
+    "whitespace '  ' (after a) (before +) (occurrence 2)",
+  ]);
+});

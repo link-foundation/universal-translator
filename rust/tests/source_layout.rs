@@ -453,6 +453,10 @@ fn relative_layout_localizes_trivia_and_keeps_script_sections_distinct() {
     assert!(compact.contains("whitespace '' (after x) (before +)"));
     assert!(compact.contains("whitespace '' (after +) (before 3)"));
     assert!(!compact.contains("layout-reference"));
+    let repeated = show("const a = 1; console.log(a + a + a  + a); console.log(a + a  + a);");
+    assert!(repeated.contains("whitespace '  ' (after a) (before +) (occurrence 3)"));
+    assert!(repeated.contains("whitespace '  ' (after a) (before +) (occurrence 2)"));
+    assert_eq!(repeated.matches("whitespace ").count(), 2);
     let split = show("const x = 1;\nfunction plus(a) { return a + 1; }\nconsole.log(plus(x));\n");
     assert!(split.contains("part 1\n        statement 1\n        part 2\n        statement 2"));
     assert!(

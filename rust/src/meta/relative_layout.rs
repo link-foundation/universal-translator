@@ -101,6 +101,56 @@ fn whitespace(events: &mut Vec<Event>, gaps: &[Gap<'_>], ending: &str, indent: &
     }
 }
 
+// Repeated token pairs within a statement need a relative occurrence
+// number to distinguish the exceptional gap from the default ones.
+fn occurrences(program: &Node, children: &[&Node], events: &mut [Event]) {
+    let mut unusual: HashMap<_, _> = events
+        .iter_mut()
+        .filter(|(_, item)| item.is("Whitespace"))
+        .map(|(at, item)| (*at, item))
+        .collect();
+    if unusual.is_empty() {
+        return;
+    }
+    let mut starts = Vec::new();
+    super::walk(program, |node| {
+        if node.is("Block") {
+            starts.extend(
+                node.nodes("statements")
+                    .into_iter()
+                    .filter(|s| semantic(s))
+                    .map(start),
+            );
+        }
+    });
+    starts.sort_unstable();
+    let mut statements = starts.into_iter().peekable();
+    let mut counts = HashMap::new();
+    let mut previous: Option<&Node> = None;
+    for &child in children {
+        let text = child.str("text").unwrap_or_default();
+        if text.trim_matches([' ', '\t', '\r', '\n']).is_empty() {
+            continue;
+        }
+        if let Some(left) = previous {
+            while statements
+                .next_if(|at| *at <= position(left, "start"))
+                .is_some()
+            {
+                counts.clear();
+            }
+            let count = counts.entry((left.str("text"), text)).or_insert(0_usize);
+            *count += 1;
+            if *count > 1
+                && let Some(item) = unusual.get_mut(&position(left, "end"))
+            {
+                item.set("occurrence", *count as f64);
+            }
+        }
+        previous = Some(child);
+    }
+}
+
 // Only symbols between two parsed operands contribute spacing samples.
 fn binary_spacing(
     program: &Node,
@@ -252,6 +302,7 @@ fn observe(program: &Node, syntax: &Node) -> (Vec<Node>, Vec<Event>) {
         indent,
     );
     binary_spacing(program, &children, &spaces, &mut style, &mut events);
+    occurrences(program, &children, &mut events);
     (style, events)
 }
 

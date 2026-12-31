@@ -60,6 +60,53 @@ function defaults(spaces) {
   return { lf, crlf, indent };
 }
 
+// In "a + a + a  + a" the token pair alone cannot identify the changed
+// gap. Count matching pairs since the start of the current statement.
+function occurrences(program, children, events) {
+  const unusual = new Map(
+    events
+      .filter(({ item }) => item.kind === 'Whitespace')
+      .map(({ start, item }) => [start, item])
+  );
+  if (!unusual.size) {
+    return;
+  }
+  const starts = [];
+  walk(program, (node) => {
+    if (node.kind === 'Block') {
+      for (const statement of node.statements) {
+        const at = statement.layout?.start;
+        if (at !== undefined && semantic(statement)) {
+          starts.push(at);
+        }
+      }
+    }
+  });
+  starts.sort((a, b) => a - b);
+  const counts = new Map();
+  let index = 0;
+  let previous;
+  for (const child of children) {
+    if (/^[ \t\r\n]+$/u.test(child.text)) {
+      continue;
+    }
+    if (previous) {
+      while (starts[index] <= previous.start) {
+        counts.clear();
+        index++;
+      }
+      const key = JSON.stringify([previous.text, child.text]);
+      const count = (counts.get(key) ?? 0) + 1;
+      counts.set(key, count);
+      const item = unusual.get(previous.end);
+      if (item && count > 1) {
+        item.occurrence = count;
+      }
+    }
+    previous = child;
+  }
+}
+
 // Only count symbols between the actual operands of a parsed expression.
 // A minus sign in a string or a unary minus contributes no spacing rule.
 function binarySpacing(program, children, spaces, style, events) {
@@ -155,6 +202,7 @@ function observe(program, { children, language }) {
     }));
   whitespace(events, spaces, crlf > lf ? '\r\n' : '\n', indent);
   binarySpacing(program, children, spaces, style, events);
+  occurrences(program, children, events);
   return { style, events };
 }
 
