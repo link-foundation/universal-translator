@@ -249,7 +249,8 @@ shows the build and offline run at lines 647–651, the installed command
 at 959–962 and developer tools at 970–1049. Compare the [ARM64 log](evidence/163896560645.log.gz)
 at 623–627, 935–938 and 946–1025. Both jobs evaluated the Darwin outputs.
 The [browser execution log](evidence/163896547841.log.gz) shows the
-enabled worker at line 490 and seven uploaded artifacts at lines 492–503.
+worker tests at line 459 and the desktop skin at 473, followed by seven
+files in one artifact at lines 492–503.
 
 Three earlier commits each reported 902 incomplete contracts, including
 581 absent tasks, and failed the open requirements check. The two
@@ -279,3 +280,36 @@ inputs bring the [behavioral readback](evidence/sep-independent.gz) to
 with the same PATH for [native references, translations and two binaries](evidence/sep-verbose.gz).
 See also the [100 focused checks](evidence/sep-test.gz), [lint](evidence/sep-lint.gz)
 and [parity inventory](evidence/sep-parity.gz). Rust tests require CI.
+
+## Native shard audit and Crystal types
+
+The [full native run](https://github.com/link-foundation/universal-translator/actions/runs/52901970165)
+on f5e9c8af5 finished all 64 shards. Download the log ZIP through
+`gh api repos/link-foundation/universal-translator/actions/runs/52901970165/logs > run.zip`.
+Run `python3 experiments/issue-99/native-errors.py run.zip` to reproduce the
+[failures by shard and log line](evidence/native-plain.gz). Each Swift 1
+direction reported 884 missing runner errors. The remaining 128 failures
+include integer overflows, unsupported identifiers and type errors. They
+are counted by direction, so one defect can occur several times.
+
+Run `node experiments/issue-99/native-sources.mjs crystal 12990 245 8804 9746`
+to compare [earlier programs](evidence/native-cr1.gz) with
+[corrected sources](evidence/native-cr2.gz). The independent input inferred
+Int64 from the fill value of an empty array passed to a string routine.
+Resolve the element type across calls before writing the array. For
+generated callbacks, instantiate the concrete hash and retain the recursive
+alias for nested values. Readers still accept the full earlier library.
+
+The [compiler comparison](evidence/cry-compiler.gz) used Crystal 1.22.3 on
+ARM64 with `crystal build --threads 1 --no-codegen`. Pages 12990, 9746 and
+245 each failed before the change and passed afterwards. Repeat with
+`ROSETTA_VERBOSE=1 node scripts/check-rosetta.mjs probe-text 245 crystal`
+and substitute the other page IDs for the [native and reverse translations](evidence/cry-native.gz).
+Compare [the initial tests](evidence/cry-red.gz), [focused regressions](evidence/cry-green.gz),
+[226 passing tests and input digests](evidence/cry-test.gz) and
+[formatting, lint and parity inventory](evidence/cry-lint.gz).
+
+The [automatic run on 1a71c6192](https://github.com/link-foundation/universal-translator/actions/runs/52935606557)
+still reported 901 incomplete contracts at [line 423](evidence/163888936784.log.gz)
+and [line 314](evidence/163888936809.log.gz). The [program job](evidence/163888936887.log.gz)
+lists ten parity groups at line 2286, including 38 historical criteria.

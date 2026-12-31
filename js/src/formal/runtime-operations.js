@@ -276,7 +276,7 @@ export function runtimeOperationSource(source, syntax, textBuilders = ['']) {
       // Accept exact earlier definitions, including the Bash comparison
       // that printed its result for command substitution.
       .concat(
-        ['kova', 'bash'].includes(target)
+        ['kova', 'bash', 'crystal'].includes(target)
           ? [definition(`${target}-legacy`, kind, binding)]
           : []
       )

@@ -53,6 +53,19 @@ for (const [profile, { render, excluded }] of Object.entries(
   });
 }
 
+it('gives empty Crystal arguments the element type of their text siblings', () => {
+  for (const pageid of [
+    6730, 9746, 10147, 10271, 10551, 11753, 12990, 13607, 13614, 18312, 18956,
+  ]) {
+    const rows = recipe(pageid);
+    const original = recipe(pageid);
+    const source = readbackProfiles.crystal.render(rows);
+    assert.deepEqual(rows, original);
+    assert.ok(source.includes('Array.new(0_i64, "")'), String(pageid));
+    checkInput('crystal', pageid);
+  }
+});
+
 it('keeps Ada loop bounds and accepts built-in operation names during use analysis', () => {
   for (const pageid of [117, 1090, 11965, 13299, 13569]) {
     checkInput('ada', pageid);

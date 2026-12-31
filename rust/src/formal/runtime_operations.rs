@@ -328,6 +328,7 @@ pub(crate) fn prepare_source(
             // Earlier Bash comparisons printed their result. Keep matching
             // the complete legacy definition, as for Kova collection methods.
             .chain(match target {
+                "crystal" => definition("crystal-legacy", kind, binding, ""),
                 "kova" => definition("kova-legacy", kind, binding, ""),
                 "bash" => definition("bash-legacy", kind, binding, ""),
                 _ => None,
