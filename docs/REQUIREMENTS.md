@@ -94,7 +94,7 @@ counterexamples when testing each item. Link evidence for every check.
 - [x] H6.1 Check both meta views, editable fragments and random algorithms, languages, functions and statements, including the ordering and removal of the redundant sentence action. [Evidence](../dev/log/issues/99/pulls/102/README.md#random-actions-and-pane-alignment)
 - [ ] H6.2 Verify semantic primes, dialect and edition selection, UI languages, skins and themes. Edit, save and reuse standards, dictionaries and custom variants.
 - [ ] H6.3 Preserve CST layout and independently selected comment languages. Recheck the inherited issue 1 requirements.
-- [ ] H8.1 Test Russian comparison variants, default detection, partial translation with visible gaps and configurable rules at every stage.
+- [x] H8.1 Test Russian comparison variants, default detection, partial translation with visible gaps and configurable rules at every stage. [Evidence](../dev/log/issues/99/pulls/102/russian-audit.md)
 - [ ] H8.2 Verify published Rosetta solutions through the full finished task dataset.
 - [ ] H10.1 Compare complete workflow trees with the requested language templates and CI guidance. Resolve warnings, errors and both kinds of false result.
 - [x] H12.1 Exercise varying input sizes, aligned editors and controls, wrapping, custom Monaco highlighting, standards tabs, skin changes and placement of explanatory text. [Evidence](../dev/log/issues/99/pulls/102/README.md#random-actions-and-pane-alignment)
