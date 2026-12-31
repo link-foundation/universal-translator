@@ -465,3 +465,20 @@ it('runs Bash logical calls only in the selected branch of a value', () => {
     t.toMeta(code.replace('|| REPLY=0', '|| REPLY=1'), 'bash')
   );
 });
+
+it('restores a Bash logical argument before testing the outer call', () => {
+  const result = checkEquivalence(t, {
+    source: `function probe(value) { console.log(7); return value; }
+    if (probe(probe(false) && probe(true)) && probe(true)) { console.log(1); }
+    if (probe(probe(true) || probe(false)) || probe(false)) { console.log(2); }`,
+    from: 'javascript',
+    to: 'bash',
+  });
+  assert.ok(result.equivalent, JSON.stringify(result.differences));
+  if (!translationOnly) {
+    assert.equal(
+      execFileSync('bash', ['-c', result.translation], { encoding: 'utf8' }),
+      '7\n7\n7\n7\n2\n'
+    );
+  }
+});

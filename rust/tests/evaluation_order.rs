@@ -375,3 +375,18 @@ fn runs_bash_logical_calls_only_in_the_selected_branch_of_a_value() {
             .is_err()
     );
 }
+
+#[test]
+fn restores_bash_logical_arguments_before_testing_outer_calls() {
+    let source = "function probe(value) { console.log(7); return value; }
+        if (probe(probe(false) && probe(true)) && probe(true)) { console.log(1); }
+        if (probe(probe(true) || probe(false)) || probe(false)) { console.log(2); }";
+    let result = check_equivalence(
+        &Translator::new(),
+        (source, "javascript"),
+        (None, "bash"),
+        Options::default(),
+    )
+    .unwrap();
+    assert!(result.equivalent, "{:?}", result.differences);
+}

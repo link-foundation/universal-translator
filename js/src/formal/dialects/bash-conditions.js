@@ -6,9 +6,9 @@ import { SyntaxError } from '../lexer.js';
 export function readGroup(p, joinReplies) {
   p.expect('{');
   p.skipLines();
+  const left = p.is('{') ? readGroup(p, joinReplies) : undefined;
   let condition;
-  if (p.is('{')) {
-    const left = readGroup(p, joinReplies);
+  if (left && p.is('{', 1)) {
     const and = p.accept('&&');
     if (!and) {
       p.expect('||');
@@ -19,9 +19,15 @@ export function readGroup(p, joinReplies) {
       right: readGroup(p, joinReplies),
     });
   } else {
-    const commandsBeforeTest = p.statementsUntil(() => p.is('('));
-    commandsBeforeTest.push(node('While', { condition: p.arithmetic() }));
-    const restored = joinReplies(commandsBeforeTest);
+    // A nested logical argument leaves its status in REPLY before the
+    // outer command. Rejoin that value with the rest of the test.
+    const pending = left && logicalResult(p, left);
+    const commands = p.statementsUntil(() => p.is('('));
+    if (pending) {
+      commands.unshift(pending);
+    }
+    commands.push(node('While', { condition: p.arithmetic() }));
+    const restored = joinReplies(commands);
     if (restored.length !== 1 || restored[0].kind !== 'While') {
       throw new SyntaxError(
         'Expected calls followed by a Bash test',
@@ -90,7 +96,10 @@ export function logicalReply(e, condition) {
 }
 
 export function readLogicalReply(p, joinReplies) {
-  const expression = readGroup(p, joinReplies);
+  return logicalResult(p, readGroup(p, joinReplies));
+}
+
+function logicalResult(p, expression) {
   for (const [op, digit] of [
     ['&&', '1'],
     ['||', '0'],
