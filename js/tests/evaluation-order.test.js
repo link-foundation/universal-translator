@@ -438,3 +438,30 @@ it('guards Fortran calls on the right of logical assignments and returns', () =>
     t.toMeta(code.replace('x = ut_guard', 'x = i'), 'fortran')
   );
 });
+
+it('runs Bash logical calls only in the selected branch of a value', () => {
+  const source = `function probe(value) { console.log(7); return value; }
+  function trial(i, j) {
+    const x = probe(i) && probe(j);
+    const y = probe(i) || probe(j);
+    return x || (y && probe(j));
+  }
+  if (trial(false, true)) { console.log(1); }`;
+  const result = checkEquivalence(t, {
+    source,
+    from: 'javascript',
+    to: 'bash',
+  });
+  const code = result.translation;
+  assert.equal(code.match(/\} && REPLY=1 \|\| REPLY=0/gu)?.length, 3, code);
+  assert.ok(result.equivalent, JSON.stringify(result.differences));
+  if (!translationOnly) {
+    assert.equal(
+      execFileSync('bash', ['-c', code], { encoding: 'utf8' }),
+      '7\n7\n7\n7\n1\n'
+    );
+  }
+  assert.throws(() =>
+    t.toMeta(code.replace('|| REPLY=0', '|| REPLY=1'), 'bash')
+  );
+});

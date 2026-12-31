@@ -50,7 +50,7 @@ function needsGroup(condition) {
   walk(condition, (term) => {
     found ||=
       ['TextItem', 'TextSlice', 'TextCompare'].includes(term.kind) ||
-      (term.kind === 'Call' && term.type === 'text');
+      term.kind === 'Call';
   });
   return found;
 }
@@ -74,4 +74,36 @@ function groupBody(e, condition) {
     e.pending = undefined;
   }
   e.depth -= 1;
+}
+
+// Convert a group status to a number in this shell. Command substitution
+// would capture the functions' output and isolate changes to their state.
+export function logicalReply(e, condition) {
+  if (e.pending) {
+    e.keep();
+  }
+  e.line('{');
+  groupBody(e, condition);
+  e.line('} && REPLY=1 || REPLY=0');
+  e.pending = node('Name', { name: 'REPLY' });
+  return e.pending;
+}
+
+export function readLogicalReply(p, joinReplies) {
+  const expression = readGroup(p, joinReplies);
+  for (const [op, digit] of [
+    ['&&', '1'],
+    ['||', '0'],
+  ]) {
+    p.expect(op);
+    p.expect('REPLY');
+    p.expect('=');
+    if (p.peek().type !== 'number' || String(p.peek().value) !== digit) {
+      throw new SyntaxError('Expected Bash logical result', p.peek().line);
+    }
+    p.next();
+  }
+  return p.returns()
+    ? node('Return', { value: expression })
+    : node('Evaluate', { expression, bashLogical: true });
 }

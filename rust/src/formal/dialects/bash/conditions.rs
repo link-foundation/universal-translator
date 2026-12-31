@@ -50,7 +50,7 @@ pub(super) fn write(e: &mut Emitter, keyword: &str, condition: &Node, next: &str
         grouped |= term.is("TextItem")
             || term.is("TextSlice")
             || term.is("TextCompare")
-            || (term.is("Call") && term.str("type") == Some("text"));
+            || term.is("Call");
     });
     if grouped {
         e.line(&format!("{keyword} {{"));
@@ -84,4 +84,43 @@ fn body(e: &mut Emitter, condition: &Node) -> Result<()> {
     }
     e.depth -= 1;
     Ok(())
+}
+
+/// Read only the exact conversion from group exit status to the numeric result.
+pub(super) fn read_reply(p: &mut Parser) -> Parsed {
+    let expression = group(p)?;
+    for (operator, digit) in [("&&", "1"), ("||", "0")] {
+        p.expect(operator)?;
+        p.expect(super::REPLY)?;
+        p.expect("=")?;
+        if p.kind(0) != super::TokenType::Number || p.value(0) != digit {
+            return Err(GrammarError::syntax(
+                "Expected Bash logical result",
+                p.current().line,
+            ));
+        }
+        p.next()?;
+    }
+    if super::returns(p) {
+        Ok(Node::new("Return").with("value", expression))
+    } else {
+        Ok(Node::new("Evaluate")
+            .with("expression", expression)
+            .with("bashLogical", true))
+    }
+}
+
+pub(super) fn logical_reply(e: &mut Emitter, condition: &Node) -> Result<Node> {
+    if e.state::<Script>().pending.is_some() {
+        super::keep(e);
+    }
+    e.line("{");
+    body(e, condition)?;
+    e.line("} && REPLY=1 || REPLY=0");
+    let state = e.state::<Script>();
+    state.placeholders += 1;
+    let placeholder = format!("{}{}", super::PLACEHOLDER, state.placeholders);
+    state.pending = Some(placeholder.clone());
+    state.pending_array = None;
+    Ok(super::name(placeholder))
 }

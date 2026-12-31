@@ -349,3 +349,29 @@ fn guards_fortran_calls_in_logical_assignments_and_returns() {
             .is_err()
     );
 }
+
+#[test]
+fn runs_bash_logical_calls_only_in_the_selected_branch_of_a_value() {
+    let t = Translator::new();
+    let source = "function probe(value) { console.log(7); return value; }
+        function trial(i, j) {
+            const x = probe(i) && probe(j);
+            const y = probe(i) || probe(j);
+            return x || (y && probe(j));
+        }
+        if (trial(false, true)) { console.log(1); }";
+    let result = check_equivalence(
+        &t,
+        (source, "javascript"),
+        (None, "bash"),
+        Options::default(),
+    )
+    .unwrap();
+    let code = result.translation;
+    assert_eq!(code.matches("} && REPLY=1 || REPLY=0").count(), 3, "{code}");
+    assert!(result.equivalent, "{:?}", result.differences);
+    assert!(
+        t.to_meta(&code.replace("|| REPLY=0", "|| REPLY=1"), "bash")
+            .is_err()
+    );
+}

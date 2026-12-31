@@ -184,7 +184,10 @@ fn join_replies(statements: Vec<Node>) -> Vec<Node> {
         }
         values.current = None;
         match restored.node("expression") {
-            Some(call) if restored.is("Evaluate") && call.is("Call") => {
+            Some(call)
+                if restored.is("Evaluate")
+                    && (call.is("Call") || restored.flag("bashLogical") == Some(true)) =>
+            {
                 values.current = Some(crate::source_origins::inherit(call.clone(), &restored));
             }
             _ => joined.push(restored),
@@ -215,13 +218,13 @@ pub(crate) fn set_random_draw_bindings(p: &mut Parser, bindings: &[String]) {
 const LAZY_DRAW_ERROR: &str =
     "Bash arithmetic expands a bounded draw before evaluating a short-circuit operand";
 
-fn has_lazy_draw(term: &Node, mut is_draw: impl FnMut(&Node) -> bool) -> bool {
+fn has_lazy_operand(term: &Node, mut predicate: impl FnMut(&Node) -> bool) -> bool {
     if !term.is("Binary") || !matches!(term.str("operator"), Some("and" | "or")) {
         return false;
     }
     let mut found = false;
     if let Some(right) = term.node("right") {
-        walk(right, |operand| found = found || is_draw(operand));
+        walk(right, |operand| found = found || predicate(operand));
     }
     found
 }
@@ -676,7 +679,7 @@ impl ParserDialect for Bash {
             let mut found = false;
             walk(&source, |term| {
                 found = found
-                    || has_lazy_draw(term, |operand| {
+                    || has_lazy_operand(term, |operand| {
                         operand
                             .str("callee")
                             .is_some_and(|callee| bindings.contains(callee))
@@ -714,6 +717,9 @@ impl ParserDialect for Bash {
     /// Assignments, local declarations, if, while, for, output, returns and
     /// commands.
     fn statement(&self, p: &mut Parser) -> Parsed {
+        if p.is("{") {
+            return conditions::read_reply(p);
+        }
         if p.is("builtin") && p.is_at(":", 1) {
             return words::read_evaluation(p);
         }
@@ -1063,6 +1069,16 @@ fn lift(e: &mut Emitter, expression: &Node) -> Result<Node> {
             });
         }
         "Binary" => {
+            if has_lazy_operand(expression, |value| {
+                is_command(value)
+                    || matches!(
+                        value.kind.as_str(),
+                        "TextItem" | "TextSlice" | "TextCompare" | "ReadByte" | "WriteByte"
+                    )
+                    || crate::meta::real_reductions::bash_real_helper(value).is_some()
+            }) {
+                return conditions::logical_reply(e, expression);
+            }
             for key in ["left", "right"] {
                 let part = lift(e, field(expression, key)?)?;
                 lifted.set(key, part);
@@ -1174,7 +1190,7 @@ impl EmitterDialect for Bash {
     /// Arithmetic: names are bare. A call that cannot run before the
     /// statement (in a loop condition) runs in a subshell that prints REPLY.
     fn expression_in(&self, e: &mut Emitter, expression: &Node, parent: f64) -> Result<String> {
-        if has_lazy_draw(expression, |term| term.is("RandomBelow")) {
+        if has_lazy_operand(expression, |term| term.is("RandomBelow")) {
             return Err(GrammarError::new(LAZY_DRAW_ERROR));
         }
         match expression.kind.as_str() {

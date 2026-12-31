@@ -425,3 +425,21 @@ right action using Lean's monadic operators. The [failing test](evidence/lean-re
 now passes along with [5351](evidence/lean-green.gz) and the only other
 changed page, [7993](evidence/lean-check.gz). The [final check](evidence/lean-final.gz)
 covers readback and the extracted expression helper.
+
+### Bash logical command results
+
+The [original Bash output](evidence/guard-bash-native.gz) on 5351
+included both calls in every row. The [failing regression](evidence/bash-logic-red.gz)
+shows that lifting commands into separate statements ran them before
+the arithmetic expression. Run guarded groups in the same shell and
+convert their exit status to 1 or 0. This preserves stdout, command
+order and the caller's shell state. Verify the exact result conversion
+when reading it back. The [native replay](evidence/bash-logic-native2.gz),
+[related tests](evidence/bash-logic-check.gz), [nested shell regression
+and 168 readbacks](evidence/bash-logic-final.gz) passed. The final check also
+cleared the two complexity warnings.
+
+At d51ded538 [the inventory](evidence/163913948141.log.gz) still shows
+900 incomplete contracts at line 328. The [browser suite](evidence/163913936306.log.gz)
+and [x86-64](evidence/163913946746.log.gz) and [ARM64](evidence/163913946886.log.gz)
+Linux package checks passed. The Darwin outputs were evaluated only.
