@@ -1402,3 +1402,19 @@ query identifiers. The [inventory](evidence/sqlcall33-parity.gz) is current.
 demo replay. The [remaining cases](evidence/sqlcall33-errors.gz) include
 26 collection calls, I/O and statement contexts. The native SQLite CI
 step runs both new examples.
+
+### Additional machine observations
+
+Pages 7991, 8170, 10921, 12993 and 13005 already rendered but lacked
+independent execution evidence. Run `node experiments/issue-89/priority-inputs.mjs`
+with the target followed by these five IDs. [Native observations](evidence/m34-native.gz)
+passed for NASM, GAS, ARM64, LLVM, JVM and CIL. [WebAssembly](evidence/m34-stack.gz)
+and [compiled JVM](evidence/m34-build.gz) checks cover eight fixture runs.
+The [12 binary and 90 priority tests](evidence/m34-test.gz) passed. The
+five tasks still lack SQL inputs. The last two also lack Bash inputs.
+
+Native conformance on f5e9c8af5 isolated missing Swift 1 support in
+[shard 9](evidence/163797002869.log.gz) lines 2460–2463 and
+[shard 22](evidence/163797002923.log.gz) lines 2456–2459. The 24 tasks
+failed in independent execution and in both translation directions to
+Swift 1. The compiler requirement described above remains in force.
