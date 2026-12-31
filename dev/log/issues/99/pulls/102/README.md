@@ -1308,3 +1308,14 @@ passed. [SQLite](evidence/loop28-sql.gz) rejects the 2,048 slots on 10451
 at its 1,024-element bound. The [independent checks](evidence/loop28-build.gz)
 covered 131, 131 and 130 inputs. This leaves 321 partial and 581 absent
 tasks if a SQL-only gap is counted once. The full CI gate remains open.
+
+### Reproducing terminal fixtures
+
+The [terminal CLI job](evidence/163792075621.log.gz) stopped at lines
+2112–2162 on f5e9c8af5. The independent generator predated the Ada and
+Zig escape fixes in 66c599a61 and 4623eefdc. Its [output](evidence/term30-before.gz)
+still contained raw controls. Generate Ada Latin_1 names and Zig hexadecimal
+escapes from the message bytes. The existing CI assertion in
+`bun experiments/issue-57-session/build-terminal-programs.mjs --check`
+now [reproduces all 17 files](evidence/term30-after.gz), including the bell
+with no trailing text, the two Swift editions, SQLite and the JVM and Wasm bytes.

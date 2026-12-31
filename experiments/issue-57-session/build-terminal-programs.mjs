@@ -319,6 +319,16 @@ function independentSources(message) {
       bytes,
       (v) => `\\${v.toString(8).padStart(3, '0')}`
     );
+    // Spell terminal controls explicitly in Ada and Zig strings.
+    // Keep a leading string operand in Ada even for a lone BEL.
+    sources.ada = sources.ada
+      .replace('\n', '\nwith Ada.Characters.Latin_1;\n')
+      .replaceAll(escape, '" & Ada.Characters.Latin_1.ESC & "')
+      .replaceAll('\x07', '" & Ada.Characters.Latin_1.BEL & "')
+      .replaceAll(' & "");', ');');
+    sources.zig = sources.zig
+      .replaceAll(escape, '\\x1b')
+      .replaceAll('\x07', '\\x07');
     for (const id of ['swift', 'swift@1']) {
       sources[id] = sources[id]
         .replaceAll(escape, '\\u{1b}')
