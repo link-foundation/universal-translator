@@ -356,7 +356,7 @@ modules:
     files
       javascript
         js/src/translation/emission-map.js
-          sha256 ebc9d808e753c9f6fe0a35f1461f70c18b6206aae33b762587265def1a76c141
+          sha256 c3ad2cb3d3e301ec77b68447b41507f930e6c5327f5c6240698521064df1c0c0
           reexports
       rust
         rust/src/emission_map.rs
@@ -386,11 +386,11 @@ modules:
       captureemission
         implementations
           javascript
-            js/src/translation/emission-map.js function captureEmission 14
+            js/src/translation/emission-map.js function captureEmission 13
       capturesemission
         implementations
           javascript
-            js/src/translation/emission-map.js function capturesEmission 10
+            js/src/translation/emission-map.js function capturesEmission 9
       clonedsourcelines
         implementations
           rust
@@ -422,8 +422,6 @@ modules:
             rust/src/emission_map.rs trait-method drop 81
       emittedmap
         implementations
-          javascript
-            js/src/translation/emission-map.js function emittedMap 123
           rust
             rust/src/emission_map.rs function emitted_map 405
       extend
@@ -470,19 +468,19 @@ modules:
       mappedcomments
         implementations
           javascript
-            js/src/translation/emission-map.js function mappedComments 60
+            js/src/translation/emission-map.js function mappedComments 59
       mappedemitter
         implementations
           javascript
-            js/src/translation/emission-map.js function mappedEmitter 24
+            js/src/translation/emission-map.js function mappedEmitter 23
       mappedline
         implementations
           javascript
-            js/src/translation/emission-map.js function mappedLine 55
+            js/src/translation/emission-map.js function mappedLine 54
       mappedtext
         implementations
           javascript
-            js/src/translation/emission-map.js function mappedText 74
+            js/src/translation/emission-map.js function mappedText 73
       mapsourceline
         implementations
           rust
@@ -498,7 +496,7 @@ modules:
       mergelinemaps
         implementations
           javascript
-            js/src/translation/emission-map.js function mergeLineMaps 193
+            js/src/translation/emission-map.js function mergeLineMaps 157
       pop
         implementations
           rust
@@ -510,7 +508,7 @@ modules:
       recordmapping
         implementations
           javascript
-            js/src/translation/emission-map.js function recordMapping 106
+            js/src/translation/emission-map.js function recordMapping 105
           rust
             rust/src/emission_map.rs function record_mapping 62
       registerinstructions
@@ -532,11 +530,11 @@ modules:
       renderlines
         implementations
           javascript
-            js/src/translation/emission-map.js function renderLines 84
+            js/src/translation/emission-map.js function renderLines 83
       runtimerows
         implementations
           javascript
-            js/src/translation/emission-map.js function runtimeRows 157
+            js/src/translation/emission-map.js function runtimeRows 121
           rust
             rust/src/emission_map.rs function runtime_rows 456
       sourcerecords
@@ -650,7 +648,7 @@ modules:
     files
       javascript
         js/src/translation/layout.js
-          sha256 20d61d455ecab50276bfab100f1a432f5976e425b45c5c4e524470cc6e31fc85
+          sha256 5dcd4cd6e62e9d88bb75b6d7641d0a7cd1574748e72d713bc8c54d838b68bb72
           reexports
       rust
         rust/src/layout.rs
@@ -667,6 +665,10 @@ modules:
             js/src/translation/layout.js function alignTokens 324
           rust
             rust/src/layout.rs function align_tokens 409
+      emittedmap
+        implementations
+          javascript
+            js/src/translation/layout.js function emittedMap 802
       fixedrows
         implementations
           javascript
@@ -730,7 +732,7 @@ modules:
     files
       javascript
         js/src/translation/partial.js
-          sha256 1254144e44cbcec1425c9534257471f177d07907859f8299ff3fecfd14eb861f
+          sha256 0f08b8500f5c73ff84b9f0cd42a38eaa37059c5bc0446df9152c59a4a019b66c
           reexports
       rust
         rust/src/partial.rs

@@ -158,14 +158,13 @@ import { createCandidateTranslator } from './translation/candidates.js';
 import { createLanguageDetector } from './translation/detect.js';
 import { compileCustomRules } from './translation/custom-rules.js';
 import { definitionLines } from './translation/definitions.js';
-import { transferLayout } from './translation/layout.js';
+import { emittedMap, transferLayout } from './translation/layout.js';
 import { applyStyle, checkStyle, hasStyle } from './translation/style.js';
 import { metaForms, writeTyped } from './translator/forms.js';
 import { specialize } from './meta/library.js';
 import { absoluteValueSpelling } from './meta/library-members.js';
 import {
   captureEmission,
-  emittedMap,
   mergeLineMaps,
   runtimeRows,
 } from './translation/emission-map.js';

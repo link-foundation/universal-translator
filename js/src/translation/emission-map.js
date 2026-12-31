@@ -1,7 +1,6 @@
 import { runtimeOperationSource } from '../formal/runtime-operations.js';
 import { textBuildingSource } from '../formal/text-building.js';
 import { commentOrigins, expressionOrigins } from './source-origins.js';
-import { transferLayout } from './layout.js';
 
 const contexts = [];
 const active = new WeakMap();
@@ -115,41 +114,6 @@ export function recordMapping(source, text, language, lines) {
       })),
     });
   }
-}
-
-// Layout, style, fragment extraction and output decorators can change target
-// positions. Align the generated target with its final spelling in that same
-// language; semantic source positions come from the tree, not token equality.
-export function emittedMap(emissions, source, target, language, syntax) {
-  const emission = emissions.findLast((item) => item.language === language);
-  if (!emission) {
-    return [];
-  }
-  const positions = new Map();
-  const lines =
-    emission.text === target
-      ? emission.text.split('\n').map((_, line) => [line, line])
-      : transferLayout(emission.text, target, syntax, syntax, {
-          respace: false,
-        }).lines;
-  for (const [before, after] of lines) {
-    if (!positions.has(before)) {
-      positions.set(before, new Set());
-    }
-    positions.get(before).add(after);
-  }
-  const result = new Map();
-  for (const origin of emission.mapped) {
-    if (origin.source !== source) {
-      continue;
-    }
-    for (const from of origin.lines) {
-      for (const to of positions.get(origin.target) ?? []) {
-        result.set(`${from}:${to}`, [from, to]);
-      }
-    }
-  }
-  return [...result.values()].sort(([a, b], [c, d]) => a - c || b - d);
 }
 
 // Verify a whole runtime definition before layout can adjust its indentation.
