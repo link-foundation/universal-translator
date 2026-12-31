@@ -13,7 +13,7 @@
 // Lines are 1-based, as Monaco counts them. Without a lexicon (a pane that
 // shows an error) every bracket counts.
 
-import { highlightText } from './highlight.js';
+import { highlightLine, initialState } from './highlight.js';
 
 const pairs = { ')': '(', ']': '[', '}': '{' };
 const skipped = new Set(['string', 'comment']);
@@ -64,12 +64,14 @@ function bracketRanges(lines, tokens) {
 
 const indentOf = (line) => line.match(/^[ \t]*/)[0].replace(/\t/g, '    ');
 
-function indentRanges(lines) {
+function indentRanges(lines, continuations) {
   const ranges = [];
   // Lines with text, and how deep each is indented.
   const content = lines
     .map((line, index) => ({ index, depth: indentOf(line).length, line }))
-    .filter(({ line }) => line.trim() !== '');
+    .filter(
+      ({ line, index }) => line.trim() !== '' || continuations.has(index)
+    );
   const open = [];
   const close = (depth) => {
     while (open.length && open.at(-1).depth >= depth) {
@@ -80,11 +82,15 @@ function indentRanges(lines) {
     }
   };
   for (const { index, depth } of content) {
-    close(depth);
+    if (!continuations.has(index)) {
+      close(depth);
+    }
     for (const it of open) {
       it.last = index;
     }
-    open.push({ index, depth, last: index });
+    if (!continuations.has(index)) {
+      open.push({ index, depth, last: index });
+    }
   }
   close(-1);
   return ranges;
@@ -119,15 +125,27 @@ function commentRanges(lines, tokens) {
 export function foldingRanges(text, lexicon) {
   const lines = text.split('\n').map((line) => line.replace(/\r$/, ''));
   let tokens;
+  const continuations = new Set();
+  let state = initialState();
   try {
-    tokens = lexicon ? highlightText(text, lexicon) : undefined;
+    if (lexicon) {
+      tokens = lines.map((line, index) => {
+        if (state.inside) {
+          continuations.add(index);
+        }
+        const result = highlightLine(line, state, lexicon);
+        state = result.state;
+        return result.tokens;
+      });
+    }
   } catch {
+    continuations.clear();
     tokens = undefined;
   }
   const byStart = new Map();
   for (const range of [
     ...bracketRanges(lines, tokens),
-    ...indentRanges(lines),
+    ...indentRanges(lines, continuations),
     ...commentRanges(lines, tokens),
   ]) {
     const known = byStart.get(range.start);

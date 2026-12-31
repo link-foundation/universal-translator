@@ -522,3 +522,13 @@ describe('mapping: connector paths', () => {
     expect(connectorPaths(lineLink([], [2, 2]), span, 100)).toEqual([]);
   });
 });
+
+it('folds a complete layout over unindented newlines inside quoted Links Notation', () => {
+  const text =
+    "program\n  layout\n    whitespace '\n'\n    function main\n  functions";
+  expect(foldingRanges(text, { kind: 'lino' })).toEqual([
+    { start: 1, end: 6 },
+    { start: 2, end: 5 },
+    { start: 3, end: 4 },
+  ]);
+});

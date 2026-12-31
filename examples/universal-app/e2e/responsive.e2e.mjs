@@ -82,8 +82,23 @@ export async function responsiveTranslation(browser, url, errors) {
       await handle.waitFor();
       const before = await panes(page);
       assert.ok(Math.abs(before.left - before.right) < 1);
+      const row = page.locator('.code-grid').first();
+      const originalHeight = (await row.boundingBox()).height;
       await handle.press('ArrowDown');
       assert.equal((await panes(page)).height, before.height + 16);
+      // Give the connector SVG time to acquire its expanded viewBox.
+      await page.evaluate(
+        () =>
+          new Promise((resolve) =>
+            globalThis.requestAnimationFrame(() =>
+              globalThis.requestAnimationFrame(() => resolve())
+            )
+          )
+      );
+      await handle.press('ArrowUp');
+      await handle.press('ArrowUp');
+      assert.equal((await panes(page)).height, before.height - 16);
+      assert.ok((await row.boundingBox()).height <= originalHeight - 16);
       if (viewport.width > 860) {
         // The localized automatic choice must fit beside the native arrow.
         assert.ok(

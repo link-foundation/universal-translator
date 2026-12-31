@@ -17,12 +17,19 @@ export function PaneSizer({ label }) {
   };
   function resize(start, dx, dy) {
     const { panel, width, left, height } = start;
-    const split = (100 * (left + 20 + dx)) / width;
-    panel.style.setProperty('--split', `${Math.min(70, Math.max(30, split))}%`);
-    panel.style.setProperty(
-      '--resized',
-      `${Math.max(160, Math.min(1200, height + dy))}px`
-    );
+    if (dx && width > 0) {
+      const split = (100 * (left + 20 + dx)) / width;
+      panel.style.setProperty(
+        '--split',
+        `${Math.min(70, Math.max(30, split))}%`
+      );
+    }
+    if (dy) {
+      panel.style.setProperty(
+        '--resized',
+        `${Math.max(160, Math.min(1200, height + dy))}px`
+      );
+    }
   }
   function reset(button) {
     for (const prop of ['--split', '--resized']) {

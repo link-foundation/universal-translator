@@ -92,12 +92,43 @@ function visibleSegments(groups, side) {
   return segments;
 }
 
+// Lowering a print can group several arguments and the surrounding text.
+// A sub-selection of an unchanged operand still has an exact counterpart.
+// Match occurrences in source order, only when both counts agree.
+function operandSelection(group, side, positions, texts, start, end) {
+  const values = group.ranges.map((ranges, i) =>
+    ranges
+      .map(({ start: a, end: b }) => ({
+        start: a,
+        end: b,
+        value: texts[i].slice(positions[i].offset(a), positions[i].offset(b)),
+      }))
+      .sort((a, b) => a.start - b.start)
+  );
+  const operand = values[side].find((r) => r.start <= start && end <= r.end);
+  if (!operand) {
+    return undefined;
+  }
+  const matches = values.map((items) =>
+    items.filter((item) => item.value === operand.value)
+  );
+  if (!matches[0].length || matches[0].length !== matches[1].length) {
+    return undefined;
+  }
+  const index = matches[side].indexOf(operand);
+  const delta = matches[1 - side][index].start - operand.start;
+  return [{ start: start + delta, end: end + delta }];
+}
+
 // A translated comment has one semantic owner, even if a single word
 // changes with context. Refine selections inside one-to-one regions where
 // the words align. Keep one-to-many mappings and reordered expressions intact.
 function innerSelection(group, side, positions, texts, start, end) {
-  if (start === end || group.ranges.some((ranges) => ranges.length !== 1)) {
+  if (start === end) {
     return undefined;
+  }
+  if (group.ranges.some((ranges) => ranges.length !== 1)) {
+    return operandSelection(group, side, positions, texts, start, end);
   }
   const spans = group.ranges.map(([range], i) => {
     const offset = positions[i].offset(range.start);
@@ -122,6 +153,18 @@ function innerSelection(group, side, positions, texts, start, end) {
   }
   if (a.text === b.text) {
     return range(first, last);
+  }
+  const within = a.words.find(
+    (word) => word.index <= first && last <= word.index + word[0].length
+  );
+  if (within) {
+    const same = (span) => span.words.filter((word) => word[0] === within[0]);
+    const left = same(a);
+    const right = same(b);
+    if (left.length === right.length) {
+      const delta = right[left.indexOf(within)].index - within.index;
+      return range(first + delta, last + delta);
+    }
   }
   if (a.words.length !== b.words.length) {
     return undefined;

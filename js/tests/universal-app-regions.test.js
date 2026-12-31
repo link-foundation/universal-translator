@@ -125,3 +125,29 @@ it('orients an edit from the right and keeps a nested incomplete meta tree', asy
   expect(regionMap[0].target.end).toBe(input.length);
   expect(regionMap[0].source.end).toBe(text.trim().length);
 });
+
+it('follows ond inside the right occurrence of second in a lowered print call', async () => {
+  const { translatePair } = await import('../src/live/translate-pair.js');
+  const { readFileSync } = await import('node:fs');
+  const input = readFileSync(
+    'examples/programs/translated/ackermann-function/ackermann-function.d',
+    'utf8'
+  );
+  const { text, regionMap } = translatePair({ input, from: 'd', to: 'objc' });
+  const link = regionLink(regionMap, [input, text]);
+  const offsets = [input, text].map((value) =>
+    value.indexOf(
+      'ond',
+      value.indexOf('ackermann("') >= 0
+        ? value.indexOf('ackermann("')
+        : value.indexOf('printf(')
+    )
+  );
+  for (const side of [0, 1]) {
+    const here = offsets[side];
+    const there = offsets[1 - side];
+    expect(
+      link.mapSelection(side, link.positions[side].range(range(here, here + 3)))
+    ).toEqual([range(there, there + 3)]);
+  }
+});

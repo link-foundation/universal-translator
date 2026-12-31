@@ -132,7 +132,7 @@ function MonacoEditor({
           return;
         }
         debug('monaco', 'loaded for', id);
-        monaco.current = { api, module };
+
         // The lexicon of now: the text may have changed while loading.
         const provider = paneFeatures(
           api,
@@ -140,6 +140,7 @@ function MonacoEditor({
           language.current,
           latest.current.lexicon
         );
+        monaco.current = { api, module, provider };
         module.applySkin(api);
         const touch = globalThis.matchMedia?.(
           '(pointer: coarse), (max-width: 860px)'
@@ -209,7 +210,8 @@ function MonacoEditor({
         latest.current.onMount?.({ editor: instance, api });
         cleanup = () => {
           latest.current.onMount?.(undefined);
-          provider.dispose();
+          monaco.current?.provider.dispose();
+          monaco.current = undefined;
           gutter?.dispose();
           subscriptions.forEach((it) => it.dispose());
           observer.disconnect();
@@ -244,10 +246,10 @@ function MonacoEditor({
   useEffect(() => {
     if (monaco.current) {
       const { api, module } = monaco.current;
-      const provider = paneFeatures(api, module, language.current, lexicon);
-      return () => provider.dispose();
+      const id = language.current;
+      monaco.current.provider.dispose();
+      monaco.current.provider = paneFeatures(api, module, id, lexicon);
     }
-    return undefined;
   }, [lexicon]);
 
   if (failed) {

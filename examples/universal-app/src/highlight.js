@@ -59,7 +59,7 @@ export function metaWords(program) {
     ) {
       add(names, node.name);
     }
-    if (node.kind === 'CountingLoop') {
+    if (['CountingLoop', 'ForEach', 'Query'].includes(node.kind)) {
       add(names, node.variable);
     }
     for (const [field, value] of Object.entries(node)) {
@@ -167,7 +167,7 @@ function closeAt(line, at, close, { escapes = true, doubled = false } = {}) {
 // of print is a Call of "print"), so a word before "(" that it does not
 // know, such as "if", is a keyword.
 function wordType(word, lexicon) {
-  const key = kebab(word);
+  const key = kebab(word.replace(/^\$/u, ''));
   if (lexicon.functions.has(key)) {
     return 'function';
   }
