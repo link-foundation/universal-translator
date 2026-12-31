@@ -146,7 +146,7 @@ it('resolves the original file once before renaming and writing through a symlin
 
 const sqlitePages = profiles.sql.reviewed;
 it('retains all reviewed SQLite inputs without duplicating a page', () => {
-  assert.ok(sqlitePages.length >= 204);
+  assert.ok(sqlitePages.length >= 247);
   assert.equal(new Set(sqlitePages).size, sqlitePages.length);
 });
 
