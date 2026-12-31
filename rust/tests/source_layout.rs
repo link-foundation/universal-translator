@@ -461,3 +461,40 @@ fn relative_layout_localizes_trivia_and_keeps_script_sections_distinct() {
     let named = show("function main() { console.log(1); }\nmain();\n");
     assert!(named.contains("  layout\n    function main\n    function main (entry true)"));
 }
+
+#[test]
+fn relative_layout_places_comments_in_their_branch_or_entry_body_once() {
+    use universal_translator::meta::notation::format_form;
+    let translator = Translator::new();
+    for (from, input, comment) in [
+        (
+            "javascript",
+            "function inc(a) {\n  if (a > 0) {\n    // condition\n    return a + 1;\n  }\n  return a;\n}\nconsole.log(inc(3));",
+            "// condition",
+        ),
+        (
+            "python",
+            "def inc(a):\n    if a > 0:\n        # condition\n        return a + 1\n    return a\nprint(inc(3))",
+            "# condition",
+        ),
+        (
+            "c",
+            "#include <stdio.h>\nint main() {\n    // inside\n    printf(\"%d\\n\", 1);\n    return 0;\n}\n",
+            "// inside",
+        ),
+    ] {
+        let program = translator.to_meta(input, from).unwrap().with_layout();
+        let text = format_form(&program, false);
+        assert_eq!(text.matches("comment ").count(), 1, "{text}");
+        let (functions, _) = text.rsplit_once("\n  layout\n").unwrap();
+        assert!(
+            functions.contains(&format!("comment '{comment}'")),
+            "{text}"
+        );
+        assert!(functions.contains("statement 1"), "{text}");
+        assert_eq!(
+            reconstruct_concrete(program.concrete().unwrap()).unwrap(),
+            input
+        );
+    }
+}

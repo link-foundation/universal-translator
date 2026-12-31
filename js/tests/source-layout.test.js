@@ -379,3 +379,40 @@ it('keeps both Meta forms compact across the language catalog', () => {
     }
   }
 });
+
+it('locates a comment once in its nested branch or explicit entry body', () => {
+  for (const [from, input, note] of [
+    [
+      'javascript',
+      'function inc(a) {\n  if (a > 0) {\n    // condition\n    return a + 1;\n  }\n  return a;\n}\nconsole.log(inc(3));',
+      '// condition',
+    ],
+    [
+      'python',
+      'def inc(a):\n    if a > 0:\n        # condition\n        return a + 1\n    return a\nprint(inc(3))',
+      '# condition',
+    ],
+    [
+      'c',
+      '#include <stdio.h>\nint main() {\n    // inside\n    printf("%d\\n", 1);\n    return 0;\n}\n',
+      '// inside',
+    ],
+  ]) {
+    const program = t.toMeta(input, from);
+    const full = formatMeta(program, { layout: 'full' });
+    for (const form of ['generalized', 'specialized']) {
+      const text = formatMeta(program, { form, layout: true });
+      expect(text.split('comment ').length).toBe(2);
+      const scope = from === 'c' ? '    function main' : '          then';
+      const local = text.slice(
+        text.indexOf(scope),
+        text.lastIndexOf('\n  layout\n')
+      );
+      expect(local).toContain(`comment '${note}'`);
+      expect(local).toContain('statement 1');
+      expect(parseLinks(text).length > 0).toBe(true);
+    }
+    expect(formatMeta(program, { layout: 'full' })).toBe(full);
+    expect(reconstructConcrete(program.layout.syntax)).toBe(input);
+  }
+});

@@ -291,7 +291,10 @@ fn declarations(
         let end = position(entry, "end");
         match entry.str("field") {
             Some("main.statements") => {
-                let Some(statement) = statements.get(index).filter(|node| semantic(node)) else {
+                let Some(statement) = statements.get(index) else {
+                    continue;
+                };
+                if !semantic(statement) && program.get("mainComments").is_none() {
                     continue;
                 };
                 if !script {
@@ -308,7 +311,9 @@ fn declarations(
                 }
                 if let Some(scope) = scopes.last_mut() {
                     scope.end = end;
-                    scope.statements.push(start(statement));
+                    if semantic(statement) {
+                        scope.statements.push(start(statement));
+                    }
                 }
             }
             Some("functions") => {
@@ -379,7 +384,6 @@ fn declarations(
     }
     scopes.retain(|scope| scope.start != usize::MAX && scope.end != usize::MAX);
     scopes.sort_by_key(|scope| scope.start);
-    events.sort_by_key(|entry| entry.0);
     let mut cursor = 0;
     for event in events {
         while cursor < scopes.len() && scopes[cursor].end <= event.0 {
@@ -436,20 +440,51 @@ fn declarations(
     sequence(root)
 }
 
-fn strip(node: &mut Node) {
-    node.remove("layout");
+// Claim nested trivia from the inside out. Only blocks with non-default
+// layout need statement links. The CST itself stays on the original tree.
+fn strip(node: &mut Node, events: &mut Vec<Event>, inside: bool) {
+    let block = node.is("Block");
+    let nested = block && inside && !events.is_empty();
+    let layout = node.remove("layout");
+    let mut local = Vec::new();
+    if nested {
+        for (i, statement) in node
+            .nodes("statements")
+            .into_iter()
+            .filter(|s| semantic(s))
+            .enumerate()
+        {
+            local.push((start(statement), link("Statement", (i + 1) as f64)));
+        }
+    }
     for value in node.fields.values_mut() {
         match value {
-            Value::Node(child) => strip(child),
+            Value::Node(child) => strip(child, events, inside || block),
             Value::List(items) => {
                 for item in items {
                     if let Value::Node(child) = item {
-                        strip(child);
+                        strip(child, events, inside || block);
                     }
                 }
             }
             _ => {}
         }
+    }
+    let Some(Value::Node(range)) = layout.filter(|_| nested) else {
+        return;
+    };
+    let (from, to) = (position(&range, "start"), position(&range, "end"));
+    if from >= to || to == usize::MAX {
+        return;
+    }
+    let first = events.partition_point(|event| event.0 < from);
+    let last = events.partition_point(|event| event.0 < to);
+    if first < last {
+        local.extend(events.drain(first..last));
+        if let Some(Value::List(items)) = node.fields.get_mut("statements") {
+            items.retain(|item| item.as_node().is_none_or(semantic));
+        }
+        node.set("layout", sequence(local));
     }
 }
 
@@ -457,12 +492,14 @@ pub(super) fn relative_layout(program: &Node) -> Option<Node> {
     let layout = program.node("layout")?;
     let syntax = layout.node("syntax")?;
     let mut view = program.clone();
-    strip(&mut view);
     let (style, mut events) = observe(program, syntax);
     view.set("style", style);
     let links = if program.is("Program") && layout.get("references").is_some() {
+        events.sort_by_key(|event| event.0);
+        strip(&mut view, &mut events, false);
         declarations(program, layout, &mut view, events)
     } else {
+        strip(&mut view, &mut Vec::new(), false);
         for (index, item) in program
             .nodes("items")
             .into_iter()

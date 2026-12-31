@@ -209,7 +209,9 @@ function sections(program, functions, main) {
   for (const { field, index, start, end } of program.layout.references) {
     if (field === 'main.statements') {
       const statement = program.main.statements[index];
-      if (!statement || !semantic(statement)) {
+      // Explicit entry bodies own leading and trailing comments. A script
+      // can instead have a file header before its first statement.
+      if (!statement || (!semantic(statement) && !program.mainComments)) {
         continue;
       }
       if (!script) {
@@ -290,7 +292,58 @@ function declarations(program, view) {
   return result;
 }
 
+// A branch or loop can have a layout of its own. Visit children first so
+// their trivia never reappears next to the enclosing statement.
+function nestedBlocks(source, view, events, inside = false) {
+  const block = source.kind === 'Block';
+  for (const [field, child] of Object.entries(view)) {
+    if (source[field] && child && typeof child === 'object') {
+      nestedBlocks(source[field], child, events, inside || block);
+    }
+  }
+  if (!block || !inside || !events.length) {
+    return;
+  }
+  const { start, end } = source.layout ?? {};
+  if (!(start < end)) {
+    return;
+  }
+
+  const local = takeEvents(events, start, end);
+  if (!local.length) {
+    return;
+  }
+  view.statements = view.statements.filter(semantic);
+  const refs = source.statements.filter(semantic).map((statement, i) => ({
+    start: statement.layout?.start,
+    item: link('Statement', i + 1),
+  }));
+  view.layout = sequence([...refs, ...local]);
+}
+
+function takeEvents(events, start, end) {
+  let low = 0;
+  let high = events.length;
+  while (low < high) {
+    const mid = Math.floor((low + high) / 2);
+    if (events[mid].start < start) {
+      low = mid + 1;
+    } else {
+      high = mid;
+    }
+  }
+  let stop = low;
+  while (events[stop]?.start < end) {
+    stop++;
+  }
+  return events.splice(low, stop - low);
+}
+
 function arrange(program, view, events) {
+  events.sort(order);
+  if (events.length) {
+    nestedBlocks(program, view, events);
+  }
   const entries = declarations(program, view);
   const scopes = entries
     .filter(
@@ -299,7 +352,7 @@ function arrange(program, view, events) {
     .sort(order);
   const root = [...entries];
   let index = 0;
-  for (const event of events.sort(order)) {
+  for (const event of events) {
     while (index < scopes.length && scopes[index].end <= event.start) {
       index++;
     }
