@@ -755,3 +755,74 @@ on [ARM Linux](evidence/163947908208.log.gz) lines 641–644, 953 and 964–965
 and [x86-64 Linux](evidence/163947908465.log.gz) lines 659–662, 971 and
 982–983. They build the CLI, run it offline, install a profile and test
 the development shell. Darwin remains evaluation-only.
+
+## Native results and word-list programs on 31 December
+
+Between 11:34 and 12:05 UTC, the native probes and regression suites
+isolated three more ways an apparently correct translation could change
+a result.
+
+- Run `node scripts/check-rosetta.mjs probe-text 377 fortran`. The
+  [warning at line 6](evidence/profiles-fort.gz) and [compiler failure](evidence/profiles-fort-green.gz)
+  came from deferred-width arrays and a nested constructor. Boxing text
+  through a helper [fixed the tokenizer](evidence/profiles-fort-helper.gz).
+  Filling via spread still shared storage. Changing one item produced
+  [longerx](evidence/profiles-next-native-green.gz) instead of
+  [longera](evidence/profiles-next-native-copy.gz). Allocate each item
+  independently. [Unicode](evidence/profiles-next-native-local.gz),
+  [page 377](evidence/profiles-next-tokenize.gz) and
+  [129 tests](evidence/profiles-next-suite.gz) passed.
+- Generate the 47th Fibonacci number by adding two previous array entries
+  in C#. Narrow storage returned [−1323752223](evidence/profiles-fib-native-red.gz).
+  Propagate the width back through the array to produce
+  [2971215073](evidence/profiles-fib-native-final.gz).
+  [42 tests](evidence/profiles-fib-suite.gz) cover the related writers.
+- In Bash a formatter can return an option such as `-n`. Use a fixed
+  printf format to [preserve that output](evidence/format-tests.gz).
+  Recompute real comparisons [inside the loop](evidence/bash-scale-green.gz)
+  and check that both the update and the last comparison are bounded
+  [before accepting a product](evidence/bash-next-green.gz).
+  Computed limits and arbitrary nested loops remain outside this proof.
+
+### Distance and SQLite input coverage
+
+- The [task specification](evidence/task-Most-frequent-k-chars-distance.gz)
+  for 10052 requires stable ties and the original distances. Scan symbols
+  in order, counting in a shared alphabet and selecting each winner once.
+  Compare with a separately sorted frequency table in
+  `js/tests/rosetta-frequent-distance.test.js`. [57 tests](evidence/tests77.gz)
+  passed. The [first readback](evidence/read77.gz) failed on SQL. Hoisting
+  nested scans out of their block changed the input length. Preserve
+  the enclosing block in both directions. Reproduce with
+  `node experiments/issue-89/priority-page.mjs 10052 --readback`.
+  [131 profiles](evidence/read77c.gz) and the [seven machine runners](evidence/machines77c.gz)
+  passed, including independent and generated inputs. The [native probes](evidence/native77.gz)
+  also checked Elixir and the binary profiles.
+- On page 20085, a batch exceeded 1,024 bytes even though each vector
+  fit the existing limit. [Before](evidence/probe77.gz) the direct
+  translation failed. For larger read-only batches pack six bytes in
+  each exact integer and bind the scalar arguments per call.
+  [Direct inputs](evidence/frame77a.gz), the [native probe](evidence/frames-check.gz),
+  [readback](evidence/frames-read.gz) and [45 tests](evidence/frames-test.gz)
+  passed. A single oversized vector still fails.
+- Run `node experiments/issue-89/sqlite-scalar-inputs.mjs 10558 11633 12606 12980 21333`.
+  [All ten cases failed](evidence/direct79.gz). The [trace](evidence/direct79-trace.gz)
+  shows that selecting a fixed word per row was missing. Validate the
+  selection and copy slices before advancing the cursor. Both JavaScript
+  and Rust source forms [passed via the JavaScript engine](evidence/direct79-green.gz).
+  [Independent inputs](evidence/sql-next-final.gz), [23 recipe tests](evidence/sql-next-tests2.gz)
+  and [71 translation tests](evidence/word-suite79b.gz) passed. The
+  [five pages](evidence/review79b.gz) now have all their inputs.
+
+The [file inventory](evidence/qa80.gz) initially missed the Rust storage
+split. Matching it to the two functions in sqlite-array-inputs.js gives
+[5,271 entries](evidence/qa80c.gz) with no unpaired modules. The behavior
+check still fails in ten groups including 35 historical rows. Relative
+to the last count, six partial tasks and one absent task gained all
+inputs. The resulting estimate is 902 populated, 314 partial and 578
+absent. Rust compilation and exhaustive verification run in CI.
+
+On 0ce93d14c the [x86-64 Linux](evidence/163959466156.log.gz) and
+[ARM Linux](evidence/163959466596.log.gz) flake jobs passed. The
+[browser job](evidence/163959464320.log.gz) with execution enabled
+uploaded the test artifact at line 499.
