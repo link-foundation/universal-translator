@@ -197,6 +197,16 @@ bun experiments/issue-89/typed-candidates.mjs --wide 11603 --native=c --native=c
 bun experiments/issue-89/kotlin-inputs.mjs 722 1194 1440 1447 1548 1557 1982 2635 4709 7117 8047 9573 10529 10591 11603 11717 20594
 ```
 
+The typed manifest covers all 570 controlled recipes. On [326](326.json)
+the directory walk calls itself only for subdirectories and skips symlinks.
+Keep those calls in a named function and bind the result in Nim.
+
+```sh
+bun experiments/issue-89/typed-candidates.mjs 326 --native=c --native=cpp --native=java --native=fortran
+bun experiments/issue-89/kotlin-inputs.mjs 326
+node experiments/issue-99/independent.mjs 326
+```
+
 Page [9984](9984.json) reads the original argument vector inside its sole
 entry call. This keeps empty arguments and whitespace intact in Bash.
 

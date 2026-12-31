@@ -822,3 +822,16 @@ it('rejects a growing local vector shared by another binding', () => {
     );
   }
 });
+
+it('keeps recursive directory traversal as a call in every typed profile', () => {
+  const { rows } = JSON.parse(line(controlledFile, 326));
+  const { runs } = contract(326);
+  for (const language of typedProfiles) {
+    const source = typedSource(rows, language);
+    if (language === 'nim') {
+      assert.equal(source.match(/let ignoredResult\d+ = /gu)?.length, 2);
+    }
+    const js = javascriptEngine().translate(source, language, 'javascript');
+    assertBehavior(fixtureObserver(), js, 'javascript', runs);
+  }
+});

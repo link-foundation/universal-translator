@@ -79,6 +79,21 @@ export function nimProgram(rows, { value, types, helpers }, prototypes) {
     }
     lines.push(`${signature} =`, ...copies);
   }
+  // Only locally defined functions have a required result. Library
+  // actions such as makeDirectory are procedures without a return value.
+  const local = new Set(
+    rows
+      .filter(
+        ([, key]) => key === 'function' || key === 'function-without-parameters'
+      )
+      .map(([, , a]) => a.name[1])
+  );
+  function evaluate(expression) {
+    const prefix = local.has(expression[1].callee?.[1])
+      ? `let ignoredResult${lines.length} = `
+      : '';
+    return prefix + value(expression);
+  }
   function statement(key, a) {
     switch (key) {
       case 'for':
@@ -97,7 +112,7 @@ export function nimProgram(rows, { value, types, helpers }, prototypes) {
       case 'set-element':
         return `${value(a.name)}[${value(a.index)}] = ${value(a.value)}`;
       case 'evaluate':
-        return value(a.expression);
+        return evaluate(a.expression);
       case 'return-value':
         return `return ${value(a.value)}`;
       case 'print-line':

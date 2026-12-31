@@ -1344,3 +1344,23 @@ before narrowing in Kotlin and C#. The [wide rerun](evidence/grow29-wide5.gz),
 [both C# editions](evidence/grow29-csharp.gz) and [17 Kotlin fixtures](evidence/grow29-kotlin.gz)
 passed. This adds 306 sources and leaves only 326 without a typed set in
 the controlled subset. Other subsets and the full conformance gate remain open.
+
+### Recursive directory walk
+
+[Page 326](../../../../../examples/rosetta/326.json) exposed a limit in
+the typed examples. Inlining the call to visit a subdirectory led back to
+the same procedure and [the generator stopped](evidence/walk31-before.gz).
+Keep a nested self-call with matching arguments as a call and return
+zero on completion. Retain the refusal for unconditional recursion.
+Nim requires a caller to consume the result of a local function. Applying
+that rule to library procedures too [changed unrelated source hashes](evidence/walk31-nim.gz).
+After limiting it to local functions, [40 tests passed](evidence/walk31-suite.gz)
+and every prior typed source digest matched.
+
+The [commands](../../../../../examples/rosetta/priority.md#additional-typed-inputs)
+check [19 typed and Fortran inputs](evidence/walk31-recipes.gz), native
+[C, C++, Java and Fortran](evidence/walk31-native.gz) and
+[Kotlin](evidence/walk31-add.gz). [123 text inputs](evidence/walk31-independent.gz)
+reproduce all five observations through JavaScript. This brings the 18
+typed profiles to all 570 controlled recipes, or 1,213 tasks each including
+the other subsets. SQL and machine inputs for this page remain open.

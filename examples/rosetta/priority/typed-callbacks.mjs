@@ -13,6 +13,25 @@ function containsReference(term) {
   );
 }
 
+// An action that recurs under a guard cannot be expanded inline.
+// Keep the call and give value-only dialects a completion status.
+function guardedRecursion(body, fields) {
+  const recursive = body.filter(
+    ([, kind, a]) =>
+      kind === 'evaluate' &&
+      a.expression[0] === 'call' &&
+      a.expression[1].callee[1] === fields.name[1]
+  );
+  return (
+    recursive.length > 0 &&
+    recursive.every(
+      ([depth, , a]) =>
+        depth > 1 &&
+        fields.parameters?.[1].length === a.expression[1].arguments[1].length
+    )
+  );
+}
+
 // Some fixture dialects only have value-returning functions. Expand a
 // procedure at a statement call, evaluating each actual exactly once before
 // the body. scopedRows separates the locals of repeated invocations.
@@ -32,6 +51,12 @@ function expandProcedures(rows, scope = scopedRows) {
     const body = rows.slice(start + 1, i);
     if (body.some(([, key]) => key === 'return-value')) {
       program.push(...rows.slice(start, i));
+    } else if (guardedRecursion(body, fields)) {
+      program.push(...rows.slice(start, i), [
+        1,
+        'return-value',
+        { value: ['number', '0'] },
+      ]);
     } else {
       procedures.set(id(fields.name), {
         body,
