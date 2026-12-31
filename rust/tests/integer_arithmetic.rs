@@ -752,3 +752,56 @@ mod operator_inventory;
 
 #[path = "integer_arithmetic/signed_real_remainder.rs"]
 mod signed_real_remainder;
+
+#[test]
+fn widens_products_before_remainder_and_checks_array_offsets() {
+    let source = "function draw(seed) {
+        const table = new Array(2).fill(0);
+        let state = seed;
+        for (let i = 0; i < 2; i++) {
+            state = state * 48271 % 2147483647;
+            table[i] = state;
+        }
+        return table[1];
+    }
+    console.log(draw(100000));";
+    let t = Translator::new();
+    for (to, allocation, factor) in [
+        ("csharp", "new long[2L]", "48271L"),
+        ("csharp@5", "new long[2L]", "48271L"),
+        ("kotlin", "LongArray(Math.toIntExact(2L))", "48271L"),
+        ("crystal", "Array.new(2_i64, 0_i64)", "48271_i64"),
+    ] {
+        let result =
+            check_equivalence(&t, (source, "javascript"), (None, to), Options::default()).unwrap();
+        let code = result.translation;
+        assert!(code.contains(allocation) && code.contains(factor), "{code}");
+        assert!(result.equivalent, "{:?}", result.differences);
+    }
+}
+
+#[test]
+fn keeps_kotlin_size_and_text_comparisons_wide() {
+    let source = r#"function pick(a, word) {
+        if (word !== "" && a.length === 1) { return a[0]; }
+        return 0;
+    }
+    console.log(pick([4000000000000000], "first"));"#;
+    let t = Translator::new();
+    let result = check_equivalence(
+        &t,
+        (source, "javascript"),
+        (None, "kotlin"),
+        Options::default(),
+    )
+    .unwrap();
+    let code = result.translation;
+    for token in [
+        "longArrayOf(4000000000000000L)",
+        "a.size.toLong() == 1L",
+        "ut_scalar_compare(left: String, right: String): Long",
+    ] {
+        assert!(code.contains(token), "{code}");
+    }
+    assert!(result.equivalent, "{:?}", result.differences);
+}

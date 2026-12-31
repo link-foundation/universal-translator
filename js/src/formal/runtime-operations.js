@@ -1022,7 +1022,10 @@ export function writeRuntimeOperation(emitter, expression) {
   }
   // The ontology requires a positive int literal. Random.nextInt cannot
   // accept the long suffix of other literals in a widened Java program.
-  if (emitter.id === 'java' && expression.kind === 'RandomBelow') {
+  if (
+    ['java', 'kotlin', 'csharp'].includes(emitter.id) &&
+    expression.kind === 'RandomBelow'
+  ) {
     return `${binding}(${expression.arguments[0].value})`;
   }
   if (emitter.id === 'fortran') {

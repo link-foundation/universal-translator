@@ -643,3 +643,71 @@ it('reads adjacent index and negative value slots in controlled templates', () =
     assert.equal(translator.translate(words, id, 'python'), python);
   }
 });
+
+for (const [to, parameter, allocation, product] of [
+  ['csharp', 'long seed', 'new long[2L]', '48271L'],
+  ['csharp@5', 'long seed', 'new long[2L]', '48271L'],
+  ['kotlin', 'seed: Long', 'LongArray(Math.toIntExact(2L))', '48271L'],
+  ['crystal', 'def draw(seed)', 'Array.new(2_i64, 0_i64)', '48271_i64'],
+]) {
+  it(`widens the product before taking a remainder in ${to}`, () => {
+    const source = `function draw(seed) {
+      const table = new Array(2).fill(0);
+      let state = seed;
+      for (let i = 0; i < 2; i++) {
+        state = state * 48271 % 2147483647;
+        table[i] = state;
+      }
+      return table[1];
+    }
+    console.log(draw(100000));`;
+    const result = checkEquivalence(translator, {
+      source,
+      from: 'javascript',
+      to,
+    });
+    const code = result.translation;
+    for (const token of [parameter, allocation, product]) {
+      assert.ok(code.includes(token), code);
+    }
+    assert.ok(result.equivalent, JSON.stringify(result.differences));
+  });
+  it(`carries wide arguments through array literals and returns in ${to}`, () => {
+    const result = checkEquivalence(translator, {
+      source:
+        'function first(a) { return a[0]; } console.log(first([4000000000000000]));',
+      from: 'javascript',
+      to,
+    });
+    assert.ok(
+      result.translation.includes(
+        to === 'crystal' ? '4000000000000000_i64' : '4000000000000000L'
+      ),
+      result.translation
+    );
+    if (to === 'kotlin') {
+      assert.match(result.translation, /a: LongArray/u);
+      assert.match(result.translation, /longArrayOf\(/u);
+    }
+    assert.ok(result.equivalent, JSON.stringify(result.differences));
+  });
+}
+
+it('keeps Kotlin size and text comparison results comparable to wide integers', () => {
+  const source = `function pick(a, word) {
+    if (word !== "" && a.length === 1) { return a[0]; }
+    return 0;
+  }
+  console.log(pick([4000000000000000], "first"));`;
+  const result = checkEquivalence(translator, {
+    source,
+    from: 'javascript',
+    to: 'kotlin',
+  });
+  assert.match(result.translation, /a\.size\.toLong\(\) == 1L/u);
+  assert.match(
+    result.translation,
+    /ut_scalar_compare\(left: String, right: String\): Long/u
+  );
+  assert.ok(result.equivalent, JSON.stringify(result.differences));
+});

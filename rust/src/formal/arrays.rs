@@ -411,6 +411,12 @@ fn length_of(
     let arguments = expression.nodes("arguments");
     let callee = expression.str("callee")?;
     let Some(first) = arguments.first() else {
+        // Widening a Kotlin array size to Long is exact.
+        if language == "kotlin"
+            && let Some(size) = callee.strip_suffix(".toLong")
+        {
+            return member_array(size, arrays, "property", language).map(length);
+        }
         return member_array(callee, arrays, "method", language).map(length);
     };
     // Fortran asks for the size as an integer(8): size(a, kind=8).

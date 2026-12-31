@@ -53,11 +53,11 @@ modules:
     files
       javascript
         js/src/formal/runtime-operations.js
-          sha256 857107a2ae60160d928dc67c18be9f68955b589124f327447396e961e3ada5d4
+          sha256 509f7398bd450c1bb69520e29e8e0c01998561fb434ca9972f6d398d77e928da
           reexports
       rust
         rust/src/formal/runtime_operations.rs
-          sha256 752978692a6c127c75f5ea1c8983215d51b16e3710b8ee1ab5bff137b0799549
+          sha256 555c1a5006dd7f216c8395a0a7fedb300ea236b7853da400ad2b952b9508b5cb
           reexports
     api
       abshelper
@@ -83,7 +83,7 @@ modules:
       checkpythonslices
         implementations
           javascript
-            js/src/formal/runtime-operations.js function checkPythonSlices 1126
+            js/src/formal/runtime-operations.js function checkPythonSlices 1129
           rust
             rust/src/formal/runtime_operations.rs function check_python_slices 1125
       completedrawlanguages
@@ -139,7 +139,7 @@ modules:
       lowertextequality
         implementations
           javascript
-            js/src/formal/runtime-operations.js function lowerTextEquality 1197
+            js/src/formal/runtime-operations.js function lowerTextEquality 1200
       needsintegerpower
         implementations
           javascript
@@ -171,7 +171,7 @@ modules:
       recognizeabstracttextcomparisons
         implementations
           javascript
-            js/src/formal/runtime-operations.js function recognizeAbstractTextComparisons 1170
+            js/src/formal/runtime-operations.js function recognizeAbstractTextComparisons 1173
           rust
             rust/src/formal/runtime_operations.rs function recognize_abstract_text_comparisons 1187
       recognizereceivers
@@ -185,7 +185,7 @@ modules:
       recognizetextreceivers
         implementations
           javascript
-            js/src/formal/runtime-operations.js function recognizeTextReceivers 1174
+            js/src/formal/runtime-operations.js function recognizeTextReceivers 1177
       requirescompletedraws
         implementations
           rust
@@ -1382,19 +1382,19 @@ modules:
     files
       javascript
         js/src/formal/wide-accumulators.js
-          sha256 95fa2d7a44fdf7e1ea8e6288e2e5f470da2d8cdc4e1a6005258942ad8ebca5ae
+          sha256 947435a5232e31654ea03a1d36b6bafc1cabbbca386a245e16f24288c8be9aac
           reexports
       rust
         rust/src/formal/wide_accumulators.rs
-          sha256 473a1caac93a97225f965021f2fbd14871d24c98fb91719d49ae85ecf125735c
+          sha256 61b0ebaa138b871b4c3199d0ee626cd2eaf6f1d6c895841f08b97f5df494bef4
           reexports
     api
       checkcasts
         implementations
           javascript
-            js/src/formal/wide-accumulators.js function checkCasts 293
+            js/src/formal/wide-accumulators.js function checkCasts 282
           rust
-            rust/src/formal/wide_accumulators.rs function check_casts 352
+            rust/src/formal/wide_accumulators.rs function check_casts 340
       declaration
         implementations
           javascript
@@ -1404,15 +1404,15 @@ modules:
       javaindexoperand
         implementations
           javascript
-            js/src/formal/wide-accumulators.js function javaIndexOperand 507
+            js/src/formal/wide-accumulators.js function javaIndexOperand 515
           rust
-            rust/src/formal/wide_accumulators.rs function java_index_operand 555
+            rust/src/formal/wide_accumulators.rs function java_index_operand 567
       operation
         implementations
           javascript
             js/src/formal/wide-accumulators.js function operation 426
           rust
-            rust/src/formal/wide_accumulators.rs function operation 456
+            rust/src/formal/wide_accumulators.rs function operation 458
       scalarsyntax
         implementations
           javascript
@@ -1428,18 +1428,18 @@ modules:
       variadicvalue
         implementations
           javascript
-            js/src/formal/wide-accumulators.js function variadicValue 289
+            js/src/formal/wide-accumulators.js function variadicValue 278
           rust
-            rust/src/formal/wide_accumulators.rs function variadic_value 343
+            rust/src/formal/wide_accumulators.rs function variadic_value 331
       wideargument
         implementations
           javascript
-            js/src/formal/wide-accumulators.js function wideArgument 283
+            js/src/formal/wide-accumulators.js function wideArgument 272
           rust
-            rust/src/formal/wide_accumulators.rs function wide_argument 336
+            rust/src/formal/wide_accumulators.rs function wide_argument 324
       widen
         implementations
           javascript
-            js/src/formal/wide-accumulators.js function widen 319
+            js/src/formal/wide-accumulators.js function widen 308
           rust
-            rust/src/formal/wide_accumulators.rs function widen 379
+            rust/src/formal/wide_accumulators.rs function widen 367

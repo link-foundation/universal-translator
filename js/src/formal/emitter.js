@@ -916,7 +916,7 @@ class BaseEmitter {
     const headers = {
       c: `for (${this.type('integer')} ${identifier} = ${from}; ${identifier} < ${to}; ${identifier}++)`,
       cpp: `for (${this.type('integer')} ${identifier} = ${from}; ${identifier} < ${to}; ${identifier}++)`,
-      csharp: `for (int ${identifier} = ${from}; ${identifier} < ${to}; ${identifier}++)`,
+      csharp: `for (${this.type('integer')} ${identifier} = ${from}; ${identifier} < ${to}; ${identifier}++)`,
       java: `for (${this.type('integer')} ${identifier} = ${from}; ${identifier} < ${to}; ${identifier}++)`,
       javascript: `for (${this.syntax.declarationKeyword ?? 'let'} ${identifier} = ${from}; ${identifier} < ${to}; ${identifier}++)`,
       typescript: `for (let ${identifier} = ${from}; ${identifier} < ${to}; ${identifier}++)`,

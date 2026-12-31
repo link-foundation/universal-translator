@@ -333,3 +333,27 @@ for [native comparisons](evidence/slots-native.gz). During cleanup
 element type helper. The [repeat check](evidence/slots-recheck.gz)
 includes lint, 127 passing tests and native execution for VB and Swift.
 Swift 1 has readback coverage only.
+
+### Wide products through arrays and calls
+
+The [initial checks](evidence/width-red.gz) failed in seven of eight cases.
+A wide accumulator could still take a 32-bit argument, multiply two narrow
+operands, or store its result in a narrow element. Carry the inferred width
+through C#, Kotlin and Crystal calls, arrays, counters and integer literals.
+Kotlin uses checked index conversion. Its text comparison, byte I/O and
+random helpers also need matching types. This surfaced on task 11743 in the
+[first native run](evidence/width-native.gz) when Kotlin rejected Int == Long.
+Reproduce with `ROSETTA_VERBOSE=1 node scripts/check-rosetta.mjs probe-text 11743 kotlin`.
+
+The [repeat](evidence/width-repeat.gz) covered 11743, 9408 and eight C# 5
+cases. All 29 distinct native checks passed across those two runs after
+the fix. Run `node experiments/issue-99/array-widths.mjs` for [672 readbacks](evidence/width-matrix.gz)
+across eight profiles, alongside 222 passing arithmetic, literal, growth and
+collection tests. Rust verification runs in CI.
+
+At 6d0088728 the [JavaScript](evidence/163896563580.log.gz) and
+[second inventory](evidence/163896563994.log.gz) checks still reported 901
+incomplete tasks and [parity](evidence/163896563967.log.gz) remained open.
+At 54b4ae06c the [browser run](evidence/163905929525.log.gz) and offline
+Nix installation checks on [x86](evidence/163905936248.log.gz) and
+[ARM](evidence/163905936605.log.gz) passed.

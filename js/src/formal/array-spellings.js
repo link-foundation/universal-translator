@@ -27,6 +27,14 @@ const sharedNumber = new Set([
   'gml',
 ]);
 
+function crystalInteger(emitter, value) {
+  const written = emitter.expression(value);
+  if (value.kind === 'Number' && written.endsWith('_i64')) {
+    return written;
+  }
+  return /^-?\d+$/u.test(written) ? `${written}_i64` : `Int64.new(${written})`;
+}
+
 export function arrayValue(emitter, value, type) {
   // Crystal infers Int32 for small literals. Use the same element type as
   // [] of Int64 when a caller passes an empty array to the same function.
@@ -35,10 +43,7 @@ export function arrayValue(emitter, value, type) {
     type !== realArray &&
     value.type === 'integer'
   ) {
-    const written = emitter.expression(value);
-    return /^-?\d+$/u.test(written)
-      ? `${written}_i64`
-      : `Int64.new(${written})`;
+    return crystalInteger(emitter, value);
   }
   if (
     emitter.id === 'python' &&
@@ -141,7 +146,8 @@ const spellings = {
   },
   csharp: {
     literal: (elements) => `{${elements}}`,
-    create: (length) => `new int[${length}]`,
+    create: (length, fill, emitter) =>
+      `new ${emitter.syntax.types.integer}[${length}]`,
     length: (array) => `${array}.Length`,
   },
   java: {
@@ -164,8 +170,10 @@ const spellings = {
     loose: true,
   },
   kotlin: {
-    literal: (elements) => `intArrayOf(${elements})`,
-    create: (length, fill) => `IntArray(${length}) { ${fill} }`,
+    literal: (elements, type, emitter) =>
+      `${emitter.syntax.types.integer.toLowerCase()}ArrayOf(${elements})`,
+    create: (length, fill, emitter) =>
+      `${emitter.syntax.types.integer}Array(${length}) { ${fill} }`,
     length: (array) => `${array}.size`,
   },
   swift: {
@@ -333,7 +341,10 @@ function arrayType(emitter, meta) {
   if (meta === 'array' && emitter.id === 'cpp') {
     return `std::vector<${emitter.syntax.types.integer}>`;
   }
-  if (meta === 'array' && emitter.id === 'java') {
+  if (meta === 'array' && emitter.id === 'kotlin') {
+    return `${emitter.syntax.types.integer}Array`;
+  }
+  if (meta === 'array' && ['java', 'csharp'].includes(emitter.id)) {
     return `${emitter.syntax.types.integer}[]`;
   }
   return written;
@@ -681,7 +692,7 @@ export const withArrays = (Base) =>
         (type === realArray && realLiterals[this.id]) ||
         this.spelling().literal;
       const write = (element) => arrayValue(this, element, type);
-      return literal(elements.map(write).join(', '), type);
+      return literal(elements.map(write).join(', '), type, this);
     }
 
     // The written index of an element: counted from 1 where arrays start
@@ -726,6 +737,9 @@ export const withArrays = (Base) =>
       const result = this.pythonNames?.has('len')
         ? `${owner}.__len__()`
         : spelling.length(owner);
+      if (this.id === 'kotlin' && this.syntax.numberSuffix === 'L') {
+        return `${result}.toLong()`;
+      }
       return spelling.loose && parent > 7 ? `(${result})` : result;
     }
 

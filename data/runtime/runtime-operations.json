@@ -235,6 +235,13 @@
     "TextUtf16Length": "function @NAME@($text) {\n    return strlen($text) - preg_match_all('/[\\x80-\\xbf]/', $text, $trailing)\n        + preg_match_all('/[\\xf0-\\xf4]/', $text, $pairs);\n}"
   },
   "kotlin-wide": {
+    "ReadByte": "fun @NAME@(): Long = try {\n    System.`in`.read().toLong()\n} catch (error: java.io.IOException) {\n    -1L\n}",
+    "WriteByte": "fun @NAME@(value: Long) {\n    System.out.write(value.toInt())\n    System.out.flush()\n}",
+    "RandomBelow": "private var @NAME@_source: java.util.Random = java.util.Random()\nfun @NAME@(limit: Int): Long = @NAME@_source.nextInt(limit).toLong()",
+    "TextUtf8Length": "fun @NAME@(text: String): Long = text.toByteArray(Charsets.UTF_8).size.toLong()",
+    "TextUtf16Length": "fun @NAME@(text: String): Long {\n    return text.length.toLong()\n}",
+    "TextLength": "fun @NAME@(text: String): Long = text.codePointCount(0, text.length).toLong()",
+    "TextCompare": "fun @NAME@(left: String, right: String): Long {\n    val a = left.codePoints().iterator()\n    val b = right.codePoints().iterator()\n    while (a.hasNext() && b.hasNext()) {\n        val order = a.nextInt().compareTo(b.nextInt())\n        if (order != 0) return order.toLong()\n    }\n    return a.hasNext().compareTo(b.hasNext()).toLong()\n}",
     "TextItem": "fun @NAME@(text: String, index: Number): String {\n    val position = index.toLong()\n    if (position < 0L || position >= text.codePointCount(0, text.length)) return \"\"\n    return String(Character.toChars(text.codePointAt(text.offsetByCodePoints(0, position.toInt()))))\n}",
     "TextSlice": "fun @NAME@(text: String, start: Number, end: Number): String {\n    val first = maxOf(0L, start.toLong())\n    val last = minOf(end.toLong(), text.codePointCount(0, text.length).toLong())\n    if (last <= first) return \"\"\n    return text.substring(text.offsetByCodePoints(0, first.toInt()), text.offsetByCodePoints(0, last.toInt()))\n}"
   },

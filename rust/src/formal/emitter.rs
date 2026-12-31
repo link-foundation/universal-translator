@@ -1406,8 +1406,9 @@ impl Emitter {
             format!("for ({keyword} {identifier} = {from}; {identifier} < {to}; {identifier}++)")
         };
         let header = match self.id() {
-            "c" | "cpp" | "java" => c_style(self.syntax.types.map_or("int", |t| t.integer)),
-            "csharp" => c_style("int"),
+            "c" | "cpp" | "java" | "csharp" => {
+                c_style(self.syntax.types.map_or("int", |t| t.integer))
+            }
             "javascript" | "typescript" => {
                 c_style(self.syntax.declaration_keyword.unwrap_or("let"))
             }

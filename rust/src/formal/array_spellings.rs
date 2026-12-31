@@ -252,7 +252,12 @@ impl Emitter {
             {
                 "std::vector<std::int64_t>"
             }
-            ("array", "java") if self.syntax.types.is_some_and(|t| t.integer == "long") => "long[]",
+            ("array", "java" | "csharp")
+                if self.syntax.types.is_some_and(|t| t.integer == "long") =>
+            {
+                "long[]"
+            }
+            ("array", "kotlin") if self.syntax.number_suffix == Some("L") => "LongArray",
             ("array", id) => array_type(id, false)?,
             ("array<real>", id) => array_type(id, true)?,
             ("array<text>", "cpp") => {
@@ -300,6 +305,9 @@ impl Emitter {
         // Keep small literals in the same element type as [] of Int64.
         if self.array_id() == "crystal" && !real && value.str("type") == Some("integer") {
             let written = self.expression(value)?;
+            if value.is("Number") && written.ends_with("_i64") {
+                return Ok(written);
+            }
             let digits = written.strip_prefix('-').unwrap_or(&written);
             if !digits.is_empty() && digits.bytes().all(|c| c.is_ascii_digit()) {
                 return Ok(format!("{written}_i64"));
@@ -373,8 +381,13 @@ impl Emitter {
         if text && self.id() == "matlab" {
             return Ok(format!("{{{written}}}"));
         }
-        if text && self.id() == "kotlin" {
-            return Ok(format!("arrayOf({written})"));
+        if self.id() == "kotlin" {
+            if text {
+                return Ok(format!("arrayOf({written})"));
+            }
+            if !real && self.syntax.number_suffix == Some("L") {
+                return Ok(format!("longArrayOf({written})"));
+            }
         }
         if text && self.id() == "go" {
             return Ok(format!("[]string{{{written}}}"));
@@ -478,7 +491,7 @@ impl Emitter {
                 return Ok(format!("{helper}({length}, {value})"));
             }
         }
-        if id == "java"
+        if matches!(id, "java" | "csharp")
             && !real
             && expression.str("type") != Some("array<text>")
             && self.syntax.types.is_some_and(|t| t.integer == "long")
@@ -532,6 +545,9 @@ impl Emitter {
         }
         if id == "kova" && expression.str("type") == Some("array<text>") {
             return Ok(format!("List<String>.filled(usize({length}), {fill})"));
+        }
+        if id == "kotlin" && !real && self.syntax.number_suffix == Some("L") {
+            return Ok(format!("LongArray({length}) {{ {fill} }}"));
         }
         let result = create(id, version, &length, &fill, real).unwrap_or_default();
         Ok(if create_parent(id).is_some() && parent > 6.0 {
@@ -600,6 +616,9 @@ impl Emitter {
         } else {
             length(id, &owner)
         };
+        if id == "kotlin" && self.syntax.number_suffix == Some("L") {
+            return Ok(format!("{result}.toLong()"));
+        }
         Ok(if loose(id) && parent > 7.0 {
             format!("({result})")
         } else {

@@ -263,22 +263,10 @@ fn factors(item: &Node, limit: i32) -> i32 {
 
 // Scalar parameters, products and arithmetic helpers must agree on width.
 pub(super) fn scalar_syntax(program: &Node, mut syntax: Syntax) -> Syntax {
-    if syntax.id == "java" || (syntax.id == "cpp" && syntax.version.is_none()) {
+    if matches!(syntax.id, "java" | "csharp" | "kotlin" | "crystal")
+        || (syntax.id == "cpp" && syntax.version.is_none())
+    {
         return native_syntax(program, syntax);
-    }
-    // A parsed value can cross several call boundaries before it is printed.
-    if matches!(syntax.id, "csharp" | "kotlin") {
-        let mut parses = false;
-        walk(program, |item| parses |= item.is("ParseIntegerRadix"));
-        if parses && let Some(types) = &mut syntax.types {
-            syntax.number_suffix = Some("L");
-            types.integer = if syntax.id == "kotlin" {
-                "Long"
-            } else {
-                "long"
-            };
-        }
-        return syntax;
     }
     if !matches!(syntax.id, "c" | "objc" | "r") {
         return syntax;
@@ -378,6 +366,20 @@ pub(crate) fn check_casts(program: Node, id: &str) -> Result<Node, GrammarError>
 
 pub(super) fn widen(program: &Node, syntax: &Syntax) -> Option<Node> {
     let id = syntax.id;
+    if id == "kotlin" && syntax.number_suffix == Some("L") {
+        // Only array sizes and indices need checked narrowing. The text
+        // helpers take Number so that they can clip out-of-range positions.
+        return Some(rewrite(program.clone(), |item| {
+            if matches!(item.kind.as_str(), "Index" | "IndexAssignment" | "NewArray") {
+                index_conversion(item, true, None)
+            } else {
+                item
+            }
+        }));
+    }
+    if matches!(id, "csharp" | "crystal") && syntax.number_suffix.is_some() {
+        return None;
+    }
     if id == "java" && syntax.types.is_some_and(|t| t.integer == "long") {
         return Some(rewrite(program.clone(), |item| {
             index_conversion(item, true, syntax.version)
@@ -495,6 +497,8 @@ pub(super) fn operation(
 // Keep the same width through synthesized arithmetic helpers and calls.
 // Small bounded products can still use operation() with native int storage.
 fn native_syntax(program: &Node, mut syntax: Syntax) -> Syntax {
+    // Only these writers promote individual products in operation().
+    let local_products = matches!(syntax.id, "java" | "cpp");
     let mut magnitude = 0.0_f64;
     let mut degree = 1;
     let (mut products, mut bounded, mut scale) = (0, 0, false);
@@ -509,11 +513,11 @@ fn native_syntax(program: &Node, mut syntax: Syntax) -> Syntax {
             degree = degree.max(factors(n, 31));
         }
         if bounded_remainder(n) {
-            bounded += 1;
+            bounded += i32::from(local_products);
         } else {
             scale |= product_remainder(n);
         }
-        if n.str("operator").is_some_and(super::lowering::is_relation) {
+        if local_products && n.str("operator").is_some_and(super::lowering::is_relation) {
             for side in ["left", "right"] {
                 if n.node(side).is_some_and(scaled) {
                     bounded += 1;
@@ -544,10 +548,18 @@ fn native_syntax(program: &Node, mut syntax: Syntax) -> Syntax {
     {
         return syntax;
     }
-    let java = syntax.id == "java";
-    syntax.number_suffix = Some(if java { "L" } else { "LL" });
+    if syntax.id == "crystal" {
+        syntax.number_suffix = Some("_i64");
+        return syntax;
+    }
+    let cpp = syntax.id == "cpp";
+    syntax.number_suffix = Some(if cpp { "LL" } else { "L" });
     if let Some(types) = &mut syntax.types {
-        types.integer = if java { "long" } else { "std::int64_t" };
+        types.integer = if cpp {
+            "std::int64_t"
+        } else {
+            width(syntax.id).unwrap_or(types.integer)
+        };
     }
     syntax
 }

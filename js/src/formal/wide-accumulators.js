@@ -215,22 +215,11 @@ function factors(item, limit = 31) {
 // A wide parameter also needs wide callers, intermediate products and helper
 // results. Select a consistent scalar width for the C translation unit.
 export function scalarSyntax(program, syntax) {
-  if (syntax.id === 'java' || (syntax.id === 'cpp' && !syntax.version)) {
+  if (
+    ['java', 'csharp', 'kotlin', 'crystal'].includes(syntax.id) ||
+    (syntax.id === 'cpp' && !syntax.version)
+  ) {
     return nativeSyntax(program, syntax);
-  }
-  // A parsed value can cross several call boundaries before it is printed.
-  if (['csharp', 'kotlin'].includes(syntax.id)) {
-    let parses = false;
-    walk(program, (item) => {
-      parses ||= item.kind === 'ParseIntegerRadix';
-    });
-    return parses
-      ? {
-          ...syntax,
-          numberSuffix: 'L',
-          types: { ...syntax.types, integer: widths[syntax.id] },
-        }
-      : syntax;
   }
   if (!['c', 'objc', 'r'].includes(syntax.id)) {
     return syntax;
@@ -318,6 +307,17 @@ export function checkCasts(program, id) {
 
 export function widen(program, syntax) {
   const { id } = syntax;
+  if (id === 'kotlin' && syntax.numberSuffix === 'L') {
+    // Only JVM array sizes and indices are Int. Text helpers accept a Long.
+    return rewrite(program, (item) =>
+      ['Index', 'IndexAssignment', 'NewArray'].includes(item.kind)
+        ? indexConversion(item, true)
+        : item
+    );
+  }
+  if (['crystal', 'csharp'].includes(id) && syntax.numberSuffix) {
+    return program;
+  }
   if (id === 'java' && syntax.types.integer === 'long') {
     return rewrite(program, (item) =>
       indexConversion(item, true, syntax.version)
@@ -454,6 +454,8 @@ function scaledAssignment(n) {
 // including synthesized division helpers. Small bounded products can use
 // operation() instead, leaving the rest of the program at native int width.
 function nativeSyntax(program, syntax) {
+  // Only these writers promote individual products in operation().
+  const localProducts = ['java', 'cpp'].includes(syntax.id);
   let magnitude = 0,
     degree = 1,
     products = 0,
@@ -470,11 +472,11 @@ function nativeSyntax(program, syntax) {
       degree = Math.max(degree, factors(n));
     }
     if (boundedRemainder(n)) {
-      bounded++;
+      bounded += Number(localProducts);
     } else {
       scale ||= productRemainder(n);
     }
-    if (comparisons.has(n.operator)) {
+    if (localProducts && comparisons.has(n.operator)) {
       bounded += Number(scaled(n.left)) + Number(scaled(n.right));
     }
     scale ||= scaledAssignment(n);
@@ -488,11 +490,17 @@ function nativeSyntax(program, syntax) {
   ) {
     return syntax;
   }
-  const java = syntax.id === 'java';
+  if (syntax.id === 'crystal') {
+    return { ...syntax, numberSuffix: '_i64' };
+  }
+  const cpp = syntax.id === 'cpp';
   return {
     ...syntax,
-    numberSuffix: java ? 'L' : 'LL',
-    types: { ...syntax.types, integer: java ? 'long' : 'std::int64_t' },
+    numberSuffix: cpp ? 'LL' : 'L',
+    types: {
+      ...syntax.types,
+      integer: cpp ? 'std::int64_t' : widths[syntax.id],
+    },
   };
 }
 
