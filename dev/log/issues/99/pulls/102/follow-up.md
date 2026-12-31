@@ -386,3 +386,16 @@ cleared the two complexity warnings and repeated 41 arithmetic tests.
 At 54b4ae06c [line 327](evidence/163905938935.log.gz) and
 [line 420](evidence/163905938962.log.gz) confirm 580 absent and 320
 partial contracts. [Program parity](evidence/163905939002.log.gz) is open.
+
+### Fortran integer kinds and names
+
+At 09:53 UTC, `node scripts/check-rosetta.mjs probe-text 3847 fortran`
+[reproduced](evidence/fort-red.gz) a collision with the intrinsic
+`fraction`. Task 10467 used 140737488355328 in a comparison. Its
+unsuffixed literal was too large for default integers. The same literal
+in a call already carried kind 8. The [small regression](evidence/fort-red-unit.gz)
+uses both contexts and the conflicting function name. Reserve the
+intrinsic consistently and apply kind 8 to large integer operands.
+[Both tasks passed](evidence/fort-green.gz), along with the
+[14 literal tests and parity inventory](evidence/fort-final.gz).
+The third failure in the original trace concerns logical evaluation.

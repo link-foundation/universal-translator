@@ -459,12 +459,13 @@ impl Emitter {
             "Number" => {
                 let value = expression.number("value").unwrap_or(0.0);
                 // R needs a suffix to keep integers integral: 1L.
-                let suffix = if self.id() == "scala"
-                    && expression.str("type") != Some("real")
+                let wide = expression.str("type") != Some("real")
                     && value.fract() == 0.0
-                    && !(f64::from(i32::MIN)..=f64::from(i32::MAX)).contains(&value)
-                {
+                    && !(f64::from(i32::MIN)..=f64::from(i32::MAX)).contains(&value);
+                let suffix = if wide && self.id() == "scala" {
                     self.syntax.long_suffix.unwrap_or_default()
+                } else if wide && self.id() == "fortran" {
+                    "_8"
                 } else if value.fract() == 0.0 {
                     self.syntax.number_suffix.unwrap_or_default()
                 } else {
@@ -472,12 +473,7 @@ impl Emitter {
                 };
                 let digits = number_text(expression);
                 // Nim defaults large literals to int64, distinct from native int.
-                if self.id() == "nim"
-                    && expression.str("type") != Some("real")
-                    && value.fract() == 0.0
-                    && value.abs() <= 9_007_199_254_740_991.0
-                    && !(f64::from(i32::MIN)..=f64::from(i32::MAX)).contains(&value)
-                {
+                if wide && self.id() == "nim" && value.abs() <= 9_007_199_254_740_991.0 {
                     return Ok(format!("system.int({digits})"));
                 }
                 let shown = if expression.flag("fieldLiteral") == Some(true)

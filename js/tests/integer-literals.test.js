@@ -369,3 +369,17 @@ it('reads wide integer suffixes and Kotlin array indices without narrowing value
     'a = [4294967296]\nb = [0] * 1\nb[0] = a[0]\nprint(b[0])\n'
   );
 });
+
+it('qualifies wide Fortran operands and avoids the fraction intrinsic', () => {
+  const source =
+    'function fraction(n) { return n > 140737488355328; } console.log(fraction(4000000000000000));';
+  const written = translator.translate(source, 'javascript', 'fortran');
+  expect(written).toContain('fraction_(4000000000000000_8)');
+  expect(written).toContain('n > 140737488355328_8');
+  expect(
+    meaningDifference(
+      translator.toMeta(source, 'javascript'),
+      translator.toMeta(written, 'fortran')
+    )
+  ).toBe(undefined);
+});

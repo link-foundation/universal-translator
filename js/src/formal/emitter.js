@@ -145,6 +145,14 @@ const callableExpressions = {
 const isTrivia = (statement) =>
   statement.kind === 'Comment' || statement.kind === 'Blank';
 
+function wideLiteral(value, type) {
+  return (
+    type !== 'real' &&
+    Number.isInteger(value) &&
+    (value < -2147483648 || value > 2147483647)
+  );
+}
+
 class BaseEmitter {
   comments(owner, key = 'comments') {
     mappedComments(this, owner[key] ?? [], (text) => this.comment(text));
@@ -370,12 +378,12 @@ class BaseEmitter {
       typeof value === 'string' || Number.isInteger(value)
         ? (this.syntax.numberSuffix ?? '')
         : '';
-    const wide =
-      type !== 'real' &&
-      Number.isInteger(value) &&
-      (value < -2147483648 || value > 2147483647);
+    const wide = wideLiteral(value, type);
     if (wide && this.id === 'scala') {
       suffix = this.syntax.longSuffix;
+    }
+    if (wide && this.id === 'fortran') {
+      suffix = '_8';
     }
     // Nim infers int64 outside the signed 32-bit range, even on 64-bit
     // platforms where the distinct native int can hold the same value.

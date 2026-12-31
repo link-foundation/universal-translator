@@ -520,3 +520,25 @@ fn wide_integer_suffixes_and_kotlin_indices_preserve_values() {
         "a = [4294967296]\nb = [0] * 1\nb[0] = a[0]\nprint(b[0])\n"
     );
 }
+
+#[test]
+fn qualifies_wide_fortran_operands_and_avoids_the_fraction_intrinsic() {
+    use universal_translator::translator::meaning_difference;
+    let t = Translator::new();
+    let source = "function fraction(n) { return n > 140737488355328; } console.log(fraction(4000000000000000));";
+    let written = t
+        .translate(source, "javascript", "fortran", Mode::default())
+        .unwrap();
+    assert!(
+        written.contains("fraction_(4000000000000000_8)"),
+        "{written}"
+    );
+    assert!(written.contains("n > 140737488355328_8"), "{written}");
+    assert_eq!(
+        meaning_difference(
+            &t.to_meta(source, "javascript").unwrap(),
+            &t.to_meta(&written, "fortran").unwrap()
+        ),
+        None
+    );
+}
