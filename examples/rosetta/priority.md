@@ -1265,3 +1265,20 @@ a digit-cycle search respectively.
 | [10656](10656.json) | Traverse Knuth's power tree and multiply the indicated powers as exact decimals. Check 2 raised to powers 0 through 17, 3 to 191, 1.1 to 81 and the chain for 43. Include both signs, a subunit result, zero and a 20-digit base.                                                                                |
 | [13030](13030.json) | Calculate the three historical biorhythm sinusoids for ten Gregorian date pairs. Check zero days, quarter cycles and both leap and non-leap centuries.                                                                                                                                                           |
 | [13592](13592.json) | Integrate relative air mass along a ray at sea level and 13,700 m, every five degrees from zenith to horizon. Compare all 38 observations with quadrature over altitude.                                                                                                                                         |
+
+## L-system
+
+[Page 20396](20396.json) runs seven [rewriting systems](priority/l-system.mjs).
+Each input supplies an axiom, rules, generation count and a table of operations.
+The driver assigns one integer to each distinct symbol, including Ω, and
+packs each replacement between consecutive offsets. An empty interval
+deletes the symbol. A missing rule copies it. The workspace size is bounded
+by the initial word length times the maximum rule width raised to the
+generation count.
+
+Each implementation reads a complete generation before publishing the next
+one. Python keeps the word in reverse order. The interpreter starts at
+zero and increments, decrements or doubles the register in word order.
+For example, five steps from I give MIMMIMIM. With M for increment and
+I for double, the final value is 19. The [test](../../js/tests/rosetta-l-system.test.js)
+also evaluates the unencoded strings directly.

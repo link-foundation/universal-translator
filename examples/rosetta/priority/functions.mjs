@@ -219,6 +219,7 @@ import { tableLayouts } from './table-layouts.mjs';
 import { rotationTables } from './rotation-tables.mjs';
 import { pokerHands } from './poker-hands.mjs';
 import { wordScans } from './word-scans.mjs';
+import { lsystem } from './l-system.mjs';
 import { englishScales } from './english-scales.mjs';
 import { tokenGroups } from './token-groups.mjs';
 import { textIndexes } from './text-indexes.mjs';
@@ -850,6 +851,7 @@ export const functions = [
   autogram,
   ...englishScales,
   ...wordScans,
+  lsystem,
   ...pokerHands,
   ...rotationTables,
   ...tableLayouts,
