@@ -8,7 +8,7 @@ modules:
           reexports
       rust
         rust/src/meta/sqlite_vector.rs
-          sha256 b7c2aba08cc7ab2f277458b6ebbaea98fa80d4f26db44a28f694cf2a1eb0c0e9
+          sha256 e0deccc37bbad7fe99805485235dc9c377cbadd73b16dc4e984c51576148b20d
           reexports
     api
       arrayarity
@@ -36,11 +36,11 @@ modules:
           javascript
             js/src/meta/sqlite-vector.js function liftEach 386
           rust
-            rust/src/meta/sqlite_vector.rs function lift_each 548
+            rust/src/meta/sqlite_vector.rs function lift_each 567
       lifttypedeach
         implementations
           rust
-            rust/src/meta/sqlite_vector.rs function lift_typed_each 551
+            rust/src/meta/sqlite_vector.rs function lift_typed_each 570
       lowereach
         implementations
           javascript
@@ -50,7 +50,7 @@ modules:
       lowertypedeach
         implementations
           rust
-            rust/src/meta/sqlite_vector.rs function lower_typed_each 486
+            rust/src/meta/sqlite_vector.rs function lower_typed_each 502
       maxintegerbytes
         implementations
           javascript

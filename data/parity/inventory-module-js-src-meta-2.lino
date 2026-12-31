@@ -65,25 +65,31 @@ modules:
     files
       javascript
         js/src/meta/real-reductions.js
-          sha256 f61cce9069e00a4d746bc508e1fa75e1ea48ec2b7237ad66aee209d2bb6f1291
+          sha256 d4addc7f5b3689a01a47cf3c62d4119c0d6f72cc84675c0cdc3789980a61a6a7
           reexports
       rust
         rust/src/meta/real_reductions.rs
-          sha256 90231e2943670080db7a69e4bf453347cf08bd4ffe6ef573683706418293d4dd
+          sha256 2f585a2a969a5760754b70a2015b10760a7c02700bbef227d362851a0afb37dd
           reexports
     api
       basharithmetic
         implementations
           javascript
-            js/src/meta/real-reductions.js function bashArithmetic 444
+            js/src/meta/real-reductions.js function bashArithmetic 514
           rust
-            rust/src/meta/real_reductions.rs function bash_arithmetic 412
+            rust/src/meta/real_reductions.rs function bash_arithmetic 482
       bashoperators
         implementations
           javascript
             js/src/meta/real-reductions.js VariableDeclarator bashOperators 210
           rust
             rust/src/meta/real_reductions.rs function bash_operators 235
+      bashrealformatter
+        implementations
+          javascript
+            js/src/meta/real-reductions.js function bashRealFormatter 316
+          rust
+            rust/src/meta/real_reductions.rs function bash_real_formatter 324
       bashrealhelper
         implementations
           javascript
@@ -739,19 +745,19 @@ modules:
     files
       javascript
         js/src/meta/sqlite-array-inputs.js
-          sha256 8e50925edc741c0f529ca6b4a5d7ceb82d34d5d90830b71e99a72368ab8f9856
+          sha256 e8fac8fa5287639fad91af820072e604d1cf713bb072224692a907b40f6ae1d4
           reexports
       rust
         rust/src/meta/sqlite_array_inputs.rs
-          sha256 df722f37c82c4913331fb172abed32e380bc489173490532fff987a1f8400915
+          sha256 c88a92642e7427ba4d2bf5b47b002fb7d3fbb5f6cd3acc72cbddd3ed6502a761
           reexports
     api
       appendhelper
         implementations
           javascript
-            js/src/meta/sqlite-array-inputs.js function appendHelper 207
+            js/src/meta/sqlite-array-inputs.js function appendHelper 209
           rust
-            rust/src/meta/sqlite_array_inputs.rs function append_helper 253
+            rust/src/meta/sqlite_array_inputs.rs function append_helper 262
       integer
         implementations
           rust
@@ -759,23 +765,23 @@ modules:
       specialize
         implementations
           rust
-            rust/src/meta/sqlite_array_inputs.rs function specialize 1258
+            rust/src/meta/sqlite_array_inputs.rs function specialize 1267
       specializearrayinputs
         implementations
           javascript
-            js/src/meta/sqlite-array-inputs.js function specializeArrayInputs 1204
+            js/src/meta/sqlite-array-inputs.js function specializeArrayInputs 1206
       substitute
         implementations
           javascript
-            js/src/meta/sqlite-array-inputs.js function substitute 160
+            js/src/meta/sqlite-array-inputs.js function substitute 162
           rust
-            rust/src/meta/sqlite_array_inputs.rs function substitute 192
+            rust/src/meta/sqlite_array_inputs.rs function substitute 201
       tracktext
         implementations
           javascript
-            js/src/meta/sqlite-array-inputs.js function trackText 331
+            js/src/meta/sqlite-array-inputs.js function trackText 333
           rust
-            rust/src/meta/sqlite_array_inputs.rs function track_text 385
+            rust/src/meta/sqlite_array_inputs.rs function track_text 394
   'module:js/src/meta/sqlite-array-updates.js'
     kind module
     files
@@ -935,7 +941,7 @@ modules:
     files
       javascript
         js/src/meta/sqlite-flow.js
-          sha256 8c4631a4d399ccaa4ed1eb8203a5efa61cc1afd8d3f0a5c64a684416cb9774ae
+          sha256 90ed126aefd0ca2421aa03a3992bdadbfadddb936fe7cfd9642c41bf5d32e530
           reexports
       rust
         rust/src/meta/sqlite_flow.rs
