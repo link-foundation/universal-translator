@@ -826,3 +826,32 @@ fn passes_large_nim_literals_to_native_int_parameters() {
     }
     assert!(result.equivalent, "{:?}", result.differences);
 }
+
+#[test]
+fn widens_fibonacci_sums_stored_back_into_an_integer_array() {
+    let source = "function fib(n) {
+        const terms = new Array(n + 1).fill(0);
+        terms[1] = 1;
+        for (let i = 2; i < n + 1; i++) {
+            terms[i] = terms[i - 1] + terms[i - 2];
+        }
+        return terms[n];
+    }
+    console.log(fib(47));";
+    let t = Translator::new();
+    for (to, allocation) in [
+        ("csharp", "new long["),
+        ("csharp@5", "new long["),
+        ("kotlin", "LongArray("),
+        ("crystal", "0_i64"),
+    ] {
+        let result =
+            check_equivalence(&t, (source, "javascript"), (None, to), Options::default()).unwrap();
+        assert!(
+            result.translation.contains(allocation),
+            "{}",
+            result.translation
+        );
+        assert!(result.equivalent, "{:?}", result.differences);
+    }
+}

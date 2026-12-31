@@ -728,3 +728,29 @@ it('passes large Nim integer literals to native int parameters', () => {
   }
   assert.ok(result.equivalent, JSON.stringify(result.differences));
 });
+
+it('widens Fibonacci sums stored back into an integer array', () => {
+  const source = `function fib(n) {
+    const terms = new Array(n + 1).fill(0);
+    terms[1] = 1;
+    for (let i = 2; i < n + 1; i++) {
+      terms[i] = terms[i - 1] + terms[i - 2];
+    }
+    return terms[n];
+  }
+  console.log(fib(47));`;
+  for (const [to, allocation] of [
+    ['csharp', 'new long['],
+    ['csharp@5', 'new long['],
+    ['kotlin', 'LongArray('],
+    ['crystal', '0_i64'],
+  ]) {
+    const result = checkEquivalence(translator, {
+      source,
+      from: 'javascript',
+      to,
+    });
+    assert.ok(result.translation.includes(allocation), result.translation);
+    assert.ok(result.equivalent, JSON.stringify(result.differences));
+  }
+});

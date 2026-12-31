@@ -193,6 +193,24 @@ fn scaled_feedback(body: &Node) -> bool {
     false
 }
 
+fn array_feedback(value: &Node, name: &str) -> bool {
+    let (Some(left), Some(right)) = (value.node("left"), value.node("right")) else {
+        return false;
+    };
+    let terms = [left, right];
+    let reads_array =
+        |term: &Node| term.is("Index") && term.node("array").is_some_and(|a| a.is_name(name));
+    // Two earlier terms of the same array can grow like Fibonacci numbers.
+    if value.str("operator") == Some("add") && terms.into_iter().all(reads_array) {
+        return true;
+    }
+    // A convolution can accumulate many small products before any carry.
+    terms.into_iter().any(reads_array)
+        && terms
+            .into_iter()
+            .any(|term| term.str("operator") == Some("multiply"))
+}
+
 // A local positional fold may overflow even though all literals fit.
 // Text parsers have separate caller and index analysis.
 fn local_fold(program: &Node) -> bool {
@@ -206,15 +224,8 @@ fn local_fold(program: &Node) -> bool {
             && value.str("type") == Some("integer")
             && matches!(value.str("operator"), Some("add" | "subtract"))
         {
-            // Many small products can overflow a slot before any carry.
             if item.is("IndexAssignment") {
-                let terms = [value.node("left"), value.node("right")];
-                found |= terms.iter().flatten().any(|term| {
-                    term.is("Index") && term.node("array").is_some_and(|a| a.is_name(name))
-                }) && terms
-                    .iter()
-                    .flatten()
-                    .any(|term| term.str("operator") == Some("multiply"));
+                found |= array_feedback(value, name);
                 return;
             }
             // Doubling by self-addition grows just as fast as multiplying by two.

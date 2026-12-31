@@ -152,6 +152,19 @@ function scaledFeedback(body) {
   return false;
 }
 
+function arrayFeedback({ name, value }) {
+  const terms = [value.left, value.right];
+  const readsArray = (term) => term.kind === 'Index' && named(term.array, name);
+  // Two earlier terms of the same array can grow like Fibonacci numbers.
+  if (value.operator === 'add' && terms.every(readsArray)) {
+    return true;
+  }
+  // A convolution can accumulate many small products before any carry.
+  return (
+    terms.some(readsArray) && terms.some((term) => term.operator === 'multiply')
+  );
+}
+
 // A local positional fold can exceed int without a large literal or
 // return value. Text parsers have their own caller and index analysis.
 function localFold(program) {
@@ -168,13 +181,8 @@ function localFold(program) {
       return;
     }
     const { left, right } = item.value;
-    // A convolution can accumulate many individually small products
-    // before any carry is taken. Widen storage as well as operands.
     if (item.kind === 'IndexAssignment') {
-      found ||=
-        [left, right].some(
-          (term) => term.kind === 'Index' && named(term.array, item.name)
-        ) && [left, right].some((term) => term.operator === 'multiply');
+      found ||= arrayFeedback(item);
       return;
     }
     // Doubling by self-addition grows just as fast as multiplying by two.
