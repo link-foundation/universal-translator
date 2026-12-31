@@ -399,3 +399,15 @@ intrinsic consistently and apply kind 8 to large integer operands.
 [Both tasks passed](evidence/fort-green.gz), along with the
 [14 literal tests and parity inventory](evidence/fort-final.gz).
 The third failure in the original trace concerns logical evaluation.
+
+### Short-circuit evaluation in Fortran
+
+The [failing test](evidence/guards-red.gz) emits `.and.` and `.or.`
+with function calls. Fortran can evaluate both sides even if only the
+left side is needed. Reuse the existing subscript guards in conditions,
+initializers, assignments and returns. A logical temporary records each
+intermediate result and controls whether the right operand runs. Reject
+readback if the final store uses another value.
+[Task 5351](evidence/guards-native.gz) now prints the expected call order
+for all four truth table rows. [143 tests passed](evidence/guards-lint.gz)
+in translation-only mode, which skips the isolated Wasm console.

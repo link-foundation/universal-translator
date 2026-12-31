@@ -321,3 +321,31 @@ fn pure_nested_arithmetic_needs_no_c_evaluation_temporaries() {
         ));
     }
 }
+
+#[test]
+fn guards_fortran_calls_in_logical_assignments_and_returns() {
+    let t = Translator::new();
+    let source = "function echo(value) { console.log(7); return value; }
+        function trial(i, j) {
+            let x = echo(i) && echo(j);
+            x = x || echo(j);
+            return x && (i || echo(j));
+        }
+        console.log(trial(false, true));";
+    let result = check_equivalence(
+        &t,
+        (source, "javascript"),
+        (None, "fortran"),
+        Options::default(),
+    )
+    .unwrap();
+    let code = result.translation;
+    assert_eq!(code.matches("if (ut_guard .eqv.").count(), 4, "{code}");
+    assert_eq!(code.matches("x = ut_guard").count(), 2, "{code}");
+    assert!(code.contains("trial_result = ut_guard"), "{code}");
+    assert!(result.equivalent, "{:?}", result.differences);
+    assert!(
+        t.to_meta(&code.replace("x = ut_guard", "x = i"), "fortran")
+            .is_err()
+    );
+}

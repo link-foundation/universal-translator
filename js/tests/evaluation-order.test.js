@@ -415,3 +415,26 @@ it('keeps pure nested integer arithmetic free of C evaluation temporaries', () =
     assert.match(calls, /ut_?evaluation/i);
   }
 });
+
+it('guards Fortran calls on the right of logical assignments and returns', () => {
+  const source = `function echo(value) { console.log(7); return value; }
+  function trial(i, j) {
+    let x = echo(i) && echo(j);
+    x = x || echo(j);
+    return x && (i || echo(j));
+  }
+  console.log(trial(false, true));`;
+  const result = checkEquivalence(t, {
+    source,
+    from: 'javascript',
+    to: 'fortran',
+  });
+  const code = result.translation;
+  assert.equal(code.match(/if \(ut_guard \.eqv\./gu)?.length, 4, code);
+  assert.equal(code.match(/x = ut_guard/gu)?.length, 2, code);
+  assert.match(code, /trial_result = ut_guard/u);
+  assert.ok(result.equivalent, JSON.stringify(result.differences));
+  assert.throws(() =>
+    t.toMeta(code.replace('x = ut_guard', 'x = i'), 'fortran')
+  );
+});

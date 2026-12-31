@@ -543,14 +543,14 @@ modules:
     files
       javascript
         js/src/formal/dialects/fortran.js
-          sha256 73a6a411709b4fac56fff2f40a495c524d148b559cd412cfda2a5acfec322251
+          sha256 d4f73a0f5416fcbc4a3be825826bfcabbb5a238f04305dce98813fd484512986
           reexports
         js/src/formal/dialects/fortran/output-imports.js
           sha256 df6fb3640b6eeb05d23968a2c1f31bd4c45751ef92cc55c02716c78d18689b10
           reexports
       rust
         rust/src/formal/dialects/fortran.rs
-          sha256 1b0bc9069dd1e75af3c4e9ba4b03b1a53f8d6d796ad4a6ddabd3e4d41714df5c
+          sha256 d892eb26da80e836cff65c280f0ca60fe29bf8b400347cae4f7572d6a47cf838
           reexports
     api
       binary
@@ -728,11 +728,11 @@ modules:
     files
       javascript
         js/src/formal/dialects/fortran/guards.js
-          sha256 0a2822817c78e23af61f7aad44e1dda328cf78967175c7dc1d7650926eef24dd
+          sha256 1f4e8e3d13804d37e3b6af74c7235a08ee7c07e507c36cb8ead03cbb5fbef532
           reexports
       rust
         rust/src/formal/dialects/fortran/guards.rs
-          sha256 676e02845bf15d0409de4012f425d97b5162269669a0e62064f5af49dc25c130
+          sha256 6c0b098935706ebd40b2b3ecbfa893485255c76612d7878a1440365d698bebf8
           reexports
     api
       emit
@@ -742,15 +742,15 @@ modules:
       guardedaccess
         implementations
           javascript
-            js/src/formal/dialects/fortran/guards.js function guardedAccess 22
+            js/src/formal/dialects/fortran/guards.js function guardedAccess 40
       read
         implementations
           rust
-            rust/src/formal/dialects/fortran/guards.rs function read 112
+            rust/src/formal/dialects/fortran/guards.rs function read 120
       readguard
         implementations
           javascript
-            js/src/formal/dialects/fortran/guards.js function readGuard 96
+            js/src/formal/dialects/fortran/guards.js function readGuard 107
   'module:js/src/formal/dialects/gml.js'
     kind module
     files

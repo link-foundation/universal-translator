@@ -1074,7 +1074,7 @@ const statementEmitter = (Base) =>
     }
 
     statement(statement) {
-      if (guardedAccess(this, statement) || arrayArguments(this, statement)) {
+      if (arrayArguments(this, statement) || guardedAccess(this, statement)) {
         return;
       }
       if (statement.kind === 'Evaluate') {

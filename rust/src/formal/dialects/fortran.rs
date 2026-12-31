@@ -1132,7 +1132,7 @@ impl EmitterDialect for Fortran {
     }
 
     fn statement(&self, e: &mut Emitter, statement: &Node) -> Result<()> {
-        if guards::emit(e, statement)? || arguments::emit(e, statement)? {
+        if arguments::emit(e, statement)? || guards::emit(e, statement)? {
             return Ok(());
         }
         if statement.is("Evaluate") {
