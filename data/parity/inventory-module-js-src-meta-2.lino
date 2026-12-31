@@ -593,11 +593,11 @@ modules:
     files
       javascript
         js/src/meta/sql-values.js
-          sha256 8c7df20f7541640573750877b17d746b5b85959094b3a8b6d78be4af2ebbf2d3
+          sha256 adaea9ff5a7e6e02b522a7f55fb9cf1072e68e392efbd9adee8925247e5191d2
           reexports
       rust
         rust/src/meta/sql_values.rs
-          sha256 497f5b5600ce754edfa032c59d79195fb04b7a135da3d64899760de41a7ce884
+          sha256 4224e333d3f9c421622970969996534a703e0f1f02bf6ea610cc529d0aec65a2
           reexports
     api
       binary
@@ -631,7 +631,7 @@ modules:
       lowersqloutput
         implementations
           javascript
-            js/src/meta/sql-values.js function lowerSqlOutput 420
+            js/src/meta/sql-values.js function lowerSqlOutput 428
       printedboolean
         implementations
           rust
@@ -1367,41 +1367,41 @@ modules:
     files
       javascript
         js/src/meta/sqlite-stream.js
-          sha256 4a9c060ab0ce2d101cc298d38d5ed1e7708f8ba0562091b0438ca3675c65d584
+          sha256 0e424a59180a493d8373c9bb9083547c3cc4e056866e19e2e9e1b177ab2135eb
           reexports
       rust
         rust/src/meta/sqlite_stream.rs
-          sha256 5ee61ca58ff0f2fd838e64af090f05a3297b54fbf3547433ac24ee16050bf24c
+          sha256 b14da467cff7670e03579b984b5aa41eb6275ca5999ca0498f716a40f5d0a5b9
           reexports
     api
       columnidentifier
         implementations
           rust
-            rust/src/meta/sqlite_stream.rs function column_identifier 92
+            rust/src/meta/sqlite_stream.rs function column_identifier 99
       effect
         implementations
           rust
-            rust/src/meta/sqlite_stream.rs function effect 128
+            rust/src/meta/sqlite_stream.rs function effect 135
       identifier
         implementations
           rust
-            rust/src/meta/sqlite_stream.rs function identifier 82
+            rust/src/meta/sqlite_stream.rs function identifier 89
       plan
         implementations
           rust
-            rust/src/meta/sqlite_stream.rs function plan 1126
+            rust/src/meta/sqlite_stream.rs function plan 1159
       planstream
         implementations
           javascript
-            js/src/meta/sqlite-stream.js function planStream 983
+            js/src/meta/sqlite-stream.js function planStream 1017
       streamdivisions
         implementations
           javascript
-            js/src/meta/sqlite-stream.js VariableDeclarator streamDivisions 45
+            js/src/meta/sqlite-stream.js VariableDeclarator streamDivisions 46
       streamoperations
         implementations
           javascript
-            js/src/meta/sqlite-stream.js VariableDeclarator streamOperations 37
+            js/src/meta/sqlite-stream.js VariableDeclarator streamOperations 38
       streamoperators
         implementations
           javascript

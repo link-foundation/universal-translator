@@ -2,12 +2,14 @@
  * these for scripts that use them. Keep all callbacks SQLITE_DIRECTONLY. */
 #include <dirent.h>
 #include <errno.h>
+#include <fcntl.h>
 #include <sys/stat.h>
 #include <unistd.h>
 
 enum path_operation {
     IS_FILE, IS_DIRECTORY, IS_SYMLINK, FILE_SIZE, LIST_DIRECTORY, READ_FILE_LINES,
-    WRITE_FILE, MAKE_DIRECTORY, REMOVE_FILE, REMOVE_DIRECTORY, RENAME_PATH, REAL_PATH
+    WRITE_FILE, MAKE_DIRECTORY, REMOVE_FILE, REMOVE_DIRECTORY, RENAME_PATH, REAL_PATH,
+    TRY_TRUNCATE_FILE
 };
 
 static const char *path_argument(sqlite3_context *ctx, sqlite3_value *value) {
@@ -158,6 +160,21 @@ static int write_text(const char *path, sqlite3_value *value) {
     return fclose(file) || written != size ? -1 : 0;
 }
 
+/* Test and shorten the same open file. Never create a missing path or
+ * wait for a reader when a path names a FIFO. */
+static int try_truncate_file(const char *path, sqlite3_value *value) {
+    if (sqlite3_value_type(value) != SQLITE_INTEGER) return 0;
+    sqlite3_int64 size = sqlite3_value_int64(value);
+    if (size < 0 || size > 9007199254740991LL) return 0;
+    int fd = open(path, O_WRONLY | O_NONBLOCK | O_NOCTTY);
+    if (fd < 0) return 0;
+    struct stat info;
+    int shortened = !fstat(fd, &info) && S_ISREG(info.st_mode) &&
+        size < info.st_size && !ftruncate(fd, (off_t)size);
+    close(fd);
+    return shortened;
+}
+
 static void path_call(sqlite3_context *ctx, int argc, sqlite3_value **args) {
     (void)argc;
     const char *path = path_argument(ctx, args[0]);
@@ -166,6 +183,9 @@ static void path_call(sqlite3_context *ctx, int argc, sqlite3_value **args) {
     struct stat info;
     int rc;
     switch (op) {
+    case TRY_TRUNCATE_FILE:
+        sqlite3_result_int(ctx, try_truncate_file(path, args[1]));
+        return;
     case REAL_PATH: {
         char *resolved = realpath(path, NULL);
         if (!resolved) {
@@ -239,6 +259,7 @@ static int register_paths(sqlite3 *db) {
         {"ut_real_path", 1, REAL_PATH},
         {"ut_list_directory", 1, LIST_DIRECTORY}, {"ut_write_file", 2, WRITE_FILE},
         {"ut_read_file_lines", 1, READ_FILE_LINES},
+        {"ut_try_truncate_file", 2, TRY_TRUNCATE_FILE},
         {"ut_make_directory", 1, MAKE_DIRECTORY}, {"ut_remove_file", 1, REMOVE_FILE},
         {"ut_remove_directory", 1, REMOVE_DIRECTORY}, {"ut_rename_path", 2, RENAME_PATH}
     };

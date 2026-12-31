@@ -93,7 +93,19 @@ fn render(value: &Node, query: &Query, helper: Option<&Query>) -> String {
             "CAST(readfile({}) AS TEXT)",
             write(value.nodes("arguments")[0])
         ),
-        "Call" => format!("({})", write_query(helper.unwrap(), None)),
+        "Call" => {
+            let helper = helper.unwrap();
+            let args = if helper.literal_pair {
+                value
+                    .nodes("arguments")
+                    .into_iter()
+                    .map(write)
+                    .collect::<Vec<_>>()
+            } else {
+                Vec::new()
+            };
+            format!("({})", write_query(helper, None, &args))
+        }
         kind => {
             let op = OPERATIONS.iter().find(|op| op.0 == kind).unwrap().1;
             let args = value
@@ -107,7 +119,7 @@ fn render(value: &Node, query: &Query, helper: Option<&Query>) -> String {
     }
 }
 
-fn write_query(query: &Query, helper: Option<&Query>) -> String {
+fn write_query(query: &Query, helper: Option<&Query>, args: &[String]) -> String {
     let table = table(query);
     let names = &query.flow.names;
     let columns = names
@@ -120,7 +132,9 @@ fn write_query(query: &Query, helper: Option<&Query>) -> String {
     let mut initial = vec!["0", "NULL"];
     let seed = query.input.as_ref().map(|key| format!("ut_stream.t_{key}"));
     initial.extend(names.iter().enumerate().map(|(i, _)| {
-        if nested && i == 0 {
+        if let Some(arg) = args.get(i) {
+            arg.as_str()
+        } else if nested && i == 0 {
             if let Some(input) = &seed {
                 input.as_str()
             } else if query.correlated {
@@ -175,7 +189,10 @@ fn write_query(query: &Query, helper: Option<&Query>) -> String {
 }
 
 pub(super) fn write(program: &Program) -> String {
-    format!("{};", write_query(&program.main, program.helper.as_ref()))
+    format!(
+        "{};",
+        write_query(&program.main, program.helper.as_ref(), &[])
+    )
 }
 
 fn invalid() -> GrammarError {
@@ -207,16 +224,19 @@ fn read_line() -> Node {
 }
 
 fn nested(p: &mut Parser, helper: &mut Option<Query>) -> Parsed {
-    let query = read_query(p, &mut None, true)?;
+    let mut args = Vec::new();
+    let query = read_query(p, &mut None, true, &mut args)?;
     if helper.as_ref().is_some_and(|other| other != &query) {
         return Err(invalid());
     }
     let callee = query.signature.as_ref().ok_or_else(invalid)?.0.clone();
-    let argument = query.input.as_deref().map_or_else(read_line, name);
+    if !query.literal_pair {
+        args.push(query.input.as_deref().map_or_else(read_line, name));
+    }
     *helper = Some(query);
     Ok(Node::new("Call")
         .with("callee", callee)
-        .with("arguments", vec![argument]))
+        .with("arguments", args))
 }
 
 fn array_operation(
@@ -480,7 +500,12 @@ fn typed_key(id: &str, function: bool) -> Parsed<(String, String)> {
     Ok((key, ty.to_owned()))
 }
 
-fn read_query(p: &mut Parser, helper: &mut Option<Query>, is_helper: bool) -> Parsed<Query> {
+fn read_query(
+    p: &mut Parser,
+    helper: &mut Option<Query>,
+    is_helper: bool,
+    args: &mut Vec<Node>,
+) -> Parsed<Query> {
     consume(p, "with recursive")?;
     let mut query = Query::default();
     if is_helper {
@@ -507,7 +532,16 @@ fn read_query(p: &mut Parser, helper: &mut Option<Query>, is_helper: bool) -> Pa
     consume(p, ", null")?;
     for i in 0..query.flow.names.len() {
         p.expect(",")?;
-        if is_helper && i == 0 {
+        if is_helper && i == 0 && p.kind(0) == TokenType::Text {
+            if query.flow.names.len() < 2 {
+                return Err(invalid());
+            }
+            query.literal_pair = true;
+            args.push(text(p.next_value()?));
+        } else if query.literal_pair && i == 1 {
+            let sign = if p.accept("-") { -1.0 } else { 1.0 };
+            args.push(number(sign * integer(p, 9_007_199_254_740_991)? as f64));
+        } else if is_helper && i == 0 {
             if p.accept("ut_stream") {
                 p.expect(".")?;
                 let (key, ty) = typed_key(&p.expect_name()?.to_ascii_lowercase(), false)?;
@@ -561,21 +595,34 @@ fn lift_helper(query: &Query) -> Option<Node> {
     if query.types.get(arg)? != "text" {
         return None;
     }
-    let param = Node::new("Parameter")
-        .with("name", arg.as_str())
-        .with("type", "text");
+    let mut params = vec![
+        Node::new("Parameter")
+            .with("name", arg.as_str())
+            .with("type", "text"),
+    ];
+    if query.literal_pair {
+        let size = query.flow.names.get(1)?;
+        if query.types.get(size)? != "integer" {
+            return None;
+        }
+        params.push(
+            Node::new("Parameter")
+                .with("name", size.as_str())
+                .with("type", "integer"),
+        );
+    }
     Some(
         Node::new("Function")
             .with("name", key.as_str())
             .with("returnType", ty.as_str())
-            .with("parameters", vec![param])
+            .with("parameters", params)
             .with("body", query.flow.read_block(Some(&query.types), true)?),
     )
 }
 
 pub(super) fn read(p: &mut Parser) -> Parsed {
     let mut helper = None;
-    let main = read_query(p, &mut helper, false)?;
+    let main = read_query(p, &mut helper, false, &mut Vec::new())?;
     p.expect(";")?;
     let mut functions = Vec::new();
     if let Some(query) = &helper {

@@ -455,6 +455,17 @@ pub(crate) fn lower_output(mut program: Node) -> Node {
     if program.flag("statementFragment") == Some(true) {
         return program;
     }
+    // Preserve ordered path calls before specializing literal calls to vectors.
+    if program
+        .nodes("functions")
+        .first()
+        .is_some_and(|f| f.nodes("parameters").len() == 2)
+        && super::sqlite_stream::plan(&program)
+            .and_then(|p| p.helper)
+            .is_some_and(|q| q.literal_pair)
+    {
+        return program;
+    }
     if let Some(stream) = inline_stream_printer(&program) {
         return stream;
     }

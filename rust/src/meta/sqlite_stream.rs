@@ -32,6 +32,12 @@ pub(crate) const OPERATIONS: &[(&str, &str, &str, &[&str])] = &[
     ("RealPath", "ut_real_path", "text", &["text"]),
     ("FileSize", "ut_file_size", "integer", &["text"]),
     (
+        "TryTruncateFile",
+        "ut_try_truncate_file",
+        "boolean",
+        &["text", "integer"],
+    ),
+    (
         "ListDirectory",
         "ut_list_directory",
         "array<text>",
@@ -70,6 +76,7 @@ pub(crate) struct Query {
     pub(crate) flow: Flow,
     pub(crate) types: BTreeMap<String, String>,
     pub(crate) correlated: bool,
+    pub(crate) literal_pair: bool,
     pub(crate) input: Option<String>,
     pub(crate) signature: Option<(String, String)>,
 }
@@ -143,7 +150,8 @@ fn operation(expr: &Node, scope: &Scope, depth: usize) -> Option<&'static str> {
 }
 
 fn scalar<'a>(expr: &Node, scope: &'a Scope, depth: usize) -> Option<&'a str> {
-    if depth > 32 {
+    // A mutating predicate must be the whole test, never a sibling operand.
+    if depth > 32 || (depth > 0 && expr.is("TryTruncateFile")) {
         return None;
     }
     let recurse = |child| scalar(child, scope, depth + 1);
@@ -896,6 +904,24 @@ impl Builder<'_> {
             let helper = self.helper.as_deref_mut()?;
             let (key, ty) = helper.signature.as_ref()?;
             let args = value.nodes("arguments");
+            if helper.literal_pair {
+                // Never allow SQLite to cache a status across loop iterations.
+                let [path, size] = args.as_slice() else {
+                    return None;
+                };
+                if depth != 0
+                    || value.str("callee")? != key
+                    || !path.is("Text")
+                    || path.str("value")?.contains(['\0', '\r', '\n', '\t'])
+                    || !size.is("Number")
+                    || size.str("type") == Some("real")
+                    || scalar(size, scope, 0)? != "integer"
+                {
+                    return None;
+                }
+                self.calls = true;
+                return Some(ty.clone());
+            }
             let [arg] = args.as_slice() else { return None };
             // A direct nested read always seeds a line query.
             let input = if arg.is("ReadLine") && read(arg) {
@@ -1052,9 +1078,7 @@ impl Builder<'_> {
 
 fn helper_query(function: &Node) -> Option<Query> {
     let params = function.nodes("parameters");
-    let [param] = params.as_slice() else {
-        return None;
-    };
+    let param = params.first()?;
     let key = function.str("name")?;
     let ty = function.str("returnType")?;
     let body = function.node("body")?;
@@ -1069,6 +1093,15 @@ fn helper_query(function: &Node) -> Option<Query> {
     let mut scope = Scope::default();
     builder.query.signature = Some((key.to_owned(), ty.to_owned()));
     builder.declare(&mut scope, param.str("name")?, "text")?;
+    if let Some(second) = params.get(1) {
+        if params.len() != 2 || second.str("type")? != "integer" || !uses_filesystem(body) {
+            return None;
+        }
+        let size = second.str("name")?;
+        builder.declare(&mut scope, size, "integer")?;
+        builder.counters.insert(size.to_owned());
+        builder.query.literal_pair = true;
+    }
     builder.visit(body, scope, 0)?;
     // Include later assignments on an enclosing back edge.
     for CursorLimit { key, base } in &builder.limits {

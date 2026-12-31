@@ -123,3 +123,25 @@ verifies the hashes. These add inputs to partial contracts.
 [The second inventory job](https://github.com/link-foundation/universal-translator/actions/runs/52918500936/job/163832722816)
 on afcf1c34e verified 606 four-language contracts in all twelve directions
 ([lines 349–360](evidence/163832722816.log.gz)). Its wider inventory still fails.
+
+## 08:28 UTC. Shortening an existing file in SQLite
+
+[Translation shard](https://github.com/link-foundation/universal-translator/actions/runs/52901607265/job/163788904970)
+[lines 472–474](evidence/163788904970.log.gz) rejected the filesystem
+predicate for both engines. Reproduce with
+`UT_SQL_TRACE=1 bun --smol test js/tests/sqlite-native.test.js -t 'only shortens'`.
+The [original trace](evidence/short42-before.gz) shows a scalar operator
+rejection. The path extension lacked this operation. Specializing the four
+literal calls also obscured the order of their filesystem effects.
+
+The new callback checks the size and shortens the file on the same
+descriptor. Each top-level invocation seeds its own query with a path and
+size. Keep it out of cached loop queries and compound predicates. The
+[repeated-path test](evidence/short42-repeat.gz) obtains success followed
+by failure when both arguments are identical. The [106 focused tests](evidence/short42-suite.gz)
+and [independent script](evidence/short42-native.gz) cover binary and UTF-8
+input, equal sizes, shorter files, a negative size, zero and a missing path.
+All [131 readbacks](evidence/short42-replay.gz) matched four fixtures.
+The [source hashes](evidence/short42-hash.gz), [lint](evidence/short42-lint.gz)
+and [paired inventory](evidence/short42-parity.gz) passed. The Rust test
+`sqlite_keeps_literal_path_and_size_for_each_file_status_call` needs CI.

@@ -192,3 +192,49 @@ describe('SQLite Unicode character streams', () => {
     });
   }
 });
+
+it('only shortens existing regular files and preserves calls with different arguments', async () => {
+  const { source, runs } = (
+    await import('../../examples/rosetta/7456.json', {
+      with: { type: 'json' },
+    })
+  ).default;
+  const { translation, equivalent } = checkEquivalence(translator, {
+    source,
+    from: 'javascript',
+    to: 'sql',
+  });
+  assert.ok(equivalent);
+  assert.match(translation, /ut_try_truncate_file\(t_path, i_size\)/u);
+  if (!translationOnly) {
+    const { assertBehavior } = await import('../../scripts/check-rosetta.mjs');
+    const { observeProgram } =
+      await import('../../examples/programs/verify-native.mjs');
+    assertBehavior(observeProgram, translation, 'sql', runs);
+    const repeated = checkEquivalence(translator, {
+      source: source.replace('"erase.bin", 0', '"data.bin", 3'),
+      from: 'javascript',
+      to: 'sql',
+    });
+    assert.ok(repeated.equivalent);
+    assertBehavior(observeProgram, repeated.translation, 'sql', [
+      {
+        files: { 'data.bin': 'abcdef' },
+        written: { 'data.bin': 'abc' },
+        stdout: '1\n0\n0\n0\n',
+      },
+    ]);
+  }
+  for (const bad of [
+    translation.replace("'data.bin', 3", "3, 'data.bin'"),
+    translation.replace("'erase.bin', 0", "'erase.bin', NULL"),
+    translation.replace('t_path, i_size)', 't_path, t_path)'),
+    translation.replaceAll(
+      'ut_try_truncate_file(t_path, i_size)',
+      '(ut_try_truncate_file(t_path, i_size) AND (i_size >= 0))'
+    ),
+  ]) {
+    assert.notEqual(translation, bad);
+    assert.throws(() => translator.toMeta(bad, 'sql'));
+  }
+});

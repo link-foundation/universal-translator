@@ -152,6 +152,12 @@ class Stream {
       check(is(a.includeProgram, 'bool', false));
       return ['v', "coalesce(:ut_arguments, '[]')"];
     }
+    if (kind === 'try-truncate-file') {
+      const [pathType, path] = sub(a.path);
+      const [sizeType, size] = sub(a.size);
+      check(pathType === 't' && sizeType === 'i');
+      return ['b', `ut_try_truncate_file(${path}, ${size})`];
+    }
     if (kind === 'length' || kind === 'element') {
       const [type, array] = sub(a.array);
       check(type === 'v');
@@ -678,13 +684,15 @@ class Stream {
       this.emit({ key, value });
     }
   }
-  render(table, helper = false) {
+  render(table, helper = false, args = []) {
     const head = ['ut_pc', 'ut_row', ...this.columns];
     const seed = [
       0,
       'NULL',
-      ...this.columns.map((_, i) =>
-        helper && i === 0 ? (this.filter ?? 'ut_read_line()') : 'NULL'
+      ...this.columns.map(
+        (_, i) =>
+          args[i] ??
+          (helper && i === 0 ? (this.filter ?? 'ut_read_line()') : 'NULL')
       ),
     ];
     const rows = this.rows.map(
@@ -1132,6 +1140,42 @@ function readsLine(item) {
   );
 }
 
+// Keep the independent helper's early returns. The two literal arguments
+// seed a separate scalar query at each call, in output order.
+function pathCalls(main, functions) {
+  const [fn] = functions.values();
+  if (
+    functions.size !== 1 ||
+    fn.parameters?.[1].length !== 2 ||
+    !fn.body.some((row) => row.condition?.[0] === 'try-truncate-file')
+  ) {
+    return;
+  }
+  const helper = new Stream();
+  const scope = new Map();
+  helper.paths = true;
+  helper.parameter = helper.bind(scope, fn.parameters[1][0], 't');
+  helper.bind(scope, fn.parameters[1][1], 'i');
+  helper.filter = true;
+  helper.block(fn.body, scope);
+  check(helper.returnType === 'i' && fn.body.at(-1)?.kind === 'return-value');
+  const stream = new Stream();
+  for (const item of main) {
+    check(item.kind === 'print-line' && item.value[0] === 'call');
+    const call = item.value[1];
+    const args = call.arguments[1];
+    check(
+      functions.get(call.callee[1]) === fn &&
+        args.length === 2 &&
+        args[0][0] === 'text' &&
+        args[1][0] === 'number'
+    );
+    const seeds = args.map((term) => stream.term(term, new Map())[1]);
+    stream.emit({ value: `(${helper.render('fn_i_check', true, seeds)})` });
+  }
+  return `${stream.render('ut_stream')};\n`;
+}
+
 function lineOutput(main, functions) {
   if (!main.some(readsLine)) {
     return;
@@ -1156,7 +1200,7 @@ export function lineScript(main, functions) {
     if (main.length === 2 && main[0].value?.[0] === 'read-file') {
       return fileOutput(main, functions);
     }
-    return lineOutput(main, functions);
+    return pathCalls(main, functions) ?? lineOutput(main, functions);
   } catch (error) {
     if (!(error instanceof RangeError)) {
       throw error;

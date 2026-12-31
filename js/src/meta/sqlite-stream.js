@@ -26,6 +26,7 @@ const pathOperations = new Map([
   ['IsSymlink', ['ut_is_symlink', 'boolean', 'text']],
   ['RealPath', ['ut_real_path', 'text', 'text']],
   ['FileSize', ['ut_file_size', 'integer', 'text']],
+  ['TryTruncateFile', ['ut_try_truncate_file', 'boolean', 'text', 'integer']],
   ['ReadFileLines', ['ut_read_file_lines', 'array<text>', 'text']],
   ['ListDirectory', ['ut_list_directory', 'array<text>', 'text']],
   ['WriteFile', ['ut_write_file', 'nothing', 'text', 'text']],
@@ -140,6 +141,8 @@ function indexType(expr, scope) {
 
 function scalar(expr, scope, depth = 0) {
   requireStream(depth <= 32);
+  // SQLite may reorder operands. A mutating predicate must be the whole test.
+  requireStream(!depth || expr.kind !== 'TryTruncateFile');
   const recurse = (child) => scalar(child, scope, depth + 1);
   switch (expr.kind) {
     case 'Name':
@@ -655,9 +658,29 @@ function checkedGuard(item, scope, depth, result) {
   return guard;
 }
 
+function checkPathArguments(helper, value, depth) {
+  // A top-level call is evaluated once. Inside a loop SQLite could
+  // reuse the first result even after the file has changed.
+  const [path, size] = value.arguments;
+  requireStream(
+    depth === 0 &&
+      value.callee === helper.name &&
+      value.arguments.length === 2 &&
+      path.kind === 'Text' &&
+      !/[\0\r\n\t]/u.test(path.value) &&
+      size.kind === 'Number' &&
+      size.type !== 'real' &&
+      Number.isSafeInteger(size.value)
+  );
+}
+
 // A nested query needs a reference to the outer row. Otherwise SQLite
 // can cache the first answer and reuse it on every pass.
 function setInput(helper, value, scope, depth, calls) {
+  if (helper?.literalPair) {
+    checkPathArguments(helper, value, depth);
+    return;
+  }
   requireStream(
     helper && value.callee === helper.name && value.arguments.length === 1
   );
@@ -958,6 +981,11 @@ function query(body, helper, parameter, assigned = new Set()) {
   const scope = new Map();
   if (parameter) {
     declare(scope, parameter, 'text');
+    if (helper.literalPair) {
+      const size = helper.parameters[1].name;
+      declare(scope, size, 'integer');
+      counters.add(size);
+    }
   }
   visit(body, scope, 0);
   validateQuery(body, helper, parameter, { limits, steps, calls, reads });
@@ -965,10 +993,15 @@ function query(body, helper, parameter, assigned = new Set()) {
 }
 
 function functionQuery(helper) {
-  const [param] = helper.parameters;
+  const [param, second] = helper.parameters;
+  const literalPair =
+    helper.parameters.length === 2 &&
+    second.type === 'integer' &&
+    identifier(second.name) &&
+    usesFilesystem(helper.body);
   requireStream(
     identifier(helper.name.replaceAll('-', '_')) &&
-      helper.parameters.length === 1 &&
+      (helper.parameters.length === 1 || literalPair) &&
       param.type === 'text' &&
       identifier(param.name) &&
       ['integer', 'text'].includes(helper.returnType)
@@ -976,7 +1009,8 @@ function functionQuery(helper) {
   return {
     name: helper.name,
     returnType: helper.returnType,
-    ...query(helper.body, helper, param.name),
+    literalPair,
+    ...query(helper.body, { ...helper, literalPair }, param.name),
   };
 }
 

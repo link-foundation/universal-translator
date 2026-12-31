@@ -415,6 +415,14 @@ function bufferedLine(program) {
   return planIntegerFlow(result) ? result : undefined;
 }
 
+// Keep path calls in order before specializing literal calls to vectors.
+function orderedPathCalls(program) {
+  return (
+    program.functions?.[0]?.parameters?.length === 2 &&
+    planStream(program)?.helper?.literalPair
+  );
+}
+
 // SQLite scripts can specialize output procedures called only with literal text.
 // Each argument is inert, and every inlined statement has a single ordered effect.
 export function lowerSqlOutput(program, target, onRejection) {
@@ -454,7 +462,7 @@ export function lowerSqlOutput(program, target, onRejection) {
   });
   // A fragment's enclosing query supplies the columns. Whole-program
   // specialization can scale real arrays without restoring their values.
-  if (program.statementFragment) {
+  if (program.statementFragment || orderedPathCalls(program)) {
     return program;
   }
   return (

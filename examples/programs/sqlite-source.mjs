@@ -11,7 +11,7 @@ const randomDrawName =
   /^(?:ut_random_below|"ut_random_below"|`ut_random_below`|\[ut_random_below\])$/iu;
 
 const pathName =
-  /^(?:["`[])?ut_(?:is_file|is_directory|is_symlink|real_path|file_size|list_directory|read_file_lines|write_file|make_directory|remove_file|remove_directory|rename_path)(?:["`\]])?$/iu;
+  /^(?:["`[])?ut_(?:is_file|is_directory|is_symlink|real_path|file_size|list_directory|read_file_lines|write_file|try_truncate_file|make_directory|remove_file|remove_directory|rename_path)(?:["`\]])?$/iu;
 
 const ioName =
   /^(?:["`[])?ut_(?:read_line|read_character|copy_stdin|token|integer|emit|write|compare|join|integer_divide|floor_divide|scalar_at|scalar_slice|scalar_length|utf16_length)(?:["`\]])?$/iu;

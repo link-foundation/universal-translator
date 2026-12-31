@@ -1079,3 +1079,37 @@ fn sqlite_counts_input_lines_without_repeating_the_read() {
         );
     }
 }
+
+#[test]
+fn sqlite_keeps_literal_path_and_size_for_each_file_status_call() {
+    let translator = Translator::new();
+    let task: serde_json::Value =
+        serde_json::from_str(include_str!("../../examples/rosetta/7456.json")).unwrap();
+    let source = task["source"].as_str().unwrap();
+    let result = check_equivalence(
+        &translator,
+        (source, "javascript"),
+        (None, "sql"),
+        Options::default(),
+    )
+    .unwrap();
+    assert!(result.equivalent, "{:?}", result.differences);
+    let sql = result.translation;
+    assert!(sql.contains("ut_try_truncate_file(t_path, i_size)"));
+    for bad in [
+        sql.replace("'data.bin', 3", "3, 'data.bin'"),
+        sql.replace("'erase.bin', 0", "'erase.bin', NULL"),
+        sql.replacen("t_path, i_size)", "t_path, t_path)", 1),
+        sql.replace(
+            "ut_try_truncate_file(t_path, i_size)",
+            "(ut_try_truncate_file(t_path, i_size) AND (i_size >= 0))",
+        ),
+    ] {
+        assert_ne!(sql, bad);
+        assert!(
+            translator
+                .translate(&bad, "sql", "javascript", Mode::default())
+                .is_err()
+        );
+    }
+}

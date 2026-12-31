@@ -53,9 +53,12 @@ and shrink-only truncation. Omit `--native` to check both readbacks alone.
 
 ## SQLite scripts
 
-Run `bun experiments/issue-89/priority-inputs.mjs sql` for the 249 reviewed
-SQLite programs and 342 runs. They include argument handling, early returns,
+Run `bun experiments/issue-89/priority-inputs.mjs sql` for the 250 reviewed
+SQLite programs and 346 runs. They include argument handling, early returns,
 recursive queries, Unicode line scanners, indexed text arrays and appends.
+[Truncate a file](7456.json) uses the SQLite path extension and verifies
+that an equal or larger size, a negative size and a missing file leave the
+filesystem unchanged. A successful call shortens the file in bytes.
 [Maximum concurrent licenses](1404.json) scans a UTF-8 log twice.
 [CSV data manipulation](9630.json) checks that a header exists before
 reading it and writes the row sums back to the file. Both examples use

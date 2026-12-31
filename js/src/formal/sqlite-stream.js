@@ -67,13 +67,13 @@ function render(expr, types, helper) {
     case 'ReadFile':
       return `CAST(readfile(${write(expr.arguments[0])}) AS TEXT)`;
     case 'Call':
-      return `(${writeQuery(helper)})`;
+      return `(${writeQuery(helper, undefined, expr.arguments)})`;
     default:
       return `${streamOperations.get(expr.kind)[0]}(${expr.arguments.map(write).join(', ')})`;
   }
 }
 
-function writeQuery(query, helper) {
+function writeQuery(query, helper, args) {
   const { types, steps } = query;
   const table = tag(query);
   const names = [...types.keys()];
@@ -83,7 +83,13 @@ function writeQuery(query, helper) {
     : query.correlated
       ? 'CASE WHEN ut_stream.ut_pc >= 0 THEN ut_read_line() END'
       : 'ut_read_line()';
-  const initial = names.map((_, i) => (query.name && i === 0 ? seed : 'NULL'));
+  const initial = names.map((_, i) =>
+    query.literalPair && args?.[i]
+      ? render(args[i], types)
+      : query.name && i === 0
+        ? seed
+        : 'NULL'
+  );
   const write = (value) => render(value, types, helper);
   const lines = [
     `WITH RECURSIVE ${table}(${['ut_pc', 'ut_row', ...columns].join(', ')}) AS (`,
@@ -139,14 +145,18 @@ const readLine = () => node('ReadLine', { arguments: [] });
 
 function nested(parser, context) {
   check(!context.nested);
-  const helper = readQuery(parser, { nested: true });
+  const call = { nested: true };
+  const helper = readQuery(parser, call);
   if (context.helper) {
-    check(writeQuery(context.helper) === writeQuery(helper));
+    check(
+      context.helper.literalPair === helper.literalPair &&
+        writeQuery(context.helper) === writeQuery(helper)
+    );
   }
   context.helper = helper;
   return node('Call', {
     callee: helper.name,
-    arguments: [helper.input ? name(helper.input) : readLine()],
+    arguments: call.args ?? [helper.input ? name(helper.input) : readLine()],
   });
 }
 
@@ -347,6 +357,45 @@ function transition(parser, context, table, index) {
 
 const typeOf = (tag_) =>
   ({ i: 'integer', t: 'text', a: 'array', v: 'array<text>' })[tag_];
+function readSeeds(parser, context, types) {
+  let correlated = false;
+  let input;
+  for (let i = 0; i < types.size; i++) {
+    consume(parser, ',');
+    if (context.nested && i === 0 && parser.peek().type === 'text') {
+      check(types.size >= 2);
+      context.args = [text(parser.next().value)];
+    } else if (context.args && i === 1) {
+      const sign = parser.accept('-') ? -1 : 1;
+      context.args.push(
+        number(sign * integer(parser, Number.MAX_SAFE_INTEGER))
+      );
+    } else if (context.nested && i === 0) {
+      if (parser.accept('ut_stream')) {
+        parser.expect('.');
+        const col = parser.expectName().toLowerCase();
+        check(/^t_[a-z][a-z0-9_]*$/u.test(col));
+        input = col.slice(2);
+        continue;
+      }
+      correlated = parser.accept('case');
+      if (correlated) {
+        consume(parser, 'when ut_stream . ut_pc >=');
+        check(integer(parser) === 0);
+        parser.expect('then');
+      }
+      consume(parser, 'ut_read_line ( )');
+      if (correlated) {
+        parser.expect('end');
+      }
+    } else {
+      parser.expect('null');
+    }
+  }
+  parser.expect(')');
+  return { correlated, input };
+}
+
 function readQuery(parser, context) {
   consume(parser, 'with recursive');
   const table = parser.expectName().toLowerCase();
@@ -371,33 +420,7 @@ function readQuery(parser, context) {
   consume(parser, ') as ( values (');
   check(integer(parser) === 0);
   consume(parser, ', null');
-  let correlated = false;
-  let input;
-  for (let i = 0; i < types.size; i++) {
-    consume(parser, ',');
-    if (context.nested && i === 0) {
-      if (parser.accept('ut_stream')) {
-        parser.expect('.');
-        const col = parser.expectName().toLowerCase();
-        check(/^t_[a-z][a-z0-9_]*$/u.test(col));
-        input = col.slice(2);
-        continue;
-      }
-      correlated = parser.accept('case');
-      if (correlated) {
-        consume(parser, 'when ut_stream . ut_pc >=');
-        check(integer(parser) === 0);
-        parser.expect('then');
-      }
-      consume(parser, 'ut_read_line ( )');
-      if (correlated) {
-        parser.expect('end');
-      }
-    } else {
-      parser.expect('null');
-    }
-  }
-  parser.expect(')');
+  const { correlated, input } = readSeeds(parser, context, types);
   const steps = [];
   for (;;) {
     while (parser.peek().type === 'newline') {
@@ -413,6 +436,7 @@ function readQuery(parser, context) {
   const signature = context.nested
     ? {
         name: table.slice(5).replaceAll('__', '-'),
+        literalPair: Boolean(context.args),
         correlated,
         input,
         returnType: typeOf(table[3]),
@@ -422,12 +446,17 @@ function readQuery(parser, context) {
 }
 
 function liftHelper(helper) {
-  const [[key, type] = []] = helper.types;
+  const [[key, type] = [], second] = helper.types;
   check(type === 'text');
+  const parameters = [{ name: key, type }];
+  if (helper.literalPair) {
+    check(second?.[1] === 'integer');
+    parameters.push({ name: second[0], type: second[1] });
+  }
   return node('Function', {
     name: helper.name,
     returnType: helper.returnType,
-    parameters: [{ name: key, type }],
+    parameters,
     body: readFlowBlock(helper, helper.types, true),
   });
 }
