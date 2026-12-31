@@ -81,8 +81,8 @@ fn contains_draw(tree: &Node) -> bool {
     found
 }
 
-fn breaks_while(tree: &Node) -> bool {
-    tree.is("While")
+fn has_loop_break(tree: &Node) -> bool {
+    matches!(tree.kind.as_str(), "While" | "CountingLoop" | "ForEach")
         && tree
             .node("body")
             .is_some_and(|body| current_loop_control(body, "break").is_some())
@@ -267,14 +267,17 @@ fn control(p: &mut Parser, binding: Option<&str>) -> Parsed {
         return Ok(statement);
     }
     let host_loop = p.is("HostIO") && p.is_at(".", 1);
-    let breaks = host_loop && p.is_at("loop_while_break", 2);
-    let effectful = breaks || (host_loop && p.is_at("loop_while_io", 2));
+    let breaks = host_loop
+        && (p.is_at("loop_while_break", 2)
+            || p.is_at("for_range_break", 2)
+            || p.is_at("for_each_text_break", 2));
+    if breaks && !p.state::<Reading>().host_library_loaded {
+        return Err(GrammarError::new(
+            "Rocq loop exit requires Load common_library_io.",
+        ));
+    }
+    let effectful = host_loop && (p.is_at("loop_while_break", 2) || p.is_at("loop_while_io", 2));
     if effectful || p.accept("loop_while") {
-        if breaks && !p.state::<Reading>().host_library_loaded {
-            return Err(GrammarError::new(
-                "Rocq loop exit requires Load common_library_io.",
-            ));
-        }
         if effectful {
             p.position += 3;
         }
@@ -293,19 +296,23 @@ fn control(p: &mut Parser, binding: Option<&str>) -> Parsed {
             .with("condition", condition)
             .with("body", body));
     }
-    if p.is("HostIO") && p.is_at(".", 1) && p.is_at("for_each_text", 2) {
+    if host_loop && (p.is_at("for_each_text", 2) || p.is_at("for_each_text_break", 2)) {
         p.position += 3;
         let array = atom(p)?;
-        let (variable, body) = loop_body(p, true, binding, false)?;
+        let (variable, body) = loop_body(p, true, binding, breaks)?;
         return Ok(Node::new("ForEach")
             .with("array", array)
             .with_opt("variable", variable)
             .with("body", body));
     }
-    p.expect("for_range")?;
+    if breaks {
+        p.position += 3;
+    } else {
+        p.expect("for_range")?;
+    }
     let start = atom(p)?;
     let end = atom(p)?;
-    let (variable, body) = loop_body(p, true, binding, false)?;
+    let (variable, body) = loop_body(p, true, binding, breaks)?;
     Ok(Node::new("CountingLoop")
         .with_opt("variable", variable)
         .with("start", start)
@@ -1532,7 +1539,7 @@ fn while_lines(e: &mut Emitter, statement: &Node) -> Result<()> {
     let body = field(statement, "body")?;
     let state = state_spellings(&assigned_variables(body));
     let value = field(statement, "condition")?;
-    let breaks = breaks_while(statement);
+    let breaks = has_loop_break(statement);
     let (callee, condition) = if breaks {
         ("HostIO.loop_while_break", input_expression(e, value)?)
     } else if has_host_io(value, &e.state::<Writing>().io_functions) {
@@ -1544,6 +1551,10 @@ fn while_lines(e: &mut Emitter, statement: &Node) -> Result<()> {
         "{}{callee} (fun {} => {condition}) (fun {} =>",
         state.binder, state.pattern, state.pattern
     ));
+    emit_loop_body(e, body, &state, breaks)
+}
+
+fn emit_loop_body(e: &mut Emitter, body: &Node, state: &State, breaks: bool) -> Result<()> {
     if breaks {
         e.state::<Writing>().loop_exits.push(state.value.clone());
     }
@@ -1557,41 +1568,39 @@ fn while_lines(e: &mut Emitter, statement: &Node) -> Result<()> {
 
 fn counting_lines(e: &mut Emitter, statement: &Node) -> Result<()> {
     let body = field(statement, "body")?;
-    if current_loop_control(body, "break").is_some() {
-        return Err(GrammarError::new(
-            "Cannot emit loop break in a Rocq counting loop",
-        ));
-    }
+    let breaks = has_loop_break(statement);
+    let callee = if breaks {
+        "HostIO.for_range_break"
+    } else {
+        "for_range"
+    };
     let state = state_spellings(&assigned_variables(body));
     let variable = statement.str("variable").unwrap_or_default();
     let start = e.expression_in(field(statement, "start")?, 8.0)?;
     let end = e.expression_in(field(statement, "end")?, 8.0)?;
     e.line(&format!(
-        "{}for_range {start} {end} (fun {variable} {} =>",
+        "{}{callee} {start} {end} (fun {variable} {} =>",
         state.binder, state.pattern
     ));
-    action(e, Some(body), &format!("pure {}", state.value))?;
-    append(e, &format!(") {} ;;", state.value));
-    Ok(())
+    emit_loop_body(e, body, &state, breaks)
 }
 
 fn for_each_lines(e: &mut Emitter, statement: &Node) -> Result<()> {
     let body = field(statement, "body")?;
-    if current_loop_control(body, "break").is_some() {
-        return Err(GrammarError::new(
-            "Cannot emit loop break in a Rocq text iteration",
-        ));
-    }
+    let breaks = has_loop_break(statement);
+    let callee = if breaks {
+        "HostIO.for_each_text_break"
+    } else {
+        "HostIO.for_each_text"
+    };
     let state = state_spellings(&assigned_variables(body));
     let variable = statement.str("variable").unwrap_or_default();
     let array = e.expression_in(field(statement, "array")?, 8.0)?;
     e.line(&format!(
-        "{}HostIO.for_each_text {array} (fun {variable} {} =>",
+        "{}{callee} {array} (fun {variable} {} =>",
         state.binder, state.pattern
     ));
-    action(e, Some(body), &format!("pure {}", state.value))?;
-    append(e, &format!(") {} ;;", state.value));
-    Ok(())
+    emit_loop_body(e, body, &state, breaks)
 }
 
 /// Applications bind tighter than every operator.
@@ -2026,11 +2035,15 @@ impl EmitterDialect for Rocq {
                 let array = field(statement, "array")?;
                 let value = field(statement, "value")?;
                 if !array.is("Name")
-                    || array.str("type") != Some("array")
-                    || value.str("type") != Some("integer")
+                    || !matches!(
+                        (array.str("type"), value.str("type")),
+                        (Some("array"), Some("integer"))
+                            | (Some("array<text>"), Some("text"))
+                            | (Some("array<real>"), Some("real"))
+                    )
                 {
                     return Err(GrammarError::new(
-                        "Rocq append requires a named integer list",
+                        "Rocq append requires a named list with a matching element type",
                     ));
                 }
                 let variable = array.str("name").unwrap_or_default();
@@ -2109,7 +2122,7 @@ impl EmitterDialect for Rocq {
         let mut host_io = has_host_io(program, &HashSet::new());
         walk(program, |part| {
             host_io |= real_power(part)
-                || breaks_while(part)
+                || has_loop_break(part)
                 || ((part.is("ArrayLiteral") || part.is("NewArray"))
                     && part.str("type") == Some("array<text>"))
                 || (part.is("IndexAssignment")

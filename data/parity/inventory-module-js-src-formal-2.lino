@@ -1292,15 +1292,15 @@ modules:
           sha256 be77cd950557f35524f7326afeb96f3a97f93688b284c54763ef10c532bbe9e5
           reexports
         js/src/formal/dialects/rocq-control.js
-          sha256 1ce2cf1592cae13b7852ed9435283889233b1837c2a7636097e0588c43230aa5
+          sha256 eb7325eb9a7de6150b663c6eb728428af8d0f84e43da83d3ab0f5b08de3b5fb1
           reexports
             controlParser
         js/src/formal/dialects/rocq.js
-          sha256 546a5fca2ac3b71020c6e862397957e936b53609867478cfe686b0f33145f0e8
+          sha256 d1742b62b2ad906d64c64ccad5b9be0227819a612335a294233b6b12d4dc964f
           reexports
       rust
         rust/src/formal/dialects/rocq.rs
-          sha256 698dc3087f380e808ec0119c6a28869e8d71b3e8f855306834700d4a2464638f
+          sha256 e28a405a6c0da5b423eef6bfd346b1e0bc2535623016040ca9edccce768ab611
           reexports
     api
       actionscope
@@ -1310,11 +1310,11 @@ modules:
       binary
         implementations
           rust
-            rust/src/formal/dialects/rocq.rs trait-method binary 1869
+            rust/src/formal/dialects/rocq.rs trait-method binary 1878
       call
         implementations
           rust
-            rust/src/formal/dialects/rocq.rs function call 1608
+            rust/src/formal/dialects/rocq.rs function call 1617
       checktextlistcall
         implementations
           javascript
@@ -1334,11 +1334,11 @@ modules:
       expressionin
         implementations
           rust
-            rust/src/formal/dialects/rocq.rs trait-method expression_in 1738
+            rust/src/formal/dialects/rocq.rs trait-method expression_in 1747
       functiondefinition
         implementations
           rust
-            rust/src/formal/dialects/rocq.rs trait-method function_definition 2069
+            rust/src/formal/dialects/rocq.rs trait-method function_definition 2082
       hashostio
         implementations
           javascript
@@ -1350,7 +1350,7 @@ modules:
       interpolation
         implementations
           rust
-            rust/src/formal/dialects/rocq.rs trait-method interpolation 1913
+            rust/src/formal/dialects/rocq.rs trait-method interpolation 1922
       ioemitter
         implementations
           javascript
@@ -1362,7 +1362,7 @@ modules:
       item
         implementations
           rust
-            rust/src/formal/dialects/rocq.rs trait-method item 989
+            rust/src/formal/dialects/rocq.rs trait-method item 996
       listapplication
         implementations
           javascript
@@ -1370,11 +1370,11 @@ modules:
       main
         implementations
           rust
-            rust/src/formal/dialects/rocq.rs trait-method main 2186
+            rust/src/formal/dialects/rocq.rs trait-method main 2199
       notequal
         implementations
           rust
-            rust/src/formal/dialects/rocq.rs function not_equal 976
+            rust/src/formal/dialects/rocq.rs function not_equal 983
       outputactions
         implementations
           javascript
@@ -1382,15 +1382,15 @@ modules:
       primary
         implementations
           rust
-            rust/src/formal/dialects/rocq.rs trait-method primary 1102
+            rust/src/formal/dialects/rocq.rs trait-method primary 1109
       program
         implementations
           rust
-            rust/src/formal/dialects/rocq.rs trait-method program 2107
+            rust/src/formal/dialects/rocq.rs trait-method program 2120
       quote
         implementations
           rust
-            rust/src/formal/dialects/rocq.rs trait-method quote 1734
+            rust/src/formal/dialects/rocq.rs trait-method quote 1743
       rebind
         implementations
           javascript
@@ -1398,12 +1398,12 @@ modules:
       rocq
         implementations
           javascript
-            js/src/formal/dialects/rocq.js VariableDeclarator rocq 1312
+            js/src/formal/dialects/rocq.js VariableDeclarator rocq 1322
       statement
         implementations
           rust
-            rust/src/formal/dialects/rocq.rs trait-method statement 1034
-            rust/src/formal/dialects/rocq.rs trait-method statement 1936
+            rust/src/formal/dialects/rocq.rs trait-method statement 1041
+            rust/src/formal/dialects/rocq.rs trait-method statement 1945
       unitargument
         implementations
           javascript

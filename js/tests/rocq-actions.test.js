@@ -174,3 +174,42 @@ it('Rocq escapes by in both parameter declarations and references', () => {
   expect(translation.includes('(by_ : Z)')).toBe(true);
   expect(translation.includes('bx - by_')).toBe(true);
 });
+
+for (const [loop, source] of [
+  [
+    'for_range_break',
+    `function first(n) {
+  let sum = 0;
+  for (let i = 0; i < n; i++) {
+    if (i === 4) break;
+    if (i === 2) return sum;
+    sum += i;
+  }
+  return sum;
+}
+console.log(first(7));`,
+  ],
+  [
+    'for_each_text_break',
+    `import { readFileLines } from "./common-library.mjs";
+const words = ["one"];
+words.push("two");
+for (const word of readFileLines("words")) {
+  if (word === "two") break;
+  console.log(word);
+}`,
+  ],
+]) {
+  it(`Rocq preserves the exit and rejects a lost handler in ${loop}`, () => {
+    const options = { source, from: 'javascript', to: 'rocq' };
+    const { equivalent, translation } = checkEquivalence(translator, options);
+    expect(equivalent).toBe(true);
+    expect(translation).toContain(`HostIO.${loop}`);
+    expect(translation).toContain('HostIO.break_loop');
+    const changed = translation.replace(
+      `HostIO.${loop}`,
+      loop === 'for_range_break' ? 'for_range' : 'HostIO.for_each_text'
+    );
+    expect(() => translator.toMeta(changed, 'rocq')).toThrow();
+  });
+}

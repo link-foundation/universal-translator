@@ -277,3 +277,49 @@ fn php_markup_and_code_retain_distinct_utf8_output_regions() {
         );
     }
 }
+
+#[test]
+fn rocq_iterators_consume_breaks_and_preserve_returns_and_list_growth() {
+    let translator = Translator::new();
+    for (handler, ordinary, source) in [
+        (
+            "HostIO.for_range_break",
+            "for_range",
+            r"function first(n) {
+  let sum = 0;
+  for (let i = 0; i < n; i++) {
+    if (i === 4) break;
+    if (i === 2) return sum;
+    sum += i;
+  }
+  return sum;
+}
+console.log(first(7));",
+        ),
+        (
+            "HostIO.for_each_text_break",
+            "HostIO.for_each_text",
+            r#"import { readFileLines } from "./common-library.mjs";
+const words = ["one"];
+words.push("two");
+for (const word of readFileLines("words")) {
+  if (word === "two") break;
+  console.log(word);
+}"#,
+        ),
+    ] {
+        let written = translator
+            .translate(source, "javascript", "rocq", Mode::default())
+            .unwrap();
+        assert!(written.contains(handler));
+        assert!(written.contains("HostIO.break_loop"));
+        let expected = translator.to_meta(source, "javascript").unwrap();
+        let actual = translator.to_meta(&written, "rocq").unwrap();
+        assert_eq!(meaning_difference(&expected, &actual), None);
+        assert!(
+            translator
+                .to_meta(&written.replace(handler, ordinary), "rocq")
+                .is_err()
+        );
+    }
+}

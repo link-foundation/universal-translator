@@ -46,13 +46,20 @@ const controlParser = (Base) =>
         this.expect(')');
         return statement;
       }
-      const hostLoop = this.is('HostIO') && this.is('.', 1);
-      const breaks = hostLoop && this.is('loop_while_break', 2);
-      const effectful = breaks || (hostLoop && this.is('loop_while_io', 2));
+      const hostLoop =
+        this.is('HostIO') && this.is('.', 1) ? this.peek(2).value : undefined;
+      const breaks = [
+        'loop_while_break',
+        'for_range_break',
+        'for_each_text_break',
+      ].includes(hostLoop);
+      if (breaks && !this.hostLibraryLoaded) {
+        throw new Error('Rocq loop exit requires Load common_library_io.');
+      }
+      const effectful = ['loop_while_break', 'loop_while_io'].includes(
+        hostLoop
+      );
       if (effectful || this.accept('loop_while')) {
-        if (breaks && !this.hostLibraryLoaded) {
-          throw new Error('Rocq loop exit requires Load common_library_io.');
-        }
         if (effectful) {
           this.position += 3;
         }
@@ -65,16 +72,20 @@ const controlParser = (Base) =>
         const { body } = this.loopBody(false, binding, breaks);
         return node('While', { condition, body });
       }
-      if (this.is('HostIO') && this.is('.', 1) && this.is('for_each_text', 2)) {
+      if (['for_each_text', 'for_each_text_break'].includes(hostLoop)) {
         this.position += 3;
         const array = this.atom();
-        const { variable, body } = this.loopBody(true, binding);
+        const { variable, body } = this.loopBody(true, binding, breaks);
         return node('ForEach', { variable, array, body });
       }
-      this.expect('for_range');
+      if (breaks) {
+        this.position += 3;
+      } else {
+        this.expect('for_range');
+      }
       const start = this.atom();
       const end = this.atom();
-      const { variable, body } = this.loopBody(true, binding);
+      const { variable, body } = this.loopBody(true, binding, breaks);
       return node('CountingLoop', { variable, start, end, body });
     }
 
