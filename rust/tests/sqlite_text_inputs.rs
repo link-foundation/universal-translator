@@ -837,6 +837,51 @@ fn sqlite_round_trips_file_lines_in_nested_conditions() {
 }
 
 #[test]
+fn sqlite_keeps_record_appends_ordered_and_requires_a_nonempty_last_line() {
+    let translator = Translator::new();
+    let task: serde_json::Value =
+        serde_json::from_str(include_str!("../../examples/rosetta/7796.json")).unwrap();
+    let result = check_equivalence(
+        &translator,
+        (task["source"].as_str().unwrap(), "javascript"),
+        (None, "sql"),
+        Options::default(),
+    )
+    .unwrap();
+    assert!(result.equivalent, "{:?}", result.differences);
+    let sql = result.translation;
+    for source in [sql.as_str(), task["sources"]["sql"].as_str().unwrap()] {
+        let reverse = check_equivalence(
+            &translator,
+            (source, "sql"),
+            (None, "javascript"),
+            Options::default(),
+        )
+        .unwrap();
+        assert!(reverse.equivalent, "{:?}", reverse.differences);
+    }
+    for edit in [
+        sql.replace("ut_append_file('passwd'", "ut_append_file('other'"),
+        sql.replace(
+            "json_array_length(v_records) - 1",
+            "json_array_length(v_records) - 2",
+        ),
+    ] {
+        assert_ne!(edit, sql);
+        assert!(translator.to_meta(&edit, "sql").is_err());
+    }
+    let source = r#"import { appendFile, readFileLines } from './common-library.mjs';
+appendFile("a", "");
+const rows = readFileLines("a");
+console.log(rows[rows.length - 1]);"#;
+    assert!(
+        translator
+            .translate(source, "javascript", "sql", Mode::default())
+            .is_err()
+    );
+}
+
+#[test]
 fn sqlite_round_trips_directory_enumeration_with_a_private_counter() {
     let translator = Translator::new();
     let task: serde_json::Value =

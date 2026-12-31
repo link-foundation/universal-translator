@@ -29,6 +29,7 @@ const pathOperations = new Map([
   ['TryTruncateFile', ['ut_try_truncate_file', 'boolean', 'text', 'integer']],
   ['ReadFileLines', ['ut_read_file_lines', 'array<text>', 'text']],
   ['ListDirectory', ['ut_list_directory', 'array<text>', 'text']],
+  ['AppendFile', ['ut_append_file', 'nothing', 'text', 'text']],
   ['WriteFile', ['ut_write_file', 'nothing', 'text', 'text']],
   ['MakeDirectory', ['ut_make_directory', 'nothing', 'text']],
   ['RemoveFile', ['ut_remove_file', 'nothing', 'text']],
@@ -121,6 +122,17 @@ function indexType(expr, scope) {
   requireStream(expr.array.kind === 'Name');
   if (scope.get(expr.array.name) === 'array<text>') {
     const { index } = expr;
+    if (
+      index.kind === 'Binary' &&
+      index.operator === 'subtract' &&
+      index.left.kind === 'Length' &&
+      named(index.left.array, expr.array.name) &&
+      index.right.kind === 'Number' &&
+      index.right.value === 1 &&
+      scope.get(`${expr.array.name}:highest`) >= 0
+    ) {
+      return 'text';
+    }
     if (index.kind === 'Name') {
       requireStream(scope.get(`${index.name}:array`) === expr.array.name);
       return 'text';
@@ -768,12 +780,36 @@ function guardedScope(item, guard, scope) {
   return bodyScope;
 }
 
-function pathVectorType(item, scope, parameter) {
+// A successful nonempty write immediately followed by a read of the
+// same literal path guarantees a first and last line, even for a lone LF.
+function wroteLine(prior, path) {
+  const effect = prior?.expression;
+  if (
+    prior?.kind !== 'Evaluate' ||
+    !['WriteFile', 'AppendFile'].includes(effect.kind) ||
+    path?.kind !== 'Text'
+  ) {
+    return false;
+  }
+  const [target, data] = effect.arguments;
+  return (
+    target.kind === 'Text' &&
+    target.value === path.value &&
+    (data.kind === 'Interpolation' ? data.parts : [data]).some(
+      (part) => part.kind === 'Text' && part.value.length > 0
+    )
+  );
+}
+
+function pathVectorType(item, scope, parameter, prior) {
   const { value, name: key } = item;
   requireStream(!parameter);
   if (value.kind === 'ReadFileLines') {
     requireStream(item.kind === 'Declaration');
     scope.set(`${key}:lines`, true);
+    if (wroteLine(prior, value.arguments[0])) {
+      scope.set(`${key}:highest`, 0);
+    }
   }
   return operationType(value, (arg) => scalar(arg, scope, 1));
 }
@@ -902,7 +938,7 @@ function query(body, helper, parameter, assigned = new Set()) {
     }
     return scalar(value, scope);
   }
-  function assignment(item, scope, depth) {
+  function assignment(item, scope, depth, previous) {
     const { name: key, value } = item;
     let type;
     if (value.kind === 'NewArray') {
@@ -911,7 +947,7 @@ function query(body, helper, parameter, assigned = new Set()) {
       type = argumentsType(value, parameter);
       reads++;
     } else if (['ListDirectory', 'ReadFileLines'].includes(value.kind)) {
-      type = pathVectorType(item, scope, parameter);
+      type = pathVectorType(item, scope, parameter, previous);
       if (value.kind === 'ReadFileLines') {
         reads++;
       }
@@ -951,7 +987,7 @@ function query(body, helper, parameter, assigned = new Set()) {
           break;
         case 'Assignment':
         case 'Declaration':
-          assignment(item, scope, depth);
+          assignment(item, scope, depth, block.statements[i - 1]);
           break;
         case 'Return':
           requireStream(

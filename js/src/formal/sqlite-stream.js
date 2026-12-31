@@ -190,7 +190,10 @@ function arrayOperation(parser, context, depth, id) {
   check(path.type === 'text' && path.value === '$[%d]');
   parser.expect(',');
   let index;
-  if (parser.peek().type === 'number') {
+  if (parser.is('(') && array.startsWith('v_')) {
+    index = expression(parser, context, depth + 1);
+    check(index.kind === 'Binary');
+  } else if (parser.peek().type === 'number') {
     index = number(integer(parser, 63));
   } else {
     const key = parser.expectName().toLowerCase();

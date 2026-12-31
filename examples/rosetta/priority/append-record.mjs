@@ -26,6 +26,17 @@ const records = readFileLines("passwd");
 console.log("Appended record: " + records[records.length - 1]);
 `,
   sources: {
+    sql: `WITH RECURSIVE ut_stream(ut_pc, ut_row, t_eol, i_groupid, t_login, v_rows) AS (
+  VALUES (0, NULL, NULL, NULL, NULL, NULL)
+  UNION ALL SELECT 1, NULL, char(10), i_groupid, t_login, v_rows FROM ut_stream WHERE ut_pc = 0
+  UNION ALL SELECT 2, NULL, t_eol, 1000, t_login, v_rows FROM ut_stream WHERE ut_pc = 1
+  UNION ALL SELECT 3, NULL, t_eol, i_groupid, 'xyz', v_rows FROM ut_stream WHERE ut_pc = 2
+  UNION ALL SELECT 4, ut_write(ut_write_file('passwd', ut_join('jsmith:x:1001:', i_groupid, ':Joe Smith,Room 1007,(234)555-8917,(234)555-0077,jsmith@rosettacode.org:/home/jsmith:/bin/bash', t_eol, 'jdoe:x:1002:', i_groupid, ':Jane Doe,Room 1004,(234)555-8914,(234)555-0044,jdoe@rosettacode.org:/home/jdoe:/bin/bash', t_eol))), t_eol, i_groupid, t_login, v_rows FROM ut_stream WHERE ut_pc = 3
+  UNION ALL SELECT 5, ut_write(ut_append_file('passwd', ut_join(t_login, ':x:1003:', i_groupid, ':X Yz,Room 1003,(234)555-8913,(234)555-0033,', t_login, '@rosettacode.org:/home/', t_login, ':/bin/bash', t_eol))), t_eol, i_groupid, t_login, v_rows FROM ut_stream WHERE ut_pc = 4
+  UNION ALL SELECT 6, NULL, t_eol, i_groupid, t_login, ut_read_file_lines('passwd') FROM ut_stream WHERE ut_pc = 5
+  UNION ALL SELECT 7, ut_emit(ut_join('Appended record: ', json_extract(v_rows, printf('$[%d]', (json_array_length(v_rows) - 1))))), t_eol, i_groupid, t_login, v_rows FROM ut_stream WHERE ut_pc = 6
+) SELECT ut_row FROM ut_stream WHERE ut_row IS NOT NULL;
+`,
     fortran: `program main
     use common_library
     implicit none

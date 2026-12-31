@@ -1115,6 +1115,7 @@ The file assertion checks all three records even if the last line looks correct.
 | Rust       | String slices and signed IDs       | UTF-8 passwd | `OpenOptions::append(true)`   | Yes              | Per write on local POSIX files |
 | Go         | Strings and integers               | UTF-8 passwd | `os.OpenFile` with `O_APPEND` | Yes              | Per write on local POSIX files |
 | Fortran    | Text fields and IDs                | UTF-8 passwd | C `fopen` with `ab`           | Yes              | Per write on local POSIX files |
+| SQLite     | Text and integer columns           | UTF-8 passwd | `ut_append_file` via C `fopen` | Yes              | Per write on local POSIX files |
 
 Colon separates the seven fields. Comma separates the five GECOS values.
 Native append selects the end at each system write, avoiding a race between

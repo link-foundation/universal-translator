@@ -8,7 +8,7 @@
 
 enum path_operation {
     IS_FILE, IS_DIRECTORY, IS_SYMLINK, FILE_SIZE, LIST_DIRECTORY, READ_FILE_LINES,
-    WRITE_FILE, MAKE_DIRECTORY, REMOVE_FILE, REMOVE_DIRECTORY, RENAME_PATH, REAL_PATH,
+    WRITE_FILE, APPEND_FILE, MAKE_DIRECTORY, REMOVE_FILE, REMOVE_DIRECTORY, RENAME_PATH, REAL_PATH,
     TRY_TRUNCATE_FILE
 };
 
@@ -147,14 +147,14 @@ static void directory_entries(sqlite3_context *ctx, const char *path) {
     finish_array(ctx, json, valid ? NULL : "expected a UTF-8 path");
 }
 
-static int write_text(const char *path, sqlite3_value *value) {
+static int write_text(const char *path, sqlite3_value *value, const char *mode) {
     const unsigned char *text = sqlite3_value_text(value);
     if (!text) {
         errno = EINVAL;
         return -1;
     }
     size_t size = (size_t)sqlite3_value_bytes(value);
-    FILE *file = fopen(path, "wb");
+    FILE *file = fopen(path, mode);
     if (!file) return -1;
     size_t written = fwrite(text, 1, size, file);
     return fclose(file) || written != size ? -1 : 0;
@@ -226,7 +226,8 @@ static void path_call(sqlite3_context *ctx, int argc, sqlite3_value **args) {
         file_lines(ctx, path);
         return;
     case WRITE_FILE:
-        rc = write_text(path, args[1]);
+    case APPEND_FILE:
+        rc = write_text(path, args[1], op == APPEND_FILE ? "ab" : "wb");
         break;
     case MAKE_DIRECTORY:
         rc = mkdir(path, 0777);
@@ -258,7 +259,7 @@ static int register_paths(sqlite3 *db) {
         {"ut_is_symlink", 1, IS_SYMLINK}, {"ut_file_size", 1, FILE_SIZE},
         {"ut_real_path", 1, REAL_PATH},
         {"ut_list_directory", 1, LIST_DIRECTORY}, {"ut_write_file", 2, WRITE_FILE},
-        {"ut_read_file_lines", 1, READ_FILE_LINES},
+        {"ut_read_file_lines", 1, READ_FILE_LINES}, {"ut_append_file", 2, APPEND_FILE},
         {"ut_try_truncate_file", 2, TRY_TRUNCATE_FILE},
         {"ut_make_directory", 1, MAKE_DIRECTORY}, {"ut_remove_file", 1, REMOVE_FILE},
         {"ut_remove_directory", 1, REMOVE_DIRECTORY}, {"ut_rename_path", 2, RENAME_PATH}

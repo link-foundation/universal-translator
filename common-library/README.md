@@ -147,7 +147,10 @@ Use `append-file(path, text)` to open a file in append mode, creating it
 if absent. It writes UTF-8 with no extra separator. Call `appendFile` in
 JavaScript, TypeScript and PHP, `utAppendFile` in Go, `CommonLibrary.appendFile`
 in Java, `utCommon.appendFile` in ES5 and `append_file` in C, C++, Ruby, Perl,
-Fortran, Python and Rust. Lua uses `common_library.append_file`. The separate
+Fortran, Python and Rust. Lua uses `common_library.append_file`. SQLite
+stream queries use `ut_append_file(path, text)` from the path extension.
+Use `ut_write_file` to replace the file and `ut_read_file_lines` to read it
+back. The separate
 `file-append` capability requires native append behavior. See the
 [record example](../examples/rosetta/priority.md#appending-a-record),
 [Linux append semantics](https://man7.org/linux/man-pages/man2/open.2.html)

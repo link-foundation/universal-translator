@@ -1037,6 +1037,7 @@ function sqliteScriptCapabilities(meta, target, route, present) {
     [
       'standard-input',
       'file-io',
+      'file-append',
       'file-lines',
       'filesystem',
       'process-arguments',
@@ -1049,6 +1050,7 @@ function sqliteScriptCapabilities(meta, target, route, present) {
       'filesystem',
       'process-arguments',
       'file-io',
+      'file-append',
       'file-lines',
       'text-comparison',
       'text-indexing',

@@ -562,14 +562,14 @@ modules:
           sha256 61f914f0bc717d108f2d36a294fa440af697abafc6bda6ce6e2da1df8eaa26a3
           reexports
         js/src/meta/ontology.js
-          sha256 dac144c88fa3db4ab05e4f6052cb3e9ca8acfba8a9e990b10a15e5199930f359
+          sha256 e79d96a455dce4e4ab2099023e55840b3d1dd20d6072b19e87206955d0edb5d8
           reexports
       rust
         rust/src/meta/definitions.rs
           sha256 372992ae08c7ba97197a06c298430a7aa759073bbfbe7c6ed4f8cf546346b32b
           reexports
         rust/src/meta/ontology.rs
-          sha256 0b25e7e2436ba94f49e3b1d91ced4349126edc7654431b1306f0620e04d7bc23
+          sha256 908a2bc0597b69e450b8cf5cfbbcd56fa41ae5eff655427be7acd5dbab5ac3c8
           reexports
         rust/src/natural/schema.rs
           sha256 c9144ce05893f9261c889ce9fd69c03baf65db20cf4592c35a1544e06baf2b95
@@ -692,9 +692,9 @@ modules:
       requireconceptsupport
         implementations
           javascript
-            js/src/meta/ontology.js function requireConceptSupport 1190
+            js/src/meta/ontology.js function requireConceptSupport 1192
           rust
-            rust/src/meta/ontology.rs function require_concept_support 1365
+            rust/src/meta/ontology.rs function require_concept_support 1367
       resolve
         implementations
           rust
@@ -740,7 +740,7 @@ modules:
       unsupportedconcepts
         implementations
           javascript
-            js/src/meta/ontology.js function unsupportedConcepts 1149
+            js/src/meta/ontology.js function unsupportedConcepts 1151
           rust
             rust/src/meta/ontology.rs function unsupported_concepts 1203
       unsupportedreason
@@ -766,9 +766,9 @@ modules:
       validatesupport
         implementations
           javascript
-            js/src/meta/ontology.js function validateSupport 1201
+            js/src/meta/ontology.js function validateSupport 1203
           rust
-            rust/src/meta/ontology.rs function validate_support 1379
+            rust/src/meta/ontology.rs function validate_support 1381
       values
         implementations
           rust

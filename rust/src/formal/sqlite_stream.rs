@@ -284,7 +284,13 @@ fn array_operation(
         return Err(invalid());
     }
     p.expect(",")?;
-    let index = if p.kind(0) == TokenType::Number {
+    let index = if p.is("(") && ty == "array<text>" {
+        let expr = expression(p, query, helper, depth + 1)?;
+        if !expr.is("Binary") {
+            return Err(invalid());
+        }
+        expr
+    } else if p.kind(0) == TokenType::Number {
         number(integer(p, 63)? as f64)
     } else {
         let key = p.expect_name()?.to_ascii_lowercase();

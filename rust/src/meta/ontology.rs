@@ -1228,6 +1228,7 @@ pub fn unsupported_concepts(
         && [
             "standard-input",
             "file-io",
+            "file-append",
             "file-lines",
             "filesystem",
             "process-arguments",
@@ -1299,6 +1300,7 @@ pub fn unsupported_concepts(
                             | "filesystem"
                             | "process-arguments"
                             | "file-io"
+                            | "file-append"
                             | "file-lines"
                             | "text-comparison"
                             | "text-indexing"

@@ -50,6 +50,7 @@ pub(crate) const OPERATIONS: &[(&str, &str, &str, &[&str])] = &[
         &["text"],
     ),
     ("WriteFile", "ut_write_file", "nothing", &["text", "text"]),
+    ("AppendFile", "ut_append_file", "nothing", &["text", "text"]),
     ("MakeDirectory", "ut_make_directory", "nothing", &["text"]),
     ("RemoveFile", "ut_remove_file", "nothing", &["text"]),
     (
@@ -138,6 +139,24 @@ pub(crate) fn effect(expr: &Node) -> bool {
         .any(|(kind, _, ty, _)| *ty == "nothing" && expr.is(kind))
 }
 
+// An immediately preceding nonempty write to the same literal path
+// guarantees a first and last line, even when the only byte is LF.
+fn wrote_line(prior: &Node, read: &Node) -> Option<()> {
+    let effect = prior.node("expression")?;
+    if !prior.is("Evaluate") || !(effect.is("WriteFile") || effect.is("AppendFile")) {
+        return None;
+    }
+    let [target, data]: [&Node; 2] = effect.nodes("arguments").try_into().ok()?;
+    let [path]: [&Node; 1] = read.nodes("arguments").try_into().ok()?;
+    let text = super::sql_values::text_value;
+    if text(target)? != text(path)? {
+        return None;
+    }
+    let nonempty = |part| text(part).is_some_and(|s| !s.is_empty());
+    (nonempty(data) || (data.is("Interpolation") && data.nodes("parts").into_iter().any(nonempty)))
+        .then_some(())
+}
+
 fn operation(expr: &Node, scope: &Scope, depth: usize) -> Option<&'static str> {
     let (_, _, ty, params) = OPERATIONS.iter().find(|(kind, ..)| expr.is(kind))?;
     let args = expr.nodes("arguments");
@@ -171,6 +190,16 @@ fn scalar<'a>(expr: &Node, scope: &'a Scope, depth: usize) -> Option<&'a str> {
             let key = array.str("name")?;
             let index = expr.node("index")?;
             if scope.types.get(key)? == "array<text>" {
+                if index.is("Binary")
+                    && index.str("operator")? == "subtract"
+                    && index.node("left").is_some_and(|left| {
+                        left.is("Length") && left.node("array").is_some_and(|a| a.is_name(key))
+                    })
+                    && index.node("right").is_some_and(|n| n.is_number(1.0))
+                    && scope.highest.get(key).is_some_and(|n| *n >= 0.0)
+                {
+                    return Some("text");
+                }
                 if index.is("Name") {
                     return (scope.array_bounds.get(index.str("name")?)? == key).then_some("text");
                 }
@@ -991,6 +1020,9 @@ impl Builder<'_> {
                             if value.is("ReadFileLines") {
                                 item.is("Declaration").then_some(())?;
                                 scope.line_arrays.insert(key.to_owned());
+                                if i > 0 && wrote_line(items[i - 1], value).is_some() {
+                                    scope.highest.insert(key.to_owned(), 0.0);
+                                }
                                 self.reads = true;
                             }
                         }
