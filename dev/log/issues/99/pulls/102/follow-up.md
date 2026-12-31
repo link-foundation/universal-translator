@@ -1020,3 +1020,62 @@ The [programs job](evidence/163995163990.log.gz) at lines 326 and 2307
 reported zero failures across 84 programs and 139 profiles and ten
 unfinished groups. The [pipeline](evidence/163999897112.log.gz) rejected
 the remaining gaps at line 194.
+
+## Recheck of the 68 failures on 31 December
+
+[Run 52969308708](https://github.com/link-foundation/universal-translator/actions/runs/52969308708)
+tested 1b56a3fe0. The [job list](evidence/jobs-52969308708.tsv.gz) includes
+19 passes, 68 failures and 13 skipped jobs. The [log](evidence/checks-52969308708.log.gz)
+contains the 87 executed jobs. Its first two columns give the job ID and
+one-based line number. For example, run this from the case study directory
+to inspect the first shard.
+
+```sh
+gzip -dc evidence/checks-52969308708.log.gz | awk '$1 == 164018109743 && $2 >= 465 && $2 <= 499'
+```
+
+- Cargo included all 504 statically referenced fixtures in job
+  164004513303 at line 15880. Both Bun partitions passed.
+- Jobs 164001072590 and 164001072144 at lines 412 and 330 recorded 577
+  absent contracts and 314 partial contracts. The twelve direct translations
+  passed on each available fixture, 609 in the first and 608 in the second
+  batch. Live membership verification received HTTP 403 at line 463.
+- All 64 translation shards failed. The [individual diagnostics](evidence/targets-52969308708.tsv.gz)
+  list job, line, engine, target, capability and task. Each engine rejected
+  the same 315 tasks for SQL. Of these, 264 needed other program structures,
+  34 needed file operations, 16 grew arrays and one passed a function value.
+  Job 164018109743 shows append at lines 473–474 and line reading at 497–498.
+  The 27 Bash real arithmetic failures occurred on tasks already counted
+  for SQL. See job 164018109716 line 473 for Haversine. Translating an
+  unbounded program with the current bounded loops would risk silently
+  truncating the result. The unsupported operations remain explicit.
+- Job 164001072395 line 315 passed 84 programs across 139 profiles. Line
+  2296 lists ten incomplete groups, including 35 historical checks. The
+  status job 164049261764 enforced the outstanding work at line 194.
+
+## Selection contrast and repeat visits on 31 December
+
+In the linked editor check, start with the final `second` selected.
+Collapse to the end and extend the selection three characters to the left.
+The [browser regression](../../../../../../examples/universal-app/e2e/selection.e2e.mjs)
+checks both occurrences in each pane and computes contrast from the rendered
+text and background colours. [Applying the context colours](evidence/selection-contrast.log.gz)
+to the exact selection on the target alone reproduced the failure. With the
+ordinary styles Chromium measured 8.69 to 1 for context, 8.81 to 1 for
+`ond` and 6.19 to 1 between the backgrounds.
+
+The ordinary PR artifact uses relative paths. To exercise the release
+worker, build with `GITHUB_PAGES=true` and
+`GITHUB_REPOSITORY=link-foundation/universal-translator`. Serve the output
+under `/universal-translator/` over HTTPS. Open `?seed=7` in Chromium.
+Inspect Cache Storage and the resource timing entries after the three
+Monaco panes have appeared and the translation panel has settled.
+
+On a [local HTTPS build](evidence/warm-pages.log.gz), the worker stored 74
+assets. HTML stayed outside Cache Storage. The two reloads and two fresh
+tabs in a warm browser context each reported zero asset bytes transferred.
+On the two fresh tabs, first content painted in 40 and 44 ms. The editors
+were ready in 1,215 and 1,116 ms. Caching removes repeat transfers while
+the client still has to initialize the editors. These observations used
+the development version and a loopback server. Production release timing
+remains unverified.
