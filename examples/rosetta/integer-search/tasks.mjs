@@ -1,3 +1,4 @@
+import { countdown } from './countdown.mjs';
 import { longStairs } from './long-stairs.mjs';
 import { zeroPower } from './zero-power.mjs';
 import { brilliant } from './brilliant.mjs';
@@ -914,6 +915,7 @@ export const integerGroups = {
     flowControl,
     missing,
     solveTwentyFour,
+    countdown,
     drift,
     plasma,
     pentaflake,

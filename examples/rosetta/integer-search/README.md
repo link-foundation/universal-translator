@@ -11,6 +11,15 @@ Allowing 18 seconds per page leaves room before the 966-second warning.
 Check the assignment and coverage with
 `bun test js/tests/rosetta-integer-search.test.js -t 'room for slow|schedules every'`.
 
+[Countdown](../18219.json) solves the [published draw](https://github.com/acmeism/RosettaCodeData/blob/main/Task/Countdown/00-TASK.txt)
+of 3, 6, 25, 50, 75 and 100 for a target of 952. The [two searches](countdown.mjs)
+try card assignments in the family `((a + b) * (c * d) - e) / f`. JavaScript
+deletes one digit at a time from a deck of positions. Python rejects repeated
+cards and works backwards from the goal. The six lines give the sum of the
+unused pair, both multipliers, the subtrahend, divisor and result. For this
+draw, `((100 + 6) * (3 * 75) - 50) / 25 = 952`. This example covers one
+expression shape. Other draws may require different operations or groupings.
+
 [Long stairs](../13995.json) models one step followed by five insertions
 per second. A uniform draw chooses a gap between adjacent steps for each
 insertion. The seeded [sampler](sampling.mjs) rejects any remainder left
