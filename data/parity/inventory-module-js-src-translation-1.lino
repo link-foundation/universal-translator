@@ -316,7 +316,7 @@ modules:
           reexports
       rust
         rust/src/definitions.rs
-          sha256 5e6a3ec14e0250beb9f69fe00e56412361bc24a1d4ac1a027bfb983ca396d385
+          sha256 c071301e85e704166d8b60ad5d5148fdc8caeb47a553713d91097d8b4d415817
           reexports
     api
       definitionlines
