@@ -107,7 +107,7 @@ function cut(translator, source, kind, random) {
 
 // All four controls remain available when the random tasks require features
 // outside the locked target's profile. SQLite specializes pure functions at
-// their call site and exposes expression values through a result row.
+// their call site while scalar expressions can stand alone.
 function additionExample(translator, languages, to, kind, random) {
   const from = to === 'javascript' ? 'python' : 'javascript';
   if (!languages.includes(from)) {
@@ -123,9 +123,7 @@ function additionExample(translator, languages, to, kind, random) {
     Program: `${fn}\n${call}`,
     Function: to === 'sql' ? `${fn}\n${call}` : fn,
     Statement: `console.log(${expression});`,
-    Expression: ['sql', 'bash'].includes(to)
-      ? `console.log(${expression})`
-      : expression,
+    Expression: expression,
   }[kind];
   const source =
     from === 'javascript'

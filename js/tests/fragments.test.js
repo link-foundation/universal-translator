@@ -446,3 +446,42 @@ describe('standalone array construction', () => {
     ).toBe(expression);
   });
 });
+
+describe('SQL projection fragments', () => {
+  it('reads and writes scalar expressions without turning them into output statements', () => {
+    for (const [source, sql] of [
+      ['42', '42'],
+      ['"O\'Reilly"', "'O''Reilly'"],
+      ['limit + 1', '("limit" + 1)'],
+      ['3.0 / 2', '(3.0 / 2)'],
+      ['celsius * 9.0 / 5', '(("celsius" * 9.0) / 5)'],
+      ['(count + 2) * 3', '(("count" + 2) * 3)'],
+      ['value % 2 === 0', '(("value" % 2) = 0)'],
+      ['number !== 1', '("number" <> 1)'],
+    ]) {
+      const written = translateFragment(source, 'javascript', 'sql');
+      expect(written.trim()).toBe(sql);
+      expect(translateFragment(written, 'sql', 'javascript')).toBe(
+        translateFragment(source, 'javascript', 'javascript')
+      );
+    }
+    expect(translateFragment('SELECT 42;', 'sql', 'javascript').trim()).toBe(
+      'console.log(42);'
+    );
+  });
+
+  it('rejects trailing clauses, malformed SQL and invalid whole programs', () => {
+    for (const source of [
+      'SELECT',
+      '1 +',
+      '1, 2',
+      '1 FROM x',
+      '1; SELECT 2;',
+      '1 -- title',
+      '1 IS NULL',
+    ]) {
+      expect(() => parseFragment(source, 'sql')).toThrow();
+    }
+    expect(() => translator.translate('42;', 'javascript', 'sql')).toThrow();
+  });
+});

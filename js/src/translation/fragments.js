@@ -23,7 +23,10 @@ import {
   walk,
 } from '../meta/tree.js';
 import { inferTypes } from '../meta/types.js';
-import { emitProgram } from '../formal/emitter.js';
+import { readSqlScalar, writeSqlScalar } from '../formal/dialects/sql.js';
+import { tokenize } from '../formal/lexer.js';
+import { parserFor } from '../formal/parser.js';
+import { emitProgram, emitterFor } from '../formal/emitter.js';
 import { declaredVariables } from '../formal/dialects/shared.js';
 import { languageSyntax } from '../formal/languages.js';
 import { textBuildingSource } from '../formal/text-building.js';
@@ -53,6 +56,38 @@ const program = ({ functions = [], statements = [], comments = [] } = {}) =>
     functions,
     main: block(statements),
   });
+
+// Try a scalar only after the complete SQL grammar. Malformed statements
+// and trailing clauses must never be accepted as column names.
+function sqlFragment(source) {
+  const syntax = languageSyntax('sql');
+  const Parser = parserFor(syntax);
+  try {
+    const tokens = tokenize(source, syntax);
+    if (
+      tokens.some(
+        (token) =>
+          token.type === 'name' &&
+          !token.quote &&
+          /^(select|from|where|as|insert|delete|update|drop|create|with|order|group|by|limit)$/iu.test(
+            token.value
+          )
+      )
+    ) {
+      return undefined;
+    }
+    const expression = readSqlScalar(new Parser(tokens, syntax));
+    if (expression) {
+      const meta = inferTypes(
+        program({ statements: [node('Evaluate', { expression })] })
+      );
+      return { kind: 'statements', program: retainLayout(meta, source, 'sql') };
+    }
+  } catch {
+    // Keep the diagnostic from the full grammar.
+  }
+  return undefined;
+}
 
 // A function that closes the wrapper: the fragment's functions stand before
 // it, and the marker comment above it shows where they go.
@@ -533,6 +568,20 @@ export function createFragmentTranslator({
     return emptyWrappers.get(key);
   }
 
+  function readDirect(source, from, count, failures) {
+    try {
+      const meta = toMeta(source, from);
+      const kind = programKind(meta);
+      if (kind) {
+        return { kind, program: meta };
+      }
+      failures.push({ message: 'it holds no statement or function', line: 0 });
+    } catch (error) {
+      failures.push(fragmentLine(error, ownOrigins(source), count));
+    }
+    return from === 'sql' ? sqlFragment(source) : undefined;
+  }
+
   // Read a fragment into { kind, program }: the source as a whole program
   // first, then as function definitions, then as statements.
   function parseFragment(source, from) {
@@ -558,15 +607,9 @@ export function createFragmentTranslator({
     languageSyntax(from);
     const count = sourceLines(source).findLastIndex((line) => line.trim()) + 1;
     const failures = [];
-    try {
-      const meta = toMeta(source, from);
-      const kind = programKind(meta);
-      if (kind) {
-        return { kind, program: meta };
-      }
-      failures.push({ message: 'it holds no statement or function', line: 0 });
-    } catch (error) {
-      failures.push(fragmentLine(error, ownOrigins(source), count));
+    const direct = readDirect(source, from, count, failures);
+    if (direct) {
+      return direct;
     }
     // Statements with their declarations above them (Pascal's var block)
     // are read last; plain statements are the most general reading, so
@@ -629,6 +672,16 @@ export function createFragmentTranslator({
     );
     if (!kind || kind === 'program' || isNaturalLanguage(to)) {
       return write(adapted, to, from, options);
+    }
+    if (kind === 'statements' && to === 'sql') {
+      const Emitter = emitterFor('sql');
+      const scalar = writeSqlScalar(
+        new Emitter(languageSyntax('sql')),
+        adapted
+      );
+      if (scalar !== undefined) {
+        return `${scalar}\n`;
+      }
     }
     if (kind === 'statements' && to === 'elixir') {
       const scoped = elixirReturnScope(adapted);

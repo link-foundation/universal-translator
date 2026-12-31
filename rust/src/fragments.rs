@@ -615,6 +615,16 @@ pub fn parse_fragment(
         }
         Err(error) => failures.push(fragment_line(&error, &own_origins(source), count)),
     }
+    if from == "sql"
+        && let Some(expression) = crate::formal::dialects::read_sql_scalar(source)
+    {
+        let item = Node::new("Evaluate").with("expression", expression);
+        let meta = types::infer_types(program(Vec::new(), vec![item], Vec::new()));
+        return Ok(Fragment {
+            kind: FragmentKind::Statements,
+            program: crate::meta::source_layout::fragment(meta, source, from),
+        });
+    }
     // Statements with their declarations above them (Pascal's var block)
     // are read last; plain statements are the most general reading, so
     // their failure comes last.
@@ -865,6 +875,12 @@ fn portable_fragment(
     let adapted = translator.adapt(bound.as_ref().unwrap_or(&meta), to, Some(from), options)?;
     if kind == FragmentKind::Program || natural::is_natural_language(to) {
         return translator.write_with(&adapted, to, Some(from), options);
+    }
+    if kind == FragmentKind::Statements
+        && to == "sql"
+        && let Some(scalar) = crate::formal::dialects::write_sql_scalar(&adapted)
+    {
+        return Ok(scalar? + "\n");
     }
     if kind == FragmentKind::Statements
         && to == "elixir"

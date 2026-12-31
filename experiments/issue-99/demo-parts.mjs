@@ -50,15 +50,16 @@ function verify(to, name, input, part, kind, full) {
       throw new Error('empty or incomplete output');
     }
     if (
-      to === 'elixir' &&
-      kind === 'Statement' &&
-      output.includes('throw({:ut_return,')
+      (to === 'sql' && kind === 'Expression') ||
+      (to === 'elixir' &&
+        kind === 'Statement' &&
+        output.includes('throw({:ut_return,'))
     ) {
       const back = translator.translateFragment(output, to, 'javascript');
       if (
         back !== translator.translateFragment(input, 'javascript', 'javascript')
       ) {
-        throw new Error(`return changed on readback: ${back}`);
+        throw new Error(`changed on readback: ${back}`);
       }
     }
     count.passed++;

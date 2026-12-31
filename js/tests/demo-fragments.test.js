@@ -105,3 +105,20 @@ it('keeps translating when a fallback cannot be formed for a pair', () => {
   });
   expect(example).toBe(undefined);
 });
+
+it('keeps standalone expressions in Bash and SQL after an incompatible draw', () => {
+  for (const target of ['bash', 'sql']) {
+    const example = randomExample(t, {
+      programs: { incomplete: 'function incomplete(' },
+      languages: ['javascript', target],
+      target,
+      kind: 'Expression',
+      attempts: 1,
+      random: () => 0.25,
+    });
+    expect(example.source).toBe('3 + 3');
+    for (const view of example.views) {
+      expect(view.program.main.statements[0].kind).toBe('Evaluate');
+    }
+  }
+});

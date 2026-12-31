@@ -70,12 +70,12 @@ const operators = {
 
 function realExpression(part) {
   return (
-    part.type === 'real' ||
+    (part.kind === 'Number' && part.type === 'real') ||
     part.operator === 'realDivide' ||
-    (part.kind === 'SqlUnary' &&
+    (['Unary', 'SqlUnary'].includes(part.kind) &&
       part.operator === 'negate' &&
       realExpression(part.operand)) ||
-    (part.kind === 'SqlBinary' &&
+    (['Binary', 'SqlBinary'].includes(part.kind) &&
       ['add', 'subtract', 'multiply', 'remainder'].includes(part.operator) &&
       (realExpression(part.left) || realExpression(part.right)))
   );
@@ -610,6 +610,58 @@ function validateScriptProgram(parser, program) {
   return program;
 }
 
+// A fragment can be a scalar in a SELECT list with names bound by the
+// surrounding query. Keep this separate from standalone script output.
+const scalarOperators = new Set(Object.values(operators).map(([op]) => op));
+function scalarOperand(part) {
+  switch (part.kind) {
+    case 'Name':
+      return !part.parts && /^[\p{L}_][\p{L}\p{N}_]*$/u.test(part.name);
+    case 'Number':
+    case 'Boolean':
+      return true;
+    case 'Text':
+      return !part.value.includes('\0');
+    case 'Unary':
+      return (
+        ['not', 'negate'].includes(part.operator) && scalarOperand(part.operand)
+      );
+    case 'Binary':
+      return (
+        (scalarOperators.has(part.operator) ||
+          (part.operator === 'realDivide' &&
+            (realExpression(part.left) || realExpression(part.right)))) &&
+        scalarOperand(part.left) &&
+        scalarOperand(part.right)
+      );
+    default:
+      return false;
+  }
+}
+
+export function readSqlScalar(parser) {
+  parser.skipNewlines();
+  const expression = scriptProjection(parser.expression());
+  parser.skipNewlines();
+  return parser.peek().type === 'end' && scalarOperand(expression)
+    ? expression
+    : undefined;
+}
+
+export function writeSqlScalar(emitter, program) {
+  const [item] = program.main.statements;
+  if (
+    program.main.statements.length === 1 &&
+    !program.comments?.length &&
+    !program.mainComments?.length &&
+    item.kind === 'Evaluate' &&
+    scalarOperand(item.expression)
+  ) {
+    return sqlScalar(emitter, item.expression);
+  }
+  return undefined;
+}
+
 const parser = (Base) =>
   class SqlParser extends Base {
     recurrenceBindings = 0;
@@ -766,13 +818,17 @@ const parser = (Base) =>
     }
   };
 
-function writeScriptScalar(emitter, scalar, predicate) {
+function sqlScalar(emitter, scalar) {
   const expression = rewrite(scalar, (part) =>
     part.kind === 'Binary' || part.kind === 'Unary'
       ? { ...part, kind: `Sql${part.kind}` }
       : part
   );
-  const sql = emitter.expression(expression);
+  return emitter.expression(expression);
+}
+
+function writeScriptScalar(emitter, scalar, predicate) {
+  const sql = sqlScalar(emitter, scalar);
   return predicate ? `SELECT iif(${sql}, 'true', 'false');` : `SELECT ${sql};`;
 }
 

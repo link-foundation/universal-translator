@@ -1112,3 +1112,23 @@ profile. 64,257 of 65,608 translations gave nonempty output without an
 untranslated marker. The [1,351 errors](evidence/parts-wide2-errors.gz)
 affect Agda (284) and SQL (1,067). A write alone cannot prove the output
 reads back or executes with the same effects.
+
+### SQL scalar fragments
+
+The SQL reader and writer expected a complete query for a single projection
+such as `limit + 1`. The [original regression](evidence/sql-f-before.gz)
+failed with non-query-program. The fragment route now shares the SQL
+expression grammar and quoting rules. It preserves the difference between a
+value and a SELECT that prints a row. A surrounding query supplies the
+columns. Real division needs a visibly real operand in SQLite. The demo's
+fallback in SQL and Bash can now use an actual expression.
+
+Run `node experiments/issue-99/sql-expressions.mjs` to reproduce the [16
+SQLite comparisons](evidence/sql-f-native2.gz). Each translated projection
+was read back into JavaScript and executed in one in-memory query. Run
+`bun experiments/issue-99/demo-parts.mjs sql` for the [649 successful
+expression round trips](evidence/sql-expr-back2.gz) and [remaining
+errors](evidence/sql-expr-back2-errors.gz). The 142 unsupported expressions
+include arrays, calls and interpolations. The [138 focused tests](evidence/sql-f-tests2.gz)
+include invalid clauses and the four locked demo buttons. Rust checks run
+on CI.

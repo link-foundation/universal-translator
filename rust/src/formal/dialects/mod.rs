@@ -24,6 +24,7 @@ mod scala;
 mod scalar;
 pub(crate) mod shared;
 mod sql;
+pub(crate) use sql::{read_sql_scalar, write_sql_scalar};
 mod vb;
 mod zig;
 

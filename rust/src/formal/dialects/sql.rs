@@ -99,12 +99,12 @@ const OPERATORS: &[(&str, &str, usize)] = &[
 ];
 
 fn real_expression(part: &Node) -> bool {
-    part.str("type") == Some("real")
+    (part.is("Number") && part.str("type") == Some("real"))
         || part.str("operator") == Some("realDivide")
-        || (part.is("SqlUnary")
+        || ((part.is("Unary") || part.is("SqlUnary"))
             && part.str("operator") == Some("negate")
             && part.node("operand").is_some_and(real_expression))
-        || (part.is("SqlBinary")
+        || ((part.is("Binary") || part.is("SqlBinary"))
             && matches!(
                 part.str("operator"),
                 Some("add" | "subtract" | "multiply" | "remainder")
@@ -731,6 +731,97 @@ fn with_row_separator(statement: &Node, query: String) -> String {
     }
 }
 
+// Scalar projection fragments have no SELECT or output of their own.
+// Only use operators with matching scalar syntax in both directions.
+fn scalar_operand(part: &Node) -> bool {
+    match part.kind.as_str() {
+        "Name" => {
+            part.get("parts").is_none()
+                && part.str("name").is_some_and(|name| {
+                    let mut chars = name.chars();
+                    chars.next().is_some_and(|c| c == '_' || c.is_alphabetic())
+                        && chars.all(|c| c == '_' || c.is_alphanumeric())
+                })
+        }
+        "Number" | "Boolean" => true,
+        "Text" => part.str("value").is_some_and(|s| !s.contains('\0')),
+        "Unary" => {
+            matches!(part.str("operator"), Some("not" | "negate"))
+                && part.node("operand").is_some_and(scalar_operand)
+        }
+        "Binary" => {
+            let registered = OPERATORS
+                .iter()
+                .any(|(_, op, _)| part.str("operator") == Some(*op));
+            let real_division = part.str("operator") == Some("realDivide")
+                && (part.node("left").is_some_and(real_expression)
+                    || part.node("right").is_some_and(real_expression));
+            (registered || real_division)
+                && part.node("left").is_some_and(scalar_operand)
+                && part.node("right").is_some_and(scalar_operand)
+        }
+        _ => false,
+    }
+}
+
+pub(crate) fn read_sql_scalar(source: &str) -> Option<Node> {
+    let syntax = crate::formal::languages::language_syntax("sql").ok()?;
+    let tokens = crate::formal::lexer::tokenize(source, &syntax).ok()?;
+    if tokens.iter().any(|token| {
+        token.kind == TokenType::Name
+            && token.quote.is_none()
+            && matches!(
+                token.value.to_ascii_lowercase().as_str(),
+                "select"
+                    | "from"
+                    | "where"
+                    | "as"
+                    | "insert"
+                    | "delete"
+                    | "update"
+                    | "drop"
+                    | "create"
+                    | "with"
+                    | "order"
+                    | "group"
+                    | "by"
+                    | "limit"
+            )
+    }) {
+        return None;
+    }
+    let mut parser = Parser::new(tokens, syntax);
+    parser.skip_newlines();
+    let expression = script_projection(parser.expression().ok()?);
+    parser.skip_newlines();
+    (parser.kind(0) == TokenType::End && scalar_operand(&expression)).then_some(expression)
+}
+
+fn sql_scalar(e: &mut Emitter, scalar: &Node) -> Result<String> {
+    let expression = rewrite(scalar.clone(), |mut part| {
+        if matches!(part.kind.as_str(), "Binary" | "Unary") {
+            part.kind.insert_str(0, "Sql");
+        }
+        part
+    });
+    e.expression(&expression)
+}
+
+pub(crate) fn write_sql_scalar(program: &Node) -> Option<Result<String>> {
+    let body = program.node("main")?.nodes("statements");
+    let [item] = body.as_slice() else { return None };
+    let expression = item.node("expression")?;
+    if !program.texts("comments").is_empty()
+        || !program.texts("mainComments").is_empty()
+        || !item.is("Evaluate")
+        || !scalar_operand(expression)
+    {
+        return None;
+    }
+    let syntax = crate::formal::languages::language_syntax("sql").ok()?;
+    Some(sql_scalar(&mut Emitter::new(syntax), expression))
+}
+
 impl EmitterDialect for Sql {
     fn print(&self, e: &mut Emitter, statement: &Node) -> Result<String> {
         let predicate = printed_boolean(statement);
@@ -738,13 +829,7 @@ impl EmitterDialect for Sql {
             let expression = write_text_length(value, kind, |value| self.quote(e, value));
             format!("SELECT {expression};")
         } else if let Some(scalar) = predicate.or_else(|| printed_integer(statement)) {
-            let expression = rewrite(scalar.clone(), |mut part| {
-                if matches!(part.kind.as_str(), "Binary" | "Unary") {
-                    part.kind.insert_str(0, "Sql");
-                }
-                part
-            });
-            let sql = e.expression(&expression)?;
+            let sql = sql_scalar(e, scalar)?;
             if predicate.is_some() {
                 format!("SELECT iif({sql}, 'true', 'false');")
             } else {

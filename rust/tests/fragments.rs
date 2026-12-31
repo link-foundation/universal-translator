@@ -532,3 +532,39 @@ fn standalone_filled_arrays_keep_the_fill_and_avoid_binding_the_length() {
         expression
     );
 }
+
+#[test]
+fn sql_scalar_fragments_do_not_turn_into_prints() {
+    for (source, sql) in [
+        ("42", "42"),
+        (r#""O'Reilly""#, "'O''Reilly'"),
+        ("limit + 1", r#"("limit" + 1)"#),
+        ("3.0 / 2", "(3.0 / 2)"),
+        ("celsius * 9.0 / 5", r#"(("celsius" * 9.0) / 5)"#),
+        ("(count + 2) * 3", r#"(("count" + 2) * 3)"#),
+        ("value % 2 === 0", r#"(("value" % 2) = 0)"#),
+        ("number !== 1", r#"("number" <> 1)"#),
+    ] {
+        let written = translate(source, "javascript", "sql");
+        assert_eq!(written.trim(), sql);
+        assert_eq!(
+            translate(&written, "sql", "javascript"),
+            translate(source, "javascript", "javascript")
+        );
+    }
+    assert_eq!(
+        translate("SELECT 42;", "sql", "javascript").trim(),
+        "console.log(42);"
+    );
+    for source in [
+        "SELECT",
+        "1 +",
+        "1, 2",
+        "1 FROM x",
+        "1; SELECT 2;",
+        "1 -- title",
+        "1 IS NULL",
+    ] {
+        assert!(parse_fragment(source, "sql").is_err(), "{source}");
+    }
+}
