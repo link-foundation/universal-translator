@@ -4,7 +4,7 @@ modules:
     files
       javascript
         js/src/rust-python.js
-          sha256 a2290e0f88387a352812961d0fd81a6334bc697ef16ec401f7630195d77eabad
+          sha256 e456c5711cede61646fd5c2c438cf76be33912f35cbd91052cbac41917dfaaeb
           reexports
       rust
         rust/src/rust_python.rs
@@ -18,11 +18,11 @@ modules:
       recovermodule
         implementations
           javascript
-            js/src/rust-python.js function recoverModule 41
+            js/src/rust-python.js function recoverModule 43
       supportsmodule
         implementations
           javascript
-            js/src/rust-python.js function supportsModule 36
+            js/src/rust-python.js function supportsModule 38
       translate
         implementations
           rust
@@ -38,17 +38,17 @@ modules:
       withmodulefallback
         implementations
           javascript
-            js/src/rust-python.js function withModuleFallback 85
+            js/src/rust-python.js function withModuleFallback 87
   'module:js/src/server.js'
     kind module
     files
       javascript
         js/src/server.js
-          sha256 3d4b6f9da56720eb16295a3c94f415bbd035f184faec77400ff27b3c06eebacf
+          sha256 0ae17f35138b29745c576d836f3ba271f416dde0c8f34a326ed76a2a051d41c2
           reexports
       rust
         rust/src/server/api.rs
-          sha256 27ebdb175db5f8c652c165ac7dcb5f460b56eb873ad5d11ccf5d8454409891e9
+          sha256 c15275a564bc1fcde0098c61feb88e3eec943c274afd3d231b3108da3c94c463
           reexports
         rust/src/server/config.rs
           sha256 7689e1a3a49eea9ee5d40fef4fbfc93507a30fcb2320209cc7b2a632a7f6c739
@@ -84,4 +84,4 @@ modules:
       translatejson
         implementations
           rust
-            rust/src/server/api.rs function translate_json 373
+            rust/src/server/api.rs function translate_json 379

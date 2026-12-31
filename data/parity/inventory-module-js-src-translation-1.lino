@@ -303,6 +303,26 @@ modules:
         implementations
           javascript
             js/src/translation/decorators.js VariableDeclarator stageNames 10
+  'module:js/src/translation/definitions.js'
+    kind module
+    files
+      javascript
+        js/src/translation/definitions.js
+          sha256 06bd83a5e93ebc01ee4942ebb34865ca3ef20f2fcba6d0957b3fecaa8ebb50ee
+          reexports
+      rust
+        rust/src/definitions.rs
+          sha256 6f0afe74c4f79e47e901451b54e438b5d924fad51ad2c58fab8e7a255a56c7a6
+          reexports
+    api
+      definitionlines
+        implementations
+          javascript
+            js/src/translation/definitions.js function definitionLines 158
+      link
+        implementations
+          rust
+            rust/src/definitions.rs function link 181
   'module:js/src/translation/detect.js'
     kind module
     files
@@ -626,23 +646,23 @@ modules:
     files
       javascript
         js/src/translation/layout.js
-          sha256 ccba7f691075f818913965052953682630c6084cfc44b095317ad8d4fcb07a77
+          sha256 d33f30896740b0d8b1c276601f8181d8bb389a332686843406250d1941d52d78
           reexports
       rust
         rust/src/layout.rs
-          sha256 9bfdf1ddafae8cabd97b6db6d67e915a58821e0a6b8bbfd97c9c087ff489b62a
+          sha256 09404ca1963ac1d3086ecdf6a5544b780d9d16fcdd6cd7e63c4cb5f353d10651
           reexports
     api
       aligncomments
         implementations
           javascript
-            js/src/translation/layout.js function alignComments 353
+            js/src/translation/layout.js function alignComments 354
       aligntokens
         implementations
           javascript
-            js/src/translation/layout.js function alignTokens 320
+            js/src/translation/layout.js function alignTokens 321
           rust
-            rust/src/layout.rs function align_tokens 408
+            rust/src/layout.rs function align_tokens 409
       fromstr
         implementations
           rust
@@ -650,23 +670,23 @@ modules:
       layoutsyntax
         implementations
           javascript
-            js/src/translation/layout.js function layoutSyntax 79
+            js/src/translation/layout.js function layoutSyntax 80
       layouttokens
         implementations
           javascript
-            js/src/translation/layout.js function layoutTokens 176
+            js/src/translation/layout.js function layoutTokens 177
           rust
-            rust/src/layout.rs function layout_tokens 260
+            rust/src/layout.rs function layout_tokens 261
       of
         implementations
           rust
-            rust/src/layout.rs function of 133
+            rust/src/layout.rs function of 134
       transferlayout
         implementations
           javascript
-            js/src/translation/layout.js function transferLayout 622
+            js/src/translation/layout.js function transferLayout 623
           rust
-            rust/src/layout.rs function transfer_layout 796
+            rust/src/layout.rs function transfer_layout 797
   'module:js/src/translation/nesting.js'
     kind module
     files
@@ -1118,7 +1138,7 @@ modules:
     files
       javascript
         js/src/translation/style.js
-          sha256 b845a2724d389bba6cb899aca15d7c3fe60450a2a8dc9cc5f42c5fc7dd969ac1
+          sha256 bcb4bfbf3214adfc2e1721c8f66467f2e1ae4612bd97d9fc82a302c545eeec79
           reexports
       rust
         rust/src/style.rs
@@ -1128,17 +1148,17 @@ modules:
       applystyle
         implementations
           javascript
-            js/src/translation/style.js function applyStyle 99
+            js/src/translation/style.js function applyStyle 112
           rust
             rust/src/style.rs function apply_style 163
       bracestyles
         implementations
           javascript
-            js/src/translation/style.js VariableDeclarator braceStyles 9
+            js/src/translation/style.js VariableDeclarator braceStyles 10
       checkstyle
         implementations
           javascript
-            js/src/translation/style.js function checkStyle 34
+            js/src/translation/style.js function checkStyle 35
           rust
             rust/src/style.rs function check_style 94
       fromstr
@@ -1149,7 +1169,7 @@ modules:
       hasstyle
         implementations
           javascript
-            js/src/translation/style.js function hasStyle 12
+            js/src/translation/style.js function hasStyle 13
       isset
         implementations
           rust

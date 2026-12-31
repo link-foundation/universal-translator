@@ -1324,27 +1324,27 @@ modules:
     files
       javascript
         js/src/meta/notation.js
-          sha256 09a5be77f5a49bf16f401c352c3aaa3246cabd0f52dcba03cb853ebb67c84f34
+          sha256 96dbc2342c2975fd69328484d6db3a65d6f9566ba53994f9418bb24b4f01eddd
           reexports
       rust
         rust/src/meta/notation.rs
-          sha256 37efa60c60b03a5abb1ebc5f9e4ef151194c0b20de1ebe4767fe42420940f3f4
+          sha256 7d28459a4d5db6233175aca417ecf3abe4a1338b5eb841a3efa5c05b601b72fa
           reexports
     api
       formatform
         implementations
           rust
-            rust/src/meta/notation.rs function format_form 262
+            rust/src/meta/notation.rs function format_form 265
       formatmeta
         implementations
           javascript
-            js/src/meta/notation.js function formatMeta 202
+            js/src/meta/notation.js function formatMeta 215
           rust
-            rust/src/meta/notation.rs function format_meta 248
+            rust/src/meta/notation.rs function format_meta 251
       formatnestedmeta
         implementations
           rust
-            rust/src/meta/notation.rs function format_nested_meta 253
+            rust/src/meta/notation.rs function format_nested_meta 256
   'module:js/src/meta/nullable-selection.js'
     kind module
     files

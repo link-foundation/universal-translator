@@ -111,6 +111,24 @@ modules:
             js/src/meta/regex-pattern.js function parseRegexPattern 79
           rust
             rust/src/meta/regex_pattern.rs function parse_regex_pattern 117
+  'module:js/src/meta/relative-layout.js'
+    kind module
+    files
+      javascript
+        js/src/meta/relative-layout.js
+          sha256 e656f5fd3328392190b2d9e61cab4b8866fe7f9b67a7469cd75981d22474bb64
+          reexports
+      rust
+        rust/src/meta/relative_layout.rs
+          sha256 91fb8082d9acef472e2d09e38958bc89fb7281fc53bcb9a1f9a5eb6f4c86960d
+          reexports
+    api
+      relativelayout
+        implementations
+          javascript
+            js/src/meta/relative-layout.js function relativeLayout 334
+          rust
+            rust/src/meta/relative_layout.rs function relative_layout 456
   'module:js/src/meta/rocq-selection.js'
     kind module
     files
@@ -192,7 +210,7 @@ modules:
           reexports
       rust
         rust/src/meta/scalar_imports.rs
-          sha256 72acdd443bd83693d5d33769b2987cc1f3d1a99accd0553a2add04cc0f9711a8
+          sha256 fe7283a15d76f146565727cf49f42a2416063b33d2c2aa7840e2508021a44b63
           reexports
     api
       lower
@@ -858,21 +876,21 @@ modules:
     files
       javascript
         js/src/meta/sqlite-fixed.js
-          sha256 6843ca04ba23c0590b18c9cf90495c1991d31ffae0c341bf2125faf830cbcb80
+          sha256 af28b4d74abe1eaa94b995b57825879dfc32eae1402c3a2054a085e23f823e45
           reexports
       rust
         rust/src/meta/sqlite_fixed.rs
-          sha256 0a22a4ec790cf7908cd9c6b182a3d14337d28818d10dbf2a5789da4a870cb768
+          sha256 ca459b1ab4bc8c69f06ca49ed3457eb1c2b9fd17052482b46a6e579bcde90b5b
           reexports
     api
       fixedpoint
         implementations
           javascript
-            js/src/meta/sqlite-fixed.js function fixedPoint 164
+            js/src/meta/sqlite-fixed.js function fixedPoint 176
       operand
         implementations
           rust
-            rust/src/meta/sqlite_fixed.rs function operand 178
+            rust/src/meta/sqlite_fixed.rs function operand 192
       scaled
         implementations
           rust
@@ -880,7 +898,7 @@ modules:
       specialize
         implementations
           rust
-            rust/src/meta/sqlite_fixed.rs function specialize 138
+            rust/src/meta/sqlite_fixed.rs function specialize 152
   'module:js/src/meta/sqlite-flow.js'
     kind module
     files
@@ -1324,41 +1342,41 @@ modules:
     files
       javascript
         js/src/meta/sqlite-stream.js
-          sha256 40f928b36b8627035c57f3849ac998053c24f9aae90c751e1850383e30d97937
+          sha256 4a9c060ab0ce2d101cc298d38d5ed1e7708f8ba0562091b0438ca3675c65d584
           reexports
       rust
         rust/src/meta/sqlite_stream.rs
-          sha256 7062d57c79df91d94cd41aa8fbcf59d0d04166152dabbfbf6f8c5d15411db2f0
+          sha256 5ee61ca58ff0f2fd838e64af090f05a3297b54fbf3547433ac24ee16050bf24c
           reexports
     api
       columnidentifier
         implementations
           rust
-            rust/src/meta/sqlite_stream.rs function column_identifier 91
+            rust/src/meta/sqlite_stream.rs function column_identifier 92
       effect
         implementations
           rust
-            rust/src/meta/sqlite_stream.rs function effect 127
+            rust/src/meta/sqlite_stream.rs function effect 128
       identifier
         implementations
           rust
-            rust/src/meta/sqlite_stream.rs function identifier 81
+            rust/src/meta/sqlite_stream.rs function identifier 82
       plan
         implementations
           rust
-            rust/src/meta/sqlite_stream.rs function plan 1125
+            rust/src/meta/sqlite_stream.rs function plan 1126
       planstream
         implementations
           javascript
-            js/src/meta/sqlite-stream.js function planStream 982
+            js/src/meta/sqlite-stream.js function planStream 983
       streamdivisions
         implementations
           javascript
-            js/src/meta/sqlite-stream.js VariableDeclarator streamDivisions 44
+            js/src/meta/sqlite-stream.js VariableDeclarator streamDivisions 45
       streamoperations
         implementations
           javascript
-            js/src/meta/sqlite-stream.js VariableDeclarator streamOperations 36
+            js/src/meta/sqlite-stream.js VariableDeclarator streamOperations 37
       streamoperators
         implementations
           javascript

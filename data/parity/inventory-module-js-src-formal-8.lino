@@ -1,4 +1,170 @@
 modules:
+  'module:js/src/formal/runtime-operations.js'
+    kind module
+    files
+      javascript
+        js/src/formal/runtime-operations.js
+          sha256 f2399fb2e5cab20bc385cf1462b63c5a8e0a84f8fd69e740639c91540f575a88
+          reexports
+      rust
+        rust/src/formal/runtime_operations.rs
+          sha256 24d6a7ed206defa12e4427bab1066d472572f2b86f610407dc7e0c94a0e9432b
+          reexports
+    api
+      abshelper
+        implementations
+          rust
+            rust/src/formal/runtime_operations.rs function abs_helper 64
+      assertcompletedraws
+        implementations
+          rust
+            rust/src/formal/runtime_operations.rs function assert_complete_draws 405
+      assertcompleterandomdraws
+        implementations
+          javascript
+            js/src/formal/runtime-operations.js function assertCompleteRandomDraws 416
+      bindingis
+        implementations
+          javascript
+            js/src/formal/runtime-operations.js function bindingIs 331
+      bindingoperation
+        implementations
+          rust
+            rust/src/formal/runtime_operations.rs function binding_operation 256
+      checkpythonslices
+        implementations
+          javascript
+            js/src/formal/runtime-operations.js function checkPythonSlices 1088
+          rust
+            rust/src/formal/runtime_operations.rs function check_python_slices 1076
+      completedrawlanguages
+        implementations
+          javascript
+            js/src/formal/runtime-operations.js VariableDeclarator completeDrawLanguages 344
+      definitions
+        implementations
+          rust
+            rust/src/formal/runtime_operations.rs function definitions 857
+      escapequoted
+        implementations
+          javascript
+            js/src/formal/runtime-operations.js function escapeQuoted 124
+      escapetextcontrols
+        implementations
+          javascript
+            js/src/formal/runtime-operations.js function escapeTextControls 136
+      gmlfragment
+        implementations
+          javascript
+            js/src/formal/runtime-operations.js function gmlFragment 695
+          rust
+            rust/src/formal/runtime_operations.rs function gml_fragment 221
+      ispathbinding
+        implementations
+          javascript
+            js/src/formal/runtime-operations.js function isPathBinding 322
+      ispathoperation
+        implementations
+          javascript
+            js/src/formal/runtime-operations.js function isPathOperation 318
+          rust
+            rust/src/formal/runtime_operations.rs function is_path_operation 250
+      israndombinding
+        implementations
+          rust
+            rust/src/formal/runtime_operations.rs function is_random_binding 274
+      israndomruntimebinding
+        implementations
+          javascript
+            js/src/formal/runtime-operations.js function isRandomRuntimeBinding 336
+      isruntimeheading
+        implementations
+          javascript
+            js/src/formal/runtime-operations.js function isRuntimeHeading 306
+          rust
+            rust/src/formal/runtime_operations.rs function is_runtime_heading 267
+      lowerequality
+        implementations
+          rust
+            rust/src/formal/runtime_operations.rs function lower_equality 1171
+      lowertextequality
+        implementations
+          javascript
+            js/src/formal/runtime-operations.js function lowerTextEquality 1159
+      needsintegerpower
+        implementations
+          javascript
+            js/src/formal/runtime-operations.js function needsIntegerPower 764
+          rust
+            rust/src/formal/runtime_operations.rs function needs_integer_power 623
+      needsrealremainder
+        implementations
+          javascript
+            js/src/formal/runtime-operations.js function needsRealRemainder 756
+          rust
+            rust/src/formal/runtime_operations.rs function needs_real_remainder 640
+      prepare
+        implementations
+          rust
+            rust/src/formal/runtime_operations.rs function prepare 647
+      prepareruntimeoperations
+        implementations
+          javascript
+            js/src/formal/runtime-operations.js function prepareRuntimeOperations 802
+      preparesource
+        implementations
+          rust
+            rust/src/formal/runtime_operations.rs function prepare_source 278
+      recognize
+        implementations
+          rust
+            rust/src/formal/runtime_operations.rs function recognize 471
+      recognizeabstracttextcomparisons
+        implementations
+          javascript
+            js/src/formal/runtime-operations.js function recognizeAbstractTextComparisons 1132
+          rust
+            rust/src/formal/runtime_operations.rs function recognize_abstract_text_comparisons 1138
+      recognizereceivers
+        implementations
+          rust
+            rust/src/formal/runtime_operations.rs function recognize_receivers 1142
+      recognizeruntimehelpers
+        implementations
+          javascript
+            js/src/formal/runtime-operations.js function recognizeRuntimeHelpers 462
+      recognizetextreceivers
+        implementations
+          javascript
+            js/src/formal/runtime-operations.js function recognizeTextReceivers 1136
+      requirescompletedraws
+        implementations
+          rust
+            rust/src/formal/runtime_operations.rs function requires_complete_draws 345
+      runtimeoperationdefinitions
+        implementations
+          javascript
+            js/src/formal/runtime-operations.js function runtimeOperationDefinitions 905
+      runtimeoperationsource
+        implementations
+          javascript
+            js/src/formal/runtime-operations.js function runtimeOperationSource 230
+      supports
+        implementations
+          rust
+            rust/src/formal/runtime_operations.rs function supports 189
+      supportsruntimeoperation
+        implementations
+          javascript
+            js/src/formal/runtime-operations.js function supportsRuntimeOperation 183
+      write
+        implementations
+          rust
+            rust/src/formal/runtime_operations.rs function write 888
+      writeruntimeoperation
+        implementations
+          javascript
+            js/src/formal/runtime-operations.js function writeRuntimeOperation 967
   'module:js/src/formal/rust-maps.js'
     kind module
     files

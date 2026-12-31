@@ -761,7 +761,7 @@ modules:
           reexports
       rust
         rust/src/formal/languages.rs
-          sha256 b1020b62a6dca69a42a6598f7c1f53560351922840ef29bfd06aa0965c69386c
+          sha256 2d4d8913f0c16f8f0a06a08b72f5433c3761c3d2a52fb554cb1f8d3445d3b19c
           reexports
         rust/src/formal/more_languages.rs
           sha256 609433d71250b284f70f65ed4690164b25f91008fcc8c72662239414d9eacca8
@@ -776,7 +776,7 @@ modules:
       embeds
         implementations
           rust
-            rust/src/formal/languages.rs function embeds 128
+            rust/src/formal/languages.rs function embeds 129
       grammarlanguageids
         implementations
           javascript
@@ -785,11 +785,11 @@ modules:
       istyped
         implementations
           rust
-            rust/src/formal/languages.rs function is_typed 337
+            rust/src/formal/languages.rs function is_typed 338
       languageids
         implementations
           rust
-            rust/src/formal/languages.rs function language_ids 1453
+            rust/src/formal/languages.rs function language_ids 1454
       languages
         implementations
           javascript
@@ -800,21 +800,21 @@ modules:
           javascript
             js/src/formal/languages.js function languageSyntax 983
           rust
-            rust/src/formal/languages.rs function language_syntax 1432
+            rust/src/formal/languages.rs function language_syntax 1433
       machinetargetids
         implementations
           rust
-            rust/src/formal/languages.rs function machine_target_ids 1417
+            rust/src/formal/languages.rs function machine_target_ids 1418
       namingconvention
         implementations
           javascript
             js/src/formal/languages.js function namingConvention 976
           rust
-            rust/src/formal/languages.rs function naming_convention 330
+            rust/src/formal/languages.rs function naming_convention 331
       operator
         implementations
           rust
-            rust/src/formal/languages.rs function operator 314
+            rust/src/formal/languages.rs function operator 315
       querylanguageids
         implementations
           javascript
@@ -825,7 +825,7 @@ modules:
       same
         implementations
           rust
-            rust/src/formal/languages.rs function same 30
+            rust/src/formal/languages.rs function same 31
       scalarlanguageids
         implementations
           javascript
@@ -834,7 +834,7 @@ modules:
       supportsmachinearrayparameters
         implementations
           rust
-            rust/src/formal/languages.rs function supports_machine_array_parameters 1421
+            rust/src/formal/languages.rs function supports_machine_array_parameters 1422
       syntax
         implementations
           rust

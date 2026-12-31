@@ -8,17 +8,17 @@ modules:
           reexports
       rust
         rust/src/translator/forms.rs
-          sha256 1f0a708db24f66b545e4966dc91a256d1d69a4ff8da08424be482d83af44a80e
+          sha256 bfb13f5df64202947cea753ae46c7c7467e9097f04b102112e1c711500ecadcf
           reexports
     api
       generalizemeta
         implementations
           rust
-            rust/src/translator/forms.rs function generalize_meta 52
+            rust/src/translator/forms.rs function generalize_meta 54
       liftmachine
         implementations
           rust
-            rust/src/translator/forms.rs function lift_machine 14
+            rust/src/translator/forms.rs function lift_machine 16
       metaforms
         implementations
           javascript
@@ -26,19 +26,19 @@ modules:
       parsemeta
         implementations
           rust
-            rust/src/translator/forms.rs function parse_meta 46
+            rust/src/translator/forms.rs function parse_meta 48
       readsource
         implementations
           rust
-            rust/src/translator/forms.rs function read_source 72
+            rust/src/translator/forms.rs function read_source 74
       specializemeta
         implementations
           rust
-            rust/src/translator/forms.rs function specialize_meta 61
+            rust/src/translator/forms.rs function specialize_meta 63
       typereading
         implementations
           rust
-            rust/src/translator/forms.rs function type_reading 38
+            rust/src/translator/forms.rs function type_reading 40
       writetyped
         implementations
           javascript
@@ -52,7 +52,7 @@ modules:
           reexports
       rust
         rust/src/translator/options.rs
-          sha256 70767ea67e33cfedb6e48031cf4c553e8c68d5f0546b7abd68a88033dd973073
+          sha256 365361e43232b8361a9afae2d4909dece901dec38dd31d268dd64f79fb43d923
           reexports
     api
       checkcommentlanguages
@@ -62,8 +62,8 @@ modules:
       withcommentlanguage
         implementations
           rust
-            rust/src/translator/options.rs function with_comment_language 40
+            rust/src/translator/options.rs function with_comment_language 43
       withidentifierlanguage
         implementations
           rust
-            rust/src/translator/options.rs function with_identifier_language 57
+            rust/src/translator/options.rs function with_identifier_language 60
