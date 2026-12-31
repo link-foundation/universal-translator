@@ -58,6 +58,8 @@ gu
     allOrNothing "બધું અથવા કંઈ નહીં (આંશિક અનુવાદ નહીં)"
     wrap "લાંબી પંક્તિઓ વાળો"
     braces "વાંકડિયા કૌંસ"
+    functionNaming "ફંક્શનનાં નામ"
+    variableNaming "ચલનાં નામ"
     bracesWritten "લખ્યા મુજબ"
     sameLine "વિધાનની પંક્તિમાં"
     nextLine "અલગ પંક્તિ"

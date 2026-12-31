@@ -58,6 +58,8 @@ fa
     allOrNothing "همه یا هیچ (بدون ترجمهٔ ناقص)"
     wrap "شکستن سطرهای بلند"
     braces "آکولاد"
+    functionNaming "نام توابع"
+    variableNaming "نام متغیرها"
     bracesWritten "مانند متن"
     sameLine "در سطر دستور"
     nextLine "سطر جدا"

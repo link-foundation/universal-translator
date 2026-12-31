@@ -58,6 +58,8 @@ hi
     allOrNothing "सब या कुछ नहीं (आंशिक अनुवाद नहीं)"
     wrap "लंबी पंक्तियाँ लपेटें"
     braces "कोष्ठक"
+    functionNaming "फ़ंक्शन के नाम"
+    variableNaming "वेरिएबल के नाम"
     bracesWritten "जैसे लिखे हैं"
     sameLine "कथन की पंक्ति पर"
     nextLine "अपनी अलग पंक्ति पर"

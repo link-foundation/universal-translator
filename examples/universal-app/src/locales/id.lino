@@ -58,6 +58,8 @@ id
     allOrNothing "Semua atau tidak sama sekali (tanpa terjemahan sebagian)"
     wrap "Lipat baris panjang"
     braces "Kurung kurawal"
+    functionNaming "Nama fungsi"
+    variableNaming "Nama variabel"
     bracesWritten "Sesuai teks"
     sameLine "Sebaris dengan pernyataan"
     nextLine "Baris terpisah"

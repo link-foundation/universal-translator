@@ -58,6 +58,8 @@ pt
     allOrNothing "Tudo ou nada (sem tradução parcial)"
     wrap "Quebrar linhas longas"
     braces "Chaves"
+    functionNaming "Nomes das funções"
+    variableNaming "Nomes das variáveis"
     bracesWritten "Como no original"
     sameLine "Na linha da instrução"
     nextLine "Em linha separada"

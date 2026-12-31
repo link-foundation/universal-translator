@@ -7,17 +7,64 @@
 // - below the editors, how to translate and what to show.
 
 import { createElement as h } from 'react';
+import { conventions } from '../../../js/src/formal/names.js';
 import { cppMacroStrategies } from '../../../js/src/formal/c-macros.js';
 
 export const modes = ['context-dependent', 'literal', 'same-effect'];
 
 // The indent widths offered besides the one the translation is written in.
-export const indents = ['2', '4', '8', 'tab'];
+export const indents = [
+  ...Array.from({ length: 16 }, (_, i) => String(i + 1)),
+  'tab',
+];
+const naming = Object.keys(conventions);
+const preferences = {
+  braces: ['same-line', 'next-line'],
+  indent: indents,
+  functionNaming: naming,
+  variableNaming: naming,
+};
+const styleKey = 'universal-translator.style';
+
+export function savedStyle(storage) {
+  try {
+    const data = JSON.parse(storage.getItem(styleKey));
+    return Object.fromEntries(
+      Object.entries(preferences)
+        .filter(([key, values]) => values.includes(data?.[key]))
+        .map(([key]) => [key, data[key]])
+    );
+  } catch {
+    return {};
+  }
+}
+
+export function saveStyle(storage, state) {
+  try {
+    storage.setItem(
+      styleKey,
+      JSON.stringify(
+        Object.fromEntries(
+          Object.keys(preferences).map((key) => [key, state[key]])
+        )
+      )
+    );
+  } catch {
+    // Browsing with restricted storage still supports in-memory styles.
+  }
+}
 
 // The style a translation is written in: only the parts chosen.
-export function styleOptions({ braces, indent }) {
+export function styleOptions({
+  braces,
+  indent,
+  functionNaming,
+  variableNaming,
+}) {
   return {
     ...(braces ? { braces } : {}),
+    ...(functionNaming ? { functionNaming } : {}),
+    ...(variableNaming ? { variableNaming } : {}),
     ...(indent ? { indent: indent === 'tab' ? 'tab' : Number(indent) } : {}),
   };
 }
@@ -150,6 +197,25 @@ function StyleOptions({ state, update, t }) {
       ],
       onChange: (value) => update({ indent: value }),
     }),
+    ...['functionNaming', 'variableNaming'].map((key) =>
+      h(Choice, {
+        key,
+        id: key,
+        label: t(`options.${key}`),
+        value: state[key] ?? '',
+        choices: [
+          ['', t('picker.default')],
+          ...naming.map((name) => [
+            name,
+            conventions[name]([
+              'my',
+              key === 'functionNaming' ? 'function' : 'variable',
+            ]),
+          ]),
+        ],
+        onChange: (value) => update({ [key]: value }),
+      })
+    ),
   ];
 }
 

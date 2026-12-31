@@ -58,6 +58,8 @@ pl
     allOrNothing "Wszystko albo nic (bez częściowego tłumaczenia)"
     wrap "Zawijaj długie wiersze"
     braces "Nawiasy klamrowe"
+    functionNaming "Nazwy funkcji"
+    variableNaming "Nazwy zmiennych"
     bracesWritten "Jak w tekście"
     sameLine "W wierszu instrukcji"
     nextLine "Osobny wiersz"

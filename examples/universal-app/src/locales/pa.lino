@@ -58,6 +58,8 @@ pa
     allOrNothing "ਸਭ ਜਾਂ ਕੁਝ ਨਹੀਂ (ਅਧੂਰਾ ਅਨੁਵਾਦ ਨਹੀਂ)"
     wrap "ਲੰਮੀਆਂ ਸਤਰਾਂ ਲਪੇਟੋ"
     braces "ਵਿੰਗੀਆਂ ਬਰੈਕਟਾਂ"
+    functionNaming "ਫੰਕਸ਼ਨਾਂ ਦੇ ਨਾਮ"
+    variableNaming "ਵੇਰੀਏਬਲਾਂ ਦੇ ਨਾਮ"
     bracesWritten "ਜਿਵੇਂ ਲਿਖਿਆ"
     sameLine "ਕਥਨ ਦੀ ਸਤਰ ਵਿੱਚ"
     nextLine "ਵੱਖਰੀ ਸਤਰ"

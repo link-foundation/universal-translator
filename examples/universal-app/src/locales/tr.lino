@@ -58,6 +58,8 @@ tr
     allOrNothing "Ya hep ya hiç (kısmi çeviri yok)"
     wrap "Uzun satırları kaydır"
     braces "Süslü ayraçlar"
+    functionNaming "Fonksiyon adları"
+    variableNaming "Değişken adları"
     bracesWritten "Yazıldığı gibi"
     sameLine "Deyimle aynı satırda"
     nextLine "Ayrı satır"

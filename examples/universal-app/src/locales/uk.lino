@@ -58,6 +58,8 @@ uk
     allOrNothing "Усе або нічого (без часткового перекладу)"
     wrap "Переносити довгі рядки"
     braces "Фігурні дужки"
+    functionNaming "Назви функцій"
+    variableNaming "Назви змінних"
     bracesWritten "Як написано"
     sameLine "У рядку інструкції"
     nextLine "Окремий рядок"

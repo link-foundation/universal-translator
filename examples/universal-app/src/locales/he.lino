@@ -58,6 +58,8 @@ he
     allOrNothing "הכול או כלום (ללא תרגום חלקי)"
     wrap "גלישת שורות ארוכות"
     braces "סוגריים מסולסלים"
+    functionNaming "שמות פונקציות"
+    variableNaming "שמות משתנים"
     bracesWritten "כמו במקור"
     sameLine "בשורת ההוראה"
     nextLine "בשורה נפרדת"

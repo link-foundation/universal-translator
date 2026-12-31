@@ -263,3 +263,39 @@ describe('the language pickers of the example app', () => {
     expect(picker).toContain("t('picker.machine')");
   });
 });
+
+it('remembers independent function and variable styles without saving source text', async () => {
+  const { styleOptions, savedStyle, saveStyle } =
+    await import('../../examples/universal-app/src/Options.js');
+  let value;
+  const storage = {
+    getItem: () => value,
+    setItem: (_, data) => {
+      value = data;
+    },
+  };
+  const state = {
+    functionNaming: 'pascal',
+    variableNaming: 'snake',
+    indent: '3',
+    input: 'private',
+  };
+  saveStyle(storage, state);
+  expect(JSON.parse(value).input).toBe(undefined);
+  const options = styleOptions(savedStyle(storage));
+  expect(options).toEqual({
+    functionNaming: 'pascal',
+    variableNaming: 'snake',
+    indent: 3,
+  });
+  const { translatePair } = await import('../src/live/translate-pair.js');
+  const result = translatePair({
+    from: 'javascript',
+    to: 'python',
+    input: 'function addOne(someValue) { return someValue + 1; }',
+    ...options,
+  });
+  expect(result.text).toContain('def AddOne(some_value):');
+  value = '{"functionNaming":"__proto__","indent":"500"}';
+  expect(savedStyle(storage)).toEqual({});
+});

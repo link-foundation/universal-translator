@@ -58,6 +58,8 @@ it
     allOrNothing "Tutto o niente (senza traduzioni parziali)"
     wrap "A capo sulle righe lunghe"
     braces "Parentesi graffe"
+    functionNaming "Nomi delle funzioni"
+    variableNaming "Nomi delle variabili"
     bracesWritten "Come nel testo"
     sameLine "Sulla riga dell’istruzione"
     nextLine "Riga separata"

@@ -58,6 +58,8 @@ ar
     allOrNothing "الكل أو لا شيء (دون ترجمة جزئية)"
     wrap "التفاف الأسطر الطويلة"
     braces "الأقواس المعقوفة"
+    functionNaming "أسماء الدوال"
+    variableNaming "أسماء المتغيرات"
     bracesWritten "كما كُتبت"
     sameLine "في سطر التعليمة"
     nextLine "في سطر مستقل"

@@ -58,6 +58,8 @@ ko
     allOrNothing "전체 번역만 허용 (부분 번역 제외)"
     wrap "긴 줄 바꿈"
     braces "중괄호"
+    functionNaming "함수 이름"
+    variableNaming "변수 이름"
     bracesWritten "원문대로"
     sameLine "문장과 같은 줄"
     nextLine "별도 줄"

@@ -46,6 +46,8 @@ import {
   modes,
   languageOptions,
   styleOptions,
+  savedStyle,
+  saveStyle,
   swappedLanguages,
 } from './Options.js';
 import { useEditorSync } from './editor-sync.js';
@@ -661,18 +663,23 @@ const initialState = {
   allOrNothing: false,
   braces: '',
   indent: '',
+  functionNaming: '',
+  variableNaming: '',
 };
 
 function useTargetState(target) {
-  const [state, setState] = useState(() =>
-    target
-      ? {
-          ...initialState,
-          to: target.id,
-          input: targetSample,
-          fragment: !target.machine,
-        }
-      : initialState
+  const [state, setState] = useState(() => ({
+    ...initialState,
+    ...savedStyle(storage),
+    ...(target
+      ? { to: target.id, input: targetSample, fragment: !target.machine }
+      : {}),
+  }));
+  const { braces, indent, functionNaming, variableNaming } = state;
+  useEffect(
+    () =>
+      saveStyle(storage, { braces, indent, functionNaming, variableNaming }),
+    [braces, indent, functionNaming, variableNaming]
   );
   const update = useCallback(
     (changes) =>

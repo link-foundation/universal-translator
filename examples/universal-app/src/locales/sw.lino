@@ -58,6 +58,8 @@ sw
     allOrNothing "Yote au hakuna (bila tafsiri ya sehemu)"
     wrap "Kunja mistari mirefu"
     braces "Mabano mawimbi"
+    functionNaming "Majina ya vitendakazi"
+    variableNaming "Majina ya vigeu"
     bracesWritten "Kama ilivyoandikwa"
     sameLine "Mstari wa kauli"
     nextLine "Mstari tofauti"

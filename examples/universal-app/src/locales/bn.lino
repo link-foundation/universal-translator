@@ -58,6 +58,8 @@ bn
     allOrNothing "সব বা কিছুই নয় (আংশিক অনুবাদ নয়)"
     wrap "দীর্ঘ লাইন ভাঙুন"
     braces "দ্বিতীয় বন্ধনী"
+    functionNaming "ফাংশনের নাম"
+    variableNaming "চলকের নাম"
     bracesWritten "যেমন লেখা"
     sameLine "বিবৃতির লাইনে"
     nextLine "আলাদা লাইন"

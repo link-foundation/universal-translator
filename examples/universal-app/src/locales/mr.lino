@@ -58,6 +58,8 @@ mr
     allOrNothing "सर्व किंवा काहीच नाही (अंशतः अनुवाद नाही)"
     wrap "लांब ओळी गुंडाळा"
     braces "महिरपी कंस"
+    functionNaming "फंक्शनची नावे"
+    variableNaming "चलांची नावे"
     bracesWritten "लिहिल्याप्रमाणे"
     sameLine "विधानाच्या ओळीत"
     nextLine "वेगळ्या ओळीत"

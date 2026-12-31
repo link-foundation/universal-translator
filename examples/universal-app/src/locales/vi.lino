@@ -58,6 +58,8 @@ vi
     allOrNothing "Chỉ dịch toàn bộ (không dịch từng phần)"
     wrap "Ngắt dòng dài"
     braces "Dấu ngoặc nhọn"
+    functionNaming "Tên hàm"
+    variableNaming "Tên biến"
     bracesWritten "Như bản gốc"
     sameLine "Cùng dòng câu lệnh"
     nextLine "Dòng riêng"

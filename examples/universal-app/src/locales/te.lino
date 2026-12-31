@@ -58,6 +58,8 @@ te
     allOrNothing "అంతా లేదా ఏదీ లేదు (పాక్షిక అనువాదం లేదు)"
     wrap "పొడవైన పంక్తులు మడతపెట్టు"
     braces "వంకర బ్రాకెట్లు"
+    functionNaming "ఫంక్షన్ పేర్లు"
+    variableNaming "చరరాశి పేర్లు"
     bracesWritten "రాసినట్లు"
     sameLine "వాక్యం ఉన్న పంక్తిలో"
     nextLine "వేరే పంక్తి"

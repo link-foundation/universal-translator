@@ -58,6 +58,8 @@ ha
     allOrNothing "Duka ko babu (ba fassarar wani sashe ba)"
     wrap "Nannaɗe dogayen layuka"
     braces "Baka masu lanƙwasa"
+    functionNaming "Sunayen ayyuka"
+    variableNaming "Sunayen masu canji"
     bracesWritten "Kamar yadda aka rubuta"
     sameLine "A layin umarni"
     nextLine "A layi dabam"
