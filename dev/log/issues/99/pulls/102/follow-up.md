@@ -145,3 +145,21 @@ All [131 readbacks](evidence/short42-replay.gz) matched four fixtures.
 The [source hashes](evidence/short42-hash.gz), [lint](evidence/short42-lint.gz)
 and [paired inventory](evidence/short42-parity.gz) passed. The Rust test
 `sqlite_keeps_literal_path_and_size_for_each_file_status_call` needs CI.
+
+## 08:33 UTC. Assembly frame declarations
+
+Run `node experiments/issue-99/declaration-coverage.mjs` for the
+[initial mapping across profiles](evidence/def43-first.gz).
+In Chromium, open `/to/nasm/`, paste its JavaScript and select line 2.
+The [initial result](stack-before.png) highlighted the assignments but
+left the definition on line 14 uncolored. The stack slot was outside the
+instructions that carry the statement origin. The [updated result](stack-after.png)
+also connects the context-local NASM macro. GNU assembler and ARM64
+offsets use the function and slot together as their key.
+
+[Before](evidence/def43-before.gz) and [after](evidence/def43-locals.gz)
+cover the implicit bindings of Perl linear search in both directions.
+The case includes both locals whose first assignment folds into the
+same foreach header. The [parity inventory](evidence/def43-parity.gz)
+was refreshed. The scan also found missing parameter links and an
+Agda readback failure. Those require separate checks.

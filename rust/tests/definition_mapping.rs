@@ -105,7 +105,15 @@ fn shared_data_links_to_both_uses_in_either_direction() {
 #[test]
 fn machine_locals_share_their_first_implicit_assignments_in_both_directions() {
     let source = include_str!("../../examples/programs/translated/linear-search/linear-search.pl");
-    for (id, first) in [("jvm", 8), ("cil", 13), ("llvm", 13), ("wat", 12)] {
+    for (id, first) in [
+        ("jvm", 8),
+        ("cil", 13),
+        ("llvm", 13),
+        ("wat", 12),
+        ("nasm", 17),
+        ("gas", 13),
+        ("arm64", 13),
+    ] {
         let forward = translate(source, "perl", id);
         let back = translate(&forward.text, id, "perl");
         for reverse in [false, true] {

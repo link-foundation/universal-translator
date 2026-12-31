@@ -20,7 +20,20 @@ const typed = new Set([
   'objc',
 ]);
 const data = new Set(['nasm', 'arm64', 'gas', 'llvm', 'wat']);
+const stackOffset = /^\.set (\w+\.(\w+)), -?\d+$/u;
 const locals = {
+  nasm: {
+    declaration: /^%define %\$(\w+) qword \[rbp - \d+\]$/u,
+    use: /^(?:mov|push) %\$(\w+)(?:, \w+)?$/u,
+  },
+  gas: {
+    declaration: stackOffset,
+    use: /^(?:movq %\w+, |pushq )(\w+\.\w+)\(%rbp\)$/u,
+  },
+  arm64: {
+    declaration: stackOffset,
+    use: /^(?:str|ldr) x\d+, \[x29, #(\w+\.\w+)\]$/u,
+  },
   jvm: {
     declaration: /^\.var (\d+) is (\w+)\b/u,
     use: /^[ailfd](?:store|load) (\d+)$/u,
@@ -243,7 +256,7 @@ function machineLocals(lines, id, links, connect, other) {
   let previous;
   for (const [row, line] of lines.entries()) {
     const code = line.trim();
-    if (/^(?:\.method |define |\(func )/u.test(code)) {
+    if (/^(?:\.method |define |\(func |%push |\.type )/u.test(code)) {
       pending.clear();
       previous = undefined;
     }

@@ -89,6 +89,9 @@ it('pairs machine locals with their first assignments in both directions', () =>
     ['cil', 13],
     ['llvm', 13],
     ['wat', 12],
+    ['nasm', 17],
+    ['gas', 13],
+    ['arm64', 13],
   ]) {
     const forward = translatePair({ input, from: 'perl', to });
     const back = translatePair({ input: forward.text, from: to, to: 'perl' });

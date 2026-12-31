@@ -221,6 +221,17 @@ fn machine_patterns(id: &str) -> Option<&'static (Regex, Regex)> {
     fn patterns(declaration: &str, usage: &str) -> (Regex, Regex) {
         (js_regex(declaration).unwrap(), js_regex(usage).unwrap())
     }
+    const OFFSET: &str = r"^\.set (\w+\.(\w+)), -?\d+$";
+    static NASM: LazyLock<(Regex, Regex)> = LazyLock::new(|| {
+        patterns(
+            r"^%define %\$(\w+) qword \[rbp - \d+\]$",
+            r"^(?:mov|push) %\$(\w+)(?:, \w+)?$",
+        )
+    });
+    static GAS: LazyLock<(Regex, Regex)> =
+        LazyLock::new(|| patterns(OFFSET, r"^(?:movq %\w+, |pushq )(\w+\.\w+)\(%rbp\)$"));
+    static ARM: LazyLock<(Regex, Regex)> =
+        LazyLock::new(|| patterns(OFFSET, r"^(?:str|ldr) x\d+, \[x29, #(\w+\.\w+)\]$"));
     static JVM: LazyLock<(Regex, Regex)> =
         LazyLock::new(|| patterns(r"^\.var (\d+) is (\w+)\b", r"^[ailfd](?:store|load) (\d+)$"));
     static CIL: LazyLock<(Regex, Regex)> =
@@ -234,6 +245,9 @@ fn machine_patterns(id: &str) -> Option<&'static (Regex, Regex)> {
     static WAT: LazyLock<(Regex, Regex)> =
         LazyLock::new(|| patterns(r"^\(local \$(\w+) ", r"^local\.(?:get|set|tee) \$(\w+)$"));
     Some(match id {
+        "nasm" => &NASM,
+        "gas" => &GAS,
+        "arm64" => &ARM,
         "jvm" => &JVM,
         "cil" => &CIL,
         "llvm" => &LLVM,
@@ -253,7 +267,7 @@ fn machine_locals(
     other: &str,
 ) {
     static HEADER: LazyLock<Regex> =
-        LazyLock::new(|| js_regex(r"^(?:\.method |define |\(func )").unwrap());
+        LazyLock::new(|| js_regex(r"^(?:\.method |define |\(func |%push |\.type )").unwrap());
     static BINDING: LazyLock<Regex> = LazyLock::new(|| {
         js_regex(r"(?i)^\s*for(?:each)?\s*(?:\(\s*)?(?:(?:my|let|const|var)\s+)?\$?(\w+)\b")
             .unwrap()
