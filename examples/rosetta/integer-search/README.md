@@ -11,6 +11,16 @@ Allowing 18 seconds per page leaves room before the 966-second warning.
 Check the assignment and coverage with
 `bun test js/tests/rosetta-integer-search.test.js -t 'room for slow|schedules every'`.
 
+[Long stairs](../13995.json) models one step followed by five insertions
+per second. A uniform draw chooses a gap between adjacent steps for each
+insertion. The seeded [sampler](sampling.mjs) rejects any remainder left
+over after dividing 65,536 into equal buckets. JavaScript tracks the steps
+climbed and Python tracks the steps ahead. The output gives these two counts
+on consecutive lines for each second from 600 through 609. The climber has
+1,040 steps left after 609 seconds, so this run never enters the task's
+conditional escape experiment. A separate test physically inserts steps
+into a list and tracks the occupied step by identity.
+
 [Page 273](../273.json) documents how unconditional and conditional jumps
 relate to structured flow control. The [two sources](flow-control.mjs) print
 the label of each visited block. Python uses an explicit instruction pointer
