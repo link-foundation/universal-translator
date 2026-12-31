@@ -231,17 +231,20 @@ export function randomExample(translator, options) {
 
 // Check both editor texts in the same sandbox and under the same time
 // limit as OutputPanel. Compilable code can still trap at runtime.
-function run(view, mode, timeoutMs, signal) {
+function run(view, mode, timeoutMs, signal, onRunning) {
   return new Promise((resolve) => {
     function abort() {
       cancel();
       resolve(undefined);
     }
     signal.addEventListener('abort', abort, { once: true });
-    const cancel = runExecution({ ...view, mode, timeoutMs }, (result) => {
-      signal.removeEventListener('abort', abort);
-      resolve(result);
-    });
+    const cancel = runExecution(
+      { ...view, mode, timeoutMs, onRunning },
+      (result) => {
+        signal.removeEventListener('abort', abort);
+        resolve(result);
+      }
+    );
   });
 }
 
@@ -262,16 +265,36 @@ export async function runnableExample(
     if (signal.aborted) {
       return undefined;
     }
+    // Publish both texts before validation. The caller can cancel a pending
+    // paint or worker as soon as another example or edit supersedes it.
+    if (options.show) {
+      await options.show(candidate);
+      if (signal.aborted) {
+        return undefined;
+      }
+    }
     const start = globalThis.performance.now();
     const [left, right] = candidate.views;
-    const source = await execute(left, mode, timeoutMs, signal);
+    const source = await execute(
+      left,
+      mode,
+      timeoutMs,
+      signal,
+      options.onRunning
+    );
     if (signal.aborted) {
       return undefined;
     }
     if (source.error) {
       continue;
     }
-    const result = await execute(right, mode, timeoutMs, signal);
+    const result = await execute(
+      right,
+      mode,
+      timeoutMs,
+      signal,
+      options.onRunning
+    );
     if (signal.aborted) {
       return undefined;
     }

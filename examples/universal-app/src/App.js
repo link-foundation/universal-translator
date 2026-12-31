@@ -27,6 +27,7 @@ import {
   languageEntries,
   localizedEntries,
 } from './languages.js';
+import { afterPaint } from './execution.js';
 import { exampleKinds, runnableExample } from './examples.js';
 import { ImageInput } from './ImageInput.js';
 import { LanguagePicker } from './LanguagePicker.js';
@@ -192,26 +193,31 @@ function Examples({ onExample, onText, state, t }) {
   const random = useRef();
   const active = useRef();
   const [selection, setSelection] = useState();
-  const busy = selection?.pending && selection.state === state;
-  const note = busy
-    ? t('text.running')
-    : selection?.task
-      ? t('examples.note', {
-          kind: t(`examples.${selection.kind}`),
-          task: selection.task,
-        })
-      : selection === null
-        ? t('examples.none')
-        : '';
+  const busy = selection?.pending && selection.signal === state.exampleSignal;
+  const note = selection?.task
+    ? t('examples.note', {
+        kind: t(`examples.${selection.kind}`),
+        task: selection.task,
+      })
+    : selection === null
+      ? t('examples.none')
+      : '';
   // Never let a late example overwrite an edit, another click, or a tab change.
-  useEffect(() => () => active.current?.abort(), [state]);
+  useEffect(() => () => active.current?.abort(), []);
+  useEffect(() => {
+    if (active.current?.signal !== state.exampleSignal) {
+      active.current?.abort();
+    }
+  }, [state]);
   const show = async (kind) => {
     active.current?.abort();
     const controller = new globalThis.AbortController();
     active.current = controller;
     random.current ??= seededRandom();
-    setSelection({ pending: true, state });
-    const example = await onExample(kind, random.current, controller.signal);
+    const { signal } = controller;
+    const example = await onExample(kind, random.current, signal, (task) =>
+      setSelection({ kind, task, pending: true, signal })
+    );
     if (!controller.signal.aborted) {
       setSelection(example ? { kind, task: example.task } : null);
     }
@@ -449,6 +455,79 @@ function Editors({ source, result, edit, lexicons, editor, t }) {
   );
 }
 
+function useExample({ target, entries, state, update, rules }) {
+  const [draw, setDraw] = useState();
+  const preview =
+    draw?.signal && draw.signal === state.exampleSignal ? draw : undefined;
+  const onExample = async (kind, random, signal, announce) => {
+    if (rules.rulesError) {
+      return undefined;
+    }
+    const current = rules.count
+      ? translator.withRules(rules.rules)
+      : translator;
+    const display = (candidate) => {
+      setDraw({
+        ...candidate,
+        backend: state.backend,
+        timeoutMs: state.timeoutMs,
+        signal,
+      });
+      update({
+        from: candidate.from,
+        to: candidate.to,
+        input: candidate.source,
+        exampleTask: candidate.task,
+        exampleSignal: signal,
+        fragment: candidate.fragment,
+        reverse: false,
+      });
+      announce(candidate.task);
+    };
+    let showing = false;
+    const example = await runnableExample(
+      current,
+      {
+        options: {
+          mode: state.mode,
+          ...languageOptions(state),
+          ...styleOptions(state),
+        },
+        backend: state.backend,
+        timeoutMs: state.timeoutMs,
+        show(candidate) {
+          showing = true;
+          display(candidate);
+          return afterPaint();
+        },
+        onRunning() {
+          if (!signal.aborted) {
+            setDraw((current) => ({ ...current, running: true }));
+          }
+        },
+        programs,
+        target: target?.id,
+        languages: defaultChoices(entries, browserLanguages()),
+        kind,
+        random,
+      },
+      signal
+    );
+    if (!signal.aborted) {
+      if (example && !showing) {
+        display(example);
+      }
+      if (example?.results) {
+        setDraw((current) => ({ ...current, ...example, running: false }));
+      } else if (!example) {
+        setDraw(undefined);
+      }
+    }
+    return example;
+  };
+  return { onExample, preview };
+}
+
 function Translate({
   target,
   entries,
@@ -461,6 +540,22 @@ function Translate({
   t,
 }) {
   const { from, to } = state;
+  const { onExample, preview } = useExample({
+    target,
+    entries,
+    state,
+    update,
+    rules,
+  });
+  if (result.pending && preview) {
+    result = {
+      ...result,
+      views: preview.views,
+      output: preview.views[1].source,
+      error: undefined,
+      errors: [],
+    };
+  }
   const { source, output, views } = result;
   const natural = entries.filter((entry) => entry.group === 'natural');
   // The language the text is read in: the one chosen, or the detected one.
@@ -498,49 +593,6 @@ function Translate({
       input: output,
       reverse: false,
     });
-  const [preview, setPreview] = useState();
-  const onExample = async (kind, random, signal) => {
-    if (rules.rulesError) {
-      return undefined;
-    }
-    const current = rules.count
-      ? translator.withRules(rules.rules)
-      : translator;
-    const example = await runnableExample(
-      current,
-      {
-        options: {
-          mode: state.mode,
-          ...languageOptions(state),
-          ...styleOptions(state),
-        },
-        backend: state.backend,
-        timeoutMs: state.timeoutMs,
-        programs,
-        target: target?.id,
-        languages: defaultChoices(entries, browserLanguages()),
-        kind,
-        random,
-      },
-      signal
-    );
-    if (example && !signal.aborted) {
-      setPreview({
-        ...example,
-        backend: state.backend,
-        timeoutMs: state.timeoutMs,
-      });
-      update({
-        from: example.from,
-        to: example.to,
-        input: example.source,
-        exampleTask: example.task,
-        fragment: example.fragment,
-        reverse: false,
-      });
-    }
-    return example;
-  };
   const side = (name) =>
     h(SideOptions, { side: name, state, update, natural, t });
 
@@ -626,6 +678,7 @@ function useTargetState(target) {
     (changes) =>
       setState((current) => ({
         ...current,
+        exampleSignal: undefined,
         ...('input' in changes ? { exampleTask: undefined } : {}),
         ...changes,
         ...(target ? { to: target.id } : {}),

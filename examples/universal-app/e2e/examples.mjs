@@ -116,3 +116,22 @@ for (const [task, fixture] of ioFixtures) {
     }
   });
 }
+
+it('shows both editors before execution and allows another draw during the first paint', async () => {
+  const controller = new globalThis.AbortController();
+  let shown;
+  const first = runnableExample(
+    translator,
+    {
+      ...examples,
+      show(candidate) {
+        shown = candidate.views.map((view) => view.source.trim());
+        controller.abort();
+      },
+    },
+    controller.signal,
+    () => assert.fail('A superseded example ran')
+  );
+  assert.deepEqual(shown, ['console.log(42);', 'print(42)']);
+  assert.equal(await first, undefined);
+});
