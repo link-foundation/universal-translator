@@ -1,4 +1,5 @@
 import { describe, it, expect } from 'test-anywhere';
+import { execFileSync } from 'node:child_process';
 import { join } from 'node:path';
 
 import {
@@ -110,6 +111,22 @@ describe('smoke-test-package.mjs', () => {
 
     expect(source).toContain('import * as packageModule from "@scope/pkg"');
     expect(source).toContain('Object.keys(packageModule)');
+    expect(source).not.toContain('readRules');
+  });
+
+  it('runs the documented staged rules against the public entry point', () => {
+    const source = buildLibraryCheckSource(
+      '@link-foundation/universal-translator'
+    );
+    const output = execFileSync(
+      process.execPath,
+      ['--input-type=module', '--eval', source],
+      {
+        cwd: new URL('../../', import.meta.url),
+        encoding: 'utf8',
+      }
+    );
+    expect(output).toContain('Staged rules OK');
   });
 });
 

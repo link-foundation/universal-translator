@@ -33,6 +33,10 @@ console.log(
 );
 ```
 
+The [staged rules example](docs/api.md#rules-on-meta-nodes) requires indented
+`rule` groups and the `parsed`, `generalized` and `adapted` stages. No npm
+release through `0.33.0` supports them. The first planned release is `0.34.0`.
+
 ### Nix / NixOS
 
 With Nix flakes and the `nix-command` feature enabled on Linux or macOS

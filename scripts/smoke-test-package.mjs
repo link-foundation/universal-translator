@@ -207,7 +207,7 @@ export function formatOutputPreview(output, maxLines = DEFAULT_PREVIEW_LINES) {
 }
 
 export function buildLibraryCheckSource(packageName) {
-  return [
+  const lines = [
     `import * as packageModule from ${JSON.stringify(packageName)};`,
     '',
     'const exportNames = Object.keys(packageModule);',
@@ -216,7 +216,24 @@ export function buildLibraryCheckSource(packageName) {
     '}',
     'console.log(`library OK: imported exports ${exportNames.join(", ")}`);',
     '',
-  ].join('\n');
+  ];
+  if (packageName === '@link-foundation/universal-translator') {
+    // Compare the installed reader with the example shipped in this release's
+    // documentation, even when both checkouts report the same version (#103).
+    const example = readFileSync(
+      new URL('../examples/rules/meta-stages.lino', import.meta.url),
+      'utf8'
+    );
+    lines.push(
+      "import assert from 'node:assert/strict';",
+      `const rules = packageModule.readRules(${JSON.stringify(example)});`,
+      'const translator = packageModule.createTranslator().withRules(rules);',
+      `const output = translator.translate('say("greeting");', 'javascript', 'python');`,
+      `assert.equal(output, 'print("hi", end="")\\n');`,
+      "console.log('Staged rules OK');"
+    );
+  }
+  return lines.join('\n');
 }
 
 function runCommand(command, args, options) {

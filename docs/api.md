@@ -165,11 +165,36 @@ createTranslator({
 
 ### Rules on Meta nodes
 
+**JavaScript compatibility.** No npm release through `0.33.0` supports indented
+`rule` groups or the `parsed`, `generalized` and `adapted` stages. The first
+planned release with both features is `0.34.0`. The npm build of `0.33.0`
+(`gitHead` `213ac4d74c876752a3f387d3bfddfeb1c6020de4`) exposes only
+`source`, `templates`, `names` and `output` in `ruleStages`. Its reader fails
+on the first indented group with `The source rule 1 has no field "rule"`.
+[Revision `9fd92c08`](https://github.com/link-foundation/universal-translator/commit/9fd92c08d2b88882d49e3c09527e6947b8697655)
+also reports `0.33.0` in `package.json` and supports both features.
+
 The [staged Meta example](../examples/rules/meta-stages.lino) rewrites
 `say("greeting");` to `print("hi", end="")` in Python. Run it with
 
 ```sh
 echo 'say("greeting");' | universal-translator translate javascript python - --rules examples/rules/meta-stages.lino
+```
+
+To check an installed JavaScript package, save the linked example as
+`meta-stages.lino` in the working directory and run this ES module.
+
+```js
+import { readFileSync } from 'node:fs';
+import {
+  createTranslator,
+  readRules,
+} from '@link-foundation/universal-translator';
+
+const rules = readRules(readFileSync('meta-stages.lino', 'utf8'));
+const translator = createTranslator().withRules(rules);
+console.log(translator.translate('say("greeting");', 'javascript', 'python'));
+// print("hi", end="")
 ```
 
 Use `source` for input text and `output` for emitted text. Between those
