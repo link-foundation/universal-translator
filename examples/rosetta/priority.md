@@ -53,9 +53,14 @@ and shrink-only truncation. Omit `--native` to check both readbacks alone.
 
 ## SQLite scripts
 
-Run `bun experiments/issue-89/priority-inputs.mjs sql` for the 250 reviewed
-SQLite programs and 346 runs. They include argument handling, early returns,
+Run `bun experiments/issue-89/priority-inputs.mjs sql` for the 261 reviewed
+SQLite recipes and 363 runs. They include argument handling, early returns,
 recursive queries, Unicode line scanners, indexed text arrays and appends.
+[Make directory path](10265.json) accumulates each prefix one character
+at a time, including repeated paths and a Unicode name.
+[Walk a directory](252.json) tests suffixes on regular files and excludes
+symbolic links. Run `bun experiments/issue-89/sql-recipes.mjs 252 10265`
+to execute these eight cases in SQLite and JavaScript.
 [Truncate a file](7456.json) uses the SQLite path extension and verifies
 that an equal or larger size, a negative size and a missing file leave the
 filesystem unchanged. A successful call shortens the file in bytes.

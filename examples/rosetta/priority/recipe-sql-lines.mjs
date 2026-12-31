@@ -152,6 +152,10 @@ class Stream {
       check(is(a.includeProgram, 'bool', false));
       return ['v', "coalesce(:ut_arguments, '[]')"];
     }
+    if (kind === 'not' && pathTypes.get(a.operand[0]) === 'b') {
+      const [, predicate] = sub(a.operand);
+      return ['b', `(NOT ${predicate})`];
+    }
     if (kind === 'try-truncate-file') {
       const [pathType, path] = sub(a.path);
       const [sizeType, size] = sub(a.size);
@@ -1176,6 +1180,52 @@ function pathCalls(main, functions) {
   return `${stream.render('ut_stream')};\n`;
 }
 
+function directoryProcedure(fn) {
+  return (
+    fn.parameters?.[1]?.length &&
+    fn.body.some(
+      (item) =>
+        item.value?.[0] === 'list-directory' ||
+        item.expression?.[0] === 'make-directory'
+    )
+  );
+}
+
+// The directory recipes call one procedure with literal paths or elements
+// of the program argument vector. Keep the helper's locals private to a call.
+function directoryCalls(main, functions) {
+  const [fn] = functions.values();
+  if (functions.size !== 1 || !directoryProcedure(fn)) {
+    return;
+  }
+  const stream = new Stream();
+  stream.paths = true;
+  const outer = new Map();
+  if (main[0]?.kind === 'declare' && main[0].value[0] === 'process-arguments') {
+    stream.update(main[0], outer);
+    main = main.slice(1);
+  }
+  check(main.length > 0 && main.length <= 16);
+  for (const item of main) {
+    check(item.kind === 'evaluate' && item.expression?.[0] === 'call');
+    const call = item.expression[1];
+    const args = call.arguments[1];
+    const params = fn.parameters[1];
+    check(
+      functions.get(call.callee[1]) === fn && args.length === params.length
+    );
+    const local = new Map();
+    for (const [i, arg] of args.entries()) {
+      check(arg[0] === 'text' || arg[0] === 'element');
+      const [type, value] = stream.term(arg, outer);
+      check(type === 't');
+      stream.emit({ key: stream.bind(local, params[i], type), value });
+    }
+    stream.block(fn.body, local);
+  }
+  return `${stream.render('ut_stream')};\n`;
+}
+
 function lineOutput(main, functions) {
   if (!main.some(readsLine)) {
     return;
@@ -1200,7 +1250,11 @@ export function lineScript(main, functions) {
     if (main.length === 2 && main[0].value?.[0] === 'read-file') {
       return fileOutput(main, functions);
     }
-    return pathCalls(main, functions) ?? lineOutput(main, functions);
+    return (
+      pathCalls(main, functions) ??
+      directoryCalls(main, functions) ??
+      lineOutput(main, functions)
+    );
   } catch (error) {
     if (!(error instanceof RangeError)) {
       throw error;

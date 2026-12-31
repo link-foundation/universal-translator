@@ -176,6 +176,21 @@ it('resolves the original file once before renaming and writing through a symlin
 });
 
 const sqlitePages = profiles.sql.reviewed;
+it('keeps each directory call separate and checks links before file suffixes', () => {
+  const parents = recipe(10265);
+  const sql = sqlSource(parents);
+  assert.equal(sql.match(/ut_make_directory\(/gu)?.length, 6);
+  assert.match(sql, /ut_scalar_at\(/u);
+  const listing = sqlSource(recipe(252));
+  assert.match(listing, /NOT ut_is_symlink\(/u);
+  assert.match(listing, /ut_scalar_slice\(/u);
+  for (const page of [252, 10265]) {
+    assert.ok(sqlitePages.includes(page));
+  }
+  parents.at(-1)[2].expression[1].arguments[1][0] = ['number', '0'];
+  assert.throws(() => sqlSource(parents), /Unsupported SQL/u);
+});
+
 it('retains all reviewed SQLite inputs without duplicating a page', () => {
   assert.ok(sqlitePages.length >= 250);
   assert.equal(new Set(sqlitePages).size, sqlitePages.length);
