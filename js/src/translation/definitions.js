@@ -27,7 +27,8 @@ function variables(line, id) {
     case 'pascal':
       return /^(?:var\s+)?([\w, ]+)\s*:\s*[^;:=]+;$/iu.exec(line)?.[1];
     case 'fortran':
-      return /^(?:integer|real|logical|character|type)\b[^:]*::\s*([\w, ]+)$/iu.exec(
+      // An allocatable array can have dimension(:) before the separator.
+      return /^(?:integer|real|logical|character|type)\b.*::\s*([\w, ]+)$/iu.exec(
         line
       )?.[1];
     case 'basic':
@@ -45,25 +46,36 @@ function variables(line, id) {
   }
 }
 
+// An indexed loop and its first element binding can become one foreach.
+// Match the actual loop index so an unrelated lookup keeps its own origin.
+const elementPatterns = {
+  pascal: /^\s*\w+\s*:=\s*\w+\[(\w+)\];\s*$/u,
+  ada: /^\s*\w+\s*:=\s*(?:Ut_Input_\w+\s*\()?\w+\s*\((\w+)\)\)?;\s*$/iu,
+  fortran: /^\s*\w+\s*=\s*\w+\s*\((\w+)\s*\+\s*1\)\s*$/u,
+};
+
 function bindingLine(line, lines, loop, links, id) {
-  let owner = line;
-  // Pascal's indexed loop and its element binding become one foreach.
-  if (
-    !links.has(line) &&
-    id === 'pascal' &&
-    line === loop + 2 &&
-    lines[loop + 1].trim().toLowerCase() === 'begin' &&
-    /^\s*\w+\s*:=\s*\w+\[\w+\];\s*$/u.test(lines[line])
-  ) {
-    owner = loop;
+  if (links.has(line) || loop === undefined || !elementPatterns[id]) {
+    return line;
   }
-  return owner;
+  const first =
+    id === 'pascal' && /^\s*begin\s*$/iu.test(lines[loop + 1])
+      ? loop + 2
+      : loop + 1;
+  const index = /^\s*(?:for|do)\s+(\w+)\b/iu.exec(lines[loop])?.[1];
+  const used = elementPatterns[id].exec(lines[line])?.[1];
+  return line === first && used && used.toLowerCase() === index?.toLowerCase()
+    ? loop
+    : line;
 }
 
 function declarationRows(lines, syntax) {
   const declarations = new Map();
   for (const [row, line] of lines.entries()) {
-    const names = variables(line.trim(), syntax.id);
+    const names = variables(
+      line.split(syntax.lineComment, 1)[0].trim(),
+      syntax.id
+    );
     if (names) {
       declarations.set(
         row,
@@ -74,7 +86,14 @@ function declarationRows(lines, syntax) {
   return declarations;
 }
 
-function localDefinitions(lines, syntax, links, connect, replaced) {
+function rememberBinding(bindings, owner, key, declaration) {
+  if (!bindings.has(owner)) {
+    bindings.set(owner, new Map());
+  }
+  bindings.get(owner).set(key, declaration);
+}
+
+function localDefinitions(lines, syntax, links, connect, replaced, bindings) {
   const declarations = declarationRows(lines, syntax);
   if (!declarations.size) {
     return;
@@ -97,7 +116,9 @@ function localDefinitions(lines, syntax, links, connect, replaced) {
       for (const name of declarations.get(line) ?? []) {
         pending.set(`w${name.replaceAll('_', '')}`, line);
       }
-      loop = key === 'wfor' ? line : loop;
+      if (key === (syntax.id === 'fortran' ? 'wdo' : 'wfor')) {
+        loop = line;
+      }
     }
     if (declarations.has(line) || !pending.has(key)) {
       continue;
@@ -107,10 +128,27 @@ function localDefinitions(lines, syntax, links, connect, replaced) {
     const owner = bindingLine(line, lines, loop, links, syntax.id);
     const first = links.get(owner)?.[0];
     if (first !== undefined) {
+      rememberBinding(bindings, owner, key, declaration);
       replaced.add(declaration);
       connect(declaration, first);
       if (owner !== line) {
         connect(line, first);
+      }
+    }
+  }
+}
+
+// Two typed programs can declare the same local on separate lines. Match
+// names only within already related uses, including multi-binding loops.
+function pairedDeclarations([left, right], pairs, extra) {
+  for (const [a, b] of pairs) {
+    if (!left.has(a) || !right.has(b)) {
+      continue;
+    }
+    for (const [key, from] of left.get(a)) {
+      const to = right.get(b).get(key);
+      if (to !== undefined) {
+        extra.set([from, to].join(':'), [from, to]);
       }
     }
   }
@@ -161,6 +199,7 @@ export function definitionLines(texts, syntaxes, pairs) {
   }
   const extra = new Map();
   const replaced = [new Set(), new Set()];
+  const bindings = [new Map(), new Map()];
   syntaxes.forEach((syntax, side) => {
     const id = syntax.id;
     if (!typed.has(id) && !data.has(id)) {
@@ -182,12 +221,20 @@ export function definitionLines(texts, syntaxes, pairs) {
     if (data.has(id)) {
       textDefinitions(lines, id, links, connect);
     } else {
-      localDefinitions(lines, syntax, links, connect, replaced[side]);
+      localDefinitions(
+        lines,
+        syntax,
+        links,
+        connect,
+        replaced[side],
+        bindings[side]
+      );
     }
   });
   if (!extra.size) {
     return pairs;
   }
+  pairedDeclarations(bindings, pairs, extra);
   for (const [a, b] of pairs) {
     if (!replaced[0].has(a) && !replaced[1].has(b)) {
       extra.set(`${a}:${b}`, [a, b]);

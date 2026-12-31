@@ -30,6 +30,26 @@ it('relates explicit Pascal declarations and assignments to implicit Perl declar
   expect(rows(19)).toEqual([9]);
 });
 
+it('links Fortran and Ada array element bindings to the collapsed loop', () => {
+  const fortran = example('linear-search', 'f90', 'fortran', 'perl');
+  expect(fortran(4)).toEqual([5]);
+  for (const line of [8, 9, 16]) {
+    expect(fortran(line)).toEqual([9]);
+  }
+  const ada = example('linear-search', 'adb', 'ada', 'perl');
+  expect(ada(14)).toEqual([9]);
+  expect(ada(24)).toEqual([9]);
+});
+
+it('pairs declarations on both sides by binding within the same loop', () => {
+  const rows = example('linear-search', 'pas', 'pascal', 'fortran');
+  for (let i = 5; i <= 10; i++) {
+    expect(rows(i).includes(i - 1)).toBe(true);
+  }
+  expect(rows(9).includes(9)).toBe(false);
+  expect(rows(10).includes(8)).toBe(false);
+});
+
 it('maps Ada string output to both the NASM data definition and its use', () => {
   const rows = example('sum-digits-of-an-integer', 'adb', 'ada', 'nasm');
   expect(rows(23).includes(10)).toBe(true);

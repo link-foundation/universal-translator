@@ -45,6 +45,32 @@ fn pascal_declarations_and_assignments_share_the_implicit_perl_declaration() {
 }
 
 #[test]
+fn fortran_and_ada_array_bindings_link_to_the_collapsed_loop() {
+    let source = include_str!("../../examples/programs/translated/linear-search/linear-search.f90");
+    let result = translate(source, "fortran", "perl");
+    assert_eq!(targets(&result, 4), [5]);
+    for row in [8, 9, 16] {
+        assert_eq!(targets(&result, row), [9]);
+    }
+    let source = include_str!("../../examples/programs/translated/linear-search/linear-search.adb");
+    let result = translate(source, "ada", "perl");
+    for row in [14, 24] {
+        assert_eq!(targets(&result, row), [9]);
+    }
+}
+
+#[test]
+fn typed_programs_pair_their_explicit_declarations_within_a_binding() {
+    let source = include_str!("../../examples/programs/translated/linear-search/linear-search.pas");
+    let result = translate(source, "pascal", "fortran");
+    for row in 5..=10 {
+        assert!(targets(&result, row).contains(&(row - 1)));
+    }
+    assert!(!targets(&result, 9).contains(&9));
+    assert!(!targets(&result, 10).contains(&8));
+}
+
+#[test]
 fn ada_output_maps_to_the_nasm_data_definition_and_its_use() {
     let source = include_str!(
         "../../examples/programs/translated/sum-digits-of-an-integer/sum-digits-of-an-integer.adb"

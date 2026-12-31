@@ -13,12 +13,14 @@ use crate::layout::{Kind, Marks, layout_tokens};
 use crate::partial::PartialTranslation;
 
 type Links = HashMap<usize, Vec<usize>>;
+type Bindings = HashMap<usize, HashMap<String, usize>>;
 
 fn declarations(id: &str) -> Option<&'static Regex> {
     static COLON: LazyLock<Regex> =
         LazyLock::new(|| js_regex(r"(?i)^(?:var\s+)?([\w, ]+)\s*:\s*[^;:=]+;$").unwrap());
     static FORTRAN: LazyLock<Regex> = LazyLock::new(|| {
-        js_regex(r"(?i)^(?:integer|real|logical|character|type)\b[^:]*::\s*([\w, ]+)$").unwrap()
+        // An allocatable array can have dimension(:) before the separator.
+        js_regex(r"(?i)^(?:integer|real|logical|character|type)\b.*::\s*([\w, ]+)$").unwrap()
     });
     static DIM: LazyLock<Regex> =
         LazyLock::new(|| js_regex(r"(?i)^Dim\s+([\w, ]+)\s+As\s+\w+$").unwrap());
@@ -46,15 +48,31 @@ fn binding_line(
     links: &Links,
     id: &str,
 ) -> usize {
-    static ELEMENT: LazyLock<Regex> =
-        LazyLock::new(|| js_regex(r"^\s*\w+\s*:=\s*\w+\[\w+\];\s*$").unwrap());
-    // The Pascal indexed loop and its element become a single foreach.
-    if id == "pascal"
+    static INDEX: LazyLock<Regex> =
+        LazyLock::new(|| js_regex(r"(?i)^\s*(?:for|do)\s+(\w+)\b").unwrap());
+    static PASCAL: LazyLock<Regex> =
+        LazyLock::new(|| js_regex(r"^\s*\w+\s*:=\s*\w+\[(\w+)\];\s*$").unwrap());
+    static ADA: LazyLock<Regex> = LazyLock::new(|| {
+        js_regex(r"(?i)^\s*\w+\s*:=\s*(?:Ut_Input_\w+\s*\()?\w+\s*\((\w+)\)\)?;\s*$").unwrap()
+    });
+    static FORTRAN: LazyLock<Regex> =
+        LazyLock::new(|| js_regex(r"^\s*\w+\s*=\s*\w+\s*\((\w+)\s*\+\s*1\)\s*$").unwrap());
+    // An indexed loop and its first element binding can become one foreach.
+    let element = match id {
+        "pascal" => &PASCAL,
+        "ada" => &ADA,
+        "fortran" => &FORTRAN,
+        _ => return row,
+    };
+    if let Some(header) = last_loop
         && !links.contains_key(&row)
-        && let Some(header) = last_loop
-        && row == header + 2
-        && lines[header + 1].trim().eq_ignore_ascii_case("begin")
-        && ELEMENT.is_match(lines[row])
+        && (row == header + 1
+            || (id == "pascal"
+                && row == header + 2
+                && lines[header + 1].trim().eq_ignore_ascii_case("begin")))
+        && let Some(index) = INDEX.captures(lines[header])
+        && let Some(used) = element.captures(lines[row])
+        && used[1].eq_ignore_ascii_case(&index[1])
     {
         return header;
     }
@@ -68,10 +86,14 @@ fn local_definitions(
     links: &Links,
     mut connect: impl FnMut(usize, usize),
     replaced: &mut HashSet<usize>,
+    bindings: &mut Bindings,
 ) {
     let mut names = HashMap::new();
     for (row, line) in lines.iter().enumerate() {
-        if let Some(fields) = declaration.captures(line.trim()) {
+        let code = line
+            .split_once(syntax.line_comment)
+            .map_or(*line, |(code, _)| code);
+        if let Some(fields) = declaration.captures(code.trim()) {
             names.insert(row, fields[1].to_lowercase());
         }
     }
@@ -83,6 +105,11 @@ fn local_definitions(
     let mut pending = HashMap::new();
     let mut previous = None;
     let mut last_loop = None;
+    let keyword = if syntax.id == "fortran" {
+        "wdo"
+    } else {
+        "wfor"
+    };
     for token in layout_tokens(&chars, &Marks::of(syntax)) {
         if token.kind != Kind::Word {
             continue;
@@ -99,7 +126,7 @@ fn local_definitions(
                     pending.insert(format!("w{}", name.trim().replace('_', "")), row);
                 }
             }
-            if key == "wfor" {
+            if key == keyword {
                 last_loop = Some(row);
             }
         }
@@ -111,6 +138,10 @@ fn local_definitions(
         };
         let owner = binding_line(row, lines, last_loop, links, syntax.id);
         if let Some(&peer) = links.get(&owner).and_then(|peers| peers.first()) {
+            bindings
+                .entry(owner)
+                .or_default()
+                .insert(key.to_owned(), definition);
             replaced.insert(definition);
             connect(definition, peer);
             if owner != row {
@@ -185,6 +216,7 @@ pub(crate) fn link(result: &mut PartialTranslation, source: &str, from: &str, to
     }
     let mut extra = BTreeSet::new();
     let mut replaced = [HashSet::new(), HashSet::new()];
+    let mut bindings = [Bindings::new(), Bindings::new()];
     for (side, id) in ids.into_iter().enumerate() {
         let data = matches!(id, "nasm" | "gas" | "arm64" | "llvm" | "wat");
         let declaration = declarations(id);
@@ -213,10 +245,21 @@ pub(crate) fn link(result: &mut PartialTranslation, source: &str, from: &str, to
                 &links,
                 connect,
                 &mut replaced[side],
+                &mut bindings[side],
             );
         }
     }
     if !extra.is_empty() {
+        // Match declarations by name only within already related uses.
+        for (a, b) in &result.line_map {
+            if let (Some(left), Some(right)) = (bindings[0].get(a), bindings[1].get(b)) {
+                for (key, &from) in left {
+                    if let Some(&to) = right.get(key) {
+                        extra.insert((from, to));
+                    }
+                }
+            }
+        }
         extra.extend(
             result
                 .line_map

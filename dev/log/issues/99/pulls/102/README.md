@@ -249,3 +249,14 @@ the exact C long long declaration and reads the value back. H98.1 keeps
 the original three macro rows and converts the table on request. C++17
 static assertions passed for both outputs. The [remaining checklist](evidence/newhistory.gz)
 still includes the separate H56.2 follow-up and the broader parity work.
+
+A [cross-check](evidence/decl2.gz) of linear-search in Pascal, Fortran
+and Ada found additional failures. Fortran's dimension(:) was mistaken for
+the declaration separator. The element assignment on the first iteration
+of a collapsed loop also lost its owner outside Pascal. In Ada the
+declaration pointed to Perl's warnings directive. The [new assertions](evidence/defmore-before.gz)
+failed before the fix. Resolve the separator at the double colon, match the
+actual loop index and connect explicit declarations only through related
+first uses with matching names. The [six mapping suites](evidence/defmore-final.gz)
+passed with the new checks. The Rust test includes two more source programs,
+bringing the local Cargo fixture check to 488.
