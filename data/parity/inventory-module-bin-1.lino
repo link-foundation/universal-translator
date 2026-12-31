@@ -49,7 +49,7 @@ modules:
           sha256 d79f90252b5329be38ac059d33bbede68b75b888fd84392896ee59ea39bf847a
           reexports
         js/src/live/region-map.js
-          sha256 27e5b31110ec6649d6b1b331bdc82169816ced8c807619b54e94ccef66b943d0
+          sha256 b120b6028d45e2524b1b35e7fbd612b5dbe3df0c270681bb616cfce9a83dc7e7
           reexports
         js/src/live/request.js
           sha256 63094f2ea74056b00c744786d53577efdc5716ef40846c0e9c675ca9e0e6ced5
@@ -292,11 +292,11 @@ modules:
       regiondecorations
         implementations
           javascript
-            js/src/live/region-map.js function regionDecorations 280
+            js/src/live/region-map.js function regionDecorations 319
       regionlink
         implementations
           javascript
-            js/src/live/region-map.js function regionLink 190
+            js/src/live/region-map.js function regionLink 229
       registerstandard
         implementations
           javascript
@@ -396,7 +396,7 @@ modules:
       textpositions
         implementations
           javascript
-            js/src/live/region-map.js function textPositions 5
+            js/src/live/region-map.js function textPositions 6
       translatelive
         implementations
           javascript

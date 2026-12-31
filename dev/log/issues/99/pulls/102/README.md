@@ -296,3 +296,19 @@ including repeated relations, duplicate definitions and the grammar codec.
 [The upstream checker merged](evidence/links520.gz). The pinned 0.34.0
 package lacks that CLI. The vendored module reports duplicate definitions
 as errors while permitting grammar terminals such as `%20`.
+
+### Selection across naming styles
+
+Translate `const someValue = 42;` and `console.log(someValue);` on consecutive
+lines from JavaScript to Python. Select `Val` in the declaration. The
+[original selection](name-before.png) covered all 15 cells in the Python
+assignment. The region was a whole statement and word matching required
+identical spelling. [Two regressions](evidence/repro-name.gz) and a
+[grouped print case](evidence/repro-group.gz) reproduced the loss.
+Match the same neutral name only when unique and compare its individual
+letters, then map their offsets back to bytes. Keep exact matches ahead
+of this rule. Ambiguous spellings retain the enclosing region.
+[After the change](name-after.png) both selections measured 21 pixels in
+Chromium. Selecting `val` on the right also selected `Val` on the left.
+The [66 checks](evidence/name-test2.gz) include Cyrillic input and selections
+crossing a new underscore.
