@@ -1079,3 +1079,49 @@ were ready in 1,215 and 1,116 ms. Caching removes repeat transfers while
 the client still has to initialize the editors. These observations used
 the development version and a loopback server. Production release timing
 remains unverified.
+
+## December 31, 17:02–20:39 UTC. SQLite record and directory operations
+
+[Run 53004671214](https://github.com/link-foundation/universal-translator/actions/runs/53004671214)
+tested e542dc9ff. The [jobs](evidence/jobs-53004671214.tsv.gz),
+[numbered log](evidence/checks-53004671214.log.gz) and
+[translation diagnostics](evidence/targets-53004671214.tsv.gz) use the
+same columns as run 52969308708. The two inventories still classified 903
+tasks as populated, 314 as partial and 577 as absent (jobs 164119240272
+line 400 and 164119239949 line 330). The 64 translation shards reported
+the same 315 SQL and 27 overlapping Bash failures per engine as before.
+Job 164119240362 passed the programs at line 302 and reported ten open
+groups at line 2283. The pipeline enforced those results in job
+164206276908 at line 194.
+
+- Job 164139863856 lines 477–478 rejected page 7796. The [initial tests](evidence/paths-append-red.gz)
+  confirmed the missing append operation. The SQLite extension now opens
+  the stream in append mode. The translator substitutes only literal
+  record arguments, combines adjacent text for template readback and
+  requires a nonempty write to the same path or a checked length before
+  indexing the last line. Job 164139863509 line 474 concerns a different
+  task, Simple database. That task needs additional program support.
+- Job 164139864171 lines 479–480 rejected page 10265. Job 164139863575
+  lines 463–464 rejected page 252. Both [failures](evidence/paths-directory-red.gz)
+  occurred before execution. The SQLite extension already had directory
+  operations. The planner needed a way to bind the procedure arguments
+  and handle a negated symlink test. Each invocation now has private
+  columns. A [negative test](evidence/paths-eof-red.gz) found a separate
+  assumption that a loop guard always has a left operand. A unary guard
+  alone cannot prove that an interactive loop stops at end of input.
+
+Run the following from the repository root.
+
+```sh
+node --test --test-concurrency=1 js/tests/sqlite-{append,path-procedures}.test.js
+node experiments/issue-89/sqlite-scalar-inputs.mjs 7796 10265 252
+bun scripts/check-rosetta.mjs probe-text 7796 sql
+```
+
+The [eight focused checks](evidence/paths-final.gz) passed. The JavaScript
+engine passed [all six source cases](evidence/paths-sources.gz) with
+JavaScript and Rust inputs, native SQLite and JavaScript readback. The
+[independent SQL source](evidence/paths-record-probe2.gz) passed as well.
+The [194 translation tests](evidence/paths-suite.gz) and
+[parity inventory](evidence/paths-inventory.gz) passed locally. CI runs
+the Rust engine checks in `rust/tests/sqlite_text_inputs.rs`.
