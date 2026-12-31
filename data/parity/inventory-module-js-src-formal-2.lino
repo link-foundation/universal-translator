@@ -436,43 +436,43 @@ modules:
     files
       javascript
         js/src/formal/dialects/bash-conditions.js
-          sha256 6b98cef8e3ace2f1f34d2f1fdb8c744c94d593b8c289313c8a6b2b3f81ad1137
+          sha256 f29dad246b616e2d351df198d5b4dd8b8b9d227f812d6e04458164f9e5108e86
           reexports
       rust
         rust/src/formal/dialects/bash/conditions.rs
-          sha256 474a6ee892cd6c5c81eca8c7b7d8f930404a2e29ba4759d9b9e84cea7870611b
+          sha256 6840aaf340b597bc03173dc1688e8ee16654e03bb84bcc4cc1cd2971b03ae1a6
           reexports
     api
       logicalreply
         implementations
           javascript
-            js/src/formal/dialects/bash-conditions.js function logicalReply 87
+            js/src/formal/dialects/bash-conditions.js function logicalReply 161
           rust
-            rust/src/formal/dialects/bash/conditions.rs function logical_reply 125
+            rust/src/formal/dialects/bash/conditions.rs function logical_reply 213
       read
         implementations
           rust
-            rust/src/formal/dialects/bash/conditions.rs function read 7
+            rust/src/formal/dialects/bash/conditions.rs function read 45
       readgroup
         implementations
           javascript
-            js/src/formal/dialects/bash-conditions.js function readGroup 6
+            js/src/formal/dialects/bash-conditions.js function readGroup 38
       readlogicalreply
         implementations
           javascript
-            js/src/formal/dialects/bash-conditions.js function readLogicalReply 98
+            js/src/formal/dialects/bash-conditions.js function readLogicalReply 172
       readreply
         implementations
           rust
-            rust/src/formal/dialects/bash/conditions.rs function read_reply 98
+            rust/src/formal/dialects/bash/conditions.rs function read_reply 186
       write
         implementations
           rust
-            rust/src/formal/dialects/bash/conditions.rs function write 55
+            rust/src/formal/dialects/bash/conditions.rs function write 99
       writetest
         implementations
           javascript
-            js/src/formal/dialects/bash-conditions.js function writeTest 44
+            js/src/formal/dialects/bash-conditions.js function writeTest 83
   'module:js/src/formal/dialects/elixir-callbacks.js'
     kind module
     files

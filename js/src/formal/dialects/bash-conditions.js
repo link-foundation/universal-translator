@@ -1,5 +1,37 @@
-import { node, walk } from '../../meta/tree.js';
+import { node, number, walk } from '../../meta/tree.js';
 import { SyntaxError } from '../lexer.js';
+import { adjacent } from './bash-output.js';
+
+// Equality of two quoted words is bytewise. Unlike [[ ... == ... ]],
+// test is independent of the shell's pattern and nocasematch options.
+function readEquality(p) {
+  const joined = () => adjacent(p.peek(-1), p.peek());
+  function operand() {
+    if (p.peek().type !== 'text' || joined()) {
+      throw new SyntaxError('Expected quoted Bash word', p.peek().line);
+    }
+    return p.word();
+  }
+  p.expect('builtin');
+  p.expect('test');
+  const first = operand();
+  if (joined()) {
+    throw new SyntaxError(
+      'Expected a separate Bash test operator',
+      p.peek().line
+    );
+  }
+  const equal = p.accept('=');
+  if (!equal) {
+    p.expect('!=');
+  }
+  const second = operand();
+  return node('Binary', {
+    operator: equal ? 'equal' : 'notEqual',
+    left: node('TextCompare', { arguments: [first, second] }),
+    right: number(0),
+  });
+}
 
 // Each group executes in this shell, preserving trailing newlines in REPLY.
 // Fold the commands back into the test exactly as for an ordinary statement.
@@ -18,6 +50,13 @@ export function readGroup(p, joinReplies) {
       left,
       right: readGroup(p, joinReplies),
     });
+  } else if (
+    !left &&
+    p.is('builtin') &&
+    p.is('test', 1) &&
+    !p.hasBuiltinOverride('builtin')
+  ) {
+    condition = readEquality(p);
   } else {
     // A nested logical argument leaves its status in REPLY before the
     // outer command. Rejoin that value with the rest of the test.
@@ -61,6 +100,39 @@ function needsGroup(condition) {
   return found;
 }
 
+function indexedEquality(e, condition) {
+  const { left, right, operator } = condition;
+  if (
+    condition.kind !== 'Binary' ||
+    !['equal', 'notEqual'].includes(operator) ||
+    left.kind !== 'TextCompare' ||
+    right.kind !== 'Number' ||
+    right.value !== 0
+  ) {
+    return undefined;
+  }
+  const args = left.arguments;
+  if (!args.some((arg) => arg.kind === 'Index')) {
+    return undefined;
+  }
+  let pure = true;
+  for (const arg of args) {
+    walk(arg, (term) => {
+      if (!['Name', 'Number', 'Text', 'Index', 'Binary'].includes(term.kind)) {
+        pure = false;
+      }
+    });
+  }
+  if (!pure) {
+    return undefined;
+  }
+  const words = args.map((value) => e.word(value));
+  if (!words.every((word) => /^["']/u.test(word))) {
+    return undefined;
+  }
+  return `builtin test ${words[0]} ${operator === 'equal' ? '=' : '!='} ${words[1]}`;
+}
+
 // Keep lifted commands inside the test and short-circuit at shell level.
 function groupBody(e, condition) {
   e.depth += 1;
@@ -75,8 +147,10 @@ function groupBody(e, condition) {
     e.line('}');
   } else {
     e.pending = undefined;
-    const value = e.lift(condition);
-    e.line(`(( ${e.expression(value)} ))`);
+    e.line(
+      indexedEquality(e, condition) ??
+        `(( ${e.expression(e.lift(condition))} ))`
+    );
     e.pending = undefined;
   }
   e.depth -= 1;

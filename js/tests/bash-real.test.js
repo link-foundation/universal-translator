@@ -298,6 +298,30 @@ console.log(i);
   }
 });
 
+it('short-circuits indexed Bash text equality without a comparison call', () => {
+  const source = `const words = ["*", "two words", "", "é"];
+let i = 0;
+while (i < words.length && words[i] !== "x") {
+  i++;
+}
+while (i > 0 && words[i - 1] === "é") {
+  i--;
+}
+console.log(i);
+`;
+  const bash = checkProgram(translator.toMeta(source, 'javascript'));
+  assert.match(bash, /builtin test "\$\{words\[i\]\}" != 'x'/u);
+  assert.match(bash, /builtin test .+ = 'é'/u);
+  if (!translationOnly) {
+    assert.equal(run(bash), '3\n');
+  }
+  for (const change of ["!='x'", '!= x', "< 'x'", "!= 'x' 'extra'"]) {
+    assert.throws(() =>
+      translator.toMeta(bash.replace("!= 'x'", change), 'bash')
+    );
+  }
+});
+
 it('recognizes the previous Bash comparison helper only when intact', () => {
   const body = runtime['bash-legacy'].TextCompare.replaceAll(
     '@NAME@',

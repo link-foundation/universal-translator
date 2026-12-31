@@ -4,6 +4,44 @@ use super::{
     lift, read_condition, walk,
 };
 
+fn quoted_operand(p: &mut Parser) -> Parsed {
+    if p.kind(0) != super::TokenType::Text
+        || super::adjacent(&p.tokens[p.position - 1], p.current())
+    {
+        return Err(GrammarError::syntax(
+            "Expected quoted Bash word",
+            p.current().line,
+        ));
+    }
+    super::word(p)
+}
+
+fn read_equality(p: &mut Parser) -> Parsed {
+    p.expect("builtin")?;
+    p.expect("test")?;
+    let first = quoted_operand(p)?;
+    if super::adjacent(&p.tokens[p.position - 1], p.current()) {
+        return Err(GrammarError::syntax(
+            "Expected a separate Bash test operator",
+            p.current().line,
+        ));
+    }
+    let operator = if p.accept("=") {
+        "equal"
+    } else {
+        p.expect("!=")?;
+        "notEqual"
+    };
+    let second = quoted_operand(p)?;
+    Ok(Node::new("Binary")
+        .with("operator", operator)
+        .with(
+            "left",
+            Node::new("TextCompare").with("arguments", vec![first, second]),
+        )
+        .with("right", super::number(0.0)))
+}
+
 pub(super) fn read(p: &mut Parser) -> Parsed {
     if p.is("{") {
         group(p)
@@ -28,6 +66,12 @@ fn group(p: &mut Parser) -> Parsed {
                 .with("operator", operator)
                 .with("left", left)
                 .with("right", group(p)?)
+        }
+        None if p.is("builtin")
+            && p.is_at("test", 1)
+            && !super::has_builtin_override(p, "builtin") =>
+        {
+            read_equality(p)?
         }
         pending => {
             // A logical argument can precede the call that consumes its REPLY.
@@ -71,6 +115,46 @@ pub(super) fn write(e: &mut Emitter, keyword: &str, condition: &Node, next: &str
     Ok(())
 }
 
+// Quoted test arguments compare bytes without pattern matching. Keep
+// commands and any ordering comparisons on the scalar helper path.
+fn indexed_equality(e: &mut Emitter, condition: &Node) -> Result<Option<String>> {
+    if !condition.is("Binary") {
+        return Ok(None);
+    }
+    let operator = match condition.str("operator") {
+        Some("equal") => "=",
+        Some("notEqual") => "!=",
+        _ => return Ok(None),
+    };
+    let left = field(condition, "left")?;
+    let right = field(condition, "right")?;
+    if !left.is("TextCompare") || !right.is("Number") || right.number("value") != Some(0.0) {
+        return Ok(None);
+    }
+    let args = left.nodes("arguments");
+    if args.len() != 2 || !args.iter().any(|arg| arg.is("Index")) {
+        return Ok(None);
+    }
+    let mut pure = true;
+    for arg in &args {
+        walk(arg, |node| {
+            pure &= matches!(
+                node.kind.as_str(),
+                "Name" | "Number" | "Text" | "Index" | "Binary"
+            );
+        });
+    }
+    if !pure {
+        return Ok(None);
+    }
+    let a = super::word_of(e, args[0], false)?;
+    let b = super::word_of(e, args[1], false)?;
+    if !a.starts_with(['"', '\'']) || !b.starts_with(['"', '\'']) {
+        return Ok(None);
+    }
+    Ok(Some(format!("builtin test {a} {operator} {b}")))
+}
+
 fn body(e: &mut Emitter, condition: &Node) -> Result<()> {
     e.depth += 1;
     if condition.is("Binary") && matches!(condition.str("operator"), Some("and" | "or")) {
@@ -85,9 +169,13 @@ fn body(e: &mut Emitter, condition: &Node) -> Result<()> {
         e.line("}");
     } else {
         e.state::<Script>().pending = None;
-        let lifted = lift(e, condition)?;
-        let value = e.expression(&lifted)?;
-        e.line(&format!("(( {value} ))"));
+        if let Some(test) = indexed_equality(e, condition)? {
+            e.line(&test);
+        } else {
+            let lifted = lift(e, condition)?;
+            let value = e.expression(&lifted)?;
+            e.line(&format!("(( {value} ))"));
+        }
         e.state::<Script>().pending = None;
     }
     e.depth -= 1;

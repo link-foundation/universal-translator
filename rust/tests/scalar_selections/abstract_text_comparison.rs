@@ -47,6 +47,39 @@ int main(void) {{
 }
 
 #[test]
+fn bash_uses_quoted_equality_for_guarded_text_indices() {
+    let translator = Translator::new();
+    let source = r#"const words = ["*", "two words", "", "é"];
+let i = 0;
+while (i < words.length && words[i] !== "x") {
+    i++;
+}
+while (i > 0 && words[i - 1] === "é") {
+    i--;
+}
+console.log(i);
+"#;
+    let original = translator.to_meta(source, "javascript").unwrap();
+    let bash = translator
+        .translate(source, "javascript", "bash", Mode::default())
+        .unwrap();
+    assert!(
+        bash.contains(r#"builtin test "${words[i]}" != 'x'"#),
+        "{bash}"
+    );
+    assert!(bash.contains(" = 'é'"), "{bash}");
+    let back = translator.to_meta(&bash, "bash").unwrap();
+    assert!(universal_translator::meta::same_meaning(&original, &back));
+    for change in ["!= x", "< 'x'", "!= 'x' 'extra'", "!='x'"] {
+        assert!(
+            translator
+                .to_meta(&bash.replace("!= 'x'", change), "bash")
+                .is_err()
+        );
+    }
+}
+
+#[test]
 fn bash_restores_integer_expansions_in_text_arguments() {
     let translator = Translator::new();
     let source = r#"const n = 42;
