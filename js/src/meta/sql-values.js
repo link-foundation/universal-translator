@@ -3,7 +3,7 @@ import { specializeContinuations } from './sqlite-continuations.js';
 import { specializeArrayInputs } from './sqlite-array-inputs.js';
 import { specializeTextInputs } from './sqlite-text-inputs.js';
 import { specializeVectors } from './sqlite-array-calls.js';
-import { planStream } from './sqlite-stream.js';
+import { planStream, usesFilesystem } from './sqlite-stream.js';
 import { planActions } from './sqlite-actions.js';
 import { planRecursion } from './sqlite-recursions.js';
 import { fixedPoint } from './sqlite-fixed.js';
@@ -584,8 +584,96 @@ export function lowerSqlOutput(program, target, onRejection) {
   return specializeProgram(program, onRejection);
 }
 
+// Emit a separate set of private columns per call. A free name also
+// receives the prefix, so the planner rejects it as an unbound variable.
+function pathArgument(value, argv) {
+  return (
+    value.kind === 'Text' ||
+    (value.kind === 'Index' &&
+      value.array.kind === 'Name' &&
+      value.array.name === argv &&
+      value.index.kind === 'Number')
+  );
+}
+
+function pathCall(fn, call, index, argv) {
+  if (
+    call?.kind !== 'Call' ||
+    call.callee !== fn.name ||
+    fn.parameters.length !== call.arguments.length
+  ) {
+    return;
+  }
+  const prefix = `utpath${index}x`;
+  const args = [];
+  for (const [i, parameter] of fn.parameters.entries()) {
+    const value = call.arguments[i];
+    if (parameter.annotations?.length || !pathArgument(value, argv)) {
+      return;
+    }
+    args.push(
+      node('Declaration', {
+        name: prefix + parameter.name,
+        type: 'text',
+        mutable: true,
+        value,
+      })
+    );
+  }
+  const body = rewrite(fn.body, (item) => {
+    for (const field of ['name', 'variable']) {
+      if (typeof item[field] === 'string') {
+        item[field] = prefix + item[field];
+      }
+    }
+    return item;
+  });
+  return [...args, ...body.statements];
+}
+
+function pathProcedure(functions) {
+  return (
+    functions?.length === 1 &&
+    functions[0].returnType === 'nothing' &&
+    outputFunctions(functions) &&
+    usesFilesystem(functions[0].body)
+  );
+}
+
+function inlinePathCalls(program) {
+  const { functions, main } = program;
+  if (!main?.statements || !pathProcedure(functions)) {
+    return;
+  }
+  const statements = [];
+  let calls = 0;
+  let argv;
+  for (const item of main.statements) {
+    if (
+      !statements.length &&
+      item.kind === 'Declaration' &&
+      item.value.kind === 'ProcessArguments' &&
+      !item.name.startsWith('utpath')
+    ) {
+      argv = item.name;
+      statements.push(item);
+      continue;
+    }
+    const body =
+      item.kind === 'Evaluate' &&
+      pathCall(functions[0], item.expression, calls++, argv);
+    if (!body || calls > 16) {
+      return;
+    }
+    statements.push(...body);
+  }
+  const result = { ...program, functions: [], main: { ...main, statements } };
+  return calls && planStream(result) ? result : undefined;
+}
+
 function specializeProgram(program, onRejection) {
   return (
+    inlinePathCalls(program) ??
     inlineRecords(program) ??
     inlineStreamPrinter(program) ??
     bufferedLine(program) ??

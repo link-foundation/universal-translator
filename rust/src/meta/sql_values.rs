@@ -519,7 +519,10 @@ pub(crate) fn lower_output(mut program: Node) -> Node {
     {
         return program;
     }
-    if let Some(stream) = inline_records(&program).or_else(|| inline_stream_printer(&program)) {
+    if let Some(stream) = inline_path_calls(&program)
+        .or_else(|| inline_records(&program))
+        .or_else(|| inline_stream_printer(&program))
+    {
         return stream;
     }
     if let Some(buffered) = buffered_line(&program) {
@@ -550,6 +553,89 @@ fn stream_printer(function: &Node) -> Option<&str> {
         && item.flag("newline")?
         && item.node("value")?.is_name(param.str("name")?))
     .then_some(function.str("name")?)
+}
+
+// A call's local names cannot alias another invocation or a global.
+// The stream planner rejects unbound names after this rewrite.
+fn path_call(function: &Node, call: &Node, index: usize, argv: Option<&str>) -> Option<Vec<Node>> {
+    let parameters = function.nodes("parameters");
+    let arguments = call.nodes("arguments");
+    if !call.is("Call")
+        || call.str("callee")? != function.str("name")?
+        || parameters.len() != arguments.len()
+    {
+        return None;
+    }
+    let prefix = format!("utpath{index}x");
+    let mut items = Vec::new();
+    for (parameter, value) in parameters.into_iter().zip(arguments) {
+        if parameter
+            .get("annotations")
+            .and_then(Value::as_list)
+            .is_some_and(|v| !v.is_empty())
+        {
+            return None;
+        }
+        if !(value.is("Text")
+            || (value.is("Index")
+                && value.node("array")?.is_name(argv?)
+                && value.node("index")?.is("Number")))
+        {
+            return None;
+        }
+        let key = format!("{prefix}{}", parameter.str("name")?);
+        items.push(super::sqlite_helper::declare(&key, value.clone()).with("type", "text"));
+    }
+    let body = super::rewrite(function.node("body")?.clone(), |mut item| {
+        for field in ["name", "variable"] {
+            if let Some(key) = item.str(field) {
+                let local = format!("{prefix}{key}");
+                item = item.with(field, local);
+            }
+        }
+        item
+    });
+    items.extend(body.nodes("statements").into_iter().cloned());
+    Some(items)
+}
+
+fn inline_path_calls(program: &Node) -> Option<Node> {
+    let [function]: [&Node; 1] = program.nodes("functions").try_into().ok()?;
+    if function.str("returnType")? != "nothing"
+        || !output_function(function, false)
+        || !super::sqlite_stream::uses_filesystem(function.node("body")?)
+    {
+        return None;
+    }
+    let main = program.node("main")?;
+    let mut statements = Vec::new();
+    let mut calls = 0;
+    let mut argv = None;
+    for item in main.nodes("statements") {
+        if statements.is_empty()
+            && item.is("Declaration")
+            && item.node("value")?.is("ProcessArguments")
+            && !item.str("name")?.starts_with("utpath")
+        {
+            argv = item.str("name");
+            statements.push(item.clone());
+            continue;
+        }
+        if !item.is("Evaluate") || calls >= 16 {
+            return None;
+        }
+        statements.extend(path_call(function, item.node("expression")?, calls, argv)?);
+        calls += 1;
+    }
+    if calls == 0 {
+        return None;
+    }
+    let result = program
+        .clone()
+        .with("functions", Vec::<Node>::new())
+        .with("main", main.clone().with("statements", statements));
+    super::sqlite_stream::plan(&result)?;
+    Some(result)
 }
 
 // Keep each local in a separate column and each write at its original

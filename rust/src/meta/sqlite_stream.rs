@@ -229,6 +229,8 @@ fn scalar<'a>(expr: &Node, scope: &'a Scope, depth: usize) -> Option<&'a str> {
                     .all(|p| matches!(recurse(p), Some("integer" | "text"))))
             .then_some("text")
         }
+        "Unary" => (expr.str("operator")? == "not" && recurse(expr.node("operand")?)? == "boolean")
+            .then_some("boolean"),
         "Binary" => {
             let op = expr.str("operator")?;
             if DIVISIONS.iter().any(|(key, _)| *key == op) {
@@ -1178,7 +1180,7 @@ fn helper_query(function: &Node) -> Option<Query> {
     Some(builder.query)
 }
 
-fn uses_filesystem(body: &Node) -> bool {
+pub(super) fn uses_filesystem(body: &Node) -> bool {
     let mut found = false;
     super::walk(body, |item| {
         found |= OPERATIONS

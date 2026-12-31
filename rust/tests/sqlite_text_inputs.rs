@@ -837,6 +837,50 @@ fn sqlite_round_trips_file_lines_in_nested_conditions() {
 }
 
 #[test]
+fn sqlite_path_procedures_keep_local_bindings_and_negated_file_checks() {
+    let translator = Translator::new();
+    for (fixture, operation) in [
+        (
+            include_str!("../../examples/rosetta/252.json"),
+            "NOT ut_is_symlink(",
+        ),
+        (
+            include_str!("../../examples/rosetta/10265.json"),
+            "ut_make_directory(",
+        ),
+    ] {
+        let task: serde_json::Value = serde_json::from_str(fixture).unwrap();
+        let source = task["source"].as_str().unwrap();
+        let result = check_equivalence(
+            &translator,
+            (source, "javascript"),
+            (None, "sql"),
+            Options::default(),
+        )
+        .unwrap();
+        assert!(result.equivalent, "{:?}", result.differences);
+        assert!(result.translation.contains(operation));
+        let back = check_equivalence(
+            &translator,
+            (&result.translation, "sql"),
+            (None, "javascript"),
+            Options::default(),
+        )
+        .unwrap();
+        assert!(back.equivalent, "{:?}", back.differences);
+        let invalid = source
+            .replace("makeDirectory(path);", "mkdirs(path);")
+            .replace("listDirectory(folder)", "listDirectory(args[0])");
+        assert_ne!(source, invalid);
+        assert!(
+            translator
+                .translate(&invalid, "javascript", "sql", Mode::default())
+                .is_err()
+        );
+    }
+}
+
+#[test]
 fn sqlite_keeps_record_appends_ordered_and_requires_a_nonempty_last_line() {
     let translator = Translator::new();
     let task: serde_json::Value =

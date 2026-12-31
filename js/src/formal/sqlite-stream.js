@@ -37,7 +37,16 @@ function renderBinary(expr, write) {
   return `(${write(expr.left)} ${streamOperators.get(expr.operator)} ${write(expr.right)})`;
 }
 
+const streamInputs = new Map([
+  ['ReadCharacter', 'ut_read_character()'],
+  ['ReadLine', 'ut_read_line()'],
+  ['ProcessArguments', "coalesce(:ut_arguments, '[]')"],
+]);
+
 function render(expr, types, helper) {
+  if (streamInputs.has(expr.kind)) {
+    return streamInputs.get(expr.kind);
+  }
   const write = (value) => render(value, types, helper);
   switch (expr.kind) {
     case 'Number':
@@ -48,8 +57,6 @@ function render(expr, types, helper) {
       return column(types, expr.name);
     case 'NewArray':
       return `json_array(${Array(expr.length.value).fill(0).join(', ')})`;
-    case 'ProcessArguments':
-      return "coalesce(:ut_arguments, '[]')";
     case 'Length':
       return `json_array_length(${write(expr.array)})`;
     case 'Index':
@@ -60,10 +67,8 @@ function render(expr, types, helper) {
       return `ut_join(${expr.parts.map(write).join(', ')})`;
     case 'Binary':
       return renderBinary(expr, write);
-    case 'ReadCharacter':
-      return 'ut_read_character()';
-    case 'ReadLine':
-      return 'ut_read_line()';
+    case 'Unary':
+      return `(NOT ${write(expr.operand)})`;
     case 'ReadFile':
       return `CAST(readfile(${write(expr.arguments[0])}) AS TEXT)`;
     case 'Call':
@@ -289,6 +294,11 @@ function operation(parser, context, depth) {
 function expression(parser, context, depth = 0) {
   check(depth <= 32);
   if (parser.accept('(')) {
+    if (parser.accept('not')) {
+      const operand = expression(parser, context, depth + 1);
+      parser.expect(')');
+      return node('Unary', { operator: 'not', operand });
+    }
     if (parser.is('with')) {
       const call = nested(parser, context);
       parser.expect(')');

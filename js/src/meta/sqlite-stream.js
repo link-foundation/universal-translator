@@ -151,6 +151,14 @@ function indexType(expr, scope) {
   return 'integer';
 }
 
+function streamText(value) {
+  requireStream(
+    (value.length <= 128 && [...value].length <= 64) ||
+      !['\0', '\r', '\n'].some((c) => value.includes(c))
+  );
+  return 'text';
+}
+
 function scalar(expr, scope, depth = 0) {
   requireStream(depth <= 32);
   // SQLite may reorder operands. A mutating predicate must be the whole test.
@@ -169,11 +177,7 @@ function scalar(expr, scope, depth = 0) {
     case 'Index':
       return indexType(expr, scope);
     case 'Text':
-      requireStream(
-        (expr.value.length <= 128 && [...expr.value].length <= 64) ||
-          !['\0', '\r', '\n'].some((c) => expr.value.includes(c))
-      );
-      return 'text';
+      return streamText(expr.value);
     case 'Number':
       requireStream(Number.isSafeInteger(expr.value));
       return 'integer';
@@ -185,6 +189,11 @@ function scalar(expr, scope, depth = 0) {
       return 'text';
     case 'Binary':
       return binaryType(expr, recurse);
+    case 'Unary':
+      requireStream(
+        expr.operator === 'not' && recurse(expr.operand) === 'boolean'
+      );
+      return 'boolean';
     default: {
       const type = operationType(expr, recurse);
       requireStream(['integer', 'text', 'boolean'].includes(type));
@@ -731,7 +740,7 @@ function checkCounter(item, scope) {
   }
 }
 
-function usesFilesystem(body) {
+export function usesFilesystem(body) {
   let found = false;
   walk(body, ({ kind }) => {
     if (pathOperations.has(kind)) {

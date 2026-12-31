@@ -65,6 +65,7 @@ fn render(value: &Node, query: &Query, helper: Option<&Query>) -> String {
                 .collect::<Vec<_>>();
             format!("ut_join({})", parts.join(", "))
         }
+        "Unary" => format!("(NOT {})", write(value.node("operand").unwrap())),
         "Binary" => {
             if let Some((_, function)) = DIVISIONS
                 .iter()
@@ -321,7 +322,11 @@ fn expression(p: &mut Parser, query: &Query, helper: &mut Option<Query>, depth: 
         return Err(invalid());
     }
     if p.accept("(") {
-        let value = if p.is("with") && query.signature.is_none() {
+        let value = if p.accept("not") {
+            Node::new("Unary")
+                .with("operator", "not")
+                .with("operand", expression(p, query, helper, depth + 1)?)
+        } else if p.is("with") && query.signature.is_none() {
             nested(p, helper)?
         } else {
             let left = expression(p, query, helper, depth + 1)?;
