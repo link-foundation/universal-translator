@@ -49,6 +49,7 @@ include = [
     "/examples/rosetta/10834.json",
     "/examples/rosetta/1090.json",
     "/examples/rosetta/1141.json",
+    "/examples/rosetta/11500.json",
     "/examples/rosetta/11503.json",
     "/examples/rosetta/11571.json",
     "/examples/rosetta/11579.json",
@@ -60,6 +61,7 @@ include = [
     "/examples/rosetta/11753.json",
     "/examples/rosetta/11844.json",
     "/examples/rosetta/11893.json",
+    "/examples/rosetta/11933.json",
     "/examples/rosetta/11937.json",
     "/examples/rosetta/11947.json",
     "/examples/rosetta/11965.json",
@@ -202,6 +204,7 @@ include = [
     "/examples/rosetta/6683.json",
     "/examples/rosetta/6730.json",
     "/examples/rosetta/6821.json",
+    "/examples/rosetta/6833.json",
     "/examples/rosetta/6990.json",
     "/examples/rosetta/7117.json",
     "/examples/rosetta/7183.json",
@@ -814,3 +817,11 @@ path = "rust/tests/rattle_values.rs"
 [[test]]
 name = "rattle_attributes"
 path = "rust/tests/rattle_attributes.rs"
+
+[[test]]
+name = "sqlite_scanner"
+path = "rust/tests/sqlite_scanner.rs"
+
+[[test]]
+name = "sqlite_turns"
+path = "rust/tests/sqlite_turns.rs"
