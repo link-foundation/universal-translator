@@ -42,6 +42,16 @@ fn render(value: &Node, query: &Query, helper: Option<&Query>) -> String {
         "Name" => column(query, value.str("name").unwrap()),
         "ProcessArguments" => "coalesce(:ut_arguments, '[]')".to_owned(),
         "Length" => format!("json_array_length({})", write(value.node("array").unwrap())),
+        "RandomBelow" => format!("ut_random_below({})", write(value.nodes("arguments")[0])),
+        "ArrayLiteral" => format!(
+            "json(json_array({}))",
+            value
+                .nodes("elements")
+                .into_iter()
+                .map(write)
+                .collect::<Vec<_>>()
+                .join(", ")
+        ),
         "NewArray" => {
             let size = value.node("length").unwrap();
             if size.is("Name") {
@@ -321,7 +331,7 @@ fn array_operation(
         return Err(invalid());
     }
     p.expect(",")?;
-    let index = if ty == "array" {
+    let index = if ty == "array" || p.is("ut_random_below") {
         expression(p, query, helper, depth + 1)?
     } else if p.is("(") {
         let expr = expression(p, query, helper, depth + 1)?;
@@ -402,6 +412,33 @@ fn expression(p: &mut Parser, query: &Query, helper: &mut Option<Query>, depth: 
         && column(query, key) == id
     {
         return Ok(name(key));
+    }
+    if id == "ut_random_below" {
+        p.expect("(")?;
+        let limit = number(integer(p, 2147483647)? as f64);
+        p.expect(")")?;
+        return Ok(Node::new("RandomBelow")
+            .with("arguments", vec![limit])
+            .with("type", "integer"));
+    }
+    if id == "json" {
+        consume(p, "( json_array (")?;
+        let mut elements = Vec::new();
+        let words = p.kind(0) == TokenType::Text;
+        for _ in 0..64 {
+            elements.push(if words && p.kind(0) == TokenType::Text {
+                text(p.next_value()?)
+            } else {
+                number(integer(p, 9_007_199_254_740_991)? as f64)
+            });
+            if !p.accept(",") {
+                consume(p, ") )")?;
+                return Ok(Node::new("ArrayLiteral")
+                    .with("elements", elements)
+                    .with("type", if words { "array<text>" } else { "array" }));
+            }
+        }
+        return Err(invalid());
     }
     if id == "coalesce" {
         consume(p, "( : ut_arguments ,")?;

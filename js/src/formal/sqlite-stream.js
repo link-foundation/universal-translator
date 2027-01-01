@@ -52,11 +52,7 @@ function renderArray(length, write) {
   return `json_array(${Array(length.value).fill(0).join(', ')})`;
 }
 
-function render(expr, types, helper) {
-  if (streamInputs.has(expr.kind)) {
-    return streamInputs.get(expr.kind);
-  }
-  const write = (value) => render(value, types, helper);
+function renderAtom(expr, types) {
   switch (expr.kind) {
     case 'Number':
       return String(expr.value);
@@ -64,6 +60,23 @@ function render(expr, types, helper) {
       return renderText(expr);
     case 'Name':
       return column(types, expr.name);
+    case 'RandomBelow':
+      return `ut_random_below(${expr.arguments[0].value})`;
+    case 'ArrayLiteral':
+      return `json(json_array(${expr.elements.map((n) => renderAtom(n, types)).join(', ')}))`;
+
+    default:
+      return streamInputs.get(expr.kind);
+  }
+}
+
+function render(expr, types, helper) {
+  const atom = renderAtom(expr, types);
+  if (atom !== undefined) {
+    return atom;
+  }
+  const write = (value) => render(value, types, helper);
+  switch (expr.kind) {
     case 'NewArray':
       return renderArray(expr.length, write);
     case 'Length':
@@ -233,7 +246,7 @@ function arrayOperation(parser, context, depth, id) {
   check(path.type === 'text' && path.value === '$[%d]');
   parser.expect(',');
   let index;
-  if (array.startsWith('a_')) {
+  if (array.startsWith('a_') || parser.is('ut_random_below')) {
     index = expression(parser, context, depth + 1);
   } else if (parser.is('(')) {
     index = expression(parser, context, depth + 1);
@@ -256,10 +269,29 @@ function arrayOperation(parser, context, depth, id) {
   return node('IndexAssignment', { name: array.slice(2), index, value });
 }
 
-function operation(parser, context, depth) {
-  const id = parser.expectName().toLowerCase();
-  if (context.columns.has(id)) {
-    return name(id.slice(2));
+function readInput(parser, id) {
+  if (id === 'ut_random_below') {
+    parser.expect('(');
+    const limit = number(integer(parser, 2147483647));
+    parser.expect(')');
+    return node('RandomBelow', { arguments: [limit], type: 'integer' });
+  }
+  if (id === 'json') {
+    consume(parser, '( json_array (');
+    const elements = [];
+    do {
+      check(elements.length < 64);
+      elements.push(
+        parser.peek().type === 'text'
+          ? text(parser.next().value)
+          : number(integer(parser, Number.MAX_SAFE_INTEGER))
+      );
+    } while (parser.accept(','));
+    consume(parser, ') )');
+    return node('ArrayLiteral', {
+      elements,
+      type: elements[0].kind === 'Text' ? 'array<text>' : 'array',
+    });
   }
   if (id === 'coalesce') {
     consume(parser, '( : ut_arguments ,');
@@ -267,6 +299,25 @@ function operation(parser, context, depth) {
     check(fallback.type === 'text' && fallback.value === '[]');
     parser.expect(')');
     return node('ProcessArguments', { includeProgram: false });
+  }
+  if (id === 'ut_read_character') {
+    consume(parser, '( )');
+    return node('ReadCharacter', { arguments: [] });
+  }
+  if (id === 'ut_read_line') {
+    consume(parser, '( )');
+    return readLine();
+  }
+}
+
+function operation(parser, context, depth) {
+  const id = parser.expectName().toLowerCase();
+  if (context.columns.has(id)) {
+    return name(id.slice(2));
+  }
+  const input = readInput(parser, id);
+  if (input) {
+    return input;
   }
   if (
     [
@@ -292,14 +343,6 @@ function operation(parser, context, depth) {
     const value = String.fromCodePoint(...codes);
     check(usesChar(value));
     return text(value);
-  }
-  if (id === 'ut_read_character') {
-    consume(parser, '( )');
-    return node('ReadCharacter', { arguments: [] });
-  }
-  if (id === 'ut_read_line') {
-    consume(parser, '( )');
-    return readLine();
   }
   if (id === 'cast') {
     consume(parser, '( readfile (');

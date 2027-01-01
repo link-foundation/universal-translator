@@ -1050,6 +1050,7 @@ function sqliteScriptCapabilities(meta, target, route, present) {
     planStream(meta)
   ) {
     return [
+      'random-below',
       'non-query-program',
       'standard-input',
       'filesystem',

@@ -5,6 +5,7 @@ import {
   literalCalls,
   loopGuards,
 } from './sqlite-literal-calls.js';
+import { checkTurns, drawValue } from './sqlite-turns.js';
 import { lowerEach } from './sqlite-vector.js';
 import { closedMain } from './sql-recurrence.js';
 import { sqliteWritesUnescaped } from './sql-values.js';
@@ -92,7 +93,7 @@ function binaryType({ operator, left, right }, recurse, closed) {
 function checkIndex(key, index, scope, depth = 0) {
   const size = scope.get(`${key}:size`);
   requireStream(scope.get(key) === 'array');
-  if (scope.has(':closed')) {
+  if (scope.has(':closed') || scope.has(':turns')) {
     requireStream(scalar(index, scope, depth + 1) === 'integer');
     return;
   }
@@ -149,11 +150,23 @@ function lastLineIndex(index, key, scope) {
   );
 }
 
+function turnIndex(index, scope, depth) {
+  return (
+    scope.has(':turns') &&
+    (index.kind === 'Name'
+      ? scope.get(index.name) === 'integer'
+      : depth === 0 && index.kind === 'RandomBelow' && drawValue(index))
+  );
+}
+
 function indexType(expr, scope, depth) {
   requireStream(expr.array.kind === 'Name');
   if (scope.get(expr.array.name) === 'array<text>') {
     const { index } = expr;
-    if (lastLineIndex(index, expr.array.name, scope)) {
+    if (
+      turnIndex(index, scope, depth) ||
+      lastLineIndex(index, expr.array.name, scope)
+    ) {
       return 'text';
     }
     if (index.kind === 'Name') {
@@ -1028,12 +1041,13 @@ function bindAssignment(
 function finishLoop(
   item,
   start,
-  { helper, search, assigned, steps, limits, cursors, add }
+  { helper, search, assigned, steps, limits, cursors, add, turns }
 ) {
   const key = item.variable;
   if (item.kind === 'While') {
     if (
       !helper?.closed &&
+      !turns &&
       !search &&
       !strideScan(item, steps, start, assigned) &&
       !rowScan(item, steps, start, assigned, cursors)
@@ -1087,7 +1101,81 @@ function control(item, scope, depth, search, prior, context) {
   }
 }
 
+function checkLocalView(item, helper, depth, type, assigned) {
+  const { name: key, value } = item;
+  // Keep block-local text views immutable, as in the scalar input planner.
+  if (
+    helper?.closed &&
+    depth > 0 &&
+    type === 'text' &&
+    item.kind === 'Declaration' &&
+    ['Name', 'TextSlice'].includes(value.kind)
+  ) {
+    requireStream(!assigned.has(key));
+  }
+}
+
+function queryScope(parameter, helper, turns, declare, counters) {
+  const scope = new Map();
+  if (parameter) {
+    // Only literal calls recheck each dynamic index and divisor.
+    if (helper.closed) {
+      scope.set(':closed', true);
+    }
+    declare(scope, parameter, 'text');
+    for (const { name: size, type } of helper.parameters.slice(1)) {
+      declare(scope, size, type);
+      counters.add(size);
+    }
+  }
+  if (turns) {
+    scope.set(':turns', true);
+  }
+  return scope;
+}
+
+function turnType(item, turns) {
+  if (!turns) {
+    return;
+  }
+  const { value } = item;
+  if (value.kind === 'ArrayLiteral') {
+    requireStream(
+      item.kind === 'Declaration' &&
+        value.elements.length > 0 &&
+        value.elements.length <= 64
+    );
+    if (
+      value.elements.every(
+        (v) => v.kind === 'Text' && !/[\0\r\n\t]/u.test(v.value)
+      )
+    ) {
+      return 'array<text>';
+    }
+    requireStream(
+      value.elements.every(
+        (v) =>
+          v.kind === 'Number' &&
+          v.type !== 'real' &&
+          Number.isSafeInteger(v.value) &&
+          v.value >= 0
+      )
+    );
+    return 'array';
+  }
+  if (drawValue(value)) {
+    return 'integer';
+  }
+}
+
 function query(body, helper, parameter, assigned = new Set()) {
+  let turns = false;
+  walk(body, (part) => {
+    if (part.kind === 'RandomBelow') {
+      turns = true;
+    }
+  });
+  requireStream(!turns || !helper);
   const types = new Map();
   const steps = [];
   const counters = new Set();
@@ -1139,21 +1227,12 @@ function query(body, helper, parameter, assigned = new Set()) {
       reads++;
       type = 'text';
     } else {
-      type = result(value, scope, depth);
+      type = turnType(item, turns) ?? result(value, scope, depth);
     }
     requireStream(
       type !== 'boolean' && !(value.kind === 'Name' && value.name === key)
     );
-    // Keep block-local text views immutable, as in the scalar input planner.
-    if (
-      helper?.closed &&
-      depth > 0 &&
-      type === 'text' &&
-      item.kind === 'Declaration' &&
-      ['Name', 'TextSlice'].includes(value.kind)
-    ) {
-      requireStream(!assigned.has(key));
-    }
+    checkLocalView(item, helper, depth, type, assigned);
     bindAssignment(item, type, scope, {
       declare,
       assigned,
@@ -1208,6 +1287,7 @@ function query(body, helper, parameter, assigned = new Set()) {
     }
   }
   const context = {
+    turns,
     result,
     declare,
     visit,
@@ -1219,19 +1299,11 @@ function query(body, helper, parameter, assigned = new Set()) {
     limits,
     cursors,
   };
-  const scope = new Map();
-  if (parameter) {
-    // Only literal calls recheck each dynamic index and divisor.
-    if (helper.closed) {
-      scope.set(':closed', true);
-    }
-    declare(scope, parameter, 'text');
-    for (const { name: size, type } of helper.parameters.slice(1)) {
-      declare(scope, size, type);
-      counters.add(size);
-    }
-  }
+  const scope = queryScope(parameter, helper, turns, declare, counters);
   visit(body, scope, 0);
+  if (turns) {
+    checkTurns(steps);
+  }
   requireStream(types.size * steps.length <= 16 * flowLimit);
   for (const key of cursors) {
     checkCursor(key, steps, true);

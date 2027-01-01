@@ -1301,6 +1301,7 @@ pub fn unsupported_concepts(
                     && matches!(
                         term.as_str(),
                         "non-query-program"
+                            | "random-below"
                             | "standard-input"
                             | "filesystem"
                             | "process-arguments"
