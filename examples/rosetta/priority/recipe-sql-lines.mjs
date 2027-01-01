@@ -43,6 +43,7 @@ const pathTypes = new Map([
   ['file-size', 'i'],
   ['list-directory', 'v'],
   ['read-file-lines', 'v'],
+  ['read-file', 't'],
 ]);
 const pathEffects = new Map([
   ['make-directory', ['path']],
@@ -181,6 +182,7 @@ class Stream {
     if (pathTypes.has(kind)) {
       const [type, path] = sub(a.path);
       check(type === 't');
+      check(kind !== 'read-file' || path === this.parameter);
       return [pathTypes.get(kind), `ut_${kind.replaceAll('-', '_')}(${path})`];
     }
     return undefined;
@@ -201,7 +203,9 @@ class Stream {
     check(
       op === 'less' &&
         ((test.right[0] === 'name' &&
-          this.fileLengths?.has(scope.get(test.right[1])) &&
+          (this.fileLengths?.has(scope.get(test.right[1])) ||
+            (this.fileLines &&
+              this.textLengths.has(scope.get(test.right[1])))) &&
           test.right[1] !== id) ||
           (this.fileLines &&
             is(test.left, 'name', id) &&
@@ -408,15 +412,27 @@ class Stream {
     );
     const limit = scope.get(test.right[1]);
     check(this.textLengths.has(limit));
-    const step = body.at(-1);
-    check(step.kind === 'assign' && is(step.name, 'name', id));
-    const [add, args] = step.value;
-    check(
-      add === 'add' &&
-        is(args.left, 'name', id) &&
-        is(args.right, 'number', '2')
-    );
-    checkStable(body.slice(0, -1), [id, test.right[1]], 0);
+    // A replacement can consume a longer match than the fallback character.
+    // Every arm must advance the same cursor and leave its bound unchanged.
+    const advancing = (arm) => {
+      const step = arm.at(-1);
+      check(step?.kind === 'assign' && is(step.name, 'name', id));
+      const [add, args] = step.value;
+      check(
+        add === 'add' &&
+          is(args.left, 'name', id) &&
+          args.right[0] === 'number' &&
+          Number(args.right[1]) >= 1 &&
+          Number(args.right[1]) <= 4096
+      );
+      checkStable(arm.slice(0, -1), [id, test.right[1]], 0);
+    };
+    if (body.length === 2 && body[0].kind === 'if' && body[1].kind === 'else') {
+      advancing(body[0].body);
+      advancing(body[1].body);
+    } else {
+      advancing(body);
+    }
     const start = this.rows.length;
     this.branch(this.term(condition, scope)[1], () => {
       visit(body);
@@ -709,7 +725,7 @@ class Stream {
         const output =
           key || test || !value
             ? 'NULL'
-            : helper
+            : helper && !fragment
               ? value
               : `${fragment ? 'ut_write' : 'ut_emit'}(${value})`;
         const state = [
@@ -1144,14 +1160,18 @@ function readsLine(item) {
   );
 }
 
-// Keep the independent helper's early returns. The two literal arguments
-// seed a separate scalar query at each call, in output order.
+// Keep the independent helper's early returns. Literal paths and integer
+// arguments seed a separate scalar query at each call, in output order.
 function pathCalls(main, functions) {
   const [fn] = functions.values();
   if (
     functions.size !== 1 ||
-    fn.parameters?.[1].length !== 2 ||
-    !fn.body.some((row) => row.condition?.[0] === 'try-truncate-file')
+    !fn.parameters?.[1].length ||
+    !fn.body.some(
+      (row) =>
+        row.condition?.[0] === 'try-truncate-file' ||
+        row.value?.[0] === 'read-file'
+    )
   ) {
     return;
   }
@@ -1159,10 +1179,13 @@ function pathCalls(main, functions) {
   const scope = new Map();
   helper.paths = true;
   helper.parameter = helper.bind(scope, fn.parameters[1][0], 't');
-  helper.bind(scope, fn.parameters[1][1], 'i');
+  for (const param of fn.parameters[1].slice(1)) {
+    helper.bind(scope, param, 'i');
+  }
+  helper.fileLines = fn.body.some((row) => row.value?.[0] === 'read-file');
   helper.filter = true;
   helper.block(fn.body, scope);
-  check(helper.returnType === 'i' && fn.body.at(-1)?.kind === 'return-value');
+  check(fn.body.at(-1)?.kind === 'return-value');
   const stream = new Stream();
   for (const item of main) {
     check(item.kind === 'print-line' && item.value[0] === 'call');
@@ -1170,12 +1193,14 @@ function pathCalls(main, functions) {
     const args = call.arguments[1];
     check(
       functions.get(call.callee[1]) === fn &&
-        args.length === 2 &&
+        args.length === fn.parameters[1].length &&
         args[0][0] === 'text' &&
-        args[1][0] === 'number'
+        args.slice(1).every((arg) => arg[0] === 'number')
     );
     const seeds = args.map((term) => stream.term(term, new Map())[1]);
-    stream.emit({ value: `(${helper.render('fn_i_check', true, seeds)})` });
+    stream.emit({
+      value: `(${helper.render(`fn_${helper.returnType}_check`, true, seeds)})`,
+    });
   }
   return `${stream.render('ut_stream')};\n`;
 }

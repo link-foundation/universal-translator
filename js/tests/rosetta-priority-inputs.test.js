@@ -309,6 +309,22 @@ it('only accepts argument vectors without a leading program name', () => {
   assert.throws(() => sqlSource(rows), /Unsupported SQL recipe/u);
 });
 
+it('checks whole-file edit arguments and progress on both replacement paths', () => {
+  for (const page of [6122, 7424]) {
+    assert.ok(sqlitePages.includes(page));
+    const rows = recipe(page);
+    const sql = sqlSource(rows);
+    assert.match(sql, /ut_read_file\(t_slot0\)/u);
+    assert.match(sql, /ut_write\(ut_write_file\(t_slot0,/u);
+    rows.at(-1)[2].value[1].arguments[1].pop();
+    assert.throws(() => sqlSource(rows), /Unsupported SQL recipe/u);
+  }
+  const rows = recipe(6122);
+  const advance = rows.findLast(([, kind]) => kind === 'assign')[2];
+  advance.value[1].right = ['number', '0'];
+  assert.throws(() => sqlSource(rows), /Unsupported SQL recipe/u);
+});
+
 it('checks every exit type in a file scan', () => {
   for (const page of [7423, 7826]) {
     assert.ok(sqlitePages.includes(page));
