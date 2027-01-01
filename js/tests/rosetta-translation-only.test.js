@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { it } from 'test-anywhere';
+import files from '../../examples/rosetta/326.json' with { type: 'json' };
 import greeting from '../../examples/rosetta/19.json' with { type: 'json' };
 import { readCatalog } from '../../scripts/rosetta-catalog.mjs';
 import { loadContracts } from '../../scripts/rosetta-contracts.mjs';
@@ -151,9 +152,9 @@ it('reports failed generated and independent readbacks from the batch translator
   });
 });
 
-it('recognizes only a recorded SQL refusal on an incomplete priority page', () => {
+it('matches a known SQL writer refusal only for the recorded reference', () => {
   const task = { pageid: 326, title: 'Test' };
-  const fixture = { scope: 'priority' };
+  const fixture = files;
   const message =
     'Test / JavaScript → sql: sql does not support filesystem: file';
   assert.ok(inheritedRefusal(task, fixture, message));
@@ -173,12 +174,15 @@ it('recognizes only a recorded SQL refusal on an incomplete priority page', () =
     false
   );
   assert.equal(inheritedRefusal(task, {}, message), false);
-  assert.equal(
+  assert.ok(
     inheritedRefusal(
       task,
       { ...fixture, sources: { sql: 'SELECT 1;' } },
       message
-    ),
+    )
+  );
+  assert.equal(
+    inheritedRefusal(task, { ...fixture, source: 'changed()' }, message),
     false
   );
 });

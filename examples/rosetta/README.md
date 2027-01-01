@@ -210,10 +210,11 @@ checks.
 Pull requests run `verify-regressions` in translation-only mode. It attempts
 the same writers and reports the same failed translations. The exit status
 distinguishes existing coverage gaps from regressions. Only a known SQL
-refusal on a priority page without independent SQL can match the
-[recorded page and reason](priority/sql-refusals.json) from
+writer refusal on an unchanged priority reference can match the
+[recorded page, source digest and reason](priority/sql-refusals.json) from
 [main](https://github.com/link-foundation/universal-translator/actions/runs/53142379525).
-Remove entries when both ports implement the missing lowering. Other errors,
+An independent SQL input is still checked separately. Remove entries when
+both ports implement the missing lowering. Stale entries and other errors,
 including new refusals and failed readbacks, fail the job. Native verification
 and strict verification never apply this comparison.
 

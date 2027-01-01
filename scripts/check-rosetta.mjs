@@ -11,6 +11,7 @@ import {
 } from '../examples/rosetta/priority/controlled.mjs';
 import { pythonEditions } from '../examples/rosetta/priority/python-editions.mjs';
 import { execFileSync, spawn } from 'node:child_process';
+import { createHash } from 'node:crypto';
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { appendFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
@@ -870,17 +871,20 @@ export function translationInputs(test, targets = rosettaTargets) {
 // Keep attempting every writer in both engines. A known missing SQL
 // lowering remains a failed translation in the report, even on a PR.
 export function inheritedRefusal(task, test, message) {
-  const reason = refusals[task.pageid];
+  // A new independent SQL program exercises the reader. It cannot make
+  // an unsupported JavaScript reference translatable by the writer.
+  const entry = refusals[task.pageid];
   if (
-    !reason ||
+    !entry ||
     test.scope !== 'priority' ||
-    isString(sourceFor(test, 'sql'))
+    !isString(test.source) ||
+    createHash('sha256').update(test.source).digest('hex') !== entry.source
   ) {
     return false;
   }
   return ['JavaScript', 'Rust'].some((engine) =>
     message.startsWith(
-      `${task.title} / ${engine} → sql: sql does not support ${reason}: `
+      `${task.title} / ${engine} → sql: sql does not support ${entry.reason}: `
     )
   );
 }
@@ -915,6 +919,7 @@ async function verifyTasks(
       const inputs = partial
         ? translationInputs(test, targets)
         : { targets, formats, generatedTargets, readbackTargets };
+      const previous = inherited.size;
       const reportTranslation = (message) => {
         if (regressions && inheritedRefusal(task, test, message)) {
           inherited.add(message);
@@ -926,6 +931,9 @@ async function verifyTasks(
         record,
         direct: true,
       });
+      if (regressions && refusals[task.pageid] && previous === inherited.size) {
+        report(`Remove stale SQL refusal for ${task.pageid} (${task.title})`);
+      }
     },
     (message) => {
       clear();
