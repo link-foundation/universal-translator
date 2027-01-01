@@ -20,7 +20,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { interfaceLocales } from '../src/i18n.js';
 import { previewEditorsReady } from '../preview-readiness.mjs';
-import { checkRecomputation } from './recompute.e2e.mjs';
+import { checkBusyExample, checkRecomputation } from './recompute.e2e.mjs';
 import { responsiveTranslation } from './responsive.e2e.mjs';
 import { checkPartialSelection } from './selection.e2e.mjs';
 
@@ -1459,6 +1459,9 @@ try {
   await editsInMonaco();
   await checksNavigationAndPreferences();
   await page.close();
+  if (!translationOnly) {
+    await checkBusyExample(browser, url);
+  }
   await tracesTheGutterOnlyInDebugMode();
   await linksTheEditors();
   await responsiveTranslation(browser, url, errors);
