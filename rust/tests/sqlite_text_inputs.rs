@@ -1398,3 +1398,48 @@ fn sqlite_checks_every_literal_text_call_before_emitting_a_recursive_query() {
         }
     }
 }
+
+#[test]
+fn sqlite_bounds_resumed_scans_and_extra_rows_after_eof() {
+    let translator = Translator::new();
+    for (fixture, before, after) in [
+        (
+            include_str!("../../examples/rosetta/6683.json"),
+            "while (p <= n) {",
+            "while (p <= n) { p = 0;",
+        ),
+        (
+            include_str!("../../examples/rosetta/7117.json"),
+            "j + width <= size",
+            "j + width <= known",
+        ),
+        (
+            include_str!("../../examples/rosetta/14165.json"),
+            "if (i < lines.length)",
+            "if (i <= lines.length)",
+        ),
+        (
+            include_str!("../../examples/rosetta/20589.json"),
+            "readFileLines(path)",
+            "readFileLines(letters)",
+        ),
+    ] {
+        let task: serde_json::Value = serde_json::from_str(fixture).unwrap();
+        let source = task["source"].as_str().unwrap();
+        let result = check_equivalence(
+            &translator,
+            (source, "javascript"),
+            (None, "sql"),
+            Options::default(),
+        )
+        .unwrap();
+        assert!(result.equivalent, "{:?}", result.differences);
+        let changed = source.replacen(before, after, 1);
+        assert_ne!(changed, source);
+        assert!(
+            translator
+                .translate(&changed, "javascript", "sql", Mode::default())
+                .is_err()
+        );
+    }
+}

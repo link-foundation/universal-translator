@@ -73,6 +73,9 @@ pub(crate) const OPERATIONS: &[(&str, &str, &str, &[&str])] = &[
     ("TextCompare", "ut_compare", "integer", &["text", "text"]),
 ];
 
+// Wider, shorter queries share the original limit on projected cells.
+pub(crate) const STREAM_COLUMNS: usize = 24;
+
 #[derive(Default, PartialEq)]
 pub(crate) struct Query {
     pub(crate) flow: Flow,
@@ -111,6 +114,8 @@ struct Scope {
     line_counts: BTreeMap<String, String>,
     highest: BTreeMap<String, f64>,
     array_bounds: BTreeMap<String, String>,
+    nonnegative: BTreeSet<String>,
+    guarded_lines: BTreeMap<String, BTreeSet<String>>,
 }
 
 impl Scope {
@@ -202,7 +207,16 @@ fn scalar<'a>(expr: &Node, scope: &'a Scope, depth: usize) -> Option<&'a str> {
                     return Some("text");
                 }
                 if index.is("Name") {
-                    return (scope.array_bounds.get(index.str("name")?)? == key).then_some("text");
+                    let cursor = index.str("name")?;
+                    return (scope
+                        .array_bounds
+                        .get(cursor)
+                        .is_some_and(|array| array == key)
+                        || scope
+                            .guarded_lines
+                            .get(cursor)
+                            .is_some_and(|arrays| arrays.contains(key)))
+                    .then_some("text");
                 }
                 let n = index.number("value")?;
                 if scope.line_arrays.contains(key) && n > *scope.highest.get(key)? {
@@ -479,6 +493,70 @@ fn stride_writes(last: &Node, key: &str, end: &Node) -> Option<usize> {
         && by.is("Number")
         && (1.0..=4096.0).contains(&by.number("value")?))
     .then_some(1)
+}
+
+// A saved length in any conjunct bounds a forward scan, including
+// scans that resume at a previous position on the same row.
+fn bounds_cursor(
+    guard: &Node,
+    key: &str,
+    steps: &[Step],
+    assigned: &BTreeSet<String>,
+) -> Option<()> {
+    let left = guard.node("left")?;
+    let right = guard.node("right")?;
+    match guard.str("operator")? {
+        "and" => {
+            return bounds_cursor(left, key, steps, assigned)
+                .or_else(|| bounds_cursor(right, key, steps, assigned));
+        }
+        "less" | "lessOrEqual" if right.is("Name") => scalar_bound(right, steps, assigned)?,
+        _ => return None,
+    }
+    if left.is_name(key) {
+        return Some(());
+    }
+    (left.str("operator")? == "add" && left.node("left")?.is_name(key)).then_some(())?;
+    let width = left.node("right")?;
+    if width.is("Name") {
+        return scalar_bound(width, steps, assigned);
+    }
+    (width.is("Number") && (1.0..=4096.0).contains(&width.number("value")?)).then_some(())
+}
+
+fn row_scan(
+    item: &Node,
+    steps: &[Step],
+    start: usize,
+    assigned: &BTreeSet<String>,
+) -> Option<String> {
+    let last = *item.node("body")?.nodes("statements").last()?;
+    let key = last.str("name")?;
+    (last.is("Assignment")
+        && offset(last.node("value")?, key, "add")
+        && steps[..start]
+            .iter()
+            .any(|s| s.value.as_ref().is_some_and(|v| v.is("ReadFileLines"))))
+    .then_some(())?;
+    bounds_cursor(item.node("condition")?, key, steps, assigned)?;
+    Some(key.to_owned())
+}
+
+// Check the entire query for resets, including enclosing loop back edges.
+fn check_cursor(key: &str, steps: &[Step], allow_copy: bool) -> Option<()> {
+    let mut writes = steps
+        .iter()
+        .filter(|s| s.key.as_deref() == Some(key))
+        .peekable();
+    let initial = writes.next()?.value.as_ref()?;
+    writes.peek()?;
+    writes
+        .all(|s| s.value.as_ref().is_some_and(|v| offset(v, key, "add")))
+        .then_some(())?;
+    if allow_copy && initial.is("Name") {
+        return check_cursor(initial.str("name")?, steps, false);
+    }
+    initial.is_number(0.0).then_some(())
 }
 
 fn stride_scan(
@@ -772,6 +850,7 @@ struct Builder<'a> {
     query: Query,
     helper: Option<&'a mut Query>,
     counters: BTreeSet<String>,
+    cursors: BTreeSet<String>,
     limits: Vec<CursorLimit>,
     assigned: BTreeSet<String>,
     reads: bool,
@@ -780,9 +859,18 @@ struct Builder<'a> {
 }
 
 impl Builder<'_> {
+    fn check_scans(&self) -> Option<()> {
+        let steps = &self.query.flow.steps;
+        (steps.len() * self.query.types.len() <= 16 * FLOW_LIMIT).then_some(())?;
+        for key in &self.cursors {
+            check_cursor(key, steps, true)?;
+        }
+        Some(())
+    }
+
     fn declare(&mut self, scope: &mut Scope, key: &str, ty: &str) -> Option<()> {
         if !column_identifier(key)
-            || self.query.types.len() >= 16
+            || self.query.types.len() >= STREAM_COLUMNS
             || self
                 .query
                 .types
@@ -832,6 +920,7 @@ impl Builder<'_> {
             self.declare(&mut scope, key, "integer")?;
             self.counters.insert(key.to_owned());
             if start.is("Number") && start.number("value")? >= 0.0 {
+                scope.nonnegative.insert(key.to_owned());
                 if end.is("Number") {
                     scope.ranges.insert(key.to_owned(), end.number("value")?);
                 } else if end.is("Length") {
@@ -882,6 +971,21 @@ impl Builder<'_> {
         }
         // Only the true arm proves that the indexed line exists.
         if item.is("If")
+            && guard.str("operator") == Some("less")
+            && guard.node("left")?.is("Name")
+            && let Some(key) = guard.node("left")?.str("name")
+            && scope.nonnegative.contains(key)
+            && guard.node("right")?.is("Length")
+            && let Some(array) = guard.node("right")?.node("array")?.str("name")
+            && scope.line_arrays.contains(array)
+        {
+            body_scope
+                .guarded_lines
+                .entry(key.to_owned())
+                .or_default()
+                .insert(array.to_owned());
+        }
+        if item.is("If")
             && guard.str("operator") == Some("greater")
             && guard.node("left")?.is("Length")
             && guard.node("right")?.is("Number")
@@ -927,13 +1031,17 @@ impl Builder<'_> {
                 && search.is_none()
                 && stride_scan(item, &self.query.flow.steps, start, &self.assigned).is_none()
             {
-                scan(
-                    item,
-                    &scope,
-                    &self.query.flow.steps,
-                    start,
-                    &mut self.limits,
-                )?;
+                if let Some(key) = row_scan(item, &self.query.flow.steps, start, &self.assigned) {
+                    self.cursors.insert(key);
+                } else {
+                    scan(
+                        item,
+                        &scope,
+                        &self.query.flow.steps,
+                        start,
+                        &mut self.limits,
+                    )?;
+                }
             }
             self.add(Step::default())?;
             self.query.flow.steps.last_mut()?.next = start;
@@ -1048,7 +1156,15 @@ impl Builder<'_> {
                         value.kind.as_str(),
                         "ProcessArguments" | "ListDirectory" | "ReadFileLines"
                     ) {
-                        if self.query.signature.is_some() {
+                        if self.query.signature.is_some()
+                            && !(value.is("ReadFileLines")
+                                && depth == 0
+                                && self.query.literal_arity > 0
+                                && value
+                                    .nodes("arguments")
+                                    .first()?
+                                    .is_name(self.query.flow.names.first()?))
+                        {
                             return None;
                         }
                         if value.is("ProcessArguments") {
@@ -1197,7 +1313,12 @@ fn helper_query(function: &Node, closed: bool) -> Option<Query> {
     let mut scope = Scope::default();
     builder.query.signature = Some((key.to_owned(), ty.to_owned()));
     builder.declare(&mut scope, param.str("name")?, "text")?;
+    let lines = body
+        .nodes("statements")
+        .iter()
+        .any(|s| s.node("value").is_some_and(|v| v.is("ReadFileLines")));
     if closed
+        || lines
         || params.len() > 1
         || body
             .nodes("statements")
@@ -1207,7 +1328,7 @@ fn helper_query(function: &Node, closed: bool) -> Option<Query> {
         (closed || uses_filesystem(body)).then_some(())?;
         for param in &params[1..] {
             let ty = param.str("type")?;
-            (ty == "integer" || (closed && ty == "text")).then_some(())?;
+            (ty == "integer" || ((closed || lines) && ty == "text")).then_some(())?;
             let key = param.str("name")?;
             builder.declare(&mut scope, key, ty)?;
             builder.counters.insert(key.to_owned());
@@ -1221,7 +1342,13 @@ fn helper_query(function: &Node, closed: bool) -> Option<Query> {
             builder.assigned.insert(key.to_owned());
         }
     });
-    builder.visit(body, scope, 0)?;
+    if lines {
+        let lowered = super::sqlite_vector::lower_typed_each(body, "text")?;
+        builder.visit(&lowered, scope, 0)?;
+    } else {
+        builder.visit(body, scope, 0)?;
+    }
+    builder.check_scans()?;
     // Include later assignments on an enclosing back edge.
     for CursorLimit { key, base } in &builder.limits {
         if let Some(base) = base {
@@ -1329,6 +1456,7 @@ pub(crate) fn plan(program: &Node) -> Option<Program> {
     }
     let lowered = super::sqlite_vector::lower_typed_each(body, "text")?;
     builder.visit(&lowered, Scope::default(), 0)?;
+    builder.check_scans()?;
     if !builder.limits.is_empty() {
         return None;
     }

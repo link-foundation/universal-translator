@@ -1414,87 +1414,52 @@ modules:
     files
       javascript
         js/src/meta/sqlite-stream.js
-          sha256 5f3d7fd57ada00c16aef5b12b21678140657bce78ee69ca99204aa28511b9427
+          sha256 de339652a6f64acdaf68550e991374fc1e4bbde5436c6f056a67088004d34b9d
           reexports
       rust
         rust/src/meta/sqlite_stream.rs
-          sha256 130a4914040c51572d3c272951199880b8164dc9891789c61228789b94e2ff29
+          sha256 5c6f218113334c52d884489b8daf1c6436ecff8211eb32e51f5c1a2d0da08c8b
           reexports
     api
       columnidentifier
         implementations
           rust
-            rust/src/meta/sqlite_stream.rs function column_identifier 101
+            rust/src/meta/sqlite_stream.rs function column_identifier 104
       effect
         implementations
           rust
-            rust/src/meta/sqlite_stream.rs function effect 137
+            rust/src/meta/sqlite_stream.rs function effect 142
       identifier
         implementations
           rust
-            rust/src/meta/sqlite_stream.rs function identifier 91
+            rust/src/meta/sqlite_stream.rs function identifier 94
       plan
         implementations
           rust
-            rust/src/meta/sqlite_stream.rs function plan 1288
+            rust/src/meta/sqlite_stream.rs function plan 1415
       planstream
         implementations
           javascript
-            js/src/meta/sqlite-stream.js function planStream 1147
+            js/src/meta/sqlite-stream.js function planStream 1260
+      streamcolumns
+        implementations
+          javascript
+            js/src/meta/sqlite-stream.js VariableDeclarator streamColumns 11
       streamdivisions
         implementations
           javascript
-            js/src/meta/sqlite-stream.js VariableDeclarator streamDivisions 49
+            js/src/meta/sqlite-stream.js VariableDeclarator streamDivisions 52
       streamoperations
         implementations
           javascript
-            js/src/meta/sqlite-stream.js VariableDeclarator streamOperations 41
+            js/src/meta/sqlite-stream.js VariableDeclarator streamOperations 44
       streamoperators
         implementations
           javascript
-            js/src/meta/sqlite-stream.js VariableDeclarator streamOperators 10
+            js/src/meta/sqlite-stream.js VariableDeclarator streamOperators 13
       usesfilesystem
         implementations
           javascript
-            js/src/meta/sqlite-stream.js function usesFilesystem 773
+            js/src/meta/sqlite-stream.js function usesFilesystem 842
           rust
-            rust/src/meta/sqlite_stream.rs function uses_filesystem 1278
-  'module:js/src/meta/sqlite-text-inputs.js'
-    kind module
-    files
-      javascript
-        js/src/meta/sqlite-text-inputs.js
-          sha256 118d5766edb28ab859a9d54f9174bcfb98fb0f8e21dccdb3cdd644223a3e323f
-          reexports
-      rust
-        rust/src/meta/sqlite_text_inputs.rs
-          sha256 38aa1e8e493527a7594629f97b5e64beb8549c5f69585854288412db00a9604f
-          reexports
-        rust/src/meta/sqlite_text_inputs/slices.rs
-          sha256 6bc8c3b2fcd46fd614a0ed48a2056b3d78e6ad41730fe00b07b9f10fe9aa0aa8
-          reexports
-    api
-      buffer
-        implementations
-          rust
-            rust/src/meta/sqlite_text_inputs/slices.rs function buffer 9
-      capture
-        implementations
-          rust
-            rust/src/meta/sqlite_text_inputs/slices.rs function capture 102
-      condition
-        implementations
-          rust
-            rust/src/meta/sqlite_text_inputs/slices.rs function condition 190
-      dictionary
-        implementations
-          rust
-            rust/src/meta/sqlite_text_inputs/slices.rs function dictionary 271
-      specialize
-        implementations
-          rust
-            rust/src/meta/sqlite_text_inputs.rs function specialize 1385
-      specializetextinputs
-        implementations
-          javascript
-            js/src/meta/sqlite-text-inputs.js function specializeTextInputs 1457
+            rust/src/meta/sqlite_stream.rs function uses_filesystem 1405

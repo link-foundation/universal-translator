@@ -10,6 +10,10 @@ import directories from '../../examples/rosetta/10265.json' with { type: 'json' 
 import walk from '../../examples/rosetta/252.json' with { type: 'json' };
 import rewrite from '../../examples/rosetta/6122.json' with { type: 'json' };
 import remove from '../../examples/rosetta/7424.json' with { type: 'json' };
+import config from '../../examples/rosetta/6683.json' with { type: 'json' };
+import update from '../../examples/rosetta/7117.json' with { type: 'json' };
+import paragraphs from '../../examples/rosetta/14165.json' with { type: 'json' };
+import counts from '../../examples/rosetta/20589.json' with { type: 'json' };
 
 const t = createTranslator();
 function roundTrip({ source, runs }) {
@@ -101,4 +105,43 @@ it('keeps the contents and order of repeated file edits', () => {
       { files: { 'a.txt': '' }, written: { 'a.txt': '' }, stdout: '0\n0\n0\n' },
     ],
   });
+});
+
+it('keeps row cursors advancing and bounds reads before synthetic final rows', () => {
+  roundTrip(config);
+  roundTrip(update);
+  roundTrip(paragraphs);
+  for (const [task, before, after] of [
+    [config, 'while (p <= n) {', 'while (p <= n) { p = 0;'],
+    [config, 'p < n &&', 'p < n ||'],
+    [update, 'j + width <= size', 'j + width <= known'],
+    [paragraphs, 'if (i < lines.length)', 'if (i <= lines.length)'],
+    [paragraphs, 'let i = 0', 'let i = -1'],
+    [paragraphs, 'pos++;', 'if (pos > 1) pos = 0; pos++;'],
+    [paragraphs, 'let j = pos', 'let j = -1'],
+  ]) {
+    const changed = task.source.replace(before, after);
+    assert.notEqual(changed, task.source);
+    assert.throws(
+      () => t.translate(changed, 'javascript', 'sql'),
+      /sql does not support/u
+    );
+  }
+});
+
+it('binds file, literal alphabet and threshold independently for each line scan', () => {
+  const sql = roundTrip(counts);
+  const changed = sql.replaceAll(
+    'ut_read_file_lines(t_path)',
+    'ut_read_file_lines(t_letters)'
+  );
+  assert.notEqual(changed, sql);
+  assert.throws(() => t.toMeta(changed, 'sql'));
+  assert.throws(() =>
+    t.translate(
+      counts.source.replace('readFileLines(path)', 'readFileLines(letters)'),
+      'javascript',
+      'sql'
+    )
+  );
 });

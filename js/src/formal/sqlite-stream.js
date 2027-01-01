@@ -4,6 +4,7 @@ import { liftEach } from '../meta/sqlite-vector.js';
 import { flowLimit, readFlowBlock } from '../meta/sqlite-flow.js';
 import {
   planStream,
+  streamColumns,
   streamDivisions,
   streamOperations,
   streamOperators,
@@ -445,7 +446,7 @@ function readQuery(parser, context) {
   while (parser.accept(',')) {
     const id = parser.expectName().toLowerCase();
     check(
-      types.size < 16 &&
+      types.size < streamColumns &&
         /^[itav]_[a-z][a-z0-9_]*$/u.test(id) &&
         !types.has(id.slice(2))
     );
@@ -491,11 +492,13 @@ function liftHelper(helper) {
     check(['integer', 'text'].includes(type));
     parameters.push({ name, type });
   }
+  const body = readFlowBlock(helper, helper.types, true);
+  body.statements = liftEach(body.statements, 'text');
   return node('Function', {
     name: helper.name,
     returnType: helper.returnType,
     parameters,
-    body: readFlowBlock(helper, helper.types, true),
+    body,
   });
 }
 

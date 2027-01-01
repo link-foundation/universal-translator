@@ -540,7 +540,9 @@ fn read_query(
     consume(p, "( ut_pc , ut_row")?;
     while p.accept(",") {
         let (key, ty) = typed_key(&p.expect_name()?.to_ascii_lowercase(), false)?;
-        if query.types.len() >= 16 || query.types.insert(key.clone(), ty).is_some() {
+        if query.types.len() >= sqlite_stream::STREAM_COLUMNS
+            || query.types.insert(key.clone(), ty).is_some()
+        {
             return Err(invalid());
         }
         query.flow.names.push(key);
@@ -632,12 +634,16 @@ fn lift_helper(query: &Query) -> Option<Node> {
                 .with("type", ty),
         );
     }
+    let body = query.flow.read_block(Some(&query.types), true)?;
     Some(
         Node::new("Function")
             .with("name", key.as_str())
             .with("returnType", ty.as_str())
             .with("parameters", params)
-            .with("body", query.flow.read_block(Some(&query.types), true)?),
+            .with(
+                "body",
+                crate::meta::sqlite_vector::lift_typed_each(&body, "text"),
+            ),
     )
 }
 

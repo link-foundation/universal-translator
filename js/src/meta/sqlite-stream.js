@@ -7,6 +7,9 @@ import { sqliteWritesUnescaped } from './sql-values.js';
 import { flowLimit } from './sqlite-flow.js';
 import { name, node, number, walk } from './tree.js';
 
+// Wider, shorter queries share the original limit on projected cells.
+export const streamColumns = 24;
+
 export const streamOperators = new Map([
   ['and', 'AND'],
   ['or', 'OR'],
@@ -120,23 +123,30 @@ function operationType(expr, recurse) {
   return spec[1];
 }
 
+function lastLineIndex(index, key, scope) {
+  return (
+    index.kind === 'Binary' &&
+    index.operator === 'subtract' &&
+    index.left.kind === 'Length' &&
+    named(index.left.array, key) &&
+    index.right.kind === 'Number' &&
+    index.right.value === 1 &&
+    scope.get(`${key}:highest`) >= 0
+  );
+}
+
 function indexType(expr, scope) {
   requireStream(expr.array.kind === 'Name');
   if (scope.get(expr.array.name) === 'array<text>') {
     const { index } = expr;
-    if (
-      index.kind === 'Binary' &&
-      index.operator === 'subtract' &&
-      index.left.kind === 'Length' &&
-      named(index.left.array, expr.array.name) &&
-      index.right.kind === 'Number' &&
-      index.right.value === 1 &&
-      scope.get(`${expr.array.name}:highest`) >= 0
-    ) {
+    if (lastLineIndex(index, expr.array.name, scope)) {
       return 'text';
     }
     if (index.kind === 'Name') {
-      requireStream(scope.get(`${index.name}:array`) === expr.array.name);
+      requireStream(
+        scope.get(`${index.name}:array`) === expr.array.name ||
+          scope.has(`${index.name}:line:${expr.array.name}`)
+      );
       return 'text';
     }
     requireStream(
@@ -482,6 +492,64 @@ function strideScan(item, steps, start, assigned) {
   );
 }
 
+// A row may be scanned in stages. Every test joined by AND must hold
+// on entry, so a saved length in any one of them bounds the cursor.
+function boundsCursor(guard, key, steps, assigned) {
+  const { operator, left, right } = guard;
+  if (operator === 'and') {
+    return (
+      boundsCursor(left, key, steps, assigned) ||
+      boundsCursor(right, key, steps, assigned)
+    );
+  }
+  if (
+    !['less', 'lessOrEqual'].includes(operator) ||
+    right.kind !== 'Name' ||
+    !scalarBound(right, steps, assigned)
+  ) {
+    return false;
+  }
+  return (
+    named(left, key) ||
+    (left.operator === 'add' &&
+      named(left.left, key) &&
+      (left.right.kind === 'Number'
+        ? left.right.value >= 1 && left.right.value <= 4096
+        : left.right.kind === 'Name' &&
+          scalarBound(left.right, steps, assigned)))
+  );
+}
+
+function rowScan(item, steps, start, assigned, cursors) {
+  const last = item.body.statements.at(-1);
+  if (
+    last?.kind !== 'Assignment' ||
+    !offset(last.value, last.name, 'add') ||
+    !steps.slice(0, start).some((s) => s.value?.kind === 'ReadFileLines') ||
+    !boundsCursor(item.condition, last.name, steps, assigned)
+  ) {
+    return false;
+  }
+  cursors.add(last.name);
+  return true;
+}
+
+// Check the whole query for resets, including enclosing loop back edges.
+function checkCursor(key, steps, allowCopy) {
+  const [first, ...updates] = steps.filter((s) => s.key === key);
+  const initial = first?.value;
+  requireStream(
+    initial &&
+      updates.length > 0 &&
+      updates.every((s) => offset(s.value, key, 'add'))
+  );
+  if (allowCopy && initial.kind === 'Name') {
+    checkCursor(initial.name, steps, false);
+  } else {
+    requireStream(initial.kind === 'Number' && initial.value === 0);
+  }
+}
+
 // A descending scan may consume empty lines or move a scalar cursor
 // before indexing. The only write must run on every back edge.
 function countdown(item, steps, start) {
@@ -755,6 +823,7 @@ function checkCounter(item, scope) {
       scalar(item.end, scope) === 'integer'
   );
   if (item.start.kind === 'Number' && item.start.value >= 0) {
+    scope.set(`${item.variable}:nonnegative`, true);
     if (item.end.kind === 'Number') {
       scope.set(`${item.variable}:range`, item.end.value);
     } else if (item.end.kind === 'Length') {
@@ -810,6 +879,16 @@ function guardedScope(item, guard, scope) {
   // Only the true arm proves that the indexed line exists.
   if (
     item.kind === 'If' &&
+    guard.operator === 'less' &&
+    guard.left.kind === 'Name' &&
+    scope.has(`${guard.left.name}:nonnegative`) &&
+    guard.right.kind === 'Length' &&
+    scope.has(`${guard.right.array.name}:lines`)
+  ) {
+    bodyScope.set(`${guard.left.name}:line:${guard.right.array.name}`, true);
+  }
+  if (
+    item.kind === 'If' &&
     guard.operator === 'greater' &&
     guard.left.kind === 'Length' &&
     guard.right.kind === 'Number'
@@ -842,7 +921,7 @@ function wroteLine(prior, path) {
 
 function pathVectorType(item, scope, parameter, prior) {
   const { value, name: key } = item;
-  requireStream(!parameter);
+  requireStream(!parameter || value.kind === 'ReadFileLines');
   if (value.kind === 'ReadFileLines') {
     requireStream(item.kind === 'Declaration');
     scope.set(`${key}:lines`, true);
@@ -933,14 +1012,15 @@ function bindAssignment(
 function finishLoop(
   item,
   start,
-  { helper, search, assigned, steps, limits, add }
+  { helper, search, assigned, steps, limits, cursors, add }
 ) {
   const key = item.variable;
   if (item.kind === 'While') {
     if (
       !helper?.closed &&
       !search &&
-      !strideScan(item, steps, start, assigned)
+      !strideScan(item, steps, start, assigned) &&
+      !rowScan(item, steps, start, assigned, cursors)
     ) {
       scan(item, steps, start, limits);
     }
@@ -957,45 +1037,50 @@ function finishLoop(
   }
 }
 
+function control(item, scope, depth, search, prior, context) {
+  const { result, declare, counters, add, steps, visit } = context;
+  const controls = { result, declare, counters, add, prior };
+  const guard = controlGuard(item, scope, depth, controls);
+  const start = steps.length;
+  add({ guard });
+  const bodyScope = guardedScope(item, guard, scope);
+  if (search) {
+    bodyScope.set(`${search.mid}:array`, search.array);
+  }
+  visit(item.body ?? item.then, bodyScope, depth + 1);
+  requireStream(steps.length > start + 1);
+  if (item.otherwise) {
+    const jump = steps.length;
+    add({});
+    steps[start].next = steps.length;
+    const arm = item.otherwise;
+    visit(arm.kind === 'If' ? { statements: [arm] } : arm, scope, depth + 1);
+    requireStream(steps.length > jump + 1);
+    steps[jump].next = steps.length;
+    return;
+  }
+  finishLoop(item, start, { ...context, search });
+  steps[start].next = steps.length;
+}
+
 function query(body, helper, parameter, assigned = new Set()) {
   const types = new Map();
   const steps = [];
   const counters = new Set();
+  const cursors = new Set();
   const limits = [];
   let reads = 0;
   let calls = 0;
   function declare(scope, key, type) {
-    requireStream(columnIdentifier(key) && !types.has(key) && types.size < 16);
+    requireStream(
+      columnIdentifier(key) && !types.has(key) && types.size < streamColumns
+    );
     types.set(key, type);
     scope.set(key, type);
   }
   function add(row) {
     requireStream(steps.length < flowLimit);
     steps.push({ next: steps.length + 1, ...row });
-  }
-  function control(item, scope, depth, search, prior) {
-    const controls = { result, declare, counters, add, prior };
-    const guard = controlGuard(item, scope, depth, controls);
-    const start = steps.length;
-    add({ guard });
-    const bodyScope = guardedScope(item, guard, scope);
-    if (search) {
-      bodyScope.set(`${search.mid}:array`, search.array);
-    }
-    visit(item.body ?? item.then, bodyScope, depth + 1);
-    requireStream(steps.length > start + 1);
-    if (item.otherwise) {
-      const jump = steps.length;
-      add({});
-      steps[start].next = steps.length;
-      const arm = item.otherwise;
-      visit(arm.kind === 'If' ? { statements: [arm] } : arm, scope, depth + 1);
-      requireStream(steps.length > jump + 1);
-      steps[jump].next = steps.length;
-      return;
-    }
-    finishLoop(item, start, { helper, search, assigned, steps, limits, add });
-    steps[start].next = steps.length;
   }
   function result(value, scope, depth) {
     if (!parameter && read(value)) {
@@ -1018,6 +1103,9 @@ function query(body, helper, parameter, assigned = new Set()) {
       type = argumentsType(value, parameter);
       reads++;
     } else if (['ListDirectory', 'ReadFileLines'].includes(value.kind)) {
+      if (parameter) {
+        checkReadFile(value, depth, parameter, helper);
+      }
       type = pathVectorType(item, scope, parameter, previous);
       if (value.kind === 'ReadFileLines') {
         reads++;
@@ -1059,7 +1147,7 @@ function query(body, helper, parameter, assigned = new Set()) {
         case 'While':
         case 'If':
         case 'CountingLoop':
-          control(item, new Map(scope), depth, search, prior);
+          control(item, new Map(scope), depth, search, prior, context);
           break;
         case 'IndexAssignment':
           checkIndex(item.name, item.index, scope);
@@ -1095,6 +1183,18 @@ function query(body, helper, parameter, assigned = new Set()) {
       prior = search;
     }
   }
+  const context = {
+    result,
+    declare,
+    visit,
+    counters,
+    add,
+    steps,
+    helper,
+    assigned,
+    limits,
+    cursors,
+  };
   const scope = new Map();
   if (parameter) {
     declare(scope, parameter, 'text');
@@ -1104,6 +1204,10 @@ function query(body, helper, parameter, assigned = new Set()) {
     }
   }
   visit(body, scope, 0);
+  requireStream(types.size * steps.length <= 16 * flowLimit);
+  for (const key of cursors) {
+    checkCursor(key, steps, true);
+  }
   validateQuery(body, helper, parameter, { limits, steps, calls, reads });
   return { types, steps };
 }
@@ -1111,9 +1215,13 @@ function query(body, helper, parameter, assigned = new Set()) {
 function functionQuery(helper, assigned, main) {
   const [param, ...sizes] = helper.parameters;
   const paths = usesFilesystem(helper.body);
+  const lines = helper.body.statements.some(
+    (row) => row.value?.kind === 'ReadFileLines'
+  );
   const closed = !paths && literalCalls(helper.body, main);
   const literalArity =
     closed ||
+    lines ||
     (paths &&
       (sizes.length > 0 ||
         helper.body.statements.some((row) => row.value?.kind === 'ReadFile')) &&
@@ -1136,7 +1244,12 @@ function functionQuery(helper, assigned, main) {
     literalArity,
     closed,
     ...query(
-      helper.body,
+      lines
+        ? {
+            ...helper.body,
+            statements: lowerEach(helper.body.statements, 'text'),
+          }
+        : helper.body,
       { ...helper, literalArity, closed },
       param.name,
       assigned
