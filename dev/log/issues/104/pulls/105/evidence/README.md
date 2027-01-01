@@ -1,0 +1,30 @@
+# Captured Actions evidence
+
+The initial [main run list](main.json.gz) contains twenty runs. The
+[branch list](branch.json.gz) identifies the revisions submitted to CI.
+The table links captured failures and superseded runs. Log line numbers
+refer to decompressed files. The GitHub CLI sometimes cannot aggregate
+a large or cancelled workflow. In those cases the log concatenates
+numbered job files from the Actions archive in archive order. Each JSON
+file records job IDs, steps, timestamps and results. The packer strips
+terminal styling and redacts token patterns, signed query parameters,
+URL credentials and IPv4-shaped strings, including dotted version strings.
+GitHub also masks Actions secrets. No credentials are required to read
+the local copies.
+
+| Run | Created (UTC) | Commit | Workflow | Result | Captured data |
+| --- | --- | --- | --- | --- | --- |
+| [51994554544](https://github.com/link-foundation/universal-translator/actions/runs/51994554544) | 2026-12-26T19:06:57Z | `8317155e4` | Checks and release | cancelled | [log](51994554544.log.gz) · [jobs](51994554544.json.gz) |
+| [52712512317](https://github.com/link-foundation/universal-translator/actions/runs/52712512317) | 2026-12-30T08:32:01Z | `033da977e` | Security | failure | [log](52712512317.log.gz) · [jobs](52712512317.json.gz) |
+| [52712512369](https://github.com/link-foundation/universal-translator/actions/runs/52712512369) | 2026-12-30T08:32:01Z | `033da977e` | Broken Link Checker | failure | [log](52712512369.log.gz) · [jobs](52712512369.json.gz) |
+| [52712512523](https://github.com/link-foundation/universal-translator/actions/runs/52712512523) | 2026-12-30T08:32:01Z | `033da977e` | Example app | failure | [log](52712512523.log.gz) · [jobs](52712512523.json.gz) |
+| [52712512566](https://github.com/link-foundation/universal-translator/actions/runs/52712512566) | 2026-12-30T08:32:01Z | `033da977e` | Checks and release | failure | [log](52712512566.log.gz) · [jobs](52712512566.json.gz) |
+| [52749559475](https://github.com/link-foundation/universal-translator/actions/runs/52749559475) | 2026-12-30T12:25:41Z | `9fd92c08d` | Security | failure | [log](52749559475.log.gz) · [jobs](52749559475.json.gz) |
+| [52749559589](https://github.com/link-foundation/universal-translator/actions/runs/52749559589) | 2026-12-30T12:25:41Z | `9fd92c08d` | Workflows | failure | [log](52749559589.log.gz) · [jobs](52749559589.json.gz) |
+| [52749559737](https://github.com/link-foundation/universal-translator/actions/runs/52749559737) | 2026-12-30T12:25:41Z | `9fd92c08d` | Checks and release | failure | [log](52749559737.log.gz) · [jobs](52749559737.json.gz) |
+| [53142379525](https://github.com/link-foundation/universal-translator/actions/runs/53142379525) | 2027-01-01T13:04:01Z | `afa4803e6` | Checks and release | failure | [log](53142379525.log.gz) · [jobs](53142379525.json.gz) |
+| [53142379710](https://github.com/link-foundation/universal-translator/actions/runs/53142379710) | 2027-01-01T13:04:02Z | `afa4803e6` | Broken Link Checker | failure | [log](53142379710.log.gz) · [jobs](53142379710.json.gz) |
+| [53214733934](https://github.com/link-foundation/universal-translator/actions/runs/53214733934) | 2027-01-01T23:14:18Z | `eedfd6f3e` | Checks and release | cancelled | [log](53214733934.log.gz) · [jobs](53214733934.json.gz) |
+| [53215886983](https://github.com/link-foundation/universal-translator/actions/runs/53215886983) | 2027-01-01T23:24:20Z | `d72ea5856` | Checks and release | failure | [log](53215886983.log.gz) · [jobs](53215886983.json.gz) |
+| [53215889871](https://github.com/link-foundation/universal-translator/actions/runs/53215889871) | 2027-01-01T23:24:21Z | `d72ea5856` | Checks and release | failure | [log](53215889871.log.gz) · [jobs](53215889871.json.gz) |
+| [53216514511](https://github.com/link-foundation/universal-translator/actions/runs/53216514511) | 2027-01-01T23:30:01Z | `0279c137c` | Checks and release | failure | [log](53216514511.log.gz) · [jobs](53216514511.json.gz) |
