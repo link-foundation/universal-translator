@@ -1219,3 +1219,57 @@ different algorithm. Its category helper scans a row argument, and the
 outer query inserts into a file-sized permutation vector, then probes
 records through indirect indices. The fixed-size vector proof cannot
 establish those bounds. Its failure remains visible in the shard.
+
+## Literal text calls and data-dependent SQLite loops
+
+On January 1 at 00:21 UTC both runs on cca1c5077 failed the same 68
+checks. Compare the [synchronization jobs](evidence/jobs53061425912.gz)
+and [review jobs](evidence/jobs53061434213.gz) with their
+[first](evidence/causes53061425912.gz) and [second](evidence/causes53061434213.gz)
+tables of translation errors. The review log for job 164307128027 at
+line 412 counts 577 absent and 309 partial inputs. Job 164307128271
+reports no failed translations for 84 programs and 139 profiles at line
+327 and 62 open requirements at line 2308. Job 164362745144 at line 194
+propagates these failures. None of them requires a secret.
+
+The 64 shards passed 907 of 1,217 available programs. Of the 310 SQL
+rejections, 264 reported `non-query-program`. The [planner survey](evidence/reject-r3.gz)
+and [trace](evidence/trace-r3.gz) distinguish the reasons behind that
+message. For example, Soundex failed in both engines at lines 472–473
+of job 164318086909. Its scan ends only when a letter is in one of two
+alphabets. The scalar input planner could not represent the slice of
+an accumulated result. The stream planner expected a line read or a
+filesystem path. The [original tests](evidence/literal-red.gz) and the
+[separate recipe generator](evidence/litrec-red.gz) reproduced the failure.
+
+Commit 050916d8c binds literal text and integer arguments in each nested
+query. Both ports check every invocation, including early returns,
+and check again when reading SQL. The batch is limited to 600,000
+expression visits, 16 million UTF-16 units read and 16,384 units per
+value. A lookup of an absent letter, including one introduced by editing
+the SQL, must fail before execution. The generated SQL still performs the
+loop. Block-local scalar copies and slices retain their assignment checks.
+
+Commit 53326f9ec builds the independent inputs from the controlled
+recipes. Only seven supplemental hashes changed. Reproduce with
+
+```sh
+pages="2758 5321 9295 10203 11844 11893 13886"
+UT_SQL_TRACE=1 node experiments/issue-99/sql-rejections.mjs $pages
+node experiments/issue-89/sqlite-scalar-inputs.mjs $pages
+bun experiments/issue-89/sql-recipes.mjs $pages
+UT_TRANSLATION_ONLY=1 bun --smol experiments/issue-89/sql-recipes.mjs
+bun --smol test js/tests/sqlite-{literal-calls,path-procedures,flow,text-inputs,text-calls,file-search,native}.test.js
+node --test --test-name-pattern='literal text|whole-file edit|retains all reviewed' js/tests/rosetta-priority-inputs.test.js
+```
+
+The JavaScript engine passed [both source spellings](evidence/literal-native.gz)
+with native SQLite execution and JavaScript readback, the
+[222 focused tests](evidence/litsuite-final.gz), the
+[recipe regressions](evidence/litrec-test.gz) and
+[270 reviewed translations](evidence/litrec-all.gz).
+[Independent execution](evidence/litrec-native.gz) and the
+[seven SQL probes](evidence/litrec-probes.gz) passed. All seven now
+have [complete inputs](evidence/litrec-inventory.gz). The
+[structural inventory](evidence/litparity.gz) checks paired modules.
+The separate Rust engine tests run in CI.
