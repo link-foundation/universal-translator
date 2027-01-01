@@ -8,8 +8,11 @@ root=$PWD
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
 # Run this replay even when the real changeset has already been consumed.
-mkdir "$work/release"
-git archive HEAD scripts .changeset package.json package-lock.json CHANGELOG.md .prettierignore .prettierrc docs/screenshots/example-app | tar -xC "$work/release"
+# git archive may lazily fetch .gitattributes from outside a sparse checkout.
+# Use only materialized files so the entire replay can run offline.
+mkdir -p "$work/release/docs/screenshots"
+cp -R scripts .changeset package.json package-lock.json CHANGELOG.md .prettierignore .prettierrc "$work/release/"
+cp -R docs/screenshots/example-app "$work/release/docs/screenshots/"
 cd "$work/release"
 cat > .changeset/replay.md <<'EOF'
 ---
