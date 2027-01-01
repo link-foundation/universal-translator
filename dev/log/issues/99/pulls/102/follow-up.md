@@ -1391,3 +1391,33 @@ bun experiments/issue-57-session/check-cargo-fixtures.mjs
 node experiments/issue-99/sql-alphabet.mjs
 UT_TRANSLATION_ONLY=1 bun test js/tests/sqlite-text-inputs.test.js js/tests/sqlite-literal-calls.test.js
 ```
+
+### Guarded SQLite reads and independent inputs
+
+[Run 53116652191](https://github.com/link-foundation/universal-translator/actions/runs/53116652191)
+passed 923 of the 1,217 available [programs](evidence/tasks-53116652191.gz),
+up from 918 without losing any passes. The [642 diagnostics](evidence/diagnostics-53116652191.gz)
+cover 294 SQL failures and 27 overlapping Bash failures in each engine.
+The [inventory at line 412](https://github.com/link-foundation/universal-translator/actions/runs/53116652191/job/164482351470)
+still counted 577 absent and 295 partial contracts.
+
+[Shard 19, lines 474–476](https://github.com/link-foundation/universal-translator/actions/runs/53116652191/job/164492180228)
+rejected the shunting-yard parser. With an empty stack, checking both
+operands of AND accessed position −1. Two transitions let either failure
+exit the loop. Readback reconstructs the conjunction and checks the graph.
+Changing the bound from `top > 0` to `top >= 0` must still fail.
+
+The address and truth table programs passed translation but lacked
+independent SQL inputs. The generator inlines immutable digit tables to
+keep the address parser within 24 columns. It preserves boolean locals
+and branches before the final carry in the truth table and the stack
+lookup in the parser. [Traces and test results](evidence/stack-lookup.gz)
+cover both source languages through the JavaScript engine, all three
+native SQLite scripts, 280 reviewed SQL translations and 179 focused tests.
+
+```sh
+node experiments/issue-89/sqlite-scalar-inputs.mjs 7853 7988 8194
+bun experiments/issue-89/sql-recipes.mjs 7853 7988 8194
+node experiments/issue-99/sql-input-digests.mjs 7853 7988 8194
+UT_TRANSLATION_ONLY=1 bun test js/tests/sqlite-{flow,literal-calls,text-inputs}.test.js js/tests/rosetta-sql-lines.test.js
+```
