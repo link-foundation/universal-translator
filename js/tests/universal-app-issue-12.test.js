@@ -3,6 +3,7 @@
 // still read). Only modules without React are imported here.
 import { describe, it, expect } from 'test-anywhere';
 import { createGrammarTranslator } from '../src/translator.js';
+import { createStandard } from '../src/natural/standards.js';
 import { naturalLanguage } from '../src/natural/catalog.js';
 import { languageEntries } from '../../examples/universal-app/src/languages.js';
 import { languageSyntax } from '../src/formal/languages.js';
@@ -14,6 +15,8 @@ import {
   sourceLexicon,
 } from '../../examples/universal-app/src/highlight.js';
 import {
+  loadWordStandard,
+  saveWordStandard,
   readRecords,
   savedStandards,
   standardsKey,
@@ -183,6 +186,24 @@ describe('issue 12: standards stored as Links Notation', () => {
     ]);
   });
 
+  it('keeps repeated relations local to each uniquely named standard', () => {
+    const pair = [...items, { ...items[0], id: 'python@other' }];
+    const text = standardsText(pair);
+    expect(savedStandards(memoryStorage({ [standardsKey]: text }))).toEqual(
+      pair
+    );
+    expect(() => standardsText([...items, ...items])).toThrow(
+      /Duplicate standard/u
+    );
+    expect(() => readRecords("one:\n  source x\n'one':\n  source y")).toThrow(
+      /unique field/u
+    );
+    expect(() => readRecords('one:\n  source x\n  source y')).toThrow(
+      /Duplicate field/u
+    );
+    expect(savedStandards(memoryStorage({ [standardsKey]: '{}' }))).toEqual([]);
+  });
+
   it('still reads grouped fields saved by earlier editors', () => {
     const text =
       "'python@spoken-python':\n  (kind programming) (label 'Spoken ''Python''')\n  (source 'language: python\nversion: spoken-python')\n";
@@ -206,6 +227,13 @@ describe('issue 12: standards stored as Links Notation', () => {
   });
 
   it('keeps word standards as one Links Notation line per language', () => {
+    const storage = memoryStorage();
+    const standard = createStandard({ words: { twice: 'two times' } });
+    saveWordStandard(storage, standard);
+    expect(loadWordStandard(storage, 'english')).toEqual(standard);
+    const saved = storage.getItem(wordStandardsKey);
+    storage.setItem(wordStandardsKey, saved + saved);
+    expect(loadWordStandard(storage, 'english')).toBe(undefined);
     const text = wordStandardsText({ english: 'one two' });
     expect(text).toBe("english: 'one two'\n");
     expect(wordStandardsKey).toBe('universal-translator.word-standards');

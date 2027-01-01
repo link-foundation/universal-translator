@@ -17,7 +17,7 @@
 // The word standards are one text per natural language: "english: '…'".
 // Values saved as JSON by earlier versions are still read.
 
-import { parseLinks } from '../meta/links.js';
+import { linkFields, parseLinks, reference } from '../meta/links.js';
 import { linoValue } from '../translation/rules-notation.js';
 import {
   isNaturalLanguage,
@@ -63,7 +63,7 @@ export const defaultStorage = () => {
 // one legacy (name value) link is read as that link itself.
 export function readRecords(text) {
   const words = (link) => (link.values?.length ? null : link.id);
-  return parseLinks(text).map(({ id, values }) => {
+  return [...linkFields(parseLinks(text))].map(([id, values]) => {
     const fields = {};
     for (const line of values) {
       const links = line.values.every((link) => !link.values?.length)
@@ -73,6 +73,9 @@ export function readRecords(text) {
         const [name, value] = link.id
           ? [link.id, ...link.values.map(words)]
           : link.values.map(words);
+        if (Object.hasOwn(fields, name)) {
+          throw new Error(`Duplicate field ${name} in standard ${id}`);
+        }
         fields[name] = value;
       }
     }
@@ -82,6 +85,13 @@ export function readRecords(text) {
 
 // [{ id, fields }] -> Links Notation text, each record a few lines.
 export function writeRecords(records) {
+  const ids = new Set();
+  for (const { id } of records) {
+    if (ids.has(String(id))) {
+      throw new Error(`Duplicate standard ${id}`);
+    }
+    ids.add(String(id));
+  }
   return records
     .map(
       ({ id, fields }) =>
@@ -112,10 +122,12 @@ export const standardsFromLino = (text) =>
   readRecords(text).map(({ id, fields }) => ({ ...fields, id }));
 
 // [{ kind: 'programming' | 'natural', id, label, source }]
-export const savedStandards = (storage) =>
-  readStored(storage, standardsKey, standardsFromLino, []).filter(
-    (item) => item && typeof item.source === 'string'
-  );
+export const savedStandards = (storage) => {
+  const items = readStored(storage, standardsKey, standardsFromLino, []);
+  return Array.isArray(items)
+    ? items.filter((item) => item && typeof item.source === 'string')
+    : [];
+};
 
 export const standardsText = (items) =>
   writeRecords(
@@ -223,7 +235,10 @@ export function removeStandard(storage, id) {
 // Word standards: one per natural language, each a Links Notation text.
 const wordStandardsFromLino = (text) =>
   Object.fromEntries(
-    parseLinks(text).map(({ id, values }) => [id, values[0]?.id ?? ''])
+    [...linkFields(parseLinks(text))].map(([id, values]) => [
+      id,
+      reference(values),
+    ])
   );
 
 const wordStandards = (storage) =>

@@ -280,8 +280,16 @@ it('remembers independent function and variable styles without saving source tex
     indent: '3',
     input: 'private',
   };
+  value = JSON.stringify(state);
+  expect(savedStyle(storage)).toEqual({
+    functionNaming: 'pascal',
+    variableNaming: 'snake',
+    indent: '3',
+  });
   saveStyle(storage, state);
-  expect(JSON.parse(value).input).toBe(undefined);
+  expect(value).toBe(
+    'indent: 3\nfunctionNaming: pascal\nvariableNaming: snake\n'
+  );
   const options = styleOptions(savedStyle(storage));
   expect(options).toEqual({
     functionNaming: 'pascal',
@@ -296,6 +304,11 @@ it('remembers independent function and variable styles without saving source tex
     ...options,
   });
   expect(result.text).toContain('def AddOne(some_value):');
+  value = "indent: 2\n'indent': 3";
+  expect(savedStyle(storage)).toEqual({});
+  saveStyle(storage, { braces: 'next-line', indent: '2\nindent: 4' });
+  expect(value).toBe('braces: next-line\n');
+  expect(savedStyle(storage)).toEqual({ braces: 'next-line' });
   value = '{"functionNaming":"__proto__","indent":"500"}';
   expect(savedStyle(storage)).toEqual({});
 });
