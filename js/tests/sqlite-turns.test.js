@@ -9,26 +9,41 @@ import {
 } from '../../scripts/check-rosetta.mjs';
 
 const engine = javascriptEngine();
-const task = JSON.parse(
-  readFileSync(
-    new URL('../../examples/rosetta/11500.json', import.meta.url),
-    'utf8'
-  )
-);
+function load(id) {
+  return JSON.parse(
+    readFileSync(
+      new URL(`../../examples/rosetta/${id}.json`, import.meta.url),
+      'utf8'
+    )
+  );
+}
+const task = load(11500);
+const replies = load(11933);
 
-it('keeps SQL reads and draws in order through automatic turns', () => {
+function checkTurns(fixture, bound) {
   const observe = fixtureObserver();
   for (const [from, source] of Object.entries({
-    javascript: task.source,
-    rust: task.sources.rust,
+    javascript: fixture.source,
+    ...fixture.sources,
   })) {
     const sql = checkedTranslation(engine, source, from, 'sql');
-    assert.match(sql, /ut_random_below\(6\)/u);
-    assert.match(sql, /json_extract\(a_board/u);
+    assert.ok(sql.includes(`ut_random_below(${bound})`));
+    assert.match(sql, /json_extract\(/u);
     const js = checkedTranslation(engine, sql, 'sql', 'javascript');
-    assertBehavior(observe, sql, 'sql', task.runs);
-    assertBehavior(observe, js, 'javascript', task.runs);
+    assertBehavior(observe, sql, 'sql', fixture.runs);
+    assertBehavior(observe, js, 'javascript', fixture.runs);
   }
+}
+
+it('keeps SQL reads and draws in order through automatic turns', () => {
+  checkTurns(task, 6);
+});
+
+it('checks direct and saved random indices into text arrays', () => {
+  checkTurns(replies, 20);
+  const overrun = replies.source.replace('* 20', '* 21');
+  assert.notEqual(overrun, replies.source);
+  assert.throws(() => engine.translate(overrun, 'javascript', 'sql'));
 });
 
 it('rejects unsafe array paths, stalled turns and duplicate draws', () => {

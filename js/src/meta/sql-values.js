@@ -549,9 +549,13 @@ export function lowerSqlOutput(program, target, onRejection) {
   if (
     program.imports?.length &&
     program.imports.every((line) =>
-      ['use strict', 'use warnings', 'package main', 'import "fmt"'].includes(
-        line
-      )
+      [
+        'use strict',
+        'use warnings',
+        'package main',
+        'import "fmt"',
+        'import "math/rand"',
+      ].includes(line)
     )
   ) {
     program = { ...program, imports: [] };

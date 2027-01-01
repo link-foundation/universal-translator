@@ -472,7 +472,11 @@ pub(crate) fn lower_output(mut program: Node) -> Node {
         && imports.iter().all(|line| {
             matches!(
                 line.as_str(),
-                "use strict" | "use warnings" | "package main" | "import \"fmt\""
+                "use strict"
+                    | "use warnings"
+                    | "package main"
+                    | "import \"fmt\""
+                    | "import \"math/rand\""
             )
         })
     {

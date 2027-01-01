@@ -44,10 +44,17 @@ impl Interval {
     fn position(self, size: usize, index: &Node, limit: Option<&Node>) -> Option<()> {
         let mut high = self.high;
         if let Some(test) = limit
-            && matches!(test.str("operator"),Some("less"|"lessOrEqual"))
+            && matches!(test.str("operator"), Some("less" | "lessOrEqual"))
             && test.node("left") == Some(index)
         {
-            high = high.min(literal(test.node("right")?)? - if test.str("operator")?=="less" {1.0}else{0.0});
+            high = high.min(
+                literal(test.node("right")?)?
+                    - if test.str("operator")? == "less" {
+                        1.0
+                    } else {
+                        0.0
+                    },
+            );
         }
         (self.low >= 0.0 && high < size as f64).then_some(())
     }
@@ -136,12 +143,12 @@ fn branch(test: &Node, state: &State, eof: bool) -> Option<Choice> {
     let left = test.node("left")?;
     let right = test.node("right")?;
     let op = test.str("operator")?;
-    if matches!(op,"and"|"or") {
+    if matches!(op, "and" | "or") {
         return Some(
             match (branch(left, state, eof)?, branch(right, state, eof)?) {
-                (Yes,Yes)=>Yes,
-                (Yes, _) | (_, Yes) if op=="or" => Yes,
-                (No,_) | (_,No) if op=="and"=>No,
+                (Yes, Yes) => Yes,
+                (Yes, _) | (_, Yes) if op == "or" => Yes,
+                (No, _) | (_, No) if op == "and" => No,
                 (No, No) => No,
                 _ => Both,
             },
@@ -166,8 +173,8 @@ fn branch(test: &Node, state: &State, eof: bool) -> Option<Choice> {
     }
     let Interval { low, high, .. } = evaluate(left, state, None)?;
     Some(match op {
-        "less" if high<n=>Yes,
-        "less" if low>=n=>No,
+        "less" if high < n => Yes,
+        "less" if low >= n => No,
         "lessOrEqual" if high <= n => Yes,
         "lessOrEqual" if low > n => No,
         "equal" if low == n && high == n => Yes,
