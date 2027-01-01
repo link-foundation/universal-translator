@@ -322,3 +322,47 @@ fn computed_negative_zero_is_printable_inside_integer_interpolation() {
         assert!(translator.to_meta(&changed, "sql").is_err());
     }
 }
+
+#[test]
+fn sqlite_sizes_unobserved_append_loops_and_runs_their_consumers() {
+    let translator = Translator::new();
+    for json in [
+        include_str!("../../../examples/rosetta/1219.json"),
+        include_str!("../../../examples/rosetta/7461.json"),
+    ] {
+        let task: serde_json::Value = serde_json::from_str(json).unwrap();
+        let source = task["source"].as_str().unwrap();
+        let check = |sql: Option<&str>| {
+            check_equivalence(
+                &translator,
+                (source, "javascript"),
+                (sql, "sql"),
+                Options::default(),
+            )
+        };
+        let report = check(None).unwrap();
+        assert!(report.equivalent, "{:?}", report.differences);
+        let sql = report.translation;
+        assert!(sql.contains("json_set("));
+        let changed = sql.replacen(" * ", " + ", 1);
+        assert_ne!(changed, sql);
+        assert!(!check(Some(&changed)).unwrap().equivalent);
+        if source.contains("squares.push") {
+            let overflow = sql.replace(" < 5)", " < 6)");
+            assert_ne!(overflow, sql);
+            assert!(translator.to_meta(&overflow, "sql").is_err());
+            for invalid in [
+                source.replace("<= 4", "<= 65"),
+                source.replace("n++", "n += 2"),
+                source.replace("n * n", "squares.length"),
+                source.replace("n * n", "squares[0]"),
+            ] {
+                assert!(
+                    translator
+                        .translate(&invalid, "javascript", "sql", Mode::default())
+                        .is_err()
+                );
+            }
+        }
+    }
+}

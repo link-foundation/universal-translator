@@ -6,6 +6,8 @@ import {
   fixtureObserver,
 } from '../../scripts/check-rosetta.mjs';
 import { translationOnly } from './translation-only.js';
+import variadic from '../../examples/rosetta/1219.json' with { type: 'json' };
+import closures from '../../examples/rosetta/7461.json' with { type: 'json' };
 import soundex from '../../examples/rosetta/2758.json' with { type: 'json' };
 import street from '../../examples/rosetta/10203.json' with { type: 'json' };
 import between from '../../examples/rosetta/11844.json' with { type: 'json' };
@@ -104,5 +106,60 @@ it('bounds local arrays and divisors on both sides of SQLite translation', () =>
   ]) {
     assert.notEqual(invalid, query);
     assert.throws(() => translator.toMeta(invalid, 'sql'));
+  }
+});
+
+for (const [title, { source, runs }] of Object.entries({
+  variadic,
+  closures,
+})) {
+  it(`runs the bounded array producer and its readers for ${title}`, () => {
+    const check = (translation) =>
+      checkEquivalence(translator, {
+        source,
+        from: 'javascript',
+        to: 'sql',
+        translation,
+      });
+    const result = check();
+    assert.ok(result.equivalent, JSON.stringify(result.differences));
+    const query = result.translation;
+    assert.match(query, /json_set\(/u);
+    const changed = query.replace(' * ', ' + ');
+    assert.notEqual(changed, query);
+    assert.equal(check(changed).equivalent, false);
+    if (!translationOnly) {
+      const observe = fixtureObserver();
+      assertBehavior(observe, query, 'sql', runs);
+      assertBehavior(
+        observe,
+        translator.translate(query, 'sql', 'javascript'),
+        'javascript',
+        runs
+      );
+    }
+  });
+}
+
+it('keeps the final counter and rejects unsafe growth and invalid readback', () => {
+  const { source } = variadic;
+  const query = sql(`${source}\nconsole.log(n);\n`);
+  const overflow = query.replace(' < 5)', ' < 6)');
+  assert.notEqual(overflow, query);
+  assert.throws(() => translator.toMeta(overflow, 'sql'));
+  if (!translationOnly) {
+    const [{ stdout }] = variadic.runs;
+    assertBehavior(fixtureObserver(), query, 'sql', [
+      { stdout: `${stdout}5\n`, input: '' },
+    ]);
+  }
+  for (const invalid of [
+    source.replace('<= 4', '<= 65'),
+    source.replace('n++', 'n += 2'),
+    source.replace('n * n', 'squares.length'),
+    source.replace('n * n', 'squares[0]'),
+    closures.source.replace('actions[5]', 'actions[10]'),
+  ]) {
+    assert.throws(() => sql(invalid));
   }
 });

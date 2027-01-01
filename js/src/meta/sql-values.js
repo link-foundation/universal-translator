@@ -681,7 +681,7 @@ function specializeProgram(program, onRejection) {
     planRecursion(program)?.program ??
     specializeCalls(program) ??
     fixedPoint(program) ??
-    specializeVectors(program) ??
+    specializeVectors(program, onRejection) ??
     lowerRadix(specializeOutput(program, onRejection))
   );
 }

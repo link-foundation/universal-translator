@@ -21,11 +21,108 @@ fn literal(v: &Node, real: bool) -> Option<Node> {
         && (!real || n % 4.0 == 0.0))
         .then(|| number(n))
 }
+struct Generation<'a> {
+    counter: &'a str,
+    start: f64,
+    end: f64,
+    separate: bool,
+    value: &'a Node,
+}
+
+fn bound(v: &Node) -> Option<f64> {
+    if v.str("type")? != "integer" {
+        return None;
+    }
+    literal(v, false)?.number("value")
+}
+
+fn while_end(test: &Node, step: &Node, counter: &str) -> Option<f64> {
+    let add = step.node("value")?;
+    if !test.is("Binary")
+        || !test.node("left")?.is_name(counter)
+        || !step.is("Assignment")
+        || step.str("name")? != counter
+        || step.str("operator")? != "="
+        || !add.is("Binary")
+        || add.str("operator")? != "add"
+        || !add.node("left")?.is_name(counter)
+        || bound(add.node("right")?)? != 1.0
+    {
+        return None;
+    }
+    let stop = bound(test.node("right")?)?;
+    match test.str("operator")? {
+        "less" => Some(stop),
+        "lessOrEqual" => Some(stop + 1.0),
+        _ => None,
+    }
+}
+
+// An adjacent loop with one unconditional push per iteration has exact
+// storage. Keep the arithmetic in SQLite and preserve a while counter
+// that can still be read after the loop exits.
+fn generation<'a>(items: &[&'a Node]) -> Option<Generation<'a>> {
+    let [init, next, tail @ ..] = items else {
+        return None;
+    };
+    let key = init.str("name")?;
+    let array = init.node("value")?;
+    if !init.is("Declaration")
+        || !array.is("ArrayLiteral")
+        || array.str("type")? != "array"
+        || !array.nodes("elements").is_empty()
+    {
+        return None;
+    }
+    let separate = next.is("Declaration") && next.str("type")? == "integer";
+    let row = if separate { *tail.first()? } else { *next };
+    if row.get("step").is_some() || row.get("otherwise").is_some() {
+        return None;
+    }
+    let body = row.node("body")?.nodes("statements");
+    let (counter, start, end) = if separate && row.is("While") && body.len() == 2 {
+        let id = next.str("name")?;
+        (
+            id,
+            bound(next.node("value")?)?,
+            while_end(row.node("condition")?, body[1], id)?,
+        )
+    } else if !separate && row.is("CountingLoop") && body.len() == 1 {
+        (
+            row.str("variable")?,
+            bound(row.node("start")?)?,
+            bound(row.node("end")?)?,
+        )
+    } else {
+        return None;
+    };
+    let push = body[0];
+    if key == counter
+        || !push.is("ArrayAppend")
+        || !push.node("array")?.is_name(key)
+        || start < 0.0
+        || end > 2147483647.0
+        || end <= start
+        || end - start > 64.0
+    {
+        return None;
+    }
+    Some(Generation {
+        counter,
+        start,
+        end,
+        separate,
+        value: push.node("value")?,
+    })
+}
+
 struct Compiler<'a> {
     functions: BTreeMap<&'a str, &'a Node>,
     id: usize,
     budget: usize,
     elements: BTreeSet<String>,
+    can_print: bool,
+    printed: bool,
 }
 impl Compiler<'_> {
     fn fresh(&mut self) -> String {
@@ -146,34 +243,123 @@ impl Compiler<'_> {
                     Some(binary(op, left, right))
                 }
             }
-            "Call" => {
-                let f = *self.functions.get(v.str("callee")?)?;
-                let mut local = Scope::new();
-                let params = f.nodes("parameters");
-                let args = v.nodes("arguments");
-                if !f.is("Function") || params.len() != args.len() {
-                    return None;
-                }
-                for (p, arg) in params.into_iter().zip(args) {
-                    let ty = p.str("type")?;
-                    if ty != arg.str("type")? {
-                        return None;
-                    }
-                    let term = self.expr(arg, scope, out, depth + 1)?;
-                    let slot = if ty.starts_with("array") {
-                        term
-                    } else {
-                        self.bind(out, term)
-                    };
-                    if local.insert(p.str("name")?.to_owned(), slot).is_some() {
-                        return None;
-                    }
-                }
-                self.body(&f.node("body")?.nodes("statements"), local, out, depth + 1)?
-            }
+            "Call" => self.invoke(v, scope, out, depth)?,
             "ArrayLiteral" | "NewArray" => self.array(v, scope, out, depth),
             _ => None,
         }
+    }
+    fn invoke(
+        &mut self,
+        v: &Node,
+        scope: &Scope,
+        out: &mut Vec<Node>,
+        depth: usize,
+    ) -> Option<Option<Node>> {
+        if !v.is("Call") {
+            return None;
+        }
+
+        let f = *self.functions.get(v.str("callee")?)?;
+        let mut local = Scope::new();
+        let params = f.nodes("parameters");
+        let args = v.nodes("arguments");
+        if !f.is("Function") || params.len() != args.len() {
+            return None;
+        }
+        for (p, arg) in params.into_iter().zip(args) {
+            let ty = p.str("type")?;
+            if ty != arg.str("type")? {
+                return None;
+            }
+            let term = self.expr(arg, scope, out, depth + 1)?;
+            let slot = if ty.starts_with("array") {
+                term
+            } else {
+                self.bind(out, term)
+            };
+            if local.insert(p.str("name")?.to_owned(), slot).is_some() {
+                return None;
+            }
+        }
+
+        let previous = self.can_print;
+        let procedure = f.str("returnType") == Some("nothing");
+        self.can_print = previous && procedure;
+        let result = self.body(&f.node("body")?.nodes("statements"), local, out, depth + 1)?;
+        self.can_print = previous;
+        (result.is_none() == procedure).then_some(result)
+    }
+
+    // Only the loop counter and integer literals can contribute. In
+    // particular no operation may observe the uninitialized suffix.
+    fn generated_term(
+        &mut self,
+        v: &Node,
+        counter: &str,
+        variable: &str,
+        depth: usize,
+    ) -> Option<Node> {
+        self.budget = self.budget.checked_sub(1)?;
+        if depth > 24 || v.str("type")? != "integer" {
+            return None;
+        }
+        if v.is("Number") {
+            return literal(v, false);
+        }
+        if v.is_name(counter) {
+            return Some(name(variable));
+        }
+        let op = v.str("operator")?;
+        if !v.is("Binary") || !matches!(op, "add" | "subtract" | "multiply") {
+            return None;
+        }
+        Some(binary(
+            op,
+            self.generated_term(v.node("left")?, counter, variable, depth + 1)?,
+            self.generated_term(v.node("right")?, counter, variable, depth + 1)?,
+        ))
+    }
+
+    fn generate(
+        &mut self,
+        plan: &Generation<'_>,
+        scope: &mut Scope,
+        out: &mut Vec<Node>,
+    ) -> Option<Node> {
+        let Generation {
+            counter,
+            start,
+            end,
+            separate,
+            value,
+        } = *plan;
+        if scope.contains_key(counter) {
+            return None;
+        }
+        let variable = self.fresh();
+        let elements = vec![number(0.0); (end - start) as usize];
+        let slot = self.bind(out, Node::new("ArrayLiteral").with("elements", elements));
+        out.last_mut()?.set("elementsAssigned", true);
+        let index = if start == 0.0 {
+            name(&variable)
+        } else {
+            binary("subtract", name(&variable), number(start))
+        };
+        let write = Node::new("IndexAssignment")
+            .with("name", slot.str("name")?)
+            .with("index", index)
+            .with("value", self.generated_term(value, counter, &variable, 0)?);
+        out.push(
+            Node::new("CountingLoop")
+                .with("variable", variable)
+                .with("start", number(start))
+                .with("end", number(end))
+                .with("body", block(vec![write])),
+        );
+        if separate {
+            scope.insert(counter.to_owned(), self.bind(out, number(end)));
+        }
+        Some(slot)
     }
     fn branch(
         &mut self,
@@ -218,8 +404,21 @@ impl Compiler<'_> {
         if depth > 24 {
             return None;
         }
+        let mut resume = 0;
         for (i, &item) in items.iter().enumerate() {
+            if i < resume {
+                continue;
+            }
             self.budget = self.budget.checked_sub(1)?;
+            if let Some(plan) = generation(&items[i..]) {
+                let slot = self.generate(&plan, &mut scope, out)?;
+                if scope.insert(item.str("name")?.to_owned(), slot).is_some() {
+                    return None;
+                }
+                resume = i + if plan.separate { 3 } else { 2 };
+                continue;
+            }
+            let can_print = self.can_print;
             let mut get = |x: &Node| self.expr(x, &scope, out, depth + 1);
             match item.kind.as_str() {
                 "Declaration" => {
@@ -293,7 +492,15 @@ impl Compiler<'_> {
                     }
                 }
                 "Return" if i + 1 == items.len() => return Some(Some(get(item.node("value")?)?)),
-                "Print" if depth == 0 && item.flag("newline") == Some(true) => {
+                "Evaluate" => {
+                    if self
+                        .invoke(item.node("expression")?, &scope, out, depth + 1)?
+                        .is_some()
+                    {
+                        return None;
+                    }
+                }
+                "Print" if can_print && item.flag("newline") == Some(true) => {
                     let mut part = |v: &Node| {
                         let value = get(v)?;
                         Some(if v.str("type") == Some("real") {
@@ -315,6 +522,7 @@ impl Compiler<'_> {
                     } else {
                         part(v)?
                     };
+                    self.printed = true;
                     out.push(
                         Node::new("Print")
                             .with("value", value)
@@ -378,7 +586,7 @@ pub(super) fn specialize(program: &Node) -> Option<Node> {
         && items
             .iter()
             .any(|s| s.is("Declaration") && s.str("type") == Some("real"));
-    if !helpers && !mixed {
+    if !helpers && !mixed && !(0..items.len()).any(|i| generation(&items[i..]).is_some()) {
         return None;
     }
     let mut compiler = Compiler {
@@ -386,12 +594,14 @@ pub(super) fn specialize(program: &Node) -> Option<Node> {
         id: 0,
         budget: 512,
         elements: BTreeSet::new(),
+        can_print: true,
+        printed: false,
     };
     let mut statements = vec![];
     if compiler
         .body(&items, Scope::new(), &mut statements, 0)?
         .is_some()
-        || !statements.iter().any(|n| n.is("Print"))
+        || !compiler.printed
     {
         return None;
     }
