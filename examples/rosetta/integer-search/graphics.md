@@ -574,3 +574,30 @@ to render the attractor from its Python program, run
 node -p "require('./examples/rosetta/22078.json').sources.python" |
   python3 | node examples/rosetta/integer-search/display-wire.mjs 22078 > lorenz.svg
 ```
+
+## Brownian growth and a sunflower
+
+[Page 4764](brownian-tree.mjs) seeds cell 55 in a 10 × 10 grid. The
+16-bit recurrence `s = (25173s + 13849) mod 65536` starts at 123.
+A fresh draw chooses the starting cell of each walker, retrying occupied
+cells. Subsequent draws select one of four directions. Walkers stay put
+at a blocked boundary and stick at their last free cell on first contact
+with the tree. The stream lists the seed and 31 attachments in growth
+order, encoding each coordinate as 10y + x.
+
+[Page 12019](sunflower.mjs) uses Vogel's sunflower model. Each of 500
+seeds advances by the golden angle π(3 − √5) at radius ⌊100√n⌋ starting
+with n = 0. Four decimal places approximate the rotation coefficients.
+The oracle checks all 500 coordinate pairs against the analytic spiral
+to within 37 units, less than the rendered seed radius of 70.
+
+Draw either stream with [display-growth.mjs](display-growth.mjs). For
+example, the following commands use the independent Python solutions.
+
+```sh
+for page in 4764 12019
+do
+  node -p "require('./examples/rosetta/$page.json').sources.python" |
+    python3 | node examples/rosetta/integer-search/display-growth.mjs "$page" > "$page.svg"
+done
+```

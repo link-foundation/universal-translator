@@ -1,3 +1,5 @@
+import { brownianTree } from './brownian-tree.mjs';
+import { sunflower } from './sunflower.mjs';
 import { mobiusStrip, kleinBottle } from './twisted-mesh.mjs';
 import { lorenz } from './lorenz.mjs';
 import { benford } from './benford.mjs';
@@ -950,6 +952,8 @@ export const integerGroups = {
   ],
   'rosetta-recurrences': [
     cycleDetection,
+    brownianTree,
+    sunflower,
     benford,
     adic,
     selfContained,
