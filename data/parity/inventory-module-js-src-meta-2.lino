@@ -599,11 +599,11 @@ modules:
     files
       javascript
         js/src/meta/sql-values.js
-          sha256 5c7aa83c192b4f084cf5db35f6dd16ab184f1870e0b114f748508fbc76b102eb
+          sha256 b82ac3c1dd836067d5110adfaf1e6935e5e7c6e779f50fdcc8d148163c4e2bd5
           reexports
       rust
         rust/src/meta/sql_values.rs
-          sha256 f542ed7e1386a824ff3ba328ea243e82b31c23399af8edb78cfb7da71866e35d
+          sha256 c87e445be9e05a62add6f3b856a469b337c6094734843cb2fef05955a8ad740f
           reexports
     api
       binary
@@ -621,15 +621,15 @@ modules:
       issqloutput
         implementations
           javascript
-            js/src/meta/sql-values.js function isSqlOutput 207
+            js/src/meta/sql-values.js function isSqlOutput 208
       issqlselection
         implementations
           javascript
-            js/src/meta/sql-values.js function isSqlSelection 79
+            js/src/meta/sql-values.js function isSqlSelection 80
       issqltext
         implementations
           javascript
-            js/src/meta/sql-values.js function isSqlText 91
+            js/src/meta/sql-values.js function isSqlText 92
       loweroutput
         implementations
           rust
@@ -637,7 +637,7 @@ modules:
       lowersqloutput
         implementations
           javascript
-            js/src/meta/sql-values.js function lowerSqlOutput 545
+            js/src/meta/sql-values.js function lowerSqlOutput 546
       printedboolean
         implementations
           rust
@@ -657,31 +657,31 @@ modules:
       sqlbinaryoperators
         implementations
           javascript
-            js/src/meta/sql-values.js VariableDeclarator sqlBinaryOperators 16
+            js/src/meta/sql-values.js VariableDeclarator sqlBinaryOperators 17
       sqlitewritesunescaped
         implementations
           javascript
-            js/src/meta/sql-values.js function sqliteWritesUnescaped 44
+            js/src/meta/sql-values.js function sqliteWritesUnescaped 45
       sqlprintedboolean
         implementations
           javascript
-            js/src/meta/sql-values.js function sqlPrintedBoolean 199
+            js/src/meta/sql-values.js function sqlPrintedBoolean 200
       sqlprintedinteger
         implementations
           javascript
-            js/src/meta/sql-values.js function sqlPrintedInteger 148
+            js/src/meta/sql-values.js function sqlPrintedInteger 149
       sqlprintedlength
         implementations
           javascript
-            js/src/meta/sql-values.js function sqlPrintedLength 99
+            js/src/meta/sql-values.js function sqlPrintedLength 100
       sqlprintedliteral
         implementations
           javascript
-            js/src/meta/sql-values.js function sqlPrintedLiteral 57
+            js/src/meta/sql-values.js function sqlPrintedLiteral 58
       sqlunaryoperators
         implementations
           javascript
-            js/src/meta/sql-values.js VariableDeclarator sqlUnaryOperators 34
+            js/src/meta/sql-values.js VariableDeclarator sqlUnaryOperators 35
       textvalue
         implementations
           rust
@@ -1397,6 +1397,36 @@ modules:
         implementations
           rust
             rust/src/meta/sqlite_scalar_lookup.rs function search 87
+  'module:js/src/meta/sqlite-scanner.js'
+    kind module
+    files
+      javascript
+        js/src/meta/sqlite-scanner.js
+          sha256 b9c99de1b85b743b766d9fc4aa2c00e15de0777ecdd3bf77e36a22d44f2ec004
+          reexports
+      rust
+        rust/src/meta/sqlite_stream/scanner.rs
+          sha256 35dff5bc151eb9f1ed5451253aba3131c18792c34fa9606fbb8b009d9b4a6e57
+          reexports
+    api
+      characterexit
+        implementations
+          javascript
+            js/src/meta/sqlite-scanner.js function characterExit 194
+          rust
+            rust/src/meta/sqlite_stream/scanner.rs function character_exit 226
+      inline
+        implementations
+          rust
+            rust/src/meta/sqlite_stream/scanner.rs function inline 87
+      inlinescanner
+        implementations
+          javascript
+            js/src/meta/sqlite-scanner.js function inlineScanner 69
+      linescan
+        implementations
+          rust
+            rust/src/meta/sqlite_stream/scanner.rs function line_scan 150
   'module:js/src/meta/sqlite-specialize.js'
     kind module
     files
@@ -1417,57 +1447,3 @@ modules:
         implementations
           javascript
             js/src/meta/sqlite-specialize.js function specializeCalls 219
-  'module:js/src/meta/sqlite-stream.js'
-    kind module
-    files
-      javascript
-        js/src/meta/sqlite-stream.js
-          sha256 663133d7b4fd84a34c85cc01e9e56cd0469b4f3e072b9e138c21aef4be9cddf8
-          reexports
-      rust
-        rust/src/meta/sqlite_stream.rs
-          sha256 d8620f9db1397b79719c33db79911878023a74a0ac80d98c126d6ede2067f498
-          reexports
-    api
-      columnidentifier
-        implementations
-          rust
-            rust/src/meta/sqlite_stream.rs function column_identifier 105
-      effect
-        implementations
-          rust
-            rust/src/meta/sqlite_stream.rs function effect 150
-      identifier
-        implementations
-          rust
-            rust/src/meta/sqlite_stream.rs function identifier 95
-      plan
-        implementations
-          rust
-            rust/src/meta/sqlite_stream.rs function plan 1417
-      planstream
-        implementations
-          javascript
-            js/src/meta/sqlite-stream.js function planStream 1360
-      streamcolumns
-        implementations
-          javascript
-            js/src/meta/sqlite-stream.js VariableDeclarator streamColumns 16
-      streamdivisions
-        implementations
-          javascript
-            js/src/meta/sqlite-stream.js VariableDeclarator streamDivisions 57
-      streamoperations
-        implementations
-          javascript
-            js/src/meta/sqlite-stream.js VariableDeclarator streamOperations 49
-      streamoperators
-        implementations
-          javascript
-            js/src/meta/sqlite-stream.js VariableDeclarator streamOperators 18
-      usesfilesystem
-        implementations
-          javascript
-            js/src/meta/sqlite-stream.js function usesFilesystem 871
-          rust
-            rust/src/meta/sqlite_stream.rs function uses_filesystem 1407

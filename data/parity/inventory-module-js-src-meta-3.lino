@@ -1,4 +1,58 @@
 modules:
+  'module:js/src/meta/sqlite-stream.js'
+    kind module
+    files
+      javascript
+        js/src/meta/sqlite-stream.js
+          sha256 f04146e2b28a1a91d15271f34ef5aa26395420c9a16cdfc58e67ee7b28be3371
+          reexports
+      rust
+        rust/src/meta/sqlite_stream.rs
+          sha256 b00cf69e99e2e8691de933bb53746477519310d415439a685c9f67ccfe5d982e
+          reexports
+    api
+      columnidentifier
+        implementations
+          rust
+            rust/src/meta/sqlite_stream.rs function column_identifier 106
+      effect
+        implementations
+          rust
+            rust/src/meta/sqlite_stream.rs function effect 152
+      identifier
+        implementations
+          rust
+            rust/src/meta/sqlite_stream.rs function identifier 96
+      plan
+        implementations
+          rust
+            rust/src/meta/sqlite_stream.rs function plan 1407
+      planstream
+        implementations
+          javascript
+            js/src/meta/sqlite-stream.js function planStream 1367
+      streamcolumns
+        implementations
+          javascript
+            js/src/meta/sqlite-stream.js VariableDeclarator streamColumns 17
+      streamdivisions
+        implementations
+          javascript
+            js/src/meta/sqlite-stream.js VariableDeclarator streamDivisions 58
+      streamoperations
+        implementations
+          javascript
+            js/src/meta/sqlite-stream.js VariableDeclarator streamOperations 50
+      streamoperators
+        implementations
+          javascript
+            js/src/meta/sqlite-stream.js VariableDeclarator streamOperators 19
+      usesfilesystem
+        implementations
+          javascript
+            js/src/meta/sqlite-stream.js function usesFilesystem 875
+          rust
+            rust/src/meta/sqlite_stream.rs function uses_filesystem 1397
   'module:js/src/meta/sqlite-text-inputs.js'
     kind module
     files
@@ -61,25 +115,25 @@ modules:
     files
       javascript
         js/src/meta/sqlite-turns.js
-          sha256 7e0866dc60e81b39f676e65ec06d4ddd6ebb4d18e52eb0eb992ff2c272c8ce15
+          sha256 0a2c22aaeb484883e7da0139a9cf1b669adfa763961e7f7904c725f09ad87409
           reexports
       rust
         rust/src/meta/sqlite_stream/turns.rs
-          sha256 51ea6f9d847d63208174445392d675f76e533786c2e9893a3012a39971473ee5
+          sha256 2de4452c12e315fcce7a7ddee5b0d3fa50076d3995227c5131154922e84508f1
           reexports
     api
       array
         implementations
           rust
-            rust/src/meta/sqlite_stream/turns.rs function array 63
+            rust/src/meta/sqlite_stream/turns.rs function array 72
       check
         implementations
           rust
-            rust/src/meta/sqlite_stream/turns.rs function check 247
+            rust/src/meta/sqlite_stream/turns.rs function check 256
       checkturns
         implementations
           javascript
-            js/src/meta/sqlite-turns.js function checkTurns 147
+            js/src/meta/sqlite-turns.js function checkTurns 154
       draw
         implementations
           rust
@@ -91,7 +145,7 @@ modules:
       interactivescan
         implementations
           rust
-            rust/src/meta/sqlite_stream/turns.rs function interactive_scan 290
+            rust/src/meta/sqlite_stream/turns.rs function interactive_scan 299
   'module:js/src/meta/sqlite-vector.js'
     kind module
     files

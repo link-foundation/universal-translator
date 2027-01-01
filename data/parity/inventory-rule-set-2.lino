@@ -1,4 +1,94 @@
 modules:
+  'rule-set:data/natural/semantic-primes.lino'
+    kind rule-set
+    files
+      shared
+        data/natural/semantic-primes.lino
+          sha256 d00a755a2919992b62458906f84305077b1fcb55d7cee2dfd0e1805dbf7818d9
+  'rule-set:data/natural/spanish.lino'
+    kind rule-set
+    files
+      shared
+        data/natural/spanish.lino
+          sha256 6e4657dc26f26bd55f77f1215bf4ce261fdb6d7700a821beb360509113b45449
+  'rule-set:data/natural/swahili.lino'
+    kind rule-set
+    files
+      shared
+        data/natural/swahili.lino
+          sha256 742a087f77a7fab1ef4980b8d4a64a8a0e797aad246ee783478af493067be484
+  'rule-set:data/natural/tagalog.lino'
+    kind rule-set
+    files
+      shared
+        data/natural/tagalog.lino
+          sha256 700f9d0102a188273ca24366de526efadd7696a6765b584d0b6d09b7c4a6e568
+  'rule-set:data/natural/tamil.lino'
+    kind rule-set
+    files
+      shared
+        data/natural/tamil.lino
+          sha256 e961ec8f796123003715013ec7649180ac9f1e3ffb6d3b0bb5e8d36be3b4a2c3
+  'rule-set:data/natural/telugu.lino'
+    kind rule-set
+    files
+      shared
+        data/natural/telugu.lino
+          sha256 488e71ee48f5ee3cbadef4e13416eb3a31ed92b9f20bdd0598bbd8ae5cd0e82d
+  'rule-set:data/natural/thai.lino'
+    kind rule-set
+    files
+      shared
+        data/natural/thai.lino
+          sha256 dd9790e4da16237597a1c48dfa13cbfcafc7dffb012f3340de1d846d23bf2dc1
+  'rule-set:data/natural/turkish.lino'
+    kind rule-set
+    files
+      shared
+        data/natural/turkish.lino
+          sha256 76a3d9bdc9b05660587165d1b94115eb5147fdbf9637be6fa03efe39ca1e60a4
+  'rule-set:data/natural/ukrainian.lino'
+    kind rule-set
+    files
+      shared
+        data/natural/ukrainian.lino
+          sha256 0c1e4867b5c2d19ebfdedae5d3e89baf1cd58580a80a46db4a54f72649500b45
+  'rule-set:data/natural/urdu.lino'
+    kind rule-set
+    files
+      shared
+        data/natural/urdu.lino
+          sha256 3105dd9bd648997f84b98136dd6655efe1dcb9c01216b9f0839f8e954f2a5927
+  'rule-set:data/natural/vietnamese.lino'
+    kind rule-set
+    files
+      shared
+        data/natural/vietnamese.lino
+          sha256 3e7da2c3a463abd05373a7a41e3f11c584767b8897e62411903c9a2695ebd2fe
+  'rule-set:data/natural/vocabulary.lino'
+    kind rule-set
+    files
+      shared
+        data/natural/vocabulary.lino
+          sha256 ebb0d6d5325665a786cd1e1d358a163b0179f3f986fa2f2b65c0656edb51171b
+  'rule-set:data/object-targets.json'
+    kind rule-set
+    files
+      shared
+        data/object-targets.json
+          sha256 57ea01105d8df6dc919e175d44699935fc4f07c63f6aecf03f3083f177c80680
+  'rule-set:data/ontology/array-operations.lino'
+    kind rule-set
+    files
+      shared
+        data/ontology/array-operations.lino
+          sha256 bce16b0ebab9751f63d0e28c55630517630940af4d84a902bb84ca055be73a89
+  'rule-set:data/ontology/concepts.lino'
+    kind rule-set
+    files
+      shared
+        data/ontology/concepts.lino
+          sha256 037080e08a8ce4c5ba959e173d58235c55e46f77ffbe8230ed74d8a896aa1001
   'rule-set:data/ontology/definitions.lino'
     kind rule-set
     files
