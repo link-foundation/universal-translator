@@ -55,7 +55,7 @@ modules:
           sha256 63094f2ea74056b00c744786d53577efdc5716ef40846c0e9c675ca9e0e6ced5
           reexports
         js/src/live/saved-standards.js
-          sha256 f3cf7f4410ca3296d8585d3a106390dba84886262a4793085a7d76bebaeb2586
+          sha256 6512f3da52706eb23b85aa59e1811863d210a50f1e85d5740089a3284de23993
           reexports
         js/src/live/simplify.js
           sha256 3a07670fb69fdc5742e61d986c6f12d1fea944982916e14c1dbe27f796963f87
@@ -228,15 +228,15 @@ modules:
       loaddefinitions
         implementations
           javascript
-            js/src/live/saved-standards.js function loadDefinitions 257
+            js/src/live/saved-standards.js function loadDefinitions 272
       loadsavedstandards
         implementations
           javascript
-            js/src/live/saved-standards.js function loadSavedStandards 149
+            js/src/live/saved-standards.js function loadSavedStandards 161
       loadwordstandard
         implementations
           javascript
-            js/src/live/saved-standards.js function loadWordStandard 237
+            js/src/live/saved-standards.js function loadWordStandard 252
       mapposition
         implementations
           javascript
@@ -300,11 +300,11 @@ modules:
       registerstandard
         implementations
           javascript
-            js/src/live/saved-standards.js function registerStandard 138
+            js/src/live/saved-standards.js function registerStandard 150
       removestandard
         implementations
           javascript
-            js/src/live/saved-standards.js function removeStandard 202
+            js/src/live/saved-standards.js function removeStandard 214
       repositorypath
         implementations
           javascript
@@ -340,19 +340,19 @@ modules:
       savedefinitions
         implementations
           javascript
-            js/src/live/saved-standards.js function saveDefinitions 270
+            js/src/live/saved-standards.js function saveDefinitions 285
       savedstandards
         implementations
           javascript
-            js/src/live/saved-standards.js function savedStandards 115
+            js/src/live/saved-standards.js function savedStandards 125
       savestandard
         implementations
           javascript
-            js/src/live/saved-standards.js function saveStandard 171
+            js/src/live/saved-standards.js function saveStandard 183
       savewordstandard
         implementations
           javascript
-            js/src/live/saved-standards.js function saveWordStandard 246
+            js/src/live/saved-standards.js function saveWordStandard 261
       searchpublic
         implementations
           javascript
@@ -372,7 +372,7 @@ modules:
       standardsfromlino
         implementations
           javascript
-            js/src/live/saved-standards.js function standardsFromLino 111
+            js/src/live/saved-standards.js function standardsFromLino 121
       standardsjson
         implementations
           rust
@@ -384,7 +384,7 @@ modules:
       standardstext
         implementations
           javascript
-            js/src/live/saved-standards.js function standardsText 120
+            js/src/live/saved-standards.js function standardsText 132
       swappedlanguages
         implementations
           javascript
@@ -448,11 +448,11 @@ modules:
       wordstandardstext
         implementations
           javascript
-            js/src/live/saved-standards.js function wordStandardsText 232
+            js/src/live/saved-standards.js function wordStandardsText 247
       writerecords
         implementations
           javascript
-            js/src/live/saved-standards.js function writeRecords 84
+            js/src/live/saved-standards.js function writeRecords 87
   'module:bin/universal-translator.js'
     kind module
     files
