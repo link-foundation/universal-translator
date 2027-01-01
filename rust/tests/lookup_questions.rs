@@ -126,3 +126,51 @@ fn live_query_fragments() {
         assert!(explanation.contains(question), "{target}: {explanation}");
     }
 }
+
+#[test]
+fn localized_questions_retain_the_answering_interface() {
+    for (language, processor, adapter, selector) in [
+        (
+            "spanish",
+            "¿Qué procesador tiene tu equipo?",
+            "¿Qué tarjeta gráfica tiene tu equipo?",
+            "¿Cuál es el valor de user.idNumber?",
+        ),
+        (
+            "german",
+            "Welchen Prozessor hat dein Computer?",
+            "Welche Grafikkarte hat dein Computer?",
+            "Welchen Wert hat user.idNumber?",
+        ),
+        (
+            "french",
+            "Quel processeur équipe votre ordinateur ?",
+            "Quelle carte graphique équipe votre ordinateur ?",
+            "Quelle est la valeur de user.idNumber ?",
+        ),
+    ] {
+        assert_eq!(
+            questions::translate(selector, language, "jsonpath", None).unwrap(),
+            "$.user.idNumber\n"
+        );
+        for (question, target, api, marker) in [
+            (processor, "python", "os", "/proc/cpuinfo"),
+            (processor, "javascript", "os", "Node.js"),
+            (processor, "python", "web", "HTTP"),
+            (processor, "python", "program", "API"),
+            (processor, "python", "model", "machine.cpu"),
+            (adapter, "python", "driver", "nvidia-smi"),
+            (adapter, "graphql", "auto", "graphql"),
+        ] {
+            let code = questions::translate(question, language, target, Some(api)).unwrap();
+            let explanation = questions::translate(&code, target, language, None).unwrap();
+            assert!(explanation.contains(marker), "{explanation}");
+            assert_eq!(
+                questions::translate(&explanation, language, target, None).unwrap(),
+                code
+            );
+            let modified = format!("{}!", explanation.trim_end());
+            assert!(questions::translate(&modified, language, target, None).is_err());
+        }
+    }
+}

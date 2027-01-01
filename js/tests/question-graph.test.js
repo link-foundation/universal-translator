@@ -113,10 +113,15 @@ describe('recursive question grammar', () => {
     ]) {
       for (const [target, rule] of Object.entries(code)) {
         const original = render(rule, path);
-        const explanation = translateQuestion(original, 'english', {
-          from: target,
-        });
-        assert.equal(translateQuestion(explanation, target).trim(), original);
+        for (const from of ['english', 'french', 'german', 'spanish']) {
+          const explanation = translateQuestion(original, from, {
+            from: target,
+          });
+          assert.equal(
+            translateQuestion(explanation, target, { from }).trim(),
+            original
+          );
+        }
       }
     }
   });

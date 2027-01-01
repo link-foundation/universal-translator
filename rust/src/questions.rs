@@ -106,24 +106,79 @@ fn description(path: &str, binding: &str) -> String {
     CONTEXT.phrases["summary"].expand(path, &[("title", &question), ("details", &details)])
 }
 
-fn read_english(source: &str) -> Option<Node> {
-    let Some(title) = source.strip_prefix(CONTEXT.phrases["prefix"].render("").as_str()) else {
-        return Some(program(&english_path(source)?, "auto"));
-    };
-    let path = english_path(title.split_once('”')?.0)?;
+fn answer_bindings(path: &str) -> impl Iterator<Item = &'static str> + '_ {
     let native = CONTEXT
         .bindings
         .iter()
-        .filter(|item| item.path == path)
+        .filter(move |item| item.path == path)
         .flat_map(|item| item.code.keys());
-    let binding = CONTEXT
+    CONTEXT
         .services
         .keys()
         .chain(CONTEXT.queries.keys())
         .chain(native)
         .map(String::as_str)
         .chain(["model"])
-        .find(|candidate| description(&path, candidate) == source)?;
+}
+
+fn localized_description(
+    sentence: &catalog::Rule,
+    natural: &str,
+    path: &str,
+    binding: &str,
+) -> String {
+    let summary = sentence.render(path);
+    let key = if let Some(native) = CONTEXT
+        .bindings
+        .iter()
+        .find(|item| item.path == path && item.code.contains_key(binding))
+    {
+        native.details.as_str()
+    } else if CONTEXT.queries.contains_key(binding) {
+        "query"
+    } else {
+        binding
+    };
+    if let Some(details) = CONTEXT.phrases.get(&format!("{natural}.{key}")) {
+        let text = details.expand(path, &[("binding", binding)]);
+        format!("{summary} {text}")
+    } else {
+        summary
+    }
+}
+
+fn read_localized(sentence: &catalog::Rule, natural: &str, source: &str) -> Option<Node> {
+    for path in CONTEXT.names.keys() {
+        if CONTEXT
+            .phrases
+            .get(&format!("{natural}.{path}"))
+            .is_some_and(|title| title.render("") == source)
+        {
+            return Some(program(path, "auto"));
+        }
+    }
+    if let Some(path) = CONTEXT
+        .phrases
+        .get(&format!("{natural}.question"))
+        .and_then(|question| question.recognize(source))
+        .or_else(|| sentence.recognize(source))
+    {
+        return Some(program(&path, "auto"));
+    }
+    let (summary, _) = source.split_once(". ")?;
+    let path = sentence.recognize(&format!("{summary}."))?;
+    let binding = answer_bindings(&path)
+        .find(|candidate| localized_description(sentence, natural, &path, candidate) == source)?;
+    Some(program(&path, binding))
+}
+
+fn read_english(source: &str) -> Option<Node> {
+    let Some(title) = source.strip_prefix(CONTEXT.phrases["prefix"].render("").as_str()) else {
+        return Some(program(&english_path(source)?, "auto"));
+    };
+    let path = english_path(title.split_once('”')?.0)?;
+    let binding =
+        answer_bindings(&path).find(|candidate| description(&path, candidate) == source)?;
     Some(program(&path, binding))
 }
 
@@ -181,8 +236,7 @@ fn read(text: &str, from: &str) -> Option<Node> {
         if natural == "english" {
             return read_english(source);
         }
-        let path = sentence.recognize(source)?;
-        return Some(program(&path, "auto"));
+        return read_localized(sentence, natural, source);
     }
     for native in &CONTEXT.bindings {
         if native
@@ -254,7 +308,7 @@ pub(crate) fn write(
     let text = if natural == "english" {
         description(path, binding)
     } else if let Some(sentence) = CONTEXT.natural.get(natural) {
-        sentence.render(path)
+        localized_description(sentence, natural, path, binding)
     } else if let Some(query) = CONTEXT.queries.get(id) {
         query.render(path)
     } else if let Some(code) = CONTEXT

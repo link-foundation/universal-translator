@@ -199,3 +199,54 @@ it('uses the same fragment writer for grouped and sequential Meta', () => {
     }
   }
 });
+
+it('retains the answering interface through localized questions and explanations', () => {
+  for (const [language, processor, adapter, selector] of [
+    [
+      'spanish',
+      '¿Qué procesador tiene tu equipo?',
+      '¿Qué tarjeta gráfica tiene tu equipo?',
+      '¿Cuál es el valor de user.idNumber?',
+    ],
+    [
+      'german',
+      'Welchen Prozessor hat dein Computer?',
+      'Welche Grafikkarte hat dein Computer?',
+      'Welchen Wert hat user.idNumber?',
+    ],
+    [
+      'french',
+      'Quel processeur équipe votre ordinateur ?',
+      'Quelle carte graphique équipe votre ordinateur ?',
+      'Quelle est la valeur de user.idNumber ?',
+    ],
+  ]) {
+    assert.equal(
+      translator.translate(selector, language, 'jsonpath'),
+      '$.user.idNumber\n'
+    );
+    for (const [question, target, api, marker] of [
+      [processor, 'python', 'os', '/proc/cpuinfo'],
+      [processor, 'javascript', 'os', 'Node.js'],
+      [processor, 'python', 'web', 'HTTP'],
+      [processor, 'python', 'program', 'API'],
+      [processor, 'python', 'model', 'machine.cpu'],
+      [adapter, 'python', 'driver', 'nvidia-smi'],
+      [adapter, 'graphql', 'auto', 'graphql'],
+    ]) {
+      const code = translator.translate(question, language, target, {
+        questionApi: api,
+      });
+      const explanation = translator.translate(code, target, language);
+      assert.ok(explanation.includes(marker), explanation);
+      assert.equal(translator.translate(explanation, language, target), code);
+      assert.throws(
+        () =>
+          translateQuestion(`${explanation.trimEnd()}!`, target, {
+            from: language,
+          }),
+        /Unknown lookup/u
+      );
+    }
+  }
+});

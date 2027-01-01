@@ -225,6 +225,19 @@ function checkTargets(fields) {
   }
 }
 
+function checkLocalizedPhrases(phrases) {
+  for (const [key, expression] of Object.entries(phrases)) {
+    const [, role] = key.split('.');
+    if (role === 'question') {
+      checkSlots(expression, 'Question', ['model', 'field']);
+    } else if (role === 'machine') {
+      checkSlots(expression, 'Question', []);
+    } else if (role) {
+      checkSlots(expression, 'Sentence', role === 'query' ? ['binding'] : []);
+    }
+  }
+}
+
 export function compileQuestions(source) {
   const [document, ...rest] = parseLinks(source);
   if (document?.id !== 'questions' || rest.length) {
@@ -303,6 +316,7 @@ export function compileQuestions(source) {
             description,
             path,
             api: interfaces.get(name),
+            details: reference(entry.get('description')),
           };
     });
   const words = (key) =>
@@ -313,6 +327,7 @@ export function compileQuestions(source) {
   const phrases = mapFields(fields.get('phrases'), (ids) =>
     resolve(reference(ids))
   );
+  checkLocalizedPhrases(phrases);
   checkSlots(phrases.prefix, 'Word', []);
   checkSlots(phrases.summary, 'Sentence', ['title', 'details']);
   checkSlots(phrases.question, 'Question', ['model', 'field']);

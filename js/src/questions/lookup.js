@@ -119,6 +119,52 @@ function description(path, binding) {
   return render(phrases.summary, path, { title, details });
 }
 
+function answerBindings(path) {
+  return [
+    'model',
+    ...Object.keys(context.services),
+    ...Object.keys(context.queries),
+    ...context.bindings
+      .filter((item) => item.path === path)
+      .flatMap((item) => Object.keys(item.code)),
+  ];
+}
+
+function localizedDescription(sentence, natural, path, binding) {
+  const summary = render(sentence, path);
+  const native = context.bindings.find(
+    (item) => item.path === path && Object.hasOwn(item.code, binding)
+  );
+  const key =
+    native?.details ?? (own(context.queries, binding) ? 'query' : binding);
+  const details = own(context.phrases, `${natural}.${key}`);
+  return details ? `${summary} ${render(details, path, { binding })}` : summary;
+}
+
+function readLocalized(sentence, natural, source) {
+  for (const path of Object.keys(context.names)) {
+    const title = own(context.phrases, `${natural}.${path}`);
+    if (title && render(title) === source) {
+      return lookupProgram(path);
+    }
+  }
+  const question = own(context.phrases, `${natural}.question`);
+  const direct = recognize(question, source) ?? recognize(sentence, source);
+  if (direct) {
+    return lookupProgram(direct);
+  }
+  // Match the complete explanation before trusting its data source.
+  const [summary] = source.split('. ', 1);
+  const path = recognize(sentence, `${summary}.`);
+  const binding =
+    path &&
+    answerBindings(path).find(
+      (candidate) =>
+        localizedDescription(sentence, natural, path, candidate) === source
+    );
+  return binding ? lookupProgram(path, binding) : undefined;
+}
+
 function readEnglish(source) {
   const prefix = render(context.phrases.prefix);
   if (!source.startsWith(prefix)) {
@@ -130,15 +176,7 @@ function readEnglish(source) {
   if (!path) {
     return undefined;
   }
-  const bindings = [
-    'model',
-    ...Object.keys(context.services),
-    ...Object.keys(context.queries),
-    ...context.bindings
-      .filter((item) => item.path === path)
-      .flatMap((item) => Object.keys(item.code)),
-  ];
-  const binding = bindings.find(
+  const binding = answerBindings(path).find(
     (candidate) => description(path, candidate) === source
   );
   return binding ? lookupProgram(path, binding) : undefined;
@@ -156,8 +194,7 @@ export function readLookup(text, from) {
     if (natural === 'english') {
       return readEnglish(source);
     }
-    const path = recognize(sentence, source);
-    return path ? lookupProgram(path) : undefined;
+    return readLocalized(sentence, natural, source);
   }
   for (const { path, code } of context.bindings) {
     if (own(code, id) && render(code[id], path) === source) {
@@ -190,7 +227,7 @@ export function writeLookup({ path, binding }, to, api) {
     return `${
       natural === 'english'
         ? description(path, binding)
-        : render(sentence, path)
+        : localizedDescription(sentence, natural, path, binding)
     }\n`;
   }
   const query = own(context.queries, id);

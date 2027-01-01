@@ -508,7 +508,91 @@ questions:
         literal 'the selected field.'
       program-details: accepts
         literal 'API object and calls its selected getter without arguments.'
+      spanish-model:
+        literal 'Lee el modelo proporcionado.'
+      spanish-query:
+        literal 'Consulta los datos proporcionados con '
+        slot binding
+        literal .
+      spanish-web:
+        literal 'Recibe una URL, comprueba la respuesta HTTP y lee el campo del documento JSON.'
+      spanish-program:
+        literal 'Recibe un objeto API y llama al método de lectura sin argumentos.'
+      spanish-node-cpu-details:
+        literal 'Sin argumentos, consulta el modelo de la primera CPU lógica mediante Node.js.'
+      spanish-linux-cpu-details:
+        literal 'Sin argumentos, lee el primer nombre de modelo de /proc/cpuinfo en Linux.'
+      spanish-nvidia-gpu-details:
+        literal 'Sin argumentos, ejecuta nvidia-smi para obtener los nombres de las GPU.'
+      spanish-linux-bios-details:
+        literal 'Sin argumentos, lee la versión del BIOS mediante sysfs en Linux.'
+      spanish-system-name-details:
+        literal 'Sin argumentos, consulta el nombre del sistema operativo en la biblioteca estándar.'
+      spanish-runtime-details:
+        literal 'Sin argumentos, consulta la versión del entorno de ejecución.'
+      french-model:
+        literal 'Elle lit le modèle fourni.'
+      french-query:
+        literal 'Elle interroge les données fournies avec '
+        slot binding
+        literal .
+      french-web:
+        literal 'Elle reçoit une URL, vérifie le statut HTTP et lit le champ du document JSON.'
+      french-program:
+        literal 'Elle reçoit un objet API et appelle sa méthode de lecture sans argument.'
+      french-node-cpu-details:
+        literal 'Sans argument, elle demande à Node.js le modèle du premier processeur logique.'
+      french-linux-cpu-details:
+        literal 'Sans argument, elle lit le premier nom de modèle dans /proc/cpuinfo sous Linux.'
+      french-nvidia-gpu-details:
+        literal 'Sans argument, elle exécute nvidia-smi pour obtenir les noms des GPU.'
+      french-linux-bios-details:
+        literal 'Sans argument, elle lit la version du BIOS via sysfs sous Linux.'
+      french-system-name-details:
+        literal 'Sans argument, elle obtient le nom du système via la bibliothèque standard.'
+      french-runtime-details:
+        literal 'Sans argument, elle renvoie la version du moteur exécutant le programme.'
+      german-model:
+        literal 'Sie liest das übergebene Datenmodell.'
+      german-query:
+        literal 'Sie fragt die übergebenen Daten mit '
+        slot binding
+        literal ' ab.'
+      german-web:
+        literal 'Sie erhält eine URL, prüft den HTTP-Status und liest das Feld aus dem JSON-Dokument.'
+      german-program:
+        literal 'Sie erhält ein API-Objekt und ruft dessen Lesemethode ohne Argumente auf.'
+      german-node-cpu-details:
+        literal 'Ohne Argumente ermittelt sie mit Node.js das Modell des ersten logischen Prozessors.'
+      german-linux-cpu-details:
+        literal 'Ohne Argumente liest sie unter Linux den ersten Modellnamen aus /proc/cpuinfo.'
+      german-nvidia-gpu-details:
+        literal 'Ohne Argumente ruft sie mit nvidia-smi die Namen der Grafikprozessoren ab.'
+      german-linux-bios-details:
+        literal 'Ohne Argumente liest sie unter Linux die BIOS-Version über sysfs.'
+      german-system-name-details:
+        literal 'Ohne Argumente ermittelt sie den Betriebssystemnamen über die Standardbibliothek.'
+      german-runtime-details:
+        literal 'Ohne Argumente ermittelt sie die Version der Laufzeitumgebung.'
     Question
+      spanish-machine-cpu:
+        literal '¿Qué procesador tiene tu equipo?'
+      spanish-machine-gpu:
+        literal '¿Qué tarjeta gráfica tiene tu equipo?'
+      spanish-question: (literal '¿Cuál es el valor de ') selector
+        literal ?
+      french-machine-cpu:
+        literal 'Quel processeur équipe votre ordinateur ?'
+      french-machine-gpu:
+        literal 'Quelle carte graphique équipe votre ordinateur ?'
+      french-question: (literal 'Quelle est la valeur de ') selector
+        literal ' ?'
+      german-machine-cpu:
+        literal 'Welchen Prozessor hat dein Computer?'
+      german-machine-gpu:
+        literal 'Welche Grafikkarte hat dein Computer?'
+      german-question: (literal 'Welchen Wert hat ') selector
+        literal ?
       machine-cpu-title: which cpu-label machine-owns
       machine-gpu-title: which gpu-label machine-owns
       machine-bios-title: what-is
@@ -618,6 +702,45 @@ questions:
     summary answer-summary
     model model-details
     query query-details
+    spanish.machine.cpu spanish-machine-cpu
+    spanish.machine.gpu spanish-machine-gpu
+    spanish.question spanish-question
+    spanish.model spanish-model
+    spanish.query spanish-query
+    spanish.web spanish-web
+    spanish.program spanish-program
+    spanish.node-cpu-details spanish-node-cpu-details
+    spanish.linux-cpu-details spanish-linux-cpu-details
+    spanish.nvidia-gpu-details spanish-nvidia-gpu-details
+    spanish.linux-bios-details spanish-linux-bios-details
+    spanish.system-name-details spanish-system-name-details
+    spanish.runtime-details spanish-runtime-details
+    french.machine.cpu french-machine-cpu
+    french.machine.gpu french-machine-gpu
+    french.question french-question
+    french.model french-model
+    french.query french-query
+    french.web french-web
+    french.program french-program
+    french.node-cpu-details french-node-cpu-details
+    french.linux-cpu-details french-linux-cpu-details
+    french.nvidia-gpu-details french-nvidia-gpu-details
+    french.linux-bios-details french-linux-bios-details
+    french.system-name-details french-system-name-details
+    french.runtime-details french-runtime-details
+    german.machine.cpu german-machine-cpu
+    german.machine.gpu german-machine-gpu
+    german.question german-question
+    german.model german-model
+    german.query german-query
+    german.web german-web
+    german.program german-program
+    german.node-cpu-details german-node-cpu-details
+    german.linux-cpu-details german-linux-cpu-details
+    german.nvidia-gpu-details german-nvidia-gpu-details
+    german.linux-bios-details german-linux-bios-details
+    german.system-name-details german-system-name-details
+    german.runtime-details german-runtime-details
   aliases
     json jsonpath
     yaml yq

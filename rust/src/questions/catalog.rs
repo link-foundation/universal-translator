@@ -173,6 +173,7 @@ pub(super) struct Binding {
     pub path: String,
     pub api: String,
     pub description: String,
+    pub details: String,
     pub code: Rules,
 }
 
@@ -211,7 +212,8 @@ fn binding(
     path: String,
     api: String,
 ) -> Result<Binding, String> {
-    let details = find(rules, &value(&values, "description")?)?;
+    let detail_id = value(&values, "description")?;
+    let details = find(rules, &detail_id)?;
     details.check("Sentence", &[])?;
     let code = entries(elements(&values, "targets")?, |id, ids| {
         find(model, id)?;
@@ -223,6 +225,7 @@ fn binding(
         path,
         api,
         description: details.render(""),
+        details: detail_id,
         code,
     })
 }
@@ -440,6 +443,15 @@ pub(super) fn compile(source: &str) -> Result<Catalog, String> {
     let phrases = entries(section("phrases")?, |_, ids| {
         Ok(find(&rules, &reference(ids)?)?.clone())
     })?;
+    for (key, expression) in &phrases {
+        match key.split('.').nth(1) {
+            Some("question") => expression.check("Question", &["model", "field"])?,
+            Some("machine") => expression.check("Question", &[])?,
+            Some("query") => expression.check("Sentence", &["binding"])?,
+            Some(_) => expression.check("Sentence", &[])?,
+            None => {}
+        }
+    }
     find(&phrases, "prefix")?.check("Word", &[])?;
     find(&phrases, "summary")?.check("Sentence", &["title", "details"])?;
     find(&phrases, "model")?.check("Sentence", &["model", "field"])?;
