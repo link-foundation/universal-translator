@@ -983,17 +983,11 @@ impl Builder<'_> {
                     match helper.types.get(name)?.as_str() {
                         "text"
                             if arg.is("Text")
-                                && !arg.str("value")?.contains(['\0', '\r', '\n', '\t']) =>
-                        {
-                            ()
-                        }
+                                && !arg.str("value")?.contains(['\0', '\r', '\n', '\t']) => {}
                         "integer"
                             if arg.is("Number")
                                 && arg.str("type") != Some("real")
-                                && scalar(arg, scope, 0) == Some("integer") =>
-                        {
-                            ()
-                        }
+                                && scalar(arg, scope, 0) == Some("integer") => {}
                         _ => return None,
                     }
                 }
