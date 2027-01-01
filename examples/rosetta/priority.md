@@ -242,7 +242,7 @@ node experiments/issue-99/independent.mjs 326
 Page [9984](9984.json) reads the original argument vector inside its sole
 entry call. This keeps empty arguments and whitespace intact in Bash.
 
-The 474 Bash inputs include file operations, numeric array results and
+The 497 reviewed Bash inputs include file operations, numeric array results and
 functions that return more than one value. Run
 `bun experiments/issue-89/bash-recipes.mjs` to check appends of binary
 data, numbers and text containing spaces and shell metacharacters.
@@ -251,6 +251,19 @@ Pages [6667](6667.json) and
 Page [7921](7921.json) checks both elements after two function calls.
 Copying only `$REPLY` used to lose the second value before destructuring.
 The emitters now copy all elements with `("${REPLY[@]}")`.
+
+The [biorhythm](13030.json), [Bézier curve](18733.json) and
+[CORDIC](18874.json) inputs exercise real arithmetic. The integer cases
+include digit searches, repeated array updates and sequence generators.
+Run the following command to compare both the native Bash programs and
+their JavaScript readbacks with the pinned observations. Set `UT_RUST`
+to a Rust CLI executable to check its readbacks too.
+
+```sh
+node experiments/issue-89/priority-inputs.mjs bash \
+  9987 12509 12523 12655 12667 12756 12819 13005 13030 13066 13279 \
+  13947 14395 18733 18874 21042
+```
 
 The 481 assembled Jasmin inputs are tested separately in
 `js/tests/rosetta-jvm.test.js`. The Jasmin and IL inputs share the same recipe tree, control flow and stack

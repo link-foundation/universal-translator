@@ -448,6 +448,15 @@ it('preserves Bash real arrays, matrix powers and string decoders', () => {
   }
 });
 
+it('reads back Bash digit searches, sequence generators and biorhythms', () => {
+  for (const pageid of [
+    9987, 12509, 12523, 12655, 12667, 12756, 12819, 13005, 13030, 13066, 13279,
+    13947, 14395, 18733, 18874, 21042,
+  ]) {
+    checkInput('bash', pageid);
+  }
+});
+
 it('retries conflicting private names with separate Bash procedure scopes', () => {
   for (const pageid of [1035, 1658, 2221, 12953]) {
     checkInput('bash', pageid);

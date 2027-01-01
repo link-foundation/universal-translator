@@ -1,3 +1,5 @@
+import { mobiusStrip, kleinBottle } from './twisted-mesh.mjs';
+import { lorenz } from './lorenz.mjs';
 import { benford } from './benford.mjs';
 import { adic } from './adic.mjs';
 import { racing } from './racing.mjs';
@@ -589,6 +591,9 @@ export const integerGroups = {
     perceptron,
     entropy,
     sphereCut,
+    mobiusStrip,
+    kleinBottle,
+    lorenz,
     racing,
     timeBudget,
     means,

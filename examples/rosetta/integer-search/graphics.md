@@ -548,3 +548,29 @@ Every interior triangle has an obtuse angle at its apex and a unique
 ratio of longest side to altitude, since consecutive pairs of steps
 have strictly increasing sums. The [fixture](strip.mjs) independently
 compares squared side lengths up to scale and sums the triangle areas.
+
+## Twisted surfaces and the Lorenz attractor
+
+Pages 21853 and 22132 print a wire mesh as triples of coordinates in
+thousandths. The [surface programs](twisted-mesh.mjs) move a cross section
+around a circle of radius three, rotating the section by half the azimuth.
+Page 21853 sweeps a straight segment to make a Möbius strip. Page 22132
+sweeps a figure eight (sin v, sin 2v) to make a Klein bottle immersion.
+Both use 16 steps, closing with a reversed cross section. The oracle checks
+each coordinate against the trigonometric formula to within 0.05 units.
+
+[Page 22078](lorenz.mjs) starts at (1, 1, 1) with Lorenz parameters σ = 10,
+ρ = 28 and β = 8/3. Euler steps of 0.01 round each coordinate to the nearest
+hundredth, breaking ties upward. The stream gives 600 pairs of x and z in
+hundredths, sampled every third step. This is a reproducible finite trajectory
+whose long-term path is sensitive to the rounding convention.
+
+Pipe any of the independent programs' numeric output through
+`node examples/rosetta/integer-search/display-wire.mjs 21853 > strip.svg`,
+substituting the corresponding page ID for the other drawings. For example,
+to render the attractor from its Python program, run
+
+```sh
+node -p "require('./examples/rosetta/22078.json').sources.python" |
+  python3 | node examples/rosetta/integer-search/display-wire.mjs 22078 > lorenz.svg
+```

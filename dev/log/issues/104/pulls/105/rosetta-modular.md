@@ -21,3 +21,8 @@ observation fields. Previously a correctly spelled `stdout` could let a
 misspelled optional expectation pass through the inventory and remain
 unchecked during execution. The [shard tests](../../../../../../js/tests/rosetta-inventory.test.js)
 exercise this failure on a priority draft with two runs.
+
+The task descriptions for [modular inverse](https://github.com/acmeism/RosettaCodeData/blob/main/Task/Modular-inverse/00-TASK.txt),
+[Chinese remainder theorem](https://github.com/acmeism/RosettaCodeData/blob/main/Task/Chinese-remainder-theorem/00-TASK.txt)
+and [Jacobi symbol](https://github.com/acmeism/RosettaCodeData/blob/main/Task/Jacobi-symbol/00-TASK.txt)
+come from the public mirror. The catalog separately pins the revisions.

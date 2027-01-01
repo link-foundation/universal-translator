@@ -104,10 +104,10 @@ bounded random draws so the loop exits and products are reproducible.
 Page 10023 is one of the populated contracts. The integer
 renderer passes Elixir bindings through both arms of each conditional and
 through each reduction. The Agda fixtures use immutable natural-number
-expressions on page 11948. For the other 595 integer cases they call the
+expressions on page 11948. For all other integer cases they call the
 shared Agda I/O library using independently assembled local bindings, updates,
 loops and branches. Run `bun --smol experiments/issue-89/verify-agda-integers.mjs`
-to check the input inventory and execute all 596 Agda-to-JavaScript readbacks
+to check the input inventory and execute every Agda-to-JavaScript readback
 against their pinned observations. This does not run the Agda compiler.
 The templates use neither translator output nor expected stdout as source material.
 Each digest in `priority/supplemental.sha256` binds the page ID, revision,
