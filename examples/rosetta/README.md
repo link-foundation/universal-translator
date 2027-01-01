@@ -75,12 +75,14 @@ Every direction shard checks the entire pinned inventory. Missing pages,
 partial drafts, stale revisions and invalid fixtures fail both local and CI
 checks. The first shard publishes the detailed report. Direct translation
 checks still run after inventory failure to identify additional regressions.
-Both release paths require successful inventory and conformance jobs.
+Pipeline Status reports failed inventory and conformance checks even when
+an intermediate version ships. See [the release checks](../../docs/parity.md)
+for the distinction between CI status and publication.
 
 The separate live catalog check tolerates a confirmed Cloudflare challenge
 only on pull requests and manual checks on non-default branches. Observed
-drift still fails. Default-branch and publication checks require live
-confirmation, even if all pinned contracts pass.
+drift still fails. On the default branch the inventory job requires live confirmation, even if
+all pinned contracts pass.
 
 The inventory combines the original JSON with independent supplemental
 fixtures in `priority/supplemental.mjs`. The priority recipes supply Hebrew

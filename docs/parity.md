@@ -67,7 +67,11 @@ historical groups. Move a group to the archive only after verifying each
 item. Upstream npm publication (UT-16.18.1) and administrative reporting
 (UT-16.22) remain tracked separately. This check supplements the independent
 [Rosetta inventory and native verification](../examples/rosetta/README.md).
-Both release paths require successful parity and Rosetta checks.
+Pipeline Status fails if language parity, the Rosetta inventory or required
+conformance checks fail. The automatic and instant release jobs can publish
+intermediate versions while those checks are red. Both jobs still require
+the Rust translation tests, paired priority inputs and cross-language checks.
+Check the inventory for known gaps before relying on a particular translation.
 
 ## Universal Translator's inventory
 
