@@ -902,7 +902,14 @@ fn write_between_markers(
     }
     let mut helpers = Vec::new();
     // Keep the binding that distinguishes a library operation from a free call.
-    if matches!(to.split('@').next(), Some("javascript" | "typescript")) {
+    if syntax.id == "python" {
+        helpers.extend(
+            lines[..start]
+                .iter()
+                .filter(|line| line.starts_with("from common_library import "))
+                .cloned(),
+        );
+    } else if matches!(syntax.id, "javascript" | "typescript") {
         helpers.extend(
             lines[..start]
                 .iter()
@@ -936,11 +943,11 @@ fn write_between_markers(
             helpers.push(String::new());
         }
     }
+    // Python binds names inline. Don't copy helper declarations just
+    // because a parameter has the same name as a local variable.
     let above = if kind == FragmentKind::Statements
-        && matches!(
-            to.split('@').next(),
-            Some("javascript" | "typescript" | "matlab")
-        ) {
+        && matches!(syntax.id, "javascript" | "typescript" | "matlab" | "python")
+    {
         Vec::new()
     } else if kind == FragmentKind::Statements {
         let declared: Vec<String> = adapted
@@ -1052,6 +1059,22 @@ fn portable_fragment(
             "Machine targets hold whole programs only, not {kind} on their own ({to})"
         )));
     }
+    // A selection can leave its declaration outside the fragment. Keep
+    // free Python keywords escaped as they were in the enclosing scope.
+    let adapted = if languages::language_syntax(to)?.id == "python" {
+        crate::meta::rewrite(adapted, |mut item| {
+            if item.kind == "Name"
+                && let Some(name) = item.str("name")
+                && name != "print"
+            {
+                let escaped = crate::formal::names::avoid_reserved(name.to_owned(), "python");
+                item.set("name", escaped);
+            }
+            item
+        })
+    } else {
+        adapted
+    };
     write_between_markers(translator, &adapted, kind, to)
 }
 

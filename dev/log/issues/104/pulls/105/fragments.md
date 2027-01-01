@@ -1,0 +1,33 @@
+# Python fragment readback for issue 79
+
+[Issue 79](https://github.com/link-foundation/universal-translator/issues/79)
+asks for independent translations of programs and their parts. The app draws
+from 40 JavaScript files. The old fragment test stopped after checking that
+the Python output was nonempty and did not contain an untranslated marker.
+Two selections failed when the Python reader tried to read that output.
+
+| Selection | Diagnosis | Change in both translators |
+| --- | --- | --- |
+| The loop variable `pass` in bubble sort | The enclosing declaration normally escapes the keyword as `pass_`. Selecting the variable on its own omitted the declaration and emitted Python's empty statement. | Escape reserved names in Python fragments, keeping the builtin `print` available. The expression `pass + 1` becomes `pass_ + 1`. |
+| The counting loop in palindrome detection | The fragment writer retained the scalar helpers, then copied a second `ut_scalar_at` definition because its parameter matched the loop variable `index`. The duplicate lacked its runtime marker and the reader failed on the slice. | Python binds variables inline. Omit the search for separate declarations above the fragment and keep the verified helper once. |
+| Map insertion in associative array creation | Trimming the surrounding program dropped `from common_library import map_set`. The remaining call parsed as an unrelated free function. Reading the Python back into Python alone did not detect this loss. | Keep the generated Python binding. The regression translates the call and its arguments back into JavaScript and checks that the original import and mutation survive. |
+
+## Verification
+
+Run the focused tests from the repository root.
+
+```sh
+node --test --test-concurrency=1 js/tests/{demo-editor,demo-fragments,fragments,context-fragments,argument-passing}.test.js
+cargo test --test fragments python_fragment_
+```
+
+The Node run passed 171 tests. The [fragment suite](../../../../../../js/tests/demo-fragments.test.js)
+enumerates every selectable part without random retries. Python readback
+now preserves the emitted Python for all 18 functions, 263 statements and
+791 expressions. The [editor suite](../../../../../../js/tests/demo-editor.test.js)
+checks the 40 whole programs through both panes and compares normalized
+JavaScript after translation back from Python. These checks do not establish
+execution equivalence or coverage of other target languages.
+
+The [Rust regressions](../../../../../../rust/tests/fragments.rs) passed
+`rustfmt --edition 2024 --check`. Their execution remains for CI.

@@ -41,6 +41,7 @@ for (const [name, source] of Object.entries(programs)) {
         const result = t.translateFragment(text, 'javascript', 'python');
         expect(result.trim().length > 0).toBe(true);
         expect(result).not.toContain('untranslated');
+        expect(t.translateFragment(result, 'python', 'python')).toBe(result);
       }
     }
   });
@@ -241,4 +242,23 @@ it('captures only the selected loop variable and visible bindings', () => {
   expect(example.task).toBe('selected');
   expect(example.source).toContain('fn selection(i: i64)');
   expect(example.source.includes('ignored')).toBe(false);
+});
+
+it('keeps a free loop variable distinct from the Python pass statement', () => {
+  expect(t.translateFragment('pass', 'javascript', 'python')).toBe('pass_\n');
+  expect(t.translateFragment('pass + 1', 'javascript', 'python')).toBe(
+    'pass_ + 1\n'
+  );
+  expect(t.translateFragment('print', 'javascript', 'python')).toBe('print\n');
+});
+
+it('retains the map binding and argument order in a standalone mutation', () => {
+  const js = `import { mapSet } from './common-library.mjs';
+mapSet(colors, "blue", 2);
+`;
+  const python = `from common_library import map_set
+map_set(colors, "blue", 2)
+`;
+  expect(t.translateFragment(js, 'javascript', 'python')).toBe(python);
+  expect(t.translateFragment(python, 'python', 'javascript')).toBe(js);
 });
