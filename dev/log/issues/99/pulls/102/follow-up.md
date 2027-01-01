@@ -1336,3 +1336,38 @@ and [207 focused tests](evidence/files-suite-r4.gz). The
 [274 reviewed translations](evidence/scan-all-r4.gz) passed.
 The [inventory summary](evidence/files-inventory-r4.gz) covers 5,276
 paired modules. The Rust engine checks run separately in CI.
+
+### Local arrays in SQLite text helpers
+
+In [run 53095918394](https://github.com/link-foundation/universal-translator/actions/runs/53095918394)
+the [task results](evidence/tasks-53095918394.gz) cover 1,217 programs.
+Both engines reported the same [diagnostics](evidence/diagnostics-53095918394.gz).
+The SQL target declined all three of these programs before emission.
+
+- [Sparkline, lines 480–481](https://github.com/link-foundation/universal-translator/actions/runs/53095918394/job/164426804103)
+- [Move-to-front, lines 472–473](https://github.com/link-foundation/universal-translator/actions/runs/53095918394/job/164426804108)
+- [Burrows–Wheeler, lines 481–482](https://github.com/link-foundation/universal-translator/actions/runs/53095918394/job/164426804136)
+
+The stream planner required a constant size and statically bounded access.
+These programs derive lengths and positions from the text itself. Every
+call supplies literal arguments, so the planner can check each executed
+read, write and divisor before emitting SQL. It repeats that check when
+reading the query. Each array may hold up to 64 integers. The call batch
+also bounds the total number of array cells carried across recursive rows.
+Open streams retain their static checks.
+
+Run the first command on 26f83098e to reproduce the six rejections.
+The [local check log](evidence/local-arrays.gz) includes the original errors,
+the three independent native runs, both JavaScript and Rust source forms
+through the JavaScript engine, and 277 SQL input translations. The paired
+Rust tests run on CI. The full task and historical requirement gates still
+apply to all profiles.
+
+```sh
+node experiments/issue-89/sqlite-scalar-inputs.mjs 9625 10165 12027
+bun test js/tests/sqlite-literal-calls.test.js
+bun experiments/issue-89/sql-recipes.mjs 9625 10165 12027
+node experiments/issue-99/sql-input-digests.mjs 9625 10165 12027
+UT_TRANSLATION_ONLY=1 bun experiments/issue-89/sql-recipes.mjs
+bun scripts/build-parity-inventory.mjs --check
+```
