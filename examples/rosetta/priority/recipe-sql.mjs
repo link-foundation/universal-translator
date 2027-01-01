@@ -75,7 +75,7 @@ import {
   packedVectors,
   vectorSlices,
 } from './recipe-sql-arrays.mjs';
-import { reserveAppends } from './recipe-appends.mjs';
+import { reserveSqlAppends } from './recipe-sql-appends.mjs';
 import { vectorProjection, vectorWidths } from './recipe-sql-projection.mjs';
 import { lowerCallbacks } from './recipe-callbacks.mjs';
 import { literalScript, literalTail } from './recipe-sql-lines.mjs';
@@ -1471,7 +1471,7 @@ export function sqlSource(rows) {
   if (tail) {
     return tail;
   }
-  for (const item of recipeTree(reserveAppends(rows))) {
+  for (const item of recipeTree(reserveSqlAppends(rows))) {
     if (['function', 'function-without-parameters'].includes(item.kind)) {
       functions.set(item.name[1], item);
     } else {

@@ -54,6 +54,33 @@ for await (const record of createInterface({ input })) {
   const before = JSON.stringify(rows);
   const sql = sqlSource(rows);
   assert.equal(JSON.stringify(rows), before);
+  if (pageid === 10529) {
+    assert.match(sql, /json_set\(/u);
+    // The physical capacity exceeds the logical length. Never read
+    // unwritten cells or allow a nested loop to exceed the reservation.
+    for (const edit of ['index', 'loop', 'step', 'alias']) {
+      const changed = JSON.parse(before);
+      const append = changed.findIndex(([, op]) => op === 'array-append');
+      const producer = changed.find(([, op]) => op === 'for');
+      const reverse = changed.findLastIndex(([, op]) => op === 'while');
+      if (edit === 'index') {
+        changed[reverse + 1][2].value[1].right[1].index = ['number', '23'];
+      } else if (edit === 'loop') {
+        changed[append - 1][1] = 'while';
+      } else if (edit === 'step') {
+        producer[2].step = ['number', '2'];
+      } else {
+        changed[append][2].value = [
+          'length',
+          { array: changed[append][2].array },
+        ];
+      }
+      assert.throws(
+        () => sqlSource(changed),
+        /Unsupported array-append recipe/u
+      );
+    }
+  }
   if (pageid === 7853) {
     // A table with a write cannot be folded into each lookup.
     const changed = JSON.parse(before);
