@@ -5,8 +5,10 @@ import { fileRows, fileCursor } from './recipe-sql-file-scans.mjs';
 import {
   checkCalls,
   division,
-  localArray,
+  literalBody,
+  localBinding,
   localElement,
+  localValue,
 } from './recipe-sql-literals.mjs';
 
 const ops = new Map([
@@ -287,12 +289,7 @@ class Stream {
       return term;
     }
     if (kind === 'name') {
-      const key = scope.get(a);
-      if (typeof key === 'number') {
-        return ['i', String(key)];
-      }
-      check(typeof key === 'string');
-      return [key[0], key];
+      return localValue(scope.get(a));
     }
     if (kind === 'number') {
       check(/^(?:0|-?[1-9]\d*)$/u.test(a) && Number.isSafeInteger(Number(a)));
@@ -740,7 +737,7 @@ class Stream {
   }
   update(item, scope) {
     check(!item.body.length);
-    if (this.closed && localArray(this, item, scope)) {
+    if (this.closed && localBinding(this, item, scope)) {
       return;
     }
     if (item.kind === 'declare' && item.value[0] === 'array') {
@@ -1431,7 +1428,8 @@ export function literalScript(main, functions) {
       check(!writes(fn.body, param[1]));
       helper.bind(scope, param, kind === 'text' ? 't' : 'i');
     });
-    helper.block(fn.body, scope);
+    const body = literalBody(fn, helper);
+    helper.block(body, scope);
     check(
       helper.rows.some((row) =>
         /ut_(scalar_|compare)/u.test(row.value ?? row.test)
@@ -1449,7 +1447,7 @@ export function literalScript(main, functions) {
         value: `(${helper.render(`fn_${helper.returnType}_apply`, true, seeds)})`,
       });
     }
-    checkCalls(fn, calls);
+    checkCalls({ ...fn, body }, calls);
     return `${stream.render('ut_stream')};\n`;
   } catch (error) {
     if (!(error instanceof RangeError)) {

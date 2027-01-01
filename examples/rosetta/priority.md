@@ -53,8 +53,8 @@ and shrink-only truncation. Omit `--native` to check both readbacks alone.
 
 ## SQLite scripts
 
-Run `bun experiments/issue-89/priority-inputs.mjs sql` for the 277 reviewed
-SQLite recipes and 394 runs. They include argument handling, early returns,
+Run `bun experiments/issue-89/priority-inputs.mjs sql` for the 280 reviewed
+SQLite recipes and 397 runs. They include argument handling, early returns,
 recursive queries, Unicode line scanners, indexed text arrays and appends.
 Run `bun experiments/issue-89/sql-recipes.mjs 6683 7117 14165 20589`
 to check 16 file scans. The independent recipes [parse settings](6683.json),
@@ -69,6 +69,10 @@ Run `bun experiments/issue-89/sql-recipes.mjs 9625 10165 12027` to check
 three helpers with local integer arrays. [Sparkline](9625.json) reads
 tab-separated numbers, [Move-to-front](10165.json) also handles an empty
 word and [Burrows–Wheeler](12027.json) iterates over Unicode scalars.
+Run `bun experiments/issue-89/sql-recipes.mjs 7853 7988 8194` to verify the
+immutable digit tables in [Parse an IP Address](7853.json), the reverse
+traversal in [Truth table](7988.json) and the empty stack check in the
+[shunting-yard parser](8194.json).
 [Make directory path](10265.json) accumulates each prefix one character
 at a time, including repeated paths and a Unicode name.
 [Walk a directory](252.json) tests suffixes on regular files and excludes

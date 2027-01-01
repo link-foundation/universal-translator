@@ -7,9 +7,132 @@ function check(value) {
   }
 }
 
+const integer = (n) => ['number', String(n)];
+
+// SQLite's AND can evaluate both operands. Branch before reading a
+// guarded element, including the final test after a reverse traversal.
+function splitGuard({ condition }, body) {
+  const { left, right } = condition[1];
+  const name = ['name', Symbol('active')];
+  const active = ['equal', { left: name, right: integer(1) }];
+  const stop = { kind: 'assign', name, value: integer(0), body: [] };
+  return [
+    { kind: 'declare', name, value: integer(1), body: [] },
+    {
+      kind: 'while',
+      condition: ['and', { left: active, right: left }],
+      body: [
+        { kind: 'if', condition: right, body },
+        { kind: 'else', body: [stop] },
+      ],
+    },
+  ];
+}
+
+function readsElement([kind, value], depth = 0) {
+  check(depth < 64);
+  const read = (child) => child && readsElement(child, depth + 1);
+  if (kind === 'call') {
+    return value.arguments[1].some(read);
+  }
+  return (
+    kind === 'element' ||
+    read(value.left) ||
+    read(value.right) ||
+    read(value.operand)
+  );
+}
+
+function guardedRead({ kind, condition }) {
+  return (
+    kind === 'while' &&
+    condition[0] === 'and' &&
+    readsElement(condition[1].right)
+  );
+}
+
+// Collect writes throughout the helper, including nested assignments.
+// Inlining immutable text tables saves one column per table in wide helpers.
+export function literalBody(fn, stream) {
+  const writes = new Map();
+  let columns = fn.parameters[1].length;
+  function lower(items, depth) {
+    check(depth < 15);
+    const result = [];
+    for (const item of items) {
+      const id = (item.name ?? item.variable)?.[1];
+      if (id) {
+        writes.set(id, (writes.get(id) ?? 0) + 1);
+      }
+      if (item.kind === 'declare' || item.variable) {
+        columns++;
+      }
+      const body = item.body.length ? lower(item.body, depth + 1) : [];
+      if (guardedRead(item)) {
+        columns++;
+        result.push(...splitGuard(item, body));
+      } else {
+        result.push({ ...item, body });
+      }
+    }
+    return result;
+  }
+  const result = lower(fn.body, 0);
+  if (columns > 24) {
+    stream.constants = new Set(
+      result.filter(
+        (item) =>
+          item.kind === 'declare' &&
+          item.value[0] === 'text' &&
+          writes.get(item.name[1]) === 1
+      )
+    );
+  }
+  return result;
+}
+
+export function localValue(key) {
+  if (key?.constant) {
+    return key.constant;
+  }
+  if (key?.flag) {
+    return ['b', `(${key.flag} = 1)`];
+  }
+  if (typeof key === 'number') {
+    return ['i', String(key)];
+  }
+  check(typeof key === 'string');
+  return [key[0], key];
+}
+
+export function localBinding(stream, item, scope) {
+  if (stream.constants?.has(item)) {
+    const id = item.name[1];
+    check(!scope.has(id));
+    scope.set(id, { constant: stream.literal(item.value[1]) });
+    return true;
+  }
+  // Store boolean locals as 0 or 1 but preserve their type on reads.
+  if (item.value?.[0] === 'bool') {
+    const id = item.name[1];
+    check(typeof item.value[1] === 'boolean');
+    if (item.kind === 'declare') {
+      check(!scope.has(id));
+      scope.set(id, { flag: stream.column('i') });
+    } else {
+      check(item.kind === 'assign');
+    }
+    const key = scope.get(id)?.flag;
+    check(key);
+    stream.emit({ key, value: item.value[1] ? '1' : '0' });
+    return true;
+  }
+  return localArray(stream, item, scope);
+}
+
 // The length is a local integer. Each concrete call is checked below
 // before the recursive SQL is made available as an independent fixture.
-export function localArray(stream, item, scope) {
+function localArray(stream, item, scope) {
   if (item.kind === 'declare' && item.value[0] === 'new-array') {
     const { length, fill } = item.value[1];
     const [type, size] = stream.term(length, scope);
@@ -119,7 +242,7 @@ export function checkCalls(fn, calls) {
     if (kind === 'number') {
       return Number(value);
     }
-    if (kind === 'text') {
+    if (kind === 'text' || kind === 'bool') {
       return value;
     }
     if (kind === 'element') {

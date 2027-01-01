@@ -54,6 +54,29 @@ for await (const record of createInterface({ input })) {
   const before = JSON.stringify(rows);
   const sql = sqlSource(rows);
   assert.equal(JSON.stringify(rows), before);
+  if (pageid === 7853) {
+    // A table with a write cannot be folded into each lookup.
+    const changed = JSON.parse(before);
+    const { name } = changed.find(
+      ([, kind, item]) =>
+        kind === 'declare' && item.value[1] === '0123456789ABCDEF'
+    )[2];
+    changed.splice(
+      changed.findIndex(([, kind]) => kind === 'return-value'),
+      0,
+      [1, 'assign', { name, value: ['text', 'digits'] }]
+    );
+    assert.throws(() => sqlSource(changed), /Unsupported SQL recipe/u);
+  }
+  if (pageid === 7988) {
+    // Without the index guard the final carry reads the array at -1.
+    const changed = JSON.parse(before);
+    const loop = changed.find(
+      ([, kind, item]) => kind === 'while' && item.condition[0] === 'and'
+    )[2];
+    loop.condition = loop.condition[1].right;
+    assert.throws(() => sqlSource(changed), /Unsupported SQL recipe/u);
+  }
   if ([1778, 5859, 13556, 18063].includes(pageid)) {
     assert.match(sql, /v_cell\d+ <> 0/u);
     assert.doesNotMatch(sql, /<> ''/u);
