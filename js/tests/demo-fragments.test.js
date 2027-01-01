@@ -38,10 +38,21 @@ for (const [name, source] of Object.entries(programs)) {
       }
       for (const part of parts) {
         const text = writeExamplePart(t, meta, kind, part);
-        const result = t.translateFragment(text, 'javascript', 'python');
-        expect(result.trim().length > 0).toBe(true);
-        expect(result).not.toContain('untranslated');
-        expect(t.translateFragment(result, 'python', 'python')).toBe(result);
+        const expected = t.translateFragment(text, 'javascript', 'javascript');
+        for (const target of ['python', 'rust']) {
+          const result = t.translateFragment(text, 'javascript', target);
+          expect(result.trim().length > 0).toBe(true);
+          expect(result).not.toContain('untranslated');
+          expect(t.translateFragment(result, target, target)).toBe(result);
+          // A free reference to the outer loop has no declaration from
+          // which the reader could recover the original keyword spelling.
+          const returned = t.translateFragment(result, target, 'javascript');
+          expect(
+            target === 'python' && name === 'bubble-sort.js'
+              ? returned.replace(/\bpass_\b/gu, 'pass')
+              : returned
+          ).toBe(expected);
+        }
       }
     }
   });

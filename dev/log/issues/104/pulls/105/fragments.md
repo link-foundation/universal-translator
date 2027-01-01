@@ -1,4 +1,4 @@
-# Python fragment readback for issue 79
+# Python and Rust fragment readback for issue 79
 
 [Issue 79](https://github.com/link-foundation/universal-translator/issues/79)
 asks for independent translations of programs and their parts. The app draws
@@ -12,19 +12,35 @@ Two selections failed when the Python reader tried to read that output.
 | The counting loop in palindrome detection | The fragment writer retained the scalar helpers, then copied a second `ut_scalar_at` definition because its parameter matched the loop variable `index`. The duplicate lacked its runtime marker and the reader failed on the slice. | Python binds variables inline. Omit the search for separate declarations above the fragment and keep the verified helper once. |
 | Map insertion in associative array creation | Trimming the surrounding program dropped `from common_library import map_set`. The remaining call parsed as an unrelated free function. Reading the Python back into Python alone did not detect this loss. | Keep the generated Python binding. The regression translates the call and its arguments back into JavaScript and checks that the original import and mutation survive. |
 
+Comparing each translated fragment with its normalized JavaScript after
+a round trip exposed three further problems.
+
+- In 53 Python selections, including `number % 15`, the writer dropped
+  generated integer arithmetic definitions. The Python reader accepted
+  the unbound calls. Both writers now keep the functions that implement
+  truncating division and remainder in Python.
+- In 64 Rust selections from eight demos the writer dropped the common
+  library imports. Keeping both the module and its use declaration lets
+  the reader recover operations on maps, queues, stacks, files and inputs.
+  The Rust regression also checks that `map_set` receives `&mut colors`.
+- The palindrome loop copied a partial duplicate of the Rust scalar helper.
+  Rust declares variables inline too, so it uses the same fix as Python.
+
 ## Verification
 
 Run the focused tests from the repository root.
 
 ```sh
 node --test --test-concurrency=1 js/tests/{demo-editor,demo-fragments,fragments,context-fragments,argument-passing}.test.js
-cargo test --test fragments python_fragment_
+cargo test --test fragments fragment_
 ```
 
 The Node run passed 171 tests. The [fragment suite](../../../../../../js/tests/demo-fragments.test.js)
-enumerates every selectable part without random retries. Python readback
-now preserves the emitted Python for all 18 functions, 263 statements and
-791 expressions. The [editor suite](../../../../../../js/tests/demo-editor.test.js)
+enumerates every selectable part without random retries. All 18 functions, 263 statements and
+791 expressions preserve their emitted Python and Rust on readback through
+the JavaScript implementation. Both routes also recover normalized
+JavaScript. The comparison accepts the escaped spelling `pass_` for the
+bubble sort loop variable, which occurs free in three selections. The [editor suite](../../../../../../js/tests/demo-editor.test.js)
 checks the 40 whole programs through both panes and compares normalized
 JavaScript after translation back from Python. These checks do not establish
 execution equivalence or coverage of other target languages.

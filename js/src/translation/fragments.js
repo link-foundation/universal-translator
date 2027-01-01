@@ -571,6 +571,13 @@ function statementBody(parts, helpers, to, result) {
 // These imports distinguish library operations from user functions when
 // reading the fragment on its own.
 function fragmentImports(lines, target) {
+  if (target === 'rust') {
+    return lines.filter(
+      (line) =>
+        line === 'mod common_library;' ||
+        line.startsWith('use common_library::{')
+    );
+  }
   if (target === 'python') {
     return lines.filter((line) =>
       line.startsWith('from common_library import ')
@@ -597,11 +604,22 @@ function escapePythonName(item) {
   return name === item.name ? item : { ...item, name };
 }
 
+// Python needs no main wrapper. Keep functions added by lowering
+// (for example, truncating division and remainder) beside their calls.
+function needsPythonHelpers(target, kind, program) {
+  return (
+    target === 'python' && kind === 'statements' && program.functions.length > 0
+  );
+}
+
 // The adapted fragment written in the target, between marker comments.
 function writeBetweenMarkers(program, kind, to, emit) {
   const target = languageSyntax(to).id;
   const adapted =
     target === 'python' ? rewrite(program, escapePythonName) : program;
+  if (needsPythonHelpers(target, kind, adapted)) {
+    return emit({ ...adapted, statementFragment: true }, to);
+  }
   const fragmentResult =
     kind === 'statements' ? resultBinding(adapted, to) : undefined;
   const comments = (adapted.comments ?? []).map(comment);
@@ -664,13 +682,14 @@ function writeBetweenMarkers(program, kind, to, emit) {
   const helpers = textHelpersForFragment(source, to);
   helpers.unshift(...fragmentImports(lines.slice(0, start), target));
   if (kind === 'statements') {
-    // Python declares names inline. A helper parameter matching a local
+    // Python and Rust declare names inline. A helper parameter matching a local
     // is not a separate declaration to copy into the fragment.
     const declarations = [
       'javascript',
       'typescript',
       'matlab',
       'python',
+      'rust',
     ].includes(target)
       ? []
       : declarationLines(lines.slice(0, start), emptyLines(shape, to, emit), [

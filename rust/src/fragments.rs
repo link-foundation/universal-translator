@@ -837,6 +837,14 @@ fn write_between_markers(
 ) -> Result<String, GrammarError> {
     let comments = adapted.texts("comments");
     let functions = adapted.nodes("functions");
+    // Keep functions added by lowering beside their calls. Python needs
+    // no main wrapper around a statement fragment.
+    if kind == FragmentKind::Statements
+        && !functions.is_empty()
+        && languages::language_syntax(to)?.id == "python"
+    {
+        return translator.emit_text(&adapted.clone().with("statementFragment", true), to);
+    }
     let mut shape = if kind == FragmentKind::Statements {
         let main: Vec<Node> = std::iter::once(comment(START_MARKER))
             .chain(comments.iter().map(|text| comment(text)))
@@ -902,7 +910,16 @@ fn write_between_markers(
     }
     let mut helpers = Vec::new();
     // Keep the binding that distinguishes a library operation from a free call.
-    if syntax.id == "python" {
+    if syntax.id == "rust" {
+        helpers.extend(
+            lines[..start]
+                .iter()
+                .filter(|line| {
+                    *line == "mod common_library;" || line.starts_with("use common_library::{")
+                })
+                .cloned(),
+        );
+    } else if syntax.id == "python" {
         helpers.extend(
             lines[..start]
                 .iter()
@@ -943,11 +960,13 @@ fn write_between_markers(
             helpers.push(String::new());
         }
     }
-    // Python binds names inline. Don't copy helper declarations just
+    // Python and Rust bind names inline. Don't copy helper declarations just
     // because a parameter has the same name as a local variable.
     let above = if kind == FragmentKind::Statements
-        && matches!(syntax.id, "javascript" | "typescript" | "matlab" | "python")
-    {
+        && matches!(
+            syntax.id,
+            "javascript" | "typescript" | "matlab" | "python" | "rust"
+        ) {
         Vec::new()
     } else if kind == FragmentKind::Statements {
         let declared: Vec<String> = adapted
