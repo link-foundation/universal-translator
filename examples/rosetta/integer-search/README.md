@@ -11,6 +11,29 @@ Allowing 18 seconds per page leaves room before the 966-second warning.
 Check the assignment and coverage with
 `bun test js/tests/rosetta-integer-search.test.js -t 'room for slow|schedules every'`.
 
+## Modular arithmetic
+
+[Modular inverse](../9114.json) solves the [specified example](https://github.com/acmeism/RosettaCodeData/blob/main/Task/Modular-inverse/00-TASK.txt)
+by checking multiples of 42 in JavaScript and numbers one greater than
+a multiple of 2017 in Python. Both yield 1969.
+
+[Chinese remainder theorem](../9892.json) prints the least solution for
+the [specified system](https://github.com/acmeism/RosettaCodeData/blob/main/Task/Chinese-remainder-theorem/00-TASK.txt)
+and two systems with shared factors. The moduli 4, 6 and 8 with residues
+2, 3 and 2 have no solution (reported as `-1`). Changing the middle
+residue to 4 yields 10. The JavaScript solver merges one congruence at
+a time. The Python solver searches a single residue class.
+
+[Jacobi symbol](../12690.json) prints one symbol per line for each odd
+modulus from 1 to 15 and each residue from zero to one less than that
+modulus. The [task](https://github.com/acmeism/RosettaCodeData/blob/main/Task/Jacobi-symbol/00-TASK.txt)
+includes composite moduli. The [reference values](congruences.mjs)
+use sets of squares for the prime factors, including both factors of 9.
+The two programs use Euler's criterion and quadratic reciprocity respectively.
+
+Run `bun experiments/issue-57-session/build-integer-search.mjs --check 9114 9892 12690`
+with `javac` and `wat2wasm` available to reproduce the inputs.
+
 ## Numeric separator syntax
 
 [Page 12515](../12515.json) illustrates the [grouping task](https://github.com/acmeism/RosettaCodeData/blob/main/Task/Numeric-separator-syntax/00-TASK.txt)

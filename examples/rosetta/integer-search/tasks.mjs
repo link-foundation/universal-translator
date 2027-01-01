@@ -1,3 +1,4 @@
+import { congruences, modularInverse, jacobi } from './congruences.mjs';
 import { countdown } from './countdown.mjs';
 import { longStairs } from './long-stairs.mjs';
 import { zeroPower } from './zero-power.mjs';
@@ -854,6 +855,9 @@ export const integerGroups = {
     walsh,
   ],
   'rosetta-modular': [
+    congruences,
+    modularInverse,
+    jacobi,
     ...modular,
     ...puzzles,
     queens,
