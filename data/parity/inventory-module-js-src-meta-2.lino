@@ -599,7 +599,7 @@ modules:
     files
       javascript
         js/src/meta/sql-values.js
-          sha256 96734d1aeb5407da2b79adfb023f33e1e5bd2988209536d0004c2484a2fa7654
+          sha256 87b5f112cbcc9c2c15a6ac2b996aa16ae6969eab32c98541fd9d574c4da38704
           reexports
       rust
         rust/src/meta/sql_values.rs
@@ -725,21 +725,21 @@ modules:
     files
       javascript
         js/src/meta/sqlite-array-calls.js
-          sha256 d6486aa29bf68162060022e37a3bc60a226bfc2162d914015417fe6666d473e8
+          sha256 7cc72916eb82a3da79fcd886eca03cd66f2d0be716fe8babae08b4917104cf92
           reexports
       rust
         rust/src/meta/sqlite_array_calls.rs
-          sha256 c0e0d36e80b05f5d5b734f29c345127ebc070fd7e9868311bb4452b712a8d534
+          sha256 5bc4b59ba0ac8e117637c515f5d133f10d3eceb75af44095c17f9da788c47f98
           reexports
     api
       specialize
         implementations
           rust
-            rust/src/meta/sqlite_array_calls.rs function specialize 355
+            rust/src/meta/sqlite_array_calls.rs function specialize 563
       specializevectors
         implementations
           javascript
-            js/src/meta/sqlite-array-calls.js function specializeVectors 285
+            js/src/meta/sqlite-array-calls.js function specializeVectors 421
   'module:js/src/meta/sqlite-array-inputs.js'
     kind module
     files
