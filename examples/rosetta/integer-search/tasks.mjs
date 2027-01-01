@@ -1,3 +1,4 @@
+import { mersenneFactor, wolstenholme } from './prime-tests.mjs';
 import { brownianTree } from './brownian-tree.mjs';
 import { sunflower } from './sunflower.mjs';
 import { mobiusStrip, kleinBottle } from './twisted-mesh.mjs';
@@ -797,7 +798,13 @@ export const integerGroups = {
     dividuus,
     castingOut,
   ],
-  'rosetta-divisibility': [...divisibility, kempner, arithmeticDerivative],
+  'rosetta-divisibility': [
+    mersenneFactor,
+    wolstenholme,
+    ...divisibility,
+    kempner,
+    arithmeticDerivative,
+  ],
   'rosetta-prime-pairs': primePairs,
   'rosetta-recursive-sorts': sorts.filter(({ pageid }) =>
     recursive.has(pageid)

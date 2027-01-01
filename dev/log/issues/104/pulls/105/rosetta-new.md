@@ -1,0 +1,24 @@
+# Additional Rosetta contracts
+
+The divisibility job now includes two tasks with independent JavaScript and
+Python programs. The fixture builder produced 123 textual profiles and two
+binary formats per task.
+
+* [Page 1579](https://github.com/acmeism/RosettaCodeData/blob/main/Task/Factors-of-a-Mersenne-number/00-TASK.txt) asks for a factor of M929.
+  JavaScript consumes low bits of the exponent first. Python filters
+  candidates modulo eight and squares from the highest bit down. Both
+  found 13007. The test divides the exact 929-bit integer by that factor
+  and checks its primality.
+* [Page 18599](https://github.com/acmeism/RosettaCodeData/blob/main/Task/Wolstenholme-numbers/00-TASK.txt)
+  allows fewer terms at the arithmetic limit. Term 13 is 40,799,043,101,
+  beyond signed 32-bit integers. Each of the first 12 reduced numerators
+  is followed by a primality flag. The primes are 5 and 266681. JavaScript
+  reduces the fraction after each addition. Python accumulates over the
+  square of the least common multiple of 1 through 12. All the numerators
+  are odd because the denominator with the largest power of two occurs
+  once in each prefix. Python can therefore skip even trial divisors.
+
+Native Python matched both fixtures. The focused integer-search suite
+passed both page checks and both scheduling checks, including readbacks
+from JavaScript, Python, Go, Rust, JVM, LLVM, Rocq and SQL. Two independent
+BigInt checks passed in `js/tests/rosetta-prime-tests.test.js`.
