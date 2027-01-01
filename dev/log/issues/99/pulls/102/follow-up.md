@@ -1297,3 +1297,42 @@ bun test js/tests/sqlite-literal-calls.test.js
 The second check passed all 5,276 entries. The module report had no
 drift, and the eight focused tests passed. These checks cover the source
 inventory and the JavaScript engine. The paired Rust test runs in CI.
+
+### File scans that resume on the same line
+
+In [run 53083704717](https://github.com/link-foundation/universal-translator/actions/runs/53083704717)
+the [job summaries](evidence/evidence53083704717.gz) and
+[per-engine diagnostics](evidence/causes53083704717.gz) show that
+914 of 1,217 programs passed. Four failures involved scanning lines
+in memory after a single file read. See
+[settings at lines 466–467](https://github.com/link-foundation/universal-translator/actions/runs/53083704717/job/164389549864),
+[paragraphs at 485–486](https://github.com/link-foundation/universal-translator/actions/runs/53083704717/job/164389549789),
+[updated settings at 479–480](https://github.com/link-foundation/universal-translator/actions/runs/53083704717/job/164389549576)
+and [dictionary counts at 492–493](https://github.com/link-foundation/universal-translator/actions/runs/53083704717/job/164389549475).
+
+The [original failures](evidence/file-red-r4.gz) reproduced with both
+source languages. The planner lost track of cursor progress across loops.
+It also rejected reads inside a helper and the guarded final iteration that
+flushes a paragraph. The two planners now check the cursor's initial value,
+bound, intervening writes and back edge. Only the true branch of a strict
+length comparison permits indexing an extra iteration. Shorter queries
+can use up to 24 columns within the existing projected cell budget.
+The independent inputs express the final blank line and missing settings
+as literal rows after the end of the file. The separate append operation
+in Simple database (7993) still fails.
+
+```sh
+node experiments/issue-99/sql-file-loops.mjs 6683 7117 14165 20589
+node experiments/issue-89/sqlite-scalar-inputs.mjs 6683 7117 14165 20589
+node experiments/issue-99/sql-input-digests.mjs 6683 7117 14165 20589
+bun experiments/issue-89/sql-recipes.mjs 6683 7117 14165 20589
+UT_TRANSLATION_ONLY=1 bun experiments/issue-89/sql-recipes.mjs
+```
+
+The JavaScript engine passed [eight source checks](evidence/files-native-r4.gz)
+and [207 focused tests](evidence/files-suite-r4.gz). The
+[recipe checks](evidence/file-rec-tests-r4.gz), [16 pinned runs](evidence/scan-rec-final-r4.gz),
+[four public probes](evidence/file-probes-r4.gz) and
+[274 reviewed translations](evidence/scan-all-r4.gz) passed.
+The [inventory summary](evidence/files-inventory-r4.gz) covers 5,276
+paired modules. The Rust engine checks run separately in CI.
