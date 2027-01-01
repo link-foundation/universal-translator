@@ -1,5 +1,6 @@
 // A stream query advances one statement per SQLite row. A nested scalar
 // query consumes a single line and stops at the helper's first return.
+import { checkLiteralCalls, literalCalls } from './sqlite-literal-calls.js';
 import { lowerEach } from './sqlite-vector.js';
 import { closedMain } from './sql-recurrence.js';
 import { sqliteWritesUnescaped } from './sql-values.js';
@@ -712,30 +713,23 @@ function checkedGuard(item, scope, depth, result) {
   return guard;
 }
 
-function checkPathArguments(helper, value, depth) {
-  // A top-level call is evaluated once. Inside a loop SQLite could
-  // reuse the first result even after the file has changed.
-  const [path, ...sizes] = value.arguments;
-  requireStream(
-    depth === 0 &&
-      value.callee === helper.name &&
-      value.arguments.length === helper.pathArity &&
-      path.kind === 'Text' &&
-      !/[\0\r\n\t]/u.test(path.value) &&
-      sizes.every(
-        (size) =>
-          size.kind === 'Number' &&
-          size.type !== 'real' &&
-          Number.isSafeInteger(size.value)
-      )
-  );
-}
-
 // A nested query needs a reference to the outer row. Otherwise SQLite
 // can cache the first answer and reuse it on every pass.
 function setInput(helper, value, scope, depth, calls) {
-  if (helper?.pathArity) {
-    checkPathArguments(helper, value, depth);
+  if (helper?.literalArity) {
+    const types = [...helper.types.values()];
+    requireStream(
+      depth === 0 &&
+        value.callee === helper.name &&
+        value.arguments.length === helper.literalArity &&
+        value.arguments.every((arg, i) =>
+          types[i] === 'text'
+            ? arg.kind === 'Text' && !/[\0\r\n\t]/u.test(arg.value)
+            : arg.kind === 'Number' &&
+              arg.type !== 'real' &&
+              Number.isSafeInteger(arg.value)
+        )
+    );
     return;
   }
   requireStream(
@@ -870,7 +864,7 @@ function checkReadFile(value, depth, parameter, helper) {
   requireStream(
     depth === 0 &&
       (parameter
-        ? helper.pathArity &&
+        ? helper.literalArity &&
           value.arguments.length === 1 &&
           named(value.arguments[0], parameter)
         : literalFile(value))
@@ -880,7 +874,7 @@ function checkReadFile(value, depth, parameter, helper) {
 function checkEffect(expr, scope, parameter, helper) {
   requireStream(
     (!parameter ||
-      (helper.pathArity &&
+      (helper.literalArity &&
         expr.kind === 'WriteFile' &&
         named(expr.arguments[0], parameter))) &&
       operationType(expr, (arg) => scalar(arg, scope, 1)) === 'nothing'
@@ -936,6 +930,33 @@ function bindAssignment(
   }
 }
 
+function finishLoop(
+  item,
+  start,
+  { helper, search, assigned, steps, limits, add }
+) {
+  const key = item.variable;
+  if (item.kind === 'While') {
+    if (
+      !helper?.closed &&
+      !search &&
+      !strideScan(item, steps, start, assigned)
+    ) {
+      scan(item, steps, start, limits);
+    }
+    add({ next: start });
+  }
+  if (item.kind === 'CountingLoop') {
+    if (helper?.closed) {
+      const writes = new Set(steps.slice(start + 1).map((step) => step.key));
+      walk(item.end, (part) =>
+        requireStream(part.kind !== 'Name' || !writes.has(part.name))
+      );
+    }
+    add({ key, value: binary('add', name(key), number(1)), next: start });
+  }
+}
+
 function query(body, helper, parameter, assigned = new Set()) {
   const types = new Map();
   const steps = [];
@@ -953,7 +974,6 @@ function query(body, helper, parameter, assigned = new Set()) {
     steps.push({ next: steps.length + 1, ...row });
   }
   function control(item, scope, depth, search, prior) {
-    const { variable: key } = item;
     const controls = { result, declare, counters, add, prior };
     const guard = controlGuard(item, scope, depth, controls);
     const start = steps.length;
@@ -974,15 +994,7 @@ function query(body, helper, parameter, assigned = new Set()) {
       steps[jump].next = steps.length;
       return;
     }
-    if (item.kind === 'While') {
-      if (!search && !strideScan(item, steps, start, assigned)) {
-        scan(item, steps, start, limits);
-      }
-      add({ next: start });
-    }
-    if (item.kind === 'CountingLoop') {
-      add({ key, value: binary('add', name(key), number(1)), next: start });
-    }
+    finishLoop(item, start, { helper, search, assigned, steps, limits, add });
     steps[start].next = steps.length;
   }
   function result(value, scope, depth) {
@@ -1020,6 +1032,16 @@ function query(body, helper, parameter, assigned = new Set()) {
     requireStream(
       type !== 'boolean' && !(value.kind === 'Name' && value.name === key)
     );
+    // Keep block-local text views immutable, as in the scalar input planner.
+    if (
+      helper?.closed &&
+      depth > 0 &&
+      type === 'text' &&
+      item.kind === 'Declaration' &&
+      ['Name', 'TextSlice'].includes(value.kind)
+    ) {
+      requireStream(!assigned.has(key));
+    }
     bindAssignment(item, type, scope, {
       declare,
       assigned,
@@ -1076,8 +1098,8 @@ function query(body, helper, parameter, assigned = new Set()) {
   const scope = new Map();
   if (parameter) {
     declare(scope, parameter, 'text');
-    for (const { name: size } of helper.parameters.slice(1)) {
-      declare(scope, size, 'integer');
+    for (const { name: size, type } of helper.parameters.slice(1)) {
+      declare(scope, size, type);
       counters.add(size);
     }
   }
@@ -1086,27 +1108,39 @@ function query(body, helper, parameter, assigned = new Set()) {
   return { types, steps };
 }
 
-function functionQuery(helper, assigned) {
+function functionQuery(helper, assigned, main) {
   const [param, ...sizes] = helper.parameters;
-  const pathArity =
-    usesFilesystem(helper.body) &&
-    (sizes.length > 0 ||
-      helper.body.statements.some((row) => row.value?.kind === 'ReadFile')) &&
-    sizes.every((size) => size.type === 'integer' && identifier(size.name))
+  const paths = usesFilesystem(helper.body);
+  const closed = !paths && literalCalls(helper.body, main);
+  const literalArity =
+    closed ||
+    (paths &&
+      (sizes.length > 0 ||
+        helper.body.statements.some((row) => row.value?.kind === 'ReadFile')) &&
+      sizes.every((size) => size.type === 'integer'))
       ? helper.parameters.length
       : 0;
   requireStream(
     identifier(helper.name.replaceAll('-', '_')) &&
-      (helper.parameters.length === 1 || pathArity) &&
+      (helper.parameters.length === 1 || literalArity) &&
       param.type === 'text' &&
       identifier(param.name) &&
+      sizes.every(
+        (p) => ['text', 'integer'].includes(p.type) && identifier(p.name)
+      ) &&
       ['integer', 'text'].includes(helper.returnType)
   );
   return {
     name: helper.name,
     returnType: helper.returnType,
-    pathArity,
-    ...query(helper.body, { ...helper, pathArity }, param.name, assigned),
+    literalArity,
+    closed,
+    ...query(
+      helper.body,
+      { ...helper, literalArity, closed },
+      param.name,
+      assigned
+    ),
   };
 }
 
@@ -1128,12 +1162,18 @@ export function planStream(program) {
       );
     });
     const [fn] = program.functions ?? [];
-    const helper = fn && functionQuery(fn, assigned);
+    const helper = fn && functionQuery(fn, assigned, program.main);
     const statements = lowerEach(program.main.statements, 'text');
-    return {
-      main: query({ ...program.main, statements }, helper, undefined, assigned),
+    const main = query(
+      { ...program.main, statements },
       helper,
-    };
+      undefined,
+      assigned
+    );
+    if (helper?.closed) {
+      checkLiteralCalls(helper, main);
+    }
+    return { main, helper };
   } catch (error) {
     if (!(error instanceof RangeError)) {
       throw error;

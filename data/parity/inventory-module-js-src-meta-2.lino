@@ -599,11 +599,11 @@ modules:
     files
       javascript
         js/src/meta/sql-values.js
-          sha256 fc196999e8a1553ef6658553d37be071c30c826f2678883b2cdf91825b100509
+          sha256 96734d1aeb5407da2b79adfb023f33e1e5bd2988209536d0004c2484a2fa7654
           reexports
       rust
         rust/src/meta/sql_values.rs
-          sha256 64f181ac1ce4a874819199037d77611b8bd785bbe8b4b86fc42e0415b981616c
+          sha256 0a173676d6c6aa5d762e93f703a08c111a3d93a4c0178a3dfc1c2d759ed3c7ac
           reexports
     api
       binary
@@ -1187,6 +1187,30 @@ modules:
         implementations
           javascript
             js/src/meta/sqlite-list.js function readIntegerList 155
+  'module:js/src/meta/sqlite-literal-calls.js'
+    kind module
+    files
+      javascript
+        js/src/meta/sqlite-literal-calls.js
+          sha256 bc077635e3f6caea334e9f3b9e956bed609cfc306aaaed2f6e83ff2cbb1803a3
+          reexports
+      rust
+        rust/src/meta/sqlite_literal_calls.rs
+          sha256 d445af9964f14829a42fd97d5fbcea8a45c00523f43c77c5569de99b7df18e7b
+          reexports
+    api
+      checkliteralcalls
+        implementations
+          javascript
+            js/src/meta/sqlite-literal-calls.js function checkLiteralCalls 116
+          rust
+            rust/src/meta/sqlite_literal_calls.rs function check_literal_calls 147
+      literalcalls
+        implementations
+          javascript
+            js/src/meta/sqlite-literal-calls.js function literalCalls 6
+          rust
+            rust/src/meta/sqlite_literal_calls.rs function literal_calls 6
   'module:js/src/meta/sqlite-lookup.js'
     kind module
     files
@@ -1390,11 +1414,11 @@ modules:
     files
       javascript
         js/src/meta/sqlite-stream.js
-          sha256 cd3afa27b524bd2050b00f516f8436f6818c8da1669f25ed36af390bb1447ecb
+          sha256 5f3d7fd57ada00c16aef5b12b21678140657bce78ee69ca99204aa28511b9427
           reexports
       rust
         rust/src/meta/sqlite_stream.rs
-          sha256 e832640a0d91ef20c26e32b15a6a1044d1dbb4343eec482b3fe5f7fe286dabfe
+          sha256 cb87cec3069374d09999583e076ee9d57992c1a4262310fd978b06192e27718e
           reexports
     api
       columnidentifier
@@ -1412,29 +1436,29 @@ modules:
       plan
         implementations
           rust
-            rust/src/meta/sqlite_stream.rs function plan 1257
+            rust/src/meta/sqlite_stream.rs function plan 1294
       planstream
         implementations
           javascript
-            js/src/meta/sqlite-stream.js function planStream 1113
+            js/src/meta/sqlite-stream.js function planStream 1147
       streamdivisions
         implementations
           javascript
-            js/src/meta/sqlite-stream.js VariableDeclarator streamDivisions 48
+            js/src/meta/sqlite-stream.js VariableDeclarator streamDivisions 49
       streamoperations
         implementations
           javascript
-            js/src/meta/sqlite-stream.js VariableDeclarator streamOperations 40
+            js/src/meta/sqlite-stream.js VariableDeclarator streamOperations 41
       streamoperators
         implementations
           javascript
-            js/src/meta/sqlite-stream.js VariableDeclarator streamOperators 9
+            js/src/meta/sqlite-stream.js VariableDeclarator streamOperators 10
       usesfilesystem
         implementations
           javascript
-            js/src/meta/sqlite-stream.js function usesFilesystem 779
+            js/src/meta/sqlite-stream.js function usesFilesystem 773
           rust
-            rust/src/meta/sqlite_stream.rs function uses_filesystem 1247
+            rust/src/meta/sqlite_stream.rs function uses_filesystem 1284
   'module:js/src/meta/sqlite-text-inputs.js'
     kind module
     files
@@ -1474,21 +1498,3 @@ modules:
         implementations
           javascript
             js/src/meta/sqlite-text-inputs.js function specializeTextInputs 1457
-  'module:js/src/meta/sqlite-text-tables.js'
-    kind module
-    files
-      javascript
-        js/src/meta/sqlite-text-tables.js
-          sha256 23d1120dfc5cea41c19423642270f2e4585fad9d3134f8ccb0ff85563b3338c4
-          reexports
-      rust
-        rust/src/meta/sqlite_text_tables.rs
-          sha256 efdbe5601f7c5a097f545f852d8726bfa13366b7ed07739a25d71bbfd719b427
-          reexports
-    api
-      texttables
-        implementations
-          javascript
-            js/src/meta/sqlite-text-tables.js function textTables 157
-          rust
-            rust/src/meta/sqlite_text_tables.rs function text_tables 155

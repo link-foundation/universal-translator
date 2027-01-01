@@ -63,6 +63,7 @@ mod sqlite_guarded_results;
 mod sqlite_helper;
 pub(crate) mod sqlite_indexed_array;
 pub(crate) mod sqlite_list;
+mod sqlite_literal_calls;
 pub(crate) mod sqlite_lookup;
 mod sqlite_radix;
 mod sqlite_range_helper;

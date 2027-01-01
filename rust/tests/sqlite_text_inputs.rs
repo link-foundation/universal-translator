@@ -1344,3 +1344,57 @@ fn sqlite_checks_dictionary_indices_and_rejects_mutation() {
         );
     }
 }
+
+#[test]
+fn sqlite_checks_every_literal_text_call_before_emitting_a_recursive_query() {
+    let translator = Translator::new();
+    for fixture in [
+        include_str!("../../examples/rosetta/2758.json"),
+        include_str!("../../examples/rosetta/5321.json"),
+        include_str!("../../examples/rosetta/9295.json"),
+        include_str!("../../examples/rosetta/10203.json"),
+        include_str!("../../examples/rosetta/11844.json"),
+        include_str!("../../examples/rosetta/11893.json"),
+        include_str!("../../examples/rosetta/13886.json"),
+    ] {
+        let task: serde_json::Value = serde_json::from_str(fixture).unwrap();
+        let source = task["source"].as_str().unwrap();
+        let result = check_equivalence(
+            &translator,
+            (source, "javascript"),
+            (None, "sql"),
+            Options::default(),
+        )
+        .unwrap();
+        assert!(result.equivalent, "{:?}", result.differences);
+        let sql = result.translation;
+        assert!(sql.contains("WITH RECURSIVE ut_stream"));
+        assert!(!sql.contains("ut_read_line"));
+        if source.contains("function between(") {
+            for seed in ["0", "NULL"] {
+                let invalid = sql.replace("'Hello ', ' world'", &format!("{seed}, ' world'"));
+                assert_ne!(sql, invalid);
+                assert!(
+                    translator
+                        .translate(&invalid, "sql", "javascript", Mode::default())
+                        .is_err()
+                );
+            }
+        }
+        if source.contains("function soundex(") {
+            let invalid = sql.replace("'Ashcraft'", "'!'");
+            assert_ne!(sql, invalid);
+            assert!(
+                translator
+                    .translate(&invalid, "sql", "javascript", Mode::default())
+                    .is_err()
+            );
+            let changed = format!("{source}\nconsole.log(soundex(\"!\"));\n");
+            assert!(
+                translator
+                    .translate(&changed, "javascript", "sql", Mode::default())
+                    .is_err()
+            );
+        }
+    }
+}

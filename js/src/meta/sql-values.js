@@ -536,7 +536,7 @@ function orderedPathCalls(program) {
   return (
     program.functions?.length === 1 &&
     usesFilesystem(program.functions[0].body) &&
-    planStream(program)?.helper?.pathArity
+    planStream(program)?.helper?.literalArity
   );
 }
 

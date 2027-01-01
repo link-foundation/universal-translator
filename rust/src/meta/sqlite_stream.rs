@@ -78,7 +78,7 @@ pub(crate) struct Query {
     pub(crate) flow: Flow,
     pub(crate) types: BTreeMap<String, String>,
     pub(crate) correlated: bool,
-    pub(crate) path_arity: usize,
+    pub(crate) literal_arity: usize,
     pub(crate) input: Option<String>,
     pub(crate) signature: Option<(String, String)>,
 }
@@ -776,6 +776,7 @@ struct Builder<'a> {
     assigned: BTreeSet<String>,
     reads: bool,
     calls: bool,
+    closed: bool,
 }
 
 impl Builder<'_> {
@@ -922,7 +923,8 @@ impl Builder<'_> {
             return Some(());
         }
         if item.is("While") {
-            if search.is_none()
+            if !self.closed
+                && search.is_none()
                 && stride_scan(item, &self.query.flow.steps, start, &self.assigned).is_none()
             {
                 scan(
@@ -937,6 +939,20 @@ impl Builder<'_> {
             self.query.flow.steps.last_mut()?.next = start;
         }
         if counted {
+            if self.closed {
+                let writes: BTreeSet<_> = self.query.flow.steps[start + 1..]
+                    .iter()
+                    .filter_map(|s| s.key.as_deref())
+                    .collect();
+                let mut changed = false;
+                super::walk(item.node("end")?, |n| {
+                    changed |=
+                        n.is("Name") && n.str("name").is_some_and(|key| writes.contains(key));
+                });
+                if changed {
+                    return None;
+                }
+            }
             let key = item.str("variable")?;
             self.add(Step {
                 next: start,
@@ -958,21 +974,28 @@ impl Builder<'_> {
             let helper = self.helper.as_deref_mut()?;
             let (key, ty) = helper.signature.as_ref()?;
             let args = value.nodes("arguments");
-            if helper.path_arity > 0 {
+            if helper.literal_arity > 0 {
                 // Never allow SQLite to cache a status across loop iterations.
-                let (path, sizes) = args.split_first()?;
-                if depth != 0
-                    || args.len() != helper.path_arity
-                    || value.str("callee")? != key
-                    || !path.is("Text")
-                    || path.str("value")?.contains(['\0', '\r', '\n', '\t'])
-                    || sizes.iter().any(|size| {
-                        !size.is("Number")
-                            || size.str("type") == Some("real")
-                            || scalar(size, scope, 0) != Some("integer")
-                    })
-                {
+                if depth != 0 || args.len() != helper.literal_arity || value.str("callee")? != key {
                     return None;
+                }
+                for (arg, name) in args.iter().zip(&helper.flow.names) {
+                    match helper.types.get(name)?.as_str() {
+                        "text"
+                            if arg.is("Text")
+                                && !arg.str("value")?.contains(['\0', '\r', '\n', '\t']) =>
+                        {
+                            ()
+                        }
+                        "integer"
+                            if arg.is("Number")
+                                && arg.str("type") != Some("real")
+                                && scalar(arg, scope, 0) == Some("integer") =>
+                        {
+                            ()
+                        }
+                        _ => return None,
+                    }
                 }
                 self.calls = true;
                 return Some(ty.clone());
@@ -1060,7 +1083,7 @@ impl Builder<'_> {
                             return None;
                         }
                         if self.query.signature.is_some() {
-                            if self.query.path_arity == 0
+                            if self.query.literal_arity == 0
                                 || !path.is_name(self.query.flow.names.first()?)
                             {
                                 return None;
@@ -1081,6 +1104,15 @@ impl Builder<'_> {
                     }
                     if item.is("Declaration") {
                         if item.str("type")? != ty {
+                            return None;
+                        }
+                        // Keep block-local text views immutable, as in the scalar input planner.
+                        if self.closed
+                            && depth > 0
+                            && ty == "text"
+                            && matches!(value.kind.as_str(), "Name" | "TextSlice")
+                            && self.assigned.contains(key)
+                        {
                             return None;
                         }
                         self.declare(&mut scope, key, &ty)?;
@@ -1108,7 +1140,7 @@ impl Builder<'_> {
                 "Evaluate" => {
                     let value = item.node("expression")?;
                     if self.query.signature.is_some()
-                        && (self.query.path_arity == 0
+                        && (self.query.literal_arity == 0
                             || !value.is("WriteFile")
                             || !value
                                 .nodes("arguments")
@@ -1151,7 +1183,7 @@ impl Builder<'_> {
     }
 }
 
-fn helper_query(function: &Node) -> Option<Query> {
+fn helper_query(function: &Node, closed: bool) -> Option<Query> {
     let params = function.nodes("parameters");
     let param = params.first()?;
     let key = function.str("name")?;
@@ -1164,24 +1196,29 @@ fn helper_query(function: &Node) -> Option<Query> {
     {
         return None;
     }
-    let mut builder = Builder::default();
+    let mut builder = Builder {
+        closed,
+        ..Builder::default()
+    };
     let mut scope = Scope::default();
     builder.query.signature = Some((key.to_owned(), ty.to_owned()));
     builder.declare(&mut scope, param.str("name")?, "text")?;
-    if params.len() > 1
+    if closed
+        || params.len() > 1
         || body
             .nodes("statements")
             .iter()
             .any(|s| s.node("value").is_some_and(|v| v.is("ReadFile")))
     {
-        uses_filesystem(body).then_some(())?;
+        (closed || uses_filesystem(body)).then_some(())?;
         for param in &params[1..] {
-            (param.str("type")? == "integer").then_some(())?;
-            let size = param.str("name")?;
-            builder.declare(&mut scope, size, "integer")?;
-            builder.counters.insert(size.to_owned());
+            let ty = param.str("type")?;
+            (ty == "integer" || (closed && ty == "text")).then_some(())?;
+            let key = param.str("name")?;
+            builder.declare(&mut scope, key, ty)?;
+            builder.counters.insert(key.to_owned());
         }
-        builder.query.path_arity = params.len();
+        builder.query.literal_arity = params.len();
     }
     super::walk(body, |item| {
         if item.is("Assignment")
@@ -1264,9 +1301,15 @@ pub(crate) fn plan(program: &Node) -> Option<Program> {
     {
         return None;
     }
+    let mut closed = false;
     let mut helper = match program.nodes("functions").as_slice() {
         [] => None,
-        [function] => Some(helper_query(function)?),
+        [function] => {
+            let inner = function.node("body")?;
+            closed =
+                !uses_filesystem(inner) && super::sqlite_literal_calls::literal_calls(inner, body);
+            Some(helper_query(function, closed)?)
+        }
         _ => return None,
     };
     let mut builder = Builder {
@@ -1301,6 +1344,12 @@ pub(crate) fn plan(program: &Node) -> Option<Program> {
         builder.reads || uses_filesystem(body)
     }) {
         return None;
+    }
+    if closed {
+        super::sqlite_literal_calls::check_literal_calls(
+            builder.helper.as_deref()?,
+            &builder.query,
+        )?;
     }
     Some(Program {
         main: builder.query,

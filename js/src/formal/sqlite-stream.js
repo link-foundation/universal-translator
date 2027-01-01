@@ -91,7 +91,7 @@ function writeQuery(query, helper, args) {
       ? 'CASE WHEN ut_stream.ut_pc >= 0 THEN ut_read_line() END'
       : 'ut_read_line()';
   const initial = names.map((_, i) =>
-    query.pathArity && args?.[i]
+    query.literalArity && args?.[i]
       ? render(args[i], types)
       : query.name && i === 0
         ? seed
@@ -156,7 +156,7 @@ function nested(parser, context) {
   const helper = readQuery(parser, call);
   if (context.helper) {
     check(
-      context.helper.pathArity === helper.pathArity &&
+      context.helper.literalArity === helper.literalArity &&
         writeQuery(context.helper) === writeQuery(helper)
     );
   }
@@ -378,22 +378,34 @@ function transition(parser, context, table, index) {
 
 const typeOf = (tag_) =>
   ({ i: 'integer', t: 'text', a: 'array', v: 'array<text>' })[tag_];
+function readLiteralSeed(parser, context, i) {
+  if (!context.nested || i !== (context.args?.length ?? 0)) {
+    return false;
+  }
+  if (parser.peek().type === 'text') {
+    (context.args ??= []).push(text(parser.next().value));
+    return true;
+  }
+  if (
+    i > 0 &&
+    (parser.peek().type === 'number' || parser.peek().value === '-')
+  ) {
+    const sign = parser.accept('-') ? -1 : 1;
+    context.args.push(number(sign * integer(parser, Number.MAX_SAFE_INTEGER)));
+    return true;
+  }
+  return false;
+}
+
 function readSeeds(parser, context, types) {
   let correlated = false;
   let input;
   for (let i = 0; i < types.size; i++) {
     consume(parser, ',');
-    if (context.nested && i === 0 && parser.peek().type === 'text') {
-      context.args = [text(parser.next().value)];
-    } else if (
-      context.args?.length === i &&
-      (parser.peek().type === 'number' || parser.peek().value === '-')
-    ) {
-      const sign = parser.accept('-') ? -1 : 1;
-      context.args.push(
-        number(sign * integer(parser, Number.MAX_SAFE_INTEGER))
-      );
-    } else if (context.nested && i === 0) {
+    if (readLiteralSeed(parser, context, i)) {
+      continue;
+    }
+    if (context.nested && i === 0) {
       if (parser.accept('ut_stream')) {
         parser.expect('.');
         const col = parser.expectName().toLowerCase();
@@ -459,7 +471,7 @@ function readQuery(parser, context) {
   const signature = context.nested
     ? {
         name: table.slice(5).replaceAll('__', '-'),
-        pathArity: context.args?.length ?? 0,
+        literalArity: context.args?.length ?? 0,
         correlated,
         input,
         returnType: typeOf(table[3]),
@@ -472,8 +484,11 @@ function liftHelper(helper) {
   const [[key, type] = [], ...rest] = helper.types;
   check(type === 'text');
   const parameters = [{ name: key, type }];
-  for (const [name, type] of rest.slice(0, Math.max(0, helper.pathArity - 1))) {
-    check(type === 'integer');
+  for (const [name, type] of rest.slice(
+    0,
+    Math.max(0, helper.literalArity - 1)
+  )) {
+    check(['integer', 'text'].includes(type));
     parameters.push({ name, type });
   }
   return node('Function', {

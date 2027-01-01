@@ -1,4 +1,22 @@
 modules:
+  'module:js/src/meta/sqlite-text-tables.js'
+    kind module
+    files
+      javascript
+        js/src/meta/sqlite-text-tables.js
+          sha256 23d1120dfc5cea41c19423642270f2e4585fad9d3134f8ccb0ff85563b3338c4
+          reexports
+      rust
+        rust/src/meta/sqlite_text_tables.rs
+          sha256 efdbe5601f7c5a097f545f852d8726bfa13366b7ed07739a25d71bbfd719b427
+          reexports
+    api
+      texttables
+        implementations
+          javascript
+            js/src/meta/sqlite-text-tables.js function textTables 157
+          rust
+            rust/src/meta/sqlite_text_tables.rs function text_tables 155
   'module:js/src/meta/sqlite-vector.js'
     kind module
     files

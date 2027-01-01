@@ -1232,6 +1232,11 @@ pub fn unsupported_concepts(
             "file-lines",
             "filesystem",
             "process-arguments",
+            "text-indexing",
+            "text-substring",
+            "text-comparison",
+            "text-length",
+            "text-utf16-length",
         ]
         .iter()
         .any(|term| present.contains(*term))
@@ -1305,6 +1310,7 @@ pub fn unsupported_concepts(
                             | "text-comparison"
                             | "text-indexing"
                             | "text-substring"
+                            | "text-length"
                             | "text-utf16-length"
                     ))
                 || recursive

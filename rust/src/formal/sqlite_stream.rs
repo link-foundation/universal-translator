@@ -96,7 +96,7 @@ fn render(value: &Node, query: &Query, helper: Option<&Query>) -> String {
         ),
         "Call" => {
             let helper = helper.unwrap();
-            let args = if helper.path_arity > 0 {
+            let args = if helper.literal_arity > 0 {
                 value
                     .nodes("arguments")
                     .into_iter()
@@ -231,7 +231,7 @@ fn nested(p: &mut Parser, helper: &mut Option<Query>) -> Parsed {
         return Err(invalid());
     }
     let callee = query.signature.as_ref().ok_or_else(invalid)?.0.clone();
-    if query.path_arity == 0 {
+    if query.literal_arity == 0 {
         args.push(query.input.as_deref().map_or_else(read_line, name));
     }
     *helper = Some(query);
@@ -552,14 +552,14 @@ fn read_query(
     consume(p, ", null")?;
     for i in 0..query.flow.names.len() {
         p.expect(",")?;
-        if is_helper && i == 0 && p.kind(0) == TokenType::Text {
-            query.path_arity = 1;
+        if is_helper && query.literal_arity == i && p.kind(0) == TokenType::Text {
+            query.literal_arity += 1;
             args.push(text(p.next_value()?));
-        } else if query.path_arity > 0
-            && query.path_arity == i
+        } else if query.literal_arity > 0
+            && query.literal_arity == i
             && (p.kind(0) == TokenType::Number || p.is("-"))
         {
-            query.path_arity += 1;
+            query.literal_arity += 1;
             let sign = if p.accept("-") { -1.0 } else { 1.0 };
             args.push(number(sign * integer(p, 9_007_199_254_740_991)? as f64));
         } else if is_helper && i == 0 {
@@ -621,14 +621,15 @@ fn lift_helper(query: &Query) -> Option<Node> {
             .with("name", arg.as_str())
             .with("type", "text"),
     ];
-    for size in query.flow.names.iter().take(query.path_arity).skip(1) {
-        if query.types.get(size)? != "integer" {
+    for key in query.flow.names.iter().take(query.literal_arity).skip(1) {
+        let ty = query.types.get(key)?.as_str();
+        if !matches!(ty, "integer" | "text") {
             return None;
         }
         params.push(
             Node::new("Parameter")
-                .with("name", size.as_str())
-                .with("type", "integer"),
+                .with("name", key.as_str())
+                .with("type", ty),
         );
     }
     Some(
