@@ -1,4 +1,42 @@
 modules:
+  'module:js/src/formal/regex-operations.js'
+    kind module
+    files
+      javascript
+        js/src/formal/regex-operations.js
+          sha256 53c24e9e1dac6650e6962891505955b5da304200278c5a36129a5185e3f877bb
+          reexports
+      rust
+        rust/src/formal/regex_operations.rs
+          sha256 8a4d493bcc32c043132d7d7597aafa56f44591faf4e97df169d43754a4f031ad
+          reexports
+    api
+      checkregexcalls
+        implementations
+          javascript
+            js/src/formal/regex-operations.js function checkRegexCalls 264
+          rust
+            rust/src/formal/regex_operations.rs function check_regex_calls 172
+      emitregex
+        implementations
+          javascript
+            js/src/formal/regex-operations.js function emitRegex 109
+      regexliteral
+        implementations
+          javascript
+            js/src/formal/regex-operations.js function regexLiteral 9
+      resolve
+        implementations
+          rust
+            rust/src/formal/regex_operations.rs function resolve 18
+      resolveregextests
+        implementations
+          javascript
+            js/src/formal/regex-operations.js function resolveRegexTests 103
+      write
+        implementations
+          rust
+            rust/src/formal/regex_operations.rs function write 135
   'module:js/src/formal/regex-sql.js'
     kind module
     files
@@ -245,7 +283,7 @@ modules:
     files
       javascript
         js/src/formal/rust-power-parser.js
-          sha256 230420f252ce8b21f8ca419796dca91668cac7c41c4ac2e80a5e20f6b9194cf6
+          sha256 f0e32cf7ce51990490a70236a99e43f233eaace298e8003c725965d420ca29f9
           reexports
       rust
         rust/src/formal/parser/rust_power.rs
@@ -267,7 +305,7 @@ modules:
       matchoperand
         implementations
           javascript
-            js/src/formal/rust-power-parser.js function matchOperand 280
+            js/src/formal/rust-power-parser.js function matchOperand 287
       operatoroffset
         implementations
           javascript
@@ -740,29 +778,29 @@ modules:
     files
       javascript
         js/src/formal/sqlite-stream.js
-          sha256 96f9bc8c56f0c8852a88bc495f01e55b1a0fa7eb812b42fa252906be06839be2
+          sha256 2ab4eb2b79942954369add4c0a76f0fa16da26aa5f64744e943b9d2d8f350a14
           reexports
       rust
         rust/src/formal/sqlite_stream.rs
-          sha256 c89370079b785429e9132b62ce7575197bcd5896ba9fcb9ad2ac30f0f36ad3fc
+          sha256 c85a48321414005a093159d9da60d67110e3a2a2c66e0496e869e1475b5e2bd2
           reexports
     api
       read
         implementations
           rust
-            rust/src/formal/sqlite_stream.rs function read 691
+            rust/src/formal/sqlite_stream.rs function read 728
       readstream
         implementations
           javascript
-            js/src/formal/sqlite-stream.js function readStream 548
+            js/src/formal/sqlite-stream.js function readStream 591
       write
         implementations
           rust
-            rust/src/formal/sqlite_stream.rs function write 200
+            rust/src/formal/sqlite_stream.rs function write 210
       writestream
         implementations
           javascript
-            js/src/formal/sqlite-stream.js function writeStream 134
+            js/src/formal/sqlite-stream.js function writeStream 147
   'module:js/src/formal/standard-error.js'
     kind module
     files

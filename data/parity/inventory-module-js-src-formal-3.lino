@@ -182,7 +182,7 @@ modules:
           reexports
       rust
         rust/src/formal/dialects/scalar.rs
-          sha256 2cc8628954856e50d5206760f7ec3796a41d8d9d307cea554ddf44b621d10865
+          sha256 6dfb4cb21db7588ba2e5b6862e28bfe94ec125a96f5c933494d8db5dbdc96373
           reexports
     api
       binary
@@ -234,11 +234,11 @@ modules:
       rattlevaluebranch
         implementations
           rust
-            rust/src/formal/dialects/scalar.rs function rattle_value_branch 1284
+            rust/src/formal/dialects/scalar.rs function rattle_value_branch 1290
       recordfields
         implementations
           rust
-            rust/src/formal/dialects/scalar.rs function record_fields 1288
+            rust/src/formal/dialects/scalar.rs function record_fields 1294
       scalarrange
         implementations
           javascript

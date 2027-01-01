@@ -172,7 +172,7 @@ modules:
     files
       shared
         examples/programs/translated/real-array/real-array.sh
-          sha256 02df2f21c05e15e1030f14905e244a4cf00f7541ffe4de91be30306594122a4b
+          sha256 27208bb31abb1ca852ab99d39e8d8fa55951ac16ebc3f8818566852eca69ad2d
   'golden:examples/programs/translated/real-array/real-array.swift'
     kind golden
     files

@@ -200,20 +200,20 @@ modules:
     files
       javascript
         js/src/formal/dialects/bash-arguments.js
-          sha256 f55afcacc09d73b7a307f3bacba41196610b28e43d8983caff83bd96f7bf4383
+          sha256 fd090d20eb19870a65c715bff50d12da54511552e2044e3925204168737a625e
           reexports
         js/src/formal/dialects/bash-output.js
-          sha256 d453496349c1d37f54af2fb6535de4797adadafcc297b480be0849e27587426f
+          sha256 e079cbe1a366eeeb0c7fd086fae0893d9f1688347dfb6eac3ba919b75c1f44fe
           reexports
         js/src/formal/dialects/bash.js
-          sha256 2ea38ebd08e057d0ae98f071df00a10f28e2f317c8d41a9819b7078c939a1664
+          sha256 c693d324b94bf319006b45355af9ba964ee8787f1a65ab0a43fadbfe5cd76552
           reexports
       rust
         rust/src/formal/dialects/bash.rs
-          sha256 8a34f9feb5d65cee18259ac1eb30d2bf8b955f21c7d1ac6376c11cda2cfd9595
+          sha256 3aaac2f308c1cd1b79635a1e459ce5d8921177de8a626c7d6019a2b6d597d513
           reexports
         rust/src/formal/dialects/bash/words.rs
-          sha256 2439081f0296e75e5028e532108edf1210e406e0ffa04c81278ea779af3944e1
+          sha256 f653cf04ae31e4db1ba0da828da78f5f62c4639b83a9a4cc2bb45717674fbc72
           reexports
     api
       adjacent
@@ -221,15 +221,15 @@ modules:
           javascript
             js/src/formal/dialects/bash-output.js function adjacent 12
           rust
-            rust/src/formal/dialects/bash/words.rs function adjacent 554
+            rust/src/formal/dialects/bash/words.rs function adjacent 603
       ansiquoted
         implementations
           rust
-            rust/src/formal/dialects/bash/words.rs function ansi_quoted 599
+            rust/src/formal/dialects/bash/words.rs function ansi_quoted 648
       append
         implementations
           rust
-            rust/src/formal/dialects/bash/words.rs function append 498
+            rust/src/formal/dialects/bash/words.rs function append 547
       arraybinding
         implementations
           javascript
@@ -237,7 +237,7 @@ modules:
       assignment
         implementations
           rust
-            rust/src/formal/dialects/bash.rs trait-method assignment 1405
+            rust/src/formal/dialects/bash.rs trait-method assignment 1409
       atcommandend
         implementations
           javascript
@@ -245,15 +245,15 @@ modules:
       bash
         implementations
           javascript
-            js/src/formal/dialects/bash.js VariableDeclarator bash 1409
+            js/src/formal/dialects/bash.js VariableDeclarator bash 1419
       bashnumber
         implementations
           javascript
-            js/src/formal/dialects/bash-output.js function bashNumber 225
+            js/src/formal/dialects/bash-output.js function bashNumber 228
       bracedvalue
         implementations
           javascript
-            js/src/formal/dialects/bash-arguments.js function bracedValue 127
+            js/src/formal/dialects/bash-arguments.js function bracedValue 170
       bytereply
         implementations
           javascript
@@ -261,7 +261,7 @@ modules:
       commandargument
         implementations
           javascript
-            js/src/formal/dialects/bash-arguments.js function commandArgument 105
+            js/src/formal/dialects/bash-arguments.js function commandArgument 148
       commandword
         implementations
           javascript
@@ -269,19 +269,19 @@ modules:
       countingloop
         implementations
           rust
-            rust/src/formal/dialects/bash.rs trait-method counting_loop 1445
+            rust/src/formal/dialects/bash.rs trait-method counting_loop 1449
       declaration
         implementations
           rust
-            rust/src/formal/dialects/bash.rs trait-method declaration 1386
+            rust/src/formal/dialects/bash.rs trait-method declaration 1390
       emitparameters
         implementations
           rust
-            rust/src/formal/dialects/bash/words.rs function emit_parameters 314
+            rust/src/formal/dialects/bash/words.rs function emit_parameters 323
       escapequoted
         implementations
           rust
-            rust/src/formal/dialects/bash/words.rs function escape_quoted 610
+            rust/src/formal/dialects/bash/words.rs function escape_quoted 659
       evaluate
         implementations
           rust
@@ -293,20 +293,20 @@ modules:
       expressionin
         implementations
           rust
-            rust/src/formal/dialects/bash.rs trait-method expression_in 1194
+            rust/src/formal/dialects/bash.rs trait-method expression_in 1198
       functiondefinition
         implementations
           rust
-            rust/src/formal/dialects/bash.rs trait-method function_definition 701
-            rust/src/formal/dialects/bash.rs trait-method function_definition 1465
+            rust/src/formal/dialects/bash.rs trait-method function_definition 704
+            rust/src/formal/dialects/bash.rs trait-method function_definition 1469
       ifstatement
         implementations
           rust
-            rust/src/formal/dialects/bash.rs trait-method if_statement 1418
+            rust/src/formal/dialects/bash.rs trait-method if_statement 1422
       interpolation
         implementations
           rust
-            rust/src/formal/dialects/bash.rs trait-method interpolation 1234
+            rust/src/formal/dialects/bash.rs trait-method interpolation 1238
       joinreplies
         implementations
           javascript
@@ -314,7 +314,7 @@ modules:
       negativenumber
         implementations
           javascript
-            js/src/formal/dialects/bash-output.js function negativeNumber 212
+            js/src/formal/dialects/bash-output.js function negativeNumber 215
       numericarray
         implementations
           javascript
@@ -322,48 +322,48 @@ modules:
       numericvector
         implementations
           rust
-            rust/src/formal/dialects/bash/words.rs function numeric_vector 379
-      packedliteral
+            rust/src/formal/dialects/bash/words.rs function numeric_vector 422
+      packedvector
         implementations
           rust
-            rust/src/formal/dialects/bash/words.rs function packed_literal 146
+            rust/src/formal/dialects/bash/words.rs function packed_vector 146
       parameters
         implementations
           rust
-            rust/src/formal/dialects/bash/words.rs function parameters 220
+            rust/src/formal/dialects/bash/words.rs function parameters 229
       positionallocal
         implementations
           javascript
-            js/src/formal/dialects/bash-arguments.js function positionalLocal 114
+            js/src/formal/dialects/bash-arguments.js function positionalLocal 157
       primary
         implementations
           rust
-            rust/src/formal/dialects/bash.rs trait-method primary 809
+            rust/src/formal/dialects/bash.rs trait-method primary 812
       print
         implementations
           rust
-            rust/src/formal/dialects/bash.rs trait-method print 1323
+            rust/src/formal/dialects/bash.rs trait-method print 1327
       printerror
         implementations
           rust
-            rust/src/formal/dialects/bash.rs trait-method print_error 1366
+            rust/src/formal/dialects/bash.rs trait-method print_error 1370
       program
         implementations
           rust
-            rust/src/formal/dialects/bash.rs trait-method program 633
-            rust/src/formal/dialects/bash.rs trait-method program 1476
+            rust/src/formal/dialects/bash.rs trait-method program 636
+            rust/src/formal/dialects/bash.rs trait-method program 1480
       quote
         implementations
           rust
-            rust/src/formal/dialects/bash.rs trait-method quote 1182
+            rust/src/formal/dialects/bash.rs trait-method quote 1186
       quoted
         implementations
           rust
-            rust/src/formal/dialects/bash/words.rs function quoted 404
+            rust/src/formal/dialects/bash/words.rs function quoted 453
       readcommandsubstitution
         implementations
           javascript
-            js/src/formal/dialects/bash-output.js function readCommandSubstitution 262
+            js/src/formal/dialects/bash-output.js function readCommandSubstitution 265
       readevaluation
         implementations
           javascript
@@ -377,7 +377,7 @@ modules:
       readtextparameter
         implementations
           javascript
-            js/src/formal/dialects/bash-arguments.js function readTextParameter 67
+            js/src/formal/dialects/bash-arguments.js function readTextParameter 110
       reply
         implementations
           javascript
@@ -385,20 +385,20 @@ modules:
       safewhole
         implementations
           rust
-            rust/src/formal/dialects/bash/words.rs function safe_whole 207
+            rust/src/formal/dialects/bash/words.rs function safe_whole 216
       setrandomdrawbindings
         implementations
           rust
-            rust/src/formal/dialects/bash.rs function set_random_draw_bindings 212
+            rust/src/formal/dialects/bash.rs function set_random_draw_bindings 215
       statement
         implementations
           rust
-            rust/src/formal/dialects/bash.rs trait-method statement 721
-            rust/src/formal/dialects/bash.rs trait-method statement 1277
+            rust/src/formal/dialects/bash.rs trait-method statement 724
+            rust/src/formal/dialects/bash.rs trait-method statement 1281
       terminator
         implementations
           rust
-            rust/src/formal/dialects/bash.rs trait-method terminator 1173
+            rust/src/formal/dialects/bash.rs trait-method terminator 1177
       textarguments
         implementations
           rust
@@ -406,35 +406,35 @@ modules:
       textvector
         implementations
           rust
-            rust/src/formal/dialects/bash/words.rs function text_vector 342
+            rust/src/formal/dialects/bash/words.rs function text_vector 351
       validateappends
         implementations
           rust
-            rust/src/formal/dialects/bash/words.rs function validate_appends 561
+            rust/src/formal/dialects/bash/words.rs function validate_appends 610
       validatelengthbindings
         implementations
           rust
-            rust/src/formal/dialects/bash/words.rs function validate_length_bindings 520
+            rust/src/formal/dialects/bash/words.rs function validate_length_bindings 569
       variable
         implementations
           rust
-            rust/src/formal/dialects/bash.rs trait-method variable 1177
+            rust/src/formal/dialects/bash.rs trait-method variable 1181
       variableword
         implementations
           javascript
-            js/src/formal/dialects/bash-output.js function variableWord 203
+            js/src/formal/dialects/bash-output.js function variableWord 206
       whilestatement
         implementations
           rust
-            rust/src/formal/dialects/bash.rs trait-method while_statement 1436
+            rust/src/formal/dialects/bash.rs trait-method while_statement 1440
       wholereal
         implementations
           javascript
-            js/src/formal/dialects/bash-output.js function wholeReal 220
+            js/src/formal/dialects/bash-output.js function wholeReal 223
       wholerealoutput
         implementations
           rust
-            rust/src/formal/dialects/bash/words.rs function whole_real_output 181
+            rust/src/formal/dialects/bash/words.rs function whole_real_output 190
       word
         implementations
           rust

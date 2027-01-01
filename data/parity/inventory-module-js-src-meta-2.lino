@@ -65,19 +65,19 @@ modules:
     files
       javascript
         js/src/meta/real-reductions.js
-          sha256 50182724f57d5eaa29cff90380e094f7fdc69ab0da68db7cb10b03c9cb9131d8
+          sha256 40062c41509890b0c49eccb4eeacb753e2776ad2d5236c68af07712102662a1d
           reexports
       rust
         rust/src/meta/real_reductions.rs
-          sha256 a2d063fa6a9b6c010e2be5722695c48e0b11fe0ff3cf39eda2668827b08630a3
+          sha256 cf3cce4e9914e9f09d2398c980b48bbabeafd0c02ee640d009c0eeb71df1607b
           reexports
     api
       basharithmetic
         implementations
           javascript
-            js/src/meta/real-reductions.js function bashArithmetic 644
+            js/src/meta/real-reductions.js function bashArithmetic 710
           rust
-            rust/src/meta/real_reductions.rs function bash_arithmetic 634
+            rust/src/meta/real_reductions.rs function bash_arithmetic 758
       bashoperators
         implementations
           javascript
@@ -599,11 +599,11 @@ modules:
     files
       javascript
         js/src/meta/sql-values.js
-          sha256 87b5f112cbcc9c2c15a6ac2b996aa16ae6969eab32c98541fd9d574c4da38704
+          sha256 5c7aa83c192b4f084cf5db35f6dd16ab184f1870e0b114f748508fbc76b102eb
           reexports
       rust
         rust/src/meta/sql_values.rs
-          sha256 0a173676d6c6aa5d762e93f703a08c111a3d93a4c0178a3dfc1c2d759ed3c7ac
+          sha256 f542ed7e1386a824ff3ba328ea243e82b31c23399af8edb78cfb7da71866e35d
           reexports
     api
       binary
@@ -1422,52 +1422,52 @@ modules:
     files
       javascript
         js/src/meta/sqlite-stream.js
-          sha256 49c2b1c32a51bd4e5cfeb8f881e42693e6d5e419a90294993d225359564fbd61
+          sha256 663133d7b4fd84a34c85cc01e9e56cd0469b4f3e072b9e138c21aef4be9cddf8
           reexports
       rust
         rust/src/meta/sqlite_stream.rs
-          sha256 7f0e6a21c7e845140b5e46ae5c3f7a795c5d39b8426c33c9613cc367ed1d4a34
+          sha256 d8620f9db1397b79719c33db79911878023a74a0ac80d98c126d6ede2067f498
           reexports
     api
       columnidentifier
         implementations
           rust
-            rust/src/meta/sqlite_stream.rs function column_identifier 104
+            rust/src/meta/sqlite_stream.rs function column_identifier 105
       effect
         implementations
           rust
-            rust/src/meta/sqlite_stream.rs function effect 148
+            rust/src/meta/sqlite_stream.rs function effect 150
       identifier
         implementations
           rust
-            rust/src/meta/sqlite_stream.rs function identifier 94
+            rust/src/meta/sqlite_stream.rs function identifier 95
       plan
         implementations
           rust
-            rust/src/meta/sqlite_stream.rs function plan 1432
+            rust/src/meta/sqlite_stream.rs function plan 1417
       planstream
         implementations
           javascript
-            js/src/meta/sqlite-stream.js function planStream 1288
+            js/src/meta/sqlite-stream.js function planStream 1360
       streamcolumns
         implementations
           javascript
-            js/src/meta/sqlite-stream.js VariableDeclarator streamColumns 15
+            js/src/meta/sqlite-stream.js VariableDeclarator streamColumns 16
       streamdivisions
         implementations
           javascript
-            js/src/meta/sqlite-stream.js VariableDeclarator streamDivisions 56
+            js/src/meta/sqlite-stream.js VariableDeclarator streamDivisions 57
       streamoperations
         implementations
           javascript
-            js/src/meta/sqlite-stream.js VariableDeclarator streamOperations 48
+            js/src/meta/sqlite-stream.js VariableDeclarator streamOperations 49
       streamoperators
         implementations
           javascript
-            js/src/meta/sqlite-stream.js VariableDeclarator streamOperators 17
+            js/src/meta/sqlite-stream.js VariableDeclarator streamOperators 18
       usesfilesystem
         implementations
           javascript
-            js/src/meta/sqlite-stream.js function usesFilesystem 858
+            js/src/meta/sqlite-stream.js function usesFilesystem 871
           rust
-            rust/src/meta/sqlite_stream.rs function uses_filesystem 1422
+            rust/src/meta/sqlite_stream.rs function uses_filesystem 1407

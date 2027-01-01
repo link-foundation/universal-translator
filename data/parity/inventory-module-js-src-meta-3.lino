@@ -56,6 +56,42 @@ modules:
             js/src/meta/sqlite-text-tables.js function textTables 157
           rust
             rust/src/meta/sqlite_text_tables.rs function text_tables 155
+  'module:js/src/meta/sqlite-turns.js'
+    kind module
+    files
+      javascript
+        js/src/meta/sqlite-turns.js
+          sha256 7e0866dc60e81b39f676e65ec06d4ddd6ebb4d18e52eb0eb992ff2c272c8ce15
+          reexports
+      rust
+        rust/src/meta/sqlite_stream/turns.rs
+          sha256 51ea6f9d847d63208174445392d675f76e533786c2e9893a3012a39971473ee5
+          reexports
+    api
+      array
+        implementations
+          rust
+            rust/src/meta/sqlite_stream/turns.rs function array 63
+      check
+        implementations
+          rust
+            rust/src/meta/sqlite_stream/turns.rs function check 247
+      checkturns
+        implementations
+          javascript
+            js/src/meta/sqlite-turns.js function checkTurns 147
+      draw
+        implementations
+          rust
+            rust/src/meta/sqlite_stream/turns.rs function draw 16
+      drawvalue
+        implementations
+          javascript
+            js/src/meta/sqlite-turns.js function drawValue 14
+      interactivescan
+        implementations
+          rust
+            rust/src/meta/sqlite_stream/turns.rs function interactive_scan 290
   'module:js/src/meta/sqlite-vector.js'
     kind module
     files

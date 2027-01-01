@@ -38,7 +38,7 @@ modules:
     files
       javascript
         js/src/formal/annotations.js
-          sha256 c4553dc1f74081f5c0b968966d042a7048ae227bda261d029288a0288ce87a71
+          sha256 7bd90d559cc7681a4783c5406e78d9e0d9f39c4fd28343f1a38763d643f5dfd5
           reexports
       rust
         rust/src/formal/parser/annotations.rs
@@ -60,7 +60,7 @@ modules:
       prototypelength
         implementations
           javascript
-            js/src/formal/annotations.js function prototypeLength 85
+            js/src/formal/annotations.js function prototypeLength 90
           rust
             rust/src/formal/parser/annotations.rs function prototype_length 202
       pythonparameter
@@ -70,7 +70,7 @@ modules:
       rejectcarrayparametersize
         implementations
           javascript
-            js/src/formal/annotations.js function rejectCArrayParameterSize 148
+            js/src/formal/annotations.js function rejectCArrayParameterSize 153
           rust
             rust/src/formal/parser/annotations.rs function reject_c_array_parameter_size 17
       typedepth
@@ -82,13 +82,13 @@ modules:
       typeheadlength
         implementations
           javascript
-            js/src/formal/annotations.js function typeHeadLength 48
+            js/src/formal/annotations.js function typeHeadLength 53
           rust
             rust/src/formal/parser/annotations.rs function type_head_length 158
       withannotations
         implementations
           javascript
-            js/src/formal/annotations.js function withAnnotations 173
+            js/src/formal/annotations.js function withAnnotations 178
   'module:js/src/formal/argument-passing.js'
     kind module
     files
@@ -270,23 +270,23 @@ modules:
     files
       javascript
         js/src/formal/array-returns.js
-          sha256 81cd4fa9e73df8f5c71510b3214a897755df6bfacef5e94718b0772d652d18f1
+          sha256 890420607f660337de7a9a0063c0caf90f95820d0a5fbe17ef3bc81bb599368d
           reexports
       rust
         rust/src/formal/array_returns.rs
-          sha256 82ce67310ba2c2d82c89e634496ed670c10ceaaf3cb904d15cd974906e34621e
+          sha256 9575c6bc20d8d00999aa369a9a19ac4b0f429f87b6cfd0370b3040f740ea932e
           reexports
     api
       lowerarrayreturns
         implementations
           javascript
-            js/src/formal/array-returns.js function lowerArrayReturns 20
+            js/src/formal/array-returns.js function lowerArrayReturns 21
           rust
             rust/src/formal/array_returns.rs function lower_array_returns 23
       raisearrayreturns
         implementations
           javascript
-            js/src/formal/array-returns.js function raiseArrayReturns 66
+            js/src/formal/array-returns.js function raiseArrayReturns 67
           rust
             rust/src/formal/array_returns.rs function raise_array_returns 66
   'module:js/src/formal/array-spellings.js'

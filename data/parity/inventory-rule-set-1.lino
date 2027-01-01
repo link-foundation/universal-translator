@@ -16,7 +16,7 @@ modules:
     files
       shared
         data/conformance/portable.json
-          sha256 ff037a2bedbcb082d4042265034edbd49fe9087d02d946b10d5c168d4921b85a
+          sha256 5c6c3d3d32a763862829c27a3a348d8d6a23d07069383a50164d5b3293c30b11
   'rule-set:data/conformance/reference.json'
     kind rule-set
     files
