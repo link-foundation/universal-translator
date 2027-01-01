@@ -1,0 +1,20 @@
+meta-language
+0.46.0
+meta-language@1.0.0
+npm error code E404
+npm error 404 No match found for version 1.0.0
+npm error 404
+npm error 404  The requested resource 'meta-language@1.0.0' could not be found or you do not have permission to access it.
+npm error 404
+npm error 404 Note that you can also install from a
+npm error 404 tarball, folder, http url, or git url.
+meta-language@3.5.1
+npm error code E404
+npm error 404 No match found for version 3.5.1
+npm error 404
+npm error 404  The requested resource 'meta-language@3.5.1' could not be found or you do not have permission to access it.
+npm error 404
+npm error 404 Note that you can also install from a
+npm error 404 tarball, folder, http url, or git url.
+https://registry.npmjs.org/meta-language/-/meta-language-1.0.0.tgz 404
+https://registry.npmjs.org/meta-language/-/meta-language-3.5.1.tgz 404

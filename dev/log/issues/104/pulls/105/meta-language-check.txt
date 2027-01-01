@@ -1,0 +1,106 @@
+Verified 201 pinned grammar files at a79782093cae3b33606483ac9f3e1d05faf36de0
+bun test v1.5.0 (9749a871a)
+
+js/tests/natural-definitions.test.js:
+(pass) executable recursive definitions > reads left and right recursion beyond the canonical finite spelling [217.46ms]
+(pass) executable recursive definitions > preserves recursive bindings through inherited and shadowed definitions [5.31ms]
+(pass) executable recursive definitions > supports mutual recursion and capture aliases [2.13ms]
+(pass) executable recursive definitions > accepts ontology-defined technical productions and exact literal values [1.78ms]
+(pass) executable recursive definitions > rejects undefined, unproductive, malformed and excessive definitions atomically [9.29ms]
+(pass) keeps every shipped sentence as explicit definitions grounded in the ontology [117.17ms]
+(pass) allows a profile to define byte-file operations using the ontology [9.81ms]
+
+js/tests/natural-wordings.test.js:
+(pass) Russian assignment fragments > auto-detects a bare assignment and preserves its large integer [284.64ms]
+(pass) Russian assignment fragments > preserves exact signed integers and keeps равно as equality in conditions [3.87ms]
+(pass) Russian assignment fragments > keeps large integers exact when inferring function types or adjusting array indices [4.05ms]
+(pass) declarative controlled grammar > allows profile productions to reuse terms and other productions [3.16ms]
+(pass) declarative controlled grammar > binds nested phrase slots to the containing production roles [5.35ms]
+(pass) declarative controlled grammar > round-trips array reads and writes through every shipped profile [239.78ms]
+(pass) profile grammar inheritance > reuses the inherited grammar with local term bindings [3.71ms]
+(pass) profile grammar inheritance > recompiles descendants before replacing a registered grammar [15.27ms]
+(pass) controlled grammar bounds > rejects missing terms, cycles, excessive alternatives and unclosed slots [5.79ms]
+(pass) controlled grammar bounds > applies the grammar depth bound in either declaration order [2.76ms]
+(pass) grammatical case in controlled algorithms > reads nominative and accusative constants as the same boolean [1.56ms]
+(pass) grammatical case in controlled algorithms > keeps an inflected comparison operand tied to its declaration [1.81ms]
+(pass) grammatical case in controlled algorithms > inflects each slot by the words that govern it [8.05ms]
+(pass) grammatical case in controlled algorithms > keeps the nominative after a word that governs no case [0.56ms]
+(pass) everyday English wordings > read like the canonical sentences [1.22ms]
+(pass) everyday English wordings > read each statement [3.00ms]
+(pass) everyday English wordings > are written back in the canonical wording [1.77ms]
+(pass) symbols and unmarked headings in English > reads arithmetic written with symbols [1.18ms]
+(pass) symbols and unmarked headings in English > opens a block after a heading without its colon [0.76ms]
+(pass) symbols and unmarked headings in English > keeps a sentence without its full stop a statement [0.16ms]
+(pass) increasing and decreasing a variable > reads English increase, add to, decrease and subtract from [0.44ms]
+(pass) increasing and decreasing a variable > is written back as the canonical assignment [0.18ms]
+(pass) everyday Russian wordings > read like the canonical sentences [0.77ms]
+(pass) everyday Russian wordings > read each statement [0.61ms]
+(pass) everyday Russian wordings > are detected as Russian that reads [105.25ms]
+(pass) everyday wordings in every natural language > give every language increase and decrease [0.19ms]
+(pass) everyday wordings in every natural language > read every wording of a statement as the statement [69.30ms]
+
+js/tests/definition-mapping.test.js:
+(pass) keeps adjacent operators and string delimiters separate when aligning Bash [25.86ms]
+(pass) relates explicit Pascal declarations and assignments to implicit Perl declarations [23.92ms]
+(pass) links Fortran and Ada array element bindings to the collapsed loop [32.69ms]
+(pass) pairs declarations on both sides by binding within the same loop [14.91ms]
+(pass) maps Ada string output to both the NASM data definition and its use [29.88ms]
+(pass) links a shared data constant to both uses, including in reverse [53.11ms]
+(pass) pairs machine locals with their first assignments in both directions [213.58ms]
+(pass) keeps separate Pascal names when aligning declarations to Perl assignments [11.17ms]
+(pass) links routine headers, parameter slots and their setup both ways [180.05ms]
+(pass) ignores commented and ambiguous routine spellings [0.25ms]
+(pass) uses the actual shell and Perl parameter binding row [34.27ms]
+
+js/tests/link-definitions.test.js:
+(pass) rejects repeated global IDs under different parents, including quoted spellings [0.35ms]
+(pass) allows forward, cyclic and repeated references in each independent graph [0.12ms]
+(pass) writes multiple independent records with the same relation and fields [0.26ms]
+(pass) resolves both inventory links and rejects a second definition with both locations [1.10ms]
+(pass) preserves the grammar codec without accepting escaped prose or duplicate grammar IDs [3.87ms]
+(pass) checks grammar fragments without treating encoded character terminals as prose [1.16ms]
+
+js/tests/definitions.test.js:
+(pass) ontology link identity > reserves global IDs for declarations in concepts.lino [12.15ms]
+(pass) ontology link identity > reserves global IDs for declarations in definitions.lino [0.44ms]
+(pass) ontology link identity > reserves global IDs for declarations in natural-syntax.lino [7.75ms]
+(pass) ontology link identity > reserves global IDs for declarations in support.lino [1.06ms]
+(pass) recursive concept definitions > resolves mutual references and recursively follows direct children [0.20ms]
+(pass) recursive concept definitions > rejects undefined term [0.10ms]
+(pass) recursive concept definitions > rejects undefined set [0.02ms]
+(pass) recursive concept definitions > rejects unproductive cycle [0.03ms]
+(pass) recursive concept definitions > rejects duplicate definition [0.02ms]
+(pass) recursive concept definitions > rejects shadowed term [0.01ms]
+(pass) recursive concept definitions > rejects hidden nested reference [0.02ms]
+(pass) recursive concept definitions > rejects unknown operator [0.02ms]
+(pass) recursive concept definitions > rejects second document [0.03ms]
+(pass) recursive concept definitions > validates every registered language and the resolved relation ranges [6.09ms]
+(pass) recursive concept definitions > rejects a spelling bound to an undeclared language and a non-language term [3.65ms]
+(pass) recursive concept definitions > rejects stray binding fields and preserves literal punctuation [0.26ms]
+(pass) ontology coverage in both engines > inherits the path and binding for SQLite file output plans [0.03ms]
+(pass) ontology coverage in both engines > distinguishes carried fields from relations and follows inherited fields [0.04ms]
+(pass) ontology coverage in both engines > defines the literal node kinds constructed under js/src [19.19ms]
+(pass) ontology coverage in both engines > defines the literal node kinds constructed under rust/src [106.94ms]
+
+ 71 pass
+ 0 fail
+Ran 71 tests across 5 files. [2.19s]
+bun test v1.5.0 (9749a871a)
+
+js/tests/meta-dependency.test.js:
+(pass) pinned Meta Language dependency > hydrates absent files, then verifies them offline without another download [5.01ms]
+(pass) pinned Meta Language dependency > hydrates a cold cache with bounded concurrent downloads [3.00ms]
+(pass) pinned Meta Language dependency > rejects tampered bytes and unsuccessful responses without replacing a file [2.19ms]
+(pass) pinned Meta Language dependency > preserves explicit revision updates and records the reviewed source digests [1.99ms]
+(pass) pinned Meta Language dependency > rejects a patch digest mismatch and paths outside the dependency [0.77ms]
+(pass) upstream grammar download recovery > respects rate limits before retrying the same pinned source [1.92ms]
+(pass) upstream grammar download recovery > fails without an early retry when a server requests a longer pause [0.66ms]
+(pass) upstream grammar download recovery > retries a reset while downloading pinned upstream bytes [507.35ms]
+(pass) pinned grammar mirror > repairs only changed cache entries when raw GitHub returns a bare 403 [2.35ms]
+(pass) pinned grammar mirror > honors a 403 with a server-requested pause [1.29ms]
+(pass) pinned grammar mirror > recovers from persistent HTTP 503 on the same commit and verifies offline [1.43ms]
+(pass) pinned grammar mirror > never trusts mirror bytes during updates or on a checksum mismatch [1.27ms]
+
+ 12 pass
+ 0 fail
+Ran 12 tests across 1 file. [577.00ms]
