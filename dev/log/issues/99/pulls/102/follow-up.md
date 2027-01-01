@@ -1371,3 +1371,23 @@ node experiments/issue-99/sql-input-digests.mjs 9625 10165 12027
 UT_TRANSLATION_ONLY=1 bun experiments/issue-89/sql-recipes.mjs
 bun scripts/build-parity-inventory.mjs --check
 ```
+
+### Packaging and comparison boundaries
+
+On f8d3cb43c, [Cargo lines 15885–15888](https://github.com/link-foundation/universal-translator/actions/runs/53114902911/job/164478490764)
+named three static test inputs missing from the package. Adding the exact
+paths to Cargo.toml brought the offline manifest check to 522 of 522.
+[The Bun job at line 5056](https://github.com/link-foundation/universal-translator/actions/runs/53114902911/job/164478490719)
+expected rejection of a two-letter lower bound. The new path can compare
+both letters. In task 9670, changing the first lower bound from `a` to
+`aa` excludes the letter `a` and changes only the first output line to
+`incomplete`. The tests require equivalent readback and detect narrowing
+the SQL bound back to one letter. The native probe verifies all four rows
+against JavaScript, SQLite and the JavaScript readback.
+[Local results](evidence/array-packaging.gz) include both original failures.
+
+```sh
+bun experiments/issue-57-session/check-cargo-fixtures.mjs
+node experiments/issue-99/sql-alphabet.mjs
+UT_TRANSLATION_ONLY=1 bun test js/tests/sqlite-text-inputs.test.js js/tests/sqlite-literal-calls.test.js
+```
