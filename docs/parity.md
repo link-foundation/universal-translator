@@ -144,10 +144,11 @@ runtime-specific interfaces. A name match is an inventory pairing, not proof
 that two functions have identical behavior. All exported values are included so
 exported rule arrays and callable values remain visible.
 
-Every JSON and Links Notation file under `data/` (including ontology, natural,
-translation, grammar, definition and runtime contracts), and every file under
+The inventory tracks JSON, Links Notation, EBNF and keyword files under
+`data/`. These include ontology, natural language, translation, grammar,
+definition and runtime contracts. It also tracks every file under
 `examples/rules/`, `examples/programs/translated/`, `examples/programs/natural/`,
-and fragment goldens is tracked. Generated inventory shards are
+and `examples/programs/fragments/translated/`. Generated inventory shards are
 checksummed directly by the manifest to avoid self-reference. Every support
 capability/target pair is a separate record with its reason and source file.
 New declarations and files are found by regeneration, so updating a hash alone

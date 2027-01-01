@@ -123,7 +123,7 @@ counterexamples when testing each item. Link evidence for every check.
 - [x] H30.1 Verify objects, methods, thread and network operations, per-target support decisions and the four native examples for classes, polymorphism, concurrency and sockets. [Evidence](../dev/log/issues/99/pulls/102/README.md#library-members-methods-and-concurrency)
 - [ ] H31.1 Import tree-sitter grammars and node types to Links Notation, map concepts and surface syntax, report uncovered productions, and test generated readers and writers against CST regressions starting with JS, Python and Rust. Audit upstream licenses.
 - [ ] H32.1 Translate all engine JavaScript sources to Rust, record per-file diffs and missing capabilities, then enforce regeneration for every derived module.
-- [ ] H33.1 Check the parity inventory against each public function, rule set, golden and support declaration, both engines against shared files, and reusable sync diagnostics against other repositories.
+- [x] H33.1 Check the parity inventory against each public function, rule set, golden and support declaration, both engines against shared files, and reusable sync diagnostics against other repositories. [Evidence](../dev/log/issues/104/pulls/105/history-audits.md)
 - [x] H34.1 Measure slow JVM and .NET compilation on ordinary and slow runners. Verify the chosen batching, sharding or compiler reuse preserves native checks within budget. [Evidence](../dev/log/issues/99/pulls/102/README.md#native-compiler-budgets)
 - [ ] H50.1 Verify recursively defined meanings for formal and natural languages, without hardcoded string templates. Check Meta Ontology and Meta Language integration, documented upstream blockers and any temporary download and patch mechanism.
 
@@ -152,7 +152,7 @@ counterexamples when testing each item. Link evidence for every check.
 - [ ] H79.1 Test the supplied main, malformed-call, module and mutation examples, preserving argument passing and effects in programs, functions, statements and expressions across the random demo set.
 - [x] H79.2 Verify real meta translation, dictionary and sequence representations, nested layout with comments, CST default and optional AST. Reproduce the linked screenshots and assess image input. [Evidence](../dev/log/issues/99/pulls/102/README.md#screenshot-and-concrete-syntax-replay)
 - [x] H80.1 Test font controls, mobile and tablet Monaco, pane alignment and viewport stability under swipe and zoom. Track shared defects with the UI project. [Evidence](../examples/universal-app/e2e/responsive.e2e.mjs)
-- [ ] H81.1 Reconcile the full sub-issue and comment scope of PR 82 against its delivery, including the original exclusion of new Rosetta coverage.
+- [x] H81.1 Reconcile the full sub-issue and comment scope of PR 82 against its delivery, including the original exclusion of new Rosetta coverage. [Evidence](../dev/log/issues/104/pulls/105/history-audits.md)
 - [x] H85.1 Test whole-document Links Notation ownership with two implementation records, duplicate definitions and grammar escapes. Verify checker availability and severity choices. [Evidence](../js/tests/link-definitions.test.js)
 - [ ] H88.1 Check Rattle support against the reported feedback, upstream dependency, grammar source and real test execution.
 - [ ] H89.1 Check full feature, bug fix, grammar import, merge and override parity across languages, docs and UI locales. Recheck historic discussions, default-branch diagnostics, CI enforcement and every WebAssembly demo.

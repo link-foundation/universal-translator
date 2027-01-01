@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { describe, it } from 'test-anywhere';
 import {
@@ -290,6 +290,18 @@ describe('regeneration of the parity inventory', () => {
       assert.ok(source.split('\n').length - 1 <= 1500);
     }
     assert.deepEqual(buildInventory(root), recorded);
+    // Check the grammar inputs independently of the manifest's extension list.
+    const scalar = 'data/grammars/scalar/';
+    const sources = readdirSync(new URL(scalar, root))
+      .filter((name) => /\.(?:ebnf|keywords)$/u.test(name))
+      .map((name) => `${scalar}${name}`);
+    const rules = recorded
+      .filter(({ kind }) => kind === 'rule-set')
+      .flatMap(({ files }) => files.shared.map(({ path }) => path));
+    assert.deepEqual(
+      rules.filter((path) => sources.includes(path)).sort(),
+      sources.sort()
+    );
     const declarations = new Set();
     const owned = new Set();
     for (const module of recorded) {

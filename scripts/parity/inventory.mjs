@@ -16,7 +16,7 @@ export const trees = [
     extensions: ['.mjs', '.cjs', '.ts', '.d.mts'],
   },
   { path: 'common-library', engine: 'rust', extensions: ['.rs'] },
-  { path: 'data', extensions: ['.json', '.lino'] },
+  { path: 'data', extensions: ['.json', '.lino', '.ebnf', '.keywords'] },
   { path: 'examples/rules' },
   { path: 'examples/programs/translated' },
   { path: 'examples/programs/natural' },
