@@ -301,11 +301,21 @@ fn sqlite_does_not_narrow_multi_character_arguments_to_scalar_ranks() {
         .as_str()
         .unwrap()
         .replacen(r#""a", "z""#, r#""aa", "z""#, 1);
-    assert!(
-        Translator::new()
-            .translate(&source, "javascript", "sql", Mode::default())
-            .is_err()
-    );
+    let translator = Translator::new();
+    let check = |query| {
+        check_equivalence(
+            &translator,
+            (source.as_str(), "javascript"),
+            (query, "sql"),
+            Options::default(),
+        )
+        .unwrap()
+    };
+    let result = check(None);
+    assert!(result.equivalent, "{:?}", result.differences);
+    let narrowed = result.translation.replace("'aa', 'z'", "'a', 'z'");
+    assert_ne!(narrowed, result.translation);
+    assert!(!check(Some(narrowed.as_str())).equivalent);
 }
 
 #[test]

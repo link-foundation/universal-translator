@@ -229,9 +229,17 @@ it('detects a changed input in an emitted SQL argument vector', () => {
 
 it('does not narrow multi-character arguments to single scalar ranks', () => {
   const source = sourceFor(9670).replace('"a", "z"', '"aa", "z"');
-  assert.throws(
-    () => translator.translate(source, 'javascript', 'sql'),
-    /non-query-program/u
+  // The scalar-rank optimization cannot encode "aa". The literal-call
+  // planner can compare the whole string, which excludes "a" in row one.
+  const input = { source, from: 'javascript', to: 'sql' };
+  const result = checkEquivalence(translator, input);
+  assert.ok(result.equivalent, JSON.stringify(result.differences));
+  const narrowed = result.translation.replace("'aa', 'z'", "'a', 'z'");
+  assert.notEqual(narrowed, result.translation);
+  assert.equal(
+    checkEquivalence(translator, { ...input, translation: narrowed })
+      .equivalent,
+    false
   );
 });
 
