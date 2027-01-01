@@ -1166,3 +1166,56 @@ binding even after the extension gained that operation. SQLite now
 conditional filesystem support. Page 7993 still fails. The
 [151 focused tests and parity checks](evidence/sql-reason-check.gz)
 passed after updating the shared declarations.
+
+## Whole-file edits and SQLite helper results
+
+On December 31 at 20:53 UTC, synchronization and review of 03fe06449
+started two checks. Compare the [first jobs](evidence/jobs53036642738.gz)
+and [second jobs](evidence/jobs53036695468.gz) with the respective
+[translation errors](evidence/causes53036642738.gz) and
+[review errors](evidence/causes53036695468.gz). Each row of the latter
+tables names a job, log line, engine, target, unsupported capability
+and task. The two runs reported the same 68 unsuccessful jobs each.
+The two inventories counted 577 absent and 311 incomplete contracts.
+The programs check still had ten groups of open requirements, and 312
+available programs failed SQL translation, including 27 with Bash failures.
+
+[Shard 6](evidence/164243877440-excerpt.gz) lines 466–472 and
+[three failing tests](evidence/rewrite-tests-red.gz) isolate two whole-file
+edits. The planner supported a literal file read in the outer query and a
+path plus size for truncation. Inside a helper it treated every unbound
+output as a return. The [independent SQL generator](evidence/rewrite-recipe-red.gz)
+also rejected a whole-file read on a bound path.
+
+On January 1, commits 226136b94 and 8cb824d0d separated ordered file
+writes from helper returns. Each call binds one literal path and its
+integer arguments. A scan can consume a whole match on one branch and a
+single character on the other. Both branches must advance, and a nested
+cursor can use a stable length from the file contents. The SQLite
+extension preserves CRLF and embedded NULs and rejects invalid UTF-8
+before overwriting the input. Reproduce from the repository root.
+
+```sh
+node experiments/issue-89/sqlite-scalar-inputs.mjs 6122 7424
+bun experiments/issue-89/sql-recipes.mjs 6122 7424
+node --test --test-concurrency=1 js/tests/sqlite-{path-procedures,native,file-search}.test.js
+node --test --test-name-pattern='whole-file edit' js/tests/rosetta-priority-inputs.test.js
+```
+
+Both [source spellings](evidence/rewrite-native.gz) passed translation in
+the JavaScript engine, execution in SQLite and JavaScript readback.
+All [five independent runs](evidence/rewrite-recipe-green.gz),
+[33 focused tests](evidence/rewrite-focused.gz), the
+[recipe regression](evidence/rewrite-rec-test.gz),
+[192 Bun checks](evidence/rewrite-bun.gz) and the
+[structural inventory](evidence/rewrite-parity-check.gz) passed.
+[Replacement](evidence/rewrite-probe-6122.gz) and
+[removal](evidence/rewrite-probe-7424.gz) now have
+[all requested input formats](evidence/rewrite-inventory.gz).
+Rust engine tests run in CI.
+
+The [Simple database failure](evidence/paths-7993-trace.gz) involves a
+different algorithm. Its category helper scans a row argument, and the
+outer query inserts into a file-sized permutation vector, then probes
+records through indirect indices. The fixed-size vector proof cannot
+establish those bounds. Its failure remains visible in the shard.
