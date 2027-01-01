@@ -1,12 +1,13 @@
 import { describe, expect } from 'test-anywhere';
 import { execFileSync } from 'node:child_process';
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import {
   assertValidatedRelease,
   prepareReleasePublication,
 } from '../../scripts/release-publication.mjs';
+import { previewAdvance } from '../../scripts/release-metadata.mjs';
 import { runCommand } from '../../scripts/run-command.mjs';
 import { itUnless, sandboxed } from './helpers/skip.js';
 
@@ -43,6 +44,11 @@ describe('publication uses the validated main revision', () => {
         git('config', 'user.email', 'test@example.invalid');
         packages('1.0.0');
         write('source.js', 'export const value = 1;\n');
+        const preview = 'docs/screenshots/example-app/example-app-en-light.png';
+        mkdirSync(join(cwd, 'docs/screenshots/example-app'), {
+          recursive: true,
+        });
+        write(preview, 'old');
         const parentSha = commit('validated');
         const runner = (command, args, options) =>
           runCommand(command, args, { ...options, cwd });
@@ -58,6 +64,40 @@ describe('publication uses the validated main revision', () => {
         const versionSha = commit('version');
         expect(await prepareReleasePublication(options)).toBe(versionSha);
 
+        git('reset', '--hard', parentSha);
+        write(preview, 'updated');
+        const previewSha = commit('regenerate previews');
+        expect(await previewAdvance(parentSha, previewSha, runner)).toBe(true);
+        expect(await previewAdvance(previewSha, parentSha, runner)).toBe(false);
+        git('update-index', '--chmod=+x', preview);
+        git('commit', '-qm', 'unexpected executable');
+        expect(
+          await previewAdvance(parentSha, git('rev-parse', 'HEAD'), runner)
+        ).toBe(false);
+        git('reset', '--hard', previewSha);
+        // A preview alone must never be treated as a recovered version.
+        expect(
+          await assertValidatedRelease(options).catch((error) => error.message)
+        ).toContain(preview);
+        packages('1.0.1');
+        const released = commit('release after preview');
+        expect(await prepareReleasePublication(options)).toBe(released);
+
+        for (const path of [
+          'source.js',
+          'docs/screenshots/example-app/other.png',
+        ]) {
+          git('reset', '--hard', previewSha);
+          write(path, 'unexpected');
+          commit('other edits before versioning');
+          packages('1.0.1');
+          commit('version');
+          expect(
+            await assertValidatedRelease(options).catch(
+              (error) => error.message
+            )
+          ).toContain('differs from validated parent');
+        }
         git('reset', '--hard', parentSha);
         packages('1.0.1', { extra: '1.0.0' });
         commit('churn in package metadata');
