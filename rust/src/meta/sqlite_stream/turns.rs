@@ -14,14 +14,23 @@ fn literal(node: &Node) -> Option<f64> {
 
 // A single isolated draw may also have a constant offset.
 pub(super) fn draw(value: &Node) -> Option<()> {
-    let expr = if value.is("Binary") && value.str("operator")? == "add" {
-        literal(value.node("right")?)?;
-        value.node("left")?
+    let (expr, offset) = if value.is("Binary") && value.str("operator")? == "add" {
+        let left = value.node("left")?;
+        let right = value.node("right")?;
+        if let Some(n) = literal(left) {
+            (right, n)
+        } else {
+            (left, literal(right)?)
+        }
     } else {
-        value
+        (value, 0.0)
     };
     let args = expr.nodes("arguments");
-    (expr.is("RandomBelow") && args.len() == 1 && is_random_bound(args[0])).then_some(())
+    (expr.is("RandomBelow")
+        && args.len() == 1
+        && is_random_bound(args[0])
+        && offset <= MAX - (literal(args[0])? - 1.0))
+        .then_some(())
 }
 
 #[derive(Clone, Copy, PartialEq)]

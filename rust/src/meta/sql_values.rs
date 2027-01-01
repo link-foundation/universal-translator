@@ -524,7 +524,8 @@ pub(crate) fn lower_output(mut program: Node) -> Node {
     {
         return program;
     }
-    if let Some(stream) = inline_path_calls(&program)
+    if let Some(stream) = super::sqlite_stream::scanner::inline(&program)
+        .or_else(|| inline_path_calls(&program))
         .or_else(|| inline_records(&program))
         .or_else(|| inline_stream_printer(&program))
     {

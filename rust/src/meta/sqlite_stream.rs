@@ -1,5 +1,6 @@
 //! Validate a typed stream query. Each recursive row advances one statement.
 //! A scalar subquery reads one line and stops at the helper's first return.
+pub(crate) mod scanner;
 mod turns;
 use super::{
     Node, binary, name, number,
@@ -109,6 +110,7 @@ pub(crate) fn column_identifier(key: &str) -> bool {
 #[derive(Clone, Default)]
 struct Scope {
     turns: bool,
+    draws: bool,
     closed: bool,
     types: BTreeMap<String, String>,
     sizes: BTreeMap<String, f64>,
@@ -252,7 +254,7 @@ fn scalar<'a>(expr: &Node, scope: &'a Scope, depth: usize) -> Option<&'a str> {
         }
         "Interpolation" => {
             let parts = expr.nodes("parts");
-            ((2..=32).contains(&parts.len())
+            ((1..=32).contains(&parts.len())
                 && parts
                     .into_iter()
                     .all(|p| matches!(recurse(p), Some("integer" | "text"))))
@@ -644,21 +646,9 @@ fn scan(
 ) -> Option<()> {
     let guard = item.node("condition")?;
     let body = item.node("body")?.nodes("statements");
-    if guard.str("operator")? == "notEqual" && guard.node("left")?.is("TextCompare") {
-        let args = guard.node("left")?.nodes("arguments");
-        let [line, stop] = args.as_slice() else {
-            return None;
-        };
-        let last = body.last()?;
-        return (line.is_name(last.str("name")?)
-            && stop.is("Text")
-            && stop.str("value")?.is_empty()
-            && guard.node("right")?.is_number(0.0)
-            && last.is("Assignment")
-            && read(last.node("value")?))
-        .then_some(());
-    }
-    if countdown(guard, &body, steps, start).is_some()
+    if scanner::line_scan(guard, &body).is_some()
+        || scanner::character_exit(steps, start).is_some()
+        || countdown(guard, &body, steps, start).is_some()
         || turns::interactive_scan(guard, steps, start).is_some()
     {
         return Some(());
@@ -1139,7 +1129,7 @@ impl Builder<'_> {
                             "array"
                         }
                         .to_owned()
-                    } else if scope.turns && turns::draw(value).is_some() {
+                    } else if scope.draws && turns::draw(value).is_some() {
                         "integer".to_owned()
                     } else if value.is("NewArray") && item.is("Declaration") {
                         let length = value.node("length")?;
@@ -1441,9 +1431,11 @@ pub(crate) fn plan(program: &Node) -> Option<Program> {
     };
     // Generated counters must not be visible in source or lifted bodies.
     let mut reserved = false;
-    let mut turns = false;
+    let mut draws = false;
+    let mut characters = false;
     super::walk(program, |item| {
-        turns |= item.is("RandomBelow");
+        draws |= item.is("RandomBelow");
+        characters |= item.is("ReadCharacter");
         // A later iteration may observe a changed line count.
         if item.is("Assignment")
             && let Some(key) = item.str("name")
@@ -1459,13 +1451,15 @@ pub(crate) fn plan(program: &Node) -> Option<Program> {
         return None;
     }
     let lowered = super::sqlite_vector::lower_typed_each(body, "text")?;
-    if turns && builder.helper.is_some() {
+    let turns = draws && !characters;
+    if draws && builder.helper.is_some() {
         return None;
     }
     builder.visit(
         &lowered,
         Scope {
             turns,
+            draws,
             ..Scope::default()
         },
         0,

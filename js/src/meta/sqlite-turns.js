@@ -12,17 +12,24 @@ function check(ok) {
 // Keep a draw in its own transition, never inside a predicate or alongside
 // another effect. SQLite may reorder the operands of a compound expression.
 export function drawValue(value) {
-  const draw =
-    value.kind === 'Binary' &&
-    value.operator === 'add' &&
-    value.right.kind === 'Number'
-      ? value.left
-      : value;
+  let draw = value,
+    offset = 0;
+  if (value.kind === 'Binary' && value.operator === 'add') {
+    const [constant, random] =
+      value.left.kind === 'Number'
+        ? [value.left, value.right]
+        : [value.right, value.left];
+    if (constant.kind !== 'Number' || !Number.isSafeInteger(constant.value)) {
+      return false;
+    }
+    offset = constant.value;
+    draw = random;
+  }
   return (
     draw.kind === 'RandomBelow' &&
     draw.arguments.length === 1 &&
     isRandomBound(draw.arguments[0]) &&
-    (draw === value || Number.isSafeInteger(value.right.value))
+    offset <= Number.MAX_SAFE_INTEGER - (draw.arguments[0].value - 1)
   );
 }
 

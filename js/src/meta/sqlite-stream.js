@@ -1,5 +1,6 @@
 // A stream query advances one statement per SQLite row. A nested scalar
 // query consumes a single line and stops at the helper's first return.
+import { characterExit } from './sqlite-scanner.js';
 import {
   checkLiteralCalls,
   literalCalls,
@@ -223,7 +224,7 @@ function scalar(expr, scope, depth = 0) {
       requireStream(Number.isSafeInteger(expr.value));
       return 'integer';
     case 'Interpolation':
-      requireStream(expr.parts.length >= 2 && expr.parts.length <= 32);
+      requireStream(expr.parts.length >= 1 && expr.parts.length <= 32);
       requireStream(
         expr.parts.every((part) => ['integer', 'text'].includes(recurse(part)))
       );
@@ -264,17 +265,16 @@ function lineScan(item) {
   if (guard.operator === 'notEqual' && guard.left.kind === 'TextCompare') {
     const [line, stop] = guard.left.arguments;
     const last = item.body.statements.at(-1);
-    requireStream(
+    return (
       line.kind === 'Name' &&
-        stop.kind === 'Text' &&
-        stop.value === '' &&
-        guard.right.kind === 'Number' &&
-        guard.right.value === 0 &&
-        last?.kind === 'Assignment' &&
-        last.name === line.name &&
-        read(last.value)
+      stop.kind === 'Text' &&
+      stop.value === '' &&
+      guard.right.kind === 'Number' &&
+      guard.right.value === 0 &&
+      last?.kind === 'Assignment' &&
+      last.name === line.name &&
+      read(last.value)
     );
-    return true;
   }
   return false;
 }
@@ -606,7 +606,11 @@ function scan(item, steps, start, limits) {
   if (countdown(item, steps, start)) {
     return;
   }
-  if (!lineScan(item) && !interactiveScan(item.condition, steps, start)) {
+  if (
+    !lineScan(item) &&
+    !characterExit(steps, start) &&
+    !interactiveScan(item.condition, steps, start)
+  ) {
     cursorScan(item, limits);
   }
 }
@@ -1163,19 +1167,19 @@ function turnType(item, turns) {
     );
     return 'array';
   }
-  if (drawValue(value)) {
-    return 'integer';
-  }
 }
 
 function query(body, helper, parameter, assigned = new Set()) {
-  let turns = false;
+  let draws = false,
+    chars = false;
   walk(body, (part) => {
+    chars ||= part.kind === 'ReadCharacter';
     if (part.kind === 'RandomBelow') {
-      turns = true;
+      draws = true;
     }
   });
-  requireStream(!turns || !helper);
+  const turns = draws && !chars;
+  requireStream(!draws || !helper);
   const types = new Map();
   const steps = [];
   const counters = new Set();
@@ -1227,7 +1231,10 @@ function query(body, helper, parameter, assigned = new Set()) {
       reads++;
       type = 'text';
     } else {
-      type = turnType(item, turns) ?? result(value, scope, depth);
+      type =
+        draws && drawValue(value)
+          ? 'integer'
+          : (turnType(item, turns) ?? result(value, scope, depth));
     }
     requireStream(
       type !== 'boolean' && !(value.kind === 'Name' && value.name === key)

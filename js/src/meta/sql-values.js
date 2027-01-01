@@ -1,3 +1,4 @@
+import { inlineScanner } from './sqlite-scanner.js';
 import { lowerRadix } from './sqlite-radix.js';
 import { specializeContinuations } from './sqlite-continuations.js';
 import { specializeArrayInputs } from './sqlite-array-inputs.js';
@@ -678,6 +679,7 @@ function inlinePathCalls(program) {
 
 function specializeProgram(program, onRejection) {
   return (
+    inlineScanner(program, functionFields, planStream) ??
     inlinePathCalls(program) ??
     inlineRecords(program) ??
     inlineStreamPrinter(program) ??
