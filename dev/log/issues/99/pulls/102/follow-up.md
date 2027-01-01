@@ -1421,3 +1421,32 @@ bun experiments/issue-89/sql-recipes.mjs 7853 7988 8194
 node experiments/issue-99/sql-input-digests.mjs 7853 7988 8194
 UT_TRANSLATION_ONLY=1 bun test js/tests/sqlite-{flow,literal-calls,text-inputs}.test.js js/tests/rosetta-sql-lines.test.js
 ```
+
+### SQLite producers and initialized prefixes
+
+[Run 53126954240](https://github.com/link-foundation/universal-translator/actions/runs/53126954240)
+passed 924 of 1,217 available [programs](evidence/tasks-53126954240.gz).
+The [640 diagnostics](evidence/diagnostics-53126954240.gz) include two
+programs that already had complete inputs but failed in both engines.
+[Closures, lines 474–476](https://github.com/link-foundation/universal-translator/actions/runs/53126954240/job/164527551755)
+and [Variadic function, lines 470–472](https://github.com/link-foundation/universal-translator/actions/runs/53126954240/job/164527551971)
+both produced arrays in loops. Literal helper expansion could only consume
+arrays whose elements were available before the loop. The translators now
+check the bound, lower a single unconditional append to an indexed write
+and preserve the final counter. Tests change the step, bound, arithmetic
+and reader index and exercise both readback and execution.
+
+[ISIN, line 484](https://github.com/link-foundation/universal-translator/actions/runs/53126954240/job/164527551758)
+already passed translation but lacked an independent SQLite input. Its
+producer may write one or two digits per character. The independent query
+tracks the actual length so the reverse scan skips every unwritten cell.
+The [reproductions](evidence/append-prefix.gz) include failures before
+the change, both source languages through the JavaScript translator,
+native SQLite checks and the 281 reviewed SQL translations.
+
+```sh
+UT_SQL_TRACE=1 node experiments/issue-89/sqlite-scalar-inputs.mjs 7461 1219
+bun experiments/issue-89/sql-recipes.mjs 10529
+bun test js/tests/rosetta-sql-lines.test.js
+UT_TRANSLATION_ONLY=1 bun experiments/issue-89/sql-recipes.mjs
+```
