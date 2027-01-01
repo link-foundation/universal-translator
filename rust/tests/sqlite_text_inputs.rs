@@ -1362,6 +1362,9 @@ fn sqlite_checks_every_literal_text_call_before_emitting_a_recursive_query() {
         include_str!("../../examples/rosetta/2758.json"),
         include_str!("../../examples/rosetta/5321.json"),
         include_str!("../../examples/rosetta/9295.json"),
+        include_str!("../../examples/rosetta/7853.json"),
+        include_str!("../../examples/rosetta/7988.json"),
+        include_str!("../../examples/rosetta/8194.json"),
         include_str!("../../examples/rosetta/9625.json"),
         include_str!("../../examples/rosetta/10165.json"),
         include_str!("../../examples/rosetta/12027.json"),
@@ -1383,20 +1386,22 @@ fn sqlite_checks_every_literal_text_call_before_emitting_a_recursive_query() {
         let sql = result.translation;
         assert!(sql.contains("WITH RECURSIVE ut_stream"));
         assert!(!sql.contains("ut_read_line"));
+        let reject = |invalid: String| {
+            assert_ne!(source, invalid);
+            assert!(
+                translator
+                    .translate(&invalid, "javascript", "sql", Mode::default())
+                    .is_err()
+            );
+        };
+        if source.contains("function postfix(") {
+            reject(source.replace("top > 0 &&", "top >= 0 &&"));
+        }
         if source.contains("function move_front(") {
             let long = "a".repeat(65);
-            for invalid in [
-                source.replace("codes[i] = pos;", "codes[size] = pos;"),
-                source.replace("let pos = codes[i]", "let pos = codes[size]"),
-                format!("{source}\nconsole.log(move_front(\"{long}\"));\n"),
-            ] {
-                assert_ne!(source, invalid);
-                assert!(
-                    translator
-                        .translate(&invalid, "javascript", "sql", Mode::default())
-                        .is_err()
-                );
-            }
+            reject(source.replace("codes[i] = pos;", "codes[size] = pos;"));
+            reject(source.replace("let pos = codes[i]", "let pos = codes[size]"));
+            reject(format!("{source}\nconsole.log(move_front(\"{long}\"));\n"));
             for invalid in [
                 sql.replace("'broood'", &format!("'{long}'")),
                 sql.replace("'0,'", "'1,'"),
@@ -1410,13 +1415,7 @@ fn sqlite_checks_every_literal_text_call_before_emitting_a_recursive_query() {
             }
         }
         if source.contains("function transform(") {
-            let invalid = source.replace("% n;", "% (n - n);");
-            assert_ne!(source, invalid);
-            assert!(
-                translator
-                    .translate(&invalid, "javascript", "sql", Mode::default())
-                    .is_err()
-            );
+            reject(source.replace("% n;", "% (n - n);"));
         }
         if source.contains("function between(") {
             for seed in ["0", "NULL"] {

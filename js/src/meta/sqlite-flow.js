@@ -651,7 +651,15 @@ function recoverControl(rows, start, end, lifted, read) {
   if (last.next !== start) {
     return node('If', { condition: guard, then: read(start + 1, next) });
   }
-  const body = read(start + 1, next - 1, { start, exit: next });
+  const targets = { start, exit: next };
+  const second = rows[start + 1];
+  if (!last.key && second.guard && second.next === next) {
+    return node('While', {
+      condition: binary('and', guard, second.guard),
+      body: read(start + 2, next - 1, targets),
+    });
+  }
+  const body = read(start + 1, next - 1, targets);
   if (!last.key) {
     return node('While', { condition: guard, body });
   }

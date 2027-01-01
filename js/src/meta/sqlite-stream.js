@@ -1,6 +1,10 @@
 // A stream query advances one statement per SQLite row. A nested scalar
 // query consumes a single line and stops at the helper's first return.
-import { checkLiteralCalls, literalCalls } from './sqlite-literal-calls.js';
+import {
+  checkLiteralCalls,
+  literalCalls,
+  loopGuards,
+} from './sqlite-literal-calls.js';
 import { lowerEach } from './sqlite-vector.js';
 import { closedMain } from './sql-recurrence.js';
 import { sqliteWritesUnescaped } from './sql-values.js';
@@ -1054,13 +1058,19 @@ function control(item, scope, depth, search, prior, context) {
   const controls = { result, declare, counters, add, prior };
   const guard = controlGuard(item, scope, depth, controls);
   const start = steps.length;
-  add({ guard });
+  const tests =
+    context.helper?.closed && item.kind === 'While'
+      ? loopGuards(guard)
+      : [guard];
+  for (const test of tests) {
+    add({ guard: test });
+  }
   const bodyScope = guardedScope(item, guard, scope);
   if (search) {
     bodyScope.set(`${search.mid}:array`, search.array);
   }
   visit(item.body ?? item.then, bodyScope, depth + 1);
-  requireStream(steps.length > start + 1);
+  requireStream(steps.length > start + tests.length);
   if (item.otherwise) {
     const jump = steps.length;
     add({});
@@ -1072,7 +1082,9 @@ function control(item, scope, depth, search, prior, context) {
     return;
   }
   finishLoop(item, start, { ...context, search });
-  steps[start].next = steps.length;
+  for (let i = start; i < start + tests.length; i++) {
+    steps[i].next = steps.length;
+  }
 }
 
 function query(body, helper, parameter, assigned = new Set()) {

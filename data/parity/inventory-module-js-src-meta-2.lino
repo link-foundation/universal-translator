@@ -952,11 +952,11 @@ modules:
     files
       javascript
         js/src/meta/sqlite-flow.js
-          sha256 49cf2ad795917907239f5bfdd0d1d7bb454830935b19426fafd82d58c75f33f6
+          sha256 9ef8fbeaa7d642ea8d4c5af3449c09d6b9062180d282d58edd6bef6997f435ea
           reexports
       rust
         rust/src/meta/sqlite_flow.rs
-          sha256 d382b72aa38f953bc1e80dd6530ce4eb869e71a52c2a5e786998372f083d46a0
+          sha256 78f0de57138c1896e0fd7da9ceba54b37e675190a315b7d08e2741ebcf780943
           reexports
     api
       evaluateguard
@@ -994,11 +994,11 @@ modules:
       lift
         implementations
           rust
-            rust/src/meta/sqlite_flow.rs function lift 880
+            rust/src/meta/sqlite_flow.rs function lift 894
       liftintegerflow
         implementations
           javascript
-            js/src/meta/sqlite-flow.js function liftIntegerFlow 743
+            js/src/meta/sqlite-flow.js function liftIntegerFlow 751
       output
         implementations
           rust
@@ -1018,7 +1018,7 @@ modules:
       readflowblock
         implementations
           javascript
-            js/src/meta/sqlite-flow.js function readFlowBlock 680
+            js/src/meta/sqlite-flow.js function readFlowBlock 688
   'module:js/src/meta/sqlite-guarded-results.js'
     kind module
     files
@@ -1192,25 +1192,33 @@ modules:
     files
       javascript
         js/src/meta/sqlite-literal-calls.js
-          sha256 10b733f79329348303ea631abfa5c3a4dcb7fee205159da6b741d3e1d22a8eb1
+          sha256 d1f768b4ad462b9ff15f1d724c8bc795fca9d5b76ab8d5a91f061cbafb7ac488
           reexports
       rust
         rust/src/meta/sqlite_literal_calls.rs
-          sha256 71642b25ee0641e3b226fc97e824aed7a9208c1639e344f65bd191e4d54ad5b1
+          sha256 3fb1132a1f65d3fa4b7c928ebc1c1f24effc49953818bfa3d7f94c326ccdae71
           reexports
     api
       checkliteralcalls
         implementations
           javascript
-            js/src/meta/sqlite-literal-calls.js function checkLiteralCalls 134
+            js/src/meta/sqlite-literal-calls.js function checkLiteralCalls 149
           rust
-            rust/src/meta/sqlite_literal_calls.rs function check_literal_calls 181
+            rust/src/meta/sqlite_literal_calls.rs function check_literal_calls 201
+      guardsteps
+        implementations
+          rust
+            rust/src/meta/sqlite_literal_calls.rs function guard_steps 30
       literalcalls
         implementations
           javascript
             js/src/meta/sqlite-literal-calls.js function literalCalls 6
           rust
             rust/src/meta/sqlite_literal_calls.rs function literal_calls 6
+      loopguards
+        implementations
+          javascript
+            js/src/meta/sqlite-literal-calls.js function loopGuards 31
   'module:js/src/meta/sqlite-lookup.js'
     kind module
     files
@@ -1414,11 +1422,11 @@ modules:
     files
       javascript
         js/src/meta/sqlite-stream.js
-          sha256 65690d1a02e79fd033d75b4b0b043ba60635a5e2f8645dd6a5975c2b2a1513bd
+          sha256 49c2b1c32a51bd4e5cfeb8f881e42693e6d5e419a90294993d225359564fbd61
           reexports
       rust
         rust/src/meta/sqlite_stream.rs
-          sha256 d8548b84bc6958492c765e9aaac8cedf1890896bbc43af9e0a280aecac291894
+          sha256 7f0e6a21c7e845140b5e46ae5c3f7a795c5d39b8426c33c9613cc367ed1d4a34
           reexports
     api
       columnidentifier
@@ -1440,26 +1448,26 @@ modules:
       planstream
         implementations
           javascript
-            js/src/meta/sqlite-stream.js function planStream 1276
+            js/src/meta/sqlite-stream.js function planStream 1288
       streamcolumns
         implementations
           javascript
-            js/src/meta/sqlite-stream.js VariableDeclarator streamColumns 11
+            js/src/meta/sqlite-stream.js VariableDeclarator streamColumns 15
       streamdivisions
         implementations
           javascript
-            js/src/meta/sqlite-stream.js VariableDeclarator streamDivisions 52
+            js/src/meta/sqlite-stream.js VariableDeclarator streamDivisions 56
       streamoperations
         implementations
           javascript
-            js/src/meta/sqlite-stream.js VariableDeclarator streamOperations 44
+            js/src/meta/sqlite-stream.js VariableDeclarator streamOperations 48
       streamoperators
         implementations
           javascript
-            js/src/meta/sqlite-stream.js VariableDeclarator streamOperators 13
+            js/src/meta/sqlite-stream.js VariableDeclarator streamOperators 17
       usesfilesystem
         implementations
           javascript
-            js/src/meta/sqlite-stream.js function usesFilesystem 854
+            js/src/meta/sqlite-stream.js function usesFilesystem 858
           rust
             rust/src/meta/sqlite_stream.rs function uses_filesystem 1422

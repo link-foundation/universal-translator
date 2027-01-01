@@ -18,6 +18,9 @@ import conjugate from '../../examples/rosetta/13886.json' with { type: 'json' };
 import sparkline from '../../examples/rosetta/9625.json' with { type: 'json' };
 import move from '../../examples/rosetta/10165.json' with { type: 'json' };
 import transform from '../../examples/rosetta/12027.json' with { type: 'json' };
+import address from '../../examples/rosetta/7853.json' with { type: 'json' };
+import truthTable from '../../examples/rosetta/7988.json' with { type: 'json' };
+import postfix from '../../examples/rosetta/8194.json' with { type: 'json' };
 
 const translator = createTranslator();
 const sql = (source) => translator.translate(source, 'javascript', 'sql');
@@ -26,6 +29,9 @@ for (const [label, task] of Object.entries({
   soundex,
   range,
   comparison,
+  address,
+  truthTable,
+  postfix,
   sparkline,
   move,
   transform,
@@ -53,6 +59,12 @@ for (const [label, task] of Object.entries({
     }
   });
 }
+
+it('requires an effective bounds check before a stack lookup', () => {
+  const invalid = postfix.source.replace('top > 0 &&', 'top >= 0 &&');
+  assert.notEqual(invalid, postfix.source);
+  assert.throws(() => sql(invalid));
+});
 
 it('rechecks termination and parameter types on SQLite readback', () => {
   const source = between.source;

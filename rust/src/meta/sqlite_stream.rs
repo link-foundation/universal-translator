@@ -889,19 +889,15 @@ impl Builder<'_> {
         scope.types.insert(key.to_owned(), ty.to_owned());
         Some(())
     }
-    fn add(&mut self, step: Step) -> Option<()> {
+    fn add(&mut self, mut step: Step) -> Option<()> {
         let steps = &mut self.query.flow.steps;
         if steps.len() >= FLOW_LIMIT {
             return None;
         }
-        steps.push(Step {
-            next: if step.next == 0 {
-                steps.len() + 1
-            } else {
-                step.next
-            },
-            ..step
-        });
+        if step.next == 0 {
+            step.next = steps.len() + 1;
+        }
+        steps.push(step);
         Some(())
     }
     fn control(
@@ -1001,16 +997,17 @@ impl Builder<'_> {
                 .highest
                 .insert(array.to_owned(), guard.node("right")?.number("value")?);
         }
-        self.add(Step {
-            guard: Some(guard),
-            ..Step::default()
-        })?;
+        for step in super::sqlite_literal_calls::guard_steps(guard, self.closed && item.is("While"))
+        {
+            self.add(step)?;
+        }
+        let body_start = self.query.flow.steps.len();
         self.visit(
             item.node(if item.is("If") { "then" } else { "body" })?,
             body_scope,
             depth + 1,
         )?;
-        if self.query.flow.steps.len() <= start + 1 {
+        if self.query.flow.steps.len() <= body_start {
             return None;
         }
         if let Some(arm) = item.node("otherwise") {
@@ -1075,7 +1072,10 @@ impl Builder<'_> {
                 ..Step::default()
             })?;
         }
-        self.query.flow.steps[start].next = self.query.flow.steps.len();
+        let end = self.query.flow.steps.len();
+        for step in &mut self.query.flow.steps[start..body_start] {
+            step.next = end;
+        }
         Some(())
     }
     fn result(&mut self, value: &Node, scope: &Scope, depth: usize) -> Option<String> {

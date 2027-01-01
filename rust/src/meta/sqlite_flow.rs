@@ -768,6 +768,20 @@ impl Flow {
         }
         let mut nested = bindings.clone();
         nested.loop_targets = Some((start, next));
+        let second = &self.steps[start + 1];
+        if last.key.is_none()
+            && second.next == next
+            && let Some(right) = &second.guard
+        {
+            return Some(
+                Node::new("While")
+                    .with("condition", binary("and", guard.clone(), right.clone()))
+                    .with(
+                        "body",
+                        self.read(start + 2, next - 1, &mut nested, depth + 1)?,
+                    ),
+            );
+        }
         let body = self.read(start + 1, next - 1, &mut nested, depth + 1)?;
         if let Some(key) = &last.key {
             bindings.declared.remove(key);

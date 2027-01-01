@@ -1,6 +1,6 @@
 //! Check data-dependent scalar loops against every literal call. Keep the
 //! original control flow in the query and recheck it on SQL readback.
-use super::{Node, sqlite_stream::Query, walk};
+use super::{Node, sqlite_flow::Step, sqlite_stream::Query, walk};
 use std::collections::BTreeMap;
 
 pub(super) fn literal_calls(body: &Node, main: &Node) -> bool {
@@ -23,6 +23,26 @@ pub(super) fn literal_calls(body: &Node, main: &Node) -> bool {
                                 .is_some_and(|arg| arg.is("Text"))
                     }))
         })
+}
+
+// A separate transition keeps SQLite from reading the element before
+// testing the loop bound. Both false edges lead to the same exit.
+pub(super) fn guard_steps(guard: Node, closed_while: bool) -> Vec<Step> {
+    let step = |test| Step {
+        guard: Some(test),
+        ..Step::default()
+    };
+    if closed_while
+        && guard.str("operator") == Some("and")
+        && let (Some(left), Some(right)) = (guard.node("left"), guard.node("right"))
+    {
+        let mut indexed = false;
+        walk(right, |part| indexed |= part.is("Index"));
+        if indexed {
+            return vec![step(left.clone()), step(right.clone())];
+        }
+    }
+    vec![step(guard)]
 }
 
 #[derive(Clone)]

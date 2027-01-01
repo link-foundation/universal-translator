@@ -26,6 +26,21 @@ export function literalCalls(body, main) {
   );
 }
 
+// SQL may evaluate both halves of AND. Give an indexed right operand its
+// own transition so a failed bounds check exits the loop before the read.
+export function loopGuards(guard) {
+  if (guard.operator === 'and') {
+    let indexed = false;
+    walk(guard.right, (part) => {
+      indexed ||= part.kind === 'Index';
+    });
+    if (indexed) {
+      return [guard.left, guard.right];
+    }
+  }
+  return [guard];
+}
+
 function compare(left, right) {
   const a = [...left];
   const b = [...right];
