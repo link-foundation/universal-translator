@@ -638,9 +638,10 @@ class BaseParser extends FunctionParser {
     const words = [];
     let parens = 0;
     let depth = 0;
+    let brackets = 0;
     while (true) {
       const token = this.peek();
-      depth += typeDepth(token.value);
+      depth += typeDepth(token.value, brackets);
       if (
         depth === 0 &&
         parens === 0 &&
@@ -653,12 +654,8 @@ class BaseParser extends FunctionParser {
         break;
       }
       if (this.syntax.preserveBorrows) {
-        if (token.value === '(') {
-          parens++;
-        }
-        if (token.value === ')') {
-          parens--;
-        }
+        parens += Number(token.value === '(') - Number(token.value === ')');
+        brackets += Number(token.value === '[') - Number(token.value === ']');
       }
       words.push(this.next().value);
     }

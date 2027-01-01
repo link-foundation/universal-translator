@@ -67,6 +67,9 @@ import {
   closureStart,
   signatureKey,
   orderedItems,
+  genericPath,
+  tupleProjection,
+  blockValueStart,
   nativeSequence,
   structuredPattern,
   qualifiedBorrow,
@@ -94,7 +97,7 @@ export const hasContracts = (source, language) =>
     source.includes('Result') ||
     tupleField.test(source) ||
     typedNumber.test(source) ||
-    /(?:^|\n)\s*\/[/*][!/*]|[=([,{};]\s*\{|(?:->|:)\s*\(|::\s*<|>\s*::|\b[A-Z]\w*\s*\{|\bfn\s+[A-Za-z_]\w*\s*(?:<|\(\s*(?:[[(]|&|(?:ref|pin)\s+\w|\w+\s*(?:[(@]|::)))|\bfn\s+[^{};]+;|!\s*[([{]|\br#[A-Za-z_]|&\s*(?:pin|raw)\s+(?:mut|const)\b|\bmatch\b|\bloop\s*\{|(?:[=([,]|\breturn)\s*if\b|'\w+\s*:\s*(?:(?:loop|while|for)\b|\{)|\b(?:for|let)\b\s*(?:&\s*)?(?:[[(]|\w+\s*(?:[({@]|::))|\]\s*\[|\b[bc](?:r#*)?["']|\bfor\s+["']|#\s*!?\s*\[|\b(?:use|pub|final|safe|asm|async|unsafe|macro_rules|extern|mod|struct|enum|type|static|const|trait|impl|where|prove|ghost|logic\s+\w+|requires|ensures|total_if|always|panics_only_if|canceled|spec)\b/u.test(
+    /(?:^|\n)\s*\/[/*][!/*]|[=([,{};]\s*\{|(?:->|:)\s*\(|::\s*<|>\s*::|\b[A-Z]\w*\s*\{|\bfn\s+[A-Za-z_]\w*\s*(?:<|\(\s*(?:[[(]|&|(?:ref|pin)\s+\w|\w+\s*(?:[(@]|::)))|\bfn\s+[^{};]+;|!\s*[([{]|\br#[A-Za-z_]|&\s*(?:pin|raw)\s+(?:mut|const)\b|\bmatch\b|\bloop\s*\{|(?:[=([,]|\breturn)\s*if\b|'\w+\s*:\s*(?:(?:loop|while|for)\b|\{)|\blet\s+_\s*[:=]|\b(?:for|let)\b\s*(?:&\s*)?(?:[[(]|\w+\s*(?:[({@]|::))|\]\s*\[|\b[bc](?:r#*)?["']|\bfor\s+["']|#\s*!?\s*\[|\b(?:use|pub|final|safe|asm|async|unsafe|macro_rules|extern|mod|struct|enum|type|static|const|trait|impl|where|prove|ghost|logic\s+\w+|requires|ensures|total_if|always|panics_only_if|canceled|spec)\b/u.test(
       source
     )) &&
   // The query reader owns collect::<Vec<_>>() in standalone projections.
@@ -809,6 +812,12 @@ function readGhost(code, tokens, cursor, trait) {
   return item;
 }
 
+function ghostImport(code, tokens, pos) {
+  const term = proposition(code, tokens[pos + 1]);
+  expectToken(tokens, { pos: pos + 2 }, ';');
+  return { node: { kind: 'RattleImport', term }, index: pos + 2 };
+}
+
 function readMembers(code, trait, moduleTokens, owner) {
   const tokens = topLevel(code);
   closingComments(code, tokens, owner);
@@ -819,6 +828,19 @@ function readMembers(code, trait, moduleTokens, owner) {
     let item;
     const first = tokens[cursor.pos];
     const pos = afterAttributes(tokens, cursor.pos);
+    // Each expansion may introduce different items, even with the same macro.
+    const anonymous = isGhostImport(tokens, cursor.pos)
+      ? ghostImport(code, tokens, cursor.pos)
+      : readMacro(code, tokens, pos, first.start);
+    if (
+      anonymous?.node.kind === 'RattleMacroItem' ||
+      anonymous?.node.kind === 'RattleImport'
+    ) {
+      cursor.pos = anonymous.index + 1;
+      attachLeading(anonymous.node, first);
+      members.push(anonymous.node);
+      continue;
+    }
     if (tokens[pos]?.word === 'const') {
       cursor.pos = pos;
       item = readStorage(
@@ -847,14 +869,6 @@ function readMembers(code, trait, moduleTokens, owner) {
       }
       Object.assign(item, readWhere(tokens, cursor, isClause, parameters));
       expectToken(tokens, cursor, ';');
-    } else if (isGhostImport(tokens, cursor.pos)) {
-      const term = proposition(code, tokens[cursor.pos + 1]);
-      cursor.pos += 2;
-      expectToken(tokens, cursor, ';');
-      item = { kind: 'RattleImport', term };
-      attachLeading(item, first);
-      members.push(item);
-      continue;
     } else if (first.word === 'ghost') {
       item = readGhost(code, tokens, cursor, trait);
     } else {
@@ -907,7 +921,15 @@ function readAssociated(source, tokens, pos, start) {
   return { index: cursor.pos, node };
 }
 
+function writeGhost(item, trait) {
+  const initial = item.defaultTerm ? ` = ${bracedTerm(item.defaultTerm)}` : '';
+  return `    ghost ${item.name}${trait || item.typed ? ':' : ' ='} ${bracedTerm(item.term)}${initial};\n`;
+}
+
 function writeMember(item, trait) {
+  if (item.kind === 'RattleMacroItem') {
+    return `    ${writeMacro(item)}`;
+  }
   if (item.kind === 'RattleStorage') {
     return `    ${writeStorage(item, trait)}`;
   }
@@ -922,10 +944,7 @@ function writeMember(item, trait) {
     return `    ghost ${bracedTerm(item.term)};\n`;
   }
   if (item.kind === 'RattleAssociatedGhost') {
-    const initial = item.defaultTerm
-      ? ` = ${bracedTerm(item.defaultTerm)}`
-      : '';
-    return `    ghost ${item.name}${trait || item.typed ? ':' : ' ='} ${bracedTerm(item.term)}${initial};\n`;
+    return writeGhost(item, trait);
   }
   if (item.kind !== 'RattleMethod') {
     invalid('unexpected associated member');
@@ -1054,7 +1073,9 @@ function moduleBody(code, depth) {
   while (cursor.pos < items.length) {
     const first = items[cursor.pos];
     const i = afterAttributes(items, cursor.pos);
-    const item = readStructure(code, items, i, first.start, depth + 1);
+    const item = isGhostImport(items, cursor.pos)
+      ? ghostImport(code, items, cursor.pos)
+      : readStructure(code, items, i, first.start, depth + 1);
     if (item) {
       cursor.pos = item.index + 1;
     }
@@ -1125,7 +1146,7 @@ function writeItem(node) {
   if (node.kind === 'RattleMacro' || node.kind === 'RattleMacroItem') {
     return writeMacro(node);
   }
-  if (node.kind === 'RattleMethod') {
+  if (node.kind === 'RattleImport' || node.kind === 'RattleMethod') {
     return writeMember(node, false);
   }
   if (node.kind === 'RattleModule') {
@@ -1165,41 +1186,6 @@ function readCratePrefix(tokens, erase) {
     erase(attachLeading(attr, first), tokens[prefix.pos - 1].end);
   }
   return { crateAttributes, firstItem: prefix.pos };
-}
-
-function genericPath(tokens, i) {
-  const { word } = tokens[i];
-  if (word === 'Result') {
-    return tokens[i + 1]?.word === '<';
-  }
-  return (
-    tokens[i + 1]?.word === ':' &&
-    ((word === ':' && tokens[i + 2]?.word === '<') ||
-      (word === '>' && tokens[i + 2]?.word === ':'))
-  );
-}
-
-function tupleProjection(tokens, i) {
-  return (
-    tokens[i].word === '.' &&
-    /^[0-9]/u.test(tokens[i + 1]?.word) &&
-    /^(?:[A-Za-z_]|\)|\])/u.test(tokens[i - 1]?.word ?? '')
-  );
-}
-
-function blockValueStart(tokens, i) {
-  if (['if', 'loop'].includes(tokens[i].word)) {
-    return ['=', '(', '[', ',', 'return'].includes(tokens[i - 1]?.word);
-  }
-  if (tokens[i].word === "'" && tokens[i + 2]?.word === ':') {
-    return ['loop', 'for', 'while', '{'].includes(tokens[i + 3]?.word);
-  }
-  return (
-    tokens[i].word === '{' &&
-    ['unsafe', 'async', 'move', 'const', '=', '(', '[', ','].includes(
-      tokens[i - 1]?.word
-    )
-  );
 }
 
 // Qualified slice calls and macro calls can occur without attributes or imports.

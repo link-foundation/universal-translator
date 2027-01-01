@@ -287,3 +287,83 @@ fn keeps_mutable_owned_values_returned_by_builder_methods() {
         ],
     );
 }
+
+#[test]
+fn prover_imports_keep_module_and_impl_scope() {
+    let code = r#"mod low {
+    ghost { from A use Fits };
+    impl Row {
+        ghost { from B {1} use Fits };
+        member!(first);
+        member!(second);
+    }
+    fn good(n: u8) requires { Fits n } {}
+}"#;
+    stable(
+        code,
+        &[
+            "ghost { from A use Fits };",
+            "ghost { from B {1} use Fits };",
+            "member!(first);",
+            "member!(second);",
+            "requires { Fits n }",
+        ],
+    );
+    let t = super::Translator::new();
+    let tree = t.to_meta(code, "rattle").unwrap();
+    let rattle = tree.node("rattle").unwrap();
+    assert!(rattle.nodes("ghosts").is_empty());
+    let members = rattle.nodes("structures")[0].nodes("members");
+    assert_eq!(members[0].str("term"), Some("from A use Fits"));
+    let associated = members[1].nodes("members");
+    assert_eq!(associated[0].str("term"), Some("from B {1} use Fits"));
+    assert_eq!(associated[1].kind, "RattleMacroItem");
+    assert_eq!(associated[2].kind, "RattleMacroItem");
+    for invalid in ["ghost {};", "ghost { use A }", "member!(broken;"] {
+        assert!(
+            t.to_meta(&format!("mod m {{ {invalid} }}"), "rattle")
+                .is_err()
+        );
+    }
+}
+
+#[test]
+fn prover_nested_functions_keep_their_qualifiers() {
+    for qualifier in ["async", "const", "unsafe"] {
+        let name = format!("{qualifier} fn one() -> u8");
+        stable(&format!("fn outer() {{ {name} {{ 1 }} }}"), &[&name]);
+    }
+}
+
+#[test]
+fn prover_lowercase_record_shorthand() {
+    stable(
+        "struct row { item: u8 }
+fn row(item: u8) -> row ensures { result.item ≡ item } { row { item } }
+fn choose(ok: bool) -> u8 { if ok { 1 } else { 0 } }",
+        &["return row { item };", "if ok {", "return 1;"],
+    );
+}
+
+#[test]
+fn const_parameter_defaults_and_array_shifts() {
+    stable(
+        "struct Clock<const HOURS: u32 = 12>(u32);
+type Board<const ROWS: usize = { 2 * 4 }, const COLS: usize = ROWS> = [[u8; COLS]; ROWS];",
+        &[
+            "const HOURS: u32 = 12",
+            "const ROWS: usize = { 2 * 4 }",
+            "const COLS: usize = ROWS",
+        ],
+    );
+    for length in ["16 << 20", "32 >> 1"] {
+        let header = format!("pub fn keep(x: Box<[u8; {length}]>) -> Box<[u8; {length}]>");
+        stable(&format!("{header} {{ x }}"), &[&header]);
+    }
+}
+
+#[test]
+fn strict_mixed_sign_discard() {
+    let statement = "let _ = u8::MAX.strict_add_signed(1);";
+    stable(&format!("fn main() {{ {statement} }}"), &[statement]);
+}

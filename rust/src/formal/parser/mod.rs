@@ -971,9 +971,13 @@ impl Parser {
         let mut words = Vec::new();
         let mut depth = 0i64;
         let mut parens = 0i64;
+        let mut brackets = 0i64;
         loop {
             let token = self.current();
-            depth += annotations::type_depth(&token.value);
+            // Inside arrays, shifts in the length cannot open or close a generic.
+            if brackets == 0 || matches!(token.value.as_str(), "[" | "]") {
+                depth += annotations::type_depth(&token.value);
+            }
             let stops = token.kind == TokenType::Newline
                 || ["{", "=", "=>", ",", ")", ";"].contains(&token.value.as_str());
             if (depth == 0 && parens == 0 && stops) || token.kind == TokenType::End {
@@ -983,6 +987,8 @@ impl Parser {
                 match token.value.as_str() {
                     "(" => parens += 1,
                     ")" => parens -= 1,
+                    "[" => brackets += 1,
+                    "]" => brackets -= 1,
                     _ => {}
                 }
             }

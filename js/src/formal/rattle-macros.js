@@ -251,16 +251,18 @@ const itemKeywords = new Set([
   'const',
   'static',
 ]);
-function localKeyword(word, next) {
-  if (word === 'unsafe') {
-    return next?.value === 'extern';
+function localKeyword(word, next = {}) {
+  if (word === 'async' || word === 'unsafe') {
+    return (
+      next.value === 'fn' || (word === 'unsafe' && next.value === 'extern')
+    );
   }
   if (word === 'extern') {
-    return next?.type === 'text' || next?.value === '{';
+    return next.type === 'text' || next.value === '{';
   }
   return (
     itemKeywords.has(word) &&
-    (next?.type === 'name' || (word === 'impl' && next?.value === '<'))
+    (next.type === 'name' || (word === 'impl' && next.value === '<'))
   );
 }
 
@@ -279,7 +281,9 @@ function localStart(tokens, i) {
 // The module parser owns item syntax, including balanced bodies and
 // semicolons inside array types. Keep each declaration in its lexical block.
 function localEnd(tokens, i) {
-  const storage = ['const', 'static', 'type'].includes(tokens[i].value);
+  const storage =
+    ['const', 'static', 'type'].includes(tokens[i].value) &&
+    tokens[i + 1]?.value !== 'fn';
   for (let j = i + 1; j < tokens.length; j++) {
     const token = tokens[j];
     if (token.type !== 'symbol') {

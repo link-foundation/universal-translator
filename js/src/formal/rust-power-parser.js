@@ -270,7 +270,14 @@ export function recordStart(parser) {
   }
   if (parser.peek(pos).type === 'name') {
     pos++;
-    if (parser.is(':', pos) || parser.is(',', pos)) {
+    if (
+      parser.is(':', pos) ||
+      parser.is(',', pos) ||
+      (parser.is('}', pos) &&
+        !['if', 'loop', 'while', 'match', 'return', 'break', 'yield'].includes(
+          type
+        ))
+    ) {
       return true;
     }
   }

@@ -1264,7 +1264,13 @@ fn record_start(p: &Parser) -> bool {
     }
     if p.kind(pos) == TokenType::Name {
         pos += 1;
-        if matches!(p.value(pos), ":" | ",") {
+        if matches!(p.value(pos), ":" | ",")
+            || (p.is_at("}", pos)
+                && !matches!(
+                    ty,
+                    "if" | "loop" | "while" | "match" | "return" | "break" | "yield"
+                ))
+        {
             return true;
         }
     }

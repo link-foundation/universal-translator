@@ -1,0 +1,78 @@
+import { it } from 'test-anywhere';
+import assert from 'node:assert/strict';
+import { createTranslator } from '../src/index.js';
+
+const translator = createTranslator();
+
+function stable(code) {
+  const output = translator.translate(code, 'rattle', 'rattle');
+  assert.equal(translator.translate(output, 'rattle', 'rattle'), output);
+  return output;
+}
+
+it('keeps AnTT imports inside the module and impl where each name is bound', () => {
+  const code = `mod low {
+    ghost { from A use Fits };
+    impl Row {
+        ghost { from B {1} use Fits };
+        member!(first);
+        member!(second);
+    }
+    fn good(n: u8) requires { Fits n } {}
+}`;
+  const output = stable(code);
+  const { ghosts, structures } = translator.toMeta(output, 'rattle').rattle;
+  assert.deepEqual(ghosts, []);
+  const [local, impl, method] = structures[0].members;
+  assert.equal(local.term, 'from A use Fits');
+  assert.equal(impl.members[0].term, 'from B {1} use Fits');
+  assert.deepEqual(
+    impl.members
+      .slice(1)
+      .map((item) => [item.kind, item.name, item.tokens.join('')]),
+    [
+      ['RattleMacroItem', 'member', '(first)'],
+      ['RattleMacroItem', 'member', '(second)'],
+    ]
+  );
+  assert.equal(method.conditions[0].term, 'Fits n');
+  assert.throws(
+    () => translator.translate(code, 'rattle', 'rust'),
+    /cannot preserve AnTT/u
+  );
+  for (const invalid of ['ghost {};', 'ghost { use A }', 'member!(broken;']) {
+    assert.throws(() => translator.toMeta(`mod m { ${invalid} }`, 'rattle'));
+  }
+});
+
+it('preserves the qualifiers of nested functions without rewriting them as closures', () => {
+  for (const qualifier of ['async', 'const', 'unsafe']) {
+    const output = stable(`fn outer() { ${qualifier} fn one() -> u8 { 1 } }`);
+    assert.ok(output.includes(`${qualifier} fn one() -> u8`));
+  }
+});
+
+it('distinguishes lower-case record shorthand from a control-flow body', () => {
+  const code = `struct row { item: u8 }
+fn row(item: u8) -> row ensures { result.item ≡ item } { row { item } }
+fn choose(ok: bool) -> u8 { if ok { 1 } else { 0 } }`;
+  const output = stable(code);
+  assert.match(output, /return row \{ item \};/u);
+  assert.match(output, /if ok \{\s*return 1;/u);
+});
+
+it('preserves defaults and shift operators in generic array types', () => {
+  const code = `struct Clock<const HOURS: u32 = 12>(u32);
+type Board<const ROWS: usize = { 2 * 4 }, const COLS: usize = ROWS> = [[u8; COLS]; ROWS];
+`;
+  assert.equal(stable(code), code);
+  for (const length of ['16 << 20', '32 >> 1']) {
+    const header = `pub fn keep(x: Box<[u8; ${length}]>) -> Box<[u8; ${length}]>`;
+    assert.ok(stable(`${header} { x }`).startsWith(header));
+  }
+});
+
+it('leaves the result of strict mixed-sign arithmetic discarded', () => {
+  const statement = 'let _ = u8::MAX.strict_add_signed(1);';
+  assert.ok(stable(`fn main() { ${statement} }`).includes(statement));
+});

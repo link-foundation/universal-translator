@@ -128,7 +128,8 @@ pub(crate) fn macro_values(tokens: Vec<Lexeme>, source: &str) -> Result<Vec<Lexe
 
 fn local_start(prev: Option<&Lexeme>, item: &Lexeme, next: Option<&Lexeme>) -> bool {
     let keyword = match item.value.as_str() {
-        "unsafe" => next.is_some_and(|t| t.value == "extern"),
+        "async" => next.is_some_and(|t| t.value == "fn"),
+        "unsafe" => next.is_some_and(|t| matches!(t.value.as_str(), "extern" | "fn")),
         "extern" => next.is_some_and(|t| t.kind == TokenType::Text || t.value == "{"),
         _ => {
             matches!(
@@ -192,10 +193,9 @@ fn local_items(
     while let Some(mut item) = it.next() {
         if depth > 0 && local_start(result.last(), &item, it.peek()) {
             let start = item.raw_span.ok_or_else(malformed)?.0;
-            let end = local_end(
-                &mut it,
-                matches!(item.value.as_str(), "const" | "static" | "type"),
-            )?;
+            let storage = matches!(item.value.as_str(), "const" | "static" | "type")
+                && it.peek().is_none_or(|t| t.value != "fn");
+            let end = local_end(&mut it, storage)?;
             let source = chars.get_or_init(|| source.chars().collect());
             item.value = source[start..end].iter().collect();
             item.kind = TokenType::LocalItem;

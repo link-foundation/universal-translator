@@ -15,7 +15,12 @@ const annotatedLanguages = new Set(['java', 'kotlin', 'python']);
 
 // Commas inside a generic type are not parameter separators. A lexer may
 // combine the closing brackets of nested Java generics into one >> token.
-export function typeDepth(value) {
+export function typeDepth(value, brackets = 0) {
+  // Array brackets already protect nested types. A shift in the length
+  // expression must not change the enclosing generic's delimiter depth.
+  if (brackets && value !== '[' && value !== ']') {
+    return 0;
+  }
   return ['<', '['].includes(value)
     ? 1
     : ({ '>': -1, ']': -1, '>>': -2, '<<': 2 }[value] ?? 0);

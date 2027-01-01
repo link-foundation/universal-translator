@@ -11,7 +11,7 @@ trap 'rm -rf "$work"' EXIT
 for crate in block claims counter even limit metrics model pair relay score source status identity; do
   source_dir="examples/rattle/$crate"
   node scripts/rattle-project.mjs translate "$source_dir" "$work/$crate"
-  if [[ $crate == claims ]]; then
+  if [[ $crate == claims || $crate == even ]]; then
     node scripts/rattle-project.mjs verify "$work/$crate"
   elif [[ $crate != identity && $crate != limit ]]; then
     node scripts/rattle-project.mjs check "$work/$crate"
@@ -20,6 +20,13 @@ done
 # Build and prove both providers before checking their public re-exports.
 node scripts/rattle-project.mjs translate examples/rattle/api "$work/api"
 node scripts/rattle-project.mjs verify "$work/api" --dependency "$work/identity" --dependency "$work/limit"
+
+# A hand-proved block at a higher logic level. Its label links the translated
+# assignment to both Invariants.antt and the original separation proof.
+programs="$RATTLE_LIBRARY/../tests/programs"
+mkdir "$work/levels"
+node scripts/rattle-project.mjs translate "$programs/levels/block" "$work/levels/block"
+node scripts/rattle-project.mjs verify "$work/levels/block"
 
 # The Rust dialect relies on core for checked arithmetic. Build the same
 # interface as //library/core once. These panic fixtures must never be run.
@@ -62,6 +69,25 @@ library_interface access core os
 library_interface alloc core global
 library_interface heap core access os
 library_interface std core access alloc global heap os
+# The full upstream Stack implementation includes all of Slot, Model, specs
+# and proofs. Prebuilt interfaces only support checking through MIR.
+node scripts/rattle-project.mjs translate "$programs/by_hand/slots" "$work/slots"
+node scripts/rattle-project.mjs check "$work/slots" --interface "$work/core.rti" --interface "$work/std.rti"
+node scripts/rattle-project.mjs translate "$RATTLE_LIBRARY/../tests/arrays/parameters" "$work/parameters"
+node scripts/rattle-project.mjs check "$work/parameters" --interface "$work/core.rti" --interface "$work/std.rti"
+# Module-scoped ghost imports, macro-generated members, local async items
+# and lower-case record names from upstream's theorem-checking corpus.
+for name in doubled imports scalars/limits; do
+  output="$work/prover-${name##*/}/${name##*/}"
+  mkdir -p "${output%/*}"
+  node scripts/rattle-project.mjs translate "$RATTLE_LIBRARY/../tests/prover/$name" "$output"
+  deps=(--interface "$work/core.rti")
+  case "$name" in
+    imports) deps+=(--interface "$work/std.rti") ;;
+    scalars/limits) deps+=(--codegen-interface "$work/core.rtc") ;;
+  esac
+  node scripts/rattle-project.mjs check "$output" "${deps[@]}"
+done
 node scripts/rattle-project.mjs check "$work/macros" --interface "$work/core.rti" \
   --interface "$work/std.rti" --interface "$work/writers.rti"
 

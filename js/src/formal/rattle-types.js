@@ -1082,6 +1082,10 @@ export function writeWhere({ predicates }, indent = '', terminated = false) {
   return `${where}${lines.join(',')}${comma ? ',' : ''}`;
 }
 
+function parameterName(param) {
+  return param.kind === 'RattleLifetime' ? lifetimeText(param) : param.name;
+}
+
 export function writeTypeParameters(params) {
   return angles(
     params?.map(
@@ -1089,7 +1093,7 @@ export function writeTypeParameters(params) {
         memberPrefix(param) +
         (param.kind === 'RattleLevelParameter' ? 'level ' : '') +
         (param.constType ? 'const ' : '') +
-        (param.kind === 'RattleLifetime' ? lifetimeText(param) : param.name) +
+        parameterName(param) +
         (param.constType ? `: ${typeText(param.constType)}` : '') +
         writeBounds(param) +
         (param.defaultType ? ` = ${typeText(param.defaultType)}` : '')
@@ -1114,10 +1118,7 @@ export function typeParameters(source, tokens, cursor) {
             name: identifier(tokens[cursor.pos++]),
           };
     Object.assign(parameter, attrs);
-    const name =
-      parameter.kind === 'RattleLifetime'
-        ? lifetimeText(parameter)
-        : parameter.name;
+    const name = parameterName(parameter);
     if (names.has(name)) {
       invalid('duplicate type parameter');
     }
@@ -1128,15 +1129,18 @@ export function typeParameters(source, tokens, cursor) {
     if (constant) {
       expectToken(tokens, cursor, ':');
       parameter.constType = readType(tokens, cursor);
-      return parameter;
+    } else {
+      readBounds(tokens, cursor, parameter);
     }
-    readBounds(tokens, cursor, parameter);
     if (
       parameter.kind === 'RattleTypeParameter' &&
       tokens[cursor.pos]?.word === '='
     ) {
       cursor.pos++;
-      parameter.defaultType = readType(tokens, cursor);
+      parameter.defaultType = (constant ? genericArgument : readType)(
+        tokens,
+        cursor
+      );
     }
     return parameter;
   });

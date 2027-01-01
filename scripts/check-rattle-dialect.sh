@@ -14,7 +14,9 @@ case "${1:-all}" in
 esac
 patterns=()
 if [[ $group != compiler ]]; then
-    patterns+=(/rattle/tests/{dialect,programs}/ /rattle/library/ /rattle/examples/
+    patterns+=(/rattle/tests/{arrays,alignment,buffer_lists,library,runner}/
+        /rattle/third_party/{http,rust-book}/tests/library/
+        /rattle/tests/{dialect,programs,prover}/ /rattle/library/ /rattle/examples/
         /rattle/third_party/{verus,nomicon}/tests/programs/
         /rattle/third_party/{rust,downcast-rs}/tests/dialect/
         /rattle/third_party/{embree,pbrt,libdeflate,zstd,image-webp,fdeflate,zlib,zlib-ng}/examples/)
@@ -29,6 +31,22 @@ git -C "$source_dir" fetch -q --filter=blob:none --depth=1 origin "$revision"
 git -C "$source_dir" checkout -q --detach "$revision"
 if [[ $group != compiler ]]; then
     bun experiments/issue-89/rattle-dialect.mjs "$source_dir/rattle/tests/dialect" --include-rs
+    bun experiments/issue-89/rattle-dialect.mjs "$source_dir/rattle/tests/prover" --include-rs
+    # The pinned library tests have two vendor links outside tests/. Stage
+    # just those files at their original paths, rejecting a changed target.
+    suite="$source_dir/suite"
+    mkdir "$suite"
+    cp -RP "$source_dir/rattle/tests/"{arrays,alignment,buffer_lists,library,runner} "$suite/"
+    stage_vendor() {
+        local vendor=$1 file=$2 expected
+        expected="$source_dir/rattle/third_party/$vendor/tests/$file"
+        test "$(realpath -e "$source_dir/rattle/tests/$file")" = "$expected"
+        cp --remove-destination "$expected" "$suite/$file"
+    }
+    stage_vendor http library/hashers/src/main.rt
+    stage_vendor rust-book library/threads/dialect/channels.rs
+    test "$(find "$suite" -type f \( -name '*.rt' -o -name '*.rs' \) | wc -l)" -eq 402
+    bun experiments/issue-89/rattle-dialect.mjs "$suite" --include-rs
     bun experiments/issue-89/rattle-dialect.mjs "$source_dir/rattle/library" --library --include-rs
     bun experiments/issue-89/rattle-dialect.mjs "$source_dir/rattle/examples" --examples --include-rs
     bun experiments/issue-89/rattle-dialect.mjs "$source_dir/rattle/tests/programs" --programs --include-rs

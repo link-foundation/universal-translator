@@ -872,7 +872,12 @@ pub(super) fn type_parameters(
             return Ok(parameter);
         } else if constant {
             super::expect(tokens, i, ":")?;
-            return Ok(parameter.with("constType", read_type(tokens, i, 0)?));
+            parameter.set("constType", read_type(tokens, i, 0)?);
+            if token(tokens, *i) == "=" {
+                *i += 1;
+                parameter.set("defaultType", generic_argument(tokens, i, 0)?);
+            }
+            return Ok(parameter);
         }
         read_bounds(tokens, i, &mut parameter)?;
         if !region && token(tokens, *i) == "=" {
@@ -1063,13 +1068,12 @@ pub(super) fn write_parameters(node: &Node, output: &mut String) -> Result<(), G
         super::write_attributes(param, &mut output);
         if let Some(ty) = param.node("constType") {
             write!(output, "const {name}: {}", type_text(ty)?).unwrap();
-            params.push(output);
-            continue;
+        } else {
+            if param.is("RattleLevelParameter") {
+                output.push_str("level ");
+            }
+            write!(output, "{name}{}", write_bounds(param)?).unwrap();
         }
-        if param.is("RattleLevelParameter") {
-            output.push_str("level ");
-        }
-        write!(output, "{name}{}", write_bounds(param)?).unwrap();
         if let Some(default) = param.node("defaultType") {
             write!(output, " = {}", type_text(default)?).unwrap();
         }

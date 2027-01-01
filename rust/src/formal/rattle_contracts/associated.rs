@@ -1303,6 +1303,15 @@ fn members(
             expect(&tokens, &mut pos, ";")?;
             ghost
         } else {
+            if let Some((mut item, end)) = super::macros::read(code, &tokens, keyword, first.start)?
+                && item.is("RattleMacroItem")
+            {
+                // Expansion names need not match the macro name.
+                attach_leading(&mut item, first);
+                items.push(item);
+                pos = end + 1;
+                continue;
+            }
             method(code, &tokens, &mut pos, is_trait, module_tokens)?
         };
         attach_leading(&mut node, first);
@@ -1836,6 +1845,10 @@ pub(super) fn write_member(
     output: &mut String,
 ) -> Result<(), GrammarError> {
     let name = node.str("name").unwrap_or_default();
+    if node.is("RattleMacroItem") {
+        output.push_str("    ");
+        return super::macros::write(node, output);
+    }
     if node.is("RattleStorage") {
         output.push_str("    ");
         return write_storage(node, is_trait, output);

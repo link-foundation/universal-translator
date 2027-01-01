@@ -69,6 +69,13 @@ function parameterPattern(tokens, i) {
   );
 }
 
+function nativeFunction(tokens, i, word, next) {
+  return (
+    (word === 'fn' && parameterPattern(tokens, i)) ||
+    (['async', 'unsafe', 'const'].includes(word) && next === 'fn')
+  );
+}
+
 export function nativeSequence(source, tokens, i) {
   const { word, end } = tokens[i];
   const next = tokens[i + 1]?.word;
@@ -76,7 +83,8 @@ export function nativeSequence(source, tokens, i) {
     (['[', ','].includes(word) && tokens[i + 1]?.leading?.length) ||
     (word === 'break' && ![';', '}', ','].includes(next)) ||
     recordSequence(tokens, i) ||
-    (word === 'fn' && parameterPattern(tokens, i)) ||
+    (word === 'let' && next === '_') ||
+    nativeFunction(tokens, i, word, next) ||
     startsAttributeOrBlock(word, next) ||
     nativeLiteral(source, word, end)
   );
@@ -871,6 +879,41 @@ export function closureStart(tokens, i) {
   return (
     tokens[i].word === '|' &&
     ['return', '(', '[', '{', ',', ';', '=', '&', '>'].includes(
+      tokens[i - 1]?.word
+    )
+  );
+}
+
+export function genericPath(tokens, i) {
+  const { word } = tokens[i];
+  if (word === 'Result') {
+    return tokens[i + 1]?.word === '<';
+  }
+  return (
+    tokens[i + 1]?.word === ':' &&
+    ((word === ':' && tokens[i + 2]?.word === '<') ||
+      (word === '>' && tokens[i + 2]?.word === ':'))
+  );
+}
+
+export function tupleProjection(tokens, i) {
+  return (
+    tokens[i].word === '.' &&
+    /^[0-9]/u.test(tokens[i + 1]?.word) &&
+    /^(?:[A-Za-z_]|\)|\])/u.test(tokens[i - 1]?.word ?? '')
+  );
+}
+
+export function blockValueStart(tokens, i) {
+  if (['if', 'loop'].includes(tokens[i].word)) {
+    return ['=', '(', '[', ',', 'return'].includes(tokens[i - 1]?.word);
+  }
+  if (tokens[i].word === "'" && tokens[i + 2]?.word === ':') {
+    return ['loop', 'for', 'while', '{'].includes(tokens[i + 3]?.word);
+  }
+  return (
+    tokens[i].word === '{' &&
+    ['unsafe', 'async', 'move', 'const', '=', '(', '[', ','].includes(
       tokens[i - 1]?.word
     )
   );

@@ -42,7 +42,7 @@ static TYPED_NUMBER: LazyLock<Regex> = LazyLock::new(|| {
 
 pub(crate) fn present(source: &str, language: &str) -> bool {
     static CONTRACT: LazyLock<Regex> = LazyLock::new(|| {
-        Regex::new(r#"(?:^|\n)\s*/[/*][!/*]|[=(\[,{};]\s*\{|(?:->|:)\s*\(|::\s*<|>\s*::|\b[A-Z]\w*\s*\{|\bfn\s+[A-Za-z_]\w*\s*(?:<|\(\s*(?:[\[(]|&|(?:ref|pin)\s+\w|\w+\s*(?:[(@]|::)))|\bfn\s+[^{};]+;|!\s*[(\[{]|\br#[A-Za-z_]|&\s*(?:pin|raw)\s+(?:mut|const)\b|\bmatch\b|\bloop\s*\{|(?:[=(\[,]|\breturn)\s*if\b|'\w+\s*:\s*(?:(?:loop|while|for)\b|\{)|\b(?:for|let)\b\s*(?:&\s*)?(?:[\[(]|\w+\s*(?:[({@]|::))|\]\s*\[|\b[bc](?:r#*)?["']|\bfor\s+["']|#\s*!?\s*\[|\b(?:use|pub|final|safe|asm|async|unsafe|macro_rules|extern|mod|struct|enum|type|static|const|trait|impl|where|prove|ghost|logic\s+\w+|requires|ensures|total_if|always|panics_only_if|canceled|spec)\b"#).unwrap()
+        Regex::new(r#"(?:^|\n)\s*/[/*][!/*]|[=(\[,{};]\s*\{|(?:->|:)\s*\(|::\s*<|>\s*::|\b[A-Z]\w*\s*\{|\bfn\s+[A-Za-z_]\w*\s*(?:<|\(\s*(?:[\[(]|&|(?:ref|pin)\s+\w|\w+\s*(?:[(@]|::)))|\bfn\s+[^{};]+;|!\s*[(\[{]|\br#[A-Za-z_]|&\s*(?:pin|raw)\s+(?:mut|const)\b|\bmatch\b|\bloop\s*\{|(?:[=(\[,]|\breturn)\s*if\b|'\w+\s*:\s*(?:(?:loop|while|for)\b|\{)|\blet\s+_\s*[:=]|\b(?:for|let)\b\s*(?:&\s*)?(?:[\[(]|\w+\s*(?:[({@]|::))|\]\s*\[|\b[bc](?:r#*)?["']|\bfor\s+["']|#\s*!?\s*\[|\b(?:use|pub|final|safe|asm|async|unsafe|macro_rules|extern|mod|struct|enum|type|static|const|trait|impl|where|prove|ghost|logic\s+\w+|requires|ensures|total_if|always|panics_only_if|canceled|spec)\b"#).unwrap()
     });
     language == "rattle"
         && (source.contains(['|', '?']) || source.contains("Result") || CONTRACT.is_match(source)
@@ -1269,6 +1269,8 @@ fn native_sequence(source: &str, tokens: &[Token<'_>]) -> bool {
         _ => false,
     }) || tokens.windows(2).any(|p| {
         (p[0].word == "break" && !matches!(p[1].word, ";" | "}" | ","))
+            || (p[0].word == "let" && p[1].word == "_")
+            || (matches!(p[0].word, "async" | "unsafe" | "const") && p[1].word == "fn")
             || (matches!(p[0].word, "]" | "#") && p[1].word == "[")
             || (matches!(p[0].word, "{" | ";" | "}") && p[1].word == "{")
             || (matches!(p[0].word, "[" | ",") && !p[1].leading.is_empty())
@@ -1433,6 +1435,14 @@ fn read_item(
         && token(tokens, pos - 1) == ")"
         && tokens.get(pos).is_some_and(|t| t.start > start);
     match token(tokens, pos) {
+        "ghost" if depth > 0 && tokens[pos].start == start && token(tokens, pos + 1) == "{" => {
+            let term = proposition(source, tokens.get(pos + 1))?;
+            expect(tokens, &mut (pos + 2), ";")?;
+            Ok(Some((
+                Node::new("RattleImport").with("term", term),
+                pos + 2,
+            )))
+        }
         "extern" if token(tokens, pos + 1) == "crate" => {
             macros::extern_crate(source, tokens, pos, start).map(Some)
         }
@@ -1783,7 +1793,7 @@ fn write_item(node: &Node, output: &mut String) -> Result<(), GrammarError> {
         "RattleStruct" | "RattleEnum" | "RattleTypeAlias" => write_structure(node, output),
         "RattleMacro" | "RattleMacroItem" => macros::write(node, output),
         "RattleStorage" => associated::write_storage(node, false, output),
-        "RattleMethod" => associated::write_member(node, false, output),
+        "RattleMethod" | "RattleImport" => associated::write_member(node, false, output),
         "Import" => {
             writeln!(
                 output,
