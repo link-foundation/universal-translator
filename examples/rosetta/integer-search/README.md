@@ -1384,3 +1384,46 @@ The independent program chooses the two members of the first block
 and assigns the remaining elements to the third.
 
 [Continue with neighborhoods, records, primes and random numbers](more-searches.md)
+
+## Empirical distributions and probabilities
+
+[Page 9288](../9288.json) packs the decimal text `1223334444` in
+one integer. Both programs extract the digits and compute Shannon
+entropy by iterative squaring. One accumulates log₂(10/count) for
+each position. The other computes −log₂(count/10) once per symbol
+and multiplies by the count. There are 24 fractional bits, and the
+output unit is 0.00001 bits per symbol. The check against floating-point
+logarithms yields 184644, or 1.84644 bits per symbol.
+
+[Page 9530](../9530.json) compares observed and theoretical frequencies
+per thousand for leading digits 1 to 9. Each pair prints the count among
+F₁ through F₁₀₀₀ (including both initial ones) followed by the rounded
+prediction from Benford's law. The programs keep the leading digits
+of adjacent terms together by re-scaling both terms on overflow.
+One truncates and the other rounds. The [oracle](benford.mjs) computes
+all 1,000 terms exactly using BigInt. Neither approximation is intended
+for extrapolation beyond the checked range.
+
+## Five-adic addition
+
+[Page 13383](../13383.json) prints five base-5 digits each for 1/2,
+1/3 and their sum, least significant digit first. The final two numbers
+are the numerator and denominator reconstructed from the sum modulo 3125. For these inputs, the first positive multiple whose residue
+is at most 39 gives the reduced answer 5/6. The bound is below
+√(3125/2), and both the numerator and denominator fit within it.
+
+## Estimating times
+
+[Page 13801](../13801.json) prints the projected fourth race result as
+pairs of horse numbers (A = 1 through J = 10) and finish times in tenths
+of a second. The calculation accumulates gaps from the preceding horse
+in each race. One pound, half a length and one tenth of a second are
+equivalent. The correction for F's slow start is four pounds. I wins in
+95.4 seconds. B and D tie at 96.5 seconds and print in alphabetical order.
+
+[Page 14047](../14047.json) estimates the total time saved over five years
+using 365 days, 52 full weeks and 12 months per year. Each of nine rows
+covers 50 times daily, five times daily, daily, weekly, monthly and yearly,
+with each cell printed in seconds on its own line. The savings per use
+are 1, 5 and 30 seconds, 1, 5 and 30 minutes, 1 and 6 hours, then 1 day.
+Zero marks a saving that exceeds the interval between uses.

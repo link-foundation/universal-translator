@@ -12,10 +12,10 @@ import {
 } from '../../scripts/check-rosetta.mjs';
 
 const all = await readCatalog();
-const selected = all.filter(({ pageid }) =>
-  [9114, 9892, 12690].includes(pageid)
-);
-assert.equal(selected.length, 3);
+const requested = process.argv.slice(2).map(Number);
+const ids = requested.length ? requested : [9114, 9892, 12690];
+const selected = all.filter(({ pageid }) => ids.includes(pageid));
+assert.equal(selected.length, ids.length, 'Unknown or duplicate page ID');
 const fixtures = await loadContracts(all, { selected });
 const engine = javascriptEngine();
 function fail(message) {

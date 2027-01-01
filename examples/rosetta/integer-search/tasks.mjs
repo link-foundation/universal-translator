@@ -1,3 +1,11 @@
+import { benford } from './benford.mjs';
+import { adic } from './adic.mjs';
+import { racing } from './racing.mjs';
+import { timeBudget } from './time-budget.mjs';
+import { sphereCut } from './sphere-cut.mjs';
+import { entropy } from './entropy.mjs';
+import { perceptron } from './perceptron.mjs';
+import { randomRaster, rectangleStrip } from './strip.mjs';
 import { congruences, modularInverse, jacobi } from './congruences.mjs';
 import { countdown } from './countdown.mjs';
 import { longStairs } from './long-stairs.mjs';
@@ -576,6 +584,13 @@ const theory = new Set([13318, 13714, 13720, 13833, 13839, 14054, 14124]);
 export const integerGroups = {
   'rosetta-vectors': [
     mean,
+    randomRaster,
+    rectangleStrip,
+    perceptron,
+    entropy,
+    sphereCut,
+    racing,
+    timeBudget,
     means,
     median,
     rms,
@@ -930,6 +945,8 @@ export const integerGroups = {
   ],
   'rosetta-recurrences': [
     cycleDetection,
+    benford,
+    adic,
     selfContained,
     ...recurrences,
     ...products,
