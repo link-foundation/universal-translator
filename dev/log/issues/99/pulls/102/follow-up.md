@@ -1273,3 +1273,27 @@ with native SQLite execution and JavaScript readback, the
 have [complete inputs](evidence/litrec-inventory.gz). The
 [structural inventory](evidence/litparity.gz) checks paired modules.
 The separate Rust engine tests run in CI.
+
+### Rust lint and inventory recheck
+
+The [review run](https://github.com/link-foundation/universal-translator/actions/runs/53082305344/job/164376303472)
+on 006bea671 stopped before the Rust tests. Lines 15860 and 15870
+report redundant unit expressions in the two valid argument arms.
+Commit a2c0909ec removed them without changing the type checks. The
+[next run](https://github.com/link-foundation/universal-translator/actions/runs/53083070435/job/164377972315)
+stopped at line 910 because the parity file still recorded the previous
+Rust checksum and source positions. The [log](evidence/literal-drift.gz)
+records both errors and the local recheck. To reproduce on a2c0909ec,
+run the first command before refreshing the inventory.
+
+```sh
+bun scripts/build-parity-inventory.mjs --check
+bun scripts/build-parity-inventory.mjs
+bun scripts/build-parity-inventory.mjs --check
+bun bin/universal-translator.js sync --json
+bun test js/tests/sqlite-literal-calls.test.js
+```
+
+The second check passed all 5,276 entries. The module report had no
+drift, and the eight focused tests passed. These checks cover the source
+inventory and the JavaScript engine. The paired Rust test runs in CI.

@@ -1418,7 +1418,7 @@ modules:
           reexports
       rust
         rust/src/meta/sqlite_stream.rs
-          sha256 cb87cec3069374d09999583e076ee9d57992c1a4262310fd978b06192e27718e
+          sha256 130a4914040c51572d3c272951199880b8164dc9891789c61228789b94e2ff29
           reexports
     api
       columnidentifier
@@ -1436,7 +1436,7 @@ modules:
       plan
         implementations
           rust
-            rust/src/meta/sqlite_stream.rs function plan 1294
+            rust/src/meta/sqlite_stream.rs function plan 1288
       planstream
         implementations
           javascript
@@ -1458,7 +1458,7 @@ modules:
           javascript
             js/src/meta/sqlite-stream.js function usesFilesystem 773
           rust
-            rust/src/meta/sqlite_stream.rs function uses_filesystem 1284
+            rust/src/meta/sqlite_stream.rs function uses_filesystem 1278
   'module:js/src/meta/sqlite-text-inputs.js'
     kind module
     files
