@@ -1192,19 +1192,19 @@ modules:
     files
       javascript
         js/src/meta/sqlite-literal-calls.js
-          sha256 bc077635e3f6caea334e9f3b9e956bed609cfc306aaaed2f6e83ff2cbb1803a3
+          sha256 10b733f79329348303ea631abfa5c3a4dcb7fee205159da6b741d3e1d22a8eb1
           reexports
       rust
         rust/src/meta/sqlite_literal_calls.rs
-          sha256 d445af9964f14829a42fd97d5fbcea8a45c00523f43c77c5569de99b7df18e7b
+          sha256 71642b25ee0641e3b226fc97e824aed7a9208c1639e344f65bd191e4d54ad5b1
           reexports
     api
       checkliteralcalls
         implementations
           javascript
-            js/src/meta/sqlite-literal-calls.js function checkLiteralCalls 116
+            js/src/meta/sqlite-literal-calls.js function checkLiteralCalls 134
           rust
-            rust/src/meta/sqlite_literal_calls.rs function check_literal_calls 147
+            rust/src/meta/sqlite_literal_calls.rs function check_literal_calls 181
       literalcalls
         implementations
           javascript
@@ -1414,11 +1414,11 @@ modules:
     files
       javascript
         js/src/meta/sqlite-stream.js
-          sha256 de339652a6f64acdaf68550e991374fc1e4bbde5436c6f056a67088004d34b9d
+          sha256 65690d1a02e79fd033d75b4b0b043ba60635a5e2f8645dd6a5975c2b2a1513bd
           reexports
       rust
         rust/src/meta/sqlite_stream.rs
-          sha256 5c6f218113334c52d884489b8daf1c6436ecff8211eb32e51f5c1a2d0da08c8b
+          sha256 d8548b84bc6958492c765e9aaac8cedf1890896bbc43af9e0a280aecac291894
           reexports
     api
       columnidentifier
@@ -1428,7 +1428,7 @@ modules:
       effect
         implementations
           rust
-            rust/src/meta/sqlite_stream.rs function effect 142
+            rust/src/meta/sqlite_stream.rs function effect 148
       identifier
         implementations
           rust
@@ -1436,11 +1436,11 @@ modules:
       plan
         implementations
           rust
-            rust/src/meta/sqlite_stream.rs function plan 1415
+            rust/src/meta/sqlite_stream.rs function plan 1432
       planstream
         implementations
           javascript
-            js/src/meta/sqlite-stream.js function planStream 1260
+            js/src/meta/sqlite-stream.js function planStream 1276
       streamcolumns
         implementations
           javascript
@@ -1460,6 +1460,6 @@ modules:
       usesfilesystem
         implementations
           javascript
-            js/src/meta/sqlite-stream.js function usesFilesystem 842
+            js/src/meta/sqlite-stream.js function usesFilesystem 854
           rust
-            rust/src/meta/sqlite_stream.rs function uses_filesystem 1405
+            rust/src/meta/sqlite_stream.rs function uses_filesystem 1422

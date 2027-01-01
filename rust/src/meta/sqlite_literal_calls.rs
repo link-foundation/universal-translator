@@ -49,6 +49,9 @@ fn binary(op: &str, left: Value, right: Value) -> Option<Value> {
         return Some(Boolean(if op == "and" { a && b } else { a || b }));
     }
     let (a, b) = (left.integer()?, right.integer()?);
+    if matches!(op, "divide" | "floorDivide") && b <= 0 {
+        return None;
+    }
     Some(match op {
         "equal" => Boolean(a == b),
         "notEqual" => Boolean(a != b),
@@ -68,6 +71,9 @@ fn binary(op: &str, left: Value, right: Value) -> Option<Value> {
 
 struct Batch {
     values: BTreeMap<String, Value>,
+    arrays: BTreeMap<String, Vec<i64>>,
+    cells: usize,
+    width: usize,
     work: usize,
     units: usize,
 }
@@ -79,6 +85,11 @@ impl Batch {
             "Text" => Text(expr.str("value")?.to_owned()),
             "Number" => Integer(expr.number("value")? as i64),
             "Name" => self.values.get(expr.str("name")?)?.clone(),
+            "Index" => {
+                let key = expr.node("array")?.str("name")?;
+                let index = usize::try_from(self.read(expr.node("index")?)?.integer()?).ok()?;
+                Integer(*self.arrays.get(key)?.get(index)?)
+            }
             "Binary" => binary(
                 expr.str("operator")?,
                 self.read(expr.node("left")?)?,
@@ -108,6 +119,29 @@ impl Batch {
             _ => (),
         }
         Some(value)
+    }
+
+    fn execute(&mut self, key: Option<&str>, value: &Node) -> Option<()> {
+        match value.kind.as_str() {
+            "NewArray" => {
+                let size = usize::try_from(self.read(value.node("length")?)?.integer()?).ok()?;
+                (size <= 64).then_some(())?;
+                let old = self.arrays.insert(key?.to_owned(), vec![0; size]);
+                self.width = self.width + size - old.map_or(0, |a| a.len());
+            }
+            "IndexAssignment" => {
+                let index = usize::try_from(self.read(value.node("index")?)?.integer()?).ok()?;
+                let result = self.read(value.node("value")?)?.integer()?;
+                *self.arrays.get_mut(key?)?.get_mut(index)? = result;
+            }
+            _ => {
+                let result = self.read(value)?;
+                if let Some(key) = key {
+                    self.values.insert(key.to_owned(), result);
+                }
+            }
+        }
+        Some(())
     }
 
     fn text_operation(&mut self, expr: &Node) -> Option<Value> {
@@ -148,11 +182,16 @@ pub(super) fn check_literal_calls(helper: &Query, main: &Query) -> Option<()> {
     // Charge repeated reads as well as writes against the shared budget.
     let mut batch = Batch {
         values: BTreeMap::new(),
+        arrays: BTreeMap::new(),
+        cells: 20_000 * 1024,
+        width: 0,
         work: 600_000,
         units: 16_000_000,
     };
     for call in &main.flow.steps {
         batch.values.clear();
+        batch.arrays.clear();
+        batch.width = 0;
         for (key, arg) in helper
             .flow
             .names
@@ -164,6 +203,7 @@ pub(super) fn check_literal_calls(helper: &Query, main: &Query) -> Option<()> {
         }
         let mut pc = 0;
         while let Some(step) = helper.flow.steps.get(pc) {
+            batch.cells = batch.cells.checked_sub(batch.width)?;
             if let Some(test) = &step.guard
                 && batch.read(test)?.boolean()?
             {
@@ -171,10 +211,7 @@ pub(super) fn check_literal_calls(helper: &Query, main: &Query) -> Option<()> {
                 continue;
             }
             if let Some(value) = &step.value {
-                let result = batch.read(value)?;
-                if let Some(key) = &step.key {
-                    batch.values.insert(key.clone(), result);
-                }
+                batch.execute(step.key.as_deref(), value)?;
             }
             pc = step.next;
         }

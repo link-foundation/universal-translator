@@ -107,6 +107,7 @@ pub(crate) fn column_identifier(key: &str) -> bool {
 
 #[derive(Clone, Default)]
 struct Scope {
+    closed: bool,
     types: BTreeMap<String, String>,
     sizes: BTreeMap<String, f64>,
     ranges: BTreeMap<String, f64>,
@@ -119,7 +120,12 @@ struct Scope {
 }
 
 impl Scope {
-    fn check_index(&self, key: &str, index: &Node) -> Option<()> {
+    fn check_index(&self, key: &str, index: &Node, depth: usize) -> Option<()> {
+        if self.closed {
+            return (self.types.get(key)? == "array"
+                && scalar(index, self, depth + 1)? == "integer")
+                .then_some(());
+        }
         let size = *self.sizes.get(key)?;
         if index.is("Name") {
             return (*self.ranges.get(index.str("name")?)? <= size).then_some(());
@@ -225,7 +231,7 @@ fn scalar<'a>(expr: &Node, scope: &'a Scope, depth: usize) -> Option<&'a str> {
                 return (index.is("Number") && n.fract() == 0.0 && (0.0..64.0).contains(&n))
                     .then_some("text");
             }
-            scope.check_index(key, index)?;
+            scope.check_index(key, index, depth)?;
             Some("integer")
         }
         "Text" => {
@@ -250,8 +256,7 @@ fn scalar<'a>(expr: &Node, scope: &'a Scope, depth: usize) -> Option<&'a str> {
             let op = expr.str("operator")?;
             if DIVISIONS.iter().any(|(key, _)| *key == op) {
                 let rhs = expr.node("right")?;
-                return (rhs.is("Number")
-                    && rhs.number("value")? > 0.0
+                return ((scope.closed || (rhs.is("Number") && rhs.number("value")? > 0.0))
                     && recurse(expr.node("left")?)? == "integer"
                     && recurse(rhs)? == "integer")
                     .then_some("integer");
@@ -262,6 +267,7 @@ fn scalar<'a>(expr: &Node, scope: &'a Scope, depth: usize) -> Option<&'a str> {
                 "integer"
             };
             if op == "remainder"
+                && !scope.closed
                 && (!expr.node("right")?.is("Number") || expr.node("right")?.is_number(0.0))
             {
                 return None;
@@ -1091,7 +1097,8 @@ impl Builder<'_> {
                     match helper.types.get(name)?.as_str() {
                         "text"
                             if arg.is("Text")
-                                && !arg.str("value")?.contains(['\0', '\r', '\n', '\t']) => {}
+                                && arg.str("value")? != "\t"
+                                && !arg.str("value")?.contains(['\0', '\r', '\n']) => {}
                         "integer"
                             if arg.is("Number")
                                 && arg.str("type") != Some("real")
@@ -1136,7 +1143,7 @@ impl Builder<'_> {
                 }
                 "IndexAssignment" => {
                     let key = item.str("name")?;
-                    scope.check_index(key, item.node("index")?)?;
+                    scope.check_index(key, item.node("index")?, 0)?;
                     if scalar(item.node("value")?, &scope, 0)? != "integer" {
                         return None;
                     }
@@ -1150,7 +1157,14 @@ impl Builder<'_> {
                     let key = item.str("name")?;
                     let value = item.node("value")?;
                     let ty = if value.is("NewArray") && item.is("Declaration") {
-                        scope.sizes.insert(key.to_owned(), array_size(value)?);
+                        let length = value.node("length")?;
+                        if scope.closed && length.is("Name") {
+                            (scope.types.get(length.str("name")?)? == "integer"
+                                && value.node("fill")?.is_number(0.0))
+                            .then_some(())?;
+                        } else {
+                            scope.sizes.insert(key.to_owned(), array_size(value)?);
+                        }
                         "array".to_owned()
                     } else if matches!(
                         value.kind.as_str(),
@@ -1310,7 +1324,10 @@ fn helper_query(function: &Node, closed: bool) -> Option<Query> {
         closed,
         ..Builder::default()
     };
-    let mut scope = Scope::default();
+    let mut scope = Scope {
+        closed,
+        ..Scope::default()
+    };
     builder.query.signature = Some((key.to_owned(), ty.to_owned()));
     builder.declare(&mut scope, param.str("name")?, "text")?;
     let lines = body

@@ -44,6 +44,14 @@ const streamInputs = new Map([
   ['ProcessArguments', "coalesce(:ut_arguments, '[]')"],
 ]);
 
+function renderArray(length, write) {
+  if (length.kind === 'Name') {
+    // One zero per byte. An empty blob must produce [] as well.
+    return `printf('[%s]', rtrim(replace(hex(zeroblob(${write(length)})), '00', '0,'), ','))`;
+  }
+  return `json_array(${Array(length.value).fill(0).join(', ')})`;
+}
+
 function render(expr, types, helper) {
   if (streamInputs.has(expr.kind)) {
     return streamInputs.get(expr.kind);
@@ -57,7 +65,7 @@ function render(expr, types, helper) {
     case 'Name':
       return column(types, expr.name);
     case 'NewArray':
-      return `json_array(${Array(expr.length.value).fill(0).join(', ')})`;
+      return renderArray(expr.length, write);
     case 'Length':
       return `json_array_length(${write(expr.array)})`;
     case 'Index':
@@ -168,7 +176,34 @@ function nested(parser, context) {
   });
 }
 
+function sizedArray(parser, context) {
+  const literal = (value) => {
+    const token = parser.next();
+    check(token.type === 'text' && token.value === value);
+  };
+  parser.expect('(');
+  literal('[%s]');
+  consume(parser, ', rtrim ( replace ( hex ( zeroblob (');
+  const key = parser.expectName().toLowerCase();
+  check(key.startsWith('i_') && context.columns.has(key));
+  consume(parser, ') ) ,');
+  literal('00');
+  parser.expect(',');
+  literal('0,');
+  consume(parser, ') ,');
+  literal(',');
+  consume(parser, ') )');
+  return node('NewArray', {
+    type: 'array',
+    length: name(key.slice(2)),
+    fill: number(0),
+  });
+}
+
 function arrayOperation(parser, context, depth, id) {
+  if (id === 'printf') {
+    return sizedArray(parser, context);
+  }
   parser.expect('(');
   if (id === 'json_array') {
     let length = 0;
@@ -198,7 +233,9 @@ function arrayOperation(parser, context, depth, id) {
   check(path.type === 'text' && path.value === '$[%d]');
   parser.expect(',');
   let index;
-  if (parser.is('(') && array.startsWith('v_')) {
+  if (array.startsWith('a_')) {
+    index = expression(parser, context, depth + 1);
+  } else if (parser.is('(')) {
     index = expression(parser, context, depth + 1);
     check(index.kind === 'Binary');
   } else if (parser.peek().type === 'number') {
@@ -232,7 +269,13 @@ function operation(parser, context, depth) {
     return node('ProcessArguments', { includeProgram: false });
   }
   if (
-    ['json_array', 'json_array_length', 'json_extract', 'json_set'].includes(id)
+    [
+      'printf',
+      'json_array',
+      'json_array_length',
+      'json_extract',
+      'json_set',
+    ].includes(id)
   ) {
     return arrayOperation(parser, context, depth, id);
   }

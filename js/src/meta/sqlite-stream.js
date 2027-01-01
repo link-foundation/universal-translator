@@ -65,7 +65,7 @@ function requireStream(valid) {
   }
 }
 
-function binaryType({ operator, left, right }, recurse) {
+function binaryType({ operator, left, right }, recurse, closed) {
   if (operator === 'and' || operator === 'or') {
     requireStream(recurse(left) === 'boolean' && recurse(right) === 'boolean');
     return 'boolean';
@@ -73,11 +73,11 @@ function binaryType({ operator, left, right }, recurse) {
   requireStream(streamOperators.has(operator) || streamDivisions.has(operator));
   requireStream(recurse(left) === 'integer' && recurse(right) === 'integer');
   if (streamDivisions.has(operator)) {
-    requireStream(right.kind === 'Number' && right.value > 0);
+    requireStream(closed || (right.kind === 'Number' && right.value > 0));
     return 'integer';
   }
   if (operator === 'remainder') {
-    requireStream(right.kind === 'Number' && right.value !== 0);
+    requireStream(closed || (right.kind === 'Number' && right.value !== 0));
   }
   return ['add', 'subtract', 'multiply', 'remainder'].includes(operator)
     ? 'integer'
@@ -85,9 +85,13 @@ function binaryType({ operator, left, right }, recurse) {
 }
 
 // Metadata keys cannot be identifiers and follow the same lexical scope.
-function checkIndex(key, index, scope) {
+function checkIndex(key, index, scope, depth = 0) {
   const size = scope.get(`${key}:size`);
   requireStream(scope.get(key) === 'array');
+  if (scope.has(':closed')) {
+    requireStream(scalar(index, scope, depth + 1) === 'integer');
+    return;
+  }
   if (index.kind === 'Name') {
     requireStream(scope.get(`${index.name}:range`) <= size);
   } else {
@@ -105,12 +109,18 @@ function declareArray(item, scope) {
   requireStream(
     item.kind === 'Declaration' &&
       item.type === 'array' &&
-      length.kind === 'Number' &&
-      Number.isInteger(length.value) &&
-      length.value >= 1 &&
-      length.value <= 64 &&
       fill.kind === 'Number' &&
       fill.value === 0
+  );
+  if (length.kind === 'Name' && scope.has(':closed')) {
+    requireStream(scope.get(length.name) === 'integer');
+    return 'array';
+  }
+  requireStream(
+    length.kind === 'Number' &&
+      Number.isInteger(length.value) &&
+      length.value >= 1 &&
+      length.value <= 64
   );
   scope.set(`${item.name}:size`, length.value);
   return 'array';
@@ -135,7 +145,7 @@ function lastLineIndex(index, key, scope) {
   );
 }
 
-function indexType(expr, scope) {
+function indexType(expr, scope, depth) {
   requireStream(expr.array.kind === 'Name');
   if (scope.get(expr.array.name) === 'array<text>') {
     const { index } = expr;
@@ -159,7 +169,7 @@ function indexType(expr, scope) {
     );
     return 'text';
   }
-  checkIndex(expr.array.name, expr.index, scope);
+  checkIndex(expr.array.name, expr.index, scope, depth);
   return 'integer';
 }
 
@@ -189,7 +199,7 @@ function scalar(expr, scope, depth = 0) {
       );
       return 'integer';
     case 'Index':
-      return indexType(expr, scope);
+      return indexType(expr, scope, depth);
     case 'Text':
       return streamText(expr.value);
     case 'Number':
@@ -202,7 +212,7 @@ function scalar(expr, scope, depth = 0) {
       );
       return 'text';
     case 'Binary':
-      return binaryType(expr, recurse);
+      return binaryType(expr, recurse, scope.has(':closed'));
     case 'Unary':
       requireStream(
         expr.operator === 'not' && recurse(expr.operand) === 'boolean'
@@ -792,7 +802,9 @@ function setInput(helper, value, scope, depth, calls) {
         value.arguments.length === helper.literalArity &&
         value.arguments.every((arg, i) =>
           types[i] === 'text'
-            ? arg.kind === 'Text' && !/[\0\r\n\t]/u.test(arg.value)
+            ? arg.kind === 'Text' &&
+              arg.value !== '\t' &&
+              !/[\0\r\n]/u.test(arg.value)
             : arg.kind === 'Number' &&
               arg.type !== 'real' &&
               Number.isSafeInteger(arg.value)
@@ -1197,6 +1209,10 @@ function query(body, helper, parameter, assigned = new Set()) {
   };
   const scope = new Map();
   if (parameter) {
+    // Only literal calls recheck each dynamic index and divisor.
+    if (helper.closed) {
+      scope.set(':closed', true);
+    }
     declare(scope, parameter, 'text');
     for (const { name: size, type } of helper.parameters.slice(1)) {
       declare(scope, size, type);

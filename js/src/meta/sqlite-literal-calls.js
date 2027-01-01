@@ -1,6 +1,6 @@
 // A closed helper can use data-dependent loops. Prove every concrete call
 // terminates before emitting the recursive query, and repeat on SQL readback.
-// Only scalar values are simulated. SQLite still executes the original body.
+// SQLite still executes the original body, including local array updates.
 import { walk } from './tree.js';
 
 export function literalCalls(body, main) {
@@ -61,6 +61,9 @@ function binary(operator, left, right) {
 }
 
 function arithmetic(operator, left, right) {
+  if (['divide', 'floorDivide'].includes(operator) && right <= 0) {
+    throw new RangeError('Invalid SQLite divisor');
+  }
   switch (operator) {
     case 'add':
       return left + right;
@@ -79,6 +82,13 @@ function arithmetic(operator, left, right) {
   }
 }
 
+function checkedIndex(array, index) {
+  if (!Array.isArray(array) || index < 0 || index >= array.length) {
+    throw new RangeError('Invalid SQLite local array index');
+  }
+  return index;
+}
+
 function scalar(expr, values, read) {
   switch (expr.kind) {
     case 'Text':
@@ -87,6 +97,10 @@ function scalar(expr, values, read) {
       return expr.value;
     case 'Name':
       return values.get(expr.name);
+    case 'Index': {
+      const array = values.get(expr.array.name);
+      return array[checkedIndex(array, read(expr.index))];
+    }
     case 'Binary':
       return binary(expr.operator, read(expr.left), read(expr.right));
     case 'Unary':
@@ -96,6 +110,10 @@ function scalar(expr, values, read) {
     default:
       break;
   }
+  return textOperation(expr, read);
+}
+
+function textOperation(expr, read) {
   const [input, first, end] = (expr.arguments ?? []).map(read);
   switch (expr.kind) {
     case 'TextCompare':
@@ -120,6 +138,9 @@ export function checkLiteralCalls(helper, main) {
   const values = new Map();
   let work = 600000;
   let units = 16000000;
+  // Match the maximum recursive payload of the integer flow planner.
+  let cells = 20_000 * 1024;
+  let width = 0;
   function read(expr) {
     if (--work < 0) {
       throw new RangeError('SQLite call exceeds operation limit');
@@ -139,20 +160,40 @@ export function checkLiteralCalls(helper, main) {
     }
     return result;
   }
+  function execute({ key, value }) {
+    if (value.kind === 'NewArray') {
+      const size = read(value.length);
+      if (size < 0 || size > 64) {
+        throw new RangeError('Invalid SQLite local array length');
+      }
+      width += size - (values.get(key)?.length ?? 0);
+      values.set(key, Array(size).fill(0));
+    } else if (value.kind === 'IndexAssignment') {
+      const array = values.get(key);
+      array[checkedIndex(array, read(value.index))] = read(value.value);
+    } else {
+      const result = read(value);
+      if (key) {
+        values.set(key, result);
+      }
+    }
+  }
   for (const { value } of main.steps) {
     values.clear();
+    width = 0;
     value.arguments.forEach((arg, i) => values.set(keys[i], read(arg)));
     for (let pc = 0; pc < helper.steps.length;) {
       const step = helper.steps[pc];
+      cells -= width;
+      if (cells < 0) {
+        throw new RangeError('SQLite local array budget exceeded');
+      }
       if (step.guard && read(step.guard)) {
         pc++;
         continue;
       }
       if (step.value) {
-        const result = read(step.value);
-        if (step.key) {
-          values.set(step.key, result);
-        }
+        execute(step);
       }
       pc = step.next;
     }

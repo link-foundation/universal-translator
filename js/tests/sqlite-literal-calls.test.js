@@ -15,6 +15,10 @@ import range from '../../examples/rosetta/5321.json' with { type: 'json' };
 import comparison from '../../examples/rosetta/9295.json' with { type: 'json' };
 import conjugate from '../../examples/rosetta/13886.json' with { type: 'json' };
 
+import sparkline from '../../examples/rosetta/9625.json' with { type: 'json' };
+import move from '../../examples/rosetta/10165.json' with { type: 'json' };
+import transform from '../../examples/rosetta/12027.json' with { type: 'json' };
+
 const translator = createTranslator();
 const sql = (source) => translator.translate(source, 'javascript', 'sql');
 
@@ -22,6 +26,9 @@ for (const [label, task] of Object.entries({
   soundex,
   range,
   comparison,
+  sparkline,
+  move,
+  transform,
   street,
   between,
   verse,
@@ -63,4 +70,27 @@ it('rechecks termination and parameter types on SQLite readback', () => {
   const invalid = original.replace("'Ashcraft'", "'!'");
   assert.notEqual(invalid, original);
   assert.throws(() => translator.toMeta(invalid, 'sql'));
+});
+
+it('bounds local arrays and divisors on both sides of SQLite translation', () => {
+  const { source } = move;
+  const long = 'a'.repeat(65);
+  for (const invalid of [
+    source.replace('codes[i] = pos;', 'codes[size] = pos;'),
+    source.replace('let pos = codes[i]', 'let pos = codes[size]'),
+    `${source}\nconsole.log(move_front("${long}"));\n`,
+    transform.source.replace('% n;', '% (n - n);'),
+  ]) {
+    assert.notEqual(invalid, source);
+    assert.notEqual(invalid, transform.source);
+    assert.throws(() => sql(invalid));
+  }
+  const query = sql(source);
+  for (const invalid of [
+    query.replace("'broood'", `'${long}'`),
+    query.replaceAll("'0,'", "'1,'"),
+  ]) {
+    assert.notEqual(invalid, query);
+    assert.throws(() => translator.toMeta(invalid, 'sql'));
+  }
 });

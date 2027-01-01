@@ -1352,6 +1352,9 @@ fn sqlite_checks_every_literal_text_call_before_emitting_a_recursive_query() {
         include_str!("../../examples/rosetta/2758.json"),
         include_str!("../../examples/rosetta/5321.json"),
         include_str!("../../examples/rosetta/9295.json"),
+        include_str!("../../examples/rosetta/9625.json"),
+        include_str!("../../examples/rosetta/10165.json"),
+        include_str!("../../examples/rosetta/12027.json"),
         include_str!("../../examples/rosetta/10203.json"),
         include_str!("../../examples/rosetta/11844.json"),
         include_str!("../../examples/rosetta/11893.json"),
@@ -1370,6 +1373,41 @@ fn sqlite_checks_every_literal_text_call_before_emitting_a_recursive_query() {
         let sql = result.translation;
         assert!(sql.contains("WITH RECURSIVE ut_stream"));
         assert!(!sql.contains("ut_read_line"));
+        if source.contains("function move_front(") {
+            let long = "a".repeat(65);
+            for invalid in [
+                source.replace("codes[i] = pos;", "codes[size] = pos;"),
+                source.replace("let pos = codes[i]", "let pos = codes[size]"),
+                format!("{source}\nconsole.log(move_front(\"{long}\"));\n"),
+            ] {
+                assert_ne!(source, invalid);
+                assert!(
+                    translator
+                        .translate(&invalid, "javascript", "sql", Mode::default())
+                        .is_err()
+                );
+            }
+            for invalid in [
+                sql.replace("'broood'", &format!("'{long}'")),
+                sql.replace("'0,'", "'1,'"),
+            ] {
+                assert_ne!(sql, invalid);
+                assert!(
+                    translator
+                        .translate(&invalid, "sql", "javascript", Mode::default())
+                        .is_err()
+                );
+            }
+        }
+        if source.contains("function transform(") {
+            let invalid = source.replace("% n;", "% (n - n);");
+            assert_ne!(source, invalid);
+            assert!(
+                translator
+                    .translate(&invalid, "javascript", "sql", Mode::default())
+                    .is_err()
+            );
+        }
         if source.contains("function between(") {
             for seed in ["0", "NULL"] {
                 let invalid = sql.replace("'Hello ', ' world'", &format!("{seed}, ' world'"));

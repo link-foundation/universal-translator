@@ -43,8 +43,16 @@ fn render(value: &Node, query: &Query, helper: Option<&Query>) -> String {
         "ProcessArguments" => "coalesce(:ut_arguments, '[]')".to_owned(),
         "Length" => format!("json_array_length({})", write(value.node("array").unwrap())),
         "NewArray" => {
-            let length = value.node("length").unwrap().number("value").unwrap() as usize;
-            format!("json_array({})", vec!["0"; length].join(", "))
+            let size = value.node("length").unwrap();
+            if size.is("Name") {
+                format!(
+                    "printf('[%s]', rtrim(replace(hex(zeroblob({})), '00', '0,'), ','))",
+                    write(size)
+                )
+            } else {
+                let length = size.number("value").unwrap() as usize;
+                format!("json_array({})", vec!["0"; length].join(", "))
+            }
         }
         "Index" => format!(
             "json_extract({}, printf('$[%d]', {}))",
@@ -240,6 +248,34 @@ fn nested(p: &mut Parser, helper: &mut Option<Query>) -> Parsed {
         .with("arguments", args))
 }
 
+fn sized_array(p: &mut Parser, query: &Query) -> Parsed {
+    fn literal(p: &mut Parser, value: &str) -> Parsed<()> {
+        if p.kind(0) != TokenType::Text || p.next_value()? != value {
+            return Err(invalid());
+        }
+        Ok(())
+    }
+    p.expect("(")?;
+    literal(p, "[%s]")?;
+    consume(p, ", rtrim ( replace ( hex ( zeroblob (")?;
+    let id = p.expect_name()?.to_ascii_lowercase();
+    let key = id.strip_prefix("i_").ok_or_else(invalid)?;
+    if query.types.get(key).is_none_or(|ty| ty != "integer") {
+        return Err(invalid());
+    }
+    consume(p, ") ) ,")?;
+    literal(p, "00")?;
+    p.expect(",")?;
+    literal(p, "0,")?;
+    consume(p, ") ,")?;
+    literal(p, ",")?;
+    consume(p, ") )")?;
+    Ok(Node::new("NewArray")
+        .with("type", "array")
+        .with("length", name(key))
+        .with("fill", number(0.0)))
+}
+
 fn array_operation(
     p: &mut Parser,
     query: &Query,
@@ -285,7 +321,9 @@ fn array_operation(
         return Err(invalid());
     }
     p.expect(",")?;
-    let index = if p.is("(") && ty == "array<text>" {
+    let index = if ty == "array" {
+        expression(p, query, helper, depth + 1)?
+    } else if p.is("(") {
         let expr = expression(p, query, helper, depth + 1)?;
         if !expr.is("Binary") {
             return Err(invalid());
@@ -350,6 +388,9 @@ fn expression(p: &mut Parser, query: &Query, helper: &mut Option<Query>, depth: 
         return Ok(number(sign * integer(p, 9_007_199_254_740_991)? as f64));
     }
     let id = p.expect_name()?.to_ascii_lowercase();
+    if id == "printf" {
+        return sized_array(p, query);
+    }
     if matches!(
         id.as_str(),
         "json_array" | "json_array_length" | "json_extract" | "json_set"
