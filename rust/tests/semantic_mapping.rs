@@ -129,7 +129,7 @@ fn nested_array_instructions_stay_with_their_literal_when_a_stack_slot_is_reused
         .translate_partial(source, "javascript", "arm64", options(), false)
         .unwrap();
     assert!(machine.complete);
-    let expected = machine
+    let mut expected = machine
         .line_map
         .iter()
         .map(|&(statement, instruction)| (instruction, statement))
@@ -139,6 +139,10 @@ fn nested_array_instructions_stay_with_their_literal_when_a_stack_slot_is_reused
         .unwrap();
     assert!(restored.complete);
     assert_eq!(restored.text, source);
+    // Hoisted stack declarations precede either initializer. Order the
+    // transposed pairs by source line, just like the reverse mapping.
+    assert_eq!(restored.line_map[..2], [(9, 0), (10, 1)]);
+    expected.sort_unstable();
     assert_eq!(restored.line_map, expected);
 }
 

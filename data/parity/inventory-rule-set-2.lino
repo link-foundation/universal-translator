@@ -23,6 +23,12 @@ modules:
       shared
         data/real-reductions.json
           sha256 3a7bdad468c2de98c8b6dee08e1f295c14efb9a9b9e5215dde821e2e8a1b5082
+  'rule-set:data/routine-headers.json'
+    kind rule-set
+    files
+      shared
+        data/routine-headers.json
+          sha256 8450574287098866689573688785656c9bea3cb11d3027bc87d78a1e815d6721
   'rule-set:data/runtime/ada-zig-selections.json'
     kind rule-set
     files
@@ -34,7 +40,7 @@ modules:
     files
       shared
         data/runtime/agda-equations.json
-          sha256 e2d0c79aa051ab62d5103fca45c30012ebd11fa2310ef29f95393484a97216f0
+          sha256 e1647edc883913df8cadaaf27e3afb7cb46e66c7863d8bd9aa5aad49292fb671
   'rule-set:data/runtime/assembly-selections.json'
     kind rule-set
     files
@@ -100,7 +106,7 @@ modules:
     files
       shared
         data/runtime/jvm-typed.json
-          sha256 7d9a9cc4fb77804c3697d63afcab8689e1a720f0feb65c48ef6694b3f667807b
+          sha256 7389fdb90aaf41003783d3c235ec7e967cd563cbbee35d4bf9dfcd77ddeae40c
   'rule-set:data/runtime/managed-real-printing.json'
     kind rule-set
     files
@@ -160,7 +166,7 @@ modules:
     files
       shared
         data/runtime/runtime-operations.json
-          sha256 6f0e74a384d0f1d7537c147f5da5e8db2af095486573f74ebc67e87b03968e2e
+          sha256 4a768b98f559f6099cca32a8e7e28c9e1020f3f07068912b9ebdebc99f1c569d
   'rule-set:data/runtime/scalar-imports.json'
     kind rule-set
     files

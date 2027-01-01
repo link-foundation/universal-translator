@@ -38,6 +38,7 @@ async function readResponse(parameters, fetchResponse) {
   const subject =
     parameters.gcmtitle ??
     parameters.cmtitle ??
+    parameters.pageids ??
     `revisions ${parameters.revids}`;
   if (!response.ok) {
     const detail = `Could not verify ${subject}: Rosetta Code returned HTTP ${response.status}`;
@@ -238,7 +239,7 @@ export async function* fetchPinnedRevisions(tasks, get = request) {
   }
 }
 
-export function catalogDrift(pinned, live) {
+function catalogChanges(pinned, live) {
   const pinnedById = new Map(pinned.map((row) => [row.pageid, row]));
   const liveById = new Map(live.map((row) => [row.pageid, row]));
   const removed = pinned.filter(({ pageid }) => !liveById.has(pageid));
@@ -251,6 +252,11 @@ export function catalogDrift(pinned, live) {
         previous.categories.join() !== categories.join())
     );
   });
+  return { removed, added, changed };
+}
+
+export function catalogDrift(pinned, live) {
+  const { removed, added, changed } = catalogChanges(pinned, live);
   return [
     ...removed.map(({ title }) => `removed: ${title}`),
     ...added.map(({ title }) => `added: ${title}`),
@@ -258,9 +264,45 @@ export function catalogDrift(pinned, live) {
   ];
 }
 
+// Only query revisions after a complete membership scan. Limit diagnostics to
+// one MediaWiki batch, and keep the original failure if the lookup fails.
+async function reviewRows(pinned, live, fetchResponse) {
+  const { added, changed } = catalogChanges(pinned, live);
+  const tasks = [...added, ...changed].sort((a, b) => a.pageid - b.pageid);
+  if (!tasks.length) {
+    return '';
+  }
+  const batch = tasks.slice(0, 50);
+  try {
+    const result = await request(
+      {
+        pageids: batch.map(({ pageid }) => pageid).join('|'),
+        prop: 'revisions',
+        rvprop: 'ids',
+      },
+      fetchResponse
+    );
+    const rows = batch.map(({ pageid, title, categories }) => {
+      const page = result.query.pages.find((item) => item.pageid === pageid);
+      const revision = page?.revisions?.[0]?.revid;
+      if (
+        page?.ns !== 0 ||
+        page.title !== title ||
+        !positiveInteger(revision)
+      ) {
+        throw new Error(`Missing or changing page ${pageid}`);
+      }
+      return JSON.stringify({ pageid, title, revision, categories });
+    });
+    return `\nCatalog rows to review (${rows.length} of ${tasks.length}):\n${rows.join('\n')}`;
+  } catch (error) {
+    return `\nCould not retrieve revision IDs: ${error.message}`;
+  }
+}
+
 export async function checkCatalog(
   pinned,
-  { fetchResponse = fetch, allowChallenge = false } = {}
+  { fetchResponse = fetch, allowChallenge = false, verbose = false } = {}
 ) {
   // A challenge on a later request must not erase drift already observed.
   // Only a complete category can establish that a pinned page disappeared.
@@ -314,8 +356,11 @@ export async function checkCatalog(
   }
   const changes = catalogDrift(pinned, live);
   if (changes.length) {
+    const details = verbose
+      ? await reviewRows(pinned, live, fetchResponse)
+      : '';
     throw new Error(
-      `Refresh the Rosetta Code snapshot and review its task contracts:\n${changes.join('\n')}`
+      `Refresh the Rosetta Code snapshot and review its task contracts:\n${changes.join('\n')}${details}`
     );
   }
   return {
@@ -340,6 +385,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   } else if (command === 'check') {
     const { skipped, message } = await checkCatalog(await readCatalog(), {
       allowChallenge: process.env.ROSETTA_ALLOW_CLOUDFLARE_CHALLENGE === 'true',
+      verbose: process.env.ROSETTA_VERBOSE === '1',
     });
     if (skipped) {
       console.warn(`::warning::${message}`);

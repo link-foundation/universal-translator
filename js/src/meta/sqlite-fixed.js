@@ -1,4 +1,4 @@
-// Fixed-point specialization for a closed vector or pure real helpers.
+// Fixed-point specialization for literals, a closed vector or pure real helpers.
 // Keep arithmetic in the recursive query. Check that every intermediate
 // is an exact multiple of 1/16 before using SQLite integer division.
 import { node, number, name } from './tree.js';
@@ -52,14 +52,19 @@ function expression(expr, key, arg, depth = 0) {
     term: binary(op === 'realDivide' ? 'divide' : op, term, right),
   };
 }
-function helper(item, functions, index) {
+function scalar(item, functions) {
   const call = item.value;
-  if (
-    item.kind !== 'Print' ||
-    !item.newline ||
-    call.kind !== 'Call' ||
-    call.arguments.length !== 1
-  ) {
+  if (item.kind !== 'Print' || !item.newline) {
+    return;
+  }
+  if (!functions.size) {
+    // SQLite prints a trailing .0 for integral REAL values.
+    if (call?.type === 'real' && !Number.isInteger(call.value)) {
+      return literal(call);
+    }
+    return;
+  }
+  if (call.kind !== 'Call' || call.arguments.length !== 1) {
     return;
   }
   const fn = functions.get(call.callee);
@@ -78,6 +83,13 @@ function helper(item, functions, index) {
     fn.parameters[0].name,
     literal(call.arguments[0])
   );
+  return term;
+}
+function helper(item, functions, index) {
+  const term = scalar(item, functions);
+  if (!term) {
+    return;
+  }
   const key = `utreal${index}`;
   return [
     node('Declaration', {
@@ -174,9 +186,10 @@ export function fixedPoint(program) {
     if (table.size !== functions.length) {
       return;
     }
-    const statements = table.size
-      ? items.flatMap((item, i) => helper(item, table, i))
-      : vector(items);
+    const statements =
+      table.size || !canScale(items[0])
+        ? items.flatMap((item, i) => helper(item, table, i))
+        : vector(items);
     if (statements?.length && statements.every(Boolean)) {
       return { ...program, functions: [], main: { ...main, statements } };
     }

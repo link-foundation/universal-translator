@@ -145,6 +145,14 @@ const callableExpressions = {
 const isTrivia = (statement) =>
   statement.kind === 'Comment' || statement.kind === 'Blank';
 
+function wideLiteral(value, type) {
+  return (
+    type !== 'real' &&
+    Number.isInteger(value) &&
+    (value < -2147483648 || value > 2147483647)
+  );
+}
+
 class BaseEmitter {
   comments(owner, key = 'comments') {
     mappedComments(this, owner[key] ?? [], (text) => this.comment(text));
@@ -370,13 +378,17 @@ class BaseEmitter {
       typeof value === 'string' || Number.isInteger(value)
         ? (this.syntax.numberSuffix ?? '')
         : '';
-    if (
-      this.id === 'scala' &&
-      type !== 'real' &&
-      Number.isInteger(value) &&
-      (value < -2147483648 || value > 2147483647)
-    ) {
+    const wide = wideLiteral(value, type);
+    if (wide && this.id === 'scala') {
       suffix = this.syntax.longSuffix;
+    }
+    if (wide && this.id === 'fortran') {
+      suffix = '_8';
+    }
+    // Nim infers int64 outside the signed 32-bit range, even on 64-bit
+    // platforms where the distinct native int can hold the same value.
+    if (wide && this.id === 'nim' && Number.isSafeInteger(value)) {
+      return `system.int(${value})`;
     }
     const written = `${value}${suffix}`;
     return value < 0 && parent > 6 ? `(${written})` : written;
@@ -916,7 +928,7 @@ class BaseEmitter {
     const headers = {
       c: `for (${this.type('integer')} ${identifier} = ${from}; ${identifier} < ${to}; ${identifier}++)`,
       cpp: `for (${this.type('integer')} ${identifier} = ${from}; ${identifier} < ${to}; ${identifier}++)`,
-      csharp: `for (int ${identifier} = ${from}; ${identifier} < ${to}; ${identifier}++)`,
+      csharp: `for (${this.type('integer')} ${identifier} = ${from}; ${identifier} < ${to}; ${identifier}++)`,
       java: `for (${this.type('integer')} ${identifier} = ${from}; ${identifier} < ${to}; ${identifier}++)`,
       javascript: `for (${this.syntax.declarationKeyword ?? 'let'} ${identifier} = ${from}; ${identifier} < ${to}; ${identifier}++)`,
       typescript: `for (let ${identifier} = ${from}; ${identifier} < ${to}; ${identifier}++)`,

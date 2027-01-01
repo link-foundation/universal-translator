@@ -5,6 +5,7 @@ import { checkEquivalence } from '../src/translation/equivalence.js';
 import { lowerNamedActions } from '../src/meta/named-actions.js';
 import twice from '../../examples/rosetta/245.json' with { type: 'json' };
 import calls from '../../examples/rosetta/7434.json' with { type: 'json' };
+import integration from '../../examples/rosetta/796.json' with { type: 'json' };
 import pairs from '../../examples/rosetta/22236.json' with { type: 'json' };
 import repeat from '../../examples/rosetta/10163.json' with { type: 'json' };
 
@@ -31,7 +32,12 @@ it('reads back specialized calls and loops in every affected writer', () => {
     'llvm',
     'wat',
   ]) {
-    for (const { source } of [repeat, pairs, twice, calls]) {
+    const examples = [repeat, pairs, twice, calls];
+    // Shell arithmetic cannot represent the real-valued integration inputs.
+    if (to !== 'bash') {
+      examples.push(integration);
+    }
+    for (const { source } of examples) {
       const result = checkEquivalence(translator, {
         source,
         from: 'javascript',

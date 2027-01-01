@@ -1274,7 +1274,16 @@ impl EmitterDialect for Ada {
         e.line("begin");
         e.depth = 1;
         e.comments(program, "mainComments");
-        e.body(main)?;
+        // Close array declare blocks before the fragment's closing marker.
+        if program.flag("statementFragment") == Some(true)
+            && let Some((marker, body)) = main.node_list("statements").split_last()
+            && marker.is("Comment")
+        {
+            e.body(&block(body.to_vec()))?;
+            e.statement(marker)?;
+        } else {
+            e.body(main)?;
+        }
         e.depth = 0;
         e.line("end Main;");
         let body = std::mem::take(&mut e.lines);

@@ -14,16 +14,36 @@ import { retainLayout } from '../meta/source-layout.js';
 // markers is the fragment.
 
 import { lookupDialect } from '../questions/lookup.js';
-import { block, laterCalls, node, number, sameMeaning } from '../meta/tree.js';
+import {
+  block,
+  laterCalls,
+  node,
+  number,
+  sameMeaning,
+  walk,
+} from '../meta/tree.js';
+import { agdaFragment } from '../meta/agda-equations.js';
+import { readAgdaFragment } from '../meta/agda-reader.js';
 import { inferTypes } from '../meta/types.js';
-import { emitProgram } from '../formal/emitter.js';
+import { readSteps } from '../formal/dialects/sql-steps.js';
+import { renameDeclared, neutralName } from '../formal/names.js';
+import {
+  scalarWriter,
+  readSqlScalar,
+  writeSqlScalar,
+} from '../formal/dialects/sql.js';
+import { readFrame } from '../formal/dialects/sql-frame.js';
+import { tokenize } from '../formal/lexer.js';
+import { parserFor } from '../formal/parser.js';
+import { emitProgram, emitterFor } from '../formal/emitter.js';
 import { declaredVariables } from '../formal/dialects/shared.js';
 import { languageSyntax } from '../formal/languages.js';
 import { textBuildingSource } from '../formal/text-building.js';
 import { runtimeOperationSource } from '../formal/runtime-operations.js';
 import { machineTargetIds } from '../formal/machine.js';
 import { isNaturalLanguage } from '../natural/catalog.js';
-import { remapOrigins, withOrigin } from './source-origins.js';
+import { usedNames } from '../meta/for-each.js';
+import { inheritOrigin, remapOrigins, withOrigin } from './source-origins.js';
 
 export const fragmentKinds = [
   'program',
@@ -46,6 +66,136 @@ const program = ({ functions = [], statements = [], comments = [] } = {}) =>
     main: block(statements),
   });
 
+// Try a scalar only after the complete SQL grammar. Malformed statements
+// and trailing clauses must never be accepted as column names.
+function sqlFragment(source) {
+  const syntax = languageSyntax('sql');
+  const Parser = parserFor(syntax);
+  function read(text, receiver) {
+    const tokens = tokenize(text, syntax);
+    if (
+      tokens.some(
+        (token) =>
+          token.type === 'name' &&
+          !token.quote &&
+          /^(select|from|where|as|insert|delete|update|drop|create|with|order|group|by|limit)$/iu.test(
+            token.value
+          )
+      )
+    ) {
+      return undefined;
+    }
+    return readSqlScalar(new Parser(tokens, syntax), receiver);
+  }
+  try {
+    if (source.trimStart().startsWith('CREATE TEMP TABLE "ut_run"')) {
+      const Emitter = emitterFor('sql');
+      const item = readSteps(
+        source.trim(),
+        read,
+        scalarWriter(new Emitter(syntax), 'sql')
+      );
+      if (!item) {
+        return;
+      }
+      const fn = item.kind === 'Function';
+      const scope = program(
+        fn ? { functions: [item] } : { statements: [item] }
+      );
+      const meta = inferTypes(renameDeclared(scope, neutralName));
+      return {
+        kind: fn ? 'functions' : 'statements',
+        program: retainLayout(meta, source, 'sql'),
+      };
+    }
+    const statement = readFrame(source, read);
+    if (statement) {
+      const meta = inferTypes(program({ statements: [statement] }));
+      return { kind: 'statements', program: retainLayout(meta, source, 'sql') };
+    }
+  } catch {
+    // Keep the diagnostic from the full grammar.
+  }
+  return undefined;
+}
+
+// A statement lifted from a function has no header naming its output.
+// Leave the binding in a native comment and use a real function scope on
+// readback. Plain assignments followed by a bare return keep their meaning.
+function resultBinding(meta, to) {
+  if (!['fortran', 'matlab'].includes(to)) {
+    return undefined;
+  }
+  let valued = false;
+  walk(meta.main, (item) => {
+    valued ||= item.kind === 'Return' && Boolean(item.value);
+  });
+  if (!valued) {
+    return undefined;
+  }
+  const names = new Set(
+    [...usedNames(meta.main)].map((name) =>
+      name.toLowerCase().replaceAll(/[-_]/gu, '')
+    )
+  );
+  let suffix = '';
+  for (let i = 2; names.has(`utfragmentresult${suffix}`); i++) {
+    suffix = String(i);
+  }
+  return `ut_fragment_result${suffix}`;
+}
+
+function readResultBody(source, from, toMeta) {
+  const fortran = from === 'fortran';
+  const [header, ...body] = sourceLines(source);
+  const match = /^([!%]) result\((ut_fragment_result[0-9]*)\)$/u.exec(
+    header.trim()
+  );
+  if (!match || match[1] !== (fortran ? '!' : '%')) {
+    return undefined;
+  }
+  const name = match[2];
+  // The parser masks verified runtime procedures. Remove their Fortran
+  // separator as well, keeping all the original line numbers.
+  if (fortran && body.includes('contains')) {
+    const { definitions } = runtimeOperationSource(
+      source,
+      languageSyntax(from)
+    );
+    const first = definitions[0]?.[0];
+    if (first !== undefined) {
+      const before = source.slice(0, first).split('\n').length - 3;
+      if (body[before] === 'contains') {
+        body[before] = '';
+      }
+    }
+  }
+  const prefix = fortran
+    ? [
+        'program main',
+        'implicit none',
+        'contains',
+        `recursive integer(8) function fragment_body() result(${name})`,
+      ]
+    : [`function ${name} = fragment_body()`];
+  const suffix = fortran
+    ? ['end function fragment_body', 'end program main']
+    : ['end'];
+  const parsed = toMeta([...prefix, ...body, ...suffix, ''].join('\n'), from);
+  if (parsed.functions.length !== 1 || parsed.main.statements.length) {
+    throw new Error('Expected a single function body');
+  }
+  const meta = program({ statements: parsed.functions[0].body.statements });
+  const origins = [
+    ...prefix.map(() => undefined),
+    ...ownOrigins(source).slice(1),
+  ];
+  return {
+    kind: 'statements',
+    program: retainLayout(remapOrigins(meta, source, origins), source, from),
+  };
+}
+
 // A function that closes the wrapper: the fragment's functions stand before
 // it, and the marker comment above it shows where they go.
 const closingFunction = (comments) =>
@@ -62,6 +212,97 @@ const closingFunction = (comments) =>
       ],
     })
   ).functions[0];
+
+function fragmentInput(kind, meta, to) {
+  if (to === 'sql' && kind === 'functions') {
+    return { ...meta, statementFragment: true };
+  }
+  if (kind !== 'statements') {
+    return meta;
+  }
+  if (to === 'sql' && meta.main.statements.length === 1) {
+    return { ...meta, statementFragment: true };
+  }
+  return bindArray(meta, to);
+}
+
+function needsArrayBinding(to) {
+  if (
+    isNaturalLanguage(to) ||
+    machineTargetIds.includes(to) ||
+    lookupDialect(to)
+  ) {
+    return false;
+  }
+  const { id, arrayFill } = languageSyntax(to);
+  return id !== 'go' && (arrayFill || ['cpp', 'ada', 'zig'].includes(id));
+}
+
+// A standalone array has no destination for a target's allocation and
+// fill loop. Give that operation a fresh binding, keeping the existing
+// declaration lowering responsible for the target's bounds and indexing.
+function bindArray(meta, to) {
+  const [item] = meta.main.statements;
+  const value = item?.expression;
+  if (
+    meta.main.statements.length !== 1 ||
+    item?.kind !== 'Evaluate' ||
+    value?.kind !== 'NewArray' ||
+    value.fill?.kind !== 'Number' ||
+    !needsArrayBinding(to)
+  ) {
+    return meta;
+  }
+  // Some loop bounds repeat the length. Only duplicate pure arithmetic.
+  let pure = true;
+  walk(value.length, (part) => {
+    pure &&= ['Binary', 'Unary', 'Number', 'Name'].includes(part.kind);
+  });
+  if (!pure) {
+    return meta;
+  }
+  const used = new Set(
+    [...usedNames(value)].map((name) =>
+      name.toLowerCase().replaceAll(/[-_]/gu, '')
+    )
+  );
+  let name = 'values';
+  for (let i = 1; used.has(name); i++) {
+    name = i === 1 ? 'items' : `items${i}`;
+  }
+  const binding = node('Declaration', {
+    name,
+    value,
+    type: value.type,
+    mutable: false,
+  });
+  return { ...meta, main: block([inheritOrigin(binding, item)]) };
+}
+
+// The selected statement can return from its original function. Give it
+// a local boundary in Elixir, where a bare value would lose the return
+// on readback and would not exit an enclosing branch or reduction.
+function elixirReturnScope(meta) {
+  let returns = false;
+  walk(meta.main, (item) => {
+    returns ||= item.kind === 'Return';
+  });
+  if (!returns) {
+    return undefined;
+  }
+  const body = block(
+    meta.main.statements.map((s) =>
+      s.kind === 'Return' ? { ...s, taggedReturn: true } : s
+    )
+  );
+  const scope = {
+    ...closingFunction([]),
+    name: 'fragment_body',
+    body,
+    returnScope: true,
+  };
+  return { ...meta, functions: [scope], main: block() };
+}
 
 const leadingSpace = (line) => /^\s*/.exec(line)[0];
 
@@ -315,8 +556,21 @@ function emptyLines(shape, to, emit) {
   return lines.slice(0, markerLine(lines, startMarker));
 }
 
+function statementBody(parts, helpers, to, result) {
+  if (result) {
+    const header = `${to === 'fortran' ? '!' : '%'} result(${result})`;
+    if (to === 'fortran' && helpers.length) {
+      return `${[header, ...parts, 'contains', ...helpers].join('\n')}\n`;
+    }
+    helpers.unshift(header);
+  }
+  return `${[...helpers, ...parts].join('\n')}\n`;
+}
+
 // The adapted fragment written in the target, between marker comments.
 function writeBetweenMarkers(adapted, kind, to, emit) {
+  const fragmentResult =
+    kind === 'statements' ? resultBinding(adapted, to) : undefined;
   const comments = (adapted.comments ?? []).map(comment);
   const shape =
     kind === 'statements'
@@ -324,6 +578,8 @@ function writeBetweenMarkers(adapted, kind, to, emit) {
           ...adapted,
           comments: [],
           mainComments: [],
+          statementFragment: true,
+          fragmentResult,
           functions: [],
           main: block([
             comment(startMarker),
@@ -373,8 +629,23 @@ function writeBetweenMarkers(adapted, kind, to, emit) {
     return `${dedent(inner).join('\n')}\n`;
   }
   const helpers = textHelpersForFragment(source, to);
+  // These imports distinguish a library operation from a user's
+  // function with the same name when the fragment is read on its own.
+  if (['javascript', 'typescript'].includes(languageSyntax(to).id)) {
+    const imports = lines
+      .slice(0, start)
+      .filter(
+        (line) =>
+          (line.startsWith('import { ') &&
+            line.includes(" from './common-library.")) ||
+          line === "var utCommon = require('./common-library.cjs');"
+      );
+    if (imports.length) {
+      helpers.unshift(...imports);
+    }
+  }
   if (kind === 'statements') {
-    const declarations = ['javascript', 'typescript'].includes(
+    const declarations = ['javascript', 'typescript', 'matlab'].includes(
       languageSyntax(to).id
     )
       ? []
@@ -384,7 +655,7 @@ function writeBetweenMarkers(adapted, kind, to, emit) {
     const parts = declarations.length
       ? [...dedent(declarations), '', ...dedent(inner)]
       : dedent(inner);
-    return `${[...helpers, ...parts].join('\n')}\n`;
+    return statementBody(parts, helpers, to, fragmentResult);
   }
   // Languages that read from top to bottom announce a function called
   // before its definition; the announcements belong to the fragment.
@@ -412,7 +683,10 @@ function textHelpersForFragment(source, to) {
   }
   const limit = source.indexOf(startMarker);
   const helpers = [...builder.definitions, ...definitions]
-    .filter(([start]) => start < limit)
+    .filter(
+      ([start]) =>
+        start < limit || (to === 'fortran' && start > source.indexOf(endMarker))
+    )
     .flatMap(([start, end]) => [
       ...dedent(sourceLines(source.slice(start, end))),
       '',
@@ -430,8 +704,41 @@ function textHelpersForFragment(source, to) {
   return helpers;
 }
 
+function readDirect(source, from, count, failures, toMeta, understand) {
+  if (from === 'agda') {
+    const parts = readAgdaFragment(source);
+    if (parts) {
+      const meta = understand(
+        node('SourceProgram', { language: from, items: parts })
+      );
+      return {
+        kind: programKind(meta),
+        program: retainLayout(meta, source, from),
+      };
+    }
+  }
+  if (from === 'fortran' || from === 'matlab') {
+    const body = readResultBody(source, from, toMeta);
+    if (body) {
+      return body;
+    }
+  }
+  try {
+    const meta = toMeta(source, from);
+    const kind = programKind(meta);
+    if (kind) {
+      return { kind, program: meta };
+    }
+    failures.push({ message: 'it holds no statement or function', line: 0 });
+  } catch (error) {
+    failures.push(fragmentLine(error, ownOrigins(source), count));
+  }
+  return from === 'sql' ? sqlFragment(source) : undefined;
+}
+
 export function createFragmentTranslator({
   toMeta,
+  understand,
   adapt,
   write,
   emit,
@@ -471,15 +778,16 @@ export function createFragmentTranslator({
     languageSyntax(from);
     const count = sourceLines(source).findLastIndex((line) => line.trim()) + 1;
     const failures = [];
-    try {
-      const meta = toMeta(source, from);
-      const kind = programKind(meta);
-      if (kind) {
-        return { kind, program: meta };
-      }
-      failures.push({ message: 'it holds no statement or function', line: 0 });
-    } catch (error) {
-      failures.push(fragmentLine(error, ownOrigins(source), count));
+    const direct = readDirect(
+      source,
+      from,
+      count,
+      failures,
+      toMeta,
+      understand
+    );
+    if (direct) {
+      return direct;
     }
     // Statements with their declarations above them (Pascal's var block)
     // are read last; plain statements are the most general reading, so
@@ -535,9 +843,31 @@ export function createFragmentTranslator({
 
   function writeFragment(meta, to, options, kind = programKind(meta)) {
     const { from } = options;
-    const adapted = adapt(meta, to, options);
+    const adapted = adapt(fragmentInput(kind, meta, to), to, options);
     if (!kind || kind === 'program' || isNaturalLanguage(to)) {
       return write(adapted, to, from, options);
+    }
+    const action = to === 'agda' ? agdaFragment(adapted) : undefined;
+    if (action !== undefined) {
+      return action;
+    }
+    if (['statements', 'functions'].includes(kind) && to === 'sql') {
+      const Emitter = emitterFor('sql');
+      const scalar = writeSqlScalar(
+        new Emitter(languageSyntax('sql')),
+        adapted,
+        from
+      );
+      if (scalar !== undefined) {
+        return `${scalar}\n`;
+      }
+    }
+    if (kind === 'statements' && to === 'elixir') {
+      const scoped = elixirReturnScope(adapted);
+      if (scoped) {
+        requireSupport(scoped, to, from);
+        return writeBetweenMarkers(scoped, 'functions', to, emit);
+      }
     }
     requireSupport(adapted, to, from);
     if (machineTargetIds.includes(to)) {

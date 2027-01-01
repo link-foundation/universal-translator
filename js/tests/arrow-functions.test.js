@@ -134,6 +134,26 @@ console.log(size(make()));`;
   ).toBe(undefined);
 });
 
+it('passes Rattle collection handles by value and borrows Rust maps', () => {
+  const source = readFileSync(
+    new URL(
+      '../../examples/programs/callables/function-composition.js',
+      import.meta.url
+    ),
+    'utf8'
+  );
+  const code = translator.translate(source, 'javascript', 'rattle');
+  expect(code).toContain('ut_collection_map_get(ut_fn_env, "tag")');
+  expect(code).toContain('ut_collection_map_set(ut_fn_env, "0", ut_fn_slot0)');
+  const maps = `import { mapCreate, mapSet, mapGet } from '../../common-library/common-library.mjs';
+const m = mapCreate();
+mapSet(m, "a", 1);
+console.log(mapGet(m, "a"));`;
+  const rust = translator.translate(maps, 'javascript', 'rust');
+  expect(rust).toContain('map_set(&mut m, "a", 1)');
+  expect(rust).toContain('map_get(&m, "a")');
+});
+
 it('keeps nested callable slots separate from scalar captures', () => {
   const source = readFileSync(
     new URL(

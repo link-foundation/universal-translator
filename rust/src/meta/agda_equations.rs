@@ -1,6 +1,6 @@
 //! Typed IO actions and continuation bindings. A statement yields an Outcome
 //! so that control can leave nested loops without throwing exceptions.
-use super::{Node, format_number, walk};
+use super::{Node, walk};
 use regex::Regex;
 use serde_json::Value as Json;
 use std::sync::LazyLock;
@@ -22,6 +22,12 @@ pub(super) static LEGACY_PREFIX: LazyLock<String> = LazyLock::new(|| lines("libr
 pub(super) static PREVIOUS_PREFIX: LazyLock<String> =
     LazyLock::new(|| LEGACY_PREFIX.replace(&lines("legacyLineInput"), &lines("lineInput")));
 pub(super) static PREFIX: LazyLock<String> = LazyLock::new(|| {
+    SCALAR_PREFIX.replace(
+        DATA["legacyDecimal"].as_str().unwrap(),
+        lines("decimal").trim_end(),
+    )
+});
+pub(super) static SCALAR_PREFIX: LazyLock<String> = LazyLock::new(|| {
     COLLECTION_PREFIX.replace(
         DATA["legacyScalarItem"].as_str().unwrap(),
         DATA["scalarItem"].as_str().unwrap(),
@@ -40,6 +46,7 @@ pub(super) static BYTE_STREAM: LazyLock<String> = LazyLock::new(|| lines("byteSt
 pub(super) static FLOOR_DIVISION: LazyLock<String> = LazyLock::new(|| lines("floorDivision"));
 pub(super) static PREDICATES: LazyLock<String> = LazyLock::new(|| lines("predicates"));
 pub(super) static CHUNKS: LazyLock<String> = LazyLock::new(|| lines("chunks"));
+pub(super) static ITEM_GROWTH: LazyLock<String> = LazyLock::new(|| lines("itemGrowth"));
 pub(super) static GROWTH: LazyLock<String> = LazyLock::new(|| lines("growth"));
 pub(super) static COMMAND_LINE: LazyLock<String> = LazyLock::new(|| lines("commandLine"));
 pub(super) static FILESYSTEM: LazyLock<String> = LazyLock::new(|| lines("filesystem"));
@@ -66,11 +73,9 @@ fn number(value: f64, real: bool) -> Option<String> {
         let s = if value.fract() == 0.0 {
             format!("{:.1}", value.abs())
         } else {
-            format_number(value.abs())
+            // Display emits plain decimal digits even for tiny reals.
+            value.abs().to_string()
         };
-        if s.contains('e') {
-            return None;
-        }
         return Some(if value < 0.0 {
             format!("(decimal (primFloatNegate {s}))")
         } else {
@@ -301,14 +306,16 @@ fn statement(s: &Node) -> Option<String> {
         }
         "ArrayAppend" => {
             let array = s.node("array")?;
-            if !array.is("Name")
-                || array.str("type") != Some("array")
-                || s.node("value")?.str("type") != Some("integer")
-            {
+            if !array.is("Name") {
                 return None;
             }
+            let append = match (array.str("type")?, s.node("value")?.str("type")?) {
+                ("array", "integer") => "appendInt",
+                ("array<text>", "text") | ("array<real>", "real") => "appendItem",
+                _ => return None,
+            };
             format!(
-                "(appendInt {} {})",
+                "({append} {} {})",
                 id("v", array.str("name")?)?,
                 get("value")?
             )
@@ -444,7 +451,6 @@ fn equation(f: &Node) -> Option<String> {
 #[derive(Default)]
 pub(super) struct RuntimeFeatures {
     pub cli: bool,
-    pub append: bool,
     pub floor_division: bool,
     pub predicates: bool,
     pub byte_stream: bool,
@@ -472,7 +478,6 @@ pub(super) fn runtime_features(program: &Node) -> RuntimeFeatures {
     };
     walk(program, |x| {
         flags.cli |= x.is("ProcessArguments") && x.flag("includeProgram") == Some(true);
-        flags.append |= x.is("ArrayAppend");
         flags.floor_division |= x.str("operator") == Some("floorDivide");
         flags.predicates |= x.is("Unary") || x.str("operation") == Some("map-has");
         flags.boolean_comparison |= boolean_inequality(x);
@@ -544,20 +549,7 @@ fn needs_io(program: &Node) -> bool {
     });
     needed
 }
-pub(crate) fn plan(program: &Node) -> Option<String> {
-    if let Some(selection) = super::agda_selection::plan(program) {
-        return Some(selection);
-    }
-    let imports = program.texts("imports");
-    if !program.is("Program")
-        || !program.nodes("imports").is_empty()
-        || (program.nodes("definitions").is_empty()
-            && !imports.iter().any(|s| s == "#include <iostream>")
-            && !returns_status(program)
-            && !needs_io(program))
-    {
-        return None;
-    }
+fn definitions(program: &Node) -> Option<String> {
     let mut body = String::new();
     comments(&mut body, program, "");
     if !body.is_empty() {
@@ -577,6 +569,77 @@ pub(crate) fn plan(program: &Node) -> Option<String> {
         }
         body.push('\n');
     }
+    Some(body)
+}
+
+// Cutting between comments would split a nested continuation. The fragment
+// uses the same IO terms as a module, which supplies the runtime and free
+// variables. Unknown numeric and display operands default to Int.
+pub(crate) fn fragment(program: &Node) -> Option<String> {
+    if !program.texts("imports").is_empty()
+        || !program.nodes("imports").is_empty()
+        || !program.nodes("definitions").is_empty()
+    {
+        return None;
+    }
+    let mut free = false;
+    let typed = super::rewrite(program.clone(), |mut item| {
+        if item.str("type").is_none()
+            && (matches!(item.kind.as_str(), "Name" | "Call" | "AbsoluteValue")
+                || item
+                    .str("operation")
+                    .and_then(|name| super::collections::OPERATIONS.get(name))
+                    .is_some_and(|spec| spec.result == "element"))
+        {
+            free = true;
+            item.set("type", "integer");
+        }
+        item
+    });
+    if !free && !returns_status(&typed) && !needs_io(&typed) {
+        return None;
+    }
+    if !typed.nodes("functions").is_empty() {
+        let mut text = definitions(&typed)?;
+        text.pop();
+        return (text.encode_utf16().count() <= 64000 && super::agda_reader::within_limits(&text))
+            .then_some(text);
+    }
+    let mut items: Vec<_> = typed
+        .texts("comments")
+        .into_iter()
+        .map(|text| Node::new("Comment").with("text", text))
+        .collect();
+    items.extend(typed.node("main")?.node_list("statements"));
+    let value = if let [item] = items.as_slice()
+        && item.is("Evaluate")
+    {
+        Some(expr(item.node("expression")?)?)
+    } else {
+        None
+    };
+    let text = match value {
+        Some(text) if text != "empty" => text,
+        _ => block(&super::block(items))?,
+    };
+    (text.encode_utf16().count() <= 64000 && super::agda_reader::valid_application(&text))
+        .then(|| format!("{text}\n"))
+}
+pub(crate) fn plan(program: &Node) -> Option<String> {
+    if let Some(selection) = super::agda_selection::plan(program) {
+        return Some(selection);
+    }
+    let imports = program.texts("imports");
+    if !program.is("Program")
+        || !program.nodes("imports").is_empty()
+        || (program.nodes("definitions").is_empty()
+            && !imports.iter().any(|s| s == "#include <iostream>")
+            && !returns_status(program)
+            && !needs_io(program))
+    {
+        return None;
+    }
+    let mut body = definitions(program)?;
     let flags = runtime_features(program);
     let standard = DATA["standardImports"].as_array()?;
     if !((flags.cli || flags.byte_stream) && imports == ["#include <stdio.h>"])
@@ -598,11 +661,24 @@ pub(crate) fn plan(program: &Node) -> Option<String> {
     if body.encode_utf16().count() > 64000 || !super::agda_reader::within_limits(&body) {
         return None;
     }
-    let (numbers, joined) = super::agda_reader::expression_helpers(&body)?;
-    let chunks = if joined { CHUNKS.as_str() } else { "" };
-    let numeric = if numbers { NUMERIC.as_str() } else { "" };
+    let helpers = super::agda_reader::expression_helpers(&body)?;
+    let chunks = if helpers.joined { CHUNKS.as_str() } else { "" };
+    let numeric = if helpers.numbers {
+        NUMERIC.as_str()
+    } else {
+        ""
+    };
     let net = if flags.network { NETWORK.as_str() } else { "" };
-    let growth = if flags.append { GROWTH.as_str() } else { "" };
+    let growth = if helpers.integers {
+        GROWTH.as_str()
+    } else {
+        ""
+    };
+    let items = if helpers.items {
+        ITEM_GROWTH.as_str()
+    } else {
+        ""
+    };
     let floor = if flags.floor_division {
         FLOOR_DIVISION.as_str()
     } else {
@@ -635,7 +711,7 @@ pub(crate) fn plan(program: &Node) -> Option<String> {
     };
     let random = if flags.random { RANDOM.as_str() } else { "" };
     Some(format!(
-        "{}{cli}{growth}{floor}{predicates}{comparison}{stream}{character}{filesystem}{random}{numeric}{chunks}{net}\n{body}",
+        "{}{cli}{growth}{items}{floor}{predicates}{comparison}{stream}{character}{filesystem}{random}{numeric}{chunks}{net}\n{body}",
         PREFIX.as_str()
     ))
 }

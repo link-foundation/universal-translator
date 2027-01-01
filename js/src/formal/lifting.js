@@ -11,8 +11,8 @@
 //
 // A condition is a run of comparisons. Each comparison jumps to the false
 // label F or to a "skip" label placed right after the run (for "or" inside
-// "and", for example). The condition is rebuilt from the last comparison
-// back to the first.
+// "and", for example). Adjacent groups are combined first. Other arrangements
+// are rebuilt from the last comparison back to the first.
 
 import { ioOperations } from '../meta/io.js';
 import { isLiteralEmptyArray, walk } from '../meta/tree.js';
@@ -27,7 +27,11 @@ import {
   withOrigin,
 } from '../translation/source-origins.js';
 
-import { liftMachineIo, machineIoParameters } from './machine-io.js';
+import {
+  liftMachineIo,
+  machineFileEffect,
+  machineIoParameters,
+} from './machine-io.js';
 import { readMachineRange, slotSpans } from './machine-stepped-range.js';
 import { countingLoops } from '../meta/counting-loops.js';
 
@@ -146,6 +150,34 @@ const both = (left, right) =>
   right === ALWAYS ? left : binary('and', left, right);
 const either = (left, right) =>
   right === ALWAYS ? ALWAYS : binary('or', left, right);
+
+// A jump to the same destination as the following test requires both to
+// fall through. A jump past a group skips the group when the first test
+// succeeds. This preserves evaluation order and avoids duplicated calls
+// in conditions such as (a || (b && c)) && d.
+function structuredCondition(steps, falseLabel) {
+  const pending = [];
+  for (const step of steps) {
+    let item;
+    if (step.label) {
+      item = pending.pop();
+      const skip = pending.pop();
+      if (!item || skip?.target !== step.label) {
+        return undefined;
+      }
+      item.pass = binary('or', negate(skip.pass), item.pass);
+    } else {
+      item = { target: step.target, pass: negate(step.test) };
+    }
+    if (pending.at(-1)?.target === item.target) {
+      item.pass = binary('and', pending.pop().pass, item.pass);
+    }
+    pending.push(item);
+  }
+  return pending.length === 1 && pending[0].target === falseLabel
+    ? pending[0].pass
+    : undefined;
+}
 
 // The condition under which execution continues after the comparison "if
 // test, jump to target" and later passes the end of the whole condition.
@@ -655,6 +687,11 @@ class FunctionLifting {
   }
 
   rebuild(steps, falseLabel) {
+    const structured = structuredCondition(steps, falseLabel);
+    if (structured) {
+      return structured;
+    }
+    // Hand-written control flow can use other arrangements of the labels.
     const atLabel = new Map([[falseLabel, false]]);
     let next = ALWAYS;
     for (let index = steps.length - 1; index >= 0; index -= 1) {
@@ -907,6 +944,12 @@ class FunctionLifting {
       (['return', 'return-nothing', 'store', 'print-newline', 'label'].includes(
         jump
       ) ||
+        // The host ABI returns a dummy word after an effect. A bare
+        // pop of an arbitrary value is not evidence of a statement.
+        (jump === 'pop' &&
+          otherwise - 2 >= end &&
+          this.at(otherwise - 2)[0] === 'host-io' &&
+          machineFileEffect(this.at(otherwise - 2)[1])) ||
         (jump === 'jump' && loop?.get(done) === 'break'))
     );
   }

@@ -4,7 +4,9 @@
 // can be written with its traditional braces on lines of their own, or
 // JavaScript indented by two spaces. The Rust twin is rust/src/style.rs.
 
+import { fixedRows } from './layout.js';
 import { tokenize } from '../formal/lexer.js';
+import { conventions } from '../formal/names.js';
 
 export const braceStyles = ['same-line', 'next-line'];
 
@@ -31,7 +33,19 @@ function indentUnit(indent) {
   return ' '.repeat(width);
 }
 
-export function checkStyle({ braces, indent } = {}, syntax) {
+export function checkStyle(
+  { braces, indent, functionNaming, variableNaming } = {},
+  syntax
+) {
+  for (const convention of [functionNaming, variableNaming]) {
+    if (
+      convention !== undefined &&
+      (typeof convention !== 'string' ||
+        !Object.hasOwn(conventions, convention))
+    ) {
+      throw new Error(`Unknown naming convention "${String(convention)}"`);
+    }
+  }
   if (braces !== undefined && !braceStyles.includes(braces)) {
     throw new Error(
       `Unsupported brace style "${braces}": same-line or next-line`
@@ -98,6 +112,7 @@ function depthOf(leading, unit) {
 // starts at in the styled text.
 export function applyStyle(text, syntax, options = {}) {
   checkStyle(options, syntax);
+  const fixed = fixedRows(text, syntax);
   const nextLine = options.braces === 'next-line' && syntax.blocks === 'braces';
   const braces = nextLine ? braceLines(text, syntax) : new Map();
   const written = syntax.id === 'go' ? '\t' : '    ';
@@ -107,6 +122,10 @@ export function applyStyle(text, syntax, options = {}) {
   const starts = [];
   text.split('\n').forEach((line, index) => {
     starts.push(output.length + 1);
+    if (!fixed || fixed.has(index)) {
+      output.push(line);
+      return;
+    }
     const [leading] = line.match(/^[ \t]*/);
     const { depth, rest } = depthOf(leading, written);
     const indentation = unit.repeat(depth) + rest;

@@ -64,6 +64,8 @@ fn atom(value: &Value) -> String {
 /// The field written as a plain word right after the kind.
 fn main_field(kind: &str) -> Option<&'static str> {
     Some(match kind {
+        "Empty" | "FinalNewline" | "Import" | "Braces" | "Indent" | "Item" | "LineEnding"
+        | "OperatorSpacing" | "Part" | "Statement" | "Whitespace" => "value",
         "Binary" | "Unary" | "SqlBinary" | "SqlUnary" => "operator",
         "Blank" => "lines",
         "Boolean" | "Number" | "Text" => "value",
@@ -87,7 +89,8 @@ fn main_field(kind: &str) -> Option<&'static str> {
 }
 
 /// The order in which child nodes are read; other fields follow by name.
-const CHILD_ORDER: [&str; 37] = [
+const CHILD_ORDER: [&str; 38] = [
+    "style",
     "comments",
     "source",
     "condition",
@@ -260,6 +263,8 @@ fn format_program(node: &Node, nested: bool) -> String {
 
 /// Print an already selected form, preserving its source-specific operations.
 pub fn format_form(node: &Node, nested: bool) -> String {
+    let relative = super::relative_layout::relative_layout(node);
+    let node = relative.as_ref().unwrap_or(node);
     let mut out = Vec::new();
     lines(node, "", "", &mut out, nested);
     format!("{}\n", out.join("\n"))

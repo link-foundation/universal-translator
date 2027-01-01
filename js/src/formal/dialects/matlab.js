@@ -439,7 +439,9 @@ const statementEmitter = (Base) =>
 
     returnStatement({ value }) {
       if (value) {
-        this.line(`${result} = ${this.expression(value)};`);
+        this.line(
+          `${this.fragmentResult ?? result} = ${this.expression(value)};`
+        );
       }
       return 'return;';
     }
@@ -555,6 +557,7 @@ const emitter = (Base) =>
       });
       this.line();
       this.comments(program, 'mainComments');
+      this.fragmentResult = program.fragmentResult;
       this.body(program.main);
       const routine = this.realPrinterLines();
       if (routine.length) {

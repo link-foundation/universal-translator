@@ -58,6 +58,8 @@ ur
     allOrNothing "سب یا کچھ نہیں (جزوی ترجمہ نہیں)"
     wrap "لمبی سطریں لپیٹیں"
     braces "خم دار قوسین"
+    functionNaming "فنکشن کے نام"
+    variableNaming "متغیرات کے نام"
     bracesWritten "جیسا لکھا ہے"
     sameLine "بیان کی سطر پر"
     nextLine "الگ سطر"

@@ -121,3 +121,19 @@ it('forwards only supported canvas calls to the worker canvas', async () => {
     [globalThis.OffscreenCanvas, globalThis.FileReaderSync] = previous;
   }
 });
+
+it('announces execution only after a worker starts and ignores cancelled progress', () => {
+  const worker = { postMessage() {}, terminate() {} };
+  let calls = 0;
+  const cancel = runExecution(
+    { onRunning: () => calls++ },
+    () => assert.fail(),
+    () => worker
+  );
+  assert.equal(calls, 0);
+  worker.onmessage({ data: { running: true } });
+  assert.equal(calls, 1);
+  cancel();
+  worker.onmessage({ data: { running: true } });
+  assert.equal(calls, 1);
+});

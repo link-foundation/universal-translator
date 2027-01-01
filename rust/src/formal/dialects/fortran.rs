@@ -230,6 +230,16 @@ impl ParserDialect for Fortran {
             return Ok(text("\n"));
         }
         let library = p.state::<Result_>().common_library;
+        if library && p.is("ut_fill_text") && p.is_at("(", 1) {
+            p.position += 2;
+            let length = p.expression()?;
+            p.expect(",")?;
+            let fill = p.expression()?;
+            p.expect(")")?;
+            return Ok(Node::new("NewArray")
+                .with("length", length)
+                .with("fill", fill));
+        }
         if library
             && ["[", "ut_key", "::"]
                 .iter()
@@ -238,7 +248,9 @@ impl ParserDialect for Fortran {
         {
             return declarations::boxed_constructor(p);
         }
-        if (p.is("ut_map_key_text") || (library && p.is("ut_key"))) && p.is_at("(", 1) {
+        if (p.is("ut_map_key_text") || (library && (p.is("ut_key") || p.is("ut_make_key"))))
+            && p.is_at("(", 1)
+        {
             p.position += 2;
             let element = p.expression()?;
             p.expect(")")?;
@@ -1132,7 +1144,7 @@ impl EmitterDialect for Fortran {
     }
 
     fn statement(&self, e: &mut Emitter, statement: &Node) -> Result<()> {
-        if guards::emit(e, statement)? || arguments::emit(e, statement)? {
+        if arguments::emit(e, statement)? || guards::emit(e, statement)? {
             return Ok(());
         }
         if statement.is("Evaluate") {
@@ -1333,6 +1345,7 @@ impl EmitterDialect for Fortran {
         variables(e, field(program, "main")?, &[]);
         e.line("");
         e.comments(program, "mainComments");
+        e.state::<Result_>().name = program.str("fragmentResult").map(str::to_owned);
         e.body(field(program, "main")?)?;
         let functions = program.nodes("functions");
         let mut unicode_routines = super::super::runtime_operations::definitions(e);

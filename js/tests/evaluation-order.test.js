@@ -398,3 +398,87 @@ int main() {
     }
   });
 });
+
+it('keeps pure nested integer arithmetic free of C evaluation temporaries', () => {
+  const source =
+    'rank = 7\nstep = 3\nrank += (rank - 1) // (step - 1)\nprint(rank)\n';
+  const meta = t.toMeta(source, 'python');
+  for (const to of ['c', 'cpp', 'objc']) {
+    const out = t.translate(source, 'python', to);
+    assert.doesNotMatch(out, /ut_?evaluation/i);
+    assert.equal(meaningDifference(meta, t.toMeta(out, to)), undefined);
+    const calls = t.translate(
+      'def step():\n    print(2)\n    return 3\nrank = 7\nprint(rank + (rank - 1) // step())\n',
+      'python',
+      to
+    );
+    assert.match(calls, /ut_?evaluation/i);
+  }
+});
+
+it('guards Fortran calls on the right of logical assignments and returns', () => {
+  const source = `function echo(value) { console.log(7); return value; }
+  function trial(i, j) {
+    let x = echo(i) && echo(j);
+    x = x || echo(j);
+    return x && (i || echo(j));
+  }
+  console.log(trial(false, true));`;
+  const result = checkEquivalence(t, {
+    source,
+    from: 'javascript',
+    to: 'fortran',
+  });
+  const code = result.translation;
+  assert.equal(code.match(/if \(ut_guard \.eqv\./gu)?.length, 4, code);
+  assert.equal(code.match(/x = ut_guard/gu)?.length, 2, code);
+  assert.match(code, /trial_result = ut_guard/u);
+  assert.ok(result.equivalent, JSON.stringify(result.differences));
+  assert.throws(() =>
+    t.toMeta(code.replace('x = ut_guard', 'x = i'), 'fortran')
+  );
+});
+
+it('runs Bash logical calls only in the selected branch of a value', () => {
+  const source = `function probe(value) { console.log(7); return value; }
+  function trial(i, j) {
+    const x = probe(i) && probe(j);
+    const y = probe(i) || probe(j);
+    return x || (y && probe(j));
+  }
+  if (trial(false, true)) { console.log(1); }`;
+  const result = checkEquivalence(t, {
+    source,
+    from: 'javascript',
+    to: 'bash',
+  });
+  const code = result.translation;
+  assert.equal(code.match(/\} && REPLY=1 \|\| REPLY=0/gu)?.length, 3, code);
+  assert.ok(result.equivalent, JSON.stringify(result.differences));
+  if (!translationOnly) {
+    assert.equal(
+      execFileSync('bash', ['-c', code], { encoding: 'utf8' }),
+      '7\n7\n7\n7\n1\n'
+    );
+  }
+  assert.throws(() =>
+    t.toMeta(code.replace('|| REPLY=0', '|| REPLY=1'), 'bash')
+  );
+});
+
+it('restores a Bash logical argument before testing the outer call', () => {
+  const result = checkEquivalence(t, {
+    source: `function probe(value) { console.log(7); return value; }
+    if (probe(probe(false) && probe(true)) && probe(true)) { console.log(1); }
+    if (probe(probe(true) || probe(false)) || probe(false)) { console.log(2); }`,
+    from: 'javascript',
+    to: 'bash',
+  });
+  assert.ok(result.equivalent, JSON.stringify(result.differences));
+  if (!translationOnly) {
+    assert.equal(
+      execFileSync('bash', ['-c', result.translation], { encoding: 'utf8' }),
+      '7\n7\n7\n7\n2\n'
+    );
+  }
+});

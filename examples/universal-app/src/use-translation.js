@@ -24,6 +24,8 @@ export function useTranslation(state, rules, revision) {
     identifierLanguage,
     braces,
     indent,
+    functionNaming,
+    variableNaming,
     timeoutMs,
   } = state;
   const request = useMemo(() => {
@@ -42,7 +44,7 @@ export function useTranslation(state, rules, revision) {
       cppMacros: !reverse && to === 'cpp' ? cppMacros : undefined,
       fragment,
       allOrNothing,
-      ...styleOptions({ braces, indent }),
+      ...styleOptions({ braces, indent, functionNaming, variableNaming }),
     };
   }, [
     input,
@@ -60,6 +62,8 @@ export function useTranslation(state, rules, revision) {
     identifierLanguage,
     braces,
     indent,
+    functionNaming,
+    variableNaming,
     rules,
   ]);
   const worker = useRef();

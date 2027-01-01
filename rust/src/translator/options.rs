@@ -32,6 +32,9 @@ pub struct Options {
     /// The brace placement and indent width the target is written in (as
     /// its emitter writes it when unset); see [`crate::style`].
     pub style: Style,
+    /// Override the target conventions for declared functions and variables independently.
+    pub function_naming: Option<crate::formal::languages::Convention>,
+    pub variable_naming: Option<crate::formal::languages::Convention>,
 }
 
 impl Options {

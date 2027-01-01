@@ -43,8 +43,16 @@ fn render(value: &Node, query: &Query, helper: Option<&Query>) -> String {
         "ProcessArguments" => "coalesce(:ut_arguments, '[]')".to_owned(),
         "Length" => format!("json_array_length({})", write(value.node("array").unwrap())),
         "NewArray" => {
-            let length = value.node("length").unwrap().number("value").unwrap() as usize;
-            format!("json_array({})", vec!["0"; length].join(", "))
+            let size = value.node("length").unwrap();
+            if size.is("Name") {
+                format!(
+                    "printf('[%s]', rtrim(replace(hex(zeroblob({})), '00', '0,'), ','))",
+                    write(size)
+                )
+            } else {
+                let length = size.number("value").unwrap() as usize;
+                format!("json_array({})", vec!["0"; length].join(", "))
+            }
         }
         "Index" => format!(
             "json_extract({}, printf('$[%d]', {}))",
@@ -65,6 +73,7 @@ fn render(value: &Node, query: &Query, helper: Option<&Query>) -> String {
                 .collect::<Vec<_>>();
             format!("ut_join({})", parts.join(", "))
         }
+        "Unary" => format!("(NOT {})", write(value.node("operand").unwrap())),
         "Binary" => {
             if let Some((_, function)) = DIVISIONS
                 .iter()
@@ -89,11 +98,23 @@ fn render(value: &Node, query: &Query, helper: Option<&Query>) -> String {
         }
         "ReadCharacter" => "ut_read_character()".to_owned(),
         "ReadLine" => "ut_read_line()".to_owned(),
-        "ReadFile" => format!(
+        "ReadFile" if value.nodes("arguments")[0].is("Text") => format!(
             "CAST(readfile({}) AS TEXT)",
             write(value.nodes("arguments")[0])
         ),
-        "Call" => format!("({})", write_query(helper.unwrap(), None)),
+        "Call" => {
+            let helper = helper.unwrap();
+            let args = if helper.literal_arity > 0 {
+                value
+                    .nodes("arguments")
+                    .into_iter()
+                    .map(write)
+                    .collect::<Vec<_>>()
+            } else {
+                Vec::new()
+            };
+            format!("({})", write_query(helper, None, &args))
+        }
         kind => {
             let op = OPERATIONS.iter().find(|op| op.0 == kind).unwrap().1;
             let args = value
@@ -107,7 +128,7 @@ fn render(value: &Node, query: &Query, helper: Option<&Query>) -> String {
     }
 }
 
-fn write_query(query: &Query, helper: Option<&Query>) -> String {
+fn write_query(query: &Query, helper: Option<&Query>, args: &[String]) -> String {
     let table = table(query);
     let names = &query.flow.names;
     let columns = names
@@ -120,7 +141,9 @@ fn write_query(query: &Query, helper: Option<&Query>) -> String {
     let mut initial = vec!["0", "NULL"];
     let seed = query.input.as_ref().map(|key| format!("ut_stream.t_{key}"));
     initial.extend(names.iter().enumerate().map(|(i, _)| {
-        if nested && i == 0 {
+        if let Some(arg) = args.get(i) {
+            arg.as_str()
+        } else if nested && i == 0 {
             if let Some(input) = &seed {
                 input.as_str()
             } else if query.correlated {
@@ -150,7 +173,7 @@ fn write_query(query: &Query, helper: Option<&Query>) -> String {
             },
         );
         let result = match (&row.value, &row.key) {
-            (Some(value), None) if nested => write(value),
+            (Some(value), None) if nested && !row.fragment => write(value),
             (Some(value), None) if row.fragment => format!("ut_write({})", write(value)),
             (Some(value), None) => format!("ut_emit({})", write(value)),
             _ => "NULL".to_owned(),
@@ -175,7 +198,10 @@ fn write_query(query: &Query, helper: Option<&Query>) -> String {
 }
 
 pub(super) fn write(program: &Program) -> String {
-    format!("{};", write_query(&program.main, program.helper.as_ref()))
+    format!(
+        "{};",
+        write_query(&program.main, program.helper.as_ref(), &[])
+    )
 }
 
 fn invalid() -> GrammarError {
@@ -207,16 +233,47 @@ fn read_line() -> Node {
 }
 
 fn nested(p: &mut Parser, helper: &mut Option<Query>) -> Parsed {
-    let query = read_query(p, &mut None, true)?;
+    let mut args = Vec::new();
+    let query = read_query(p, &mut None, true, &mut args)?;
     if helper.as_ref().is_some_and(|other| other != &query) {
         return Err(invalid());
     }
     let callee = query.signature.as_ref().ok_or_else(invalid)?.0.clone();
-    let argument = query.input.as_deref().map_or_else(read_line, name);
+    if query.literal_arity == 0 {
+        args.push(query.input.as_deref().map_or_else(read_line, name));
+    }
     *helper = Some(query);
     Ok(Node::new("Call")
         .with("callee", callee)
-        .with("arguments", vec![argument]))
+        .with("arguments", args))
+}
+
+fn sized_array(p: &mut Parser, query: &Query) -> Parsed {
+    fn literal(p: &mut Parser, value: &str) -> Parsed<()> {
+        if p.kind(0) != TokenType::Text || p.next_value()? != value {
+            return Err(invalid());
+        }
+        Ok(())
+    }
+    p.expect("(")?;
+    literal(p, "[%s]")?;
+    consume(p, ", rtrim ( replace ( hex ( zeroblob (")?;
+    let id = p.expect_name()?.to_ascii_lowercase();
+    let key = id.strip_prefix("i_").ok_or_else(invalid)?;
+    if query.types.get(key).is_none_or(|ty| ty != "integer") {
+        return Err(invalid());
+    }
+    consume(p, ") ) ,")?;
+    literal(p, "00")?;
+    p.expect(",")?;
+    literal(p, "0,")?;
+    consume(p, ") ,")?;
+    literal(p, ",")?;
+    consume(p, ") )")?;
+    Ok(Node::new("NewArray")
+        .with("type", "array")
+        .with("length", name(key))
+        .with("fill", number(0.0)))
 }
 
 fn array_operation(
@@ -264,7 +321,15 @@ fn array_operation(
         return Err(invalid());
     }
     p.expect(",")?;
-    let index = if p.kind(0) == TokenType::Number {
+    let index = if ty == "array" {
+        expression(p, query, helper, depth + 1)?
+    } else if p.is("(") {
+        let expr = expression(p, query, helper, depth + 1)?;
+        if !expr.is("Binary") {
+            return Err(invalid());
+        }
+        expr
+    } else if p.kind(0) == TokenType::Number {
         number(integer(p, 63)? as f64)
     } else {
         let key = p.expect_name()?.to_ascii_lowercase();
@@ -295,7 +360,11 @@ fn expression(p: &mut Parser, query: &Query, helper: &mut Option<Query>, depth: 
         return Err(invalid());
     }
     if p.accept("(") {
-        let value = if p.is("with") && query.signature.is_none() {
+        let value = if p.accept("not") {
+            Node::new("Unary")
+                .with("operator", "not")
+                .with("operand", expression(p, query, helper, depth + 1)?)
+        } else if p.is("with") && query.signature.is_none() {
             nested(p, helper)?
         } else {
             let left = expression(p, query, helper, depth + 1)?;
@@ -319,6 +388,9 @@ fn expression(p: &mut Parser, query: &Query, helper: &mut Option<Query>, depth: 
         return Ok(number(sign * integer(p, 9_007_199_254_740_991)? as f64));
     }
     let id = p.expect_name()?.to_ascii_lowercase();
+    if id == "printf" {
+        return sized_array(p, query);
+    }
     if matches!(
         id.as_str(),
         "json_array" | "json_array_length" | "json_extract" | "json_set"
@@ -403,6 +475,9 @@ fn expression(p: &mut Parser, query: &Query, helper: &mut Option<Query>, depth: 
         args.push(expression(p, query, helper, depth + 1)?);
     }
     p.expect(")")?;
+    if id == "ut_read_file" && !args.first().is_some_and(|arg| arg.is("Name")) {
+        return Err(invalid());
+    }
     Ok(Node::new(kind).with("arguments", args))
 }
 
@@ -425,12 +500,18 @@ fn transition(p: &mut Parser, query: &Query, helper: &mut Option<Query>) -> Pars
     }
     p.expect(",")?;
     if !p.accept("null") {
-        if query.signature.is_none() {
-            row.fragment = p.accept("ut_write");
+        row.fragment = p.accept("ut_write");
+        if query.signature.is_none() || row.fragment {
             consume(p, if row.fragment { "(" } else { "ut_emit (" })?;
         }
         row.value = Some(expression(p, query, helper, 0)?);
-        if query.signature.is_none() {
+        if query.signature.is_some()
+            && row.fragment
+            && !sqlite_stream::effect(row.value.as_ref().ok_or_else(invalid)?)
+        {
+            return Err(invalid());
+        }
+        if query.signature.is_none() || row.fragment {
             p.expect(")")?;
         }
     }
@@ -480,7 +561,12 @@ fn typed_key(id: &str, function: bool) -> Parsed<(String, String)> {
     Ok((key, ty.to_owned()))
 }
 
-fn read_query(p: &mut Parser, helper: &mut Option<Query>, is_helper: bool) -> Parsed<Query> {
+fn read_query(
+    p: &mut Parser,
+    helper: &mut Option<Query>,
+    is_helper: bool,
+    args: &mut Vec<Node>,
+) -> Parsed<Query> {
     consume(p, "with recursive")?;
     let mut query = Query::default();
     if is_helper {
@@ -495,7 +581,9 @@ fn read_query(p: &mut Parser, helper: &mut Option<Query>, is_helper: bool) -> Pa
     consume(p, "( ut_pc , ut_row")?;
     while p.accept(",") {
         let (key, ty) = typed_key(&p.expect_name()?.to_ascii_lowercase(), false)?;
-        if query.types.len() >= 16 || query.types.insert(key.clone(), ty).is_some() {
+        if query.types.len() >= sqlite_stream::STREAM_COLUMNS
+            || query.types.insert(key.clone(), ty).is_some()
+        {
             return Err(invalid());
         }
         query.flow.names.push(key);
@@ -507,7 +595,17 @@ fn read_query(p: &mut Parser, helper: &mut Option<Query>, is_helper: bool) -> Pa
     consume(p, ", null")?;
     for i in 0..query.flow.names.len() {
         p.expect(",")?;
-        if is_helper && i == 0 {
+        if is_helper && query.literal_arity == i && p.kind(0) == TokenType::Text {
+            query.literal_arity += 1;
+            args.push(text(p.next_value()?));
+        } else if query.literal_arity > 0
+            && query.literal_arity == i
+            && (p.kind(0) == TokenType::Number || p.is("-"))
+        {
+            query.literal_arity += 1;
+            let sign = if p.accept("-") { -1.0 } else { 1.0 };
+            args.push(number(sign * integer(p, 9_007_199_254_740_991)? as f64));
+        } else if is_helper && i == 0 {
             if p.accept("ut_stream") {
                 p.expect(".")?;
                 let (key, ty) = typed_key(&p.expect_name()?.to_ascii_lowercase(), false)?;
@@ -561,21 +659,38 @@ fn lift_helper(query: &Query) -> Option<Node> {
     if query.types.get(arg)? != "text" {
         return None;
     }
-    let param = Node::new("Parameter")
-        .with("name", arg.as_str())
-        .with("type", "text");
+    let mut params = vec![
+        Node::new("Parameter")
+            .with("name", arg.as_str())
+            .with("type", "text"),
+    ];
+    for key in query.flow.names.iter().take(query.literal_arity).skip(1) {
+        let ty = query.types.get(key)?.as_str();
+        if !matches!(ty, "integer" | "text") {
+            return None;
+        }
+        params.push(
+            Node::new("Parameter")
+                .with("name", key.as_str())
+                .with("type", ty),
+        );
+    }
+    let body = query.flow.read_block(Some(&query.types), true)?;
     Some(
         Node::new("Function")
             .with("name", key.as_str())
             .with("returnType", ty.as_str())
-            .with("parameters", vec![param])
-            .with("body", query.flow.read_block(Some(&query.types), true)?),
+            .with("parameters", params)
+            .with(
+                "body",
+                crate::meta::sqlite_vector::lift_typed_each(&body, "text"),
+            ),
     )
 }
 
 pub(super) fn read(p: &mut Parser) -> Parsed {
     let mut helper = None;
-    let main = read_query(p, &mut helper, false)?;
+    let main = read_query(p, &mut helper, false, &mut Vec::new())?;
     p.expect(";")?;
     let mut functions = Vec::new();
     if let Some(query) = &helper {

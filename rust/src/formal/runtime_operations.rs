@@ -5,7 +5,9 @@ use super::emitter::Emitter;
 use super::languages::{IntegerDivision, Syntax};
 use super::objpak_reader::LibrarySource;
 use super::versions::split_version;
-use crate::meta::runtime_operations::{OPERATIONS, operation, uses_native_byte_text};
+use crate::meta::runtime_operations::{
+    OPERATIONS, is_random_bound, operation, uses_native_byte_text,
+};
 use crate::meta::{GrammarError, Node, number, rewrite, walk};
 
 const MARKER: &str = "Universal Translator Unicode scalar operation:";
@@ -171,6 +173,14 @@ fn input_runtime(target: &str) -> Option<&'static str> {
     }
 }
 
+fn wide_runtime(target: &str) -> Option<&'static str> {
+    match target {
+        "csharp" => Some("csharp-wide"),
+        "kotlin" => Some("kotlin-wide"),
+        _ => None,
+    }
+}
+
 fn runtime_target(syntax: &Syntax) -> &'static str {
     match (syntax.id, syntax.version) {
         ("java", Some("1.4")) => "java@1.4",
@@ -314,9 +324,11 @@ pub(crate) fn prepare_source(
             .chain(text_builders.iter().map(String::as_str))
             .filter_map(|builder| definition(target, kind, binding, builder))
             .chain(input_runtime(target).and_then(|input| definition(input, kind, binding, "")))
+            .chain(wide_runtime(target).and_then(|wide| definition(wide, kind, binding, "")))
             // Earlier Bash comparisons printed their result. Keep matching
             // the complete legacy definition, as for Kova collection methods.
             .chain(match target {
+                "crystal" => definition("crystal-legacy", kind, binding, ""),
                 "kova" => definition("kova-legacy", kind, binding, ""),
                 "bash" => definition("bash-legacy", kind, binding, ""),
                 _ => None,
@@ -365,6 +377,37 @@ fn simple_operand(value: &Node, functions: &HashSet<String>) -> bool {
         }
         _ => false,
     }
+}
+
+// Fortran can omit operands. A literal in the range of a nonconstant
+// draw makes both outcomes possible, so equality requires the draw.
+fn draw_equality(value: &Node, is_draw: &impl Fn(&Node) -> bool) -> bool {
+    if !value.is("Binary") || !matches!(value.str("operator"), Some("equal" | "notEqual")) {
+        return false;
+    }
+    let (Some(left), Some(right)) = (value.node("left"), value.node("right")) else {
+        return false;
+    };
+    let (draw, item) = if is_draw(left) {
+        (left, right)
+    } else {
+        (right, left)
+    };
+    let args = draw.nodes("arguments");
+    let [limit] = args.as_slice() else {
+        return false;
+    };
+    let Some(bound) = limit.number("value") else {
+        return false;
+    };
+    is_draw(draw)
+        && is_random_bound(limit)
+        && bound > 1.0
+        && item.is("Number")
+        && item.str("type") != Some("real")
+        && item
+            .number("value")
+            .is_some_and(|n| n.fract() == 0.0 && (0.0..bound).contains(&n))
 }
 
 fn isolated_draw(
@@ -437,7 +480,7 @@ pub(crate) fn assert_complete_draws(
             {
                 current.node("value")
             }
-            "If" if target != "fortran" => current.node("condition"),
+            "If" => current.node("condition"),
             "Evaluate" => current
                 .node("expression")
                 .filter(|expression| {
@@ -456,7 +499,11 @@ pub(crate) fn assert_complete_draws(
             _ => None,
         };
         complete += usize::from(value.is_some_and(|item| {
-            is_draw(item) || isolated_draw(target, item, &is_draw, &functions)
+            if target == "fortran" && current.is("If") {
+                draw_equality(item, &is_draw)
+            } else {
+                is_draw(item) || isolated_draw(target, item, &is_draw, &functions)
+            }
         }));
     });
     if draws != complete || source_draws.is_some_and(|count| count != complete) {
@@ -860,6 +907,8 @@ pub(super) fn definitions(emitter: &Emitter) -> Vec<String> {
     for (kind, binding) in &emitter.runtime_operations {
         let variant = if emitter.uses.contains("input-lines") {
             input_runtime(target).and_then(|input| definition(input, kind, binding, ""))
+        } else if emitter.syntax.number_suffix == Some("L") {
+            wide_runtime(target).and_then(|wide| definition(wide, kind, binding, ""))
         } else {
             None
         };
@@ -957,7 +1006,7 @@ pub(super) fn write(emitter: &mut Emitter, expression: &Node) -> Result<String, 
         return Ok(format!("{binding} ({include})"));
     }
     // RandomBelow has a positive int literal even in a widened program.
-    if emitter.id() == "java" && expression.is("RandomBelow") {
+    if matches!(emitter.id(), "java" | "csharp" | "kotlin") && expression.is("RandomBelow") {
         let bound = expression.nodes("arguments")[0]
             .number("value")
             .ok_or_else(|| GrammarError::new("Invalid random bound"))?;

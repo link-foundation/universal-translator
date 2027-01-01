@@ -6,6 +6,7 @@ use std::collections::HashSet;
 #[derive(Default)]
 pub(crate) struct State {
     pub arguments: bool,
+    pub argument_buffer: bool,
     pub count: String,
     pub values: String,
     pub text_objects: HashSet<String>,
@@ -14,7 +15,7 @@ pub(crate) struct State {
 
 // Process arguments use OrdCltn. Array parameters and literals use C storage.
 pub(crate) fn collection(e: &mut Emitter, value: &Node) -> bool {
-    value.is("ProcessArguments")
+    (value.is("ProcessArguments") && value.str("callee").is_none())
         || value.str("type") == Some("set<text>")
         || value.is("Name")
             && e.state::<State>()
@@ -64,8 +65,17 @@ pub(crate) fn main(e: &mut Emitter, program: &Node) -> Result<()> {
     } else {
         "int main(void)".to_owned()
     };
+    let setup = state.argument_buffer.then(|| {
+        format!(
+            "ut_set_process_arguments({}, {});",
+            state.count, state.values
+        )
+    });
     e.comments(program, "mainComments");
     e.open_block(&header);
+    if let Some(line) = setup {
+        e.line(&line);
+    }
     e.body(field(program, "main")?)?;
     // POC compiles as C89, where falling off main has no defined exit status.
     e.line("return 0;");

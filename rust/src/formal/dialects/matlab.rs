@@ -567,7 +567,9 @@ impl EmitterDialect for Matlab {
     fn return_statement(&self, e: &mut Emitter, statement: &Node) -> Result<String> {
         if let Some(value) = statement.node("value") {
             let value = e.expression(value)?;
-            e.line(&format!("{RESULT} = {value};"));
+            let result = e.state::<Output>().name.as_deref().unwrap_or(RESULT);
+            let assignment = format!("{result} = {value};");
+            e.line(&assignment);
         }
         Ok("return;".to_owned())
     }
@@ -680,6 +682,7 @@ impl EmitterDialect for Matlab {
         }
         e.line("");
         e.comments(program, "mainComments");
+        e.state::<Output>().name = program.str("fragmentResult").map(str::to_owned);
         e.body(field(program, "main")?)?;
         let routine = routine_lines(e);
         if !routine.is_empty() {

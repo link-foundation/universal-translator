@@ -65,6 +65,54 @@ function challengedAfter(
 }
 
 describe('partial Rosetta Code membership observations', () => {
+  it('shows reviewable rows for changes and retains drift if the revision lookup fails', async () => {
+    for (const denied of [false, true]) {
+      const calls = [];
+      const fetchResponse = (url) => {
+        const query = new URL(url).searchParams;
+        calls.push(query);
+        if (query.has('pageids')) {
+          return denied
+            ? new globalThis.Response('Forbidden', { status: 403 })
+            : globalThis.Response.json({
+                query: {
+                  pages: [3, 2].map((id) => ({
+                    ...page(id),
+                    revisions: [{ revid: 200 + id }],
+                  })),
+                },
+              });
+        }
+        const first = query.get('cmtitle') === `Category:${taskCategories[0]}`;
+        return globalThis.Response.json({
+          query: { categorymembers: first ? [page(1), page(2)] : [page(3)] },
+        });
+      };
+      await assert.rejects(
+        checkCatalog(pinned, { fetchResponse, verbose: true }),
+        ({ message }) => {
+          assert.match(message, /added: Task 3/u);
+          assert.match(message, /changed title or categories: Task 2/u);
+          if (denied) {
+            assert.match(message, /HTTP 403/u);
+          } else {
+            assert.match(
+              message,
+              /"pageid":2,"title":"Task 2","revision":202,"categories":\["Programming_Tasks"\]/u
+            );
+            assert.match(
+              message,
+              /"pageid":3,"title":"Task 3","revision":203,"categories":\["Draft_Programming_Tasks"\]/u
+            );
+          }
+          return true;
+        }
+      );
+      assert.equal(calls.length, 3);
+      assert.equal(calls[2].get('pageids'), '2|3');
+    }
+  });
+
   it('retains known additions, renames, moves and removals on later challenges', async () => {
     for (const allow of [true, false]) {
       await assert.rejects(

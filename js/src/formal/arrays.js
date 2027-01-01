@@ -442,6 +442,16 @@ function lengthOf(expression, arrays, functions, language) {
   }
   const [first] = expression.arguments;
   if (expression.arguments.length === 0) {
+    // Kotlin array size is a nonnegative Int. Widening it to Long is exact.
+    if (language === 'kotlin' && expression.callee.endsWith('.size.toLong')) {
+      const owner = memberArray(
+        expression.callee.slice(0, -'.toLong'.length),
+        arrays,
+        'property',
+        language
+      );
+      return owner && length(owner);
+    }
     const owner = memberArray(expression.callee, arrays, 'method', language);
     return owner && length(owner);
   }
@@ -927,7 +937,7 @@ function needsFillLoop(created, style, to) {
   if (to === 'go' && !['Number', 'Name', 'Text'].includes(created.fill.kind)) {
     return false;
   }
-  if (to === 'java' && created.type === 'array<text>') {
+  if (['java', 'csharp'].includes(to) && created.type === 'array<text>') {
     return simpleText(created.fill);
   }
   if ((to === 'go' || to === 'd') && created.type === 'array<text>') {
@@ -981,7 +991,8 @@ export function expandArrayFills(program, { to, target = to }) {
             : {
                 ...created,
                 fill:
-                  to === 'java' && created.type === 'array<text>'
+                  ['java', 'csharp'].includes(to) &&
+                  created.type === 'array<text>'
                     ? node('Null')
                     : zeroValue(created.type),
               },

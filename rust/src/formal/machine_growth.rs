@@ -20,14 +20,18 @@ fn owned_producers(program: &Node) -> HashSet<String> {
 }
 
 fn passes_buffer(item: &Node, array: &str) -> bool {
-    item.is("Declaration")
-        && item.node("value").is_some_and(|value| {
-            value.is("Call")
-                && value
-                    .nodes("arguments")
-                    .iter()
-                    .any(|arg| arg.is_name(array))
-        })
+    let call = match item.kind.as_str() {
+        "Evaluate" => item.node("expression"),
+        "Declaration" | "Print" | "Return" => item.node("value"),
+        _ => None,
+    };
+    call.is_some_and(|value| {
+        value.is("Call")
+            && value
+                .nodes("arguments")
+                .iter()
+                .any(|arg| arg.is_name(array))
+    })
 }
 
 // A callee may retain the array. Only transfer it at the last use in the

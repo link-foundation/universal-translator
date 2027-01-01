@@ -94,6 +94,13 @@ pub(crate) fn valid(rows: &[Vec<f64>]) -> bool {
 }
 
 fn literal(expr: &Node) -> Option<Vec<f64>> {
+    literal_with_bindings(expr, None)
+}
+
+fn literal_with_bindings(
+    expr: &Node,
+    constants: Option<&HashMap<String, f64>>,
+) -> Option<Vec<f64>> {
     let value = |x: &Node| x.is("Number").then(|| x.number("value")).flatten();
     match expr.kind.as_str() {
         "ArrayLiteral" => {
@@ -101,7 +108,16 @@ fn literal(expr: &Node) -> Option<Vec<f64>> {
             if elements.len() > 4096 {
                 return None;
             }
-            elements.into_iter().map(value).collect()
+            elements
+                .into_iter()
+                .map(|element| {
+                    if element.is("Name") {
+                        constants?.get(element.str("name")?).copied()
+                    } else {
+                        value(element)
+                    }
+                })
+                .collect()
         }
         "NewArray" => {
             let n = value(expr.node("length")?)?;
@@ -305,12 +321,22 @@ fn numeric_loop(item: &Node) -> Option<bool> {
     )
 }
 
+pub(crate) fn bash_real_formatter(item: &Node) -> bool {
+    item.str("returnType") == Some("text")
+        && item
+            .nodes("parameters")
+            .iter()
+            .any(|p| matches!(p.str("type"), Some("real" | ARRAY)))
+}
+
 fn numeric_function(item: &Node) -> bool {
+    let formatter = bash_real_formatter(item);
     let mut prints = false;
-    if item
-        .nodes("parameters")
-        .iter()
-        .any(|p| p.str("type") == Some(ARRAY))
+    if formatter
+        || item
+            .nodes("parameters")
+            .iter()
+            .any(|p| p.str("type") == Some(ARRAY))
     {
         super::walk(item, |node| prints |= node.is("Print"));
     }
@@ -319,10 +345,11 @@ fn numeric_function(item: &Node) -> bool {
             .nodes("parameters")
             .iter()
             .all(|p| matches!(p.str("type"), Some("integer" | "real" | "array" | ARRAY)))
-        && matches!(
-            item.str("returnType"),
-            Some("integer" | "real" | "array" | ARRAY)
-        )
+        && (formatter
+            || matches!(
+                item.str("returnType"),
+                Some("integer" | "real" | "array" | ARRAY)
+            ))
 }
 
 fn integer_power(item: &Node) -> bool {
@@ -332,6 +359,21 @@ fn integer_power(item: &Node) -> bool {
         && ["left", "right"]
             .iter()
             .all(|key| item.node(key).and_then(|n| n.str("type")) == Some("integer"))
+}
+
+fn remember_literal(constants: &mut HashMap<String, f64>, statement: &Node) {
+    if statement.is("Declaration") {
+        let name = statement.str("name").unwrap_or_default();
+        if let Some(n) = statement
+            .node("value")
+            .filter(|v| v.is("Number"))
+            .and_then(|v| v.number("value"))
+        {
+            constants.insert(name.to_owned(), n);
+        } else {
+            constants.remove(name);
+        }
+    }
 }
 
 // Resolve literal bindings in order before invoking awk for a potentially
@@ -373,31 +415,255 @@ fn bounded_powers(program: &Node) -> bool {
         if !safe {
             return false;
         }
-        if statement.is("Declaration") {
-            let name = statement.str("name").unwrap_or_default();
-            if let Some(n) = statement
-                .node("value")
-                .filter(|v| v.is("Number"))
-                .and_then(|v| v.number("value"))
-            {
-                constants.insert(name.to_owned(), n);
-            } else {
-                constants.remove(name);
-            }
-        }
+        remember_literal(&mut constants, statement);
     }
     true
+}
+
+// From a finite literal, division by at least two drops below one in
+// at most 1024 iterations. Return the number of loops this proves safe.
+fn scaling_loops(item: &Node, bounds: &HashMap<String, f64>) -> Option<usize> {
+    let condition = item.node("condition")?;
+    let left = condition.node("left")?;
+    let name = left.str("name")?;
+    let limit = condition.node("right")?;
+    if !matches!(
+        condition.str("operator"),
+        Some("greater" | "greaterOrEqual")
+    ) || !left.is("Name")
+        || left.str("type") != Some("real")
+        || !bounds.contains_key(name)
+        || !limit.is("Number")
+        || limit.number("value")? < 1.0
+    {
+        return None;
+    }
+    let steps = executable_statements(item.node("body")?);
+    let scale = steps.first()?;
+    if shrinks_value(scale, name) == Some(true)
+        && (steps.len() == 1
+            || (steps.len() == 2
+                && bounds.get(steps[1].str("name")?) == Some(&0.0)
+                && unit_counter(steps[1])?))
+    {
+        return Some(1);
+    }
+    digit_steps(&steps, name, bounds)?.then_some(2)
+}
+
+fn shrinks_value(scale: &Node, name: &str) -> Option<bool> {
+    let value = scale.node("value")?;
+    let divisor = value.node("right")?;
+    Some(
+        scale.is("Assignment")
+            && scale.str("name") == Some(name)
+            && value.str("operator") == Some("realDivide")
+            && value.node("left")?.is_name(name)
+            && divisor.is("Number")
+            && divisor.number("value")? >= 2.0,
+    )
+}
+
+// The inner loop may only count and subtract the current place. Since
+// place >= 1 and the remainder is bounded by 1024, all passes together
+// can execute at most 1024 subtractions.
+fn digit_steps(steps: &[&Node], place: &str, bounds: &HashMap<String, f64>) -> Option<bool> {
+    let [init, inner, append, marks @ .., scale] = steps else {
+        return None;
+    };
+    let digit = init.str("name")?;
+    let text = append.str("name")?;
+    let rest = inner.node("condition")?.node("left")?.str("name")?;
+    let distinct = std::collections::HashSet::from([place, digit, text, rest]);
+    Some(
+        distinct.len() == 4
+            && init.is("Declaration")
+            && init.str("type") == Some("integer")
+            && init.node("value")?.is_number(0.0)
+            && inner.is("While")
+            && subtracts_place(inner, place, digit, bounds)?
+            && appends_field(append, Some(digit))?
+            && (marks.is_empty() || (marks.len() == 1 && appends_mark(marks[0], text, place)?))
+            && shrinks_value(scale, place)?,
+    )
+}
+
+fn subtracts_place(
+    inner: &Node,
+    place: &str,
+    digit: &str,
+    bounds: &HashMap<String, f64>,
+) -> Option<bool> {
+    let condition = inner.node("condition")?;
+    let left = condition.node("left")?;
+    let rest = left.str("name")?;
+    let steps = executable_statements(inner.node("body")?);
+    let [count, update] = steps.as_slice() else {
+        return None;
+    };
+    let value = update.node("value")?;
+    Some(
+        condition.str("operator") == Some("greaterOrEqual")
+            && left.is("Name")
+            && left.str("type") == Some("real")
+            && condition.node("right")?.is_name(place)
+            && valid(&[vec![*bounds.get(rest)?]])
+            && count.str("name") == Some(digit)
+            && unit_counter(count)?
+            && update.is("Assignment")
+            && update.str("name") == Some(rest)
+            && value.str("operator") == Some("subtract")
+            && value.node("left")?.is_name(rest)
+            && value.node("right")?.is_name(place),
+    )
+}
+
+fn appends_field(item: &Node, digit: Option<&str>) -> Option<bool> {
+    let value = item.node("value")?;
+    let parts = value.nodes("parts");
+    let [prefix, field] = parts.as_slice() else {
+        return None;
+    };
+    Some(
+        item.is("Assignment")
+            && value.is("Interpolation")
+            && prefix.is_name(item.str("name")?)
+            && match digit {
+                Some(name) => field.is_name(name),
+                None => field.is("Text"),
+            },
+    )
+}
+
+fn appends_mark(item: &Node, text: &str, place: &str) -> Option<bool> {
+    let condition = item.node("condition")?;
+    let body = executable_statements(item.node("then")?);
+    let [append] = body.as_slice() else {
+        return None;
+    };
+    Some(
+        item.is("If")
+            && item.node("otherwise").is_none()
+            && condition.str("operator") == Some("equal")
+            && condition.node("left")?.is_name(place)
+            && condition.node("right")?.is("Number")
+            && append.str("name") == Some(text)
+            && appends_field(append, None)?,
+    )
+}
+
+fn unit_counter(count: &Node) -> Option<bool> {
+    let name = count.str("name")?;
+    let value = count.node("value")?;
+    Some(
+        count.is("Assignment")
+            && value.str("type") == Some("integer")
+            && matches!(value.str("operator"), Some("add" | "subtract"))
+            && value.node("left")?.is_name(name)
+            && value.node("right")?.is_number(1.0),
+    )
+}
+
+// A successful comparison bounds the assigned product by the limit.
+// Only values already at least one can grow, so a zero bound still
+// proves a fresh counter.
+fn growing_scale(item: &Node, bounds: &mut HashMap<String, f64>) -> Option<()> {
+    let condition = item.node("condition")?;
+    let left = condition.node("left")?;
+    let limit = match left.kind.as_str() {
+        "Name" => *bounds.get(left.str("name")?)?,
+        "Number" => left.number("value")?,
+        _ => return None,
+    };
+    let product = condition.node("right")?;
+    let place = product.node("left")?;
+    let factor = product.node("right")?;
+    let steps = executable_statements(item.node("body")?);
+    let [update] = steps.as_slice() else {
+        return None;
+    };
+    let name = update.str("name")?;
+    if !matches!(
+        condition.str("operator"),
+        Some("greater" | "greaterOrEqual")
+    ) || product.str("operator") != Some("multiply")
+        || !place.is_name(name)
+        || place.str("type") != Some("real")
+        || !factor.is("Number")
+        || !update.is("Assignment")
+        || !same_meaning(update.node("value")?, product)
+    {
+        return None;
+    }
+    let maximum = growth_bound(*bounds.get(name)?, limit, factor.number("value")?)?;
+    bounds.insert(name.to_owned(), maximum);
+    Some(())
+}
+
+fn growth_bound(start: f64, limit: f64, factor: f64) -> Option<f64> {
+    let maximum = start.max(limit);
+    // The final failed test also multiplies. Require exact integers even there.
+    (start >= 1.0
+        && factor >= 2.0
+        && [start, limit, factor, maximum * factor]
+            .into_iter()
+            .all(|n| n.abs() <= super::tree::MAX_SAFE_INTEGER && n.fract() == 0.0))
+    .then_some(maximum)
+}
+
+fn checked_loops(block: &Node) -> usize {
+    let mut bounds = HashMap::new();
+    let mut checked = 0;
+    for item in executable_statements(block) {
+        if item.is("While") {
+            if growing_scale(item, &mut bounds).is_some() {
+                checked += 1;
+                continue;
+            }
+            checked += scaling_loops(item, &bounds).unwrap_or(0);
+        }
+        if item.is("Declaration") && item.node("value").is_some_and(|v| v.is("Number")) {
+            remember_literal(&mut bounds, item);
+        } else {
+            bounds.clear();
+        }
+    }
+    checked
 }
 
 pub(crate) fn bash_arithmetic(program: &Node) -> bool {
     let mut supported = true;
     let mut check_powers = false;
+    let mut unchecked = 0usize;
+    // Resolve numeric bindings only within one straight-line scope.
+    let mut constants = HashMap::new();
+    let straight = program.nodes("functions").is_empty()
+        && program.node("main").is_some_and(|main| {
+            executable_statements(main).iter().all(|item| {
+                matches!(
+                    item.kind.as_str(),
+                    "Declaration" | "IndexAssignment" | "Print"
+                )
+            })
+        });
     super::walk(program, |item| {
+        if straight {
+            remember_literal(&mut constants, item);
+        }
+        // Walk visits children first. Only a containing block can prove
+        // the starting value, so an isolated loop remains unsupported.
+        if item.is("While") {
+            unchecked += 1;
+            return;
+        }
+        if unchecked > 0 && item.is("Block") {
+            unchecked -= checked_loops(item);
+        }
         check_powers |= integer_power(item);
         supported &= match item.kind.as_str() {
             "Parameter" | "Comment" | "Blank" | "Block" | "Program" | "Return" | "Call"
             | "Print" | "Length" | "AbsoluteValue" | "Name" | "Text" | "Declaration"
-            | "Assignment" => true,
+            | "Assignment" | "Evaluate" => true,
             "Function" => numeric_function(item),
             "CountingLoop" => numeric_loop(item) == Some(true),
             // An elif test has no preceding statement in which to lift a call.
@@ -415,7 +681,9 @@ pub(crate) fn bash_arithmetic(program: &Node) -> bool {
                 .iter()
                 .all(|p| p.is("Name") || p.is("Text")),
             "ArrayLiteral" => {
-                item.str("type") != Some(ARRAY) || literal(item).is_some_and(|row| valid(&[row]))
+                item.str("type") != Some(ARRAY)
+                    || literal_with_bindings(item, Some(&constants))
+                        .is_some_and(|row| valid(&[row]))
             }
             "Index" | "IndexAssignment" => item.node("index").is_some_and(|index| {
                 index.str("type") == Some("integer")
@@ -437,5 +705,5 @@ pub(crate) fn bash_arithmetic(program: &Node) -> bool {
             _ => false,
         };
     });
-    supported && (!check_powers || bounded_powers(program))
+    supported && unchecked == 0 && (!check_powers || bounded_powers(program))
 }

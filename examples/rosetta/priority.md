@@ -17,7 +17,7 @@ with Node. The unsharded command still visits every page.
 Run `bun experiments/issue-89/priority-inputs.mjs elixir 245 1917` to
 translate two independent callback examples and check their behavior.
 Omit the page numbers for all controlled inputs. Set `UT_RUST` to the Rust
-CLI path to check both engines. All 569 pages in the controlled manifest
+CLI path to check both engines. The original 569 pages in the controlled manifest
 passed JavaScript and Rust readback for Ada, Agda, Blood, Crystal, Elixir, Kova, Lean, MATLAB, Rattle,
 Rocq and Zig.
 Set `UT_TRANSLATION_ONLY=1` to reproduce routine CI. This checks translation
@@ -53,9 +53,41 @@ and shrink-only truncation. Omit `--native` to check both readbacks alone.
 
 ## SQLite scripts
 
-Run `bun experiments/issue-89/priority-inputs.mjs sql` for the 245 reviewed
-SQLite programs and 336 runs. They include argument handling, early returns,
+Run `bun experiments/issue-89/priority-inputs.mjs sql` for the 281 reviewed
+SQLite recipes and 398 runs. They include argument handling, early returns,
 recursive queries, Unicode line scanners, indexed text arrays and appends.
+Run `bun experiments/issue-89/sql-recipes.mjs 6683 7117 14165 20589`
+to check 16 file scans. The independent recipes [parse settings](6683.json),
+[append missing keys](7117.json), [flush the final paragraph](14165.json)
+and [count letters in dictionary entries](20589.json).
+For the seven scalar-only literal text helpers, run
+`bun experiments/issue-89/sql-recipes.mjs 2758 5321 9295 10203 11844 11893 13886`.
+The recipes check each loop against the supplied arguments, including
+[Soundex](2758.json) letter lookups, [range expansion](5321.json) and
+[Unicode delimiter searches](11844.json).
+Run `bun experiments/issue-89/sql-recipes.mjs 9625 10165 12027` to check
+three helpers with local integer arrays. [Sparkline](9625.json) reads
+tab-separated numbers, [Move-to-front](10165.json) also handles an empty
+word and [Burrows–Wheeler](12027.json) iterates over Unicode scalars.
+Run `bun experiments/issue-89/sql-recipes.mjs 7853 7988 8194` to verify the
+immutable digit tables in [Parse an IP Address](7853.json), the reverse
+traversal in [Truth table](7988.json) and the empty stack check in the
+[shunting-yard parser](8194.json).
+Run `bun experiments/issue-89/sql-recipes.mjs 10529` to check
+[Validate International Securities Identification Number](10529.json).
+The query counts one or two appended digits per symbol and scans only the
+written prefix in reverse, including codes with an odd number of digits.
+[Make directory path](10265.json) accumulates each prefix one character
+at a time, including repeated paths and a Unicode name.
+[Walk a directory](252.json) tests suffixes on regular files and excludes
+symbolic links. Run `bun experiments/issue-89/sql-recipes.mjs 252 10265`
+to execute these eight cases in SQLite and JavaScript.
+[Replace text](6122.json) and [remove lines](7424.json) exercise a separate
+SQLite query per file. Run `bun experiments/issue-89/sql-recipes.mjs 6122 7424`
+to check replacement counts, early returns and the resulting file contents.
+[Truncate a file](7456.json) uses the SQLite path extension and verifies
+that an equal or larger size, a negative size and a missing file leave the
+filesystem unchanged. A successful call shortens the file in bytes.
 [Maximum concurrent licenses](1404.json) scans a UTF-8 log twice.
 [CSV data manipulation](9630.json) checks that a header exists before
 reading it and writes the row sums back to the file. Both examples use
@@ -125,7 +157,92 @@ The JVM inputs check that an array position fits an Int before indexing.
 bun experiments/issue-89/typed-candidates.mjs --wide 8804 9408 --native=c --native=cpp --native=java --native=kotlin
 ```
 
-The 439 Bash inputs include file operations, numeric array results and
+The [typed input manifest](priority/typed-inputs.jsonl) includes 38 further
+pages checked against the pinned observations in native C, Java and Fortran
+and through JavaScript readback of all 19 inputs. Page [252](252.json)
+uses standard-width directory operations. The other 37 use wide integers.
+In [the knapsack example](3859.json), even an individual stock line can
+exceed the signed 32-bit range. For example, 36 units at 559,939,500 each
+are worth 20,157,822,000. With narrow arithmetic the C program reported a
+total weight of 10 instead of 150. Pages [9987](9987.json) and
+[13947](13947.json) need room to advance past the ninth decimal place.
+
+```sh
+bun experiments/issue-89/typed-candidates.mjs 252 --native=c --native=java --native=fortran
+bun experiments/issue-89/typed-candidates.mjs --wide 3859 9987 13947 --native=c --native=java --native=fortran
+```
+
+Eleven more pages replay bounded random draws across the 19 typed inputs.
+On [page 11933](11933.json), Pascal stores each draw before indexing the
+array. The C++ helper links to the same replay function as C. The following
+command checks all 19 JavaScript readbacks and four native implementations.
+
+```sh
+bun experiments/issue-89/typed-candidates.mjs 2023 6102 6114 6715 7373 8934 8935 9651 10323 11500 11933 --native=c --native=cpp --native=java --native=fortran
+```
+
+The square searches on [12373](12373.json) and [18416](18416.json)
+need wide products even though each digit indexes just 12 symbols. The
+Java and Kotlin inputs check the conversion to a scalar index. Both C#
+editions use a helper accepting a 64-bit index. The second command checks
+that a parsed index of 4,294,967,297 cannot wrap to the second character.
+
+```sh
+bun experiments/issue-89/typed-candidates.mjs --wide 12373 18416 --native=c --native=cpp --native=java --native=kotlin --native=csharp --native=csharp@5 --native=fortran
+node experiments/issue-99/wide-text.mjs
+```
+
+Seventeen further pages use wide arithmetic. On [7760](7760.json) the
+product must stay wide while the random bound is a positive 32-bit
+integer. On [8170](8170.json) a copied byte can enter wider calculations
+without changing the file library buffer. On [7991](7991.json),
+[10921](10921.json) and [12993](12993.json) Kotlin widens Unicode
+helper results before array sizing and comparisons.
+
+```sh
+bun experiments/issue-89/typed-candidates.mjs --wide 800 7760 7991 8170 9508 10646 10673 10743 10921 11801 12699 12993 13099 13672 18204 18212 18874 --native=c --native=cpp --native=java --native=fortran
+bun experiments/issue-89/typed-candidates.mjs --wide 7760 8170 --native=kotlin --native=csharp --native=csharp@5
+bun experiments/issue-89/kotlin-inputs.mjs 800 7991 9508 10646 10673 10743 10921 11801 12699 12993 13099 13672 18204 18212 18874
+```
+
+Thirteen more tasks reuse local names in independent functions or loops.
+On [1035](1035.json), a counter initialized by a Unicode helper needs
+room for wide arithmetic. The byte buffers on [1598](1598.json) keep
+their original element width. On [10265](10265.json), expanding the
+same procedure twice must preserve both paths and their loop counters.
+
+```sh
+bun experiments/issue-89/typed-candidates.mjs --wide 1035 6783 7300 8193 8946 10095 11535 12999 14308 18335 18733 --native=c --native=cpp --native=java --native=fortran
+bun experiments/issue-89/typed-candidates.mjs 1598 10265 --native=c --native=cpp --native=java --native=fortran
+bun experiments/issue-89/kotlin-inputs.mjs 1035 1598 6783 7300 8193 8946 10095 10265 11535 12999 14308 18335 18733
+```
+
+For local arrays that grow conditionally, [10529](10529.json) appends
+one or two digits per character. Page [11603](11603.json) also needs a
+wide accumulator for a four-byte input. All byte writers must reject
+out-of-range values before converting to a byte.
+
+```sh
+bun experiments/issue-89/typed-recipes.mjs 722 1194 1440 1447 1548 1557 1982 2635 4709 7117 8047 9573 10529 10591 11603 11717 20594
+bun experiments/issue-89/typed-candidates.mjs 722 1194 1440 1447 1548 1557 1982 2635 4709 7117 8047 9573 10529 10591 11717 20594 --native=c --native=cpp --native=java --native=fortran
+bun experiments/issue-89/typed-candidates.mjs --wide 11603 --native=c --native=cpp --native=java --native=fortran --native=csharp --native=csharp@5
+bun experiments/issue-89/kotlin-inputs.mjs 722 1194 1440 1447 1548 1557 1982 2635 4709 7117 8047 9573 10529 10591 11603 11717 20594
+```
+
+The typed manifest covers all 570 controlled recipes. On [326](326.json)
+the directory walk calls itself only for subdirectories and skips symlinks.
+Keep those calls in a named function and bind the result in Nim.
+
+```sh
+bun experiments/issue-89/typed-candidates.mjs 326 --native=c --native=cpp --native=java --native=fortran
+bun experiments/issue-89/kotlin-inputs.mjs 326
+node experiments/issue-99/independent.mjs 326
+```
+
+Page [9984](9984.json) reads the original argument vector inside its sole
+entry call. This keeps empty arguments and whitespace intact in Bash.
+
+The 474 Bash inputs include file operations, numeric array results and
 functions that return more than one value. Run
 `bun experiments/issue-89/bash-recipes.mjs` to check appends of binary
 data, numbers and text containing spaces and shell metacharacters.
@@ -135,7 +252,7 @@ Page [7921](7921.json) checks both elements after two function calls.
 Copying only `$REPLY` used to lose the second value before destructuring.
 The emitters now copy all elements with `("${REPLY[@]}")`.
 
-The 399 assembled Jasmin inputs are tested separately in
+The 481 assembled Jasmin inputs are tested separately in
 `js/tests/rosetta-jvm.test.js`. The Jasmin and IL inputs share the same recipe tree, control flow and stack
 operations as the native assembly profiles. Each uses its own calling
 conventions and array instructions. The managed inputs cover integer words, real literal output,
@@ -173,7 +290,7 @@ the text and binary WebAssembly inputs and their observed behavior.
 ## WebAssembly inputs
 
 The [manifest](priority/wasm-inputs.jsonl) contains 149 structured modules
-and 302 modules compiled from the shared machine control flow. Each entry
+and 384 modules compiled from the shared machine control flow. Each entry
 binds the task revision, recipe, WAT and assembled bytes. Rebuild with
 `node experiments/issue-89/build-wasm-inputs.mjs`. Check the bytes, native
 observations and both input formats with `bun test js/tests/rosetta-wasm.test.js`.
@@ -1020,13 +1137,14 @@ After closing the initial two-record file, each program constructs the whole
 third record including LF, opens in append mode, writes, closes and reads back.
 The file assertion checks all three records even if the last line looks correct.
 
-| Language   | In memory                          | On disk      | I/O API                       | Automatic append | Concurrent writers             |
-| ---------- | ---------------------------------- | ------------ | ----------------------------- | ---------------- | ------------------------------ |
-| JavaScript | Named string and number parameters | UTF-8 passwd | `fs.appendFileSync`           | Yes              | Per write on local POSIX files |
-| Python     | Text and integer arguments         | UTF-8 passwd | `open(path, "ab")`            | Yes              | Per write on local POSIX files |
-| Rust       | String slices and signed IDs       | UTF-8 passwd | `OpenOptions::append(true)`   | Yes              | Per write on local POSIX files |
-| Go         | Strings and integers               | UTF-8 passwd | `os.OpenFile` with `O_APPEND` | Yes              | Per write on local POSIX files |
-| Fortran    | Text fields and IDs                | UTF-8 passwd | C `fopen` with `ab`           | Yes              | Per write on local POSIX files |
+| Language   | In memory                          | On disk      | I/O API                        | Automatic append | Concurrent writers             |
+| ---------- | ---------------------------------- | ------------ | ------------------------------ | ---------------- | ------------------------------ |
+| JavaScript | Named string and number parameters | UTF-8 passwd | `fs.appendFileSync`            | Yes              | Per write on local POSIX files |
+| Python     | Text and integer arguments         | UTF-8 passwd | `open(path, "ab")`             | Yes              | Per write on local POSIX files |
+| Rust       | String slices and signed IDs       | UTF-8 passwd | `OpenOptions::append(true)`    | Yes              | Per write on local POSIX files |
+| Go         | Strings and integers               | UTF-8 passwd | `os.OpenFile` with `O_APPEND`  | Yes              | Per write on local POSIX files |
+| Fortran    | Text fields and IDs                | UTF-8 passwd | C `fopen` with `ab`            | Yes              | Per write on local POSIX files |
+| SQLite     | Text and integer columns           | UTF-8 passwd | `ut_append_file` via C `fopen` | Yes              | Per write on local POSIX files |
 
 Colon separates the seven fields. Comma separates the five GECOS values.
 Native append selects the end at each system write, avoiding a race between
@@ -1126,6 +1244,7 @@ a digit-cycle search respectively.
 | [1606](1606.json)   | Build an XML document from parallel lists. Preserve all five predefined entities, attribute whitespace, newlines and supplementary characters, and check the sample and empty lists.                                                                                                                             |
 | [9105](9105.json)   | Compute the maximum number of top-card prefix reversals for every deck size from one through ten. Assign unknown cards on demand and compare against all starting permutations.                                                                                                                                  |
 | [18182](18182.json) | Rank the pinned task and draft titles for all four misspellings by Sørensen–Dice coefficient. Include the query, each exact ratio and the five closest titles. Test repeated pairs, case, punctuation, tabs and ties.                                                                                            |
+| [21766](21766.json) | Sort all three historical tables by era and year without changing column spacing. Check tied years, digits in titles, CRLF and both final newline choices.                                                                                                                                                       |
 | [14304](14304.json) | Check all eight autograms with the specified punctuation modes. Test letter and punctuation claims, alternate capitalization, an empty sentence, and the seventh sentence with punctuation ignored.                                                                                                              |
 | [18762](18762.json) | List primes with preceding and following tetraprime pairs below 100000. At 100000, one million and ten million, count matches, pairs with a factor of seven and the minimum, median and maximum prime gaps per side and in the union.                                                                            |
 | [9984](9984.json)   | Select lucky and even lucky numbers by rank or value on the command line. Check both first twenties, both ranges from 6000 through 6100 and both 10000th numbers. Exercise mixed case, the comma placeholder, an empty range and rejected inputs.                                                                |
@@ -1176,3 +1295,23 @@ a digit-cycle search respectively.
 | [10656](10656.json) | Traverse Knuth's power tree and multiply the indicated powers as exact decimals. Check 2 raised to powers 0 through 17, 3 to 191, 1.1 to 81 and the chain for 43. Include both signs, a subunit result, zero and a 20-digit base.                                                                                |
 | [13030](13030.json) | Calculate the three historical biorhythm sinusoids for ten Gregorian date pairs. Check zero days, quarter cycles and both leap and non-leap centuries.                                                                                                                                                           |
 | [13592](13592.json) | Integrate relative air mass along a ray at sea level and 13,700 m, every five degrees from zenith to horizon. Compare all 38 observations with quadrature over altitude.                                                                                                                                         |
+| [10052](10052.json) | Compute the distance between two strings from their k most frequent characters. Resolve ties by first occurrence and include empty inputs and Unicode.                                                                                                                                                           |
+| [10826](10826.json) | Find the first record by name, population threshold or initial. Return the matching index, city or population with two decimal places, or report a missing match.                                                                                                                                                |
+| [20396](20396.json) | Rewrite seven L-systems in parallel by generation and interpret the resulting words. Include symbol deletion and symbols with no rule.                                                                                                                                                                           |
+
+## L-system
+
+[Page 20396](20396.json) runs seven [rewriting systems](priority/l-system.mjs).
+Each input supplies an axiom, rules, generation count and a table of operations.
+The driver assigns one integer to each distinct symbol, including Ω, and
+packs each replacement between consecutive offsets. An empty interval
+deletes the symbol. A missing rule copies it. The workspace size is bounded
+by the initial word length times the maximum rule width raised to the
+generation count.
+
+Each implementation reads a complete generation before publishing the next
+one. Python keeps the word in reverse order. The interpreter starts at
+zero and increments, decrements or doubles the register in word order.
+For example, five steps from I give MIMMIMIM. With M for increment and
+I for double, the final value is 19. The [test](../../js/tests/rosetta-l-system.test.js)
+also evaluates the unencoded strings directly.

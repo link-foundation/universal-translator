@@ -101,6 +101,34 @@ it('separates Objective-C argument collections from local text arrays', () => {
   ).toBeUndefined();
 });
 
+it('keeps Fortran text array results writable at different widths', () => {
+  const source =
+    'function make(n) { return new Array(n).fill("a"); } const words = make(2); words[0] = "longer"; console.log(words[0] + words[1]);';
+  const expected = translator.toMeta(source, 'javascript');
+  const written = translator.fromMeta(expected, 'fortran');
+  expect(written).toContain("ut_fill_text(n, 'a')");
+  for (const name of ['make_result', 'words']) {
+    expect(written).toContain(
+      `type(ut_key), allocatable, dimension(:) :: ${name}`
+    );
+  }
+  expect(
+    meaningDifference(expected, translator.toMeta(written, 'fortran'))
+  ).toBeUndefined();
+});
+
+it('boxes filled Fortran text arrays before wider assignments', () => {
+  const source =
+    'function first(n) { const words = new Array(n).fill(""); words[0] = label("one"); return words[0]; } function label(s) { return s + "!"; } console.log(first(2));';
+  const expected = translator.toMeta(source, 'javascript');
+  const written = translator.fromMeta(expected, 'fortran');
+  expect(written).toContain('type(ut_key), allocatable, dimension(:) :: words');
+  expect(written).toContain("ut_make_key(label('one'))");
+  expect(
+    meaningDifference(expected, translator.toMeta(written, 'fortran'))
+  ).toBeUndefined();
+});
+
 it('preserves empty and variable-width Fortran text arrays and nested output', () => {
   const source = `function pick(labels) {
   console.log(labels.length);
@@ -1356,3 +1384,83 @@ it('keeps independent machine buffers and parameters local to each procedure', (
     ).toBeUndefined();
   }
 });
+
+it('reads the current Lean or Bash array while computing the next appended value', () => {
+  const source =
+    'const a = [1, 1]; for (let i = 1; i < 4; i++) { a.push(a[i-1] + a[i]); a.push(a[i]); } console.log(a[4]);';
+  const expected = translator.toMeta(source, 'javascript');
+  for (const [target, append] of [
+    ['lean', 'Array.push'],
+    ['bash', 'a+=('],
+  ]) {
+    const output = translator.fromMeta(expected, target);
+    expect(output).toContain(append);
+    expect(
+      meaningDifference(expected, translator.toMeta(output, target))
+    ).toBeUndefined();
+  }
+});
+
+it('trims a growing machine array before its final call and rejects early transfers', () => {
+  const setup = `function display(...values) { console.log(values.length); }
+const squares = [];
+let n = 1;
+while (n <= 5) { squares.push(n * n); n++; }
+`;
+  const program = `${setup}display(...squares);`;
+  const original = translator.toMeta(program, 'javascript');
+  for (const to of ['wat', 'nasm', 'gas', 'arm64', 'cil', 'jvm', 'llvm']) {
+    const text = translator.fromMeta(original, to);
+    expect(
+      meaningDifference(original, translator.toMeta(text, to))
+    ).toBeUndefined();
+  }
+  for (const extra of [
+    'squares.push(9);',
+    'display(...squares);',
+    'console.log(squares.length);',
+  ]) {
+    throws(
+      () => translator.translate(program + extra, 'javascript', 'wat'),
+      /array-growth/u
+    );
+  }
+});
+
+for (const [target, allocation] of [
+  ['csharp', 'new string[3]'],
+  ['csharp@5', 'new string[3]'],
+  ['swift', '[String](repeating:'],
+  ['swift@1', '[String](count:'],
+  ['vb', 'Dim words(2) As String'],
+]) {
+  it(`allocates and fills text slots as strings in ${target}`, () => {
+    for (const initial of ['""', '"empty"']) {
+      const source = `const words = new Array(3).fill(${initial}); words[0] = "red"; console.log(words[1]);`;
+      const expected = translator.toMeta(source, 'javascript');
+      const written = translator.fromMeta(expected, target);
+      expect(written).toContain(allocation);
+      expect(written).toContain(initial);
+      expect(
+        meaningDifference(expected, translator.toMeta(written, target))
+      ).toBeUndefined();
+    }
+  });
+}
+
+for (const target of ['swift', 'swift@1', 'nim']) {
+  it(`allows writes to text arrays returned by functions in ${target}`, () => {
+    const source = `function make(n) { return new Array(n).fill("a"); }
+      const words = make(2);
+      const original = make(2);
+      words[0] = "longer";
+      console.log(words[0] + original[1]);`;
+    const expected = translator.toMeta(source, 'javascript');
+    const written = translator.fromMeta(expected, target);
+    expect(written).toContain('var words = make(2)');
+    expect(written).toContain('let original = make(2)');
+    expect(
+      meaningDifference(expected, translator.toMeta(written, target))
+    ).toBeUndefined();
+  });
+}

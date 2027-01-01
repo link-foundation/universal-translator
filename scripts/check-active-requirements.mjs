@@ -1,6 +1,12 @@
 #!/usr/bin/env node
 import { readFileSync, readdirSync } from 'node:fs';
+import {
+  checkHistory,
+  issueSources,
+  mergeRecords,
+} from './check-active-requirements-history.mjs';
 
+const history = [];
 const active = 'REQUIREMENTS.md';
 const archive = 'requirements-archive/';
 const docs = new URL('../docs/', import.meta.url);
@@ -38,6 +44,9 @@ function readRequirements(file) {
           `docs/${file}:${index + 1} has an invalid checklist item`
         );
       }
+      if (group.id === 'UT-99.1') {
+        history.push({ line, file });
+      }
       group.tasks++;
       group.open += Number(state === ' ');
     }
@@ -67,6 +76,32 @@ for (const file of files) {
     throw new Error(
       `docs/${archive}${file} must contain its named, completed requirement`
     );
+  }
+}
+const records = mergeRecords();
+checkHistory(records, history);
+const issue = process.argv.find((arg) => arg.startsWith('--issue='));
+// The structural job uses a sparse checkout without compressed case studies.
+// The release parity job always verifies the underlying issue and comment text.
+if (process.argv.includes('--parity') || issue) {
+  const sources = issueSources(records);
+  if (issue) {
+    const id = Number(issue.slice('--issue='.length));
+    const record = records.find((row) => row.issue === id);
+    if (!record) {
+      throw new Error(`No merged issue in the #99 inventory for ${issue}`);
+    }
+    const [title, body, ...comments] = sources.get(id);
+    console.log(`#${id} ${title} (closed by PR #${record.pr})`);
+    console.log(body ?? '(No issue body)');
+    for (const [index, text] of comments.entries()) {
+      console.log(`\nComment ${record.comments[index]}\n${text}`);
+    }
+    for (const { line } of history) {
+      if (line.startsWith(`H${id}.`, 6)) {
+        console.log(line);
+      }
+    }
   }
 }
 console.log(

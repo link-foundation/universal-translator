@@ -6,6 +6,7 @@ bun scripts/check-rosetta.mjs probe 96 cil,gml,lean,lua,rocq
 export PATH="$RUNNER_TEMP/rosetta-legacy/bin:$PATH"
 bun scripts/check-rosetta.mjs probe 19 java@1.4
 bun scripts/check-rosetta.mjs probe 96 java@1.4
+bun scripts/check-rosetta.mjs probe-text 10192 java@1.4
 bun experiments/issue-57-session/java-14-native.mjs
 bun experiments/issue-57-session/string-length.mjs - java@1.4
 LUA=lua5.3 bun experiments/issue-57-session/greatest-common-divisor.mjs

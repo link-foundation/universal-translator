@@ -324,10 +324,11 @@ impl Dispatch {
             Instruction::Load(_)
                 | Instruction::Arithmetic(_)
                 | Instruction::Negate
-                // Preserve private calls in their expression and argument order.
+                // Keep calls and bounded draws in their original operand order.
                 | Instruction::Call(_, _)
                 | Instruction::HostIo(
-                    HostIo::ShowInteger
+                    HostIo::RandomBelow
+                        | HostIo::ShowInteger
                         | HostIo::JoinText
                         | HostIo::TextScalarAt
                         | HostIo::TextScalarSlice

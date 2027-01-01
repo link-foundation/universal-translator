@@ -8,6 +8,19 @@ import { run } from '../../examples/programs/native-process.mjs';
 import { assertBehavior } from '../../scripts/check-rosetta.mjs';
 import { native } from './typed-batches.mjs';
 
+export function runJvmInput({ randomDraws, ...io }, command) {
+  const args = randomDraws
+    ? [
+        ...command.slice(0, -1),
+        'ReplayJvmRandom',
+        command.at(-1),
+        String(randomDraws.bound),
+        randomDraws.values.join(','),
+      ]
+    : command;
+  return native(io, 'java', args);
+}
+
 export function checkManaged(source, profile, runs, library) {
   const cwd = mkdtempSync(join(tmpdir(), 'ut-managed-'));
   const host = resolve(library);
@@ -34,15 +47,14 @@ export function checkManaged(source, profile, runs, library) {
         'Program',
       ];
       assertBehavior(
-        (_, _id, io) => native(io, 'java', command),
+        (_, _id, io) => runJvmInput(io, command),
         source,
         profile,
         runs
       );
     } else {
-      for (const file of ['MachineHostIO.dll', 'Program.runtimeconfig.json']) {
-        copyFileSync(join(host, file), join(cwd, file));
-      }
+      const config = 'Program.runtimeconfig.json';
+      copyFileSync(join(host, config), join(cwd, config));
       const file = join(cwd, 'Program.il');
       const output = join(cwd, 'Program.dll');
       writeFileSync(file, source);
@@ -53,7 +65,24 @@ export function checkManaged(source, profile, runs, library) {
         file,
       ]);
       assertBehavior(
-        (_, _id, io) => native(io, 'dotnet', [output]),
+        (_, _id, { randomDraws, ...io }) => {
+          const dll = 'MachineHostIO.dll';
+          const driver = join(cwd, dll);
+          copyFileSync(join(host, randomDraws ? 'replay' : '', dll), driver);
+          return native(
+            io,
+            'dotnet',
+            [output],
+            randomDraws
+              ? {
+                  ...process.env,
+                  DOTNET_STARTUP_HOOKS: driver,
+                  UT_NATIVE_RANDOM_BOUND: String(randomDraws.bound),
+                  UT_NATIVE_RANDOM_VALUES: randomDraws.values.join(','),
+                }
+              : process.env
+          );
+        },
         source,
         profile,
         runs

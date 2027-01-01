@@ -1,3 +1,4 @@
+import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'test-anywhere';
 import { createGrammarTranslator } from '../src/translator.js';
@@ -38,6 +39,12 @@ const forwarded = [
   'if (result) { console.log(1); }',
 ].join('\n');
 
+const nested = [
+  'function probe(x) { console.log(x); return x > 0; }',
+  'if ((probe(1) || (probe(2) && probe(3))) && probe(4)) { console.log(5); }',
+  'if (((probe(6) && probe(7)) || (probe(8) && probe(9))) && probe(10)) { console.log(11); }',
+].join('\n');
+
 const shortCircuit = [
   'function probe() { console.log(44); return 1 < 2; }',
   'if (false && probe()) { console.log(0); }',
@@ -50,7 +57,13 @@ const shortCircuit = [
 describe('Boolean operands in machine branches', () => {
   for (const to of machineTargetIds) {
     it(`keeps literal comparisons distinct from numeric and implicit truth tests in ${to}`, () => {
-      for (const source of [literals, shortCircuit, parameters, forwarded]) {
+      for (const source of [
+        literals,
+        shortCircuit,
+        parameters,
+        forwarded,
+        nested,
+      ]) {
         const result = checkEquivalence(translator, {
           source,
           from: 'javascript',
@@ -96,3 +109,39 @@ it('reads typed JVM Boolean value joins and rejects a changed false arm', () => 
     /invalid typed Boolean join/u
   );
 });
+
+it('keeps discarded branch results, literals and initialized arrays in LLVM', () => {
+  const source =
+    'const x = 2; x === 0; [5, 3]; [1.5, 2.5]; 41; 0.25; console.log(x);';
+  const llvm = translator.translate(source, 'javascript', 'llvm');
+  expect(translator.translate(llvm, 'llvm', 'javascript')).toBe(
+    translator.translate(source, 'javascript', 'javascript')
+  );
+});
+
+it('refuses an LLVM freeze whose result is used as a value', () => {
+  const llvm = translator
+    .translate('console.log(41);', 'javascript', 'llvm')
+    .replace('entry.0:', 'entry.0:\n  %kept = freeze i64 41')
+    .replace('i64 41)', 'i64 %kept)');
+  assert.throws(
+    () => translator.translate(llvm, 'llvm', 'javascript'),
+    /used freeze result/u
+  );
+});
+
+for (const target of machineTargetIds) {
+  it(`keeps isolated returns and discarded Boolean literals in ${target}`, () => {
+    for (const source of [
+      'function choose(x) { if (x < 2) { return false; } return true; }',
+      'false; true; 0; 1;',
+      'function stop() { return; }',
+      'return;',
+    ]) {
+      const code = translator.translate(source, 'javascript', target);
+      expect(translator.translate(code, target, 'javascript')).toBe(
+        translator.translate(source, 'javascript', 'javascript')
+      );
+    }
+  });
+}

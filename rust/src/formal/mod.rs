@@ -72,6 +72,7 @@ pub mod machine_reader_wasm;
 pub mod machine_reader_wasm_binary;
 mod machine_reals;
 pub mod machine_shared;
+mod machine_stack_arguments;
 mod machine_stepped_range;
 pub mod machine_wasm;
 mod machine_wasm_handles;

@@ -42,7 +42,10 @@ const portPaths = new Map([
     'formal/array-aliases.js',
     ['formal/rules/argument_passing/array_aliases.rs'],
   ],
-  ['formal/dialects/elixir-state.js', ['formal/scalar/elixir.rs']],
+  [
+    'formal/dialects/elixir-state.js',
+    ['formal/scalar/elixir.rs', 'formal/dialects/scalar/elixir_state.rs'],
+  ],
   [
     'formal/dialects/elixir-callbacks.js',
     ['formal/dialects/scalar/elixir_callbacks.rs'],
@@ -61,6 +64,10 @@ const portPaths = new Map([
   ['formal/rust-maps.js', ['formal/common_library/rust_maps.rs']],
   ['questions/identities.js', ['questions/catalog.rs']],
   ['meta/sql-integers.js', ['meta/sqlite_recurrence.rs']],
+  [
+    'meta/sqlite-array-inputs.js',
+    ['meta/sqlite_array_inputs.rs', 'meta/sqlite_array_inputs/storage.rs'],
+  ],
   [
     'meta/sqlite-text-inputs.js',
     ['meta/sqlite_text_inputs.rs', 'meta/sqlite_text_inputs/slices.rs'],
@@ -212,6 +219,8 @@ const portPaths = new Map([
   ['natural/sources-vocabulary.js', ['natural/catalog.rs']],
   ['meta/queries.js', ['meta/queries.rs', 'natural/query_templates.rs']],
   ['formal/dialects/sql-aliases.js', ['formal/dialects/sql/aliases.rs']],
+  ['formal/dialects/sql-frame.js', ['formal/dialects/sql/frame.rs']],
+  ['formal/dialects/sql-steps.js', ['formal/dialects/sql/steps.rs']],
   ['meta/sql-recurrence.js', ['meta/sqlite_recurrence.rs']],
   ['server.js', ['server/api.rs', 'server/config.rs', 'server/mod.rs']],
   ['translation/comment-syntax.js', ['formal/comment_syntax.rs']],

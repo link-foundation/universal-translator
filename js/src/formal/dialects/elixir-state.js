@@ -283,8 +283,13 @@ export function lowerState(source) {
   return out;
 }
 
+function returnScopeStart(tokens, at) {
+  const i = tokens.findIndex((t) => !['comment', 'newline'].includes(t.type));
+  return i >= 0 && at(i, 'try', 'do', '\n') ? i : -1;
+}
+
 // A tagged throw exits an anonymous reducer as well as ordinary branches.
-// Recognise it only inside a function with the matching catch clause.
+// Accept the exact matching handler in a function or around a fragment.
 export function earlyReturns(tokens, closing) {
   const out = [];
   const at = (i, ...values) =>
@@ -298,11 +303,33 @@ export function earlyReturns(tokens, closing) {
   };
   let pending = false;
   let method = false;
+  let fragment = false;
+  const fragmentStart = returnScopeStart(tokens, at);
+  function handlerEnd(i) {
+    if (!fragment) {
+      return i + 10;
+    }
+    if (
+      tokens
+        .slice(i + 12)
+        .some((token) => !['newline', 'end'].includes(token.type))
+    ) {
+      fail(tokens[i]);
+    }
+    fragment = false;
+    return i + 11;
+  }
   const close = new Set();
   for (let i = 0; i < tokens.length; i++) {
     const t = tokens[i];
+    if (i === fragmentStart) {
+      method = true;
+      fragment = true;
+      i += 2;
+      continue;
+    }
     if (at(i, 'def')) {
-      if (pending) {
+      if (pending || fragment) {
         fail(t);
       }
       method = true;
@@ -336,14 +363,14 @@ export function earlyReturns(tokens, closing) {
         'end'
       )
     ) {
-      i += 10;
+      i = handlerEnd(i);
       pending = false;
       method = false;
     } else {
       out.push(t);
     }
   }
-  if (pending) {
+  if (pending || fragment) {
     fail(tokens.at(-1));
   }
   return out;

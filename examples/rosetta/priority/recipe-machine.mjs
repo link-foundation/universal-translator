@@ -1,11 +1,11 @@
 // Recursively lower control flow once for native machine fixtures. Keep
 // scalar types, host operations and branch targets until target emission.
 import { files } from './recipe-operations.mjs';
-import { system } from './typed-inference.mjs';
+import { BindingConflict, system } from './typed-inference.mjs';
 import { entryBody, expandSteps, infer } from './typed-braces.mjs';
-import { reserveAppends } from './recipe-appends.mjs';
+import { typedAppends } from './typed-growth.mjs';
 import { proofRadix } from './recipe-proof-radix.mjs';
-import { scopedRows } from './recipe-signatures.mjs';
+import { scopedLocals, scopedRows } from './recipe-signatures.mjs';
 import { recipeTree } from './recipe-range.mjs';
 import { resolveEmptyArrays } from './typed-arrays.mjs';
 import { expandActions, typedCallbacks } from './typed-callbacks.mjs';
@@ -26,6 +26,7 @@ export const predicates = {
   'less-or-equal': 'sle',
 };
 export const hostFunctions = {
+  'random-below': 'random_below',
   'scalar-length': 'text_scalar_length',
   'scalar-at': 'text_scalar_at',
   'scalar-slice': 'text_scalar_slice',
@@ -195,19 +196,41 @@ export class MachineProcedure {
   }
 }
 
-export function machineProgram(rows, Procedure) {
-  const program = proofRadix(rows);
+function machineBindings(rows, program, scope) {
   // Radix helpers have their own parameter names. Resolve shadowing before
   // inferring the types of the helper and its callers together.
   const bind =
     program !== rows || rows.some(([, , a]) => a.name?.[0] === 'literal-name');
-  const resolved = bind ? scopedRows(program) : rows;
+  const resolved = bind ? scope(program) : rows;
   const arrays = resolveEmptyArrays(
-    reserveAppends(expandActions(entryBody(typedCallbacks(resolved))))
+    typedAppends(
+      expandActions(entryBody(typedCallbacks(resolved)), scope),
+      'machine'
+    )
   );
-  const expanded = expandSteps(arrays, 'machine');
+  const expanded = expandSteps(
+    scope === scopedLocals ? scope(arrays) : arrays,
+    'machine'
+  );
+  return { expanded, type: infer(expanded, 'machine') };
+}
+
+export function machineProgram(rows, Procedure) {
+  const program = proofRadix(rows);
+  let bindings;
+  try {
+    bindings = machineBindings(rows, program, scopedRows);
+  } catch (error) {
+    if (!(error instanceof BindingConflict)) {
+      throw error;
+    }
+    // A local in a different procedure or a loop counter can reuse
+    // a spelling without sharing the type or slot of the outer local.
+    bindings = machineBindings(rows, program, scopedLocals);
+  }
+  const { expanded, type } = bindings;
   const module = {
-    type: infer(expanded, 'machine'),
+    type,
     texts: new Map(),
     imports: new Set(),
   };

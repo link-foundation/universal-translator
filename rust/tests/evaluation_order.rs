@@ -303,3 +303,90 @@ fn extracts_cpp_words_and_signed_ints_before_a_guarded_throw() {
         }
     }
 }
+
+#[test]
+fn pure_nested_arithmetic_needs_no_c_evaluation_temporaries() {
+    let t = Translator::new();
+    let source = "rank = 7\nstep = 3\nrank += (rank - 1) // (step - 1)\nprint(rank)\n";
+    let meta = t.to_meta(source, "python").unwrap();
+    for to in ["c", "cpp", "objc"] {
+        let out = t.translate(source, "python", to, Mode::default()).unwrap();
+        let read = t.to_meta(&out, to).unwrap();
+        assert!(!contains(&read, "ExpressionSequence"));
+        assert!(same_meaning(&meta, &read));
+        let calls = t.translate("def step():\n    print(2)\n    return 3\nrank = 7\nprint(rank + (rank - 1) // step())\n", "python", to, Mode::default()).unwrap();
+        assert!(contains(
+            &t.to_meta(&calls, to).unwrap(),
+            "ExpressionSequence"
+        ));
+    }
+}
+
+#[test]
+fn guards_fortran_calls_in_logical_assignments_and_returns() {
+    let t = Translator::new();
+    let source = "function echo(value) { console.log(7); return value; }
+        function trial(i, j) {
+            let x = echo(i) && echo(j);
+            x = x || echo(j);
+            return x && (i || echo(j));
+        }
+        console.log(trial(false, true));";
+    let result = check_equivalence(
+        &t,
+        (source, "javascript"),
+        (None, "fortran"),
+        Options::default(),
+    )
+    .unwrap();
+    let code = result.translation;
+    assert_eq!(code.matches("if (ut_guard .eqv.").count(), 4, "{code}");
+    assert_eq!(code.matches("x = ut_guard").count(), 2, "{code}");
+    assert!(code.contains("trial_result = ut_guard"), "{code}");
+    assert!(result.equivalent, "{:?}", result.differences);
+    assert!(
+        t.to_meta(&code.replace("x = ut_guard", "x = i"), "fortran")
+            .is_err()
+    );
+}
+
+#[test]
+fn runs_bash_logical_calls_only_in_the_selected_branch_of_a_value() {
+    let t = Translator::new();
+    let source = "function probe(value) { console.log(7); return value; }
+        function trial(i, j) {
+            const x = probe(i) && probe(j);
+            const y = probe(i) || probe(j);
+            return x || (y && probe(j));
+        }
+        if (trial(false, true)) { console.log(1); }";
+    let result = check_equivalence(
+        &t,
+        (source, "javascript"),
+        (None, "bash"),
+        Options::default(),
+    )
+    .unwrap();
+    let code = result.translation;
+    assert_eq!(code.matches("} && REPLY=1 || REPLY=0").count(), 3, "{code}");
+    assert!(result.equivalent, "{:?}", result.differences);
+    assert!(
+        t.to_meta(&code.replace("|| REPLY=0", "|| REPLY=1"), "bash")
+            .is_err()
+    );
+}
+
+#[test]
+fn restores_bash_logical_arguments_before_testing_outer_calls() {
+    let source = "function probe(value) { console.log(7); return value; }
+        if (probe(probe(false) && probe(true)) && probe(true)) { console.log(1); }
+        if (probe(probe(true) || probe(false)) || probe(false)) { console.log(2); }";
+    let result = check_equivalence(
+        &Translator::new(),
+        (source, "javascript"),
+        (None, "bash"),
+        Options::default(),
+    )
+    .unwrap();
+    assert!(result.equivalent, "{:?}", result.differences);
+}

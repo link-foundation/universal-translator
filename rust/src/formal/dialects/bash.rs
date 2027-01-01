@@ -7,7 +7,9 @@
 mod conditions;
 mod words;
 pub(crate) use words::text_arguments;
-use words::{adjacent, numeric_vector, quoted, validate_length_bindings, word};
+use words::{
+    adjacent, ansi_quoted, escape_quoted, numeric_vector, quoted, validate_length_bindings, word,
+};
 
 use std::collections::{HashMap, HashSet};
 
@@ -184,7 +186,10 @@ fn join_replies(statements: Vec<Node>) -> Vec<Node> {
         }
         values.current = None;
         match restored.node("expression") {
-            Some(call) if restored.is("Evaluate") && call.is("Call") => {
+            Some(call)
+                if restored.is("Evaluate")
+                    && (call.is("Call") || restored.flag("bashLogical") == Some(true)) =>
+            {
                 values.current = Some(crate::source_origins::inherit(call.clone(), &restored));
             }
             _ => joined.push(restored),
@@ -215,13 +220,13 @@ pub(crate) fn set_random_draw_bindings(p: &mut Parser, bindings: &[String]) {
 const LAZY_DRAW_ERROR: &str =
     "Bash arithmetic expands a bounded draw before evaluating a short-circuit operand";
 
-fn has_lazy_draw(term: &Node, mut is_draw: impl FnMut(&Node) -> bool) -> bool {
+fn has_lazy_operand(term: &Node, mut predicate: impl FnMut(&Node) -> bool) -> bool {
     if !term.is("Binary") || !matches!(term.str("operator"), Some("and" | "or")) {
         return false;
     }
     let mut found = false;
     if let Some(right) = term.node("right") {
-        walk(right, |operand| found = found || is_draw(operand));
+        walk(right, |operand| found = found || predicate(operand));
     }
     found
 }
@@ -449,7 +454,7 @@ fn literal_output_word(p: &Parser) -> bool {
     true
 }
 
-/// echo word, or printf with a single string conversion or line break.
+/// echo word, or printf with a single conversion or line break.
 fn output(p: &mut Parser, qualified: bool) -> Parsed {
     let printf = p.next()?.value == "printf";
     let format = if printf {
@@ -465,6 +470,9 @@ fn output(p: &mut Parser, qualified: bool) -> Parsed {
         ));
     }
     let newline = format.is_empty() || format.ends_with("\\n");
+    if format.starts_with("%.0f") {
+        return words::whole_real_output(p, newline);
+    }
     let literal = ends || literal_output_word(p);
     let value = if ends { text("") } else { word(p)? };
     let kind = if printf && stderr_redirect(p) {
@@ -499,7 +507,9 @@ fn echo_format(p: &mut Parser) -> &'static str {
 
 fn output_format(p: &mut Parser) -> Parsed<String> {
     let format = p.next()?;
-    if format.kind != TokenType::Text || !["%s", "%s\\n", "\\n"].contains(&format.value.as_str()) {
+    if format.kind != TokenType::Text
+        || !["%s", "%s\\n", "%.0f", "%.0f\\n", "\\n"].contains(&format.value.as_str())
+    {
         return Err(GrammarError::syntax(
             format!("Unsupported printf format \"{}\"", format.value),
             format.line,
@@ -671,7 +681,7 @@ impl ParserDialect for Bash {
             let mut found = false;
             walk(&source, |term| {
                 found = found
-                    || has_lazy_draw(term, |operand| {
+                    || has_lazy_operand(term, |operand| {
                         operand
                             .str("callee")
                             .is_some_and(|callee| bindings.contains(callee))
@@ -709,6 +719,12 @@ impl ParserDialect for Bash {
     /// Assignments, local declarations, if, while, for, output, returns and
     /// commands.
     fn statement(&self, p: &mut Parser) -> Parsed {
+        if p.is("{") {
+            return conditions::read_reply(p);
+        }
+        if p.is("builtin") && p.is_at(":", 1) {
+            return words::read_evaluation(p);
+        }
         if p.accept("if") {
             return bash_if(p);
         }
@@ -1055,6 +1071,16 @@ fn lift(e: &mut Emitter, expression: &Node) -> Result<Node> {
             });
         }
         "Binary" => {
+            if has_lazy_operand(expression, |value| {
+                is_command(value)
+                    || matches!(
+                        value.kind.as_str(),
+                        "TextItem" | "TextSlice" | "TextCompare" | "ReadByte" | "WriteByte"
+                    )
+                    || crate::meta::real_reductions::bash_real_helper(value).is_some()
+            }) {
+                return conditions::logical_reply(e, expression);
+            }
             for key in ["left", "right"] {
                 let part = lift(e, field(expression, key)?)?;
                 lifted.set(key, part);
@@ -1166,7 +1192,7 @@ impl EmitterDialect for Bash {
     /// Arithmetic: names are bare. A call that cannot run before the
     /// statement (in a loop condition) runs in a subshell that prints REPLY.
     fn expression_in(&self, e: &mut Emitter, expression: &Node, parent: f64) -> Result<String> {
-        if has_lazy_draw(expression, |term| term.is("RandomBelow")) {
+        if has_lazy_operand(expression, |term| term.is("RandomBelow")) {
             return Err(GrammarError::new(LAZY_DRAW_ERROR));
         }
         match expression.kind.as_str() {
@@ -1266,6 +1292,7 @@ impl EmitterDialect for Bash {
                 e.state::<Script>().pending = None;
                 Ok(())
             }
+            "Evaluate" => words::evaluate(e, field(statement, "expression")?),
             "Print" | "Declaration" | "Assignment" => {
                 let mut lifted = statement.clone();
                 if let Some(value) = statement.node("value") {
@@ -1295,6 +1322,17 @@ impl EmitterDialect for Bash {
 
     fn print(&self, e: &mut Emitter, statement: &Node) -> Result<String> {
         let value = field(statement, "value")?;
+        if value.is("Number")
+            && value.str("type") == Some("real")
+            && value.number("value").is_some_and(words::safe_whole)
+        {
+            let format = if statement.flag("newline") == Some(true) {
+                "%.0f\\n"
+            } else {
+                "%.0f"
+            };
+            return Ok(format!("printf '{format}' {}", word_of(e, value, false)?));
+        }
         if e.uses.contains("input-lines") && !value.is("Text") {
             let operation = if statement.flag("newline") == Some(true) {
                 "print_line"
@@ -1305,14 +1343,16 @@ impl EmitterDialect for Bash {
         }
         let empty = value.is("Text") && value.str("value") == Some("");
         if statement.flag("newline") == Some(true) {
-            if matches!(
-                value.kind.as_str(),
-                "AbsoluteValue"
-                    | "TextLength"
-                    | "TextUtf8Length"
-                    | "TextUtf16Length"
-                    | "TextCompare"
-            ) {
+            if e.uses.contains("real-formatter")
+                || matches!(
+                    value.kind.as_str(),
+                    "AbsoluteValue"
+                        | "TextLength"
+                        | "TextUtf8Length"
+                        | "TextUtf16Length"
+                        | "TextCompare"
+                )
+            {
                 return Ok(format!("printf '%s\\n' {}", word_of(e, value, false)?));
             }
             if empty {
@@ -1434,6 +1474,14 @@ impl EmitterDialect for Bash {
     }
 
     fn program(&self, e: &mut Emitter, program: &Node) -> Result<String> {
+        // A formatter can return an echo option such as "-n", even through a variable.
+        if program
+            .nodes("functions")
+            .into_iter()
+            .any(crate::meta::real_reductions::bash_real_formatter)
+        {
+            e.uses.insert("real-formatter");
+        }
         let program = crate::meta::rewrite(program.clone(), |mut item| {
             if item.is("CollectionCall") {
                 item.kind = "Call".into();
@@ -1445,26 +1493,4 @@ impl EmitterDialect for Bash {
             e.base_program(&program)?
         ))
     }
-}
-
-fn ansi_quoted(value: &str) -> String {
-    let escaped = value
-        .replace('\\', "\\\\")
-        .replace('\'', "\\'")
-        .replace('\n', "\\n")
-        .replace('\t', "\\t")
-        .replace('\r', "\\r");
-    format!("$'{escaped}'")
-}
-
-/// Text inside double quotes, where $, ", \ and ` need a backslash.
-fn escape_quoted(value: &str) -> String {
-    let mut escaped = String::new();
-    for character in value.chars() {
-        if QUOTED_ESCAPES.contains(character) {
-            escaped.push('\\');
-        }
-        escaped.push(character);
-    }
-    escaped
 }

@@ -4,6 +4,7 @@ import { liftEach } from '../meta/sqlite-vector.js';
 import { flowLimit, readFlowBlock } from '../meta/sqlite-flow.js';
 import {
   planStream,
+  streamColumns,
   streamDivisions,
   streamOperations,
   streamOperators,
@@ -37,7 +38,24 @@ function renderBinary(expr, write) {
   return `(${write(expr.left)} ${streamOperators.get(expr.operator)} ${write(expr.right)})`;
 }
 
+const streamInputs = new Map([
+  ['ReadCharacter', 'ut_read_character()'],
+  ['ReadLine', 'ut_read_line()'],
+  ['ProcessArguments', "coalesce(:ut_arguments, '[]')"],
+]);
+
+function renderArray(length, write) {
+  if (length.kind === 'Name') {
+    // One zero per byte. An empty blob must produce [] as well.
+    return `printf('[%s]', rtrim(replace(hex(zeroblob(${write(length)})), '00', '0,'), ','))`;
+  }
+  return `json_array(${Array(length.value).fill(0).join(', ')})`;
+}
+
 function render(expr, types, helper) {
+  if (streamInputs.has(expr.kind)) {
+    return streamInputs.get(expr.kind);
+  }
   const write = (value) => render(value, types, helper);
   switch (expr.kind) {
     case 'Number':
@@ -47,9 +65,7 @@ function render(expr, types, helper) {
     case 'Name':
       return column(types, expr.name);
     case 'NewArray':
-      return `json_array(${Array(expr.length.value).fill(0).join(', ')})`;
-    case 'ProcessArguments':
-      return "coalesce(:ut_arguments, '[]')";
+      return renderArray(expr.length, write);
     case 'Length':
       return `json_array_length(${write(expr.array)})`;
     case 'Index':
@@ -60,20 +76,20 @@ function render(expr, types, helper) {
       return `ut_join(${expr.parts.map(write).join(', ')})`;
     case 'Binary':
       return renderBinary(expr, write);
-    case 'ReadCharacter':
-      return 'ut_read_character()';
-    case 'ReadLine':
-      return 'ut_read_line()';
+    case 'Unary':
+      return `(NOT ${write(expr.operand)})`;
     case 'ReadFile':
-      return `CAST(readfile(${write(expr.arguments[0])}) AS TEXT)`;
+      return expr.arguments[0].kind === 'Name'
+        ? `ut_read_file(${write(expr.arguments[0])})`
+        : `CAST(readfile(${write(expr.arguments[0])}) AS TEXT)`;
     case 'Call':
-      return `(${writeQuery(helper)})`;
+      return `(${writeQuery(helper, undefined, expr.arguments)})`;
     default:
       return `${streamOperations.get(expr.kind)[0]}(${expr.arguments.map(write).join(', ')})`;
   }
 }
 
-function writeQuery(query, helper) {
+function writeQuery(query, helper, args) {
   const { types, steps } = query;
   const table = tag(query);
   const names = [...types.keys()];
@@ -83,7 +99,13 @@ function writeQuery(query, helper) {
     : query.correlated
       ? 'CASE WHEN ut_stream.ut_pc >= 0 THEN ut_read_line() END'
       : 'ut_read_line()';
-  const initial = names.map((_, i) => (query.name && i === 0 ? seed : 'NULL'));
+  const initial = names.map((_, i) =>
+    query.literalArity && args?.[i]
+      ? render(args[i], types)
+      : query.name && i === 0
+        ? seed
+        : 'NULL'
+  );
   const write = (value) => render(value, types, helper);
   const lines = [
     `WITH RECURSIVE ${table}(${['ut_pc', 'ut_row', ...columns].join(', ')}) AS (`,
@@ -95,7 +117,7 @@ function writeQuery(query, helper) {
       : row.next;
     const value = row.value && !row.key ? write(row.value) : undefined;
     const result =
-      value && !query.name
+      value && (!query.name || row.evaluate)
         ? `${row.fragment ? 'ut_write' : 'ut_emit'}(${value})`
         : (value ?? 'NULL');
     const updates = names.map((key, j) =>
@@ -139,18 +161,49 @@ const readLine = () => node('ReadLine', { arguments: [] });
 
 function nested(parser, context) {
   check(!context.nested);
-  const helper = readQuery(parser, { nested: true });
+  const call = { nested: true };
+  const helper = readQuery(parser, call);
   if (context.helper) {
-    check(writeQuery(context.helper) === writeQuery(helper));
+    check(
+      context.helper.literalArity === helper.literalArity &&
+        writeQuery(context.helper) === writeQuery(helper)
+    );
   }
   context.helper = helper;
   return node('Call', {
     callee: helper.name,
-    arguments: [helper.input ? name(helper.input) : readLine()],
+    arguments: call.args ?? [helper.input ? name(helper.input) : readLine()],
+  });
+}
+
+function sizedArray(parser, context) {
+  const literal = (value) => {
+    const token = parser.next();
+    check(token.type === 'text' && token.value === value);
+  };
+  parser.expect('(');
+  literal('[%s]');
+  consume(parser, ', rtrim ( replace ( hex ( zeroblob (');
+  const key = parser.expectName().toLowerCase();
+  check(key.startsWith('i_') && context.columns.has(key));
+  consume(parser, ') ) ,');
+  literal('00');
+  parser.expect(',');
+  literal('0,');
+  consume(parser, ') ,');
+  literal(',');
+  consume(parser, ') )');
+  return node('NewArray', {
+    type: 'array',
+    length: name(key.slice(2)),
+    fill: number(0),
   });
 }
 
 function arrayOperation(parser, context, depth, id) {
+  if (id === 'printf') {
+    return sizedArray(parser, context);
+  }
   parser.expect('(');
   if (id === 'json_array') {
     let length = 0;
@@ -180,7 +233,12 @@ function arrayOperation(parser, context, depth, id) {
   check(path.type === 'text' && path.value === '$[%d]');
   parser.expect(',');
   let index;
-  if (parser.peek().type === 'number') {
+  if (array.startsWith('a_')) {
+    index = expression(parser, context, depth + 1);
+  } else if (parser.is('(')) {
+    index = expression(parser, context, depth + 1);
+    check(index.kind === 'Binary');
+  } else if (parser.peek().type === 'number') {
     index = number(integer(parser, 63));
   } else {
     const key = parser.expectName().toLowerCase();
@@ -211,7 +269,13 @@ function operation(parser, context, depth) {
     return node('ProcessArguments', { includeProgram: false });
   }
   if (
-    ['json_array', 'json_array_length', 'json_extract', 'json_set'].includes(id)
+    [
+      'printf',
+      'json_array',
+      'json_array_length',
+      'json_extract',
+      'json_set',
+    ].includes(id)
   ) {
     return arrayOperation(parser, context, depth, id);
   }
@@ -270,12 +334,18 @@ function operation(parser, context, depth) {
     return expression(parser, context, depth + 1);
   });
   parser.expect(')');
+  check(id !== 'ut_read_file' || args[0].kind === 'Name');
   return node(op[0], { arguments: args });
 }
 
 function expression(parser, context, depth = 0) {
   check(depth <= 32);
   if (parser.accept('(')) {
+    if (parser.accept('not')) {
+      const operand = expression(parser, context, depth + 1);
+      parser.expect(')');
+      return node('Unary', { operator: 'not', operand });
+    }
     if (parser.is('with')) {
       const call = nested(parser, context);
       parser.expect(')');
@@ -299,6 +369,24 @@ function expression(parser, context, depth = 0) {
   return operation(parser, context, depth);
 }
 
+function readOutput(parser, context, row) {
+  if (!parser.accept('null')) {
+    row.fragment = parser.accept('ut_write');
+    if (!context.nested || row.fragment) {
+      consume(parser, row.fragment ? '(' : 'ut_emit (');
+    }
+    row.value = expression(parser, context);
+    if (streamOperations.get(row.value.kind)?.[1] === 'nothing') {
+      check(row.fragment);
+      row.evaluate = true;
+    }
+    if (!context.nested || row.fragment) {
+      check(!context.nested || row.evaluate);
+      parser.expect(')');
+    }
+  }
+}
+
 function transition(parser, context, table, index) {
   consume(parser, 'all select');
   const row = {};
@@ -314,20 +402,7 @@ function transition(parser, context, table, index) {
     parser.expect('end');
   }
   parser.expect(',');
-  if (!parser.accept('null')) {
-    if (!context.nested) {
-      row.fragment = parser.accept('ut_write');
-      consume(parser, row.fragment ? '(' : 'ut_emit (');
-    }
-    row.value = expression(parser, context);
-    if (streamOperations.get(row.value.kind)?.[1] === 'nothing') {
-      check(row.fragment);
-      row.evaluate = true;
-    }
-    if (!context.nested) {
-      parser.expect(')');
-    }
-  }
+  readOutput(parser, context, row);
   for (const id of context.columns) {
     parser.expect(',');
     if (!parser.accept(id)) {
@@ -347,34 +422,33 @@ function transition(parser, context, table, index) {
 
 const typeOf = (tag_) =>
   ({ i: 'integer', t: 'text', a: 'array', v: 'array<text>' })[tag_];
-function readQuery(parser, context) {
-  consume(parser, 'with recursive');
-  const table = parser.expectName().toLowerCase();
-  check(
-    context.nested
-      ? /^fn_[it]_[a-z][a-z0-9_]*$/u.test(table)
-      : table === 'ut_stream'
-  );
-  consume(parser, '( ut_pc , ut_row');
-  const types = new Map();
-  context.columns = new Set();
-  while (parser.accept(',')) {
-    const id = parser.expectName().toLowerCase();
-    check(
-      types.size < 16 &&
-        /^[itav]_[a-z][a-z0-9_]*$/u.test(id) &&
-        !types.has(id.slice(2))
-    );
-    types.set(id.slice(2), typeOf(id[0]));
-    context.columns.add(id);
+function readLiteralSeed(parser, context, i) {
+  if (!context.nested || i !== (context.args?.length ?? 0)) {
+    return false;
   }
-  consume(parser, ') as ( values (');
-  check(integer(parser) === 0);
-  consume(parser, ', null');
+  if (parser.peek().type === 'text') {
+    (context.args ??= []).push(text(parser.next().value));
+    return true;
+  }
+  if (
+    i > 0 &&
+    (parser.peek().type === 'number' || parser.peek().value === '-')
+  ) {
+    const sign = parser.accept('-') ? -1 : 1;
+    context.args.push(number(sign * integer(parser, Number.MAX_SAFE_INTEGER)));
+    return true;
+  }
+  return false;
+}
+
+function readSeeds(parser, context, types) {
   let correlated = false;
   let input;
   for (let i = 0; i < types.size; i++) {
     consume(parser, ',');
+    if (readLiteralSeed(parser, context, i)) {
+      continue;
+    }
     if (context.nested && i === 0) {
       if (parser.accept('ut_stream')) {
         parser.expect('.');
@@ -398,6 +472,34 @@ function readQuery(parser, context) {
     }
   }
   parser.expect(')');
+  return { correlated, input };
+}
+
+function readQuery(parser, context) {
+  consume(parser, 'with recursive');
+  const table = parser.expectName().toLowerCase();
+  check(
+    context.nested
+      ? /^fn_[it]_[a-z][a-z0-9_]*$/u.test(table)
+      : table === 'ut_stream'
+  );
+  consume(parser, '( ut_pc , ut_row');
+  const types = new Map();
+  context.columns = new Set();
+  while (parser.accept(',')) {
+    const id = parser.expectName().toLowerCase();
+    check(
+      types.size < streamColumns &&
+        /^[itav]_[a-z][a-z0-9_]*$/u.test(id) &&
+        !types.has(id.slice(2))
+    );
+    types.set(id.slice(2), typeOf(id[0]));
+    context.columns.add(id);
+  }
+  consume(parser, ') as ( values (');
+  check(integer(parser) === 0);
+  consume(parser, ', null');
+  const { correlated, input } = readSeeds(parser, context, types);
   const steps = [];
   for (;;) {
     while (parser.peek().type === 'newline') {
@@ -413,6 +515,7 @@ function readQuery(parser, context) {
   const signature = context.nested
     ? {
         name: table.slice(5).replaceAll('__', '-'),
+        literalArity: context.args?.length ?? 0,
         correlated,
         input,
         returnType: typeOf(table[3]),
@@ -422,13 +525,23 @@ function readQuery(parser, context) {
 }
 
 function liftHelper(helper) {
-  const [[key, type] = []] = helper.types;
+  const [[key, type] = [], ...rest] = helper.types;
   check(type === 'text');
+  const parameters = [{ name: key, type }];
+  for (const [name, type] of rest.slice(
+    0,
+    Math.max(0, helper.literalArity - 1)
+  )) {
+    check(['integer', 'text'].includes(type));
+    parameters.push({ name, type });
+  }
+  const body = readFlowBlock(helper, helper.types, true);
+  body.statements = liftEach(body.statements, 'text');
   return node('Function', {
     name: helper.name,
     returnType: helper.returnType,
-    parameters: [{ name: key, type }],
-    body: readFlowBlock(helper, helper.types, true),
+    parameters,
+    body,
   });
 }
 

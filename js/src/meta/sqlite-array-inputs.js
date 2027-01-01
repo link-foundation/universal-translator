@@ -2,7 +2,7 @@
 // own literal into a fresh vector before the program reads or writes it.
 import { integerCallInputs } from './sql-recurrence.js';
 import { planIntegerFlow } from './sqlite-flow.js';
-import { inlineArrayUpdates } from './sqlite-array-updates.js';
+import { inlineArrayUpdates, composeArrays } from './sqlite-array-updates.js';
 import { textExits } from './sqlite-helper.js';
 import { wordInputs, wordLookup } from './sqlite-word-inputs.js';
 import { textTables } from './sqlite-text-tables.js';
@@ -87,7 +87,8 @@ function inputs(main, fn, index) {
     if (
       !elements ||
       starts.length >= 64 ||
-      values.length + elements.length > 1024 ||
+      elements.length > 1024 ||
+      values.length + elements.length > 6 * 1024 ||
       !elements.every(integer)
     ) {
       return;
@@ -95,6 +96,12 @@ function inputs(main, fn, index) {
     rowArgs.forEach((arg, i) => args[i].push(arg));
     values.push(...elements);
     starts.push(number(values.length));
+  }
+  if (
+    values.length > 1024 &&
+    values.some((v) => v.value < 0 || v.value > 255)
+  ) {
+    return;
   }
   if (starts.length > 1) {
     return { values, starts, args };
@@ -123,11 +130,13 @@ function inspect(body, key, parameters, maxNodes) {
     if (
       ++count > maxNodes ||
       id?.startsWith('utarray') ||
-      ['Call', 'ForEach'].includes(v.kind)
+      v.kind === 'Call' ||
+      (v.kind === 'ForEach' &&
+        (v.array.kind !== 'Name' || !arrays.has(v.array.name)))
     ) {
       valid = false;
     }
-    if (v.kind === 'Declaration' || v.kind === 'CountingLoop') {
+    if (['Declaration', 'CountingLoop', 'ForEach'].includes(v.kind)) {
       valid &&= !names.has(id);
       names.add(id);
     }
@@ -651,8 +660,10 @@ function signature(fn) {
   const params = fn.parameters;
   const arrays = params.filter((p) => p.type === 'array');
   if (
-    params.length > 5 ||
-    (params.length > 3 && arrays.length !== 1) ||
+    // Each vector has separate data and offset columns. The flow planner
+    // checks the combined storage, step count and bounds of every read.
+    params.length > 6 ||
+    arrays.length > 4 ||
     !arrays.length ||
     params.some(
       (p) =>
@@ -701,8 +712,9 @@ function dispatch(program) {
     count > 512 ||
     !functions.every(
       (f) =>
-        f.parameters.length === 1 &&
-        signature(f) &&
+        f.parameters.length === functions[0].parameters.length &&
+        signature(f)?.index === 0 &&
+        f.parameters.slice(1).every((p) => p.type === 'integer') &&
         ['integer', 'text'].includes(f.returnType)
     )
   ) {
@@ -717,7 +729,8 @@ function dispatch(program) {
   const items = [];
   for (const [i, fn] of functions.entries()) {
     const param = fn.parameters[0].name;
-    const body = bodyOf(fn, param, new Map(), table.args);
+    const raw = bodyOf(fn, param, new Map(), table.args);
+    const body = raw && finishArrayCalls(raw, fn);
     if (!body) {
       return;
     }
@@ -736,15 +749,21 @@ function dispatch(program) {
       }
       return v;
     });
+    const bindings = fn.parameters
+      .slice(1)
+      .map((p, j) =>
+        declare(local(p.name), 'integer', at(scalars + j, name(row)))
+      );
     items.push(
       node('If', {
         condition: binary('equal', at(target, name(row)), number(i)),
-        then,
+        then: block([...bindings, ...then.statements]),
       })
     );
   }
   const statements = [
     ...chunks(data, table.values),
+    ...table.args.map((args, j) => vector(scalars + j, args)),
     vector(target, tags),
     vector(offsets, table.starts),
     loop(row, number(tags.length), [
@@ -1132,7 +1151,7 @@ function validHelpers(program, fields, helpers, fn) {
         !f.comments?.length &&
         Object.keys(f).every((k) => fields.has(k)) &&
         (['integer', 'text', 'boolean'].includes(f.returnType) ||
-          (f !== fn && helpers.size === 2 && f.returnType === 'array'))
+          (f !== fn && helpers.size <= 3 && f.returnType === 'array'))
     )
   );
 }
@@ -1214,6 +1233,17 @@ export function specializeArrayInputs(program, fields) {
     return dispatch(program);
   }
   helpers.delete(id);
+  return specializeHelpers(program, fields, fn, helpers);
+}
+
+function specializeHelpers(program, fields, fn, helpers) {
+  if (
+    helpers.size === 2 &&
+    [...helpers.values()].some((f) => f.returnType === 'array')
+  ) {
+    const composed = composeArrays(fn, helpers);
+    return composed && specializeColumns(program, composed, new Map());
+  }
   if (
     [...helpers.values()].some(
       (f) => !['integer', 'array', 'text'].includes(f.returnType)
@@ -1347,6 +1377,17 @@ function batch(program, fn, { key, arrays }, table, items) {
 // Keep each literal within the SQLite writer's 64-element bound. A row
 // can span the split, so choose its source by absolute element position.
 function chunks(key, values) {
+  // Six bytes fit exactly in both SQLite and binary64. Keep offsets in bytes
+  // so an input can start or end in the middle of a cell.
+  if (values.length > 1024) {
+    const powers = Array.from({ length: 6 }, (_, i) => 256 ** i);
+    const cells = [];
+    for (let i = 0; i < values.length; i += 6) {
+      const part = values.slice(i, i + 6);
+      cells.push(number(part.reduce((n, v, j) => n + v.value * powers[j], 0)));
+    }
+    return [vector(`${key}powers`, powers.map(number)), ...chunks(key, cells)];
+  }
   const arrays = [vector(key, values.slice(0, 64))];
   for (let start = 64; start < values.length; start += 64) {
     arrays.push(vector(`${key}tail${start}`, values.slice(start, start + 64)));
@@ -1361,9 +1402,20 @@ function copyInput(key, count, suffix = '') {
   const length = `${size}${suffix}`;
   const cursor = `utarraycursor${suffix}`;
   const end = at(positions, binary('add', name(row), number(1)));
-  const pos = binary('add', start, name(cursor));
-  const copy = (value) =>
-    node('IndexAssignment', { name: key, index: name(cursor), value });
+  const index = binary('add', start, name(cursor));
+  const packed = count > 1024;
+  const pos = packed ? binary('divide', index, number(6)) : index;
+  const copy = (cell) => {
+    let value = cell;
+    if (packed) {
+      const power = at(
+        `${source}powers`,
+        binary('remainder', index, number(6))
+      );
+      value = binary('remainder', binary('divide', cell, power), number(256));
+    }
+    return node('IndexAssignment', { name: key, index: name(cursor), value });
+  };
   // Split at chunk boundaries so each element needs at most four guards,
   // even in the largest input. Each branch only indexes its own chunk.
   function select(lo, hi) {
@@ -1385,7 +1437,7 @@ function copyInput(key, count, suffix = '') {
       otherwise: block([select(mid, hi)]),
     });
   }
-  const step = select(0, Math.ceil(count / 64));
+  const step = select(0, Math.ceil(count / (packed ? 384 : 64)));
   return [
     declare(length, 'integer', binary('subtract', end, start)),
     {

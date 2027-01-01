@@ -1,8 +1,12 @@
 // Independent template for the Python integer fixture subset. Pass the entire
 // store through each control expression, including variables left unchanged.
+import { decimalOperand } from '../../../experiments/issue-57-session/integer-fixtures.mjs';
 import { fixtureLocals } from '../../../experiments/issue-57-session/integer-locals.mjs';
 
-function value({ left, op, right }) {
+function value(program, item) {
+  const { op } = item;
+  const left = decimalOperand(program, 'elixir', item.left);
+  const right = decimalOperand(program, 'elixir', item.right);
   if (!op) {
     return left;
   }
@@ -46,19 +50,21 @@ export function elixirInteger(program) {
         `${state} = Enum.reduce_while Stream.cycle([nil]), ${state}, fn _, ${state} ->`
       );
       depth++;
-      write(`if ${value(item)} do`);
+      write(`if ${value(program, item)} do`);
       depth++;
     } else if (item.control === 'if') {
-      write(`${state} = if ${value(item)} do`);
+      write(`${state} = if ${value(program, item)} do`);
       depth++;
     } else if (item.literal !== undefined) {
       write(
         `IO.${item.newline ? 'puts' : 'write'} ${JSON.stringify(item.literal)}`
       );
     } else if (item.output) {
-      write(`IO.${item.newline === false ? 'write' : 'puts'} ${value(item)}`);
+      write(
+        `IO.${item.newline === false ? 'write' : 'puts'} ${value(program, item)}`
+      );
     } else {
-      write(`${item.name} = ${value(item)}`);
+      write(`${item.name} = ${value(program, item)}`);
     }
   }
   return `${lines.join('\n')}\n`;

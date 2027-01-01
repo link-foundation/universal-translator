@@ -638,7 +638,11 @@ button.link {
   margin-inline-start: 4px;
 }
 
+/* The SVG viewBox follows the editor row. Its previous aspect ratio
+   must never set the minimum height of that row on a resize. */
 .map-strip {
+  contain: size;
+  min-height: 0;
   align-self: stretch;
   width: 100%;
   height: 100%;
@@ -682,6 +686,17 @@ button.link {
 .monaco-editor .map-region.map-active {
   background: rgba(var(--map), 0.42);
   outline: 1px solid rgba(var(--map), 0.7);
+}
+
+.monaco-editor .map-context {
+  background: #b4def9 !important;
+  color: #123659 !important;
+}
+
+.monaco-editor .map-selection {
+  background: #1743a5 !important;
+  color: #fff !important;
+  outline: 1px solid #fff;
 }
 
 /* WebKit paints a native document selection down the blank margin after
@@ -841,6 +856,12 @@ button.link {
 .app-footer a:hover {
   color: var(--color-primary);
 }
+.header-version {
+  margin-inline-start: 0.75em;
+  color: inherit;
+  text-underline-offset: 0.2em;
+}
+.header-version,
 #release-version {
   font-family: var(--mono);
 }

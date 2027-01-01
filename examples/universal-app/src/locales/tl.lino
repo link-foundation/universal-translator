@@ -58,6 +58,8 @@ tl
     allOrNothing "Lahat o wala (walang bahagyang salin)"
     wrap "Hatiin ang mahahabang linya"
     braces "Mga kulot na panaklong"
+    functionNaming "Mga pangalan ng function"
+    variableNaming "Mga pangalan ng variable"
     bracesWritten "Ayon sa pagkakasulat"
     sameLine "Sa linya ng pahayag"
     nextLine "Hiwalay na linya"

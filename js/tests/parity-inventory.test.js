@@ -117,6 +117,11 @@ const pairedModules = [
     'rust/src/formal/scalar/reader.rs',
   ],
   [
+    'js/src/formal/dialects/elixir-state.js',
+    'rust/src/formal/scalar/elixir.rs',
+    'rust/src/formal/dialects/scalar/elixir_state.rs',
+  ],
+  [
     'js/src/formal/dialects/scalar-writer.js',
     'rust/src/formal/dialects/scalar.rs',
   ],
@@ -166,6 +171,14 @@ const pairedModules = [
   [
     'js/src/formal/dialects/sql-aliases.js',
     'rust/src/formal/dialects/sql/aliases.rs',
+  ],
+  [
+    'js/src/formal/dialects/sql-frame.js',
+    'rust/src/formal/dialects/sql/frame.rs',
+  ],
+  [
+    'js/src/formal/dialects/sql-steps.js',
+    'rust/src/formal/dialects/sql/steps.rs',
   ],
   ['js/src/meta/sql-recurrence.js', 'rust/src/meta/sqlite_recurrence.rs'],
   [

@@ -88,11 +88,9 @@ fn prove_goals_stay_in_their_executable_blocks() {
         .translate_with(code, "rattle", "rattle", Options::default())
         .unwrap();
     let words = output.split_whitespace().collect::<Vec<_>>().join(" ");
-    assert!(
-        words.contains(
-            "let y: i64 = x; prove! { y ≡ args.x }; if y > 0 { prove! { 0 < y }; return y;"
-        )
-    );
+    assert!(words.contains(
+        "let y: i64 = x; prove! { y ≡ args.x }; if y > 0 { prove! { pos 0 <ℤ y }; return y;"
+    ));
     assert_eq!(
         t.to_meta(&output, "rattle").unwrap().node("rattle"),
         meta.node("rattle")

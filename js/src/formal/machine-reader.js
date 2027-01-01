@@ -8,6 +8,10 @@
 // A reader returns { comments, functions, main }. Every function has
 // { name, parameterCount, slotNames, returns, comments, code }.
 
+import {
+  registers as argumentRegisters,
+  stackParameters,
+} from './machine-stack-arguments.js';
 import { linesOrigin } from './machine-source.js';
 
 import {
@@ -110,7 +114,6 @@ const nasmArithmetic = [
   [['cqo', 'idiv rcx', 'mov rax, rdx'], 'remainder'],
   [['cqo', 'idiv rcx'], 'divide'],
 ];
-const argumentRegisters = ['rdi', 'rsi', 'rdx', 'rcx', 'r8', 'r9'];
 
 // ---------------------------------------------------------------------------
 // x86-64 NASM
@@ -401,6 +404,9 @@ function readNasmProcedure(name, comments, lines, texts, errorRules) {
     parameterCount += 1;
     index += 1;
   }
+  const added = stackParameters('nasm', lines, index, parameterCount, slots);
+  parameterCount += added;
+  index += 2 * added;
   if (name === 'main' && lines[index] === nativeIoEntry('nasm')) {
     index += 1;
   }

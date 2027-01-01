@@ -5,6 +5,8 @@ use crate::formal::emitter::{Emitter, Result, field};
 use crate::formal::lexer::TokenType;
 use crate::formal::parser::{Parsed, Parser};
 use crate::formal::sqlite_recurrence::SqliteQueries;
+use crate::meta::collections::OPERATIONS as COLLECTIONS;
+use crate::meta::io::OPERATIONS as IO;
 use crate::meta::map_selections::deferred_field;
 use crate::meta::queries::query;
 use crate::meta::runtime_operations::operation;
@@ -12,9 +14,21 @@ use crate::meta::sql_values::{
     is_output, printed_boolean, printed_integer, printed_length, printed_literal, text_value,
     writes_unescaped,
 };
+use crate::meta::sqlite_stream::OPERATIONS as STREAM_OPERATIONS;
 use crate::meta::{GrammarError, Node, name, rewrite, text, walk};
 
 mod aliases;
+mod frame;
+mod steps;
+
+pub(crate) fn read_sql_fragment(source: &str) -> Option<Node> {
+    let sql = source.trim();
+    if sql.starts_with(steps::START) {
+        steps::read(sql)
+    } else {
+        frame::read_sql_fragment(sql)
+    }
+}
 
 pub(super) struct Sql;
 
@@ -99,12 +113,12 @@ const OPERATORS: &[(&str, &str, usize)] = &[
 ];
 
 fn real_expression(part: &Node) -> bool {
-    part.str("type") == Some("real")
+    (part.is("Number") && part.str("type") == Some("real"))
         || part.str("operator") == Some("realDivide")
-        || (part.is("SqlUnary")
+        || ((part.is("Unary") || part.is("SqlUnary"))
             && part.str("operator") == Some("negate")
             && part.node("operand").is_some_and(real_expression))
-        || (part.is("SqlBinary")
+        || ((part.is("Binary") || part.is("SqlBinary"))
             && matches!(
                 part.str("operator"),
                 Some("add" | "subtract" | "multiply" | "remainder")
@@ -299,16 +313,16 @@ fn bind_columns(
     Ok(bound)
 }
 
+fn simple_identifier(id: &str) -> bool {
+    let mut bytes = id.bytes();
+    bytes
+        .next()
+        .is_some_and(|first| first.is_ascii_alphabetic() || first == b'_')
+        && bytes.all(|byte| byte.is_ascii_alphanumeric() || byte == b'_')
+}
+
 fn range_variable(alias: Option<&str>) -> &str {
-    alias
-        .filter(|alias| {
-            let mut bytes = alias.bytes();
-            bytes
-                .next()
-                .is_some_and(|first| first.is_ascii_alphabetic() || first == b'_')
-                && bytes.all(|byte| byte.is_ascii_alphanumeric() || byte == b'_')
-        })
-        .unwrap_or("row")
+    alias.filter(|id| simple_identifier(id)).unwrap_or("row")
 }
 
 fn projection_list(p: &mut Parser) -> Parsed {
@@ -731,6 +745,474 @@ fn with_row_separator(statement: &Node, query: String) -> String {
     }
 }
 
+// Only pure operations can be embedded in other expressions.
+fn read_text_projection(part: &Node) -> Option<Node> {
+    let id = part.str("callee")?;
+    if id.eq_ignore_ascii_case("ut_join") {
+        return Some(
+            Node::new("Interpolation")
+                .with("parts", part.node_list("arguments"))
+                .with("type", "text"),
+        );
+    }
+    let (kind, ..) = STREAM_OPERATIONS.iter().find(|(kind, function, ..)| {
+        kind.starts_with("Text") && function.eq_ignore_ascii_case(id)
+    })?;
+    operation(kind)?.expression(part.node_list("arguments"))
+}
+
+fn integer_part(part: &Node) -> bool {
+    match part.kind.as_str() {
+        "Unary" => {
+            part.str("operator") == Some("negate") && part.node("operand").is_some_and(integer_part)
+        }
+        "Binary" => {
+            matches!(
+                part.str("operator"),
+                Some("add" | "subtract" | "multiply" | "divide" | "remainder")
+            ) && part.node("left").is_some_and(integer_part)
+                && part.node("right").is_some_and(integer_part)
+        }
+        "Number" => {
+            part.str("type") != Some("real")
+                && part
+                    .number("value")
+                    .is_some_and(|n| n.abs() <= 9_007_199_254_740_991.0 && n.fract() == 0.0)
+        }
+        "Name" | "Length" | "Index" | "Call" => true,
+        kind => {
+            kind.starts_with("Text") && operation(kind).is_some_and(|op| op.result == "integer")
+        }
+    }
+}
+
+// Free columns get their types from the enclosing query. For known
+// arguments avoid implicit conversions of reals and booleans.
+fn text_argument(part: &Node, expected: Option<&str>) -> bool {
+    if !scalar_operand(part) {
+        return false;
+    }
+    if part.is("CollectionCall") {
+        let spec = &COLLECTIONS[part.str("operation").unwrap()];
+        return (spec.result == "element" && expected.is_none())
+            || (spec.result == "integer" && expected != Some("text"));
+    }
+    let textual = matches!(
+        part.kind.as_str(),
+        "Name" | "Index" | "Text" | "Interpolation" | "Call"
+    ) || (part.kind.starts_with("Text")
+        && operation(&part.kind).is_some_and(|op| op.result == "text"));
+    (expected != Some("integer") && textual) || (expected != Some("text") && integer_part(part))
+}
+
+fn text_projection(part: &Node) -> bool {
+    if part.is("Interpolation") {
+        let parts = part.nodes("parts");
+        return (2..=32).contains(&parts.len())
+            && parts.into_iter().all(|p| text_argument(p, None));
+    }
+    let Some((_, _, _, params)) = STREAM_OPERATIONS
+        .iter()
+        .find(|(kind, ..)| kind.starts_with("Text") && part.is(kind))
+    else {
+        return false;
+    };
+    let args = part.nodes("arguments");
+    args.len() == params.len()
+        && args
+            .into_iter()
+            .zip(*params)
+            .all(|(arg, ty)| text_argument(arg, Some(ty)))
+}
+
+// A stateful action must be the entire projection. SQLite does not
+// guarantee an evaluation order for sibling expressions.
+const INPUT_BINDINGS: [&str; 4] = ["ReadLine", "ReadFile", "ReadFileLines", "WriteFile"];
+
+fn input_binding(kind: &str) -> String {
+    format!("ut_{}", IO[kind].name.replace('-', "_"))
+}
+
+fn collection_projection(part: &Node, root: bool) -> bool {
+    let Some(spec) = part.str("operation").and_then(|name| COLLECTIONS.get(name)) else {
+        return false;
+    };
+    let args = part.nodes("arguments");
+    spec.arity == args.len()
+        && (root || spec.access.as_deref() == Some("read"))
+        && (spec.access.is_none() || args[0].is("Name"))
+        && (!spec.key || matches!(args[1].kind.as_str(), "Name" | "Text"))
+        && args.into_iter().all(scalar_operand)
+}
+
+fn projection(part: &Node) -> bool {
+    match part.kind.as_str() {
+        kind if INPUT_BINDINGS.contains(&kind) => {
+            let args = part.nodes("arguments");
+            args.len() == IO[kind].parameters.len()
+                && args
+                    .into_iter()
+                    .all(|arg| (arg.is("Name") || arg.is("Text")) && scalar_operand(arg))
+        }
+        "ProcessArguments" => part.flag("includeProgram") != Some(true),
+        "TextCharacters" => {
+            matches!(part.nodes("arguments").as_slice(), [arg] if text_argument(arg, Some("text")))
+        }
+        "NewArray" => {
+            part.node("length")
+                .is_some_and(|n| scalar_operand(n) && integer_part(n))
+                && part.node("fill").is_some_and(|v| {
+                    matches!(v.kind.as_str(), "Number" | "Text" | "Name") && scalar_operand(v)
+                })
+        }
+        "CollectionCall" => collection_projection(part, true),
+        _ => scalar_operand(part),
+    }
+}
+
+fn read_host_projection(part: &Node) -> Option<Node> {
+    let id = part.str("callee")?;
+    if let Some(kind) = INPUT_BINDINGS
+        .into_iter()
+        .find(|kind| id.eq_ignore_ascii_case(&input_binding(kind)))
+    {
+        return Some(Node::new(kind).with("arguments", part.node_list("arguments")));
+    }
+    if id.eq_ignore_ascii_case("ut_collection") {
+        let mut args = part.node_list("arguments");
+        if args.first()?.is("Text") {
+            let name = args.remove(0);
+            return Some(
+                Node::new("CollectionCall")
+                    .with("operation", name.str("value")?)
+                    .with("arguments", args),
+            );
+        }
+    }
+    if let Some([length, fill]) = call_arguments(part, "ut_array_fill") {
+        return Some(
+            Node::new("NewArray")
+                .with("length", length.clone())
+                .with("fill", fill.clone()),
+        );
+    }
+    if id.eq_ignore_ascii_case("ut_scalar_characters") {
+        return operation("TextCharacters")?.expression(part.node_list("arguments"));
+    }
+    if let Some([]) = call_arguments(part, "ut_arguments") {
+        return Some(Node::new("ProcessArguments").with("includeProgram", false));
+    }
+    None
+}
+
+// Scalar projection fragments have no SELECT or output of their own.
+// Use the same SQLite JSON arrays as whole programs. Only the path
+// format emitted for zero-based integer indices is reversible.
+fn read_scalar_call(part: Node) -> Node {
+    if !part.is("Call") {
+        return part;
+    }
+    if part
+        .str("callee")
+        .is_some_and(|id| id.eq_ignore_ascii_case("json_array"))
+    {
+        return Node::new("ArrayLiteral").with("elements", part.node_list("arguments"));
+    }
+    if let Some([operand]) = call_arguments(&part, "abs") {
+        return Node::new("AbsoluteValue").with("arguments", vec![operand.clone()]);
+    }
+    if let Some([array]) = call_arguments(&part, "json_array_length") {
+        return Node::new("Length").with("array", array.clone());
+    }
+    if let Some([array, path]) = call_arguments(&part, "json_extract")
+        && let Some([format, index]) = call_arguments(path, "printf")
+        && format.is("Text")
+        && format.str("value") == Some("$[%d]")
+    {
+        return Node::new("Index")
+            .with("array", array.clone())
+            .with("index", index.clone());
+    }
+    read_text_projection(&part)
+        .or_else(|| read_host_projection(&part))
+        .unwrap_or(part)
+}
+
+fn scalar_call(part: Node) -> Node {
+    let call = |callee: &str, arguments: Vec<Node>| {
+        Node::new("Call")
+            .with("callee", callee)
+            .with("arguments", arguments)
+    };
+    if let Some((_, function, ..)) = STREAM_OPERATIONS
+        .iter()
+        .find(|(kind, ..)| kind.starts_with("Text") && part.is(kind))
+    {
+        return call(function, part.node_list("arguments"));
+    }
+    match part.kind.as_str() {
+        kind if INPUT_BINDINGS.contains(&kind) => {
+            call(&input_binding(kind), part.node_list("arguments"))
+        }
+        "CollectionCall" => {
+            let mut args = part.node_list("arguments");
+            args.insert(0, text(part.str("operation").unwrap()));
+            call("ut_collection", args)
+        }
+        "NewArray" => call(
+            "ut_array_fill",
+            vec![
+                part.node("length").unwrap().clone(),
+                part.node("fill").unwrap().clone(),
+            ],
+        ),
+        "TextCharacters" => call("ut_scalar_characters", part.node_list("arguments")),
+        "ProcessArguments" => call("ut_arguments", vec![]),
+        "Interpolation" => call("ut_join", part.node_list("parts")),
+        "AbsoluteValue" => call("abs", part.node_list("arguments")),
+        "ArrayLiteral" => call("json_array", part.node_list("elements")),
+        "Length" => call(
+            "json_array_length",
+            vec![part.node("array").unwrap().clone()],
+        ),
+        "Index" => call(
+            "json_extract",
+            vec![
+                part.node("array").unwrap().clone(),
+                call(
+                    "printf",
+                    vec![text("$[%d]"), part.node("index").unwrap().clone()],
+                ),
+            ],
+        ),
+        _ => part,
+    }
+}
+
+fn array_index(part: &Node) -> bool {
+    match part.kind.as_str() {
+        "Number" => {
+            part.str("type") != Some("real")
+                && part.number("value").is_some_and(|value| {
+                    (0.0..=9_007_199_254_740_991.0).contains(&value) && value.fract() == 0.0
+                })
+        }
+        "Name" => scalar_operand(part),
+        "Binary" => {
+            matches!(
+                part.str("operator"),
+                Some("add" | "subtract" | "multiply" | "divide" | "remainder")
+            ) && part.node("left").is_some_and(array_index)
+                && part.node("right").is_some_and(array_index)
+        }
+        _ => false,
+    }
+}
+
+// Pass a free function's name as a literal to an explicitly registered
+// dispatcher, preserving case and separating bindings from SQLite builtins.
+fn bound_call(part: &Node) -> bool {
+    let arguments = part.nodes("arguments");
+    let Some((callee, args)) = arguments.split_first() else {
+        return false;
+    };
+    part.str("callee") == Some("ut_call")
+        && part.get("typeArguments").is_none()
+        && callee.is("Text")
+        && callee.str("value").is_some_and(simple_identifier)
+        && args.len() <= 126
+        && args.iter().all(|arg| scalar_operand(arg))
+}
+
+fn unbind_call(part: Node) -> Node {
+    if !part.is("Call") {
+        return part;
+    }
+    let mut args = part.node_list("arguments");
+    let name = args.remove(0);
+    Node::new("Call")
+        .with("callee", name.str("value").unwrap())
+        .with("arguments", args)
+}
+
+fn bind_column(part: Node, javascript: bool) -> Node {
+    if part.is("Call") && part.get("typeArguments").is_none() {
+        let mut args = part.node_list("arguments");
+        args.insert(0, text(part.str("callee").unwrap_or_default()));
+        return Node::new("Call")
+            .with("callee", "ut_call")
+            .with("arguments", args);
+    }
+    // A free JS binding has no declaration to resolve .length against.
+    // As with free indexed columns, its query must provide a JSON array.
+    if javascript
+        && part.is("Name")
+        && let Some(array) = part.str("name").and_then(|id| id.strip_suffix(".length"))
+    {
+        return Node::new("Length").with("array", name(array));
+    }
+    part
+}
+
+// Only use operators with matching scalar syntax in both directions.
+fn scalar_operand(part: &Node) -> bool {
+    match part.kind.as_str() {
+        "CollectionCall" => collection_projection(part, false),
+        "Call" => bound_call(part),
+        "ArrayLiteral" => {
+            let elements = part.nodes("elements");
+            elements.len() <= 127
+                && elements.iter().all(|item| {
+                    matches!(item.kind.as_str(), "Number" | "Text" | "Name") && scalar_operand(item)
+                })
+        }
+        "Length" | "Index" => {
+            part.node("array").is_some_and(|array| {
+                matches!(array.kind.as_str(), "Name" | "ArrayLiteral") && scalar_operand(array)
+            }) && (part.is("Length") || part.node("index").is_some_and(array_index))
+        }
+        "AbsoluteValue" => {
+            matches!(part.nodes("arguments").as_slice(), [value] if scalar_operand(value))
+        }
+        "Name" => {
+            part.get("parts").is_none()
+                && part.str("name").is_some_and(|name| {
+                    let mut chars = name.chars();
+                    chars.next().is_some_and(|c| c == '_' || c.is_alphabetic())
+                        && chars.all(|c| c == '_' || c.is_alphanumeric())
+                })
+        }
+        "Number" | "Boolean" => true,
+        "Text" => part.str("value").is_some_and(|s| !s.contains('\0')),
+        "Unary" => {
+            matches!(part.str("operator"), Some("not" | "negate"))
+                && part.node("operand").is_some_and(scalar_operand)
+        }
+        "Binary" => {
+            let registered = OPERATORS
+                .iter()
+                .any(|(_, op, _)| part.str("operator") == Some(*op));
+            let real_division = part.str("operator") == Some("realDivide")
+                && (part.node("left").is_some_and(real_expression)
+                    || part.node("right").is_some_and(real_expression));
+            (registered || real_division)
+                && part.node("left").is_some_and(scalar_operand)
+                && part.node("right").is_some_and(scalar_operand)
+        }
+        _ => text_projection(part),
+    }
+}
+
+fn indexed_update(name: &str, expression: &Node) -> Option<Node> {
+    let [array, path, value] = call_arguments(expression, "json_replace")?;
+    let [format, index] = call_arguments(path, "printf")?;
+    (array.is("Name")
+        && array.str("name") == Some(name)
+        && scalar_operand(array)
+        && format.is("Text")
+        && format.str("value") == Some("$[%d]")
+        && array_index(index)
+        && projection(value))
+    .then(|| {
+        Node::new("IndexAssignment")
+            .with("name", name)
+            .with("index", index.clone())
+            .with("value", rewrite(value.clone(), unbind_call))
+    })
+}
+
+fn read_sql_scalar(source: &str, receiver: Option<&str>) -> Option<Node> {
+    let syntax = crate::formal::languages::language_syntax("sql").ok()?;
+    let tokens = crate::formal::lexer::tokenize(source, &syntax).ok()?;
+    if tokens.iter().any(|token| {
+        token.kind == TokenType::Name
+            && token.quote.is_none()
+            && matches!(
+                token.value.to_ascii_lowercase().as_str(),
+                "select"
+                    | "from"
+                    | "where"
+                    | "as"
+                    | "insert"
+                    | "delete"
+                    | "update"
+                    | "drop"
+                    | "create"
+                    | "with"
+                    | "order"
+                    | "group"
+                    | "by"
+                    | "limit"
+            )
+    }) {
+        return None;
+    }
+    let mut parser = Parser::new(tokens, syntax);
+    parser.skip_newlines();
+    let expression = rewrite(
+        script_projection(parser.expression().ok()?),
+        read_scalar_call,
+    );
+    parser.skip_newlines();
+    if parser.kind(0) != TokenType::End {
+        return None;
+    }
+    if projection(&expression) {
+        return Some(rewrite(expression, unbind_call));
+    }
+    indexed_update(receiver?, &expression)
+}
+
+fn sql_scalar(e: &mut Emitter, scalar: &Node) -> Result<String> {
+    let expression = rewrite(scalar.clone(), |mut part| {
+        if matches!(part.kind.as_str(), "Binary" | "Unary") {
+            part.kind.insert_str(0, "Sql");
+        }
+        part
+    });
+    e.expression(&expression)
+}
+
+fn scalar_fragment(expression: &Node, javascript: bool) -> Option<Result<String>> {
+    let scalar = rewrite(expression.clone(), |part| bind_column(part, javascript));
+    if !projection(&scalar) {
+        return None;
+    }
+    let syntax = crate::formal::languages::language_syntax("sql").ok()?;
+    Some(sql_scalar(
+        &mut Emitter::new(syntax),
+        &rewrite(scalar, scalar_call),
+    ))
+}
+
+pub(crate) fn write_sql_fragment(program: &Node, from: &str) -> Option<Result<String>> {
+    use crate::formal::languages::Convention;
+    use crate::formal::names::{neutral_name, rename_declared, spell_name};
+    let mut body = program.node("main")?.nodes("statements");
+    body.extend(program.nodes("functions"));
+    let [item] = body.as_slice() else { return None };
+    if !program.texts("comments").is_empty()
+        || !program.texts("mainComments").is_empty()
+        || !program.nodes("definitions").is_empty()
+        || is_output(item)
+    {
+        return None;
+    }
+    let javascript = matches!(from.split('@').next(), Some("javascript" | "typescript"));
+    if let Some(direct) = frame::write(item, |expression| scalar_fragment(expression, javascript)) {
+        return Some(direct);
+    }
+    let scoped = rename_declared(program.clone(), |name, _| {
+        spell_name(&neutral_name(name), Convention::Camel)
+    });
+    let item = scoped
+        .nodes("functions")
+        .first()
+        .copied()
+        .or_else(|| scoped.node("main")?.nodes("statements").first().copied())?;
+    steps::write(item, javascript).map(Ok)
+}
+
 impl EmitterDialect for Sql {
     fn print(&self, e: &mut Emitter, statement: &Node) -> Result<String> {
         let predicate = printed_boolean(statement);
@@ -738,13 +1220,7 @@ impl EmitterDialect for Sql {
             let expression = write_text_length(value, kind, |value| self.quote(e, value));
             format!("SELECT {expression};")
         } else if let Some(scalar) = predicate.or_else(|| printed_integer(statement)) {
-            let expression = rewrite(scalar.clone(), |mut part| {
-                if matches!(part.kind.as_str(), "Binary" | "Unary") {
-                    part.kind.insert_str(0, "Sql");
-                }
-                part
-            });
-            let sql = e.expression(&expression)?;
+            let sql = sql_scalar(e, scalar)?;
             if predicate.is_some() {
                 format!("SELECT iif({sql}, 'true', 'false');")
             } else {

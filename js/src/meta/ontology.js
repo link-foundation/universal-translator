@@ -1037,9 +1037,15 @@ function sqliteScriptCapabilities(meta, target, route, present) {
     [
       'standard-input',
       'file-io',
+      'file-append',
       'file-lines',
       'filesystem',
       'process-arguments',
+      'text-indexing',
+      'text-substring',
+      'text-comparison',
+      'text-length',
+      'text-utf16-length',
     ].some((term) => present.has(term)) &&
     planStream(meta)
   ) {
@@ -1049,10 +1055,12 @@ function sqliteScriptCapabilities(meta, target, route, present) {
       'filesystem',
       'process-arguments',
       'file-io',
+      'file-append',
       'file-lines',
       'text-comparison',
       'text-indexing',
       'text-substring',
+      'text-length',
       'text-utf16-length',
     ];
   }

@@ -7,20 +7,17 @@
 // - below the editors, how to translate and what to show.
 
 import { createElement as h } from 'react';
+import { conventions } from '../../../js/src/formal/names.js';
+import { indents, naming } from './style-options.js';
+export {
+  indents,
+  styleOptions,
+  savedStyle,
+  saveStyle,
+} from './style-options.js';
 import { cppMacroStrategies } from '../../../js/src/formal/c-macros.js';
 
 export const modes = ['context-dependent', 'literal', 'same-effect'];
-
-// The indent widths offered besides the one the translation is written in.
-export const indents = ['2', '4', '8', 'tab'];
-
-// The style a translation is written in: only the parts chosen.
-export function styleOptions({ braces, indent }) {
-  return {
-    ...(braces ? { braces } : {}),
-    ...(indent ? { indent: indent === 'tab' ? 'tab' : Number(indent) } : {}),
-  };
-}
 
 // The selectors under the pickers, by side: [state key, element id, the
 // label key, the key of the label of the default choice].
@@ -150,6 +147,25 @@ function StyleOptions({ state, update, t }) {
       ],
       onChange: (value) => update({ indent: value }),
     }),
+    ...['functionNaming', 'variableNaming'].map((key) =>
+      h(Choice, {
+        key,
+        id: key,
+        label: t(`options.${key}`),
+        value: state[key] ?? '',
+        choices: [
+          ['', t('picker.default')],
+          ...naming.map((name) => [
+            name,
+            conventions[name]([
+              'my',
+              key === 'functionNaming' ? 'function' : 'variable',
+            ]),
+          ]),
+        ],
+        onChange: (value) => update({ [key]: value }),
+      })
+    ),
   ];
 }
 

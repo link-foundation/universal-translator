@@ -26,9 +26,11 @@ const collections = (Base) =>
         this.objpakNativeArgs += '_';
       }
       this.objpakHasArguments = false;
+      this.objpakArgumentBuffer = false;
       walk(program, (current) => {
         if (current.kind === 'ProcessArguments') {
           this.objpakHasArguments = true;
+          this.objpakArgumentBuffer ||= current.callee === 'process_arguments';
         }
       });
       this.objpakTextObjects = new Set();
@@ -52,7 +54,7 @@ const collections = (Base) =>
     isObjpakCollection(value) {
       return (
         this.syntax.id === 'objc' &&
-        (value.kind === 'ProcessArguments' ||
+        ((value.kind === 'ProcessArguments' && !value.callee) ||
           value.type === 'set<text>' ||
           (value.kind === 'Name' && this.objpakCollections.has(value.name)))
       );
@@ -157,6 +159,11 @@ export const withObjpakWriter = (Base) =>
       }
       this.comments(program, 'mainComments');
       this.openBlock(this.mainHeader());
+      if (this.objpakArgumentBuffer) {
+        this.line(
+          `ut_set_process_arguments(${this.objpakNativeCount}, ${this.objpakNativeArgs});`
+        );
+      }
       this.body(program.main);
       // POC compiles as C89, where falling off main has no defined exit status.
       this.line('return 0;');

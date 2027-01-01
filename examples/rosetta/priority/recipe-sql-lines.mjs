@@ -1,5 +1,16 @@
 // Compile one pure line helper into a scalar SQLite query. Inside a
 // filter, refer to the outer row so SQLite cannot cache the first result.
+import { recipeTree } from './recipe-range.mjs';
+import { fileRows, fileCursor } from './recipe-sql-file-scans.mjs';
+import {
+  checkCalls,
+  division,
+  literalBody,
+  localBinding,
+  localElement,
+  localValue,
+} from './recipe-sql-literals.mjs';
+
 const ops = new Map([
   ['add', '+'],
   ['subtract', '-'],
@@ -39,9 +50,11 @@ const pathTypes = new Map([
   ['is-file', 'b'],
   ['is-directory', 'b'],
   ['is-symlink', 'b'],
+  ['real-path', 't'],
   ['file-size', 'i'],
   ['list-directory', 'v'],
   ['read-file-lines', 'v'],
+  ['read-file', 't'],
 ]);
 const pathEffects = new Map([
   ['make-directory', ['path']],
@@ -132,7 +145,7 @@ class Stream {
     return row;
   }
   column(type) {
-    check(this.columns.length < 16);
+    check(this.columns.length < (this.scanning || this.closed ? 24 : 16));
     const key = `${type}_slot${this.columns.length}`;
     this.columns.push(key);
     return key;
@@ -143,6 +156,12 @@ class Stream {
     scope.set(id, key);
     return key;
   }
+  checkPath(kind, path) {
+    check(kind !== 'read-file' || path === this.parameter);
+    check(
+      kind !== 'read-file-lines' || !this.parameter || path === this.parameter
+    );
+  }
   pathTerm(kind, a, sub) {
     if (!this.paths) {
       return undefined;
@@ -150,6 +169,16 @@ class Stream {
     if (kind === 'process-arguments') {
       check(is(a.includeProgram, 'bool', false));
       return ['v', "coalesce(:ut_arguments, '[]')"];
+    }
+    if (kind === 'not' && pathTypes.get(a.operand[0]) === 'b') {
+      const [, predicate] = sub(a.operand);
+      return ['b', `(NOT ${predicate})`];
+    }
+    if (kind === 'try-truncate-file') {
+      const [pathType, path] = sub(a.path);
+      const [sizeType, size] = sub(a.size);
+      check(pathType === 't' && sizeType === 'i');
+      return ['b', `ut_try_truncate_file(${path}, ${size})`];
     }
     if (kind === 'length' || kind === 'element') {
       const [type, array] = sub(a.array);
@@ -170,6 +199,7 @@ class Stream {
     if (pathTypes.has(kind)) {
       const [type, path] = sub(a.path);
       check(type === 't');
+      this.checkPath(kind, path);
       return [pathTypes.get(kind), `ut_${kind.replaceAll('-', '_')}(${path})`];
     }
     return undefined;
@@ -178,7 +208,7 @@ class Stream {
     if (/^[\0\t\r\n]$/u.test(a)) {
       return ['t', `char(${a.codePointAt(0)})`];
     }
-    if (this.fileLines && /[\0\r\n]/u.test(a)) {
+    if ((this.paths || this.closed) && /[\0\r\n]/u.test(a)) {
       const codes = [...a].map((c) => c.codePointAt(0));
       check(codes.length <= 64);
       return ['t', `char(${codes.join(', ')})`];
@@ -190,7 +220,9 @@ class Stream {
     check(
       op === 'less' &&
         ((test.right[0] === 'name' &&
-          this.fileLengths?.has(scope.get(test.right[1])) &&
+          (this.fileLengths?.has(scope.get(test.right[1])) ||
+            (this.fileLines &&
+              this.textLengths.has(scope.get(test.right[1])))) &&
           test.right[1] !== id) ||
           (this.fileLines &&
             is(test.left, 'name', id) &&
@@ -201,6 +233,16 @@ class Stream {
   whileLoop(items, i, scope, visit, depth) {
     const item = items[i];
     const test = item.condition;
+    if (this.closed) {
+      const [type, guard] = this.term(test, scope);
+      check(type === 'b');
+      const next = this.rows.length;
+      this.branch(guard, () => {
+        visit(item.body);
+        this.emit({ next });
+      });
+      return;
+    }
     const bound = test[0] === 'and' ? test[1].left : test;
     if (this.fileLines && test[0] === 'less-or-equal') {
       const count = searchBounds(items, i);
@@ -247,12 +289,7 @@ class Stream {
       return term;
     }
     if (kind === 'name') {
-      const key = scope.get(a);
-      if (typeof key === 'number') {
-        return ['i', String(key)];
-      }
-      check(typeof key === 'string');
-      return [key[0], key];
+      return localValue(scope.get(a));
     }
     if (kind === 'number') {
       check(/^(?:0|-?[1-9]\d*)$/u.test(a) && Number.isSafeInteger(Number(a)));
@@ -277,14 +314,11 @@ class Stream {
       flatten([kind, a], depth);
       return ['t', `ut_join(${parts.join(', ')})`];
     }
-    if (
-      (this.interactive || this.fileLines) &&
-      ['integer-divide', 'floor-divide'].includes(kind)
-    ) {
-      return this.division(kind, a, sub);
+    if (['integer-divide', 'floor-divide'].includes(kind)) {
+      return division(kind, a, sub, this);
     }
     if (kind === 'element') {
-      return ['i', this.element(a.array, a.index, scope)];
+      return localElement(this, a, scope, sub);
     }
     if (kind === 'call') {
       return this.operation(a, sub);
@@ -295,12 +329,6 @@ class Stream {
       return ['i', `(0 - ${value})`];
     }
     return this.binary(kind, a, sub);
-  }
-  division(kind, a, sub) {
-    const [type, left] = sub(a.left);
-    const [rightType, right] = sub(a.right);
-    check(type === 'i' && rightType === 'i' && /^[1-9]\d*$/u.test(right));
-    return ['i', `ut_${kind.replace('-', '_')}(${left}, ${right})`];
   }
   operation(a, sub) {
     const args = a.arguments[1].map(sub);
@@ -329,12 +357,12 @@ class Stream {
       check(type === 'b');
       return ['b', `(${left} ${op} ${right})`];
     }
-    if (op === '%') {
+    if (op === '%' && !this.closed) {
       check(/^[1-9]\d*$/u.test(right));
     }
     const arithmetic = ['+', '-', '*', '%'].includes(op);
     if (type === 't') {
-      if ((this.fileLengths || this.paths) && kind === 'add') {
+      if ((this.fileLengths || this.paths || this.closed) && kind === 'add') {
         return ['t', `ut_join(${left}, ${right})`];
       }
       check(['=', '<>'].includes(op));
@@ -397,15 +425,27 @@ class Stream {
     );
     const limit = scope.get(test.right[1]);
     check(this.textLengths.has(limit));
-    const step = body.at(-1);
-    check(step.kind === 'assign' && is(step.name, 'name', id));
-    const [add, args] = step.value;
-    check(
-      add === 'add' &&
-        is(args.left, 'name', id) &&
-        is(args.right, 'number', '2')
-    );
-    checkStable(body.slice(0, -1), [id, test.right[1]], 0);
+    // A replacement can consume a longer match than the fallback character.
+    // Every arm must advance the same cursor and leave its bound unchanged.
+    const advancing = (arm) => {
+      const step = arm.at(-1);
+      check(step?.kind === 'assign' && is(step.name, 'name', id));
+      const [add, args] = step.value;
+      check(
+        add === 'add' &&
+          is(args.left, 'name', id) &&
+          args.right[0] === 'number' &&
+          Number(args.right[1]) >= 1 &&
+          Number(args.right[1]) <= 4096
+      );
+      checkStable(arm.slice(0, -1), [id, test.right[1]], 0);
+    };
+    if (body.length === 2 && body[0].kind === 'if' && body[1].kind === 'else') {
+      advancing(body[0].body);
+      advancing(body[1].body);
+    } else {
+      advancing(body);
+    }
     const start = this.rows.length;
     this.branch(this.term(condition, scope)[1], () => {
       visit(body);
@@ -473,7 +513,18 @@ class Stream {
     const [op, source] = expression;
     let vector;
     let bound = limit;
-    if (this.fileLines && op === 'name' && this.lineCounts.has(limit)) {
+    if (this.closed || (this.scanning && op !== 'length')) {
+      // The recipe snapshots the limit. Re-evaluation is equivalent
+      // only if no operand can be changed by the body.
+      const stable = (value) => {
+        if (Array.isArray(value) && value[0] === 'name') {
+          check(!writes(body, value[1]));
+        } else if (value && typeof value === 'object') {
+          Object.values(value).forEach(stable);
+        }
+      };
+      stable(expression);
+    } else if (this.fileLines && op === 'name' && this.lineCounts.has(limit)) {
       check(initial === '0');
       vector = this.lineCounts.get(limit);
     } else if (this.paths && op === 'length' && source.array[0] === 'name') {
@@ -485,6 +536,12 @@ class Stream {
       this.emit({ key: bound, value: limit });
     }
     return { bound, vector };
+  }
+  recordCounter(initial, key) {
+    if (this.scanning && initial === '0') {
+      this.counters ??= new Set();
+      this.counters.add(key);
+    }
   }
   counted(item, parent, depth) {
     const { variable, body, start, last } = item;
@@ -520,7 +577,13 @@ class Stream {
     );
     const [other, limit] = this.term(last[1].left, scope);
     check(other === 'i');
-    if (/^\d+$/u.test(initial) && /^\d+$/u.test(limit) && Number(limit) <= 12) {
+    if (
+      !this.scanning &&
+      !this.closed &&
+      /^\d+$/u.test(initial) &&
+      /^\d+$/u.test(limit) &&
+      Number(limit) <= 12
+    ) {
       // Resolve short fixed table indices and positive divisors statically.
       for (let i = Number(initial); i < Number(limit); i++) {
         this.block(body, new Map(scope).set(variable[1], i), depth + 1);
@@ -537,6 +600,7 @@ class Stream {
     const key = this.bind(scope, variable, 'i');
     this.emit({ key, value: initial });
     const loop = this.rows.length;
+    this.recordCounter(initial, key);
     this.branch(`(${key} < ${bound})`, () => {
       if (vector) {
         this.vectorCounters.set(key, vector);
@@ -546,10 +610,39 @@ class Stream {
       this.emit({ key, value: `(${key} + 1)`, next: loop });
     });
   }
+  guardedRead(item, alternate, scope, visit, test) {
+    const [op, { left, right }] = item.condition;
+    if (
+      this.scanning &&
+      op === 'less' &&
+      left[0] === 'name' &&
+      right[0] === 'length' &&
+      this.counters?.has(scope.get(left[1]))
+    ) {
+      const index = scope.get(left[1]);
+      const array = scope.get(right[1].array[1]);
+      check(
+        this.lineVectors.has(array) &&
+          !this.vectorCounters.has(index) &&
+          alternate?.kind !== 'else'
+      );
+      this.vectorCounters.set(index, array);
+      this.branch(test, () => visit(item.body));
+      this.vectorCounters.delete(index);
+      return true;
+    }
+    return false;
+  }
   conditional(item, alternate, scope, visit) {
     const [type, test] = this.term(item.condition, scope);
     check(type === 'b');
-    if ((this.interactive || this.paths) && alternate?.kind === 'else') {
+    if (this.guardedRead(item, alternate, scope, visit, test)) {
+      return 0;
+    }
+    if (
+      (this.interactive || this.paths || this.closed) &&
+      alternate?.kind === 'else'
+    ) {
       // Preserve both edges so the stream reader can follow an empty
       // reply without inferring the values of synthetic local flags.
       const guard = this.emit({ test });
@@ -599,7 +692,9 @@ class Stream {
       } else if (item.kind === 'for' || item.kind === 'for-stepped') {
         this.counted(item, scope, depth);
       } else if (item.kind === 'while') {
-        this.whileLoop(items, i, scope, visit, depth);
+        if (!this.scanning || !fileCursor(this, item, scope, visit)) {
+          this.whileLoop(items, i, scope, visit, depth);
+        }
       } else if (item.kind === 'if') {
         i += this.conditional(item, items[i + 1], scope, visit);
       } else {
@@ -642,6 +737,9 @@ class Stream {
   }
   update(item, scope) {
     check(!item.body.length);
+    if (this.closed && localBinding(this, item, scope)) {
+      return;
+    }
     if (item.kind === 'declare' && item.value[0] === 'array') {
       this.array(item, scope);
     } else if (item.kind === 'set-element') {
@@ -677,13 +775,16 @@ class Stream {
       this.emit({ key, value });
     }
   }
-  render(table, helper = false) {
+  render(table, helper = false, args = []) {
+    check(this.columns.length * this.rows.length <= 16 * 128);
     const head = ['ut_pc', 'ut_row', ...this.columns];
     const seed = [
       0,
       'NULL',
-      ...this.columns.map((_, i) =>
-        helper && i === 0 ? (this.filter ?? 'ut_read_line()') : 'NULL'
+      ...this.columns.map(
+        (_, i) =>
+          args[i] ??
+          (helper && i === 0 ? (this.filter ?? 'ut_read_line()') : 'NULL')
       ),
     ];
     const rows = this.rows.map(
@@ -696,7 +797,7 @@ class Stream {
         const output =
           key || test || !value
             ? 'NULL'
-            : helper
+            : helper && !fragment
               ? value
               : `${fragment ? 'ut_write' : 'ut_emit'}(${value})`;
         const state = [
@@ -1131,6 +1232,115 @@ function readsLine(item) {
   );
 }
 
+// Keep the independent helper's early returns. Literal paths and integer
+// or text arguments seed a separate scalar query at each call, in output order.
+function pathCalls(main, functions) {
+  const [fn] = functions.values();
+  const lines = fn?.body.some((row) => row.value?.[0] === 'read-file-lines');
+  if (
+    functions.size !== 1 ||
+    !fn.parameters?.[1].length ||
+    (!lines &&
+      !fn.body.some(
+        (row) =>
+          row.condition?.[0] === 'try-truncate-file' ||
+          row.value?.[0] === 'read-file'
+      ))
+  ) {
+    return;
+  }
+  const helper = new Stream();
+  const scope = new Map();
+  helper.paths = true;
+  helper.parameter = helper.bind(scope, fn.parameters[1][0], 't');
+  helper.scanning = lines;
+  const kinds = fn.parameters[1].map((param, i) => {
+    const kind =
+      i === 0
+        ? 'text'
+        : lines
+          ? main[0]?.value?.[1]?.arguments?.[1]?.[i]?.[0]
+          : 'number';
+    check(['text', 'number'].includes(kind) && !writes(fn.body, param[1]));
+    if (i > 0) {
+      helper.bind(scope, param, kind === 'text' ? 't' : 'i');
+    }
+    return kind;
+  });
+  helper.fileLines =
+    lines || fn.body.some((row) => row.value?.[0] === 'read-file');
+  helper.filter = true;
+  helper.block(fn.body, scope);
+  check(fn.body.at(-1)?.kind === 'return-value');
+  const stream = new Stream();
+  for (const item of main) {
+    check(item.kind === 'print-line' && item.value[0] === 'call');
+    const call = item.value[1];
+    const args = call.arguments[1];
+    check(
+      functions.get(call.callee[1]) === fn &&
+        args.length === fn.parameters[1].length &&
+        args[0][0] === 'text' &&
+        args.every(
+          (arg, i) =>
+            arg[0] === kinds[i] &&
+            (arg[0] !== 'text' || !/[\0\r\n\t]/u.test(arg[1]))
+        )
+    );
+    const seeds = args.map((term) => stream.term(term, new Map())[1]);
+    stream.emit({
+      value: `(${helper.render(`fn_${helper.returnType}_check`, true, seeds)})`,
+    });
+  }
+  return `${stream.render('ut_stream')};\n`;
+}
+
+function directoryProcedure(fn) {
+  return (
+    fn.parameters?.[1]?.length &&
+    fn.body.some(
+      (item) =>
+        item.value?.[0] === 'list-directory' ||
+        item.expression?.[0] === 'make-directory'
+    )
+  );
+}
+
+// The directory recipes call one procedure with literal paths or elements
+// of the program argument vector. Keep the helper's locals private to a call.
+function directoryCalls(main, functions) {
+  const [fn] = functions.values();
+  if (functions.size !== 1 || !directoryProcedure(fn)) {
+    return;
+  }
+  const stream = new Stream();
+  stream.paths = true;
+  const outer = new Map();
+  if (main[0]?.kind === 'declare' && main[0].value[0] === 'process-arguments') {
+    stream.update(main[0], outer);
+    main = main.slice(1);
+  }
+  check(main.length > 0 && main.length <= 16);
+  for (const item of main) {
+    check(item.kind === 'evaluate' && item.expression?.[0] === 'call');
+    const call = item.expression[1];
+    const args = call.arguments[1];
+    const params = fn.parameters[1];
+    check(
+      functions.get(call.callee[1]) === fn && args.length === params.length
+    );
+    const local = new Map();
+    for (const [i, arg] of args.entries()) {
+      check(arg[0] === 'text' || arg[0] === 'element');
+      const [type, value] = stream.term(arg, outer);
+      check(type === 't');
+      stream.emit({ key: stream.bind(local, params[i], type), value });
+    }
+    stream.block(fn.body, local);
+  }
+  return `${stream.render('ut_stream')};\n`;
+}
+
 function lineOutput(main, functions) {
   if (!main.some(readsLine)) {
     return;
@@ -1155,7 +1365,11 @@ export function lineScript(main, functions) {
     if (main.length === 2 && main[0].value?.[0] === 'read-file') {
       return fileOutput(main, functions);
     }
-    return lineOutput(main, functions);
+    return (
+      pathCalls(main, functions) ??
+      directoryCalls(main, functions) ??
+      lineOutput(main, functions)
+    );
   } catch (error) {
     if (!(error instanceof RangeError)) {
       throw error;
@@ -1163,5 +1377,112 @@ export function lineScript(main, functions) {
     if (process.env.UT_SQL_TRACE) {
       console.error('SQL line scanner declined recipe', error.stack);
     }
+  }
+}
+
+// Retry after the compact planner so existing independent programs keep
+// their original representation. Support file scans or one pure helper.
+export function literalScript(main, functions) {
+  if (
+    !functions.size &&
+    main.some((row) => row.value?.[0] === 'read-file-lines')
+  ) {
+    return scanFileRows(main);
+  }
+  const [fn] = functions.values();
+  if (
+    functions.size !== 1 ||
+    !fn.parameters?.[1].length ||
+    fn.body.at(-1)?.kind !== 'return-value' ||
+    !main.length
+  ) {
+    return;
+  }
+  try {
+    const params = fn.parameters[1];
+    const calls = main.map((item) => {
+      check(
+        item.kind === 'print-line' &&
+          !item.body.length &&
+          item.value[0] === 'call'
+      );
+      const call = item.value[1];
+      const args = call.arguments[1];
+      check(
+        functions.get(call.callee[1]) === fn &&
+          args.length === params.length &&
+          args[0][0] === 'text'
+      );
+      return args;
+    });
+    const scope = new Map();
+    const helper = new Stream();
+    helper.closed = true;
+    helper.filter = true;
+    params.forEach((param, i) => {
+      const kind = calls[0][i][0];
+      check(
+        ['text', 'number'].includes(kind) &&
+          calls.every((args) => args[i][0] === kind)
+      );
+      check(!writes(fn.body, param[1]));
+      helper.bind(scope, param, kind === 'text' ? 't' : 'i');
+    });
+    const body = literalBody(fn, helper);
+    helper.block(body, scope);
+    check(
+      helper.rows.some((row) =>
+        /ut_(scalar_|compare)/u.test(row.value ?? row.test)
+      )
+    );
+    const stream = new Stream();
+    for (const args of calls) {
+      const seeds = args.map((term) => {
+        check(
+          term[0] !== 'text' || (term[1] !== '\t' && !/[\0\r\n]/u.test(term[1]))
+        );
+        return stream.term(term, new Map())[1];
+      });
+      stream.emit({
+        value: `(${helper.render(`fn_${helper.returnType}_apply`, true, seeds)})`,
+      });
+    }
+    checkCalls({ ...fn, body }, calls);
+    return `${stream.render('ut_stream')};\n`;
+  } catch (error) {
+    if (!(error instanceof RangeError)) {
+      throw error;
+    }
+    if (process.env.UT_SQL_TRACE) {
+      console.error('SQL literal scanner declined recipe', error.stack);
+    }
+  }
+}
+
+// Only retry a failed recipe. Keep existing native scripts byte-identical.
+function scanFileRows(main) {
+  try {
+    const stream = new Stream();
+    stream.scanning = true;
+    stream.paths = true;
+    stream.fileLines = true;
+    stream.block(fileRows(main), new Map());
+    return `${stream.render('ut_stream')};\n`;
+  } catch (error) {
+    if (!(error instanceof RangeError)) {
+      throw error;
+    }
+    if (process.env.UT_SQL_TRACE) {
+      console.error('SQL file scan declined recipe', error.stack);
+    }
+  }
+}
+
+export function literalTail(rows) {
+  if (
+    rows[0]?.[2]?.value?.[0] === 'read-file-lines' &&
+    rows[1]?.[1] === 'array-append'
+  ) {
+    return scanFileRows(recipeTree(rows));
   }
 }

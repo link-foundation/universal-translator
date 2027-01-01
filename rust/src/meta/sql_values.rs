@@ -190,6 +190,23 @@ fn inline_output(statement: &Node, bindings: &BTreeMap<&str, &Node>) -> Option<N
     Some(result)
 }
 
+// Adjacent strings form a single template literal segment on readback.
+fn literal_segments(parts: Vec<Node>) -> Vec<Node> {
+    let mut result = Vec::new();
+    for part in parts {
+        if let Some(left) = result.last().and_then(text_value)
+            && let Some(right) = text_value(&part)
+        {
+            let joined = super::text(format!("{left}{right}"));
+            result.pop();
+            result.push(joined);
+        } else {
+            result.push(part);
+        }
+    }
+    result
+}
+
 // Keep each call's parameters and locals in separate text columns. SQLite
 // evaluates every interpolation and rebinding, including self-references.
 fn text_result(
@@ -197,6 +214,7 @@ fn text_result(
     function: &Node,
     arguments: Vec<&Node>,
     index: usize,
+    literals: bool,
 ) -> Option<Vec<Node>> {
     let mut slots = BTreeMap::new();
     let mut body = Vec::new();
@@ -204,9 +222,31 @@ fn text_result(
     let declare =
         |key: &str, value: Node| super::sqlite_helper::declare(key, value).with("type", "text");
     for (parameter, argument) in function.nodes("parameters").into_iter().zip(arguments) {
-        let id = column(slots.len());
-        body.push(declare(&id, argument.clone()));
-        slots.insert(parameter.str("name")?, id);
+        let key = parameter.str("name")?;
+        if literals {
+            if slots.contains_key(key)
+                || parameter
+                    .get("annotations")
+                    .and_then(Value::as_list)
+                    .is_some_and(|v| !v.is_empty())
+            {
+                return None;
+            }
+            match parameter.str("type")? {
+                "text" => {
+                    text_value(argument)?;
+                }
+                "integer" if argument.is("Number") => {
+                    portable_integer_result(argument)?;
+                }
+                _ => return None,
+            }
+            slots.insert(key, argument.clone());
+        } else {
+            let id = column(slots.len());
+            body.push(declare(&id, argument.clone()));
+            slots.insert(key, super::name(id));
+        }
     }
     let items = function.node("body")?.nodes("statements");
     for (i, item) in items.iter().enumerate() {
@@ -225,15 +265,24 @@ fn text_result(
                 if text_value(term).is_some() {
                     Some(term.clone())
                 } else if term.is("Name") {
-                    Some(super::name(slots.get(term.str("name")?)?.as_str()))
+                    slots.get(term.str("name")?).cloned()
                 } else {
                     None
                 }
             })
             .collect::<Option<Vec<_>>>()?;
-        let value = Node::new("Interpolation")
-            .with("parts", parts)
-            .with("type", "text");
+        let parts = if literals {
+            literal_segments(parts)
+        } else {
+            parts
+        };
+        let value = if literals && parts.len() == 1 && parts[0].is("Text") {
+            parts[0].clone()
+        } else {
+            Node::new("Interpolation")
+                .with("parts", parts)
+                .with("type", "text")
+        };
         if item.is("Return") && i + 1 == items.len() {
             body.push(statement.clone().with("value", value));
             return Some(body);
@@ -242,9 +291,12 @@ fn text_result(
         if item.is("Declaration") && item.str("type")? == "text" && !slots.contains_key(key) {
             let id = column(slots.len());
             body.push(declare(&id, value));
-            slots.insert(key, id);
-        } else if item.is("Assignment") && item.str("operator")? == "=" {
-            body.push(super::sqlite_helper::set(slots.get(key)?, value));
+            slots.insert(key, super::name(id));
+        } else if !literals && item.is("Assignment") && item.str("operator")? == "=" {
+            body.push(super::sqlite_helper::set(
+                slots.get(key)?.str("name")?,
+                value,
+            ));
         } else {
             return None;
         }
@@ -274,7 +326,7 @@ fn inline_call(
     }
     if printed {
         return if function.str("returnType")? == "text" {
-            text_result(statement, function, arguments, index)
+            text_result(statement, function, arguments, index, false)
         } else {
             None
         };
@@ -295,7 +347,7 @@ fn inline_call(
         .collect()
 }
 
-fn output_function(function: &Node) -> bool {
+fn output_function(function: &Node, integers: bool) -> bool {
     function.is("Function")
         && matches!(function.str("returnType"), Some("nothing" | "text"))
         && function
@@ -303,10 +355,9 @@ fn output_function(function: &Node) -> bool {
             .and_then(Value::as_list)
             .is_none_or(|v| v.is_empty())
         && function.node("body").is_some()
-        && function
-            .nodes("parameters")
-            .iter()
-            .all(|p| p.str("type") == Some("text"))
+        && function.nodes("parameters").iter().all(|p| {
+            p.str("type") == Some("text") || (integers && p.str("type") == Some("integer"))
+        })
         && function.fields.keys().all(|field| {
             matches!(
                 field.as_str(),
@@ -327,7 +378,9 @@ fn output_statements(program: &Node) -> Option<Vec<Node>> {
     }
     let mut by_name = BTreeMap::new();
     for function in functions {
-        if !output_function(function) || by_name.insert(function.str("name")?, function).is_some() {
+        if !output_function(function, false)
+            || by_name.insert(function.str("name")?, function).is_some()
+        {
             return None;
         }
     }
@@ -450,7 +503,27 @@ pub(crate) fn lower_output(mut program: Node) -> Node {
             expr
         }
     });
-    if let Some(stream) = inline_stream_printer(&program) {
+    // Whole-program specialization can scale real arrays without restoring
+    // their values when a declaration is emitted in isolation.
+    if program.flag("statementFragment") == Some(true) {
+        return program;
+    }
+    // Preserve ordered path calls before specializing literal calls to vectors.
+    if program
+        .nodes("functions")
+        .first()
+        .and_then(|f| f.node("body"))
+        .is_some_and(super::sqlite_stream::uses_filesystem)
+        && super::sqlite_stream::plan(&program)
+            .and_then(|p| p.helper)
+            .is_some_and(|q| q.literal_arity > 0)
+    {
+        return program;
+    }
+    if let Some(stream) = inline_path_calls(&program)
+        .or_else(|| inline_records(&program))
+        .or_else(|| inline_stream_printer(&program))
+    {
         return stream;
     }
     if let Some(buffered) = buffered_line(&program) {
@@ -471,7 +544,7 @@ pub(crate) fn lower_output(mut program: Node) -> Node {
 fn stream_printer(function: &Node) -> Option<&str> {
     let [param]: [&Node; 1] = function.nodes("parameters").try_into().ok()?;
     let [item]: [&Node; 1] = function.node("body")?.nodes("statements").try_into().ok()?;
-    (output_function(function)
+    (output_function(function, false)
         && function.str("returnType")? == "nothing"
         && param
             .get("annotations")
@@ -481,6 +554,154 @@ fn stream_printer(function: &Node) -> Option<&str> {
         && item.flag("newline")?
         && item.node("value")?.is_name(param.str("name")?))
     .then_some(function.str("name")?)
+}
+
+// A call's local names cannot alias another invocation or a global.
+// The stream planner rejects unbound names after this rewrite.
+fn path_call(function: &Node, call: &Node, index: usize, argv: Option<&str>) -> Option<Vec<Node>> {
+    let parameters = function.nodes("parameters");
+    let arguments = call.nodes("arguments");
+    if !call.is("Call")
+        || call.str("callee")? != function.str("name")?
+        || parameters.len() != arguments.len()
+    {
+        return None;
+    }
+    let prefix = format!("utpath{index}x");
+    let mut items = Vec::new();
+    for (parameter, value) in parameters.into_iter().zip(arguments) {
+        if parameter
+            .get("annotations")
+            .and_then(Value::as_list)
+            .is_some_and(|v| !v.is_empty())
+        {
+            return None;
+        }
+        if !(value.is("Text")
+            || (value.is("Index")
+                && value.node("array")?.is_name(argv?)
+                && value.node("index")?.is("Number")))
+        {
+            return None;
+        }
+        let key = format!("{prefix}{}", parameter.str("name")?);
+        items.push(super::sqlite_helper::declare(&key, value.clone()).with("type", "text"));
+    }
+    let body = super::rewrite(function.node("body")?.clone(), |mut item| {
+        for field in ["name", "variable"] {
+            if let Some(key) = item.str(field) {
+                let local = format!("{prefix}{key}");
+                item = item.with(field, local);
+            }
+        }
+        item
+    });
+    items.extend(body.nodes("statements").into_iter().cloned());
+    Some(items)
+}
+
+fn inline_path_calls(program: &Node) -> Option<Node> {
+    let [function]: [&Node; 1] = program.nodes("functions").try_into().ok()?;
+    if function.str("returnType")? != "nothing"
+        || !output_function(function, false)
+        || !super::sqlite_stream::uses_filesystem(function.node("body")?)
+    {
+        return None;
+    }
+    let main = program.node("main")?;
+    let mut statements = Vec::new();
+    let mut calls = 0;
+    let mut argv = None;
+    for item in main.nodes("statements") {
+        if statements.is_empty()
+            && item.is("Declaration")
+            && item.node("value")?.is("ProcessArguments")
+            && !item.str("name")?.starts_with("utpath")
+        {
+            argv = item.str("name");
+            statements.push(item.clone());
+            continue;
+        }
+        if !item.is("Evaluate") || calls >= 16 {
+            return None;
+        }
+        statements.extend(path_call(function, item.node("expression")?, calls, argv)?);
+        calls += 1;
+    }
+    if calls == 0 {
+        return None;
+    }
+    let result = program
+        .clone()
+        .with("functions", Vec::<Node>::new())
+        .with("main", main.clone().with("statements", statements));
+    super::sqlite_stream::plan(&result)?;
+    Some(result)
+}
+
+// Keep each local in a separate column and each write at its original
+// point in the stream. Only inert literal arguments can be substituted.
+fn inline_records(program: &Node) -> Option<Node> {
+    let [function]: [&Node; 1] = program.nodes("functions").try_into().ok()?;
+    if function.str("returnType")? != "text" || !output_function(function, true) {
+        return None;
+    }
+    let main = program.node("main")?;
+    let mut reserved = false;
+    walk(main, |item| {
+        reserved |= ["name", "variable"]
+            .into_iter()
+            .any(|field| item.str(field).is_some_and(|key| key.starts_with("uttext")));
+    });
+    if reserved {
+        return None;
+    }
+    let mut statements = Vec::new();
+    let mut calls = 0;
+    let mut writes = false;
+    for item in main.nodes("statements") {
+        let write = item.node("expression").filter(|op| {
+            item.is("Evaluate")
+                && (op.is("WriteFile") || op.is("AppendFile"))
+                && op.nodes("arguments").len() == 2
+        });
+        let value = if let Some(op) = write {
+            writes = true;
+            Some(op.nodes("arguments")[1])
+        } else {
+            item.node("value").filter(|_| item.is("Declaration"))
+        };
+        let Some(call) = value.filter(|v| v.is("Call")) else {
+            statements.push(item.clone());
+            continue;
+        };
+        let arguments = call.nodes("arguments");
+        if call.str("callee")? != function.str("name")?
+            || arguments.len() != function.nodes("parameters").len()
+        {
+            return None;
+        }
+        let mut body = text_result(item, function, arguments, calls, true)?;
+        calls += 1;
+        if let Some(op) = write {
+            let value = body.pop()?.node("value")?.clone();
+            let args = vec![op.nodes("arguments")[0].clone(), value];
+            body.push(
+                item.clone()
+                    .with("expression", op.clone().with("arguments", args)),
+            );
+        }
+        statements.extend(body);
+    }
+    if calls == 0 || !writes {
+        return None;
+    }
+    let result = program
+        .clone()
+        .with("functions", Vec::<Node>::new())
+        .with("main", main.clone().with("statements", statements));
+    super::sqlite_stream::plan(&result)?;
+    Some(result)
 }
 
 // Inline only a direct parameter print, preserving the position and

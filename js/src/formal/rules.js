@@ -1012,13 +1012,22 @@ function escapeExpression(value) {
   return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 }
 
+// A title such as "Leap year in Bash" describes the current program.
+// A comparison with Bash, or the same text in a string literal, does not.
+export function adaptLanguageLabel(comment, source, target) {
+  return comment.replace(
+    new RegExp(
+      `(\\b(?:[Ii]n|[Ll]anguage:)[ \\t]+)${escapeExpression(source)}(?![\\p{L}\\p{M}\\p{N}_#+-])`,
+      'gu'
+    ),
+    (_, prefix) => prefix + target
+  );
+}
+
 export function adaptCommentText(comment, from, to) {
   const source = languageSyntax(from);
   const target = languageSyntax(to);
-  let result = comment.replace(
-    new RegExp(`(\\bin )${escapeExpression(source.label)}(?![\\w#+])`, 'g'),
-    `$1${target.label}`
-  );
+  let result = adaptLanguageLabel(comment, source.label, target.label);
   for (const [term, sourceWord] of Object.entries(source.terms)) {
     const targetWord = target.terms[term];
     if (targetWord && sourceWord !== targetWord) {

@@ -33,6 +33,38 @@ async function cli(args, input) {
 }
 
 describe('live translation outside the editor', () => {
+  it('applies the same naming and indentation in the worker and CLI', async () => {
+    const source = 'function addOne(inputValue) { return inputValue + 1; }';
+    const result = await translateLive({
+      source,
+      from: 'javascript',
+      to: 'python',
+      execute: false,
+      functionNaming: 'pascal',
+      variableNaming: 'screaming-snake',
+      indent: 2,
+    });
+    expect(result.output).toBe(
+      'def AddOne(INPUT_VALUE):\n  return INPUT_VALUE + 1\n'
+    );
+    const output = await cli(
+      [
+        'translate',
+        'javascript',
+        'python',
+        '-',
+        '--function-naming',
+        'pascal',
+        '--variable-naming',
+        'screaming-snake',
+        '--indent',
+        '2',
+      ],
+      source
+    );
+    expect(output).toBe(result.output);
+  });
+
   it('keeps the input, missing operand, line ownership and nested meta view', async () => {
     const source = 'console.log(1 + );';
     const result = await translateLive({ source, execute: false });

@@ -13,7 +13,7 @@ use universal_translator::{
 };
 
 const USAGE: &str = "Usage:
-  universal-translator translate <from> <to> [file|-] [--cpp-macros preserve|auto|constexpr|values|visitor|inline] [--mode <mode>] [--trace] [--common-library] [--fragment] [--all-or-nothing] [--check-equivalence] [--rules <file.lino>] [--comment-language <natural>] [--comment-from <natural>] [--identifier-language <natural>] [--identifier-from <natural>] [--question-api <api>] [--layout source|target] [--braces same-line|next-line] [--indent <n|tab>] [--candidates]
+  universal-translator translate <from> <to> [file|-] [--cpp-macros preserve|auto|constexpr|values|visitor|inline] [--mode <mode>] [--trace] [--common-library] [--fragment] [--all-or-nothing] [--check-equivalence] [--rules <file.lino>] [--comment-language <natural>] [--comment-from <natural>] [--identifier-language <natural>] [--identifier-from <natural>] [--question-api <api>] [--layout source|target] [--braces same-line|next-line] [--indent <n|tab>] [--function-naming <style>] [--variable-naming <style>] [--candidates]
   universal-translator discover [file|-]
   universal-translator sync [--root <repository>] [--manifest <file>] [--json]
   universal-translator live [file|-]
@@ -66,6 +66,7 @@ of the target.
 --braces same-line|next-line puts the brace that opens a block on the line
 of its statement or on a line of its own; --indent <n|tab> indents each
 block by n spaces or by a tab.
+--function-naming and --variable-naming accept camel, pascal, snake, ada or screaming-snake.
 --candidates prints the candidate translations, the most probable first:
 (text ...) (probability p) (frequency f) (roundTrip r) (coverage c)
 <to> may name a version: python@2.
@@ -471,6 +472,8 @@ fn translate(from: &str, to: &str, arguments: &[&str]) -> Result<String, String>
     let mut question_api = None;
     let mut layout = None;
     let mut style = universal_translator::Style::default();
+    let mut function_naming = None;
+    let mut variable_naming = None;
     let mut arguments = arguments.iter().copied();
     // An option with a value takes one value, given once.
     fn value<'a>(
@@ -519,6 +522,14 @@ fn translate(from: &str, to: &str, arguments: &[&str]) -> Result<String, String>
                         .parse::<universal_translator::TextLayout>()?,
                 );
             }
+            "--function-naming" => {
+                function_naming =
+                    Some(value(argument, function_naming.is_some(), &mut arguments)?.parse()?);
+            }
+            "--variable-naming" => {
+                variable_naming =
+                    Some(value(argument, variable_naming.is_some(), &mut arguments)?.parse()?);
+            }
             "--braces" => {
                 style.braces =
                     Some(value(argument, style.braces.is_some(), &mut arguments)?.parse()?);
@@ -561,6 +572,8 @@ fn translate(from: &str, to: &str, arguments: &[&str]) -> Result<String, String>
         common_library,
         layout: layout.unwrap_or_default(),
         style,
+        function_naming,
+        variable_naming,
         ..Options::default()
     };
     if let Some(api) = question_api {

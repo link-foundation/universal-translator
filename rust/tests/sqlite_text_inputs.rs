@@ -4,17 +4,24 @@ use universal_translator::{Mode, Options, Translator, check_equivalence};
 fn sqlite_preserves_closed_unicode_inputs() {
     let translator = Translator::new();
     for fixture in [
+        include_str!("../../examples/rosetta/10558.json"),
+        include_str!("../../examples/rosetta/11633.json"),
+        include_str!("../../examples/rosetta/12606.json"),
+        include_str!("../../examples/rosetta/12980.json"),
+        include_str!("../../examples/rosetta/21333.json"),
         include_str!("../../examples/rosetta/1304.json"),
         include_str!("../../examples/rosetta/6436.json"),
         include_str!("../../examples/rosetta/6821.json"),
         include_str!("../../examples/rosetta/6183.json"),
         include_str!("../../examples/rosetta/20278.json"),
         include_str!("../../examples/rosetta/117.json"),
+        include_str!("../../examples/rosetta/377.json"),
         include_str!("../../examples/rosetta/401.json"),
         include_str!("../../examples/rosetta/402.json"),
         include_str!("../../examples/rosetta/424.json"),
         include_str!("../../examples/rosetta/1454.json"),
         include_str!("../../examples/rosetta/1952.json"),
+        include_str!("../../examples/rosetta/2051.json"),
         include_str!("../../examples/rosetta/9861.json"),
         include_str!("../../examples/rosetta/10608.json"),
         include_str!("../../examples/rosetta/14162.json"),
@@ -60,6 +67,37 @@ fn sqlite_preserves_closed_unicode_inputs() {
             assert!(checked.translation.contains("json_extract(v_utinput0,"));
             assert!(checked.translation.contains("ORDER BY ut_tick"));
         }
+    }
+}
+
+#[test]
+fn sqlite_snapshots_only_slices_of_one_immutable_input() {
+    let task: serde_json::Value =
+        serde_json::from_str(include_str!("../../examples/rosetta/377.json")).unwrap();
+    let source = task["source"].as_str().unwrap();
+    let translator = Translator::new();
+    let extended = source.replace("(text, start, i)", "(text, start - 1, i + 1)");
+    let checked = check_equivalence(
+        &translator,
+        (&extended, "javascript"),
+        (None, "sql"),
+        Options::default(),
+    )
+    .unwrap();
+    assert!(checked.equivalent);
+    assert!(checked.translation.contains("v_utslicestarts"));
+    for input in [
+        source.replace("count++;", r#"words[count] = "other"; count++;"#),
+        source.replace("count++;", r#"text = ""; count++;"#),
+        source.replace("(text, start, i)", r#"("other", start, i)"#),
+        source.replace(r#"fill("")"#, r#"fill("other")"#),
+    ] {
+        assert_ne!(input, source);
+        assert!(
+            translator
+                .translate(&input, "javascript", "sql", Mode::default())
+                .is_err()
+        );
     }
 }
 
@@ -263,11 +301,21 @@ fn sqlite_does_not_narrow_multi_character_arguments_to_scalar_ranks() {
         .as_str()
         .unwrap()
         .replacen(r#""a", "z""#, r#""aa", "z""#, 1);
-    assert!(
-        Translator::new()
-            .translate(&source, "javascript", "sql", Mode::default())
-            .is_err()
-    );
+    let translator = Translator::new();
+    let check = |query| {
+        check_equivalence(
+            &translator,
+            (source.as_str(), "javascript"),
+            (query, "sql"),
+            Options::default(),
+        )
+        .unwrap()
+    };
+    let result = check(None);
+    assert!(result.equivalent, "{:?}", result.differences);
+    let narrowed = result.translation.replace("'aa', 'z'", "'a', 'z'");
+    assert_ne!(narrowed, result.translation);
+    assert!(!check(Some(narrowed.as_str())).equivalent);
 }
 
 #[test]
@@ -665,6 +713,32 @@ fn sqlite_checks_file_scans_and_histogram_ranges() {
 }
 
 #[test]
+fn sqlite_resolves_symlink_chains_before_backing_up_a_file() {
+    let translator = Translator::new();
+    let task: serde_json::Value =
+        serde_json::from_str(include_str!("../../examples/rosetta/8068.json")).unwrap();
+    let source = task["source"].as_str().unwrap();
+    let result = check_equivalence(
+        &translator,
+        (source, "javascript"),
+        (None, "sql"),
+        Options::default(),
+    )
+    .unwrap();
+    assert!(result.equivalent);
+    assert!(result.translation.contains("ut_real_path('original')"));
+    let other = result.translation.replace("'original'", "'other'");
+    let edited = check_equivalence(
+        &translator,
+        (source, "javascript"),
+        (Some(&other), "sql"),
+        Options::default(),
+    )
+    .unwrap();
+    assert!(!edited.equivalent);
+}
+
+#[test]
 fn sqlite_preserves_argument_vectors_and_standalone_filesystem_effects() {
     let translator = Translator::new();
     for fixture in [
@@ -770,6 +844,97 @@ fn sqlite_round_trips_file_lines_in_nested_conditions() {
             );
         }
     }
+}
+
+#[test]
+fn sqlite_path_procedures_keep_local_bindings_and_negated_file_checks() {
+    let translator = Translator::new();
+    for (fixture, operation) in [
+        (
+            include_str!("../../examples/rosetta/252.json"),
+            "NOT ut_is_symlink(",
+        ),
+        (
+            include_str!("../../examples/rosetta/10265.json"),
+            "ut_make_directory(",
+        ),
+    ] {
+        let task: serde_json::Value = serde_json::from_str(fixture).unwrap();
+        let source = task["source"].as_str().unwrap();
+        let result = check_equivalence(
+            &translator,
+            (source, "javascript"),
+            (None, "sql"),
+            Options::default(),
+        )
+        .unwrap();
+        assert!(result.equivalent, "{:?}", result.differences);
+        assert!(result.translation.contains(operation));
+        let back = check_equivalence(
+            &translator,
+            (&result.translation, "sql"),
+            (None, "javascript"),
+            Options::default(),
+        )
+        .unwrap();
+        assert!(back.equivalent, "{:?}", back.differences);
+        let invalid = source
+            .replace("makeDirectory(path);", "mkdirs(path);")
+            .replace("listDirectory(folder)", "listDirectory(args[0])");
+        assert_ne!(source, invalid);
+        assert!(
+            translator
+                .translate(&invalid, "javascript", "sql", Mode::default())
+                .is_err()
+        );
+    }
+}
+
+#[test]
+fn sqlite_keeps_record_appends_ordered_and_requires_a_nonempty_last_line() {
+    let translator = Translator::new();
+    let task: serde_json::Value =
+        serde_json::from_str(include_str!("../../examples/rosetta/7796.json")).unwrap();
+    let result = check_equivalence(
+        &translator,
+        (task["source"].as_str().unwrap(), "javascript"),
+        (None, "sql"),
+        Options::default(),
+    )
+    .unwrap();
+    assert!(result.equivalent, "{:?}", result.differences);
+    let sql = result.translation;
+    for source in [sql.as_str(), task["sources"]["sql"].as_str().unwrap()] {
+        let reverse = check_equivalence(
+            &translator,
+            (source, "sql"),
+            (None, "javascript"),
+            Options::default(),
+        )
+        .unwrap();
+        assert!(reverse.equivalent, "{:?}", reverse.differences);
+    }
+    for edit in [
+        sql.replace("ut_append_file('passwd'", "ut_append_file('other'"),
+        sql.replace(
+            "json_array_length(v_records) - 1",
+            "json_array_length(v_records) - 2",
+        ),
+    ] {
+        assert_ne!(edit, sql);
+        assert!(translator.to_meta(&edit, "sql").is_err());
+    }
+    let source = r#"import { appendFile, readFileLines } from './common-library.mjs';
+appendFile("a", "");
+const rows = readFileLines("a");
+console.log(rows[rows.length - 1]);"#;
+    assert!(
+        translator
+            .translate(source, "javascript", "sql", Mode::default())
+            .unwrap_err()
+            .to_string()
+            .contains("file-append: The SQLite stream planner")
+    );
 }
 
 #[test]
@@ -1046,6 +1211,278 @@ fn sqlite_counts_input_lines_without_repeating_the_read() {
             "console.log(text); console.log(text);",
         ),
     ] {
+        assert!(
+            translator
+                .translate(&changed, "javascript", "sql", Mode::default())
+                .is_err()
+        );
+    }
+}
+
+#[test]
+fn sqlite_keeps_literal_path_and_size_for_each_file_status_call() {
+    let translator = Translator::new();
+    let task: serde_json::Value =
+        serde_json::from_str(include_str!("../../examples/rosetta/7456.json")).unwrap();
+    let source = task["source"].as_str().unwrap();
+    let result = check_equivalence(
+        &translator,
+        (source, "javascript"),
+        (None, "sql"),
+        Options::default(),
+    )
+    .unwrap();
+    assert!(result.equivalent, "{:?}", result.differences);
+    let sql = result.translation;
+    assert!(sql.contains("ut_try_truncate_file(t_path, i_size)"));
+    for bad in [
+        sql.replace("'data.bin', 3", "3, 'data.bin'"),
+        sql.replace("'erase.bin', 0", "'erase.bin', NULL"),
+        sql.replacen("t_path, i_size)", "t_path, t_path)", 1),
+        sql.replace(
+            "ut_try_truncate_file(t_path, i_size)",
+            "(ut_try_truncate_file(t_path, i_size) AND (i_size >= 0))",
+        ),
+    ] {
+        assert_ne!(sql, bad);
+        assert!(
+            translator
+                .translate(&bad, "sql", "javascript", Mode::default())
+                .is_err()
+        );
+    }
+}
+
+#[test]
+fn sqlite_keeps_whole_file_writes_separate_from_helper_results() {
+    let translator = Translator::new();
+    for fixture in [
+        include_str!("../../examples/rosetta/6122.json"),
+        include_str!("../../examples/rosetta/7424.json"),
+    ] {
+        let task: serde_json::Value = serde_json::from_str(fixture).unwrap();
+        let source = task["source"].as_str().unwrap();
+        let result = check_equivalence(
+            &translator,
+            (source, "javascript"),
+            (None, "sql"),
+            Options::default(),
+        )
+        .unwrap();
+        assert!(result.equivalent, "{:?}", result.differences);
+        let sql = result.translation;
+        assert!(sql.contains("ut_read_file(t_path)"));
+        assert!(sql.contains("ut_write(ut_write_file("));
+        for bad in [
+            sql.replace("ut_write(ut_write_file(", "ut_emit(ut_write_file("),
+            sql.replace("ut_read_file(t_path)", "ut_read_file(t_result)"),
+        ] {
+            assert!(
+                translator
+                    .translate(&bad, "sql", "javascript", Mode::default())
+                    .is_err()
+            );
+        }
+        if source.contains("i += 15;") {
+            for changed in [
+                source.replace("i += 15;", "i += 0;"),
+                source.replace("start = i;", "i = 0;"),
+                source.replace("readFile(path)", "readFile(\"other.txt\")"),
+            ] {
+                assert_ne!(source, changed);
+                assert!(
+                    translator
+                        .translate(&changed, "javascript", "sql", Mode::default())
+                        .is_err()
+                );
+            }
+        } else {
+            let bad = sql.replace("'middle.txt', 2, 1", "'middle.txt', 2, NULL");
+            assert_ne!(sql, bad);
+            assert!(
+                translator
+                    .translate(&bad, "sql", "javascript", Mode::default())
+                    .is_err()
+            );
+        }
+    }
+}
+
+#[test]
+fn sqlite_checks_fixed_word_indices_and_direct_scans_in_each_row() {
+    let translator = Translator::new();
+    let selected = include_str!("../../examples/rosetta/21333.json");
+    let first = include_str!("../../examples/rosetta/10558.json");
+    let direct = include_str!("../../examples/rosetta/11633.json");
+    for (fixture, before, after) in [
+        (selected, r#"["xxyyzzz"], 0"#, r#"["xxyyzzz"], 1"#),
+        (selected, "let total = 0;", "index++; let total = 0;"),
+        (first, "words.length === 0", "words.length === 1"),
+        (first, "const n =", r#"words[0] = ""; const n ="#),
+        (direct, "j++;", "j += 2;"),
+        (direct, "j < words.length", "j <= words.length"),
+    ] {
+        let task: serde_json::Value = serde_json::from_str(fixture).unwrap();
+        let source = task["source"].as_str().unwrap();
+        let changed = source.replacen(before, after, 1);
+        assert_ne!(changed, source);
+        assert!(
+            translator
+                .translate(&changed, "javascript", "sql", Mode::default())
+                .is_err()
+        );
+    }
+}
+
+#[test]
+fn sqlite_checks_dictionary_indices_and_rejects_mutation() {
+    let translator = Translator::new();
+    let fixture = include_str!("../../examples/rosetta/2051.json");
+    let task: serde_json::Value = serde_json::from_str(fixture).unwrap();
+    let source = task["source"].as_str().unwrap();
+    for (before, after) in [
+        ("months[month - 1]", "months[month + 12]"),
+        ("months[month - 1]", "months[month - 2]"),
+        ("let edge = 0;", r#"months[0] = "other"; let edge = 0;"#),
+    ] {
+        let changed = source.replacen(before, after, 1);
+        assert_ne!(changed, source);
+        assert!(
+            translator
+                .translate(&changed, "javascript", "sql", Mode::default())
+                .is_err()
+        );
+    }
+}
+
+#[test]
+fn sqlite_checks_every_literal_text_call_before_emitting_a_recursive_query() {
+    let translator = Translator::new();
+    for fixture in [
+        include_str!("../../examples/rosetta/2758.json"),
+        include_str!("../../examples/rosetta/5321.json"),
+        include_str!("../../examples/rosetta/9295.json"),
+        include_str!("../../examples/rosetta/7853.json"),
+        include_str!("../../examples/rosetta/7988.json"),
+        include_str!("../../examples/rosetta/8194.json"),
+        include_str!("../../examples/rosetta/9625.json"),
+        include_str!("../../examples/rosetta/10165.json"),
+        include_str!("../../examples/rosetta/12027.json"),
+        include_str!("../../examples/rosetta/10203.json"),
+        include_str!("../../examples/rosetta/11844.json"),
+        include_str!("../../examples/rosetta/11893.json"),
+        include_str!("../../examples/rosetta/13886.json"),
+    ] {
+        let task: serde_json::Value = serde_json::from_str(fixture).unwrap();
+        let source = task["source"].as_str().unwrap();
+        let result = check_equivalence(
+            &translator,
+            (source, "javascript"),
+            (None, "sql"),
+            Options::default(),
+        )
+        .unwrap();
+        assert!(result.equivalent, "{:?}", result.differences);
+        let sql = result.translation;
+        assert!(sql.contains("WITH RECURSIVE ut_stream"));
+        assert!(!sql.contains("ut_read_line"));
+        let reject = |invalid: String| {
+            assert_ne!(source, invalid);
+            assert!(
+                translator
+                    .translate(&invalid, "javascript", "sql", Mode::default())
+                    .is_err()
+            );
+        };
+        if source.contains("function postfix(") {
+            reject(source.replace("top > 0 &&", "top >= 0 &&"));
+        }
+        if source.contains("function move_front(") {
+            let long = "a".repeat(65);
+            reject(source.replace("codes[i] = pos;", "codes[size] = pos;"));
+            reject(source.replace("let pos = codes[i]", "let pos = codes[size]"));
+            reject(format!("{source}\nconsole.log(move_front(\"{long}\"));\n"));
+            for invalid in [
+                sql.replace("'broood'", &format!("'{long}'")),
+                sql.replace("'0,'", "'1,'"),
+            ] {
+                assert_ne!(sql, invalid);
+                assert!(
+                    translator
+                        .translate(&invalid, "sql", "javascript", Mode::default())
+                        .is_err()
+                );
+            }
+        }
+        if source.contains("function transform(") {
+            reject(source.replace("% n;", "% (n - n);"));
+        }
+        if source.contains("function between(") {
+            for seed in ["0", "NULL"] {
+                let invalid = sql.replace("'Hello ', ' world'", &format!("{seed}, ' world'"));
+                assert_ne!(sql, invalid);
+                assert!(
+                    translator
+                        .translate(&invalid, "sql", "javascript", Mode::default())
+                        .is_err()
+                );
+            }
+        }
+        if source.contains("function soundex(") {
+            let invalid = sql.replace("'Ashcraft'", "'!'");
+            assert_ne!(sql, invalid);
+            assert!(
+                translator
+                    .translate(&invalid, "sql", "javascript", Mode::default())
+                    .is_err()
+            );
+            let changed = format!("{source}\nconsole.log(soundex(\"!\"));\n");
+            assert!(
+                translator
+                    .translate(&changed, "javascript", "sql", Mode::default())
+                    .is_err()
+            );
+        }
+    }
+}
+
+#[test]
+fn sqlite_bounds_resumed_scans_and_extra_rows_after_eof() {
+    let translator = Translator::new();
+    for (fixture, before, after) in [
+        (
+            include_str!("../../examples/rosetta/6683.json"),
+            "while (p <= n) {",
+            "while (p <= n) { p = 0;",
+        ),
+        (
+            include_str!("../../examples/rosetta/7117.json"),
+            "j + width <= size",
+            "j + width <= known",
+        ),
+        (
+            include_str!("../../examples/rosetta/14165.json"),
+            "if (i < lines.length)",
+            "if (i <= lines.length)",
+        ),
+        (
+            include_str!("../../examples/rosetta/20589.json"),
+            "readFileLines(path)",
+            "readFileLines(letters)",
+        ),
+    ] {
+        let task: serde_json::Value = serde_json::from_str(fixture).unwrap();
+        let source = task["source"].as_str().unwrap();
+        let result = check_equivalence(
+            &translator,
+            (source, "javascript"),
+            (None, "sql"),
+            Options::default(),
+        )
+        .unwrap();
+        assert!(result.equivalent, "{:?}", result.differences);
+        let changed = source.replacen(before, after, 1);
+        assert_ne!(changed, source);
         assert!(
             translator
                 .translate(&changed, "javascript", "sql", Mode::default())

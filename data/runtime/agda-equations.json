@@ -464,6 +464,28 @@
     "parameter : Ints → Int → (Var Int → Flow Int) → Flow Int",
     "parameter args i = local Int (return (at args i))"
   ],
+  "legacyDecimal": "{-# COMPILE GHC showDecimal = \\x -> T.pack (if x == fromInteger (round x) then show (round x :: Integer) else show x) #-}",
+  "decimal": [
+    "{-# FOREIGN GHC import qualified Numeric #-}",
+    "{-# FOREIGN GHC",
+    "utDecimal :: Double -> String",
+    "utDecimal x",
+    "  | x == 0 = \"0\"",
+    "  | isNaN x || isInfinite x = show x",
+    "  | abs x >= 1e-6 && abs x < 1e21 = trim (Numeric.showFFloat Nothing x \"\")",
+    "  | otherwise = case break (== 'e') (Numeric.showEFloat Nothing x \"\") of",
+    "      (digits, 'e':power) -> trim digits ++ \"e\" ++ sign power ++ power",
+    "      (digits, _) -> digits",
+    "  where",
+    "    trim digits = case reverse digits of",
+    "      '0':'.':rest -> reverse rest",
+    "      _ -> digits",
+    "    sign ('-':_) = \"\"",
+    "    sign ('+':_) = \"\"",
+    "    sign _ = \"+\"",
+    "#-}",
+    "{-# COMPILE GHC showDecimal = T.pack . utDecimal #-}"
+  ],
   "network": [
     "",
     "{-# FOREIGN GHC import qualified Network.Socket as S #-}",
@@ -763,6 +785,13 @@
     "snocInt (x ∷ xs) v = x ∷ snocInt xs v",
     "appendInt : Var Ints → IO Int → Flow A",
     "appendInt xs value = effect (value >>= λ v → fetch xs >>= λ ys → store xs (snocInt ys v))"
+  ],
+  "itemGrowth": [
+    "snocItem : List B → B → List B",
+    "snocItem [] v = v ∷ []",
+    "snocItem (x ∷ xs) v = x ∷ snocItem xs v",
+    "appendItem : Var (List B) → IO B → Flow A",
+    "appendItem xs value = effect (value >>= λ v → fetch xs >>= λ ys → store xs (snocItem ys v))"
   ],
   "commandLine": [
     "{-# FOREIGN GHC import qualified System.Exit as Exit #-}",

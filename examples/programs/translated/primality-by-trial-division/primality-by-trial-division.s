@@ -10,18 +10,27 @@ newline_format: .asciz "\n"
 .type is_prime, @function
 is_prime:
     .set is_prime.number, -8
-    .set is_prime.divisor, -16
+    .set is_prime.utid_bool1, -16
+    .set is_prime.divisor, -24
+    .set is_prime.utid_bool3, -32
     pushq %rbp
     movq %rsp, %rbp
-    subq $16, %rsp
+    subq $32, %rsp
     movq %rdi, is_prime.number(%rbp)
+# @types _ _ boolean _ boolean
+    pushq $0
+    popq %rax
+    movq %rax, is_prime.utid_bool1(%rbp)
+    pushq $1
+    popq %rax
+    movq %rax, is_prime.utid_bool3(%rbp)
     pushq is_prime.number(%rbp)
     pushq $2
     popq %rcx
     popq %rax
     cmpq %rcx, %rax
     jge .Lis_prime_L1
-    pushq $0
+    pushq is_prime.utid_bool1(%rbp)
     popq %rax
     leave
     ret
@@ -56,7 +65,7 @@ is_prime:
     popq %rax
     cmpq %rcx, %rax
     jne .Lis_prime_L5
-    pushq $0
+    pushq is_prime.utid_bool1(%rbp)
     popq %rax
     leave
     ret
@@ -73,7 +82,7 @@ is_prime:
     movq %rax, is_prime.divisor(%rbp)
     jmp .Lis_prime_L3
 .Lis_prime_L4:
-    pushq $1
+    pushq is_prime.utid_bool3(%rbp)
     popq %rax
     leave
     ret

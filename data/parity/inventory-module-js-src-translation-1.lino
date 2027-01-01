@@ -24,13 +24,17 @@ modules:
     files
       javascript
         js/src/translation/comment-language.js
-          sha256 4e62cf250539e93a10cd90d53543b333a2b4de5a999e23adb362aefa1f7660cd
+          sha256 a45e7181ccd2ba2ce712064720d6603867be786d5f7b605c3dd6a94cf05e818d
           reexports
       rust
         rust/src/comment_language.rs
           sha256 ca680fc7192ee5916ec17670760734ce2129b510645e3ea3c25b07043b9e2c98
           reexports
     api
+      adaptnaturalcomments
+        implementations
+          javascript
+            js/src/translation/comment-language.js function adaptNaturalComments 28
       dictionarytranslator
         implementations
           rust
@@ -38,7 +42,7 @@ modules:
       translatecomments
         implementations
           javascript
-            js/src/translation/comment-language.js function translateComments 59
+            js/src/translation/comment-language.js function translateComments 85
           rust
             rust/src/comment_language.rs function translate_comments 78
       translatecommentswith
@@ -48,7 +52,7 @@ modules:
       translateprogramcomments
         implementations
           javascript
-            js/src/translation/comment-language.js function translateProgramComments 82
+            js/src/translation/comment-language.js function translateProgramComments 108
           rust
             rust/src/comment_language.rs function translate_program_comments 114
   'module:js/src/translation/comment-syntax.js'
@@ -303,6 +307,26 @@ modules:
         implementations
           javascript
             js/src/translation/decorators.js VariableDeclarator stageNames 10
+  'module:js/src/translation/definitions.js'
+    kind module
+    files
+      javascript
+        js/src/translation/definitions.js
+          sha256 4ab4a715218a3a8a0af0bd174f308db6ab19b06194b761293cfd1da17b66bfda
+          reexports
+      rust
+        rust/src/definitions.rs
+          sha256 e8dddbd7e53f5b39319db989261b2617032630b8fbe0378e23d9dee0cf00af35
+          reexports
+    api
+      definitionlines
+        implementations
+          javascript
+            js/src/translation/definitions.js function definitionLines 454
+      link
+        implementations
+          rust
+            rust/src/definitions.rs function link 509
   'module:js/src/translation/detect.js'
     kind module
     files
@@ -332,7 +356,7 @@ modules:
     files
       javascript
         js/src/translation/emission-map.js
-          sha256 ebc9d808e753c9f6fe0a35f1461f70c18b6206aae33b762587265def1a76c141
+          sha256 c3ad2cb3d3e301ec77b68447b41507f930e6c5327f5c6240698521064df1c0c0
           reexports
       rust
         rust/src/emission_map.rs
@@ -362,11 +386,11 @@ modules:
       captureemission
         implementations
           javascript
-            js/src/translation/emission-map.js function captureEmission 14
+            js/src/translation/emission-map.js function captureEmission 13
       capturesemission
         implementations
           javascript
-            js/src/translation/emission-map.js function capturesEmission 10
+            js/src/translation/emission-map.js function capturesEmission 9
       clonedsourcelines
         implementations
           rust
@@ -398,8 +422,6 @@ modules:
             rust/src/emission_map.rs trait-method drop 81
       emittedmap
         implementations
-          javascript
-            js/src/translation/emission-map.js function emittedMap 123
           rust
             rust/src/emission_map.rs function emitted_map 405
       extend
@@ -446,19 +468,19 @@ modules:
       mappedcomments
         implementations
           javascript
-            js/src/translation/emission-map.js function mappedComments 60
+            js/src/translation/emission-map.js function mappedComments 59
       mappedemitter
         implementations
           javascript
-            js/src/translation/emission-map.js function mappedEmitter 24
+            js/src/translation/emission-map.js function mappedEmitter 23
       mappedline
         implementations
           javascript
-            js/src/translation/emission-map.js function mappedLine 55
+            js/src/translation/emission-map.js function mappedLine 54
       mappedtext
         implementations
           javascript
-            js/src/translation/emission-map.js function mappedText 74
+            js/src/translation/emission-map.js function mappedText 73
       mapsourceline
         implementations
           rust
@@ -474,7 +496,7 @@ modules:
       mergelinemaps
         implementations
           javascript
-            js/src/translation/emission-map.js function mergeLineMaps 193
+            js/src/translation/emission-map.js function mergeLineMaps 157
       pop
         implementations
           rust
@@ -486,7 +508,7 @@ modules:
       recordmapping
         implementations
           javascript
-            js/src/translation/emission-map.js function recordMapping 106
+            js/src/translation/emission-map.js function recordMapping 105
           rust
             rust/src/emission_map.rs function record_mapping 62
       registerinstructions
@@ -508,11 +530,11 @@ modules:
       renderlines
         implementations
           javascript
-            js/src/translation/emission-map.js function renderLines 84
+            js/src/translation/emission-map.js function renderLines 83
       runtimerows
         implementations
           javascript
-            js/src/translation/emission-map.js function runtimeRows 157
+            js/src/translation/emission-map.js function runtimeRows 121
           rust
             rust/src/emission_map.rs function runtime_rows 456
       sourcerecords
@@ -552,11 +574,11 @@ modules:
     files
       javascript
         js/src/translation/fragments.js
-          sha256 7b4a800134c66bc42e23eb6689e57904822afe26314657f96d4f7d95d488ba5b
+          sha256 2c6cc3b17be13d811e2f23b1ecab4b0dfce57dda6189c7303663b7e114000d55
           reexports
       rust
         rust/src/fragments.rs
-          sha256 e1fe435313d58b5edb538d4c5ec7e9f3be763db8cb29190f5b1840ac67eaf8f8
+          sha256 89386c5f654e7dc0dd1a53eba56a811508045b9b3f9d16013bd15e7bb2489cb2
           reexports
     api
       asstr
@@ -566,7 +588,7 @@ modules:
       createfragmenttranslator
         implementations
           javascript
-            js/src/translation/fragments.js function createFragmentTranslator 433
+            js/src/translation/fragments.js function createFragmentTranslator 739
       fmt
         implementations
           rust
@@ -574,23 +596,23 @@ modules:
       fragmentkinds
         implementations
           javascript
-            js/src/translation/fragments.js VariableDeclarator fragmentKinds 28
+            js/src/translation/fragments.js VariableDeclarator fragmentKinds 48
       parsefragment
         implementations
           rust
-            rust/src/fragments.rs function parse_fragment 502
+            rust/src/fragments.rs function parse_fragment 655
       translatefragment
         implementations
           rust
-            rust/src/fragments.rs function translate_fragment 773
+            rust/src/fragments.rs function translate_fragment 995
       writenotes
         implementations
           rust
-            rust/src/fragments.rs function write_notes 811
+            rust/src/fragments.rs function write_notes 1061
       writesourcenotes
         implementations
           rust
-            rust/src/fragments.rs function write_source_notes 819
+            rust/src/fragments.rs function write_source_notes 1069
   'module:js/src/translation/identifier-language.js'
     kind module
     files
@@ -626,23 +648,33 @@ modules:
     files
       javascript
         js/src/translation/layout.js
-          sha256 ccba7f691075f818913965052953682630c6084cfc44b095317ad8d4fcb07a77
+          sha256 5dcd4cd6e62e9d88bb75b6d7641d0a7cd1574748e72d713bc8c54d838b68bb72
           reexports
       rust
         rust/src/layout.rs
-          sha256 9bfdf1ddafae8cabd97b6db6d67e915a58821e0a6b8bbfd97c9c087ff489b62a
+          sha256 82333358343cf09d31b472661bfb6c59be9525ec801887b8e4e436cfdfb81bb7
           reexports
     api
       aligncomments
         implementations
           javascript
-            js/src/translation/layout.js function alignComments 353
+            js/src/translation/layout.js function alignComments 357
       aligntokens
         implementations
           javascript
-            js/src/translation/layout.js function alignTokens 320
+            js/src/translation/layout.js function alignTokens 324
           rust
-            rust/src/layout.rs function align_tokens 408
+            rust/src/layout.rs function align_tokens 409
+      emittedmap
+        implementations
+          javascript
+            js/src/translation/layout.js function emittedMap 802
+      fixedrows
+        implementations
+          javascript
+            js/src/translation/layout.js function fixedRows 625
+          rust
+            rust/src/layout.rs function fixed_rows 797
       fromstr
         implementations
           rust
@@ -650,23 +682,23 @@ modules:
       layoutsyntax
         implementations
           javascript
-            js/src/translation/layout.js function layoutSyntax 79
+            js/src/translation/layout.js function layoutSyntax 83
       layouttokens
         implementations
           javascript
-            js/src/translation/layout.js function layoutTokens 176
+            js/src/translation/layout.js function layoutTokens 180
           rust
-            rust/src/layout.rs function layout_tokens 260
+            rust/src/layout.rs function layout_tokens 261
       of
         implementations
           rust
-            rust/src/layout.rs function of 133
+            rust/src/layout.rs function of 134
       transferlayout
         implementations
           javascript
-            js/src/translation/layout.js function transferLayout 622
+            js/src/translation/layout.js function transferLayout 690
           rust
-            rust/src/layout.rs function transfer_layout 796
+            rust/src/layout.rs function transfer_layout 845
   'module:js/src/translation/nesting.js'
     kind module
     files
@@ -700,7 +732,7 @@ modules:
     files
       javascript
         js/src/translation/partial.js
-          sha256 1254144e44cbcec1425c9534257471f177d07907859f8299ff3fecfd14eb861f
+          sha256 0f08b8500f5c73ff84b9f0cd42a38eaa37059c5bc0446df9152c59a4a019b66c
           reexports
       rust
         rust/src/partial.rs
@@ -1118,27 +1150,27 @@ modules:
     files
       javascript
         js/src/translation/style.js
-          sha256 b845a2724d389bba6cb899aca15d7c3fe60450a2a8dc9cc5f42c5fc7dd969ac1
+          sha256 62df0477942d3c09f740ec8d92239edcc70fda008252fcc60f47185edd290591
           reexports
       rust
         rust/src/style.rs
-          sha256 bc163b0cc437b0dc90107323401a6edea1ba093efb77c631cbba775bb2c60c90
+          sha256 66e15728c5d4ba00d5cf86d69e4c71d0b4317b867bb9a608b92486eecd0537f5
           reexports
     api
       applystyle
         implementations
           javascript
-            js/src/translation/style.js function applyStyle 99
+            js/src/translation/style.js function applyStyle 113
           rust
             rust/src/style.rs function apply_style 163
       bracestyles
         implementations
           javascript
-            js/src/translation/style.js VariableDeclarator braceStyles 9
+            js/src/translation/style.js VariableDeclarator braceStyles 11
       checkstyle
         implementations
           javascript
-            js/src/translation/style.js function checkStyle 34
+            js/src/translation/style.js function checkStyle 36
           rust
             rust/src/style.rs function check_style 94
       fromstr
@@ -1149,7 +1181,7 @@ modules:
       hasstyle
         implementations
           javascript
-            js/src/translation/style.js function hasStyle 12
+            js/src/translation/style.js function hasStyle 14
       isset
         implementations
           rust

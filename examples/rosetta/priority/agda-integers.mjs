@@ -2,18 +2,23 @@
 // Python fixture's statements without consulting the translation engine.
 import runtime from '../../../data/runtime/agda-equations.json' with { type: 'json' };
 
-export function agdaLibrary(lineInput, scalarItem) {
+export function agdaLibrary(lineInput, scalarItem, decimal = false) {
   let library = runtime.library.join('\n');
-  if (lineInput || scalarItem) {
+  if (lineInput || scalarItem || decimal) {
     library = library.replace(runtime.legacyLineInput.join('\n'), () =>
       runtime.lineInput.join('\n')
     );
   }
-  if (scalarItem) {
+  if (scalarItem || decimal) {
     for (const [before, after] of Object.entries(runtime.collectionUpdates)) {
       library = library.replaceAll(before, () => after);
     }
     library = library.replace(runtime.legacyScalarItem, runtime.scalarItem);
+  }
+  if (decimal) {
+    library = library.replace(runtime.legacyDecimal, () =>
+      runtime.decimal.join('\n')
+    );
   }
   return library;
 }

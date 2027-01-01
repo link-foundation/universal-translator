@@ -16,7 +16,7 @@ import {
   typedJasmin,
 } from '../../examples/rosetta/priority/jvm-inputs.mjs';
 import { assertBehavior } from '../../scripts/check-rosetta.mjs';
-import { native } from './typed-batches.mjs';
+import { runJvmInput } from './managed-native.mjs';
 
 const records = (file) =>
   readFileSync(file, 'utf8').trimEnd().split('\n').map(JSON.parse);
@@ -77,6 +77,12 @@ try {
       fileURLToPath(
         new URL('../../common-library/MachineHostIO.java', import.meta.url)
       ),
+      fileURLToPath(
+        new URL(
+          '../../examples/programs/drivers/ReplayJvmRandom.java',
+          import.meta.url
+        )
+      ),
     ]);
   }
   const command = [...config, [dir, host].join(delimiter), 'Program'];
@@ -91,7 +97,7 @@ try {
       console.log(`Checking JVM page ${row.pageid}`);
     }
     assertBehavior(
-      (_, _id, io) => native(io, 'java', command),
+      (_, _id, io) => runJvmInput(io, command),
       source,
       'jvm-class',
       test.runs

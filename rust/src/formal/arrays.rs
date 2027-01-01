@@ -411,6 +411,12 @@ fn length_of(
     let arguments = expression.nodes("arguments");
     let callee = expression.str("callee")?;
     let Some(first) = arguments.first() else {
+        // Widening a Kotlin array size to Long is exact.
+        if language == "kotlin"
+            && let Some(size) = callee.strip_suffix(".toLong")
+        {
+            return member_array(size, arrays, "property", language).map(length);
+        }
         return member_array(callee, arrays, "method", language).map(length);
     };
     // Fortran asks for the size as an integer(8): size(a, kind=8).
@@ -1004,7 +1010,7 @@ pub fn expand_array_fills(mut program: Node, settings: &Settings) -> Node {
                     continue;
                 }
                 // Keep effectful or computed text outside the loop.
-                if matches!(settings.to.as_str(), "go" | "java" | "d")
+                if matches!(settings.to.as_str(), "go" | "java" | "csharp" | "d")
                     && created.str("type") == Some("array<text>")
                     && !created
                         .node("fill")
@@ -1036,7 +1042,9 @@ pub fn expand_array_fills(mut program: Node, settings: &Settings) -> Node {
                 } else {
                     created.clone().with(
                         "fill",
-                        if settings.to == "java" && created.str("type") == Some("array<text>") {
+                        if matches!(settings.to.as_str(), "java" | "csharp")
+                            && created.str("type") == Some("array<text>")
+                        {
                             Node::new("Null")
                         } else {
                             zero_value(created.str("type"))

@@ -86,6 +86,37 @@ fn translate(source: &str, from: &str, to: &str) -> String {
 }
 
 #[test]
+fn elixir_statement_fragments_preserve_the_return_scope() {
+    let translator = Translator::new();
+    for source in [
+        "return 42;",
+        "return;",
+        "if (number <= 1) { return 1; }",
+        "while (true) { return 7; }",
+        "return 2;\nconsole.log(3);",
+    ] {
+        let code = translate(source, "javascript", "elixir");
+        assert!(code.starts_with("try do\n"));
+        assert!(code.contains("throw({:ut_return,"));
+        assert!(code.contains("catch\n"));
+        assert_eq!(
+            translate(&code, "elixir", "javascript"),
+            translate(source, "javascript", "javascript")
+        );
+        assert!(
+            translator
+                .to_meta(&code.replace("-> value", "-> 0"), "elixir")
+                .is_err()
+        );
+    }
+    assert!(
+        translator
+            .translate("return 42;", "javascript", "elixir", Mode::default())
+            .is_err()
+    );
+}
+
+#[test]
 fn lean_nat_match_detects_and_translates_whole() {
     let translator = Translator::new();
     let source = include_str!("../../examples/translation/sum-to.lean");
@@ -393,4 +424,412 @@ fn standalone_comments_use_the_same_meta_translation_as_programs() {
         translate_fragment("-- one\n-- two\n", "lua", "javascript", Options::default()).unwrap(),
         "// one\n// two\n"
     );
+}
+
+#[test]
+fn extracted_returns_are_not_script_exit_codes() {
+    let t = Translator::new();
+    for target in [
+        "ruby", "lua", "lua@5.3", "lua@5.1", "php", "php@7", "php@5", "swift", "swift@2",
+        "swift@1", "perl", "r", "groovy", "nim", "bash", "crystal",
+    ] {
+        for source in ["return 42;", "if (x < 2) { return x; }", "return;"] {
+            let code = translate(source, "javascript", target);
+            assert_eq!(
+                translate(&code, target, "javascript"),
+                translate(source, "javascript", "javascript"),
+                "{target}: {code}"
+            );
+        }
+        assert!(
+            t.translate("return 42;", "javascript", target, Mode::default())
+                .unwrap_err()
+                .to_string()
+                .contains("entry point"),
+            "{target}"
+        );
+    }
+}
+
+#[test]
+fn bash_expressions_expand_as_words_without_invoking_commands() {
+    for source in [
+        "probe",
+        "\"not a command\"",
+        "\"--\"",
+        "42",
+        "true",
+        "2 + 3",
+        "1.25",
+        "[1, 2]",
+        "[1.0, 2.5]",
+        "`prefix ${probe}!`",
+        "1.25 + 2.75",
+    ] {
+        let code = translate(source, "javascript", "bash");
+        assert!(code.contains("builtin : "), "{code}");
+        assert_eq!(
+            translate(&code, "bash", "javascript"),
+            translate(source, "javascript", "javascript"),
+            "{code}"
+        );
+    }
+    let t = Translator::new();
+    for source in [
+        "builtin : 1 2",
+        "builtin() { echo 1; }\nbuiltin : 2",
+        "builtin : (1 2)",
+    ] {
+        assert!(t.to_meta(source, "bash").is_err(), "{source}");
+    }
+}
+
+#[test]
+fn standalone_filled_arrays_keep_the_fill_and_avoid_binding_the_length() {
+    let expression = "new Array(values + 1).fill(7);";
+    for to in [
+        "javascript@es5",
+        "java",
+        "java@5",
+        "java@1.4",
+        "d",
+        "csharp",
+        "csharp@6",
+        "csharp@5",
+        "c",
+        "cpp",
+        "objc",
+        "zig",
+        "ada",
+        "lua",
+        "lua@5.1",
+        "lua@5.3",
+        "pascal",
+        "vb",
+        "bash",
+    ] {
+        let output = translate(expression, "javascript", to);
+        assert!(output.contains('7'), "{to}: {output}");
+        let lower = output.to_lowercase();
+        assert!(
+            lower.contains("values") && lower.contains("items"),
+            "{to}: {output}"
+        );
+        assert_eq!(
+            output,
+            translate(&format!("const items = {expression}"), "javascript", to),
+            "{to}"
+        );
+        if to == "ada" {
+            assert!(
+                output.trim_end().ends_with("begin\n    null;\nend;"),
+                "{output}"
+            );
+        }
+    }
+    assert_eq!(
+        translate(expression, "javascript", "javascript").trim(),
+        expression
+    );
+}
+
+#[test]
+fn sql_scalar_fragments_do_not_turn_into_prints() {
+    for (source, sql) in [
+        ("42", "42"),
+        (r#""O'Reilly""#, "'O''Reilly'"),
+        ("limit + 1", r#"("limit" + 1)"#),
+        ("3.0 / 2", "(3.0 / 2)"),
+        ("celsius * 9.0 / 5", r#"(("celsius" * 9.0) / 5)"#),
+        ("(count + 2) * 3", r#"(("count" + 2) * 3)"#),
+        ("value % 2 === 0", r#"(("value" % 2) = 0)"#),
+        ("number !== 1", r#"("number" <> 1)"#),
+        ("[1.0, 2.5]", r#"json_array(1.0, 2.5)"#),
+        (
+            "measurements[0] + 2.75",
+            r#"(json_extract("measurements", printf('$[%d]', 0)) + 2.75)"#,
+        ),
+        (
+            "numbers[index + 1]",
+            r#"json_extract("numbers", printf('$[%d]', ("index" + 1)))"#,
+        ),
+        ("numbers.length", r#"json_array_length("numbers")"#),
+        ("Math.abs(value)", r#"abs("value")"#),
+        ("factorial(number)", r#"ut_call('factorial', "number")"#),
+        (
+            "f(g(a, b), 3)",
+            r#"ut_call('f', ut_call('g', "a", "b"), 3)"#,
+        ),
+        ("toCelsius(99.5)", "ut_call('toCelsius', 99.5)"),
+        ("abs(-3)", "ut_call('abs', -3)"),
+        (r#"repeat("😀", 2)"#, "ut_call('repeat', '😀', 2)"),
+    ] {
+        let written = translate(source, "javascript", "sql");
+        assert_eq!(written.trim(), sql);
+        assert_eq!(
+            translate(&written, "sql", "javascript"),
+            translate(source, "javascript", "javascript")
+        );
+    }
+    assert_eq!(
+        translate("SELECT 42;", "sql", "javascript").trim(),
+        "console.log(42);"
+    );
+    for source in [
+        "SELECT",
+        "1 +",
+        "1, 2",
+        "1 FROM x",
+        "1; SELECT 2;",
+        "1 -- title",
+        "1 IS NULL",
+        "abs(1, 2)",
+        "json_extract(numbers, 1)",
+        "json_extract(numbers, printf('bad', 2))",
+        "json_extract(numbers, printf('$[%d]', -1))",
+        "json_extract(numbers, printf('$[%d]', 1.5))",
+        "json_array_length(1, 2)",
+        "json_array(unknown(1))",
+        "ut_call()",
+        r#"ut_call("column", 1)"#,
+        "ut_call('a.b', 1)",
+        "ut_call('f)', 1)",
+        "ut_call('f', unknown(1))",
+    ] {
+        assert!(parse_fragment(source, "sql").is_err(), "{source}");
+    }
+}
+
+#[test]
+fn value_returns_in_result_variable_languages_preserve_their_function_scope() {
+    for to in ["fortran", "matlab"] {
+        for input in [
+            "return 42;",
+            "if (x < 2) { return x; }",
+            "if (x < 2) { return x; } return 3;",
+            "return ut_fragment_result + 1;",
+        ] {
+            let output = translate(input, "javascript", to);
+            assert!(
+                output.contains("return") && !output.contains("stop "),
+                "{to}: {output}"
+            );
+            assert_eq!(
+                translate(&output, to, "javascript"),
+                translate(input, "javascript", "javascript")
+            );
+        }
+        let ordinary = if to == "matlab" {
+            "ut_fragment_result = x;\nreturn;"
+        } else {
+            "ut_fragment_result = x\nreturn"
+        };
+        assert!(!translate(ordinary, to, "javascript").contains("return x;"));
+    }
+}
+
+#[test]
+fn nested_return_in_a_result_body_keeps_its_scalar_helpers() {
+    let (helpers, palindrome) = include_str!("../../examples/programs/palindrome-detection.js")
+        .split_once("function palindrome(input) {")
+        .unwrap();
+    let (_, loop_body) = palindrome.split_once("  for (").unwrap();
+    let (body, _) = loop_body.split_once("  return 'yes';").unwrap();
+    let input = format!("{helpers}for ({body}");
+    for to in ["fortran", "matlab"] {
+        let output = translate(&input, "javascript", to);
+        assert_eq!(
+            translate(&output, to, "javascript"),
+            translate(&input, "javascript", "javascript")
+        );
+    }
+}
+
+#[test]
+fn agda_fragments_close_the_continuation() {
+    for input in [
+        "return 42;",
+        "if (x < 2) { return x; }",
+        "if (x < 0) { console.log(1); } else if (x < 3) { console.log(2); } else { console.log(x); }",
+        "for (const line of lines) { console.log(line); }",
+        "x + 1",
+        "[]",
+        "console.log(Math.abs(signedValue));",
+        "import { stackPop } from './common-library.mjs';\nconsole.log(stackPop(stack));",
+        "import { queuePeek } from './common-library.mjs';\nconsole.log(queuePeek(queue));",
+        "function isSmall(n) { if (n < 2) {return true;} return false; }",
+    ] {
+        let output = translate(input, "javascript", "agda");
+        assert_eq!(
+            translate(&output, "agda", "javascript"),
+            translate(input, "javascript", "javascript")
+        );
+    }
+    assert_eq!(
+        translate("return 42;", "javascript", "agda"),
+        "(next (yield (integer (pos 42))) done)\n"
+    );
+    for source in [
+        "(next (yield (integer (pos 42))) (",
+        "(next (yield unit) done) done",
+    ] {
+        assert!(parse_fragment(source, "agda").is_err());
+    }
+}
+
+#[test]
+fn sqlite_unicode_projections_preserve_shared_text_operations() {
+    for expression in [
+        r#"ut_scalar_length("word")"#,
+        r#"ut_utf16_length("word")"#,
+        r#"ut_scalar_at("word", 2)"#,
+        r#"ut_scalar_slice("word", -2, 3)"#,
+        "ut_compare('😀', '')",
+        r#"ut_join('Item ', ("index" + 1), ': ', ut_scalar_at("word", 1))"#,
+    ] {
+        let js = translate(expression, "sql", "javascript");
+        assert_eq!(translate(&js, "javascript", "sql").trim(), expression);
+    }
+    for source in [
+        "ut_scalar_length(1)",
+        r#"ut_scalar_at("value", 1.25)"#,
+        r#"ut_scalar_slice("word", 1)"#,
+        "ut_compare(1, 2)",
+        "ut_join('value', TRUE)",
+        "ut_join('flag', (1 = 2))",
+        "ut_join('value', 1.25)",
+        "ut_join('alone')",
+        "ut_remove_file('x')",
+    ] {
+        assert!(parse_fragment(source, "sql").is_err(), "{source}");
+    }
+}
+
+#[test]
+fn sqlite_host_projections_preserve_bindings_and_isolate_effects() {
+    for expression in [
+        "ut_collection('stack-create')",
+        r#"ut_collection('queue-enqueue', "items", 2)"#,
+        r#"ut_collection('queue-dequeue', "items")"#,
+        r#"ut_collection('map-set', "colors", 'blue', 23)"#,
+        r#"ut_join("key", ' ', ut_collection('map-get', "colors", "key"))"#,
+        r#"ut_array_fill(("limit" + 1), 1)"#,
+        r#"ut_scalar_characters("word")"#,
+        "ut_arguments()",
+        "ut_read_line()",
+        "ut_read_file('in.txt')",
+        "ut_read_file_lines('in.txt')",
+        r#"ut_write_file('out.txt', "contents")"#,
+    ] {
+        let js = translate(expression, "sql", "javascript");
+        assert_eq!(translate(&js, "javascript", "sql").trim(), expression);
+    }
+    for to in ["javascript", "javascript@es5", "typescript"] {
+        for expression in [
+            "ut_collection('stack-create')",
+            "ut_call('stackCreate')",
+            "ut_read_line()",
+        ] {
+            let js = translate(expression, "sql", to);
+            assert_eq!(translate(&js, to, "sql").trim(), expression);
+        }
+    }
+    for source in [
+        "ut_collection('unknown')",
+        r#"ut_collection('stack-create', "items")"#,
+        r#"ut_collection('map-set', "colors", 'blue')"#,
+        "ut_collection('map-get', 5, 'blue')",
+        r#"ut_collection('stack-pop', "a") + 1"#,
+        "ut_join(ut_read_line(), ut_read_line())",
+        "ut_write_file('x')",
+        "ut_arguments(1)",
+        "ut_array_fill(1.25, 0)",
+        "ut_scalar_characters(1)",
+    ] {
+        assert!(parse_fragment(source, "sql").is_err(), "{source}");
+    }
+}
+
+#[test]
+fn sql_statements_preserve_single_row_bindings_output_and_returns() {
+    for (source, sql) in [
+        (
+            "const itemCount = numbers.length;",
+            r#"UPDATE "ut_frame" AS "ut_declare" SET "itemCount" = json_array_length("numbers");"#,
+        ),
+        (
+            "const measurements = [1.0, 2.5];",
+            r#"UPDATE "ut_frame" AS "ut_declare" SET "measurements" = json_array(1.0, 2.5);"#,
+        ),
+        (
+            "total += number;",
+            r#"UPDATE "ut_frame" SET "total" = ("total" + "number");"#,
+        ),
+        (
+            "numbers[i] = 3;",
+            r#"UPDATE "ut_frame" SET "numbers" = json_replace("numbers", printf('$[%d]', "i"), 3);"#,
+        ),
+        (
+            "return total;",
+            r#"INSERT INTO "ut_return" ("value") SELECT "total" FROM "ut_frame";"#,
+        ),
+        ("return;", r#"INSERT INTO "ut_return" DEFAULT VALUES;"#),
+        (
+            "console.log(number);",
+            r#"INSERT INTO "ut_output" ("line") SELECT "number" FROM "ut_frame";"#,
+        ),
+        (
+            "console.log(number === 1);",
+            r#"INSERT INTO "ut_output" ("line") SELECT iif(("number" = 1), 'true', 'false') FROM "ut_frame";"#,
+        ),
+    ] {
+        let output = translate(source, "javascript", "sql");
+        assert_eq!(output.trim(), sql);
+        assert_eq!(
+            translate(&output, "sql", "javascript"),
+            translate(source, "javascript", "javascript")
+        );
+    }
+    for source in [
+        r#"UPDATE "data" SET "total" = 1;"#,
+        r#"UPDATE "ut_frame" SET "id" = 1; DELETE FROM "data";"#,
+        r#"UPDATE "ut_frame" SET "id" = 1 WHERE "x";"#,
+        r#"UPDATE "ut_frame" SET "items" = json_replace("other", printf('$[%d]', 0), 2);"#,
+        r#"UPDATE "ut_frame" SET "items" = json_replace("items", printf('$[%d]', 1.1), 2);"#,
+        r#"INSERT INTO "ut_return" ("value") SELECT 1 FROM "other";"#,
+        r#"INSERT INTO "ut_output" ("line") SELECT 1, 2 FROM "ut_frame";"#,
+    ] {
+        assert!(parse_fragment(source, "sql").is_err(), "{source}");
+    }
+}
+
+#[test]
+fn sql_control_flow_preserves_branches_nested_loops_updates_and_functions() {
+    for source in [
+        "if (a < b) { return a; } else if (a === b) { return; } else { return b; }",
+        "for (const item of items) { if (item === wanted) { return item; } console.log(item); }",
+        "for (let i = 0; i < size; i++) { while (items[i] < i) { items[i] += 1; } }",
+        "function sumUp(count) { let total = 0; for (let i = 0; i < count; i++) { total += i; } return total; }",
+        "function factorial(n) { if (n <= 1) { return 1; } return n * factorial(n - 1); }",
+    ] {
+        let sql = translate(source, "javascript", "sql");
+        assert!(sql.contains(r#"AFTER UPDATE OF "tick""#));
+        assert_eq!(
+            translate(&sql, "sql", "javascript"),
+            translate(source, "javascript", "javascript")
+        );
+    }
+}
+
+#[test]
+fn sql_control_flow_rejects_altered_targets_and_extra_effects() {
+    let sql = translate("while (a > 0) { a -= 1; }", "javascript", "sql");
+    for changed in [
+        sql.replace("'1_b1',", "'1',"),
+        sql.replace("END;", "DELETE FROM ut_frame;\nEND;"),
+        format!("{sql}DROP TABLE ut_frame;"),
+    ] {
+        assert_ne!(changed, sql);
+        assert!(parse_fragment(&changed, "sql").is_err(), "{changed}");
+    }
 }

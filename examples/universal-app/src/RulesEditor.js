@@ -1,4 +1,4 @@
-import { createElement as h, memo, useEffect, useState } from 'react';
+import { createElement as h, memo, useState } from 'react';
 import { templateKeys } from '../../../js/src/natural/catalog.js';
 import {
   fieldsOf,
@@ -272,15 +272,11 @@ function RuleRow({ stage, row, index, update, remove, languages, t }) {
 // (--rules) and the server read: it follows the tables, and a text typed
 // here replaces them when it is applied.
 function TextView({ rows, onChange, engine, wrap, t }) {
-  const current = formatRules(toRules(rows));
-  const [draft, setDraft] = useState(current);
+  // Reflect a row edit in the same render. Only independently typed text
+  // needs local state, including an intentional empty draft.
+  const [draft, setDraft] = useState();
   const [problem, setProblem] = useState('');
-  const [edited, setEdited] = useState(false);
-  useEffect(() => {
-    if (!edited) {
-      setDraft(current);
-    }
-  }, [current, edited]);
+  const edited = draft !== undefined;
   const apply = () => {
     try {
       const rules = readRules(draft);
@@ -288,7 +284,7 @@ function TextView({ rows, onChange, engine, wrap, t }) {
       compileCustomRules(rules);
       onChange(toRows(rules));
       setProblem('');
-      setEdited(false);
+      setDraft(undefined);
     } catch (error) {
       setProblem(error.message);
     }
@@ -306,12 +302,9 @@ function TextView({ rows, onChange, engine, wrap, t }) {
         engine,
         wrap,
         label: t('rules.text'),
-        value: draft,
+        value: draft ?? formatRules(toRules(rows)),
         lexicon: linoLexicon,
-        onChange: (text) => {
-          setDraft(text);
-          setEdited(true);
-        },
+        onChange: setDraft,
       })
     ),
     h(
@@ -335,8 +328,7 @@ function TextView({ rows, onChange, engine, wrap, t }) {
           id: 'reset-rules-text',
           disabled: !edited,
           onClick: () => {
-            setEdited(false);
-            setDraft(current);
+            setDraft(undefined);
             setProblem('');
           },
         },

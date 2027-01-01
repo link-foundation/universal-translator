@@ -226,7 +226,7 @@ modules:
     files
       shared
         examples/programs/translated/palindrome-detection/palindrome-detection.sh
-          sha256 0ecbf13134b3f9201dd957531d9bb6ffaa0620183086b5c02655c4669b30a00e
+          sha256 89d6e74036e56a22d4dfadafc3eee0017370b8c84739ef15c50f8a6e6d508500
   'golden:examples/programs/translated/palindrome-detection/palindrome-detection.swift'
     kind golden
     files
@@ -760,13 +760,13 @@ modules:
     files
       shared
         examples/programs/translated/primality-by-trial-division/primality-by-trial-division.arm64
-          sha256 a2794cf9bc0bea4031b32b763c2aada3202fa22fb3dd89f68d95e6831cfb8abd
+          sha256 457b3d3bc4ad8fcc5a6e9964bdde5642edb568fe58b5b5436bdc9deca52b0175
   'golden:examples/programs/translated/primality-by-trial-division/primality-by-trial-division.asm'
     kind golden
     files
       shared
         examples/programs/translated/primality-by-trial-division/primality-by-trial-division.asm
-          sha256 f577614d575df2ede0c339d550142be92c650a16b0580d7d726033411021ed2e
+          sha256 aec693a695f110b4e495516ed01c5fe2e47d58fa18b23f09f3e2edb91f2559a2
   'golden:examples/programs/translated/primality-by-trial-division/primality-by-trial-division.c'
     kind golden
     files
@@ -826,13 +826,13 @@ modules:
     files
       shared
         examples/programs/translated/primality-by-trial-division/primality-by-trial-division.il
-          sha256 c2e5435b2c6fa250d682464d0782e5c6ecf570cd0dc78ccad902a1a1b59f8c55
+          sha256 b9bd50863a9f117d7a0c9f7dc026958e41d4ba286f0c326ab5e89a840f087538
   'golden:examples/programs/translated/primality-by-trial-division/primality-by-trial-division.j'
     kind golden
     files
       shared
         examples/programs/translated/primality-by-trial-division/primality-by-trial-division.j
-          sha256 7dc93785c0e12207196b524a28ceac5faeea5e9a11a3faf6d1cba79829dd6ff1
+          sha256 c16f74e9e2b2ea7d70fd9887be78cb130dccf7e7d7d49336afee759da9faed19
   'golden:examples/programs/translated/primality-by-trial-division/primality-by-trial-division.java'
     kind golden
     files
@@ -868,7 +868,7 @@ modules:
     files
       shared
         examples/programs/translated/primality-by-trial-division/primality-by-trial-division.ll
-          sha256 6a59fa20cf6b5cbff1a1eb632ef505515d4ad5cd3ac7ef55cae8824aaa1bcd62
+          sha256 e9632820ac59953bec988d7e78d164973443b63f087bd15e37f734161181de03
   'golden:examples/programs/translated/primality-by-trial-division/primality-by-trial-division.lua'
     kind golden
     files
@@ -934,7 +934,7 @@ modules:
     files
       shared
         examples/programs/translated/primality-by-trial-division/primality-by-trial-division.s
-          sha256 018372171afb662a80706c8347b7895947ac39e7f719947897732930e8ccf224
+          sha256 794f4c11965c1eafbbbda74e829285624d049635b46a9a1cad2b7f2cc827b72d
   'golden:examples/programs/translated/primality-by-trial-division/primality-by-trial-division.scala'
     kind golden
     files
@@ -976,7 +976,7 @@ modules:
     files
       shared
         examples/programs/translated/primality-by-trial-division/primality-by-trial-division.wat
-          sha256 42310eee106e5679910574e8b146dd75dac07041db1c0d7971ebba5e231f385f
+          sha256 f1b3e9d436148d7ba9506592f9e7f09fa7fdc11bd3fa95822f3de86a3333e168
   'golden:examples/programs/translated/primality-by-trial-division/primality-by-trial-division.zig'
     kind golden
     files

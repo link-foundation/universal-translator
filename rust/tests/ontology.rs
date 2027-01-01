@@ -641,6 +641,39 @@ console.log(countDown(-2));"#;
 }
 
 #[test]
+fn sqlite_round_trips_exact_fractional_literals() {
+    let translator = Translator::new();
+    let decimals: serde_json::Value =
+        serde_json::from_str(include_str!("../../examples/rosetta/6131.json")).unwrap();
+    for source in [
+        decimals["source"].as_str().unwrap(),
+        "console.log(1.5);",
+        "// Print in JavaScript.\nconsole.log(1.5);",
+    ] {
+        let result = check_equivalence(
+            &translator,
+            (source, "javascript"),
+            (None, "sql"),
+            Options::default(),
+        )
+        .unwrap();
+        assert!(result.equivalent, "{:?}", result.differences);
+        let changed = result
+            .translation
+            .replace("SELECT 8 AS", "SELECT 25 AS")
+            .replace("SELECT 24 AS", "SELECT 25 AS");
+        let result = check_equivalence(
+            &translator,
+            (source, "javascript"),
+            (Some(&changed), "sql"),
+            Options::default(),
+        )
+        .unwrap();
+        assert!(!result.equivalent);
+    }
+}
+
+#[test]
 fn sqlite_script_output_preserves_literal_lines() {
     let translator = Translator::new();
     let sql = ".separator \"|\" \"\"\nSELECT 'part';\n.separator \"|\" \"\\n\"\nSELECT 'it''s café 🌍 | C:\\tmp';\nSELECT 'a\tb\nc';\nSELECT '';";
@@ -674,7 +707,10 @@ console.log("");"#;
     for javascript in [
         r#"console.log("a\x00b");"#,
         r#"console.log("a\rb");"#,
-        "console.log(1.5);",
+        "console.log(1.51);",
+        "console.log(100000000.0625);",
+        "console.log(1.5); console.log(1.0);",
+        "console.log(1.5); console.log(-0);",
         "console.log(-0);",
         "console.log(-4 % 2);",
         "console.log(-1 * 0);",
@@ -1171,7 +1207,7 @@ fn derives_whole_program_refusals_with_their_declared_reasons() {
     let unresolved_record = format!("{point}\nconsole.log(Point);");
     for (source, from, to, concept) in [
         (
-            "// Print in JavaScript.\nconsole.log(1.5);",
+            "// Print in JavaScript.\nconsole.log(1.51);",
             "javascript",
             "sql",
             "non-query-program",

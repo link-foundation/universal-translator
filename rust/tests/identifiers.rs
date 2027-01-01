@@ -597,17 +597,39 @@ fn avoids_shadowing_fortran_intrinsics() {
 }
 
 #[test]
-fn keeps_a_user_function_distinct_from_the_gamemaker_mean_builtin() {
-    let source = "function mean(value) { return value + 1; } console.log(mean(7));";
+fn preserves_distinct_unicode_variables_in_ascii_rattle_source() {
     let result = universal_translator::check_equivalence(
         &Translator::new(),
-        (source, "javascript"),
-        (None, "gml"),
+        ("let Δ = 1; let δ = 2; console.log(Δ + δ);", "javascript"),
+        (None, "rattle"),
         Options::default(),
     )
     .unwrap();
     assert!(result.equivalent, "{:?}", result.differences);
-    let output = result.translation;
-    assert!(output.contains("function mean_(value)"), "{output}");
-    assert!(output.contains("show_debug_message(mean_(7));"), "{output}");
+    assert!(result.translation.contains("utid_394 + utid_3b4"));
+}
+
+#[test]
+fn keeps_user_functions_distinct_from_gamemaker_builtins() {
+    for name in ["mean", "power"] {
+        let source =
+            format!("function {name}(value) {{ return value + 1; }} console.log({name}(7));");
+        let result = universal_translator::check_equivalence(
+            &Translator::new(),
+            (source.as_str(), "javascript"),
+            (None, "gml"),
+            Options::default(),
+        )
+        .unwrap();
+        assert!(result.equivalent, "{:?}", result.differences);
+        let output = result.translation;
+        assert!(
+            output.contains(&format!("function {name}_(value)")),
+            "{output}"
+        );
+        assert!(
+            output.contains(&format!("show_debug_message({name}_(7));")),
+            "{output}"
+        );
+    }
 }

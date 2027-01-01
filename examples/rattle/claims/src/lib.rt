@@ -5,7 +5,7 @@ pub fn checked(x: i64) -> i64
     let y: i64 = x;
     prove! { y ≡ args.x };
     if y > 0 {
-        prove! { 0 < y };
+        prove! { pos 0 <ℤ y };
         return y;
     }
     y

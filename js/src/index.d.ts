@@ -62,6 +62,7 @@ export type {
   StageName,
   Stages,
   TranslationMode,
+  NamingConvention,
   TranslationOptions,
 } from './translator.js';
 import type { FragmentKind } from './translator.js';
@@ -379,7 +380,7 @@ export declare function formatMeta(
   options?: {
     nested?: boolean;
     form?: 'generalized' | 'specialized';
-    layout?: boolean;
+    layout?: boolean | 'full';
     representation?: 'dictionary' | 'sequence';
   }
 ): string;

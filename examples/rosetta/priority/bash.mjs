@@ -4,8 +4,12 @@ import runtime from '../../../data/runtime/runtime-operations.json' with { type:
 import { typedCallbacks } from './typed-callbacks.mjs';
 import { BindingConflict } from './typed-inference.mjs';
 import { proofRadix } from './recipe-proof-radix.mjs';
-import { localTextArrays } from './bash-arrays.mjs';
-import { callbackTypes, scopedRows } from './recipe-signatures.mjs';
+import { localArguments, localTextArrays } from './bash-arrays.mjs';
+import {
+  callbackTypes,
+  scopedLocals,
+  scopedRows,
+} from './recipe-signatures.mjs';
 import { symbols, operation } from './recipe-operations.mjs';
 
 const operators = {
@@ -203,6 +207,66 @@ function loopCondition(term, { test, command, type }, emit) {
     return negate ? '(!REPLY)' : 'REPLY';
   }
   return test(term);
+}
+
+// Comparing characters in a nested search can mean millions of helper
+// calls. Test quoted words in the shell and keep subscript guards lazy.
+function indexedTest(condition, { type, test, word }) {
+  function simple([key, a]) {
+    if (key === 'element') {
+      return simple(a.index);
+    }
+    if (key === 'add' || key === 'subtract') {
+      return simple(a.left) && simple(a.right);
+    }
+    return ['name', 'number', 'text'].includes(key);
+  }
+  let indexed = false;
+  function group([key, a]) {
+    if (key === 'and' || key === 'or') {
+      const left = group(a.left);
+      const right = group(a.right);
+      if (left && right) {
+        return `{\n${left}\n} ${operators[key]} {\n${right}\n}`;
+      }
+    } else if (a.left && a.right && simple(a.left) && simple(a.right)) {
+      if (
+        ['equal', 'not-equal'].includes(key) &&
+        comparesText(key, a, type) &&
+        [a.left, a.right].some(([kind]) => kind === 'element')
+      ) {
+        indexed = true;
+        return `builtin test ${word(a.left)} ${key === 'equal' ? '=' : '!='} ${word(a.right)}`;
+      }
+      if (type(a.left) === 'int' && type(a.right) === 'int') {
+        return `(( ${test([key, a])} ))`;
+      }
+    }
+    return undefined;
+  }
+  const body = group(condition);
+  return body && indexed ? `{\n${body}\n}` : undefined;
+}
+
+function openLoop(condition, depth, values, { lines, open, emit, close }) {
+  const group = indexedTest(condition, values);
+  if (group) {
+    open(`while ${group}; do`, 'done');
+    return;
+  }
+  // Re-evaluate any commands in the test on every iteration.
+  const start = lines.length;
+  const test = loopCondition(condition, values, emit);
+  if (lines.length === start) {
+    open(`while (( ${test} )); do`, 'done');
+  } else {
+    const commands = lines.splice(start);
+    open('while (( 1 )); do', 'done');
+    lines.push(...commands.map((line) => `  ${line}`));
+    open(`if (( !(${test}) )); then`, 'fi');
+    emit('break');
+    close(depth + 1);
+  }
 }
 
 function literalInteger(a) {
@@ -563,26 +627,6 @@ function privateBindings(recipe) {
     : recipe;
 }
 
-// A loop counter is a binding too. Give it a slot before resolving the
-// body so that a fresh parameter or local cannot reuse its spelling.
-function localNames(rows) {
-  const counters = new Set();
-  const bindings = [];
-  for (const row of rows) {
-    const [depth, kind, fields] = row;
-    if (kind === 'for' || kind === 'for-stepped') {
-      counters.add(bindings.length);
-      bindings.push([
-        depth,
-        'declare',
-        { name: fields.variable, value: fields.start },
-      ]);
-    }
-    bindings.push(row);
-  }
-  return scopedRows(bindings).filter((_, i) => !counters.has(i));
-}
-
 // Preserve compact private names when the recipe can share their type
 // information. Independent procedures can use the same name for unrelated
 // types, so retry with distinct bindings before rejecting a type conflict.
@@ -594,7 +638,7 @@ function typedRecipe(recipe) {
     if (!(error instanceof BindingConflict)) {
       throw error;
     }
-    const scoped = localTextArrays(localNames(recipe));
+    const scoped = localTextArrays(scopedLocals(recipe));
     return { rows: scoped, signature: callbackTypes(scoped) };
   }
 }
@@ -658,7 +702,9 @@ function callbackRecipe(recipe) {
 }
 
 export function bashSource(recipe) {
-  const { rows, signature } = typedRecipe(proofRadix(callbackRecipe(recipe)));
+  const { rows, signature } = typedRecipe(
+    localArguments(proofRadix(callbackRecipe(recipe)))
+  );
   const output = program();
   const { lines, blocks, emit, local, open, close } = output;
   const helpers = new Map();
@@ -678,31 +724,22 @@ export function bashSource(recipe) {
         }
         break;
       }
-      case 'if':
-        open(`if (( ${values.test(a.condition)} )); then`, 'fi');
+      case 'if': {
+        const test =
+          indexedTest(a.condition, values) ??
+          `(( ${values.test(a.condition)} ))`;
+        open(`if ${test}; then`, 'fi');
         break;
+      }
       case 'else':
         if (blocks.pop() !== 'fi') {
           throw new Error('Misplaced Bash else');
         }
         open('else', 'fi');
         break;
-      case 'while': {
-        // Re-evaluate any commands in the test on every iteration.
-        const start = lines.length;
-        const test = loopCondition(a.condition, values, emit);
-        if (lines.length === start) {
-          open(`while (( ${test} )); do`, 'done');
-        } else {
-          const commands = lines.splice(start);
-          open('while (( 1 )); do', 'done');
-          lines.push(...commands.map((line) => `  ${line}`));
-          open(`if (( !(${test}) )); then`, 'fi');
-          emit('break');
-          close(depth + 1);
-        }
+      case 'while':
+        openLoop(a.condition, depth, values, output);
         break;
-      }
       case 'for-stepped':
       case 'for': {
         const variable = name(a.variable);

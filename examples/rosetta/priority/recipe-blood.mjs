@@ -6,6 +6,7 @@ import { files, operation, symbols } from './recipe-operations.mjs';
 import { recipeTree } from './recipe-range.mjs';
 import {
   callbackTypes,
+  encodeLiteral,
   id,
   scopedRows,
   specializeEmptyArrays,
@@ -308,7 +309,7 @@ function copiedStringBindings(rows, type) {
   const copiedStrings = new Set();
   for (const [, kind, a] of rows) {
     if (
-      ['declare', 'assign'].includes(kind) &&
+      ['declare', 'assign', 'set-element'].includes(kind) &&
       a.value?.[0] === 'name' &&
       type(a.value) === 'String'
     ) {
@@ -360,13 +361,32 @@ function appendSuffix({ name: target, value: [key, a] }, type, fragment, name) {
   return null;
 }
 
+// Kova also enforces lowercase snake_case on locals.
+function literalName(literal, blood) {
+  const letters = blood ? /^[A-Za-z]+$/u : /^[a-z]+$/u;
+  return letters.test(literal) ? literal : encodeLiteral(literal);
+}
+
+function controlHead(a, blood, value) {
+  const keyword =
+    a.kind === 'else'
+      ? '} else'
+      : a.kind === 'while' && !blood
+        ? 'for'
+        : a.kind;
+  const test = a.condition && value(a.condition);
+  const condition =
+    test && !(keyword === 'for' && test === 'true') ? ` ${test}` : '';
+  return keyword + condition;
+}
+
 function source(input, language) {
   const blood = language === 'blood';
   const literals = new Map();
   // Private counters retain the single evaluation of range arguments and
   // keep a loop's induction variable local to its body.
   let rows = scopedRows(expandSteps(input, 'machine'), (name, literal) =>
-    literals.set(name, literal)
+    literals.set(name, literalName(literal, blood))
   );
   const name = (term) => literals.get(id(term)) ?? id(term);
   specializeEmptyArrays(rows);
@@ -417,10 +437,11 @@ function source(input, language) {
           ? `${name(a.name)} = ${owned(a.value)}`
           : `${name(a.name)}->append(${suffix})`;
       }
+      // The list owns each element. The next iteration can reuse its source.
       case 'array-append':
-        return `${value(a.array)}${blood ? '.' : '->'}push(${value(a.value)})`;
+        return `${value(a.array)}${blood ? '.' : '->'}push(${owned(a.value)})`;
       case 'set-element':
-        return `${index(a.name, a.index)} = ${value(a.value)}`;
+        return `${index(a.name, a.index)} = ${owned(a.value)}`;
       case 'return-value':
         return `return ${owned(a.value, false)}`;
       case 'break-loop':
@@ -444,15 +465,8 @@ function source(input, language) {
       if (!['if', 'while', 'else'].includes(a.kind)) {
         return [indent + statement(a)];
       }
-      const keyword =
-        a.kind === 'else'
-          ? '} else'
-          : a.kind === 'while' && !blood
-            ? 'for'
-            : a.kind;
-      const condition = a.condition ? ` ${value(a.condition)}` : '';
       return [
-        `${indent + keyword + condition} {`,
+        `${indent + controlHead(a, blood, value)} {`,
         ...block(a.body, depth + 1),
         ...(items[i + 1]?.kind === 'else' ? [] : [`${indent}}`]),
       ];

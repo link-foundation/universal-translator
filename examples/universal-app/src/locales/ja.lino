@@ -58,6 +58,8 @@ ja
     allOrNothing "すべて翻訳できる場合のみ（部分翻訳なし）"
     wrap "長い行を折り返す"
     braces "波かっこ"
+    functionNaming "関数名"
+    variableNaming "変数名"
     bracesWritten "原文どおり"
     sameLine "文と同じ行"
     nextLine "独立した行"

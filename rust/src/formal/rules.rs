@@ -1455,6 +1455,7 @@ pub fn neutral_names(program: Node, from: &str) -> Node {
         neutral_name(&restore_reserved(name, language))
     };
     if !super::languages::SCALAR_LANGUAGE_IDS.contains(&language)
+        && !folded_bindings(language)
         && !matches!(
             language,
             "objc"
@@ -1463,7 +1464,6 @@ pub fn neutral_names(program: Node, from: &str) -> Node {
                 | "lean"
                 | "rocq"
                 | "gml"
-                | "sql"
                 | "javascript"
                 | "typescript"
                 | "python"
@@ -1526,6 +1526,7 @@ pub fn neutral_names(program: Node, from: &str) -> Node {
                     | "agda"
                     | "kova"
                     | "blood"
+                    | "rattle"
             ) || from == "python@2")
                 && identifier.starts_with("utid_")
             {
@@ -1671,17 +1672,66 @@ fn replace_bounded(
     result
 }
 
+// Match self-references in program titles, without rewriting unrelated
+// language names or mistaking C++ and C# for C.
+fn adapt_language_label(comment: &str, source: &str, target: &str) -> String {
+    static SUFFIX: LazyLock<regex::Regex> =
+        LazyLock::new(|| regex::Regex::new(r"^[\p{L}\p{M}\p{N}_#+-]").unwrap());
+    let mut output = String::new();
+    let mut start = 0;
+    for (index, _) in comment.match_indices(source) {
+        let before = &comment[..index];
+        let prefix = before.trim_end_matches([' ', '\t']);
+        let end = index + source.len();
+        if prefix.len() < before.len()
+            && ["in", "In", "language:", "Language:"].iter().any(|word| {
+                prefix
+                    .strip_suffix(*word)
+                    .is_some_and(|left| !left.chars().next_back().is_some_and(is_word_character))
+            })
+            && !SUFFIX.is_match(&comment[end..])
+        {
+            output.push_str(&comment[start..index]);
+            output.push_str(target);
+            start = end;
+        }
+    }
+    output.push_str(&comment[start..]);
+    output
+}
+
+fn comment_label(id: &str) -> Option<&'static str> {
+    if let Ok(language) = crate::natural::natural_language(id) {
+        return Some(&language.label);
+    }
+    language_syntax(id).ok().map(|syntax| syntax.label)
+}
+
+// Natural language targets skip formal syntax adaptation. The original
+// source id still matters for comments in either direction.
+pub(crate) fn adapt_natural_comments(
+    program: Node,
+    from: Option<&str>,
+    to: &str,
+    settings: &Settings,
+) -> Node {
+    if settings.mode == Mode::SameEffect && crate::natural::is_natural_language(to) {
+        return adapt_comments(program, settings);
+    }
+    if settings.mode != Mode::ContextDependent || from == Some(to) {
+        return program;
+    }
+    let (Some(source), Some(target)) = (from.and_then(comment_label), comment_label(to)) else {
+        return program;
+    };
+    map_comments(program, |text| adapt_language_label(text, source, target))
+}
+
 /// Rename the source language and its terms in a comment: "in C" becomes
 /// "in C#", "function call" becomes "method call".
 pub fn adapt_comment_text(comment: &str, source: &Syntax, target: &Syntax) -> String {
     let not_word = |character: Option<char>| !character.is_some_and(is_word_character);
-    let mut result = replace_bounded(
-        comment,
-        &format!("in {}", source.label),
-        &format!("in {}", target.label),
-        not_word,
-        |character| !character.is_some_and(|c| is_word_character(c) || c == '#' || c == '+'),
-    );
+    let mut result = adapt_language_label(comment, source.label, target.label);
     let pairs = [
         (source.terms.call, target.terms.call),
         (source.terms.routine, target.terms.routine),
@@ -1692,18 +1742,6 @@ pub fn adapt_comment_text(comment: &str, source: &Syntax, target: &Syntax) -> St
         }
     }
     result
-}
-
-fn adapt_function_comments(program: &mut Node, adapt: impl Fn(&str) -> String) {
-    let functions: Vec<Node> = program
-        .node_list("functions")
-        .into_iter()
-        .map(|item| {
-            let comments: Vec<String> = item.texts("comments").iter().map(|c| adapt(c)).collect();
-            item.with("comments", comments)
-        })
-        .collect();
-    program.set("functions", functions);
 }
 
 /// Change the text of every comment of a program: comment statements, the
@@ -1762,24 +1800,7 @@ pub fn adapt_comments(program: Node, settings: &Settings) -> Node {
     ) else {
         return program;
     };
-    let adapt = |value: &str| adapt_comment_text(value, &source, &target);
-    let mut adapted = rewrite(program, |current| {
-        if !current.is("Comment") {
-            return current;
-        }
-        let changed = adapt(current.str("text").unwrap_or_default());
-        current.with("text", changed)
-    });
-    let comments: Vec<String> = adapted.texts("comments").iter().map(|c| adapt(c)).collect();
-    let main_comments: Vec<String> = adapted
-        .texts("mainComments")
-        .iter()
-        .map(|c| adapt(c))
-        .collect();
-    adapted.set("comments", comments);
-    adapted.set("mainComments", main_comments);
-    adapt_function_comments(&mut adapted, adapt);
-    adapted
+    map_comments(program, |value| adapt_comment_text(value, &source, &target))
 }
 
 /// Rust, Kotlin and Swift parameters cannot be reassigned. When a function
@@ -1912,12 +1933,21 @@ pub fn copy_reassigned_parameters(mut program: Node, settings: &Settings) -> Nod
 
 // A target can merge two otherwise reversible spellings, such as dogCount
 // and dogcount. Compare names after applying the target's reserved words.
-fn spell_folded_bindings(program: Node, syntax: &Syntax) -> Node {
+fn spell_unique_bindings(
+    program: Node,
+    syntax: &Syntax,
+    spell: impl Fn(&str, Role) -> String,
+) -> Node {
+    let folded = folded_bindings(syntax.id);
     // Nim ignores underscores. Fixed-width scalar codes keep adjacent
     // digits unambiguous even when a compiler drops the separators.
     let nim = syntax.id == "nim";
     let fold = |name: &str| {
-        let lower = name.to_lowercase();
+        let lower = if folded {
+            name.to_lowercase()
+        } else {
+            name.to_owned()
+        };
         if nim { lower.replace('_', "") } else { lower }
     };
     let (prefix, width) = if nim { ("utid", 6) } else { ("utid_", 1) };
@@ -1935,8 +1965,7 @@ fn spell_folded_bindings(program: Node, syntax: &Syntax) -> Node {
         } else {
             Role::Variable
         };
-        let spelled = spell_name(&id, syntax.naming_convention(role));
-        let name = avoid_reserved(ascii_name(spelled, syntax.id, false), syntax.id);
+        let name = spell(&id, role);
         let key = fold(&name);
         if !used.insert(key.clone()) {
             collisions.insert(key);
@@ -1948,8 +1977,8 @@ fn spell_folded_bindings(program: Node, syntax: &Syntax) -> Node {
         let key = fold(name);
         if key.starts_with(prefix)
             || collisions.contains(&key)
-            || (!id.is_ascii() && id.chars().count() == 1)
-            || (id.is_ascii() && neutral_name(&restore_reserved(name, syntax.id)) != id)
+            || (folded && !id.is_ascii() && id.chars().count() == 1)
+            || (folded && id.is_ascii() && neutral_name(&restore_reserved(name, syntax.id)) != id)
         {
             super::names::encoded_symbol(id, width)
         } else {
@@ -1960,15 +1989,27 @@ fn spell_folded_bindings(program: Node, syntax: &Syntax) -> Node {
 
 /// Spell every declared name in the target's naming convention.
 pub fn spell_names(program: Node, settings: &Settings) -> Node {
-    let Ok(syntax) = language_syntax(&settings.to) else {
+    let Ok(mut syntax) = language_syntax(&settings.to) else {
         return program;
     };
+    // SQL uses internal state column names that its reader matches literally.
+    if syntax.id != "sql" {
+        if let Some(convention) = settings.function_naming {
+            syntax.naming.function = convention;
+        }
+        if let Some(convention) = settings.variable_naming {
+            syntax.naming.variable = convention;
+        }
+    }
     let program = super::function_scope::adapt(program, settings);
     if folded_bindings(syntax.id) {
-        return spell_folded_bindings(program, &syntax);
+        return spell_unique_bindings(program, &syntax, |id, role| {
+            let spelled = spell_name(id, syntax.naming_convention(role));
+            avoid_reserved(ascii_name(spelled, syntax.id, false), syntax.id)
+        });
     }
     let native_rattle = syntax.id == "rattle" && program.node("rattle").is_some();
-    rename_declared(program, |identifier, role| {
+    let spell = |identifier: &str, role| {
         // The wildcard binds no name. Escaping it as __ can shadow a real binding.
         // Rattle syntax/src/token.rt::is_name_in_rs permits these in .rs units.
         if native_rattle
@@ -2003,7 +2044,7 @@ pub fn spell_names(program: Node, settings: &Settings) -> Node {
             || matches!(syntax.id, "elixir" | "kova" | "blood")
             || ((matches!(
                 syntax.id,
-                "objc" | "bash" | "matlab" | "gml" | "dart" | "lua" | "r" | "zig"
+                "objc" | "bash" | "matlab" | "gml" | "dart" | "lua" | "r" | "rattle" | "zig"
             ) || settings.target == "python@2")
                 && (!spelled.is_ascii() || spelled.starts_with("utid_")))
         {
@@ -2011,8 +2052,8 @@ pub fn spell_names(program: Node, settings: &Settings) -> Node {
         } else {
             ascii_name(spelled, syntax.id, false)
         };
-        // Ruby and Crystal treat an initial capital as a constant, even in a method.
-        if matches!(syntax.id, "ruby" | "crystal")
+        // Initial capitals denote constants in Ruby and Crystal and aliases in Elixir.
+        if matches!(syntax.id, "ruby" | "crystal" | "elixir")
             && name
                 .trim_start_matches('_')
                 .chars()
@@ -2025,5 +2066,10 @@ pub fn spell_names(program: Node, settings: &Settings) -> Node {
             return format!("{name}_");
         }
         avoid_reserved(name, syntax.id)
-    })
+    };
+    if settings.function_naming.is_some() || settings.variable_naming.is_some() {
+        spell_unique_bindings(program, &syntax, spell)
+    } else {
+        rename_declared(program, spell)
+    }
 }

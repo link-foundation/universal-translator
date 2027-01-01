@@ -10,19 +10,86 @@ function vector([kind, data]) {
     : kind === 'new-array' && emptyTextArray(data);
 }
 
-function calls(node, visit, names) {
+function calls(node, visit, onName) {
   if (!node || typeof node !== 'object') {
     return;
   }
   if (Array.isArray(node) && node[0] === 'call') {
-    visit(node[1]);
+    visit?.(node[1]);
   }
   if (node[0] === 'name') {
-    names?.add(node[1]);
+    onName?.(node[1]);
   }
   for (const field of Object.values(node)) {
-    calls(field, visit, names);
+    calls(field, visit, onName);
   }
+}
+
+function isArgumentCall(declaration, output) {
+  return !(
+    declaration?.[0] !== 0 ||
+    declaration[1] !== 'declare' ||
+    declaration[2].value[0] !== 'process-arguments' ||
+    output[0] !== 0 ||
+    !['print', 'print-line'].includes(output[1]) ||
+    output[2].value[0] !== 'call'
+  );
+}
+
+// The common library snapshots the original argv before entering any
+// function. A sole entry call can therefore read argv locally without
+// packing strings into one shell word or changing any other call site.
+export function localArguments(rows) {
+  const declaration = rows.at(-2);
+  const output = rows.at(-1);
+  if (!isArgumentCall(declaration, output)) {
+    return rows;
+  }
+  const {
+    callee,
+    arguments: [, args],
+  } = output[2].value[1];
+  const argv = declaration[2].name[1];
+  if (args.length !== 1 || args[0][0] !== 'name' || args[0][1] !== argv) {
+    return rows;
+  }
+  const functions = rows.slice(0, -2);
+  if (
+    functions.some(
+      ([depth, kind]) =>
+        !depth && kind !== 'function' && kind !== 'function-without-parameters'
+    )
+  ) {
+    return rows;
+  }
+  const index = functions.findIndex(
+    ([, kind, a]) => kind === 'function' && a.name[1] === callee[1]
+  );
+  const parameters = functions[index]?.[2].parameters[1];
+  if (parameters?.length !== 1) {
+    return rows;
+  }
+  let references = 0;
+  let sharesArguments = false;
+  calls(functions, undefined, (id) => {
+    if (id === callee[1]) {
+      references++;
+    }
+    sharesArguments ||= id === argv;
+  });
+  if (references !== 1 || sharesArguments) {
+    return rows;
+  }
+  functions.splice(
+    index,
+    1,
+    [0, 'function-without-parameters', { name: callee }],
+    [1, 'declare', { name: parameters[0], value: declaration[2].value }]
+  );
+  return [
+    ...functions,
+    [0, output[1], { value: ['call-without-arguments', { callee }] }],
+  ];
 }
 
 export function localTextArrays(recipe) {
@@ -33,7 +100,7 @@ export function localTextArrays(recipe) {
     (call) => {
       needed ||= call.arguments[1].some(vector);
     },
-    names
+    (id) => names.add(id)
   );
   if (!needed) {
     return recipe;

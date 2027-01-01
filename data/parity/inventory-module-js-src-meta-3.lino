@@ -1,4 +1,61 @@
 modules:
+  'module:js/src/meta/sqlite-text-inputs.js'
+    kind module
+    files
+      javascript
+        js/src/meta/sqlite-text-inputs.js
+          sha256 118d5766edb28ab859a9d54f9174bcfb98fb0f8e21dccdb3cdd644223a3e323f
+          reexports
+      rust
+        rust/src/meta/sqlite_text_inputs.rs
+          sha256 38aa1e8e493527a7594629f97b5e64beb8549c5f69585854288412db00a9604f
+          reexports
+        rust/src/meta/sqlite_text_inputs/slices.rs
+          sha256 6bc8c3b2fcd46fd614a0ed48a2056b3d78e6ad41730fe00b07b9f10fe9aa0aa8
+          reexports
+    api
+      buffer
+        implementations
+          rust
+            rust/src/meta/sqlite_text_inputs/slices.rs function buffer 9
+      capture
+        implementations
+          rust
+            rust/src/meta/sqlite_text_inputs/slices.rs function capture 102
+      condition
+        implementations
+          rust
+            rust/src/meta/sqlite_text_inputs/slices.rs function condition 190
+      dictionary
+        implementations
+          rust
+            rust/src/meta/sqlite_text_inputs/slices.rs function dictionary 271
+      specialize
+        implementations
+          rust
+            rust/src/meta/sqlite_text_inputs.rs function specialize 1385
+      specializetextinputs
+        implementations
+          javascript
+            js/src/meta/sqlite-text-inputs.js function specializeTextInputs 1457
+  'module:js/src/meta/sqlite-text-tables.js'
+    kind module
+    files
+      javascript
+        js/src/meta/sqlite-text-tables.js
+          sha256 23d1120dfc5cea41c19423642270f2e4585fad9d3134f8ccb0ff85563b3338c4
+          reexports
+      rust
+        rust/src/meta/sqlite_text_tables.rs
+          sha256 efdbe5601f7c5a097f545f852d8726bfa13366b7ed07739a25d71bbfd719b427
+          reexports
+    api
+      texttables
+        implementations
+          javascript
+            js/src/meta/sqlite-text-tables.js function textTables 157
+          rust
+            rust/src/meta/sqlite_text_tables.rs function text_tables 155
   'module:js/src/meta/sqlite-vector.js'
     kind module
     files
@@ -8,7 +65,7 @@ modules:
           reexports
       rust
         rust/src/meta/sqlite_vector.rs
-          sha256 b7c2aba08cc7ab2f277458b6ebbaea98fa80d4f26db44a28f694cf2a1eb0c0e9
+          sha256 e0deccc37bbad7fe99805485235dc9c377cbadd73b16dc4e984c51576148b20d
           reexports
     api
       arrayarity
@@ -36,11 +93,11 @@ modules:
           javascript
             js/src/meta/sqlite-vector.js function liftEach 386
           rust
-            rust/src/meta/sqlite_vector.rs function lift_each 548
+            rust/src/meta/sqlite_vector.rs function lift_each 567
       lifttypedeach
         implementations
           rust
-            rust/src/meta/sqlite_vector.rs function lift_typed_each 551
+            rust/src/meta/sqlite_vector.rs function lift_typed_each 570
       lowereach
         implementations
           javascript
@@ -50,7 +107,7 @@ modules:
       lowertypedeach
         implementations
           rust
-            rust/src/meta/sqlite_vector.rs function lower_typed_each 486
+            rust/src/meta/sqlite_vector.rs function lower_typed_each 502
       maxintegerbytes
         implementations
           javascript
@@ -102,13 +159,17 @@ modules:
     files
       javascript
         js/src/meta/sqlite-word-inputs.js
-          sha256 6b0650b485f2c36d6d1f1d39c95440e9560252811d0cbd1f45e0807feaf0de21
+          sha256 3635cfccc800e9570b9ce1f5db25ff97480d361334c56f39db8fbca90292f5f3
           reexports
       rust
         rust/src/meta/sqlite_word_inputs.rs
-          sha256 6b1e9fa4212cf17fa3ccca38b4dc5793f37a9616c2809b36f9abe13f2f8fe5b0
+          sha256 271308ad187a40c19edbd6053ca9c7ff31a4a060502ec62cebdb00e9dafe00de
           reexports
     api
+      dictionaryslices
+        implementations
+          javascript
+            js/src/meta/sqlite-word-inputs.js function dictionarySlices 597
       encodebatch
         implementations
           rust
@@ -128,7 +189,7 @@ modules:
       parse
         implementations
           rust
-            rust/src/meta/sqlite_word_inputs.rs function parse 663
+            rust/src/meta/sqlite_word_inputs.rs function parse 668
       project
         implementations
           rust
@@ -136,7 +197,13 @@ modules:
       reuseinputsizes
         implementations
           rust
-            rust/src/meta/sqlite_word_inputs.rs function reuse_input_sizes 557
+            rust/src/meta/sqlite_word_inputs.rs function reuse_input_sizes 560
+      selectword
+        implementations
+          javascript
+            js/src/meta/sqlite-word-inputs.js function selectWord 546
+          rust
+            rust/src/meta/sqlite_word_inputs.rs function select_word 843
       shareddelimiters
         implementations
           rust
@@ -152,7 +219,7 @@ modules:
       wordtraversal
         implementations
           javascript
-            js/src/meta/sqlite-word-inputs.js function wordTraversal 410
+            js/src/meta/sqlite-word-inputs.js function wordTraversal 437
   'module:js/src/meta/text-repetition.js'
     kind module
     files

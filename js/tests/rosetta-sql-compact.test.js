@@ -254,3 +254,44 @@ it('shares only identical immutable scalar buffers and keeps sentinel positions'
   packedVectors(flow, terms, true);
   assert.deepEqual(columns[1], [0, 127793, 120, 127793, 121, 0]);
 });
+
+function byteBatch(lengths) {
+  const callee = name('lastByte');
+  const array = name('bytes');
+  const size = ['length', { array }];
+  const index = ['subtract', { left: size, right: number(1) }];
+  return [
+    [0, 'function', { name: callee, parameters: ['params', [array]] }],
+    [1, 'if', { condition: ['equal', { left: size, right: number(0) }] }],
+    [2, 'return-value', { value: number(-1) }],
+    [1, 'return-value', { value: ['element', { array, index }] }],
+    ...lengths.map((length, i) => {
+      const bytes = Array.from({ length }, (_, j) => number((i + j) % 256));
+      const input = ['array', { elements: ['items', bytes] }];
+      return [
+        0,
+        'print-line',
+        { value: ['call', { callee, arguments: ['items', [input]] }] },
+      ];
+    }),
+  ];
+}
+
+it('reads packed byte slices across cell and chunk boundaries, including empty inputs', () => {
+  const sql = sqlSource(byteBatch([384, 0, 385, 257, 1, 2, 3]));
+  const js = checkedTranslation(javascriptEngine(), sql, 'sql', 'javascript');
+  const runs = [{ stdout: '127\n-1\n130\n3\n4\n6\n8\n' }];
+  assertBehavior(fixtureObserver(), sql, 'sql', runs);
+  assertBehavior(fixtureObserver(), js, 'javascript', runs);
+});
+
+it('rejects writes to packed slices and oversized individual inputs', () => {
+  const rows = byteBatch(Array(33).fill(32));
+  rows.splice(1, 0, [
+    1,
+    'set-element',
+    { name: name('bytes'), index: number(0), value: number(0) },
+  ]);
+  assert.throws(() => sqlSource(rows), /write to input slice/u);
+  assert.throws(() => sqlSource(byteBatch([1025])), /large array/u);
+});

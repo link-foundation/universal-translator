@@ -27,6 +27,7 @@ use super::machine_reader_shared::{
 };
 use super::machine_reader_wasm::read_wat;
 use super::machine_reals::{native_source, opposite, x86_jump};
+use super::machine_stack_arguments::REGISTERS;
 use crate::emission_map::clone_source_line;
 use crate::meta::GrammarError;
 
@@ -52,8 +53,6 @@ fn relation(jump: &str) -> Option<&'static str> {
         _ => return None,
     })
 }
-
-const ARGUMENT_REGISTERS: [&str; 6] = ["rdi", "rsi", "rdx", "rcx", "r8", "r9"];
 
 // ---------------------------------------------------------------------------
 // x86-64 NASM
@@ -379,7 +378,7 @@ fn nasm_rules<'a>(
         fixed(&[r"^leave$", r"^ret$"], vec![Instruction::ReturnNothing]),
     ]);
     for count in (0..=6).rev() {
-        let mut patterns: Vec<String> = ARGUMENT_REGISTERS[..count]
+        let mut patterns: Vec<String> = REGISTERS[..count]
             .iter()
             .rev()
             .map(|register| format!("^pop {register}$"))
@@ -441,11 +440,12 @@ fn read_nasm_procedure(
     let argument = pattern_regex(r"^mov %\$\w+, (\w+)$");
     let mut parameter_count = 0;
     while let Some(found) = lines.get(index).and_then(|line| argument.captures(line))
-        && ARGUMENT_REGISTERS.get(parameter_count) == Some(&group(&found, 1))
+        && REGISTERS.get(parameter_count) == Some(&group(&found, 1))
     {
         parameter_count += 1;
         index += 1;
     }
+    NativeAbi::Nasm.read_stack_parameters(lines, &mut index, &mut parameter_count, &slot_names);
     if name == "main" && lines.get(index) == Some(&NativeAbi::Nasm.entry()) {
         index += 1;
     }

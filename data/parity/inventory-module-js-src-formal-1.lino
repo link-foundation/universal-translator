@@ -146,11 +146,11 @@ modules:
     files
       javascript
         js/src/formal/array-growth.js
-          sha256 dafaf4582f1105bfa275ac792eb0a2064e7a4cdbedd2b14594747b9c3ea76f7f
+          sha256 7f39918f05fc4408148b5991f65548fece9a0b260a6303b0290c713421ecc721
           reexports
       rust
         rust/src/formal/array_growth.rs
-          sha256 aeefd9eb0f1cf19b6e684236a71fc698a09317465d64fb4e4891b7d85cec32b1
+          sha256 ff4a73b67e3c5db55d79bbb0f7010a555a94c05e4f8fd47982e69aadefbf47c3
           reexports
     api
       recognize
@@ -172,11 +172,11 @@ modules:
       write
         implementations
           rust
-            rust/src/formal/array_growth.rs function write 428
+            rust/src/formal/array_growth.rs function write 430
       writearrayappend
         implementations
           javascript
-            js/src/formal/array-growth.js function writeArrayAppend 344
+            js/src/formal/array-growth.js function writeArrayAppend 345
   'module:js/src/formal/array-parser.js'
     kind module
     files
@@ -294,33 +294,33 @@ modules:
     files
       javascript
         js/src/formal/array-spellings.js
-          sha256 d7245909365bca3546c72f9e749a138fa59829d5d4bcc1d115664e00c7600529
+          sha256 af6ac5c49100c019d8ed0f2db3e01eb0bff38890b559de5e0660c66cd9fe0387
           reexports
       rust
         rust/src/formal/array_spellings.rs
-          sha256 804bb52ade41584c27550536e3d88e7a8f50b3b29a5167de6beb877419847525
+          sha256 2eabbe0e3af7b81a4c36f00ff3ee1d62bb7981e4166f5a7846321d6f4c7acd3e
           reexports
     api
       arraycallargument
         implementations
           rust
-            rust/src/formal/array_spellings.rs function array_call_argument 387
+            rust/src/formal/array_spellings.rs function array_call_argument 400
       arrayelementvalue
         implementations
           rust
-            rust/src/formal/array_spellings.rs function array_element_value 338
+            rust/src/formal/array_spellings.rs function array_element_value 346
       arrayexpression
         implementations
           rust
-            rust/src/formal/array_spellings.rs function array_expression 285
+            rust/src/formal/array_spellings.rs function array_expression 290
       arrayprelude
         implementations
           rust
-            rust/src/formal/array_spellings.rs function array_prelude 735
+            rust/src/formal/array_spellings.rs function array_prelude 773
       arraystatement
         implementations
           rust
-            rust/src/formal/array_spellings.rs function array_statement 604
+            rust/src/formal/array_spellings.rs function array_statement 631
       arraytypename
         implementations
           rust
@@ -328,21 +328,21 @@ modules:
       arrayvalue
         implementations
           javascript
-            js/src/formal/array-spellings.js function arrayValue 30
+            js/src/formal/array-spellings.js function arrayValue 38
           rust
-            rust/src/formal/array_spellings.rs function array_value 299
+            rust/src/formal/array_spellings.rs function array_value 304
       element
         implementations
           rust
-            rust/src/formal/array_spellings.rs function element 549
+            rust/src/formal/array_spellings.rs function element 573
       grouplengthcast
         implementations
           javascript
-            js/src/formal/array-spellings.js function groupLengthCast 777
+            js/src/formal/array-spellings.js function groupLengthCast 813
       indexassignment
         implementations
           rust
-            rust/src/formal/array_spellings.rs function index_assignment 615
+            rust/src/formal/array_spellings.rs function index_assignment 648
       isarraydeclaration
         implementations
           rust
@@ -350,18 +350,18 @@ modules:
       witharrays
         implementations
           javascript
-            js/src/formal/array-spellings.js function withArrays 609
+            js/src/formal/array-spellings.js function withArrays 646
   'module:js/src/formal/arrays.js'
     kind module
     files
       javascript
         js/src/formal/arrays.js
-          sha256 48c4d66a0f863a6ab90a28ed2e9c5b2338d3310782287bee4b2894ea1f3ace9b
+          sha256 79b7d8d5a265414e8180e21068eac42f5e3b950f70536b082557b0ad13d626f8
           reexports
             offset
       rust
         rust/src/formal/arrays.rs
-          sha256 4804a7974d2fcf8623b81e886a3d7622ffbe8681ec3368d859909ea276143caf
+          sha256 e170f71f0f9201fb026482516ae2eb7caaf56aa326709e378a83cf6259d2c6d2
           reexports
     api
       arraybase
@@ -385,9 +385,9 @@ modules:
       computedarray
         implementations
           javascript
-            js/src/formal/arrays.js function computedArray 1029
+            js/src/formal/arrays.js function computedArray 1040
           rust
-            rust/src/formal/arrays.rs function computed_array 1098
+            rust/src/formal/arrays.rs function computed_array 1106
       crealelements
         implementations
           javascript
@@ -397,9 +397,9 @@ modules:
       expandarrayfills
         implementations
           javascript
-            js/src/formal/arrays.js function expandArrayFills 948
+            js/src/formal/arrays.js function expandArrayFills 958
           rust
-            rust/src/formal/arrays.rs function expand_array_fills 959
+            rust/src/formal/arrays.rs function expand_array_fills 965
       gofillfunction
         implementations
           javascript
@@ -415,9 +415,9 @@ modules:
       kotlintextfill
         implementations
           javascript
-            js/src/formal/arrays.js function kotlinTextFill 730
+            js/src/formal/arrays.js function kotlinTextFill 740
           rust
-            rust/src/formal/arrays.rs function kotlin_text_fill 731
+            rust/src/formal/arrays.rs function kotlin_text_fill 737
       mentions
         implementations
           rust
@@ -429,59 +429,63 @@ modules:
       raisearrayfills
         implementations
           javascript
-            js/src/formal/arrays.js function raiseArrayFills 884
+            js/src/formal/arrays.js function raiseArrayFills 894
           rust
-            rust/src/formal/arrays.rs function raise_array_fills 917
+            rust/src/formal/arrays.rs function raise_array_fills 923
       recognizearrays
         implementations
           javascript
-            js/src/formal/arrays.js function recognizeArrays 583
+            js/src/formal/arrays.js function recognizeArrays 593
           rust
-            rust/src/formal/arrays.rs function recognize_arrays 543
+            rust/src/formal/arrays.rs function recognize_arrays 549
   'module:js/src/formal/c-array-growth.js'
     kind module
     files
       javascript
         js/src/formal/c-array-growth.js
-          sha256 109feb463336b8ad56e97fd6438ec2f41ba8b4d6beb540389b5f2311d73f0ce5
+          sha256 b5276692af65c7e4888605dd0205c21f1fd7e5c1b8222a2b5bfc5ae9ecef4e39
           reexports
       rust
         rust/src/formal/c_array_growth.rs
-          sha256 1b409d39da3ab8933d9aa9c5f9b6b63064fbbd6c1ef9cc4f95652a80b4c97b83
+          sha256 62b5899ee7d547b5ef69d889ebd81071c14a1e3ee61fc259a38336241f790826
           reexports
     api
       boundedgrowth
         implementations
           javascript
-            js/src/formal/c-array-growth.js function boundedGrowth 308
+            js/src/formal/c-array-growth.js function boundedGrowth 324
           rust
             rust/src/formal/c_array_growth.rs function bounded_growth 313
       checkfortranappends
         implementations
           javascript
-            js/src/formal/c-array-growth.js function checkFortranAppends 454
+            js/src/formal/c-array-growth.js function checkFortranAppends 476
           rust
-            rust/src/formal/c_array_growth.rs function check_fortran_appends 539
+            rust/src/formal/c_array_growth.rs function check_fortran_appends 572
       integerappendvalue
         implementations
           javascript
-            js/src/formal/c-array-growth.js function integerAppendValue 426
+            js/src/formal/c-array-growth.js function integerAppendValue 448
           rust
-            rust/src/formal/c_array_growth.rs function integer_append_value 361
+            rust/src/formal/c_array_growth.rs function integer_append_value 394
       linkedappend
         implementations
           javascript
-            js/src/formal/c-array-growth.js VariableDeclarator linkedAppend 547
+            js/src/formal/c-array-growth.js VariableDeclarator linkedAppend 569
       localgrowth
         implementations
           javascript
-            js/src/formal/c-array-growth.js function localGrowth 715
+            js/src/formal/c-array-growth.js function localGrowth 737
           rust
-            rust/src/formal/c_array_growth.rs function local_growth 782
+            rust/src/formal/c_array_growth.rs function local_growth 815
       ownedresult
         implementations
           javascript
-            js/src/formal/c-array-growth.js function ownedResult 342
+            js/src/formal/c-array-growth.js function ownedResult 364
+      raisechecked
+        implementations
+          rust
+            rust/src/formal/c_array_growth.rs function raise_checked 322
       raiseinferred
         implementations
           rust
@@ -489,29 +493,29 @@ modules:
       returnsownedarray
         implementations
           rust
-            rust/src/formal/c_array_growth.rs function returns_owned_array 403
+            rust/src/formal/c_array_growth.rs function returns_owned_array 436
       usesfixedappendstorage
         implementations
           javascript
-            js/src/formal/c-array-growth.js function usesFixedAppendStorage 19
+            js/src/formal/c-array-growth.js function usesFixedAppendStorage 20
           rust
             rust/src/formal/c_array_growth.rs function uses_fixed_append_storage 296
       validatedappends
         implementations
           javascript
-            js/src/formal/c-array-growth.js function validateDAppends 520
+            js/src/formal/c-array-growth.js function validateDAppends 542
           rust
-            rust/src/formal/c_array_growth.rs function validate_d_appends 554
+            rust/src/formal/c_array_growth.rs function validate_d_appends 587
   'module:js/src/formal/c-array-lengths.js'
     kind module
     files
       javascript
         js/src/formal/c-array-lengths.js
-          sha256 05d3900a9ff82d0fbf760e0d53f2f250975d36648c841595ec61bb91c280e39a
+          sha256 42dbe6fd48107ae037fa3dd8d38827b560fbea1bd984d09185a09bba9343106d
           reexports
       rust
         rust/src/formal/c_array_lengths.rs
-          sha256 a17cbabdcac14e8ea7f9be8581faf7e95265155a02ef6e43c230c65cbf53dcd5
+          sha256 e834b71090a62a74a4c3e082452bd51914f6bf6a62be642030fa90ea1eb3c7b8
           reexports
     api
       carraylengthsource
@@ -963,7 +967,7 @@ modules:
           reexports
       rust
         rust/src/formal/collection_writer.rs
-          sha256 ac5e5f3bcf5924054a2f03938dced318358b5ed1f37e214581552e4ed91ae2ee
+          sha256 84b90b33ead75387c66c8aea609de76980c1585f6854cb0ba93d722866e6de7e
           reexports
     api
       collectionname
@@ -1019,11 +1023,11 @@ modules:
     files
       javascript
         js/src/formal/common-library.js
-          sha256 767f85c982c64c6b2a9fe6d99a78d1044e769ef3f4fbe9049bbef1cca4a85be9
+          sha256 3226d304e308e3b07dd9fb0dba0a64c0ef1ca97a217b4cb188c53a92582e6ed8
           reexports
       rust
         rust/src/formal/common_library.rs
-          sha256 1f9d3765a85e46127c4336cd8233a1632cbc1c96b902648b701ec1fd36ea67cb
+          sha256 e60cae5cb6b79676500b388314a602b434b049a5c2c4806b1298868f3afe02ae
           reexports
     api
       commonlibraryaccess
@@ -1055,7 +1059,7 @@ modules:
       spellcommonlibrary
         implementations
           javascript
-            js/src/formal/common-library.js function spellCommonLibrary 467
+            js/src/formal/common-library.js function spellCommonLibrary 469
           rust
             rust/src/formal/common_library.rs function spell_common_library 545
       usecommonlibrary

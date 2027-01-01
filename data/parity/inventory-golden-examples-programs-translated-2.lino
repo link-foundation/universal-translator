@@ -868,7 +868,7 @@ modules:
     files
       shared
         examples/programs/translated/count-occurrences-of-a-substring/count-occurrences-of-a-substring.sh
-          sha256 b39fd89a29027a08cfa47da44820f3cb6e397018b763695ad9de2867ffa519fa
+          sha256 8adfe911cc8049a046f3bd25fc7415abbdce0bcd08b7665e1a7048beffa55cea
   'golden:examples/programs/translated/count-occurrences-of-a-substring/count-occurrences-of-a-substring.swift'
     kind golden
     files

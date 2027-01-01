@@ -125,3 +125,78 @@ it('orients an edit from the right and keeps a nested incomplete meta tree', asy
   expect(regionMap[0].target.end).toBe(input.length);
   expect(regionMap[0].source.end).toBe(text.trim().length);
 });
+
+it('follows ond inside the right occurrence of second in a lowered print call', async () => {
+  const { translatePair } = await import('../src/live/translate-pair.js');
+  const { readFileSync } = await import('node:fs');
+  const input = readFileSync(
+    'examples/programs/translated/ackermann-function/ackermann-function.d',
+    'utf8'
+  );
+  const { text, regionMap } = translatePair({ input, from: 'd', to: 'objc' });
+  const link = regionLink(regionMap, [input, text]);
+  const offsets = [input, text].map((value) =>
+    value.indexOf(
+      'ond',
+      value.indexOf('ackermann("') >= 0
+        ? value.indexOf('ackermann("')
+        : value.indexOf('printf(')
+    )
+  );
+  for (const side of [0, 1]) {
+    const here = offsets[side];
+    const there = offsets[1 - side];
+    expect(
+      link.mapSelection(side, link.positions[side].range(range(here, here + 3)))
+    ).toEqual([range(there, there + 3)]);
+  }
+});
+
+it('keeps a sub-selection inside a respelled declaration and its reference in both directions', async () => {
+  const { translatePair } = await import('../src/live/translate-pair.js');
+  const input = 'const someValue = 42;\nconsole.log(someValue);';
+  const { text, regionMap } = translatePair({
+    input,
+    from: 'javascript',
+    to: 'python',
+  });
+  const link = regionLink(regionMap, [input, text]);
+  for (const offset of ['indexOf', 'lastIndexOf']) {
+    const a = input[offset]('Val');
+    const b = text[offset]('val');
+    expect(
+      link.mapSelection(0, link.positions[0].range(range(a, a + 3)))
+    ).toEqual([range(b, b + 3)]);
+    expect(
+      link.mapSelection(1, link.positions[1].range(range(b, b + 3)))
+    ).toEqual([range(a, a + 3)]);
+  }
+  expect(link.mapSelection(0, selection(10, 13))).toEqual([range(3, 7)]);
+});
+
+it('maps Cyrillic letters in bytes and leaves ambiguous names as a group', () => {
+  const link = regionLink(
+    [{ source: range(0, 16), target: range(0, 17) }],
+    ['мояСумма', 'МОЯ_СУММА']
+  );
+  expect(link.mapSelection(0, selection(4, 7))).toEqual([range(7, 13)]);
+  expect(link.mapSelection(1, selection(5, 8))).toEqual([range(6, 12)]);
+
+  const ambiguous = regionLink(
+    [{ source: range(0, 9), target: range(0, 21) }],
+    ['someValue', 'some_value SOME_VALUE']
+  );
+  expect(ambiguous.mapSelection(0, selection(5, 8))).toEqual([range(0, 21)]);
+});
+
+it('selects a styled operand within a group of print arguments', () => {
+  const link = regionLink(
+    [
+      { source: range(0, 9), target: range(0, 10) },
+      { source: range(0, 9), target: range(12, 17) },
+    ],
+    ['someValue', 'some_value, other']
+  );
+  expect(link.mapSelection(0, selection(5, 8))).toEqual([range(5, 8)]);
+  expect(link.mapSelection(1, selection(6, 9))).toEqual([range(4, 7)]);
+});

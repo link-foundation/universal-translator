@@ -73,10 +73,12 @@ import {
   largeArray,
   packedNumbers,
   packedVectors,
+  vectorSlices,
 } from './recipe-sql-arrays.mjs';
-import { reserveAppends } from './recipe-appends.mjs';
+import { reserveSqlAppends } from './recipe-sql-appends.mjs';
 import { vectorProjection, vectorWidths } from './recipe-sql-projection.mjs';
 import { lowerCallbacks } from './recipe-callbacks.mjs';
+import { literalScript, literalTail } from './recipe-sql-lines.mjs';
 import { recipeTree } from './recipe-range.mjs';
 
 class Flow {
@@ -458,6 +460,12 @@ class Flow {
     const key = constants.get(name);
     if (this.words.has(key) && onlyWordReads(rest, name)) {
       this.immutableWords.set(key, this.words.get(key));
+      // A large literal needs several writes to construct. Hoist those
+      // writes out of the loop that compares each word with a saved slice.
+      if (this.scalars && this.tested.dictionaries.has(name)) {
+        this.compactDictionary = this.compact;
+        this.packedWords.set(key, this.packedInput(this.words.get(key), true));
+      }
     }
   }
 
@@ -556,14 +564,10 @@ class Flow {
     if (!elements.length) {
       return false;
     }
-    const column = (values) => this.column(values);
-    const array = column(elements),
-      starts = column(offsets),
-      sizes = column(lengths);
+    const slices = vectorSlices(this, elements, offsets, lengths);
     this.eachInput(fn, inputs.length, (select) => ({
-      array,
-      offset: select(starts),
-      length: select(sizes),
+      ...slices.read(select),
+      mutable: false,
     }));
     return true;
   }
@@ -634,6 +638,8 @@ class Flow {
         throw error;
       }
       const batch = new Flow(this.functions, this.tested, this.columnLimit);
+      batch.compact = this.compact;
+      batch.dense = this.dense;
       if (
         !batch.numericCalls(
           body.map((item) => forwardedCall(this.functions, item))
@@ -777,20 +783,33 @@ class Flow {
     }
     return this.block(depth === 0 ? base.body : fn.body.slice(1), local);
   }
-  wordView(input, sub, snapshot = false) {
+  wordView(input, sub, { snapshot, immutable, immediate } = {}) {
     const table = sub(input[1].array);
     const key = table.array ?? table;
+    // A slice can outlive the current subscript. Its packed character
+    // storage must not diverge from a later write to the word table.
+    if (immutable && !table.words && !this.immutableWords.has(key)) {
+      unsupported('mutable word slice');
+    }
     const entries = this.words.get(key) ?? unsupported('scalar table');
     if (!this.packedWords.has(key)) {
       this.packedWords.set(key, this.packedInput(entries, true));
     }
-    const position = snapshot
-      ? this.bind(sub(input[1].index))
-      : sub(input[1].index);
+    // Comparison changes only its own cursor. Read the dictionary bounds
+    // in place, keeping snapshots for views that can outlive the test.
+    const inline =
+      immediate &&
+      this.compact &&
+      this.tested.dictionaries.has(input[1].array[1]);
+    const position =
+      snapshot && !inline
+        ? this.bind(sub(input[1].index))
+        : sub(input[1].index);
     const index = table.offset ? `(${table.offset} + ${position})` : position;
-    return this.packedWords
-      .get(key)
-      .read((column) => this.bind(this.element(column, index)), index);
+    return this.packedWords.get(key).read((column) => {
+      const ref = this.element(column, index);
+      return inline ? ref : this.bind(ref);
+    }, index);
   }
   scalarOperation(a, sub) {
     const op = a.callee?.[1];
@@ -865,6 +884,9 @@ class Flow {
 
   element(source, index) {
     const offset = source.offset ? `(${source.offset} + ${index})` : index;
+    if (source.packed) {
+      return source.packed.read(source.array, offset, 0);
+    }
     return `json_extract(${source.array ?? source}, printf('$[%d]', ${offset}))`;
   }
 
@@ -1056,7 +1078,7 @@ class Flow {
       textElements(this, scope, value[1].array)
     ) {
       // The loop cursor can advance while this local still denotes the same word.
-      scope.set(name[1], this.wordView(value, term, true));
+      scope.set(name[1], this.wordView(value, term, { snapshot: true }));
       return;
     }
     if (this.scalars && value[1]?.callee?.[1] === 'scalar-slice') {
@@ -1311,7 +1333,7 @@ class Flow {
 
   control(items, i, scope, exits, term) {
     const item = nestedTest(
-      splitLoop(items[i], this.compact),
+      splitLoop(items[i], this.compact, scope),
       this.dense,
       items[i + 1]
     );
@@ -1445,7 +1467,11 @@ export function sqlSource(rows) {
   }
   const functions = new Map();
   const main = [];
-  for (const item of recipeTree(reserveAppends(rows))) {
+  const tail = literalTail(rows);
+  if (tail) {
+    return tail;
+  }
+  for (const item of recipeTree(reserveSqlAppends(rows))) {
     if (['function', 'function-without-parameters'].includes(item.kind)) {
       functions.set(item.name[1], item);
     } else {
@@ -1453,8 +1479,18 @@ export function sqlSource(rows) {
     }
   }
 
-  return (
-    directScript(main, functions) ??
-    `${planQuery(Flow, functions, testedStrings(rows), main)}\n`
-  );
+  try {
+    return (
+      directScript(main, functions) ??
+      `${planQuery(Flow, functions, testedStrings(rows), main)}\n`
+    );
+  } catch (error) {
+    if (error.message.startsWith('Unsupported SQL recipe:')) {
+      const script = literalScript(main, functions);
+      if (script) {
+        return script;
+      }
+    }
+    throw error;
+  }
 }

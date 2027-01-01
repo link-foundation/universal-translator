@@ -1,6 +1,7 @@
 import { createGrammarTranslator } from '../translator.js';
 import { formatMeta } from '../meta/notation.js';
 import { sourceSyntax } from '../translation/source-syntax.js';
+import { checkStyle } from '../translation/style.js';
 
 const translator = createGrammarTranslator();
 
@@ -62,6 +63,7 @@ function inspect(current, source, language, recovered) {
 
 function readPair(current, input, from, to, options) {
   if (!input.trim()) {
+    checkStyle(options);
     return { text: input, lineMap: [], regionMap: [] };
   }
   return current.translatePartial(input, from, to, options);

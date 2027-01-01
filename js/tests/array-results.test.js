@@ -70,10 +70,10 @@ it('lowers bounded append loops to verified fixed integer storage', () => {
       );
     }
   }
-  assert.match(result.translation, /int a\[10\]/u);
+  assert.match(result.translation, /long long a\[10LL\]/u);
   assert.ok(result.equivalent);
   for (const edit of [
-    result.translation.replace('a[10]', 'a[11]'),
+    result.translation.replace('a[10LL]', 'a[11LL]'),
     result.translation.replace('ut_used_a = 2', 'ut_used_a = 3'),
     result.translation.replace('return ', 'ut_used_a = 2; return '),
   ]) {

@@ -10,15 +10,7 @@ use super::rocq_runtime::ROCQ_RUNTIME;
 use super::versions::{split_version, with_version};
 use crate::meta::GrammarError;
 
-/// How a language spells the neutral words of a declared name.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum Convention {
-    Camel,
-    Pascal,
-    Snake,
-    /// Capitalized words joined by underscores, as Ada writes `Is_Prime`.
-    Ada,
-}
+pub use crate::meta::names::Convention;
 
 /// Naming conventions per role: functions and variables.
 #[derive(Clone, Copy, Debug)]

@@ -58,6 +58,8 @@ nl
     allOrNothing "Alles of niets (geen gedeeltelijke vertaling)"
     wrap "Lange regels afbreken"
     braces "Accolades"
+    functionNaming "Functienamen"
+    variableNaming "Variabelenamen"
     bracesWritten "Zoals geschreven"
     sameLine "Op de instructieregel"
     nextLine "Aparte regel"

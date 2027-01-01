@@ -13,8 +13,8 @@
 //!
 //! A condition is a run of comparisons. Each comparison jumps to the false
 //! label F or to a "skip" label placed right after the run (for "or" inside
-//! "and", for example). The condition is rebuilt from the last comparison
-//! back to the first.
+//! "and", for example). Adjacent groups are combined first. Other arrangements
+//! are rebuilt from the last comparison back to the first.
 
 #[path = "machine_power.rs"]
 mod machine_power;
@@ -1085,6 +1085,19 @@ impl<'a> FunctionLifting<'a> {
                 (otherwise, otherwise)
             }
             Some(Instruction::Jump(done)) => (otherwise - 1, self.label_index(done)?),
+            // Discarding the dummy result of a host effect completes a
+            // statement. An arbitrary pop need not end a branch.
+            Some(Instruction::Pop)
+                if inside
+                    && otherwise >= found.end + 2
+                    && matches!(
+                        self.at(otherwise - 2),
+                        Some(Instruction::HostIo(op))
+                            if op.is_file_effect() || *op == super::machine_io::HostIo::WriteByte
+                    ) =>
+            {
+                (otherwise, otherwise)
+            }
             Some(
                 Instruction::Return
                 | Instruction::ReturnNothing
@@ -1234,7 +1247,41 @@ impl<'a> FunctionLifting<'a> {
     }
 }
 
+// Equal destinations require both tests to fall through. A skip label
+// joins the preceding test to the skipped group with OR. Keep each operand
+// once, including effectful calls in (a || (b && c)) && d.
+fn structured_condition(steps: &[Step], false_label: &str) -> Option<Node> {
+    let mut pending: Vec<(&str, Node)> = Vec::new();
+    for step in steps {
+        let (target, mut pass) = match step {
+            Step::Compare(comparison) => (comparison.target.as_str(), negate(&comparison.test)),
+            Step::Label(label) => {
+                let (target, right) = pending.pop()?;
+                let (skip, left) = pending.pop()?;
+                if skip != label.as_str() {
+                    return None;
+                }
+                (target, binary("or", negate(&left), right))
+            }
+        };
+        if pending
+            .last()
+            .is_some_and(|(previous, _)| *previous == target)
+        {
+            let (_, left) = pending.pop()?;
+            pass = binary("and", left, pass);
+        }
+        pending.push((target, pass));
+    }
+    let (target, pass) = pending.pop()?;
+    (pending.is_empty() && target == false_label).then_some(pass)
+}
+
 fn rebuild(steps: &[Step], false_label: &str) -> Result<Node> {
+    if let Some(condition) = structured_condition(steps, false_label) {
+        return Ok(condition);
+    }
+    // Hand-written control flow can use other arrangements of the labels.
     let mut at_label: HashMap<String, AtLabel> =
         HashMap::from([(false_label.to_owned(), AtLabel::False)]);
     let mut next: Cond = Rc::new(Part::Always);

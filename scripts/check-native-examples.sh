@@ -68,6 +68,7 @@ case "${1:-}" in
       targets=typescript,ruby,php,c,cpp,go,rust,java,swift,perl,r,bash,fortran,objc,arm64,gas,jvm,llvm,nasm,wat,pascal,ada,d,nim,zig,dart,julia,matlab
       bun scripts/check-rosetta.mjs probe 19 "$targets"
       bun scripts/check-rosetta.mjs probe 96 "$targets"
+      bun scripts/check-rosetta.mjs probe-text 1917 ada
       bun scripts/check-rosetta.mjs probe 19 sql
       bun experiments/issue-57-session/sqlite-literal-output.mjs
     fi
@@ -96,6 +97,8 @@ case "${1:-}" in
       bun experiments/issue-89/elixir-recipes.mjs --native
     fi
     bun experiments/issue-89/regex-compiled.mjs
+    bun scripts/check-rosetta.mjs probe-text 6131 agda
+    bun scripts/check-rosetta.mjs probe-text 1917 agda
     bun experiments/issue-89/agda-character-input.mjs
     bun experiments/issue-89/agda-filesystem.mjs
     if [[ $1 == regex ]]; then
@@ -104,11 +107,24 @@ case "${1:-}" in
     fi
     ;;
   sqlite)
+    bun examples/queries/sql-bindings.mjs
+    bun examples/queries/sql-collections.mjs
+    bun examples/queries/sql-frame.mjs
+    bun examples/queries/sql-steps.mjs
+    bun experiments/issue-99/sql-parts.mjs
+    bun experiments/issue-99/sql-controls.mjs
+    bun experiments/issue-99/sql-expressions.mjs
     cli=target/debug/universal-translator
     bun experiments/issue-57-session/verify-file-input-output.mjs "$cli"
     bun experiments/issue-57-session/standard-input.mjs "$cli" sql
+    bun scripts/check-rosetta.mjs probe-text 377 sql "$cli"
     bun scripts/check-rosetta.mjs probe-text 469 sql "$cli"
     bun scripts/check-rosetta.mjs probe-text 1541 sql "$cli"
+    bun scripts/check-rosetta.mjs probe-text 252 sql "$cli"
+    bun scripts/check-rosetta.mjs probe-text 10265 sql "$cli"
+    bun scripts/check-rosetta.mjs probe-text 7796 sql "$cli"
+    bun scripts/check-rosetta.mjs probe-text 13386 sql "$cli"
+    bun scripts/check-rosetta.mjs probe-text 20396 sql "$cli"
     ;;
   *)
     echo "Usage: $0 sources|recipes|examples|binaries|managed|greetings|regex|regex-compiled|sqlite" >&2

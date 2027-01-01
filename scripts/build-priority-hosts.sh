@@ -3,7 +3,7 @@
 set -euo pipefail
 
 host=${1:?Expected an empty host directory}
-javac -d "$host" common-library/{MachineHostIO,CommonLibrary}.java
+javac -d "$host" common-library/{MachineHostIO,CommonLibrary}.java examples/programs/drivers/ReplayJvmRandom.java
 project="$host/dotnet"
 mkdir "$project"
 cp common-library/{MachineHostIO,CommonLibrary}.cs "$project/"
@@ -21,3 +21,7 @@ PROJECT
 dotnet build --disable-build-servers --nologo -v quiet -o "$project/out" "$project"
 cp "$project/out/MachineHostIO.dll" "$host/"
 cp "$project/out/MachineHostIO.runtimeconfig.json" "$host/Program.runtimeconfig.json"
+# Build the replay hook separately so normal observations keep their own RNG.
+cp examples/programs/drivers/ReplayDotNetRandom.cs "$project/"
+dotnet build --disable-build-servers --nologo -v quiet --no-restore \
+  -p:DefineConstants=UT_REPLAY_RANDOM -o "$host/replay" "$project"

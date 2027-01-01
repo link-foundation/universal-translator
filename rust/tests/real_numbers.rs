@@ -765,11 +765,7 @@ fn reads_real_elements_from_initializers_and_indexed_writes() {
     let mixed = "const start = 2;\nconst measurements = [start, 1.25];\nmeasurements[0] = start;\nconsole.log(measurements[0]);\n";
     let updated =
         "const measurements = [1, 2];\nmeasurements[0] = 1.25;\nconsole.log(measurements[0]);\n";
-    for target in language_ids()
-        .into_iter()
-        .chain(machine_target_ids())
-        .filter(|target| *target != "bash")
-    {
+    for target in language_ids().into_iter().chain(machine_target_ids()) {
         for source in [example, filled, mixed, updated] {
             let result = read_back(source, target);
             assert!(
@@ -1116,7 +1112,7 @@ fn lowers_bounded_append_loops_to_verified_fixed_integer_storage() {
     let source = "function build() { const a = [1, 1]; for (let i = 1; i < 5; i++) { a.push(a[i - 1] + a[i]); a.push(a[i]); } return a.length; } console.log(build());";
     let t = Translator::new();
     let output = translate(source, "javascript", "c");
-    assert!(output.contains("int a[10]"), "{output}");
+    assert!(output.contains("long long a[10LL]"), "{output}");
     let original = t.to_meta(source, "javascript").unwrap();
     assert!(same_meaning(&original, &t.to_meta(&output, "c").unwrap()));
     for target in machine_target_ids().into_iter().chain([
@@ -1157,7 +1153,7 @@ fn lowers_bounded_append_loops_to_verified_fixed_integer_storage() {
         }
     }
     for edit in [
-        output.replace("a[10]", "a[11]"),
+        output.replace("a[10LL]", "a[11LL]"),
         output.replace("ut_used_a = 2", "ut_used_a = 3"),
         output.replacen("return ", "ut_used_a = 2; return ", 1),
     ] {
@@ -1497,3 +1493,6 @@ fn bash_passes_separately_counted_text_arrays() {
     let changed = script.replace("shift", "echo");
     assert!(Translator::new().to_meta(&changed, "bash").is_err());
 }
+
+#[path = "real_numbers/bash_print.rs"]
+mod bash_print;

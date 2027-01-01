@@ -41,7 +41,6 @@ use crate::stages::{
 use crate::style::{Style, apply_style};
 
 mod forms;
-
 mod options;
 pub use crate::layout::TextLayout;
 pub use options::Options;
@@ -426,6 +425,8 @@ impl Translator {
             from: from.to_owned(),
             to: from.to_owned(),
             target: from.to_owned(),
+            function_naming: None,
+            variable_naming: None,
             mode: Mode::default(),
         };
         let lifted = lift(&settings)?;
@@ -461,7 +462,11 @@ impl Translator {
         options: Options,
     ) -> Result<String, GrammarError> {
         let adapted = self.specialize_meta(meta, to, from, options)?;
-        self.write_with(&adapted, to, from, options)
+        styled(
+            self.write_with(&adapted, to, from, options)?,
+            to,
+            options.style,
+        )
     }
 
     /// A meta program given from outside may be written in its general
@@ -487,6 +492,8 @@ impl Translator {
             from: split_version(from.unwrap_or(to)).0.to_owned(),
             to: split_version(to).0.to_owned(),
             target: to.to_owned(),
+            function_naming: None,
+            variable_naming: None,
             mode: Mode::default(),
         };
         let typed = apply_rules(
@@ -557,6 +564,8 @@ impl Translator {
             from: split_version(from.unwrap_or(to)).0.to_owned(),
             to: split_version(to).0.to_owned(),
             target: to.to_owned(),
+            function_naming: options.function_naming,
+            variable_naming: options.variable_naming,
             mode: options.mode,
         })
     }
@@ -644,6 +653,11 @@ impl Translator {
         };
         let transformed = crate::meta::scalar_imports::lower(transformed, &settings);
         let transformed = crate::meta::integer_arithmetic::lower(transformed, &settings)?;
+        let transformed = if natural || from.is_some_and(natural::is_natural_language) {
+            rules::adapt_natural_comments(transformed, from, to, &settings)
+        } else {
+            transformed
+        };
         if natural {
             return self.in_comment_language(transformed, options);
         }
@@ -958,6 +972,7 @@ impl Translator {
             crate::emission_map::emitted_map(&emissions, source, &result.text, split_version(to).0);
         python2_output(&mut result.text, to, &mut result.line_map, &mut semantic);
         result.line_map = crate::emission_map::merge(semantic, result.line_map, &result.errors);
+        crate::definitions::link(&mut result, source, from, to);
         result.region_map =
             crate::region_map::region_map(self, source, &result.text, from, to, &result.line_map);
         Ok(result)
@@ -1080,6 +1095,8 @@ impl Translator {
             && options.comment_language.is_some()
             && options.identifier_language.is_none())
             || in_place_names)
+            && options.function_naming.is_none()
+            && options.variable_naming.is_none()
             && let Some(kept) = self.in_place(source, from, options)?
         {
             return Ok(kept);
@@ -1133,6 +1150,8 @@ fn module_enabled(from: &str, to: &str, options: Options) -> bool {
         && !options.common_library
         && options.comment_language.is_none()
         && options.identifier_language.is_none()
+        && options.function_naming.is_none()
+        && options.variable_naming.is_none()
 }
 
 pub(crate) fn module_fallback(

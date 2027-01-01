@@ -21,6 +21,11 @@ import {
   returnsByName,
   utf8,
 } from './machine-shared.js';
+import {
+  registers as gasArguments,
+  stackCall,
+  stackParameter,
+} from './machine-stack-arguments.js';
 import { nativeHostCalls, nativeIoEmitter } from './machine-native-io.js';
 
 // A string for ".asciz": printable ASCII stays readable, everything else is
@@ -92,7 +97,6 @@ const gasArithmetic = {
   divide: ['cqto', 'idivq %rcx'],
   remainder: ['cqto', 'idivq %rcx', 'movq %rdx, %rax'],
 };
-const gasArguments = ['rdi', 'rsi', 'rdx', 'rcx', 'r8', 'r9'];
 
 // Each function names its stack slots with symbols, such as
 // "remainder.divisor", so the names cannot clash with labels or functions.
@@ -100,9 +104,6 @@ function gasFunction(item, texts) {
   const io = nativeIoEmitter('gas', texts);
   const symbol = (slot) => `${slotSymbol(item, slot)}(%rbp)`;
   const frame = Math.ceil(item.slotCount / 2) * 16;
-  if (item.parameterCount > gasArguments.length) {
-    throw new Error(`"${item.name}" has more than six parameters`);
-  }
   const body = [
     ...item.slotNames.map(
       (_, slot) => `.set ${slotSymbol(item, slot)}, ${-8 * (slot + 1)}`
@@ -114,6 +115,12 @@ function gasFunction(item, texts) {
     body.push(`subq $${frame}, %rsp`);
   }
   for (let index = 0; index < item.parameterCount; index += 1) {
+    if (index >= gasArguments.length) {
+      body.push(
+        ...stackParameter('gas', index, slotSymbol(item, index), frame)
+      );
+      continue;
+    }
     body.push(`movq %${gasArguments[index]}, ${symbol(index)}`);
   }
   if (item.name === 'main' && item.host.includes('start')) {
@@ -181,11 +188,15 @@ function gasFunction(item, texts) {
       `${gasJumps[relation]} ${jumpLabel(item, label)}`,
     ],
     call: (name, count) => [
-      ...gasArguments
-        .slice(0, count)
-        .reverse()
-        .map((register) => `popq %${register}`),
-      `call ${name}`,
+      ...(count > gasArguments.length
+        ? stackCall('gas', name, count)
+        : [
+            ...gasArguments
+              .slice(0, count)
+              .reverse()
+              .map((register) => `popq %${register}`),
+            `call ${name}`,
+          ]),
       ...(item.calls.get(name) ? ['pushq %rax'] : []),
     ],
     return: () => ['popq %rax', 'leave', 'ret'],
@@ -333,9 +344,6 @@ function armFunction(item, texts) {
   const io = nativeIoEmitter('arm64', texts);
   const offset = (slot) => `[x29, #${slotSymbol(item, slot)}]`;
   const frame = Math.ceil(item.slotCount / 2) * 16;
-  if (item.parameterCount > 8) {
-    throw new Error(`"${item.name}" has more than eight parameters`);
-  }
   const epilogue = [
     'mov sp, x29',
     `add sp, sp, #${frame}`,
@@ -351,6 +359,12 @@ function armFunction(item, texts) {
     'mov x29, sp',
   ];
   for (let index = 0; index < item.parameterCount; index += 1) {
+    if (index >= 8) {
+      body.push(
+        ...stackParameter('arm64', index, slotSymbol(item, index), frame)
+      );
+      continue;
+    }
     body.push(`str x${index}, ${offset(index)}`);
   }
   if (item.name === 'main' && item.host.includes('start')) {
@@ -408,10 +422,14 @@ function armFunction(item, texts) {
       `b.${armConditions[relation]} ${jumpLabel(item, label)}`,
     ],
     call: (name, count) => [
-      ...Array.from({ length: count }, (_, index) =>
-        armPop(`x${count - 1 - index}`)
-      ),
-      `bl ${name}`,
+      ...(count > 8
+        ? stackCall('arm64', name, count)
+        : [
+            ...Array.from({ length: count }, (_, index) =>
+              armPop(`x${count - 1 - index}`)
+            ),
+            `bl ${name}`,
+          ]),
       ...(item.calls.get(name) ? [armPush] : []),
     ],
     return: () => [armPop('x0'), ...epilogue],

@@ -31,6 +31,17 @@ describe('common collection readers and writers', () => {
       }
     });
   }
+  it('constructs a concrete Crystal hash and still reads recursive alias calls', () => {
+    const source = example('associative-array-creation');
+    const text = translator.translate(source, 'javascript', 'crystal');
+    const constructor =
+      'Hash(String, Int32 | Int64 | Bool | String | Float64 | UtCollection).new';
+    expect(text).toContain(constructor);
+    const earlier = text.replace(constructor, 'UtCollection.new');
+    expect(translator.translate(earlier, 'crystal', 'javascript')).toEqual(
+      translator.translate(text, 'crystal', 'javascript')
+    );
+  });
   it('requires the linked library name for Java and Go', () => {
     for (const target of ['java', 'go']) {
       const source = translator.translate(

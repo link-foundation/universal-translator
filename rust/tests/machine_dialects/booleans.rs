@@ -30,6 +30,10 @@ function pass(value) { return echo(value); }
 const result = pass(false) && echo(true);
 if (result) { console.log(1); }";
 
+const NESTED: &str = "function probe(x) { console.log(x); return x > 0; }
+if ((probe(1) || (probe(2) && probe(3))) && probe(4)) { console.log(5); }
+if (((probe(6) && probe(7)) || (probe(8) && probe(9))) && probe(10)) { console.log(11); }";
+
 const SHORT_CIRCUIT: &str = "function probe() {
   console.log(44);
   return 1 < 2;
@@ -44,7 +48,7 @@ if (flag !== false) { console.log(3); }";
 fn distinguishes_boolean_literals_from_numeric_and_implicit_truth_tests() {
     let translator = Translator::new();
     for target in machine_target_ids() {
-        for source in [LITERALS, SHORT_CIRCUIT, PARAMETERS, FORWARDED] {
+        for source in [LITERALS, SHORT_CIRCUIT, PARAMETERS, FORWARDED, NESTED] {
             let report = check_equivalence(
                 &translator,
                 (source, "javascript"),
@@ -97,4 +101,62 @@ fn reads_boolean_value_joins_and_rejects_a_changed_false_arm() {
     altered[branch + 5] = 2;
     let error = read_jvm_class(&altered).unwrap_err().to_string();
     assert!(error.contains("invalid typed Boolean join"), "{error}");
+}
+
+#[test]
+fn reads_discarded_llvm_branch_results_literals_and_initialized_arrays() {
+    let translator = Translator::new();
+    let source = "const x = 2; x === 0; [5, 3]; [1.5, 2.5]; 41; 0.25; console.log(x);";
+    let llvm = translator
+        .translate(source, "javascript", "llvm", Mode::default())
+        .unwrap();
+    assert_eq!(
+        translator
+            .translate(&llvm, "llvm", "javascript", Mode::default())
+            .unwrap(),
+        translator
+            .translate(source, "javascript", "javascript", Mode::default())
+            .unwrap()
+    );
+}
+
+#[test]
+fn refuses_a_used_llvm_freeze_result() {
+    let translator = Translator::new();
+    let llvm = translator
+        .translate("console.log(41);", "javascript", "llvm", Mode::default())
+        .unwrap()
+        .replace("entry.0:", "entry.0:\n  %kept = freeze i64 41")
+        .replace("i64 41)", "i64 %kept)");
+    let error = translator
+        .translate(&llvm, "llvm", "javascript", Mode::default())
+        .unwrap_err()
+        .to_string();
+    assert!(error.contains("used freeze result"), "{error}");
+}
+
+#[test]
+fn keeps_isolated_returns_and_discarded_boolean_literals() {
+    let translator = Translator::new();
+    for target in machine_target_ids() {
+        for source in [
+            "function choose(x) { if (x < 2) { return false; } return true; }",
+            "false; true; 0; 1;",
+            "function stop() { return; }",
+            "return;",
+        ] {
+            let code = translator
+                .translate(source, "javascript", target, Mode::default())
+                .unwrap();
+            assert_eq!(
+                translator
+                    .translate(&code, target, "javascript", Mode::default())
+                    .unwrap(),
+                translator
+                    .translate(source, "javascript", "javascript", Mode::default())
+                    .unwrap(),
+                "{target}: {source}"
+            );
+        }
+    }
 }

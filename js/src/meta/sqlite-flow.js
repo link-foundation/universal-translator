@@ -19,7 +19,7 @@ import {
   liftEach,
 } from './sqlite-vector.js';
 import { sqliteWritesUnescaped } from './sql-values.js';
-import { block, name, node, number, text, walk } from './tree.js';
+import { block, name, node, number, rewrite, text, walk } from './tree.js';
 
 // Count distinct instructions separately from the rows executed by loops.
 export const flowLimit = 128;
@@ -581,7 +581,7 @@ function compile(statements, requested) {
   }
   function visit(items, scope, depth) {
     requireFlow(depth <= 16);
-    for (const item of items) {
+    for (const item of lowerEach(items)) {
       if (loop(item) || item.kind === 'If') {
         control(item, scope, depth);
       } else if (item.kind === 'LoopControl') {
@@ -606,7 +606,7 @@ function compile(statements, requested) {
       }
     }
   }
-  visit(lowerEach(statements), new Map(), 0);
+  visit(statements, new Map(), 0);
   // Closed decisions still need a program counter even with no state columns.
   requireFlow(names.size || steps.some((row) => row.guard));
   requireFlow(steps.some((row) => row.value && !row.key));
@@ -651,7 +651,15 @@ function recoverControl(rows, start, end, lifted, read) {
   if (last.next !== start) {
     return node('If', { condition: guard, then: read(start + 1, next) });
   }
-  const body = read(start + 1, next - 1, { start, exit: next });
+  const targets = { start, exit: next };
+  const second = rows[start + 1];
+  if (!last.key && second.guard && second.next === next) {
+    return node('While', {
+      condition: binary('and', guard, second.guard),
+      body: read(start + 2, next - 1, targets),
+    });
+  }
+  const body = read(start + 1, next - 1, targets);
   if (!last.key) {
     return node('While', { condition: guard, body });
   }
@@ -685,7 +693,8 @@ export function readFlowBlock(plan, types = new Map(), returns = false) {
         ? 'array<text>'
         : 'array'
       : (types.get(key) ?? (textValue(value) ? 'text' : 'integer'));
-  const successor = (key, i) => (returns && !key ? steps.length : i + 1);
+  const successor = (key, i) =>
+    returns && !key && !steps[i].evaluate ? steps.length : i + 1;
   function read(start, end, depth = 0, declared = new Set(), targets) {
     requireFlow(depth <= 16);
     const items = [];
@@ -744,7 +753,11 @@ export function liftIntegerFlow(plan, invalid) {
     const types = new Map(
       [...textColumns(plan.steps)].map((key) => [key, 'text'])
     );
-    const statements = liftEach(readFlowBlock(plan, types).statements);
+    // A reader may recognize an indexed scan inside another loop or branch.
+    // Recover each block at the same depth where visit lowered it.
+    const { statements } = rewrite(readFlowBlock(plan, types), (v) =>
+      v.kind === 'Block' ? block(liftEach(v.statements)) : v
+    );
     const checked = compile(statements, plan.grouped);
     requireFlow(JSON.stringify(checked) === JSON.stringify(plan));
     // After checking every allocation, expose only the portable array.

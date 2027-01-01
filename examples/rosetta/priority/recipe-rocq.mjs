@@ -149,6 +149,16 @@ function signatures(program, inferred) {
   };
 }
 
+function scalar(helpers, key, args) {
+  const fn = `ut_${key.replaceAll('-', '_')}`;
+  const body = runtime.rocq[scalars[key]].replaceAll('@NAME@', fn);
+  helpers.set(
+    fn,
+    `(* Universal Translator Unicode scalar operation: ${fn} *)\n${body}`
+  );
+  return `(${fn} ${args})`;
+}
+
 function invoke(ctx, a, value, bind) {
   const { helpers, actions, returns } = ctx;
   const args = (a.arguments?.[1] ?? []).map(value).join(' ') || 'tt';
@@ -160,13 +170,7 @@ function invoke(ctx, a, value, bind) {
     return bind(`HostIO.random_below ${args}`);
   }
   if (Object.hasOwn(scalars, key)) {
-    const fn = `ut_${key.replaceAll('-', '_')}`;
-    const body = runtime.rocq[scalars[key]].replaceAll('@NAME@', fn);
-    helpers.set(
-      fn,
-      `(* Universal Translator Unicode scalar operation: ${fn} *)\n${body}`
-    );
-    return `(${fn} ${args})`;
+    return scalar(helpers, key, args);
   }
   if (key.endsWith('-radix')) {
     throw new Error('Unsupported Rocq radix helper');
@@ -180,6 +184,33 @@ function invoke(ctx, a, value, bind) {
   return actions.has(key) && returns(a.callee)
     ? bind(`HostIO.result ${call}`)
     : call;
+}
+
+function stringOperator(helpers, key, l, r) {
+  if (key === 'add') {
+    return `(${l} ++ ${r})`;
+  }
+  if (key === 'equal') {
+    return `(String.eqb ${l} ${r})`;
+  }
+  if (!['less', 'greater', 'less-or-equal', 'greater-or-equal'].includes(key)) {
+    throw new Error(`Unsupported Rocq text operator ${key}`);
+  }
+  const compared = scalar(helpers, 'scalar-compare', `${l} ${r}`);
+  return `(${compared} ${symbols[key]} 0)`;
+}
+
+function number(ctx, literal) {
+  if (!/^-?\d+(?:\.\d+)?(?:[eE][+-]?\d+)?$/u.test(literal)) {
+    throw new Error('Invalid Rocq number');
+  }
+  if (!/[.eE]/u.test(literal)) {
+    return literal.startsWith('-') ? `(${literal})` : literal;
+  }
+  ctx.real = true;
+  return literal.startsWith('-')
+    ? `(PrimFloat.opp (${literal.slice(1)}%float))`
+    : `(${literal}%float)`;
 }
 
 function expressions(ctx) {
@@ -204,18 +235,6 @@ function expressions(ctx) {
     ctx.pending.push(`${tmp} <- ${action} ;;`);
     return tmp;
   }
-  function number(literal) {
-    if (!/^-?\d+(?:\.\d+)?(?:[eE][+-]?\d+)?$/u.test(literal)) {
-      throw new Error('Invalid Rocq number');
-    }
-    if (!/[.eE]/u.test(literal)) {
-      return literal.startsWith('-') ? `(${literal})` : literal;
-    }
-    ctx.real = true;
-    return literal.startsWith('-')
-      ? `(PrimFloat.opp (${literal.slice(1)}%float))`
-      : `(${literal}%float)`;
-  }
   const real = (term, v) =>
     type(term) === 'double' ? v : `(real_of_integer ${v})`;
   function binary(key, { left, right }) {
@@ -239,14 +258,16 @@ function expressions(ctx) {
       }
       return `(${floats[key]} ${real(left, l)} ${real(right, r)})`;
     }
-    if (key === 'equal' && (t === 'String' || t === 'boolean')) {
-      return `(${t === 'String' ? 'String' : 'Bool'}.eqb ${l} ${r})`;
+    if (t === 'String') {
+      return stringOperator(ctx.helpers, key, l, r);
+    }
+    if (key === 'equal' && t === 'boolean') {
+      return `(Bool.eqb ${l} ${r})`;
     }
     if (key === 'integer-divide' || key === 'remainder') {
       return `(Z.${key === 'remainder' ? 'rem' : 'quot'} ${l} ${r})`;
     }
-    const op = key === 'add' && t === 'String' ? '++' : symbols[key];
-    return `(${l} ${op} ${r})`;
+    return `(${l} ${symbols[key]} ${r})`;
   }
   function shown(term) {
     const v = value(term);
@@ -264,7 +285,7 @@ function expressions(ctx) {
       case 'name':
         return nameOf(term);
       case 'number':
-        return number(a);
+        return number(ctx, a);
       case 'bool':
         return String(a);
       case 'text':

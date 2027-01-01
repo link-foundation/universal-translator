@@ -320,28 +320,25 @@ describe('workflow reliability policy', () => {
 });
 
 describe('workflow artifact and writer reliability', () => {
-  it('checks the web build on pull requests and explains Pages configuration failures on main', () => {
+  it('uploads previews without giving an unreleased build deployment permissions', () => {
     const workflow = readWorkflow('.github/workflows/example-app.yml');
     const webBuild = getJobBlock(workflow, 'web-build');
-    const configurePages = webBuild.match(
-      /- name: Configure GitHub Pages\n([\s\S]*?)(?=\n +- name: )/u
-    )?.[1];
-    expect(configurePages).toContain(
-      "if: github.event_name == 'push' && github.ref == 'refs/heads/main'"
-    );
-    expect(configurePages).toContain('id: configure-pages');
-    expect(webBuild).toContain('      pages: read');
     expectOrdered(webBuild, [
       'name: Build app',
       'name: Upload web build artifact',
-      'name: Explain GitHub Pages deployment skip',
-      "if: github.event_name == 'pull_request'",
-      'name: Configure GitHub Pages',
     ]);
-    expect(webBuild).toContain(
+    expect(workflow).not.toContain('pages: write');
+    expect(workflow).not.toContain(
+      'run: node --throw-deprecation scripts/deploy-pages.mjs'
+    );
+    const release = getJobBlock(
+      readWorkflow('.github/workflows/release.yml'),
+      'release-web'
+    );
+    expect(release).toContain(
       "if: failure() && steps.configure-pages.conclusion == 'failure'"
     );
-    expect(webBuild).toContain(
+    expect(release).toContain(
       'In Settings > Pages, set the build source to GitHub Actions'
     );
   });
@@ -358,10 +355,8 @@ describe('workflow artifact and writer reliability', () => {
     const instantReleaseJob = getJobBlock(releaseWorkflow, 'instant-release');
     const dockerPublishJob = getJobBlock(releaseWorkflow, 'docker-publish');
     const changesetPrJob = getJobBlock(releaseWorkflow, 'changeset-pr');
-    const pagesDeployJob = getJobBlock(exampleAppWorkflow, 'pages-deploy');
 
     expectMainWriterConcurrency(previewRegenJob);
-    expectMainWriterConcurrency(pagesDeployJob);
     expectMainWriterConcurrency(releaseJob);
     expectMainWriterConcurrency(instantReleaseJob);
     expectMainWriterConcurrency(dockerPublishJob);
@@ -916,7 +911,6 @@ function getManualReleaseContext({
   translationResult = 'success',
   crossLanguageResult = 'success',
   rosettaInventoryResult = 'success',
-  rosettaConformanceResult = 'success',
   cancelled = false,
 }) {
   const context = createTestJobContext({
@@ -940,33 +934,31 @@ function getManualReleaseContext({
     result: rosettaInventoryResult,
     outputs: {},
   };
-  context.needs['rosetta-conformance'] = { result: rosettaConformanceResult };
+  context.needs['rosetta-conformance'] = { result: 'success' };
   return context;
 }
 
-it('requires positive conformance evidence in both release paths', () => {
+it('keeps parity and Rosetta coverage in CI without blocking either release path', () => {
   const workflow = readWorkflow('.github/workflows/release.yml');
   for (const job of ['release', 'instant-release']) {
     const condition = getMultilineIfExpression(getJobBlock(workflow, job));
-    const context = getManualReleaseContext({
-      releaseMode: 'instant',
-      rosettaConformanceResult: 'skipped',
-    });
+    const context = getManualReleaseContext({ releaseMode: 'instant' });
+    for (const check of [
+      'language-parity',
+      'rosetta-inventory',
+      'rosetta-conformance',
+    ]) {
+      expect(getJobBlock(workflow, 'release')).not.toContain(check);
+      expect(getJobBlock(workflow, 'pipeline-status')).toContain(check);
+      delete context.needs[check];
+    }
     if (job === 'release') {
       context.github.ref = 'refs/heads/main';
       context.github.event_name = 'push';
       context.needs['detect-changes'].outputs['should-release'] = 'true';
     }
-    expect(evaluateWorkflowIf(condition, context)).toBe(false);
-    context.needs['rosetta-conformance'].result = 'success';
     expect(evaluateWorkflowIf(condition, context)).toBe(true);
-    for (const gate of [
-      'language-parity',
-      'rosetta-inventory',
-      'rosetta-conformance',
-      'priority-inputs',
-      'cross-language',
-    ]) {
+    for (const gate of ['priority-inputs', 'cross-language']) {
       const previous = context.needs[gate].result;
       for (const result of ['failure', 'cancelled', 'skipped']) {
         context.needs[gate].result = result;
@@ -1074,12 +1066,6 @@ describe('manual release quality gates', () => {
       ...['failure', 'cancelled', 'skipped'].map((crossLanguageResult) => ({
         crossLanguageResult,
       })),
-      { rosettaInventoryResult: 'failure' },
-      ...['failure', 'cancelled', 'skipped'].map(
-        (rosettaConformanceResult) => ({
-          rosettaConformanceResult,
-        })
-      ),
     ];
     for (const failedGate of failures) {
       expect(
@@ -1185,21 +1171,6 @@ it('smoke-tests the published version before creating either release', () => {
 });
 
 describe('Pages delivery across skipped dependencies', () => {
-  it('requires the uploaded build on main even when PR detection is skipped', () => {
-    const workflow = readWorkflow('.github/workflows/example-app.yml');
-    const deploy = getJobBlock(workflow, 'pages-deploy');
-    expect(deploy).toContain(
-      "!cancelled() && needs.web-build.result == 'success'"
-    );
-    expect(deploy).toContain(
-      "github.event_name == 'push' && github.ref == 'refs/heads/main'"
-    );
-    expect(deploy).toContain('needs.web-build.outputs.digest');
-    const gate = getJobBlock(workflow, 'pipeline-status');
-    expect(gate).toContain('needs.pages-deploy.result');
-    expect(gate).toContain('if [ "$DELIVERY" != success ]');
-  });
-
   it('builds the tag in the publishing run for both release modes and gates delivery', () => {
     const workflow = readWorkflow('.github/workflows/release.yml');
     const build = getJobBlock(workflow, 'release-web');

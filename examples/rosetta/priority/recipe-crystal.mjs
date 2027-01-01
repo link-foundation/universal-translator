@@ -3,6 +3,7 @@ import runtime from '../../../data/runtime/runtime-operations.json' with { type:
 import { operation, symbols } from './recipe-operations.mjs';
 import { endLines } from './recipe-range.mjs';
 import { callbackTypes, scopedRows } from './recipe-signatures.mjs';
+import { resolveEmptyArrays } from './typed-arrays.mjs';
 import { expandSteps } from './typed-braces.mjs';
 
 const operators = {
@@ -264,7 +265,10 @@ function validateRange([, key, a]) {
   }
 }
 
-export function crystalSource(rows) {
+export function crystalSource(input) {
+  // A zero-length integer fill would specialize the called method for
+  // Array(Int64), even when the loop body only ever handles strings.
+  const rows = resolveEmptyArrays(input);
   rows.forEach(validateRange);
   const helpers = new Map();
   const value = expressions(helpers, rows);

@@ -211,6 +211,14 @@ describe('rules on concrete and shared Meta nodes', () => {
     new URL('../../examples/rules/meta-stages.lino', import.meta.url),
     'utf8'
   );
+  it('applies the staged example through readRules and withRules', () => {
+    const rules = readRules(stages);
+    const translator = createTranslator().withRules(rules);
+    expect(
+      translator.translate('say("greeting");', 'javascript', 'python')
+    ).toBe('print("hi", end="")\n');
+  });
+
   it('composes syntax, shared operation and target changes with the text boundaries', () => {
     expect(formatRules(readRules(stages))).toBe(stages);
     const translator = createTranslator().withRules(stages);

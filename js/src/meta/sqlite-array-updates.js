@@ -7,6 +7,108 @@ const reserved = (key) => /^ut(?:array|inline)/u.test(key);
 const vector = (v, key) =>
   v?.kind === 'Name' && v.type === 'array' && v.name === key;
 
+// Give each helper a private namespace. Both borrow their parameters
+// read-only and the only vector that crosses the call is freshly allocated.
+function scoped(fn, inputs, prefix) {
+  if (!fn || fn.parameters.length !== inputs.length) {
+    return;
+  }
+  const bindings = new Map();
+  for (const [i, param] of fn.parameters.entries()) {
+    if (param.type !== 'array' || bindings.has(param.name)) {
+      return;
+    }
+    bindings.set(param.name, inputs[i]);
+  }
+  const statements = [...fn.body.statements];
+  const result = statements.pop();
+  if (result?.kind !== 'Return' || !result.value) {
+    return;
+  }
+  let valid = true;
+  walk(statements, (v) => {
+    const id = v.name ?? v.variable;
+    if (v.kind === 'Declaration' || v.kind === 'CountingLoop') {
+      valid &&= !bindings.has(id);
+      bindings.set(id, prefix + bindings.size);
+    }
+    if (
+      ['Print', 'Return', 'ForEach'].includes(v.kind) ||
+      (['Assignment', 'IndexAssignment'].includes(v.kind) &&
+        fn.parameters.some((p) => p.name === id))
+    ) {
+      valid = false;
+    }
+  });
+  const body = rewrite(fn.body, (v) => {
+    const id = v.name ?? v.variable;
+    valid &&= v.kind !== 'Call' && (!id || bindings.has(id));
+    return id ? { ...v, [v.name ? 'name' : 'variable']: bindings.get(id) } : v;
+  });
+  return valid ? body.statements : undefined;
+}
+
+function nestedCalls(fn, keys) {
+  const [ret] = fn.body.statements;
+  const call = ret?.value;
+  if (
+    fn.body.statements.length !== 1 ||
+    ret.kind !== 'Return' ||
+    call?.kind !== 'Call' ||
+    call.arguments.length !== 2
+  ) {
+    return;
+  }
+  const [first, nested] = call.arguments;
+  if (
+    !vector(first, keys[0]) ||
+    nested.kind !== 'Call' ||
+    nested.arguments.length !== 2 ||
+    !nested.arguments.every((a, i) => vector(a, keys[i]))
+  ) {
+    return;
+  }
+  return { build: nested.callee, consume: call.callee };
+}
+
+function freshArray(build, keys) {
+  const items = scoped(build, keys, 'utproducer');
+  const result = items?.pop()?.value;
+  const init = items?.[0];
+  if (
+    init?.kind !== 'Declaration' ||
+    init.value.kind !== 'NewArray' ||
+    !vector(result, init.name)
+  ) {
+    return;
+  }
+  return { items, key: init.name };
+}
+
+// Fuse a wrapper returning consume(a, build(a, b)). Preserve the argument
+// order and leave index bounds and work limits to the ordinary flow planner.
+export function composeArrays(fn, helpers) {
+  const keys = fn.parameters.map((p) => p.name);
+  const calls = nestedCalls(fn, keys);
+  const build = helpers.get(calls?.build);
+  const consume = helpers.get(calls?.consume);
+  if (
+    fn.returnType !== 'text' ||
+    consume?.returnType !== 'text' ||
+    build?.returnType !== 'array' ||
+    keys.length !== 2 ||
+    new Set(keys).size !== 2 ||
+    fn.parameters.some((p) => p.type !== 'array')
+  ) {
+    return;
+  }
+  const source = freshArray(build, keys);
+  if (source) {
+    const tail = scoped(consume, [keys[0], source.key], 'utconsumer');
+    return tail && { ...fn, body: block([...source.items, ...tail]) };
+  }
+}
+
 function updateBody(helper) {
   const [array, ...scalars] = helper.parameters;
   const params = new Set(helper.parameters.map((p) => p.name));

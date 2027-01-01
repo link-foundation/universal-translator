@@ -132,3 +132,47 @@ it('rejects changed loop counts and extra writer effects', () => {
     assert.throws(() => sqlSource(rows), /Unsupported SQL recipe/u);
   }
 });
+
+it('scans only initialized elements after conditional appends', () => {
+  const values = name('values');
+  const index = name('i');
+  const pos = name('pos');
+  const minusOne = (left) => ['subtract', { left, right: number(1) }];
+  const rows = [
+    [
+      0,
+      'declare',
+      { name: values, value: ['array', { elements: ['items', [number(0)]] }] },
+    ],
+    [
+      0,
+      'for',
+      { variable: index, start: number(0), last: minusOne(number(4)) },
+    ],
+    [1, 'if', { condition: ['greater', { left: index, right: number(1) }] }],
+    [2, 'array-append', { array: values, value: index }],
+    [
+      0,
+      'declare',
+      { name: pos, value: minusOne(['length', { array: values }]) },
+    ],
+    [0, 'while', { condition: ['greater', { left: pos, right: number(0) }] }],
+    [1, 'print-line', { value: ['element', { array: values, index: pos }] }],
+    [1, 'assign', { name: pos, value: minusOne(pos) }],
+  ];
+  const sql = sqlSource(rows);
+  const js = checkedTranslation(javascriptEngine(), sql, 'sql', 'javascript');
+  const observe = fixtureObserver();
+  const runs = [{ input: '', stdout: '3\n2\n' }];
+  assertBehavior(observe, sql, 'sql', runs);
+  assertBehavior(observe, js, 'javascript', runs);
+  const nested = globalThis.structuredClone(rows);
+  nested[2][1] = 'while';
+  const unwritten = globalThis.structuredClone(rows);
+  unwritten[6][2].value[1].index = number(4);
+  const collision = globalThis.structuredClone(rows);
+  collision[3][2].value = name('ut_used');
+  for (const invalid of [nested, unwritten, collision]) {
+    assert.throws(() => sqlSource(invalid), /Unsupported array-append recipe/u);
+  }
+});

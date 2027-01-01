@@ -1,7 +1,12 @@
 import { createElement as h, useEffect, useState } from 'react';
 import { CodeEditor } from './CodeEditor.js';
 import { demoInputForTask } from '../../../js/src/live/demo-input.js';
-import { runExecution, sameOutput, translationOnly } from './execution.js';
+import {
+  afterPaint,
+  runExecution,
+  sameOutput,
+  translationOnly,
+} from './execution.js';
 import { languageSyntax } from '../../../js/src/formal/languages.js';
 import { linoLexicon, sourceLexicon } from './highlight.js';
 import { debug } from './debug.js';
@@ -16,8 +21,9 @@ const codeLexicons = {
 // so switching views or typing never clears the previous output.
 function useExecution(views, mode, timeoutMs, pending, demoInput, preview) {
   const [last, setLast] = useState({});
+  const [running, setRunning] = useState(false);
   useEffect(() => {
-    if (!views || pending) {
+    if (!views || pending || (preview && !preview.results)) {
       return undefined;
     }
     // A successful draw already ran these exact texts in isolated workers.
@@ -49,6 +55,7 @@ function useExecution(views, mode, timeoutMs, pending, demoInput, preview) {
       if (index === views.length) {
         const took = Math.round(globalThis.performance.now() - start);
         debug('execute', mode, took, results);
+        setRunning(false);
         setLast({ views, mode, timeoutMs, demoInput, results, took });
         return;
       }
@@ -60,7 +67,15 @@ function useExecution(views, mode, timeoutMs, pending, demoInput, preview) {
       }
       cancels.push(
         runExecution(
-          { program, source, language, mode, timeoutMs, demoInput },
+          {
+            program,
+            source,
+            language,
+            mode,
+            timeoutMs,
+            demoInput,
+            onRunning: () => setRunning(true),
+          },
           (result) => {
             results.push(result);
             next(index + 1);
@@ -68,11 +83,21 @@ function useExecution(views, mode, timeoutMs, pending, demoInput, preview) {
         )
       );
     }
-    next(0);
-    return () => cancels.forEach((cancel) => cancel());
+    let active = true;
+    afterPaint().then(() => {
+      if (active) {
+        next(0);
+      }
+    });
+    return () => {
+      active = false;
+      setRunning(false);
+      cancels.forEach((cancel) => cancel());
+    };
   }, [views, mode, timeoutMs, pending, demoInput, preview]);
   return {
     ...last,
+    running: preview?.running || running,
     busy:
       pending ||
       (views &&
@@ -126,6 +151,7 @@ export function OutputPanel({ result, editor, state, update, preview, t }) {
   const {
     results = [],
     busy,
+    running,
     took,
   } = useExecution(
     translationOnly ? undefined : views,
@@ -213,7 +239,7 @@ export function OutputPanel({ result, editor, state, update, preview, t }) {
         h(
           'span',
           { id: 'run-status', className: 'muted' },
-          busy ? t('text.running') : backendName(hasCode, took)
+          running ? t('text.running') : busy ? '' : backendName(hasCode, took)
         ),
         h(
           'label',

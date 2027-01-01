@@ -125,6 +125,9 @@ function drawStrip(state) {
     return;
   }
   const box = strip.getBoundingClientRect();
+  if (!box.width || !box.height) {
+    return;
+  }
   const span = (side, first, last) => {
     const editor = editors[side];
     const node = editor.getDomNode();
@@ -159,6 +162,7 @@ function makeState(api, editors, strip) {
     link: lineLink([], editors.map(lineCount)),
     regions: regionLink(),
     activeRegion: undefined,
+    emphasis: [[], []],
     active: undefined,
     applying: false,
     settledAt: 0,
@@ -178,6 +182,7 @@ function makeState(api, editors, strip) {
           lineCount(editors[side])
         ),
         ...regionDecorations(state.regions, side, state.activeRegion),
+        ...state.emphasis[side],
       ]);
     });
     state.redraw();
@@ -196,6 +201,37 @@ function makeState(api, editors, strip) {
   return state;
 }
 
+// Monaco's built-in selection highlights are editor-local and lose
+// contrast in the inactive pane. Mark whole words on both sides, and put
+// the exact selected symbols above the softer word backgrounds.
+function emphasis(model, range) {
+  if (
+    !range ||
+    range.startLineNumber !== range.endLineNumber ||
+    range.startColumn === range.endColumn
+  ) {
+    return [];
+  }
+  const word = model.getWordAtPosition({
+    lineNumber: range.startLineNumber,
+    column: range.startColumn,
+  });
+  if (!word || range.endColumn > word.endColumn) {
+    return [];
+  }
+  const matches = model.findMatches(word.word, false, false, true, null, false);
+  const context = matches
+    .filter((match) => {
+      const token = model.getWordAtPosition(match.range.getStartPosition());
+      return token?.word === word.word;
+    })
+    .map((match) => ({
+      range: match.range,
+      options: { inlineClassName: 'map-context' },
+    }));
+  return [...context, { range, options: { inlineClassName: 'map-selection' } }];
+}
+
 // The cursor or the selection moved on one side: the same lines are
 // selected on the other side and the group under the cursor is coloured.
 function followSelection(state, side, event) {
@@ -207,6 +243,7 @@ function followSelection(state, side, event) {
     return;
   }
   const { selection } = event;
+  state.emphasis = [[], []];
   const [first, last] = selectionLines(selection);
   state.active = state.link.groupAt(side, selection.positionLineNumber - 1);
   state.activeRegion = state.regions.groupAt(side, {
@@ -226,6 +263,13 @@ function followSelection(state, side, event) {
         const ranges = regions.map((range) =>
           state.regions.positions[1 - side].range(range)
         );
+        if (ranges.length === 1 && !selection.isEmpty()) {
+          state.emphasis[side] = emphasis(
+            state.editors[side].getModel(),
+            selection
+          );
+          state.emphasis[1 - side] = emphasis(model, ranges[0]);
+        }
         if (selection.isEmpty()) {
           other.setPosition({
             lineNumber: ranges[0].startLineNumber,
@@ -362,6 +406,7 @@ export function linkEditors(api, editors, strip) {
   globalThis.addEventListener?.('resize', resize);
   return {
     update(lineMap, regionMap) {
+      state.emphasis = [[], []];
       state.link = lineLink(lineMap, editors.map(lineCount));
       state.regions = regionLink(
         regionMap,

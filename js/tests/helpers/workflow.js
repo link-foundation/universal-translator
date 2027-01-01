@@ -60,6 +60,7 @@ export function evaluateWorkflowIf(expression, context) {
       "Object.values(context.needs).some((job) => job.result === 'cancelled')"
     )
     .replaceAll('!cancelled()', '!context.cancelled')
+    .replaceAll('matrix.partition', 'context.matrix.partition')
     .replaceAll('github.event_name', 'context.github.event_name')
     .replaceAll('github.event.action', 'context.github.event.action')
     .replace(/github\.ref\b/g, 'context.github.ref')

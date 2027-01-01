@@ -389,7 +389,7 @@ class FunctionLowering {
 
   lowerReturn(node) {
     if (node.value) {
-      this.valueAs(node.value, this.functions.get(this.name)?.returnType);
+      this.typedOperand(node.value, this.functions.get(this.name)?.returnType);
       this.emit('return');
     } else {
       this.emit('return-nothing');
@@ -438,7 +438,7 @@ class FunctionLowering {
   }
 
   lowerEvaluate(node) {
-    this.value(node.expression);
+    this.typedOperand(node.expression);
     if (node.expression.kind !== 'Call' || this.returnsValue(node.expression)) {
       const { type, kind } = node.expression;
       if (
@@ -598,7 +598,7 @@ class FunctionLowering {
     argumentsToLower.forEach((argument, index) => {
       const type = callee.parameters[index]?.type;
       if (type === 'boolean') {
-        this.branchOperand(argument, type);
+        this.typedOperand(argument, type);
       } else {
         this.valueAs(argument, type);
       }
@@ -708,10 +708,11 @@ class FunctionLowering {
     }
   }
 
+  // Comparisons, returns and discarded values have no typed destination.
   // A plain zero in a comparison is the implicit truth test for a flag.
   // Give explicit Boolean operands a typed, immutable local so flag == false
   // stays distinct from !flag even on machines with only integer comparisons.
-  branchOperand(node, type) {
+  typedOperand(node, type) {
     if (node.kind !== 'Boolean') {
       this.valueAs(node, type);
       return;
@@ -730,8 +731,8 @@ class FunctionLowering {
     const type = [node.left.type, node.right.type].includes('real')
       ? 'real'
       : 'integer';
-    this.branchOperand(node.left, type);
-    this.branchOperand(node.right, type);
+    this.typedOperand(node.left, type);
+    this.typedOperand(node.right, type);
     if (type === 'real') {
       this.emit('compare-real-jump', node.operator, target, jumpWhen);
     } else {
@@ -765,7 +766,7 @@ class FunctionLowering {
         this.emit('label', skip);
       }
     } else {
-      this.branchOperand(node, node.type);
+      this.typedOperand(node, node.type);
       if (node.type === 'text' && this.hostIo) {
         this.emit('text-value', '');
       } else {
@@ -785,7 +786,9 @@ class FunctionLowering {
     ) {
       this.returns = true;
     }
-    if (!this.returns && last !== 'return-nothing') {
+    // Lifting removes the implicit epilogue. Emit it separately even when
+    // the source ends with an explicit bare return, including in main.
+    if (!this.returns) {
       this.emit('return-nothing');
     }
     const prologue = [];

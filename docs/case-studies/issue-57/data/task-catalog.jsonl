@@ -1763,11 +1763,11 @@
 {"pageid":22196,"title":"Rotating Rubik's cube","revision":416421,"categories":["Draft_Programming_Tasks"]}
 {"pageid":22224,"title":"Draw a rotating aircraft","revision":420925,"categories":["Draft_Programming_Tasks"]}
 {"pageid":22230,"title":"Draw a rotating sphere","revision":420817,"categories":["Draft_Programming_Tasks"]}
-{"pageid":22232,"title":"Roots of a quartic polynomial","revision":420887,"categories":["Draft_Programming_Tasks"]}
+{"pageid":22232,"title":"Roots of a quartic polynomial","revision":420887,"categories":["Programming_Tasks"]}
 {"pageid":22233,"title":"Sierpinski sponge","revision":416773,"categories":["Draft_Programming_Tasks"]}
 {"pageid":22236,"title":"Argument destructuring","revision":419279,"categories":["Draft_Programming_Tasks"]}
 {"pageid":22237,"title":"Sierpinski sponge of the 2nd order","revision":420939,"categories":["Draft_Programming_Tasks"]}
-{"pageid":22248,"title":"Roots of any polynomial","revision":420888,"categories":["Draft_Programming_Tasks"]}
+{"pageid":22248,"title":"Roots of any polynomial","revision":420888,"categories":["Programming_Tasks"]}
 {"pageid":22264,"title":"On-screen keyboard","revision":419398,"categories":["Programming_Tasks"]}
 {"pageid":22266,"title":"Draw a rotating stadium","revision":420819,"categories":["Draft_Programming_Tasks"]}
 {"pageid":22280,"title":"Chrome simulated search","revision":415699,"categories":["Programming_Tasks"]}
@@ -1791,3 +1791,4 @@
 {"pageid":22805,"title":"Cyber DNA Wave Simulation","revision":420922,"categories":["Draft_Programming_Tasks"]}
 {"pageid":22811,"title":"CalmoSoft Ring","revision":420977,"categories":["Draft_Programming_Tasks"]}
 {"pageid":22873,"title":"Quarter square multiplication","revision":422831,"categories":["Programming_Tasks"]}
+{"pageid":22964,"title":"Von Mangold Lambda and Chebyshev Psi Functions","revision":423758,"categories":["Draft_Programming_Tasks"]}

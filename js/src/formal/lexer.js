@@ -204,6 +204,30 @@ export function rustString(raw, line, bytes = false) {
   );
 }
 
+// These readers support grouping in the integer part. Keep the separate
+// exponent, fraction and radix rules of Go, Rust, JS, TS and Python below.
+const singleGroup = /^\d(?:_?\d)*(?:\.\d+)?(?:[eE][+-]?\d+)?/u;
+const repeatedGroup = /^\d(?:_*\d)*(?:\.\d+)?(?:[eE][+-]?\d+)?/u;
+const decimalGrouping = new Map([
+  ['cpp', /^\d(?:'?\d)*(?:\.\d+)?(?:[eE][+-]?\d+)?/u],
+  ...[
+    'ada',
+    'crystal',
+    'elixir',
+    'groovy',
+    'julia',
+    'nim',
+    'perl',
+    'php',
+    'ruby',
+    'zig',
+  ].map((id) => [id, singleGroup]),
+  ...['csharp', 'd', 'dart', 'java', 'kotlin', 'swift'].map((id) => [
+    id,
+    repeatedGroup,
+  ]),
+]);
+
 // A Go rune is an integer code point. Octal and two-digit hexadecimal
 // escapes in rune literals denote individual bytes, even outside ASCII.
 function goRune(raw) {
@@ -1086,17 +1110,17 @@ class Lexer {
     return true;
   }
 
-  // These readers share single separators between decimal digits.
-  // A dot before a member or another dot belongs to the next token.
+  // Consume a group only if the next character is a digit. A trailing
+  // underscore can belong to a width suffix (Crystal), and the C++ digit
+  // separator is also the delimiter for character literals.
   decimal() {
     const source = this.rest();
     const id = this.numericSyntax();
-    if (id === 'crystal') {
-      const match = /^\d(?:_?\d)*(?:\.\d+)?(?:[eE][+-]?\d+)?/u.exec(
-        source
-      )?.[0];
-      if (match?.includes('_')) {
-        this.checkSeparatedDigits(match.replaceAll('_', ''));
+    const grouping = decimalGrouping.get(id);
+    if (grouping) {
+      const match = grouping.exec(source)?.[0];
+      if (match && /['_]/u.test(match)) {
+        this.checkSeparatedDigits(match.replace(/['_]/gu, ''));
       }
       return match;
     }
@@ -1229,7 +1253,7 @@ class Lexer {
       return false;
     }
     this.index += spelling.length;
-    let number = spelling.replaceAll('_', '').replace(/d/i, 'e');
+    let number = spelling.replace(/['_]/gu, '').replace(/d/i, 'e');
     // Go's leading zero selects octal only for integers. A decimal
     // fraction or exponent still denotes a base-ten floating literal.
     if (this.syntax.id === 'go' && /^0\d+$/u.test(number)) {

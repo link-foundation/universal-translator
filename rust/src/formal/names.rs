@@ -35,6 +35,7 @@ pub fn spell_words(words: &[&str], convention: Convention) -> String {
             .collect(),
         Convention::Pascal => words.iter().map(|word| capitalize(word)).collect(),
         Convention::Snake => words.join("_"),
+        Convention::ScreamingSnake => words.join("_").to_uppercase(),
         Convention::Ada => words
             .iter()
             .map(|word| capitalize(word))
@@ -221,7 +222,7 @@ const RESERVED_WORDS: &[(&str, &str)] = &[
     ),
     (
         "fortran",
-        "allocatable call character contains count do else end exit function if implicit integer intent logical mod module none parity print product program rank recursive repeat result return scale sign size stop subroutine then use value while write main",
+        "allocatable call character contains count do else end exit fraction function if implicit integer intent logical mod module none parity print product program rank recursive repeat result return scale sign size stop subroutine then use value while write main",
     ),
     (
         "ada",

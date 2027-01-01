@@ -1,3 +1,4 @@
+import { throws } from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'test-anywhere';
 import task from '../../examples/rosetta/2206.json' with { type: 'json' };
@@ -29,21 +30,25 @@ if (${draw} === 1) { console.log(tail); }
       `const bits = [0, 0]; bits[${draw}] = ${draw};`,
       `function next() { return ${draw}; } const value = next() + ${draw};`,
     ]) {
-      expect(() =>
-        translator.fromMeta(read(statement, 'javascript'), target, {
-          from: 'javascript',
-        })
-      ).toThrow(/complete value/u);
+      throws(
+        () =>
+          translator.fromMeta(read(statement, 'javascript'), target, {
+            from: 'javascript',
+          }),
+        /complete value/u
+      );
     }
   }
   assertRoundTrip(read(assignments, 'javascript'), 'fortran');
-  expect(() =>
-    translator.fromMeta(
-      read(`const x = 0 * ${draw};`, 'javascript'),
-      'fortran',
-      { from: 'javascript' }
-    )
-  ).toThrow(/complete value/u);
+  throws(
+    () =>
+      translator.fromMeta(
+        read(`const x = 0 * ${draw};`, 'javascript'),
+        'fortran',
+        { from: 'javascript' }
+      ),
+    /complete value/u
+  );
 });
 
 describe('bounded random draws with loop exits', () => {
@@ -73,10 +78,11 @@ describe('bounded random draws with loop exits', () => {
     const sql = assertRoundTrip(read(source, 'javascript'), 'sql');
     expect(sql).toContain('"current_time"');
     expect(sql).toContain('ORDER BY');
-    expect(() =>
-      read(sql.replaceAll('"current_time"', 'current_time'), 'sql')
-    ).toThrow('inconsistent bounded draw loop column');
-    expect(() => read(`${sql}SELECT 42;`, 'sql')).toThrow('only query');
+    throws(
+      () => read(sql.replaceAll('"current_time"', 'current_time'), 'sql'),
+      /inconsistent bounded draw loop column/u
+    );
+    throws(() => read(`${sql}SELECT 42;`, 'sql'), /only query/u);
   });
 
   it('rejects SQLite queries with mismatched limits, rows or exit conditions', () => {
@@ -97,14 +103,19 @@ describe('bounded random draws with loop exits', () => {
       ],
     ]) {
       expect(sql).toContain(before);
-      expect(() => read(sql.replace(before, after), 'sql')).toThrow(error);
+      throws(
+        () => read(sql.replace(before, after), 'sql'),
+        (thrown) => thrown.message.includes(error)
+      );
     }
     const illegal = task.source.replace('first === 10', 'first === 20');
-    expect(() =>
-      translator.fromMeta(read(illegal, 'javascript'), 'sql', {
-        from: 'javascript',
-      })
-    ).toThrow('non-query-program');
+    throws(
+      () =>
+        translator.fromMeta(read(illegal, 'javascript'), 'sql', {
+          from: 'javascript',
+        }),
+      /non-query-program/u
+    );
   });
 
   it('keeps Rocq loop conditions and guarded operands effectful', () => {
@@ -166,28 +177,29 @@ Extraction "extracted.ml" main.
       `${draw(first)} print_line (show 17) ;;`,
       `${draw(first)} print_line (show (${first} + ${first})) ;;`,
       `${draw(first)} ${draw(second)} print_line (show (${second} - ${first})) ;;`,
-      `${draw(first)} (if true then print_line (show ${first}) else pure tt) ;;`,
+      `${draw(first)} (if true then print_line (show ${first}) ;; pure tt else pure tt) ;;`,
       `${draw(first, 0)} print_line (show ${first}) ;;`,
     ]) {
-      expect(() => read(program(body), 'rocq')).toThrow(/Rocq bounded draw/u);
+      throws(() => read(program(body), 'rocq'), /Rocq bounded draw/u);
     }
-    const noLibrary = task.sources.rocq.replace('Load common_library_io.', '');
-    expect(() => read(noLibrary, 'rocq')).toThrow(
-      'require Load common_library_io'
-    );
+    const noLibrary = program(
+      `${draw(first)} print_line (show ${first}) ;;`
+    ).replace('Load common_library_io.', '');
+    throws(() => read(noLibrary, 'rocq'), /require Load common_library_io/u);
     const badState = task.sources.rocq.replace(
       'HostIO.break_loop tt',
       'HostIO.break_loop chosen'
     );
     expect(() => read(badState, 'rocq')).toThrow();
-    expect(() =>
-      read(program('stop (HostIO.break_loop tt) ;;'), 'rocq')
-    ).toThrow('requires an enclosing breakable loop');
+    throws(
+      () => read(program('stop (HostIO.break_loop tt) ;;'), 'rocq'),
+      /requires an enclosing breakable loop/u
+    );
   });
 });
 
 it('keeps LLVM and Fortran draws next to their single arithmetic or array assignment', () => {
-  for (const id of [6102, 6114, 7373, 8935, 9651]) {
+  for (const id of [6102, 6114, 7373, 8935, 9651, 10323]) {
     const path = new URL(`../../examples/rosetta/${id}.json`, import.meta.url);
     const { source, sources } = JSON.parse(readFileSync(path, 'utf8'));
     for (const [from, input] of [
@@ -214,11 +226,49 @@ it('keeps LLVM and Fortran draws next to their single arithmetic or array assign
           `${store}\n${store}`,
           `  store i64 0, ptr %secret.addr\n${store}`,
         ]) {
-          expect(() => read(llvm.replace(store, replacement), 'llvm')).toThrow(
+          throws(
+            () => read(llvm.replace(store, replacement), 'llvm'),
             /immediate consumer/u
           );
         }
       }
     }
+  }
+});
+
+it('requires a branch to consume the draw once and rejects constant Fortran comparisons', () => {
+  const draw = 'Math.floor(Math.random() * 2)';
+  const source = `if (${draw} === 1) { console.log(1); }`;
+  assertRoundTrip(read(source, 'javascript'), 'fortran');
+  for (const comparison of [
+    `${draw} === 2`,
+    `false && ${draw} === 1`,
+    `${draw} !== ${draw}`,
+  ]) {
+    throws(
+      () =>
+        translator.translate(
+          `if (${comparison}) { console.log(1); }`,
+          'javascript',
+          'fortran'
+        ),
+      /complete value/u
+    );
+  }
+  const llvm = translator.translate(source, 'javascript', 'llvm');
+  const branch = llvm.split('\n').find((line) => line.includes('br i1 '));
+  expect(typeof branch).toBe('string');
+  // Back-to-back terminators fail layout validation before use counting.
+  throws(
+    () => read(llvm.replace(branch, `${branch}\n${branch}`), 'llvm'),
+    /neither branch target/u
+  );
+  const fallthrough = branch.split('label %').at(-1);
+  const repeated = branch.replace(`%${fallthrough}`, '%repeated');
+  for (const changed of [
+    llvm.replace(branch, `  call i64 @ut_host_random_below(i64 2)\n${branch}`),
+    llvm.replace(`${fallthrough}:`, `${fallthrough}:\n${repeated}\nrepeated:`),
+  ]) {
+    throws(() => read(changed, 'llvm'), /immediate consumer/u);
   }
 });

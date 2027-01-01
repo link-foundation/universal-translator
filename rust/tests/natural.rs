@@ -561,3 +561,66 @@ fn true_division_of_integers_remains_distinct_from_truncation() {
         );
     }
 }
+
+#[test]
+fn adapts_program_titles_to_and_from_controlled_languages() {
+    let translator = Translator::new();
+    let bash =
+        fs::read_to_string(programs().join("translated/loops-foreach/loops-foreach.sh")).unwrap();
+    let meta = translator.to_meta(&bash, "bash").unwrap();
+    for id in natural_language_ids() {
+        let words = translator
+            .from_meta(&meta, id, Some("bash"), Mode::default())
+            .unwrap();
+        let label = &natural_language(id).unwrap().label;
+        assert!(
+            words.contains(&format!("Loops/Foreach in {label}:")),
+            "{words}"
+        );
+    }
+    let words = translator
+        .translate(&bash, "bash", "spanish", Mode::default())
+        .unwrap();
+    assert!(words.contains("Nota: Loops/Foreach in Spanish:"));
+    for (to, label) in [("english", "English"), ("python", "Python")] {
+        let result = translator
+            .translate(&words, "spanish", to, Mode::default())
+            .unwrap();
+        assert!(
+            result.contains(&format!("Loops/Foreach in {label}:")),
+            "{result}"
+        );
+    }
+    let literal = translator
+        .translate(&bash, "bash", "spanish", Mode::Literal)
+        .unwrap();
+    assert!(literal.contains("Loops/Foreach in Bash:"));
+    assert_eq!(
+        translator
+            .from_meta(&meta, "spanish", None, Mode::default())
+            .unwrap(),
+        literal
+    );
+    let stripped = translator
+        .translate(&bash, "bash", "spanish", Mode::SameEffect)
+        .unwrap();
+    assert!(!stripped.contains("Loops/Foreach"));
+    assert!(stripped.contains("Crear números"));
+}
+
+#[test]
+fn language_references_are_scoped_to_comments_and_whole_labels() {
+    let translator = Translator::new();
+    let code = "// Language: JavaScript\n// In  JavaScript, compare with JavaScript and code in JavaScriptCore.\nconsole.log(\"in JavaScript\");";
+    let words = translator
+        .translate(code, "javascript@es5", "spanish", Mode::default())
+        .unwrap();
+    assert!(words.contains("Language: Spanish"));
+    assert!(words.contains("In  Spanish, compare with JavaScript and code in JavaScriptCore."));
+    assert!(words.contains("«in JavaScript»"));
+    let comment = "// Program in C, also in C++ and in C#\n";
+    let words = translator
+        .translate(comment, "c", "english", Mode::default())
+        .unwrap();
+    assert!(words.contains("Program in English, also in C++ and in C#"));
+}

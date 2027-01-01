@@ -205,6 +205,30 @@ it('accepts different decimal spelling while requiring exact numeric lines', () 
   expect(() => verify('0.0\n', { stdout: '0\n' })).toThrow('stdout differs');
 });
 
+it('identifies the failing fixture and empty output in verbose native checks', () => {
+  const original = process.env.ROSETTA_VERBOSE;
+  try {
+    process.env.ROSETTA_VERBOSE = '1';
+    assert.throws(
+      () =>
+        assertBehavior(() => ({ stdout: '', files: [] }), '', 'java@1.4', [
+          { stdout: '' },
+          { stdout: 'bar\n' },
+        ]),
+      {
+        message:
+          'java@1.4 fixture 2/2 stdout differs at offset 0: expected "bar\\n", observed ""',
+      }
+    );
+  } finally {
+    if (original === undefined) {
+      delete process.env.ROSETTA_VERBOSE;
+    } else {
+      process.env.ROSETTA_VERBOSE = original;
+    }
+  }
+});
+
 const page = (pageid, revid) => ({
   pageid,
   ns: 0,

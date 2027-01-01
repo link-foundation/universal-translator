@@ -24,7 +24,7 @@ const operators = {
 
 const number = (value) => /^\d+$/u.test(value);
 
-function statement(line, names, index, depth) {
+function statement(line, names, index, depth, spellings) {
   const match =
     /^(?:(while|if) (.+):|print\(([a-z]+)\)|([a-z]+) = (.+))$/u.exec(
       line.trim()
@@ -33,7 +33,14 @@ function statement(line, names, index, depth) {
     throw new Error(line);
   }
   const [, control, condition, output, name, rhs] = match;
-  const parts = (condition ?? output ?? rhs).split(' ');
+  const parts = (condition ?? output ?? rhs).split(' ').map((word) => {
+    if (!/^\d+(?:_\d+)+$/u.test(word)) {
+      return word;
+    }
+    const digits = word.replaceAll('_', '');
+    spellings.set(digits, word);
+    return digits;
+  });
   const [left, op, right] = parts;
   if (
     !(
@@ -56,6 +63,7 @@ function statement(line, names, index, depth) {
 }
 
 export function instructions(python, readExtra) {
+  const spellings = new Map();
   const names = new Set();
   const statements = [];
   const stack = [];
@@ -72,13 +80,17 @@ export function instructions(python, readExtra) {
     }
     const stmt =
       readExtra?.(line, index, depth, names) ??
-      statement(line, names, index, depth);
+      statement(line, names, index, depth, spellings);
     statements.push(stmt);
     if (stmt.control) {
       stack.push(stmt);
     }
   }
-  return { statements, names: [...names] };
+  const program = { statements, names: [...names] };
+  if (spellings.size) {
+    program.spellings = spellings;
+  }
+  return program;
 }
 
 export function sentences({ statements, names }, profile) {
@@ -529,12 +541,49 @@ function dynamicAdaOperand(statements, names) {
     : undefined;
 }
 
+// Keep grouping on decimal operands where the independent source supports
+// it. Never rewrite digits in generated names, machine frames or strings.
+const underscores = new Set([
+  'ada',
+  'crystal',
+  'csharp',
+  'd',
+  'dart',
+  'elixir',
+  'go',
+  'groovy',
+  'java',
+  'julia',
+  'kotlin',
+  'nim',
+  'perl',
+  'php',
+  'ruby',
+  'rust',
+  'swift',
+  'typescript',
+  'zig',
+]);
+
+export function decimalOperand(program, id, digits) {
+  const spelling = program.spellings?.get(digits);
+  if (!spelling) {
+    return digits;
+  }
+  if (id === 'cpp') {
+    return spelling.replaceAll('_', "'");
+  }
+  return underscores.has(id) ? spelling : digits;
+}
+
 export function structured(program, id, syntax) {
   const { statements, names } = fixtureLocals(program, id);
   const rows = syntax.head ? [syntax.head] : [];
   const level = syntax.level ?? rows.length;
   const atom = (v) =>
-    number(v) ? v + (syntax.integerSuffix ?? '') : (syntax.prefix ?? '') + v;
+    number(v)
+      ? decimalOperand(program, id, v) + (syntax.integerSuffix ?? '')
+      : (syntax.prefix ?? '') + v;
   function add(depth, value) {
     if (value) {
       rows.push('    '.repeat(level + depth) + value);
@@ -609,9 +658,14 @@ export function independentSources(python, sqlTemporaries, narrowRocqState) {
     print: 'println(%s)',
   });
   for (const [id, base] of Object.entries(aliases)) {
-    sources[id] = quotient[id]
-      ? structured(program, id, languages[base])
-      : sources[base];
+    if (program.spellings && ['python@2', 'python@3.5'].includes(id)) {
+      sources[id] = sources.python.replace(/(?<=\d)_(?=\d)/gu, '');
+      continue;
+    }
+    sources[id] =
+      quotient[id] || (program.spellings && underscores.has(base))
+        ? structured(program, id, languages[base])
+        : sources[base];
   }
   for (const id of controlledProfiles) {
     sources[id] = sentences(program, naturalLanguage(id));

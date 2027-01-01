@@ -3,7 +3,7 @@ import { specializeContinuations } from './sqlite-continuations.js';
 import { specializeArrayInputs } from './sqlite-array-inputs.js';
 import { specializeTextInputs } from './sqlite-text-inputs.js';
 import { specializeVectors } from './sqlite-array-calls.js';
-import { planStream } from './sqlite-stream.js';
+import { planStream, usesFilesystem } from './sqlite-stream.js';
 import { planActions } from './sqlite-actions.js';
 import { planRecursion } from './sqlite-recursions.js';
 import { fixedPoint } from './sqlite-fixed.js';
@@ -241,7 +241,7 @@ function inlineOutput(statement, bindings) {
     : undefined;
 }
 
-function textExpression(expr, slots) {
+function textExpression(expr, slots, literals) {
   const part = (expr) => {
     if (isSqlText(expr)) {
       return expr;
@@ -255,12 +255,30 @@ function textExpression(expr, slots) {
   if (!parts.length || parts.length > 32 || !parts.every(Boolean)) {
     return;
   }
-  return node('Interpolation', { parts, type: 'text' });
+  const value = node('Interpolation', { parts, type: 'text' });
+  return literals ? literalSegments(value) : value;
+}
+
+// After substitution, adjacent strings form a single template literal
+// segment on readback. Keep numbers and variable references separate.
+function literalSegments(value) {
+  const parts = [];
+  for (const part of value.parts) {
+    const last = parts.at(-1);
+    if (last?.kind === 'Text' && part.kind === 'Text') {
+      parts[parts.length - 1] = text(last.value + part.value);
+    } else {
+      parts.push(part);
+    }
+  }
+  return parts.length === 1 && parts[0].kind === 'Text'
+    ? parts[0]
+    : { ...value, parts };
 }
 
 // Each invocation gets its own text columns. Keep interpolation and rebinding
 // in the SQLite program so both operations survive readback.
-function textResult(statement, fn, bindings, index) {
+function textResult(statement, fn, bindings, index, literals = false) {
   const slots = new Map();
   const body = [];
   function declare(key, value) {
@@ -271,11 +289,15 @@ function textResult(statement, fn, bindings, index) {
     );
   }
   for (const [key, value] of bindings) {
-    declare(key, value);
+    if (literals) {
+      slots.set(key, value);
+    } else {
+      declare(key, value);
+    }
   }
   const items = fn.body.statements;
   for (const item of items) {
-    const value = textExpression(item.value, slots);
+    const value = textExpression(item.value, slots, literals);
     if (!value) {
       return;
     }
@@ -289,6 +311,7 @@ function textResult(statement, fn, bindings, index) {
     ) {
       declare(item.name, value);
     } else if (
+      !literals &&
       item.kind === 'Assignment' &&
       item.operator === '=' &&
       slots.has(item.name)
@@ -332,7 +355,7 @@ function inlineCall(statement, functions, index) {
   return outputs.every(Boolean) ? outputs : undefined;
 }
 
-function outputFunctions(functions) {
+function outputFunctions(functions, integers = false) {
   const byName = new Map();
   for (const fn of functions) {
     if (
@@ -341,7 +364,9 @@ function outputFunctions(functions) {
       !['nothing', 'text'].includes(fn.returnType) ||
       fn.comments?.length ||
       !fn.body?.statements ||
-      !fn.parameters?.every(({ type }) => type === 'text') ||
+      !fn.parameters?.every(
+        ({ type }) => type === 'text' || (integers && type === 'integer')
+      ) ||
       !Object.keys(fn).every((field) => functionFields.has(field))
     ) {
       return undefined;
@@ -349,6 +374,97 @@ function outputFunctions(functions) {
     byName.set(fn.name, fn);
   }
   return byName;
+}
+
+function recordBindings(fn, call) {
+  if (
+    call.callee !== fn.name ||
+    call.arguments.length !== fn.parameters.length
+  ) {
+    return;
+  }
+  const bindings = new Map();
+  for (const [i, parameter] of fn.parameters.entries()) {
+    const value = call.arguments[i];
+    if (
+      parameter.annotations?.length ||
+      bindings.has(parameter.name) ||
+      !(parameter.type === 'text'
+        ? isSqlText(value)
+        : value.kind === 'Number' && portableIntegerResult(value) !== undefined)
+    ) {
+      return;
+    }
+    bindings.set(parameter.name, value);
+  }
+  return bindings;
+}
+
+function recordHelper(functions, main) {
+  if (
+    functions?.length !== 1 ||
+    !main?.statements ||
+    functions[0].returnType !== 'text' ||
+    !outputFunctions(functions, true)
+  ) {
+    return;
+  }
+  let reserved = false;
+  walk(main, (item) => {
+    reserved ||= [item.name, item.variable].some((key) =>
+      key?.startsWith?.('uttext')
+    );
+  });
+  return reserved ? undefined : functions[0];
+}
+
+function fileWrite(item) {
+  const op = item.expression;
+  return (
+    item.kind === 'Evaluate' &&
+    ['WriteFile', 'AppendFile'].includes(op?.kind) &&
+    op.arguments.length === 2
+  );
+}
+
+// Literal arguments need no temporary columns. Keep each local in a
+// separate column and each write at its original point in the stream.
+function inlineRecords(program) {
+  const { main, functions } = program;
+  const fn = recordHelper(functions, main);
+  if (!fn || !main.statements.some(fileWrite)) {
+    return;
+  }
+  const statements = [];
+  let calls = 0;
+  for (const item of main.statements) {
+    const op = item.expression;
+    const write = fileWrite(item);
+    const call = write
+      ? op.arguments[1]
+      : item.kind === 'Declaration' && item.value;
+    if (call?.kind !== 'Call') {
+      statements.push(item);
+      continue;
+    }
+    const args = recordBindings(fn, call);
+    const body = args && textResult(item, fn, args, calls++, true);
+    if (!body) {
+      return;
+    }
+    if (write) {
+      const { value } = body.pop();
+      body.push({
+        ...item,
+        expression: { ...op, arguments: [op.arguments[0], value] },
+      });
+    }
+    statements.push(...body);
+  }
+  const result = { ...program, functions: [], main: { ...main, statements } };
+  if (calls && planStream(result)) {
+    return result;
+  }
 }
 
 // SQLite emits a newline per result row. Accumulate fragments in execution
@@ -415,6 +531,15 @@ function bufferedLine(program) {
   return planIntegerFlow(result) ? result : undefined;
 }
 
+// Keep path calls in order before specializing literal calls to vectors.
+function orderedPathCalls(program) {
+  return (
+    program.functions?.length === 1 &&
+    usesFilesystem(program.functions[0].body) &&
+    planStream(program)?.helper?.literalArity
+  );
+}
+
 // SQLite scripts can specialize output procedures called only with literal text.
 // Each argument is inert, and every inlined statement has a single ordered effect.
 export function lowerSqlOutput(program, target, onRejection) {
@@ -452,13 +577,111 @@ export function lowerSqlOutput(program, target, onRejection) {
     const rem = { ...expr, operator: 'remainder' };
     return { ...rem, left: { ...expr, operator: 'add', left: rem } };
   });
+  // A fragment's enclosing query supplies the columns. Whole-program
+  // specialization can scale real arrays without restoring their values.
+  if (program.statementFragment || orderedPathCalls(program)) {
+    return program;
+  }
+  return specializeProgram(program, onRejection);
+}
+
+// Emit a separate set of private columns per call. A free name also
+// receives the prefix, so the planner rejects it as an unbound variable.
+function pathArgument(value, argv) {
   return (
+    value.kind === 'Text' ||
+    (value.kind === 'Index' &&
+      value.array.kind === 'Name' &&
+      value.array.name === argv &&
+      value.index.kind === 'Number')
+  );
+}
+
+function pathCall(fn, call, index, argv) {
+  if (
+    call?.kind !== 'Call' ||
+    call.callee !== fn.name ||
+    fn.parameters.length !== call.arguments.length
+  ) {
+    return;
+  }
+  const prefix = `utpath${index}x`;
+  const args = [];
+  for (const [i, parameter] of fn.parameters.entries()) {
+    const value = call.arguments[i];
+    if (parameter.annotations?.length || !pathArgument(value, argv)) {
+      return;
+    }
+    args.push(
+      node('Declaration', {
+        name: prefix + parameter.name,
+        type: 'text',
+        mutable: true,
+        value,
+      })
+    );
+  }
+  const body = rewrite(fn.body, (item) => {
+    for (const field of ['name', 'variable']) {
+      if (typeof item[field] === 'string') {
+        item[field] = prefix + item[field];
+      }
+    }
+    return item;
+  });
+  return [...args, ...body.statements];
+}
+
+function pathProcedure(functions) {
+  return (
+    functions?.length === 1 &&
+    functions[0].returnType === 'nothing' &&
+    outputFunctions(functions) &&
+    usesFilesystem(functions[0].body)
+  );
+}
+
+function inlinePathCalls(program) {
+  const { functions, main } = program;
+  if (!main?.statements || !pathProcedure(functions)) {
+    return;
+  }
+  const statements = [];
+  let calls = 0;
+  let argv;
+  for (const item of main.statements) {
+    if (
+      !statements.length &&
+      item.kind === 'Declaration' &&
+      item.value.kind === 'ProcessArguments' &&
+      !item.name.startsWith('utpath')
+    ) {
+      argv = item.name;
+      statements.push(item);
+      continue;
+    }
+    const body =
+      item.kind === 'Evaluate' &&
+      pathCall(functions[0], item.expression, calls++, argv);
+    if (!body || calls > 16) {
+      return;
+    }
+    statements.push(...body);
+  }
+  const result = { ...program, functions: [], main: { ...main, statements } };
+  return calls && planStream(result) ? result : undefined;
+}
+
+function specializeProgram(program, onRejection) {
+  return (
+    inlinePathCalls(program) ??
+    inlineRecords(program) ??
     inlineStreamPrinter(program) ??
     bufferedLine(program) ??
     planRecursion(program)?.program ??
     specializeCalls(program) ??
     fixedPoint(program) ??
-    specializeVectors(program) ??
+    specializeVectors(program, onRejection) ??
     lowerRadix(specializeOutput(program, onRejection))
   );
 }

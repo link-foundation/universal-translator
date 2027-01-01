@@ -6,6 +6,8 @@ import { fileURLToPath } from 'node:url';
 import { readFileSync } from 'node:fs';
 import { checkEquivalence, createTranslator } from '../src/index.js';
 import wholeFile from '../../examples/rosetta/5191.json' with { type: 'json' };
+import backup from '../../examples/rosetta/8068.json' with { type: 'json' };
+import decimals from '../../examples/rosetta/6131.json' with { type: 'json' };
 import reverseFile from '../../examples/rosetta/13766.json' with { type: 'json' };
 import {
   assertBehavior,
@@ -251,6 +253,27 @@ it('refuses static call expansion if an arithmetic step overflows', () => {
     'operation, 9007199254740991'
   );
   assert.throws(() => translator.translate(source, 'javascript', 'sql'));
+});
+
+it('round trips exact fractional literals through SQLite fixed-point output', () => {
+  for (const [source, expected] of [
+    [decimals.source, decimals.runs[0].stdout],
+    ['console.log(1.5);', '1.5\n'],
+    ['// Print in JavaScript.\nconsole.log(1.5);', '1.5\n'],
+  ]) {
+    const route = { source, from: 'javascript', to: 'sql' };
+    const result = checkEquivalence(translator, route);
+    assert.ok(result.equivalent);
+    assertOutput(result.translation, expected);
+    const changed = checkEquivalence(translator, {
+      ...route,
+      translation: result.translation.replace(
+        /SELECT (8|24) AS/u,
+        'SELECT 25 AS'
+      ),
+    });
+    assert.equal(changed.equivalent, false);
+  }
 });
 
 it('checks exact divisibility and the output precision of SQLite fixed-point arithmetic', () => {
@@ -786,5 +809,29 @@ it('reverses SQLite file lines only for a complete descending traversal', () => 
     reverseFile.source.replace('lines[remaining]', 'lines[0]'),
   ]) {
     assert.throws(() => translator.translate(changed, 'javascript', 'sql'));
+  }
+});
+it('resolves symlink chains before backing up and replacing a file', () => {
+  const route = { source: backup.source, from: 'javascript', to: 'sql' };
+  const report = checkEquivalence(translator, route);
+  assert.ok(report.equivalent, JSON.stringify(report.differences));
+  const sql = report.translation;
+  assert.ok(sql.includes("ut_real_path('original')"));
+  assert.equal(
+    checkEquivalence(translator, {
+      ...route,
+      translation: sql.replace("'original'", "'other'"),
+    }).equivalent,
+    false
+  );
+  if (!translationOnly) {
+    const observe = fixtureObserver();
+    assertBehavior(observe, sql, 'sql', backup.runs);
+    assertBehavior(
+      observe,
+      "SELECT ut_real_path('link') = ut_real_path('target');",
+      'sql',
+      [{ files: { target: '' }, symlinks: { link: 'target' }, stdout: '1\n' }]
+    );
   }
 });

@@ -137,12 +137,14 @@ describe('production Vite configuration', () => {
     );
     expect(workflow).toContain('npm run example:web:build');
     expect(workflow).toContain('npm run example:desktop:package');
-    expect(workflow).toContain('actions/configure-pages@v6');
-    expect(workflow).toContain('actions/upload-pages-artifact');
-    expect(workflow).toContain(
+    const release = readText('.github/workflows/release.yml');
+    expect(workflow).not.toContain('id-token: write');
+    expect(release).toContain('actions/configure-pages@v6');
+    expect(release).toContain('actions/upload-pages-artifact');
+    expect(release).toContain(
       'node --throw-deprecation scripts/deploy-pages.mjs'
     );
-    expect(workflow).toContain('id-token: write');
+    expect(release).toContain('id-token: write');
     expect(workflow).toContain('EXAMPLE_APP_ENABLE_ANDROID_BUILD');
     expect(workflow).not.toContain('EXAMPLE_APP_ENABLE_IOS_BUILD');
   });
@@ -260,4 +262,40 @@ describe('the language pickers of the example app', () => {
     const picker = readText(`${exampleRoot}/src/LanguagePicker.js`);
     expect(picker).toContain("t('picker.machine')");
   });
+});
+
+it('remembers independent function and variable styles without saving source text', async () => {
+  const { styleOptions, savedStyle, saveStyle } =
+    await import('../../examples/universal-app/src/style-options.js');
+  let value;
+  const storage = {
+    getItem: () => value,
+    setItem: (_, data) => {
+      value = data;
+    },
+  };
+  const state = {
+    functionNaming: 'pascal',
+    variableNaming: 'snake',
+    indent: '3',
+    input: 'private',
+  };
+  saveStyle(storage, state);
+  expect(JSON.parse(value).input).toBe(undefined);
+  const options = styleOptions(savedStyle(storage));
+  expect(options).toEqual({
+    functionNaming: 'pascal',
+    variableNaming: 'snake',
+    indent: 3,
+  });
+  const { translatePair } = await import('../src/live/translate-pair.js');
+  const result = translatePair({
+    from: 'javascript',
+    to: 'python',
+    input: 'function addOne(someValue) { return someValue + 1; }',
+    ...options,
+  });
+  expect(result.text).toContain('def AddOne(some_value):');
+  value = '{"functionNaming":"__proto__","indent":"500"}';
+  expect(savedStyle(storage)).toEqual({});
 });

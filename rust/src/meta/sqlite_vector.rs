@@ -471,7 +471,23 @@ impl<'a> Memory<'a> {
     }
 }
 pub(crate) fn lower_each(main: &Node) -> Option<std::borrow::Cow<'_, Node>> {
-    lower_typed_each(main, "integer")
+    let mut found = false;
+    walk(main, |n| found |= n.is("ForEach"));
+    if !found {
+        return Some(std::borrow::Cow::Borrowed(main));
+    }
+    // Indexed scans may also be recognized inside another loop or branch.
+    let mut valid = true;
+    let lowered = rewrite(main.clone(), |n| {
+        if n.is("ForEach") {
+            if let Some(item) = lower_loop(&n, "integer") {
+                return item;
+            }
+            valid = false;
+        }
+        n
+    });
+    valid.then_some(std::borrow::Cow::Owned(lowered))
 }
 
 // Stream columns reserve a double underscore for generated text iterators.
@@ -493,29 +509,32 @@ pub(crate) fn lower_typed_each<'a>(main: &'a Node, ty: &str) -> Option<std::borr
             result.push(item.clone());
             continue;
         }
-        let key = item.str("variable")?;
-        let id = each_index(key, ty);
-        let array = item.node("array")?;
-        let value = Node::new("Index")
-            .with("array", array.clone())
-            .with("index", name(id.as_str()));
-        let mut body = vec![
-            Node::new("Declaration")
-                .with("name", key)
-                .with("type", ty)
-                .with("mutable", false)
-                .with("value", value),
-        ];
-        body.extend(item.node("body")?.node_list("statements"));
-        result.push(
-            Node::new("CountingLoop")
-                .with("variable", id)
-                .with("start", number(0.0))
-                .with("end", Node::new("Length").with("array", array.clone()))
-                .with("body", block(body)),
-        );
+        result.push(lower_loop(item, ty)?);
     }
     Some(std::borrow::Cow::Owned(block(result)))
+}
+fn lower_loop(item: &Node, ty: &str) -> Option<Node> {
+    let key = item.str("variable")?;
+    let id = each_index(key, ty);
+    let array = item.node("array")?;
+    let value = Node::new("Index")
+        .with("array", array.clone())
+        .with("index", name(id.as_str()));
+    let mut body = vec![
+        Node::new("Declaration")
+            .with("name", key)
+            .with("type", ty)
+            .with("mutable", false)
+            .with("value", value),
+    ];
+    body.extend(item.node("body")?.node_list("statements"));
+    Some(
+        Node::new("CountingLoop")
+            .with("variable", id)
+            .with("start", number(0.0))
+            .with("end", Node::new("Length").with("array", array.clone()))
+            .with("body", block(body)),
+    )
 }
 fn lift_loop(item: &Node, ty: &str) -> Option<Node> {
     if !item.is("CountingLoop")
@@ -546,7 +565,7 @@ fn lift_loop(item: &Node, ty: &str) -> Option<Node> {
     )
 }
 pub(crate) fn lift_each(main: &Node) -> Node {
-    lift_typed_each(main, "integer")
+    rewrite(main.clone(), |n| lift_loop(&n, "integer").unwrap_or(n))
 }
 pub(crate) fn lift_typed_each(main: &Node, ty: &str) -> Node {
     block(

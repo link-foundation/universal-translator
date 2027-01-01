@@ -1,5 +1,86 @@
 use universal_translator::{Mode, Options, Translator, check_equivalence};
 
+fn check_array_calls(translator: &Translator, source: &str) {
+    let rust = translator
+        .translate(source, "javascript", "rust", Mode::default())
+        .unwrap();
+    for input in [(source, "javascript"), (rust.as_str(), "rust")] {
+        let checked =
+            check_equivalence(translator, input, (None, "sql"), Options::default()).unwrap();
+        assert!(checked.equivalent);
+        assert!(checked.translation.contains("json_extract(v_utarraydata,"));
+    }
+}
+
+#[test]
+fn sqlite_packs_byte_rows_and_keeps_scalar_arguments_private_to_each_call() {
+    let translator = Translator::new();
+    let task: serde_json::Value =
+        serde_json::from_str(include_str!("../../examples/rosetta/20085.json")).unwrap();
+    let source = task["source"].as_str().unwrap();
+    check_array_calls(&translator, source);
+    for changed in [
+        source.replacen("encode([11, 22", "encode([256, 22", 1),
+        source.replace(
+            "encode([], 0)",
+            &format!("encode([{}0], 0)", "0, ".repeat(1024)),
+        ),
+    ] {
+        assert_ne!(changed, source);
+        assert!(
+            translator
+                .translate(&changed, "javascript", "sql", Mode::default())
+                .is_err()
+        );
+    }
+}
+
+#[test]
+fn sqlite_keeps_nested_scans_and_checks_each_subscript() {
+    let translator = Translator::new();
+    let task: serde_json::Value =
+        serde_json::from_str(include_str!("../../examples/rosetta/10052.json")).unwrap();
+    let source = task["source"].as_str().unwrap();
+    check_array_calls(&translator, source);
+    let invalid = source.replacen("a[symbol]", "a[symbol + width]", 1);
+    assert_ne!(invalid, source);
+    assert!(
+        translator
+            .translate(&invalid, "javascript", "sql", Mode::default())
+            .is_err()
+    );
+}
+
+#[test]
+fn sqlite_passes_a_fresh_vector_to_a_read_only_helper() {
+    let translator = Translator::new();
+    let task: serde_json::Value =
+        serde_json::from_str(include_str!("../../examples/rosetta/13386.json")).unwrap();
+    let source = task["source"].as_str().unwrap();
+    let rust = translator
+        .translate(source, "javascript", "rust", Mode::default())
+        .unwrap();
+    for input in [(source, "javascript"), (rust.as_str(), "rust")] {
+        let checked =
+            check_equivalence(&translator, input, (None, "sql"), Options::default()).unwrap();
+        assert!(checked.equivalent);
+        assert!(checked.translation.contains("json_extract(v_utarraydata,"));
+    }
+    for changed in [
+        source.replace("return counts;", "return data;"),
+        source.replace("let pos = 0;", "data[i] = 1; let pos = 0;"),
+        source.replace("let low =", "counts[0] = 2; let low ="),
+        source.replace("let pos = 0;", "if (i > 0) { return counts; } let pos = 0;"),
+    ] {
+        assert_ne!(source, changed);
+        assert!(
+            translator
+                .translate(&changed, "javascript", "sql", Mode::default())
+                .is_err()
+        );
+    }
+}
+
 #[test]
 fn sqlite_shares_increasing_prefixes_only_after_proving_each_original_bound() {
     let translator = Translator::new();
@@ -699,4 +780,28 @@ fn sqlite_parses_signed_digits_only_in_forwarding_procedures() {
                 .is_err()
         );
     }
+}
+
+#[test]
+fn sqlite_keeps_four_parallel_vector_arguments_separate_across_calls() {
+    let translator = Translator::new();
+    let task: serde_json::Value =
+        serde_json::from_str(include_str!("../../examples/rosetta/20396.json")).unwrap();
+    let source = task["source"].as_str().unwrap();
+    let rust = translator
+        .translate(source, "javascript", "rust", Mode::default())
+        .unwrap();
+    for input in [(source, "javascript"), (rust.as_str(), "rust")] {
+        let checked =
+            check_equivalence(&translator, input, (None, "sql"), Options::default()).unwrap();
+        assert!(checked.equivalent);
+        assert!(checked.translation.contains("json_extract(v_utarraydata4,"));
+    }
+    let invalid = source.replace("actions[word[index]]", "actions[actions.length]");
+    assert_ne!(source, invalid);
+    assert!(
+        translator
+            .translate(&invalid, "javascript", "sql", Mode::default())
+            .is_err()
+    );
 }

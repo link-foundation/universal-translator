@@ -251,11 +251,12 @@ export class WasmDispatch {
       operation === 'load' ||
       operation === 'arithmetic' ||
       operation === 'negate' ||
-      // Keep a private call in its original expression and argument order.
-      // A store or host effect still cannot cross a live operand.
+      // Keep calls and bounded draws in operand order, including draws
+      // inside an index. Stores still cannot cross a live operand.
       operation === 'call' ||
       (operation === 'host-io' &&
         [
+          'random_below',
           'show_integer',
           'join_text',
           'text_scalar_at',

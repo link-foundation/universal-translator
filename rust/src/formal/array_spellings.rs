@@ -252,7 +252,12 @@ impl Emitter {
             {
                 "std::vector<std::int64_t>"
             }
-            ("array", "java") if self.syntax.types.is_some_and(|t| t.integer == "long") => "long[]",
+            ("array", "java" | "csharp")
+                if self.syntax.types.is_some_and(|t| t.integer == "long") =>
+            {
+                "long[]"
+            }
+            ("array", "kotlin") if self.syntax.number_suffix == Some("L") => "LongArray",
             ("array", id) => array_type(id, false)?,
             ("array<real>", id) => array_type(id, true)?,
             ("array<text>", "cpp") => {
@@ -300,6 +305,9 @@ impl Emitter {
         // Keep small literals in the same element type as [] of Int64.
         if self.array_id() == "crystal" && !real && value.str("type") == Some("integer") {
             let written = self.expression(value)?;
+            if value.is("Number") && written.ends_with("_i64") {
+                return Ok(written);
+            }
             let digits = written.strip_prefix('-').unwrap_or(&written);
             if !digits.is_empty() && digits.bytes().all(|c| c.is_ascii_digit()) {
                 return Ok(format!("{written}_i64"));
@@ -373,8 +381,13 @@ impl Emitter {
         if text && self.id() == "matlab" {
             return Ok(format!("{{{written}}}"));
         }
-        if text && self.id() == "kotlin" {
-            return Ok(format!("arrayOf({written})"));
+        if self.id() == "kotlin" {
+            if text {
+                return Ok(format!("arrayOf({written})"));
+            }
+            if !real && self.syntax.number_suffix == Some("L") {
+                return Ok(format!("longArrayOf({written})"));
+            }
         }
         if text && self.id() == "go" {
             return Ok(format!("[]string{{{written}}}"));
@@ -478,7 +491,7 @@ impl Emitter {
                 return Ok(format!("{helper}({length}, {value})"));
             }
         }
-        if id == "java"
+        if matches!(id, "java" | "csharp")
             && !real
             && expression.str("type") != Some("array<text>")
             && self.syntax.types.is_some_and(|t| t.integer == "long")
@@ -486,13 +499,14 @@ impl Emitter {
             return Ok(format!("new long[{length}]"));
         }
         let fill = if expression.str("type") == Some("array<text>") {
-            if id == "java" {
+            if matches!(id, "java" | "csharp") {
                 if !field(expression, "fill")?.is("Null") {
-                    return Err(GrammarError::new(
-                        "Java needs a declaration to fill a text array",
-                    ));
+                    return Err(GrammarError::new(format!(
+                        "{} needs a declaration to fill a text array",
+                        self.syntax.label
+                    )));
                 }
-                return Ok(format!("new String[{length}]"));
+                return Ok(format!("new {}[{length}]", self.type_name("text")));
             }
             if id == "kotlin" {
                 let fill = field(expression, "fill")?;
@@ -519,11 +533,21 @@ impl Emitter {
         } else {
             self.array_value(field(expression, "fill")?, real)?
         };
+        if id == "swift" && expression.str("type") == Some("array<text>") {
+            return Ok(if version == Some("1") {
+                format!("[String](count: {length}, repeatedValue: {fill})")
+            } else {
+                format!("[String](repeating: {fill}, count: {length})")
+            });
+        }
         if id == "matlab" && expression.str("type") == Some("array<text>") {
             return Ok(format!("repmat({{{fill}}}, 1, {length})"));
         }
         if id == "kova" && expression.str("type") == Some("array<text>") {
             return Ok(format!("List<String>.filled(usize({length}), {fill})"));
+        }
+        if id == "kotlin" && !real && self.syntax.number_suffix == Some("L") {
+            return Ok(format!("LongArray({length}) {{ {fill} }}"));
         }
         let result = create(id, version, &length, &fill, real).unwrap_or_default();
         Ok(if create_parent(id).is_some() && parent > 6.0 {
@@ -592,6 +616,9 @@ impl Emitter {
         } else {
             length(id, &owner)
         };
+        if id == "kotlin" && self.syntax.number_suffix == Some("L") {
+            return Ok(format!("{result}.toLong()"));
+        }
         Ok(if loose(id) && parent > 7.0 {
             format!("({result})")
         } else {
@@ -604,7 +631,13 @@ impl Emitter {
     pub(crate) fn array_statement(&mut self, statement: &Node) -> Option<Result<()>> {
         let line = if statement.is("IndexAssignment") {
             self.index_assignment(statement)
-        } else if is_array_declaration(statement) {
+        } else if is_array_declaration(statement)
+            // A returned text array can need a mutable binding even without a literal.
+            || (statement.is("Declaration")
+                && statement.str("type") == Some("array<text>")
+                && statement.flag("elementsAssigned") == Some(true)
+                && matches!(self.id(), "swift" | "nim"))
+        {
             self.array_declaration(statement)
         } else {
             return None;
@@ -635,8 +668,17 @@ impl Emitter {
             statement.str("name").unwrap_or_default(),
             field(statement, "index")?,
         )?;
-        let value = self.stored_element(field(statement, "value")?, statement.str("type"))?;
-        Ok(format!("{element} {operator} {value}{}", self.terminator()))
+        let mut stored = self.stored_element(value, statement.str("type"))?;
+        if matches!(self.id(), "blood" | "kova")
+            && value.is("Index")
+            && statement.str("type").or_else(|| value.str("type")) == Some("text")
+        {
+            stored.push_str(".clone()");
+        }
+        Ok(format!(
+            "{element} {operator} {stored}{}",
+            self.terminator()
+        ))
     }
 
     fn array_declaration(&mut self, statement: &Node) -> Result<String> {
@@ -696,15 +738,11 @@ impl Emitter {
                 let length = self.expression(field(value, "length")?)?;
                 return Ok(format!("{name} := nil; SetLength({name}, {length});"));
             }
-            // Dim a(last) As Long: the bound is the last index, and the new
-            // elements are zeros.
+            // The bound in a VB declaration is the last index, inclusive.
             "vb" if created => {
                 let last = offset(field(value, "length")?.clone(), -1);
                 let last = self.expression(&last)?;
-                return Ok(format!(
-                    "Dim {name}({last}) As {}",
-                    self.type_name(if real { "real" } else { "integer" })
-                ));
+                return Ok(format!("Dim {name}({last}) As {element}"));
             }
             "rust" => {
                 if self.syntax.id == "rattle" && value.flag("rattleFixed") == Some(true) {

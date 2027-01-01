@@ -58,6 +58,8 @@ th
     allOrNothing "ทั้งหมดหรือไม่แปล (ไม่แปลบางส่วน)"
     wrap "ตัดบรรทัดยาว"
     braces "วงเล็บปีกกา"
+    functionNaming "ชื่อฟังก์ชัน"
+    variableNaming "ชื่อตัวแปร"
     bracesWritten "ตามต้นฉบับ"
     sameLine "บรรทัดเดียวกับคำสั่ง"
     nextLine "แยกบรรทัด"

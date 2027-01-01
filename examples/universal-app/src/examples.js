@@ -3,11 +3,12 @@
 // button names (a program, a function, a statement or an expression) and written in a
 // random language; the target is another random language that can say it.
 
+import { scopedPart } from './example-scope.js';
 import { demoInputForTask } from '../../../js/src/live/demo-input.js';
 import { runExecution, sameOutput, translationOnly } from './execution.js';
 import { machineTargetIds } from '../../../js/src/formal/machine-targets.js';
 
-export const exampleKinds = ['Program', 'Function', 'Statement', 'Expression'];
+export const exampleKinds = ['Program', 'Function', 'Expression', 'Statement'];
 
 const pick = (items, random) => items[Math.floor(random() * items.length)];
 
@@ -98,16 +99,21 @@ export function writeExamplePart(translator, meta, kind, part) {
 
 function cut(translator, source, kind, random) {
   if (kind === 'Program') {
-    return source;
+    return { javascript: source };
   }
   const meta = translator.toMeta(source, 'javascript');
   const part = pick(exampleParts(meta, kind), random);
-  return part && writeExamplePart(translator, meta, kind, part);
+  return (
+    part && {
+      javascript: writeExamplePart(translator, meta, kind, part),
+      meta,
+      part,
+    }
+  );
 }
 
 // All four controls remain available when the random tasks require features
-// outside the locked target's profile. SQLite specializes pure functions at
-// their call site and exposes expression values through a result row.
+// outside the locked target's profile. Keep the requested fragment kind.
 function additionExample(translator, languages, to, kind, random) {
   const from = to === 'javascript' ? 'python' : 'javascript';
   if (!languages.includes(from)) {
@@ -121,11 +127,9 @@ function additionExample(translator, languages, to, kind, random) {
   const expression = `${a} + ${b}`;
   const javascript = {
     Program: `${fn}\n${call}`,
-    Function: to === 'sql' ? `${fn}\n${call}` : fn,
+    Function: fn,
     Statement: `console.log(${expression});`,
-    Expression: ['sql', 'bash'].includes(to)
-      ? `console.log(${expression})`
-      : expression,
+    Expression: expression,
   }[kind];
   const source =
     from === 'javascript'
@@ -173,6 +177,35 @@ function languagePair(languages, target, random) {
   return { from, to };
 }
 
+function selectedExample(translator, selection, example, languages, options) {
+  const { kind, from, to } = example;
+  try {
+    const write =
+      kind === 'Program' ? translator.translate : translator.translateFragment;
+    const written = write(selection.javascript, 'javascript', from);
+    const source =
+      kind === 'Expression' ? written.trimEnd().replace(/;$/u, '') : written;
+    return checkExample(translator, { ...example, source }, options);
+  } catch (error) {
+    // Machine modules cannot refer to a variable outside the selection.
+    // Retain the draw with its dependencies in a typed source language.
+    if (
+      !selection.part ||
+      !machineTargetIds.includes(to) ||
+      !languages.includes('rust')
+    ) {
+      throw error;
+    }
+    const scope = scopedPart(selection.meta, kind, selection.part);
+    const source = translator.fromMeta(scope, 'rust');
+    return checkExample(
+      translator,
+      { ...example, from: 'rust', source },
+      options
+    );
+  }
+}
+
 function* candidates(
   translator,
   {
@@ -196,18 +229,17 @@ function* candidates(
     const task = pick(tasks, random);
     const { from, to } = languagePair(languages, target, random);
     try {
-      const javascript = cut(translator, programs[task], kind, random);
-      if (javascript === undefined) {
+      const selection = cut(translator, programs[task], kind, random);
+      if (!selection) {
         continue;
       }
-      const write =
-        kind === 'Program'
-          ? translator.translate
-          : translator.translateFragment;
-      const written = write(javascript, 'javascript', from);
-      const source =
-        kind === 'Expression' ? written.trimEnd().replace(/;$/u, '') : written;
-      yield checkExample(translator, { task, kind, from, to, source }, options);
+      yield selectedExample(
+        translator,
+        selection,
+        { task, kind, from, to },
+        languages,
+        options
+      );
       draws++;
     } catch {
       // This pair cannot say this fragment: try another one.
@@ -231,17 +263,20 @@ export function randomExample(translator, options) {
 
 // Check both editor texts in the same sandbox and under the same time
 // limit as OutputPanel. Compilable code can still trap at runtime.
-function run(view, mode, timeoutMs, signal) {
+function run(view, mode, timeoutMs, signal, onRunning) {
   return new Promise((resolve) => {
     function abort() {
       cancel();
       resolve(undefined);
     }
     signal.addEventListener('abort', abort, { once: true });
-    const cancel = runExecution({ ...view, mode, timeoutMs }, (result) => {
-      signal.removeEventListener('abort', abort);
-      resolve(result);
-    });
+    const cancel = runExecution(
+      { ...view, mode, timeoutMs, onRunning },
+      (result) => {
+        signal.removeEventListener('abort', abort);
+        resolve(result);
+      }
+    );
   });
 }
 
@@ -262,16 +297,36 @@ export async function runnableExample(
     if (signal.aborted) {
       return undefined;
     }
+    // Publish both texts before validation. The caller can cancel a pending
+    // paint or worker as soon as another example or edit supersedes it.
+    if (options.show) {
+      await options.show(candidate);
+      if (signal.aborted) {
+        return undefined;
+      }
+    }
     const start = globalThis.performance.now();
     const [left, right] = candidate.views;
-    const source = await execute(left, mode, timeoutMs, signal);
+    const source = await execute(
+      left,
+      mode,
+      timeoutMs,
+      signal,
+      options.onRunning
+    );
     if (signal.aborted) {
       return undefined;
     }
     if (source.error) {
       continue;
     }
-    const result = await execute(right, mode, timeoutMs, signal);
+    const result = await execute(
+      right,
+      mode,
+      timeoutMs,
+      signal,
+      options.onRunning
+    );
     if (signal.aborted) {
       return undefined;
     }

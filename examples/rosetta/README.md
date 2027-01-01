@@ -75,12 +75,14 @@ Every direction shard checks the entire pinned inventory. Missing pages,
 partial drafts, stale revisions and invalid fixtures fail both local and CI
 checks. The first shard publishes the detailed report. Direct translation
 checks still run after inventory failure to identify additional regressions.
-Both release paths require successful inventory and conformance jobs.
+Pipeline Status reports failed inventory and conformance checks even when
+an intermediate version ships. See [the release checks](../../docs/parity.md)
+for the distinction between CI status and publication.
 
 The separate live catalog check tolerates a confirmed Cloudflare challenge
 only on pull requests and manual checks on non-default branches. Observed
-drift still fails. Default-branch and publication checks require live
-confirmation, even if all pinned contracts pass.
+drift still fails. On the default branch the inventory job requires live confirmation, even if
+all pinned contracts pass.
 
 The inventory combines the original JSON with independent supplemental
 fixtures in `priority/supplemental.mjs`. The priority recipes supply Hebrew
@@ -125,7 +127,7 @@ Swift 1, Scala, Scala 2.9, Groovy, Visual Basic .NET, C++, D, Nim, Pascal, C, Ob
 Dart and Fortran. Another 119 pages have independent Fortran inputs. Run
 `node experiments/issue-89/fortran-inputs.mjs 889 2337 7796 8307 13823`
 to check writable arrays, guarded subscripts, file I/O and nested output.
-Omit page numbers to check all 569 Fortran programs.
+Omit page numbers to check all 570 Fortran programs.
 Fifty-two of these pages also have compiled JVM fixtures. To recheck one
 page run `node experiments/issue-89/typed-recipes.mjs 11503`. Use
 `node experiments/issue-89/kotlin-inputs.mjs 5187` to compile and execute

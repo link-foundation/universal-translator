@@ -7,8 +7,17 @@ import {
   positionalLocal,
   readTextParameter,
 } from './bash-arguments.js';
-import { readGroup, writeTest } from './bash-conditions.js';
-import { bashRealHelper, bashOperators } from '../../meta/real-reductions.js';
+import {
+  logicalReply,
+  readGroup,
+  readLogicalReply,
+  writeTest,
+} from './bash-conditions.js';
+import {
+  bashRealHelper,
+  bashOperators,
+  bashRealFormatter,
+} from '../../meta/real-reductions.js';
 // Bash: functions read their arguments into local variables and leave
 // their value in REPLY; integers are computed inside (( )) and $(( )).
 // A call inside a value runs first as a command of its own, so `f(g(x))`
@@ -25,8 +34,12 @@ import {
   atCommandEnd,
   bashNumber,
   commandWord,
+  evaluation,
   numericArray,
+  negativeNumber,
+  wholeReal,
   readOutput,
+  readEvaluation,
   readCommandSubstitution,
   variableWord,
 } from './bash-output.js';
@@ -111,13 +124,13 @@ for (const [kind, spec] of ioOperations) {
 const lazyDrawError =
   'Bash arithmetic expands a bounded draw before evaluating a short-circuit operand';
 
-function hasLazyDraw(term, isDraw) {
+function hasLazyOperand(term, predicate) {
   if (term.kind !== 'Binary' || !['and', 'or'].includes(term.operator)) {
     return false;
   }
   let found = false;
   walk(term.right, (operand) => {
-    found ||= isDraw(operand);
+    found ||= predicate(operand);
   });
   return found;
 }
@@ -244,7 +257,10 @@ export function joinReplies(statements) {
       flush();
     }
     values.current = undefined;
-    if (restored.kind === 'Evaluate' && restored.expression.kind === 'Call') {
+    if (
+      restored.kind === 'Evaluate' &&
+      (restored.expression.kind === 'Call' || restored.bashLogical)
+    ) {
       values.current = restored.expression;
     } else {
       joined.push(restored);
@@ -375,7 +391,7 @@ const words = (Base) =>
       }
       if (this.is('-') && this.peek(1).type === 'number') {
         this.next();
-        return number(-Number(this.next().value));
+        return negativeNumber(this.next().value);
       }
       if (this.peek().type === 'name') {
         return text(this.next().value);
@@ -515,6 +531,13 @@ function readTest(p) {
 }
 
 function readCommandStatement(parser) {
+  if (parser.is('{')) {
+    return readLogicalReply(parser, joinReplies);
+  }
+  const evaluated = readEvaluation(parser);
+  if (evaluated) {
+    return evaluated;
+  }
   // f arguments; return
   const call = parser.command();
   return parser.returns()
@@ -763,7 +786,7 @@ const parser = (Base) =>
       if (this.randomDrawBindings?.size) {
         walk(source, (term) => {
           if (
-            hasLazyDraw(term, (operand) =>
+            hasLazyOperand(term, (operand) =>
               this.randomDrawBindings.has(operand.callee)
             )
           ) {
@@ -900,7 +923,7 @@ const wordEmitter = (Base) =>
     // statement (in a loop condition) runs in a subshell that prints REPLY.
     expression(expression, parent = 0) {
       if (
-        hasLazyDraw(expression, (operand) => operand.kind === 'RandomBelow')
+        hasLazyOperand(expression, (operand) => operand.kind === 'RandomBelow')
       ) {
         throw new Error(lazyDrawError);
       }
@@ -1025,6 +1048,16 @@ const wordEmitter = (Base) =>
     }
   };
 
+function liftedCommand(value) {
+  return (
+    commands.has(value.kind) ||
+    ['TextItem', 'TextSlice', 'TextCompare', 'ReadByte', 'WriteByte'].includes(
+      value.kind
+    ) ||
+    Boolean(bashRealHelper(value))
+  );
+}
+
 const commandEmitter = (Base) =>
   class BashCommandEmitter extends wordEmitter(Base) {
     // Calls inside a value run first, innermost first; each leaves its
@@ -1071,11 +1104,7 @@ const commandEmitter = (Base) =>
       }
       switch (expression?.kind) {
         case 'Binary':
-          return {
-            ...expression,
-            left: this.lift(expression.left),
-            right: this.lift(expression.right),
-          };
+          return this.liftBinary(expression);
         case 'Index':
           return { ...expression, index: this.lift(expression.index) };
         case 'Unary':
@@ -1088,6 +1117,17 @@ const commandEmitter = (Base) =>
         default:
           return expression;
       }
+    }
+
+    liftBinary(expression) {
+      if (hasLazyOperand(expression, liftedCommand)) {
+        return logicalReply(this, expression);
+      }
+      return {
+        ...expression,
+        left: this.lift(expression.left),
+        right: this.lift(expression.right),
+      };
     }
 
     liftCall(expression) {
@@ -1169,7 +1209,7 @@ const statementEmitter = (Base) =>
             );
           }
           if (!commands.has(statement.expression.kind)) {
-            break;
+            return this.line(evaluation(this, statement.expression));
           }
           this.lift(statement.expression);
           this.pending = undefined;
@@ -1220,12 +1260,19 @@ const statementEmitter = (Base) =>
     }
 
     print({ value, newline }) {
+      if (wholeReal(value)) {
+        const format = newline ? '%.0f\\n' : '%.0f';
+        return `printf '${format}' ${this.word(value)}`;
+      }
       if (this.uses.has('input-lines') && value.kind !== 'Text') {
         return `${newline ? 'print_line' : 'write_text'} ${this.word(value)}`;
       }
       const empty = value.kind === 'Text' && value.value === '';
       if (newline) {
-        if (numericCommands.has(value.kind)) {
+        if (
+          numericCommands.has(value.kind) ||
+          this.uses.has('real-formatter')
+        ) {
           return `printf '%s\\n' ${this.word(value)}`;
         }
         return empty ? 'echo' : `echo ${this.word(value)}`;
@@ -1348,6 +1395,10 @@ const emitter = (Base) =>
     }
 
     program(program) {
+      // A formatter can return an echo option such as "-n", even through a variable.
+      if (program.functions?.some(bashRealFormatter)) {
+        this.uses.add('real-formatter');
+      }
       const commands = rewrite(program, (item) =>
         item.kind === 'CollectionCall' ? { ...item, kind: 'Call' } : item
       );

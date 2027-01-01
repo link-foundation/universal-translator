@@ -24,10 +24,10 @@
 //    is prose: it is translated freely (`translateProse`), not
 //    marked, and is listed in `prose`.
 
+import { emittedMap } from './layout.js';
 import { sourceSyntax } from './source-syntax.js';
 import {
   captureEmission,
-  emittedMap,
   mergeLineMaps,
   recordMapping,
 } from './emission-map.js';

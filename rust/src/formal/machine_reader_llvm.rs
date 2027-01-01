@@ -214,6 +214,7 @@ enum Node {
 #[derive(Clone, Copy)]
 enum Line {
     Comment,
+    Discard,
     Load,
     Negate,
     Binary,
@@ -249,6 +250,7 @@ fn line_rules() -> Vec<(Line, Regex)> {
         ),
         (Line::RealCompare, named(r"fcmp (\w+) double (\S+), (\S+)")),
         (Line::Comment, pattern_regex(r"^; ?(.*)$")),
+        (Line::Discard, named(r"freeze (?:i64|double|ptr) (\S+)")),
         (Line::Load, named(r"load (?:i64|double|ptr), ptr (\S+)")),
         (Line::Negate, named(r"sub nsw i64 0, (\S+)")),
         (
@@ -655,6 +657,17 @@ impl<'a> LlvmBody<'a> {
             return false;
         };
         let literal = pattern_regex(r"^-?\d+$");
+        let comparison = pattern_regex(&format!(
+            r"^({LOCAL_NAME}) = icmp (?:eq|ne|slt|sle|sgt|sge) i64 (\S+), (\S+)$"
+        ));
+        if let Some(parts) = comparison.captures(next) {
+            return ((&parts[2] == name && literal.is_match(&parts[3]))
+                || (&parts[3] == name && literal.is_match(&parts[2])))
+                && self.uses.get(&parts[1]) == Some(&1)
+                && pattern_regex(CONDITIONAL_JUMP)
+                    .captures(last)
+                    .is_some_and(|jump| jump[1] == parts[1]);
+        }
         let math = pattern_regex(&format!(
             r"^({LOCAL_NAME}) = (?:add|sub|mul) i64 (\S+), (\S+)$"
         ));
@@ -934,6 +947,14 @@ impl<'a> LlvmBody<'a> {
         let at = |index: usize| group(found, index);
         match kind {
             Line::Comment => self.push(Instruction::Comment(at(1).into())),
+            Line::Discard => {
+                if self.uses.contains_key(at(1)) {
+                    return Err(read_error("llvm", at(0), "used freeze result"));
+                }
+                let value = self.operand(at(2))?;
+                self.emit_operand(&value)?;
+                self.push(Instruction::Pop);
+            }
             Line::Load => self.load(at(1), at(2))?,
             Line::ToReal => {
                 let value = self.operand(at(2))?;

@@ -135,13 +135,20 @@ function ioName(key, features) {
   return io[key];
 }
 
-function expressions(type, features, helpers) {
-  function apply(head, ...args) {
+function applyWith(features) {
+  return (head, ...args) => {
     if (numeric.has(head)) {
       features.add('numeric');
     }
+    if (head === 'asDecimal') {
+      features.add('decimal');
+    }
     return `(${[head, ...args].join(' ')})`;
-  }
+  };
+}
+
+function expressions(type, features, helpers) {
+  const apply = applyWith(features);
   const list = (items) =>
     items.reduceRight((tail, item) => apply('cons', item, tail), 'empty');
   function shown(term) {
@@ -329,11 +336,11 @@ function signatures(rows) {
     }
     return names[type(term)] ?? unsupported('type');
   }
-  return { program, type, spelling };
+  return { program, type, spelling, handles };
 }
 
 export function agdaSource(rows) {
-  const { program, type, spelling } = signatures(rows);
+  const { program, type, spelling, handles } = signatures(rows);
   const helpers = [];
   const features = new Set();
   const { value, shown } = expressions(type, features, helpers);
@@ -411,7 +418,8 @@ export function agdaSource(rows) {
   }
   function equation(fn) {
     const params = fn.parameters[1];
-    const result = type(fn.name) ? spelling(fn.name) : '⊤';
+    const result =
+      handles.has(id(fn.name)) || type(fn.name) ? spelling(fn.name) : '⊤';
     const signature = [...params.map(spelling), result]
       .map((t) => `IO ${t}`)
       .join(' → ');
@@ -460,7 +468,11 @@ export function agdaSource(rows) {
     'numeric',
   ].filter((key) => features.has(key));
   return [
-    agdaLibrary(features.has('lineInput'), features.has('scalarItem')),
+    agdaLibrary(
+      features.has('lineInput'),
+      features.has('scalarItem'),
+      features.has('decimal')
+    ),
     ...modules.flatMap((key) => runtime[key]),
     '',
     ...definitions,

@@ -67,8 +67,5 @@ export function buildReleaseTitle(releaseVersion, options = {}) {
     return `[${titleLanguage}] ${titleVersion}`;
   }
 
-  const packageName = (options.packageName ?? '').trim();
-  const singleLanguageName = packageName || titleLanguage;
-
-  return `${singleLanguageName} ${titleVersion}`;
+  return `v${titleVersion}`;
 }

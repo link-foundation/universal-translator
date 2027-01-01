@@ -46,6 +46,7 @@ mod arrays;
 mod arrows;
 pub(crate) mod callbacks;
 mod concrete;
+pub(crate) use concrete::library_definitions;
 mod cpp_template;
 mod evaluation;
 mod exceptions;
@@ -2102,6 +2103,18 @@ impl Parser {
                 } else {
                     (callee_name(&expression)?, values)
                 };
+                if self.syntax.id == "nim"
+                    && callee == "system.int"
+                    && let [literal] = values.as_slice()
+                    && literal.is("Number")
+                    && literal.str("type") != Some("real")
+                    && literal
+                        .number("value")
+                        .is_some_and(|n| n.fract() == 0.0 && n.abs() <= 9_007_199_254_740_991.0)
+                {
+                    expression = literal.clone();
+                    continue;
+                }
                 // The portable writer cannot recover nested String constructors.
                 let owned = self.syntax.preserve_borrows
                     && matches!(callee.as_str(), "String::new" | "String::from");

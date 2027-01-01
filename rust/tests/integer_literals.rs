@@ -57,9 +57,53 @@ fn rust_based_integer_suffixes() {
 }
 
 #[test]
+fn reads_grouped_decimals_without_consuming_type_suffixes_or_quotes() {
+    let translator = Translator::new();
+    for (language, source) in [
+        (
+            "java",
+            "public class Main {public static void main(String[] args) {System.out.println(1__234_567L);}}",
+        ),
+        ("kotlin", "fun main(){println(1__234_567L)}"),
+        (
+            "csharp",
+            "using System; class Program {public static void Main(){Console.WriteLine(1__234_567L);}}",
+        ),
+        (
+            "cpp",
+            "#include <iostream>\nint main(){std::cout << 1'234'567LL << std::endl;return 0;}",
+        ),
+        ("ruby", "puts 1_234_567"),
+        ("php", "<?php echo 1_234_567, \"\\n\";"),
+        ("crystal", "puts 1_234_567_i64"),
+        ("elixir", "IO.puts 1_234_567"),
+    ] {
+        assert_eq!(
+            translator
+                .translate(source, language, "python", Mode::default())
+                .unwrap(),
+            "print(1234567)\n",
+            "{language}"
+        );
+    }
+}
+
+#[test]
 fn invalid_digits_separators_prefixes_and_inexact_integers() {
     let translator = Translator::new();
     for (language, source) in [
+        (
+            "java",
+            "public class Main {public static void main(String[] args) {System.out.println(1_L);}}",
+        ),
+        ("kotlin", "fun main(){println(1_)}"),
+        ("ruby", "puts 1__2"),
+        ("php", "<?php echo 1__2, \"\\n\";"),
+        ("ruby", "puts 9_007_199_254_740_993"),
+        (
+            "cpp",
+            "#include <iostream>\nint main(){std::cout << 1''2 << std::endl;return 0;}",
+        ),
         ("go", "func main(){fmt.Println(089)}"),
         ("go", "func main(){fmt.Println(0b102)}"),
         ("go", "func main(){fmt.Println(0400000000000000001)}"),
@@ -71,6 +115,57 @@ fn invalid_digits_separators_prefixes_and_inexact_integers() {
         ("rust", "fn main(){let x=0x1i64foo;}"),
     ] {
         assert!(translator.to_meta(source, language).is_err(), "{source}");
+    }
+}
+
+#[test]
+fn reads_back_scalar_positions_computed_from_wide_parsed_integers() {
+    use universal_translator::translator::meaning_difference;
+    let runtime: serde_json::Value =
+        serde_json::from_str(include_str!("../../data/runtime/runtime-operations.json")).unwrap();
+    let mut source = String::new();
+    for (kind, name, family) in [
+        (
+            "ParseIntegerRadix",
+            "ut_parse_integer_radix",
+            "integer radix",
+        ),
+        ("TextItem", "ut_scalar_at", "Unicode scalar"),
+        ("TextSlice", "ut_scalar_slice", "Unicode scalar"),
+    ] {
+        let body = runtime["javascript"][kind]
+            .as_str()
+            .unwrap()
+            .replace("@NAME@", name);
+        source.push_str(&format!(
+            "// Universal Translator {family} operation: {name}\n{body}\n"
+        ));
+    }
+    source.push_str(
+        r#"const n = ut_parse_integer_radix("1", 10);
+console.log(ut_scalar_at("a😀c", n));
+console.log(ut_scalar_slice("a😀c", n, 3));"#,
+    );
+    let translator = Translator::new();
+    let meta = translator.to_meta(&source, "javascript").unwrap();
+    for target in ["csharp", "csharp@5", "kotlin"] {
+        let written = translator
+            .translate(&source, "javascript", target, Mode::default())
+            .unwrap();
+        let (index, bounds) = if target == "kotlin" {
+            ("index: Number", "start: Number, end: Number")
+        } else {
+            ("long index", "long start, long end")
+        };
+        assert!(
+            written.contains(index) && written.contains(bounds),
+            "{written}"
+        );
+        assert_eq!(
+            meaning_difference(&meta, &translator.to_meta(&written, target).unwrap()),
+            None,
+            "{target}"
+        );
     }
 }
 
@@ -423,5 +518,27 @@ fn wide_integer_suffixes_and_kotlin_indices_preserve_values() {
             .translate(source, "kotlin", "python", Mode::default())
             .unwrap(),
         "a = [4294967296]\nb = [0] * 1\nb[0] = a[0]\nprint(b[0])\n"
+    );
+}
+
+#[test]
+fn qualifies_wide_fortran_operands_and_avoids_the_fraction_intrinsic() {
+    use universal_translator::translator::meaning_difference;
+    let t = Translator::new();
+    let source = "function fraction(n) { return n > 140737488355328; } console.log(fraction(4000000000000000));";
+    let written = t
+        .translate(source, "javascript", "fortran", Mode::default())
+        .unwrap();
+    assert!(
+        written.contains("fraction_(4000000000000000_8)"),
+        "{written}"
+    );
+    assert!(written.contains("n > 140737488355328_8"), "{written}");
+    assert_eq!(
+        meaning_difference(
+            &t.to_meta(source, "javascript").unwrap(),
+            &t.to_meta(&written, "fortran").unwrap()
+        ),
+        None
     );
 }

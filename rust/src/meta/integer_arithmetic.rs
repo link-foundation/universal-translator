@@ -207,8 +207,11 @@ impl Lower<'_> {
                 return current;
             }
             let callee = self.helper(operator);
-            Node::new("Call")
-                .with("callee", callee)
+            let mut call = Node::new("Call");
+            if matches!(self.language, "c" | "cpp" | "objc") {
+                call.set("arithmeticHelper", true);
+            }
+            call.with("callee", callee)
                 .with(
                     "arguments",
                     vec![

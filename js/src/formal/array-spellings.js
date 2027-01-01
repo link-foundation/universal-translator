@@ -27,6 +27,14 @@ const sharedNumber = new Set([
   'gml',
 ]);
 
+function crystalInteger(emitter, value) {
+  const written = emitter.expression(value);
+  if (value.kind === 'Number' && written.endsWith('_i64')) {
+    return written;
+  }
+  return /^-?\d+$/u.test(written) ? `${written}_i64` : `Int64.new(${written})`;
+}
+
 export function arrayValue(emitter, value, type) {
   // Crystal infers Int32 for small literals. Use the same element type as
   // [] of Int64 when a caller passes an empty array to the same function.
@@ -35,10 +43,7 @@ export function arrayValue(emitter, value, type) {
     type !== realArray &&
     value.type === 'integer'
   ) {
-    const written = emitter.expression(value);
-    return /^-?\d+$/u.test(written)
-      ? `${written}_i64`
-      : `Int64.new(${written})`;
+    return crystalInteger(emitter, value);
   }
   if (
     emitter.id === 'python' &&
@@ -141,7 +146,8 @@ const spellings = {
   },
   csharp: {
     literal: (elements) => `{${elements}}`,
-    create: (length) => `new int[${length}]`,
+    create: (length, fill, emitter) =>
+      `new ${emitter.syntax.types.integer}[${length}]`,
     length: (array) => `${array}.Length`,
   },
   java: {
@@ -164,8 +170,10 @@ const spellings = {
     loose: true,
   },
   kotlin: {
-    literal: (elements) => `intArrayOf(${elements})`,
-    create: (length, fill) => `IntArray(${length}) { ${fill} }`,
+    literal: (elements, type, emitter) =>
+      `${emitter.syntax.types.integer.toLowerCase()}ArrayOf(${elements})`,
+    create: (length, fill, emitter) =>
+      `${emitter.syntax.types.integer}Array(${length}) { ${fill} }`,
     length: (array) => `${array}.size`,
   },
   swift: {
@@ -333,7 +341,10 @@ function arrayType(emitter, meta) {
   if (meta === 'array' && emitter.id === 'cpp') {
     return `std::vector<${emitter.syntax.types.integer}>`;
   }
-  if (meta === 'array' && emitter.id === 'java') {
+  if (meta === 'array' && emitter.id === 'kotlin') {
+    return `${emitter.syntax.types.integer}Array`;
+  }
+  if (meta === 'array' && ['java', 'csharp'].includes(emitter.id)) {
     return `${emitter.syntax.types.integer}[]`;
   }
   return written;
@@ -388,6 +399,7 @@ const realConstructors = {
 const arrayConstructors = {
   [realArray]: realConstructors,
   'array<text>': {
+    swift: (length, fill) => `[String](repeating: ${fill}, count: ${length})`,
     kova: (size, value) => `List<String>.filled(usize(${size}), ${value})`,
   },
 };
@@ -409,6 +421,14 @@ function emptyGrowingArray(
   return undefined;
 }
 
+function arrayElement(emitter, type) {
+  return type === 'array<text>'
+    ? emitter.type('text')
+    : type === realArray
+      ? emitter.type('real')
+      : emitter.type('integer');
+}
+
 function filledArrayDeclaration(emitter, name, value, type) {
   switch (emitter.id) {
     case 'cpp':
@@ -418,9 +438,8 @@ function filledArrayDeclaration(emitter, name, value, type) {
       // Pascal hoists locals out of loops. SetLength alone preserves old elements.
       return `${name} := nil; SetLength(${name}, ${emitter.expression(value.length)});`;
     case 'vb':
-      // Dim a(last) As Long: the bound is the last index, and the new
-      // elements are zeros.
-      return `Dim ${name}(${emitter.expression(offset(value.length, -1))}) As ${emitter.type(type === realArray ? 'real' : 'integer')}`;
+      // The bound in a VB declaration is the last index, inclusive.
+      return `Dim ${name}(${emitter.expression(offset(value.length, -1))}) As ${arrayElement(emitter, type)}`;
     default:
       return undefined;
   }
@@ -436,11 +455,13 @@ function textAllocation(emitter, length, fill) {
   if (emitter.id === 'matlab') {
     return `repmat({${emitter.expression(fill)}}, 1, ${emitter.expression(length)})`;
   }
-  if (emitter.id === 'java') {
+  if (['java', 'csharp'].includes(emitter.id)) {
     if (fill.kind !== 'Null') {
-      throw new Error('Java needs a declaration to fill a text array');
+      throw new Error(
+        `${emitter.syntax.label} needs a declaration to fill a text array`
+      );
     }
-    return `new String[${emitter.expression(length)}]`;
+    return `new ${emitter.type('text')}[${emitter.expression(length)}]`;
   }
   if (fill.kind !== 'Text' || fill.value !== '') {
     throw new Error(
@@ -469,12 +490,12 @@ function newArray(emitter, { length, fill, type }, parent) {
   }
   if (
     type === 'array<text>' &&
-    ['java', 'd', 'matlab', 'kotlin'].includes(emitter.id)
+    ['java', 'csharp', 'd', 'matlab', 'kotlin'].includes(emitter.id)
   ) {
     return textAllocation(emitter, length, fill);
   }
   if (emitter.id === 'swift' && emitter.syntax.version === '1') {
-    const element = type === realArray ? 'Double' : 'Int';
+    const element = arrayElement(emitter, type);
     return `[${element}](count: ${emitter.expression(length)}, repeatedValue: ${arrayValue(emitter, fill, type)})`;
   }
   const spelling = emitter.spelling();
@@ -502,12 +523,7 @@ function cArrayDeclaration(emitter, statement, type) {
     const buffer = type === 'array<text>' ? 'ut_file_lines' : 'ut_file_bytes';
     return `${buffer} ${name} = ${emitter.expression(value)};`;
   }
-  const element =
-    type === 'array<text>'
-      ? emitter.type('text')
-      : type === realArray
-        ? emitter.type('real')
-        : emitter.type('integer');
+  const element = arrayElement(emitter, type);
   return value.kind === 'NewArray'
     ? `${element} ${name}[${emitter.expression(value.length)}];`
     : `${element} ${name}[] = ${emitter.expression(value)};`;
@@ -595,15 +611,36 @@ function computedElement(writer, array, index) {
     : `${target}${open}${offset}${close}`;
 }
 
-function isArrayDeclaration(statement) {
+function isArrayDeclaration(statement, id) {
   return (
     statement.kind === 'Declaration' &&
     (statement.fileBuffer ||
       statement.type === 'array' ||
       statement.type === realArray ||
+      // A returned text array can need a mutable binding even without a literal.
+      (statement.type === 'array<text>' &&
+        statement.elementsAssigned &&
+        ['swift', 'nim'].includes(id)) ||
       statement.value?.kind === 'ArrayLiteral' ||
       statement.value?.kind === 'NewArray')
   );
+}
+
+function indexAssignment(emitter, { name, index, value, type }) {
+  if (emitter.id === 'elixir') {
+    return `${name} = List.replace_at(${name}, ${emitter.writtenIndex(index)}, ${emitter.expression(value)})`;
+  }
+  const operator = emitter.syntax.assignment ?? '=';
+  const text = (type ?? value.type) === 'text';
+  const element = emitter.element(name, index, text);
+  const stored = arrayValue(
+    emitter,
+    value,
+    type === 'real' ? realArray : type === 'text' ? 'array<text>' : undefined
+  );
+  const copy =
+    text && value.kind === 'Index' && ['blood', 'kova'].includes(emitter.id);
+  return `${element} ${operator} ${stored}${copy ? '.clone()' : ''}${emitter.terminator()}`;
 }
 
 export const withArrays = (Base) =>
@@ -676,7 +713,7 @@ export const withArrays = (Base) =>
         (type === realArray && realLiterals[this.id]) ||
         this.spelling().literal;
       const write = (element) => arrayValue(this, element, type);
-      return literal(elements.map(write).join(', '), type);
+      return literal(elements.map(write).join(', '), type, this);
     }
 
     // The written index of an element: counted from 1 where arrays start
@@ -721,6 +758,9 @@ export const withArrays = (Base) =>
       const result = this.pythonNames?.has('len')
         ? `${owner}.__len__()`
         : spelling.length(owner);
+      if (this.id === 'kotlin' && this.syntax.numberSuffix === 'L') {
+        return `${result}.toLong()`;
+      }
       return spelling.loose && parent > 7 ? `(${result})` : result;
     }
 
@@ -728,19 +768,15 @@ export const withArrays = (Base) =>
       if (statement.kind === 'IndexAssignment') {
         return this.line(this.indexAssignment(statement));
       }
-      if (isArrayDeclaration(statement)) {
+      if (isArrayDeclaration(statement, this.id)) {
         const empty = emptyGrowingArray(this, statement);
         return this.line(empty ?? this.arrayDeclaration(statement));
       }
       return super.statement(statement);
     }
 
-    indexAssignment({ name, index, value, type }) {
-      if (this.id === 'elixir') {
-        return `${name} = List.replace_at(${name}, ${this.writtenIndex(index)}, ${this.expression(value)})`;
-      }
-      const operator = this.syntax.assignment ?? '=';
-      return `${this.element(name, index, (type ?? value.type) === 'text')} ${operator} ${arrayValue(this, value, type === 'real' ? realArray : type === 'text' ? 'array<text>' : undefined)}${this.terminator()}`;
+    indexAssignment(statement) {
+      return indexAssignment(this, statement);
     }
 
     arrayDeclaration(statement) {

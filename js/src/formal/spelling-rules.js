@@ -99,7 +99,7 @@ export function neutralNames(program, { from } = {}) {
       'lean',
       'rocq',
       'gml',
-      'sql',
+      ...foldedBindings,
       'javascript',
       'typescript',
       'python',
@@ -163,6 +163,7 @@ export function neutralNames(program, { from } = {}) {
           'agda',
           'kova',
           'blood',
+          'rattle',
         ].includes(language) ||
           from === 'python@2') &&
         identifier.startsWith('utid_')
@@ -197,13 +198,15 @@ export function neutralNames(program, { from } = {}) {
 
 // A target can merge two otherwise reversible spellings, such as dogCount
 // and dogcount. Compare names after applying the target's reserved words.
-function spellFoldedBindings(program, syntax) {
+function spellUniqueBindings(program, syntax, spell) {
+  const folded = foldedBindings.has(syntax.id);
   // Nim ignores underscores. Fixed-width scalar codes keep adjacent
   // digits unambiguous even when a compiler drops the separators.
   const nim = syntax.id === 'nim';
-  const fold = nim
-    ? (name) => name.toLowerCase().replaceAll('_', '')
-    : (name) => name.toLowerCase();
+  const fold = (name) => {
+    const key = folded ? name.toLowerCase() : name;
+    return nim ? key.replaceAll('_', '') : key;
+  };
   const prefix = nim ? 'utid' : 'utid_';
   const width = nim ? 6 : 1;
   const functions = new Set(program.functions.map((item) => item.name));
@@ -212,11 +215,7 @@ function spellFoldedBindings(program, syntax) {
   const collisions = new Set();
   for (const id of declaredNames(program)) {
     const role = functions.has(id) ? 'function' : 'variable';
-    const spelled = spellName(id, namingConvention(syntax, role));
-    const name = avoidReserved(
-      asciiName(spelled, syntax.id, syntax),
-      syntax.id
-    );
+    const name = spell(id, role);
     const key = fold(name);
     if (used.has(key)) {
       collisions.add(key);
@@ -227,6 +226,9 @@ function spellFoldedBindings(program, syntax) {
   return renameDeclared(program, (id) => {
     const name = names.get(id);
     const key = fold(name);
+    if (!folded && !collisions.has(key) && !key.startsWith(prefix)) {
+      return name;
+    }
     return key.startsWith(prefix) ||
       collisions.has(key) ||
       /^[^\p{ASCII}]$/u.test(id) ||
@@ -267,14 +269,29 @@ function preserveIdentifier(identifier, to, nativeRattle) {
 }
 
 // Spell every declared name in the target's naming convention.
-export function spellNames(program, { from, to, target }) {
+export function spellNames(
+  program,
+  { from, to, target, functionNaming, variableNaming }
+) {
   const syntax = languageSyntax(to);
+  // This syntax belongs to one translation. Leave the shared language
+  // table and the unselected role's target convention untouched.
+  // SQL uses internal state column names that its reader matches literally.
+  if (to !== 'sql') {
+    syntax.naming = {
+      function: functionNaming ?? namingConvention(syntax, 'function'),
+      variable: variableNaming ?? namingConvention(syntax, 'variable'),
+    };
+  }
   const scoped = functionScope(program, from, to);
   if (foldedBindings.has(to)) {
-    return spellFoldedBindings(scoped, syntax);
+    return spellUniqueBindings(scoped, syntax, (id, role) => {
+      const spelled = spellName(id, namingConvention(syntax, role));
+      return avoidReserved(asciiName(spelled, syntax.id, syntax), syntax.id);
+    });
   }
   const nativeRattle = to === 'rattle' && program.rattle;
-  return renameDeclared(scoped, (identifier, role) => {
+  const spell = (identifier, role) => {
     if (preserveIdentifier(identifier, to, nativeRattle)) {
       return identifier;
     }
@@ -286,15 +303,23 @@ export function spellNames(program, { from, to, target }) {
     const name =
       syntax.machine ||
       ['elixir', 'kova', 'blood'].includes(to) ||
-      ((['objc', 'bash', 'matlab', 'gml', 'dart', 'lua', 'r', 'zig'].includes(
-        to
-      ) ||
+      (([
+        'objc',
+        'bash',
+        'matlab',
+        'gml',
+        'dart',
+        'lua',
+        'r',
+        'rattle',
+        'zig',
+      ].includes(to) ||
         target === 'python@2') &&
         (/[^\p{ASCII}]/u.test(spelled) || spelled.startsWith('utid_')))
         ? machineSymbol(identifier, spelled)
         : asciiName(spelled, to, syntax);
-    // Ruby and Crystal treat an initial capital as a constant, even in a method.
-    if (['ruby', 'crystal'].includes(to) && /^_*\p{Lu}/u.test(name)) {
+    // Initial capitals denote constants in Ruby and Crystal and aliases in Elixir.
+    if (['ruby', 'crystal', 'elixir'].includes(to) && /^_*\p{Lu}/u.test(name)) {
       return `_${name}`;
     }
     if (escapedBinding(name, to, role)) {
@@ -305,5 +330,8 @@ export function spellNames(program, { from, to, target }) {
       ['require', 'utCommon'].includes(spelling)
       ? `${spelling}_`
       : spelling;
-  });
+  };
+  return functionNaming || variableNaming
+    ? spellUniqueBindings(scoped, syntax, spell)
+    : renameDeclared(scoped, spell);
 }

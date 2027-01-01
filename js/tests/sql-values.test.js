@@ -274,7 +274,10 @@ SELECT '!';
     for (const javascript of [
       'console.log("a\\x00b");',
       'console.log("a\\rb");',
-      'console.log(1.5);',
+      'console.log(1.51);',
+      'console.log(100000000.0625);',
+      'console.log(1.5); console.log(1.0);',
+      'console.log(1.5); console.log(-0);',
       'console.log(-0);',
       'console.log(-4 % 2);',
       'console.log(-1 * 0);',

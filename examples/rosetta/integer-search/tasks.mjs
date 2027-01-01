@@ -1,3 +1,5 @@
+import { countdown } from './countdown.mjs';
+import { longStairs } from './long-stairs.mjs';
 import { zeroPower } from './zero-power.mjs';
 import { brilliant } from './brilliant.mjs';
 import { castingOut } from './casting-out.mjs';
@@ -906,12 +908,14 @@ export const integerGroups = {
     brilliant,
   ],
   'rosetta-numeric-puzzles': [
+    longStairs,
     ...arithmetic,
     ...calendar,
     dwelling,
     flowControl,
     missing,
     solveTwentyFour,
+    countdown,
     drift,
     plasma,
     pentaflake,

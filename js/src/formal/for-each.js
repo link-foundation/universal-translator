@@ -14,10 +14,13 @@ import {
 
 // Keep the operation at the loop site so a failed listing still fails
 // there, and both the length and element reads use the same snapshot.
-function bindListings(program) {
+function bindListings(program, textParameters) {
   const used = new Set([...declaredNames(program), ...usedNames(program)]);
   let next = 1;
   return rewrite(program, (item) => {
+    if (textParameters && item.kind === 'ProcessArguments') {
+      return { ...item, callee: 'process_arguments' };
+    }
     if (item.kind !== 'Block') {
       return item;
     }
@@ -74,7 +77,21 @@ export function raiseForEach(program, { from } = {}) {
 // runtime's allocatable strings throughout a program when lengths differ
 // or there is no first element to supply the constructor's type.
 const utf8 = new globalThis.TextEncoder();
-function variableWidth(item) {
+function needsBoxedText(item) {
+  // A directly returned constructor bypasses local array declarations.
+  if (item.returnType === 'array<text>') {
+    return true;
+  }
+  // A local array with deferred character length can leave its length
+  // descriptor uninitialized in gfortran. Direct literal arguments have
+  // no such descriptor and can still use the native fixed-width form.
+  if (
+    item.kind === 'Declaration' &&
+    item.type === 'array<text>' &&
+    ['ArrayLiteral', 'NewArray'].includes(item.value?.kind)
+  ) {
+    return true;
+  }
   if (item.kind === 'ArrayAppend' && item.array.type === 'array<text>') {
     return true;
   }
@@ -90,18 +107,20 @@ function variableWidth(item) {
 }
 
 function boxTextValue(item) {
-  const field =
-    item.kind === 'NewArray' && item.type === 'array<text>'
-      ? 'fill'
-      : item.kind === 'IndexAssignment' && item.type === 'text'
-        ? 'value'
-        : undefined;
-  return field
-    ? {
-        ...item,
-        [field]: node('Call', { callee: 'ut_key', arguments: [item[field]] }),
-      }
-    : item;
+  if (item.kind === 'NewArray' && item.type === 'array<text>') {
+    return node('Call', {
+      callee: 'ut_fill_text',
+      arguments: [item.length, item.fill],
+      type: item.type,
+    });
+  }
+  if (item.kind === 'IndexAssignment' && item.type === 'text') {
+    return {
+      ...item,
+      value: node('Call', { callee: 'ut_make_key', arguments: [item.value] }),
+    };
+  }
+  return item;
 }
 
 // Languages without a for-each loop write a counting loop over an index, and
@@ -110,8 +129,15 @@ export function expandForEach(program, { to, target = to }) {
   if (to === 'bash' && planReduction(program)) {
     return program;
   }
+  // Objective-C passes text arrays to C functions as pointers with a count.
+  // Use the C argument buffer throughout such programs, including aliases.
+  const textParameters =
+    to === 'objc' &&
+    program.functions.some((fn) =>
+      fn.parameters?.some((p) => p.type === 'array<text>')
+    );
   if (to === 'objc') {
-    program = bindListings(program);
+    program = bindListings(program, textParameters);
   }
   // A named directory listing has C array storage in Objective-C. The
   // indexed loop can reuse the binding without repeating the file operation.
@@ -126,7 +152,7 @@ export function expandForEach(program, { to, target = to }) {
   let boxTextArrays = false;
   if (to === 'objc' || to === 'fortran') {
     walk(program, (item) => {
-      boxTextArrays ||= to === 'fortran' && variableWidth(item);
+      boxTextArrays ||= to === 'fortran' && needsBoxedText(item);
       if (boxed(item)) {
         keys.add(item.name);
       }
@@ -140,6 +166,7 @@ export function expandForEach(program, { to, target = to }) {
         (to === 'rocq' &&
           ['ReadFileLines', 'ProcessArguments'].includes(loop.array.kind)) ||
         (to === 'objc' &&
+          !(textParameters && loop.array.type === 'array<text>') &&
           !keys.has(loop.array.name) &&
           loop.array.operation !== 'map-keys' &&
           !['ReadFileLines', 'TextCharacters'].includes(loop.array.kind) &&

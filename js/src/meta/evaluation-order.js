@@ -11,10 +11,11 @@ const literal = (value) => ['Number', 'Boolean', 'Text'].includes(value.kind);
 const effectful = (tree) => {
   let found = false;
   walk(tree, (item) => {
+    // Arithmetic helpers have no side effects of their own. The walk still
+    // visits their operands, including calls and updates nested inside them.
     if (
-      ['Call', 'Update', 'SetInsert', 'AssignmentExpression'].includes(
-        item.kind
-      )
+      (item.kind === 'Call' && !item.arithmeticHelper) ||
+      ['Update', 'SetInsert', 'AssignmentExpression'].includes(item.kind)
     ) {
       found = true;
     }

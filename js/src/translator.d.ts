@@ -1,6 +1,8 @@
 import type { ConcreteSyntax } from './translation/concrete-syntax.js';
 
 export type TranslationMode = 'context-dependent' | 'literal' | 'same-effect';
+export type NamingConvention =
+  'camel' | 'pascal' | 'snake' | 'ada' | 'screaming-snake';
 
 export interface TranslationOptions {
   /** Select a system or data-model binding for a lookup question. */
@@ -38,6 +40,10 @@ export interface TranslationOptions {
   /** How deep each block is indented: a number of spaces (1 to 16) or
    * 'tab'. Lays the target out anew. */
   indent?: number | string;
+  /** Spelling for declared functions and their references. */
+  functionNaming?: NamingConvention;
+  /** Spelling for declared variables, parameters and their references. */
+  variableNaming?: NamingConvention;
 }
 
 export type CommentTranslator = (

@@ -243,6 +243,22 @@ namespace UniversalTranslator.CommonLibrary
             }
             System.IO.File.WriteAllBytes(path, bytes);
         }
+
+        public static void WriteFileBytes(string path, long[] contents)
+        {
+            var bytes = new byte[contents.Length];
+            for (int index = 0; index < contents.Length; index++)
+            {
+                long value = contents[index];
+                if (value < 0 || value > 255)
+                {
+                    throw new System.ArgumentOutOfRangeException(
+                        "contents", value, "File bytes must be integers from 0 to 255");
+                }
+                bytes[index] = (byte)value;
+            }
+            System.IO.File.WriteAllBytes(path, bytes);
+        }
     }
     static class FileSystem
     {

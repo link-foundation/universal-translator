@@ -100,6 +100,9 @@ const drawUse = new RegExp(
 const drawMath = new RegExp(
   `^(${localName}) = (?:add|sub|mul) i64 (\\S+), (\\S+)$`
 );
+const drawComparison = new RegExp(
+  `^(${localName}) = icmp (?:eq|ne|slt|sle|sgt|sge) i64 (\\S+), (\\S+)$`
+);
 const drawAddress = new RegExp(
   `^(${localName}) = getelementptr i64, ptr (${localName}), i64 (\\S+)$`
 );
@@ -449,7 +452,23 @@ class LlvmBody {
         directDrawUse(last, result)
       );
     }
-    return this.drawStore(next, last, name);
+    return (
+      this.drawBranch(next, last, name) || this.drawStore(next, last, name)
+    );
+  }
+
+  drawBranch(next, last, name) {
+    const comparison = next?.match(drawComparison);
+    if (!comparison) {
+      return false;
+    }
+    const [, result, left, right] = comparison;
+    const other = left === name ? right : right === name ? left : '';
+    return (
+      /^-?\d+$/u.test(other) &&
+      this.uses.get(result) === 1 &&
+      last?.match(conditionalJump)?.[1] === result
+    );
   }
 
   drawStore(next, last, name) {
@@ -777,6 +796,16 @@ class LlvmBody {
     const value = '(\\S+)';
     const named = (pattern) => new RegExp(`^(${localName}) = ${pattern}$`);
     return [
+      [
+        named(`freeze (?:i64|double|ptr) ${value}`),
+        ([line, name, operand]) => {
+          if (this.uses.has(name)) {
+            throw readError('llvm', line, 'used freeze result');
+          }
+          this.emit(this.operand(operand));
+          this.code.push(['pop']);
+        },
+      ],
       [
         named(`sitofp i64 ${value} to double`),
         ([, name, operand]) =>

@@ -118,7 +118,7 @@ modules:
     files
       shared
         examples/programs/translated/string-comparison/string-comparison.sh
-          sha256 630a5dbbb56cb247604b9840eb7aff01156c59016fa9a2d2c30691c16713bb6d
+          sha256 e22c0b457c8d7b4633c40d2c6e43785595ff9ba97226fc26df7ef04f4e223ff9
   'golden:examples/programs/translated/string-comparison/string-comparison.swift'
     kind golden
     files

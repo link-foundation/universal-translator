@@ -335,6 +335,7 @@ export function declareOnFirstAssignment(program, { from } = {}) {
       'python',
       'ruby',
       'crystal',
+      'elixir',
       'matlab',
       'php',
       'julia',

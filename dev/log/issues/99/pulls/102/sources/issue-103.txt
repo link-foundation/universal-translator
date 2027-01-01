@@ -1,0 +1,19 @@
+#103 Document minimum published JS version for indented rule groups and parsed, generalized and adapted stages
+Related to [Anygram #15](https://github.com/link-foundation/anygram/issues/15). The requested Git revision 9fd92c08d2b88882d49e3c09527e6947b8697655 and npm release 0.33.0 (gitHead 213ac4d74c876752a3f387d3bfddfeb1c6020de4) both identify as 0.33.0 but their JS rule readers differ. This is a release/documentation compatibility gap. Please document the minimum released build for the parsed/generalized/adapted rules and the indented rule groups.
+
+Reproducer with Node 26.15.1 in an empty directory
+
+```sh
+npm install --ignore-scripts @link-foundation/universal-translator@0.33.0
+curl -fsSL https://raw.githubusercontent.com/link-foundation/universal-translator/9fd92c08d2b88882d49e3c09527e6947b8697655/examples/rules/meta-stages.lino > stages.lino
+node --input-type=module <<'JS'
+import {readRules,createTranslator} from '@link-foundation/universal-translator'
+import {readFileSync} from 'node:fs'
+const t=createTranslator()
+console.log(t.translate('say("greeting");','javascript','python'))
+const rules=readRules(readFileSync('stages.lino','utf8'))
+console.log(t.translate('say("greeting");','javascript','python',{rules}))
+JS
+```
+
+Without rules the call translates. With the documented example I expected the pipeline to emit a print call with hi, but the npm reader fails before translation with “The source rule 1 has no field "rule"; use find, replace, regex, language”. Its ruleStages list also lacks the three concept stages. This is specifically about applying the Git documentation to a package identified by the same version. Anygram keeps the literal example as a regression fixture in contracts/meta-stages.lino and uses the locked npm build only for portable functions requiring no custom stages. This does not provide the missing stages for other inputs. Retire that guard after verifying the example against a published version and comparing the generated functions.

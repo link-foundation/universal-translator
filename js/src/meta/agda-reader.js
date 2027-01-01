@@ -1,6 +1,6 @@
 import data from '../../../data/runtime/agda-equations.json' with { type: 'json' };
 import { readSelection } from './agda-selection.js';
-import { node, block, walk } from './tree.js';
+import { node, block, rewrite, walk } from './tree.js';
 import {
   application,
   numeric,
@@ -9,6 +9,7 @@ import {
   commandLine,
   runtimeFeatures,
   growth,
+  itemGrowth,
   byteStream,
   characterInput,
   filesystem,
@@ -281,6 +282,7 @@ function mutation(term) {
         operator: '=',
         value: expression(b),
       });
+    case 'appendItem':
     case 'appendInt':
       arity(term, 2);
       return node('ArrayAppend', {
@@ -297,7 +299,7 @@ function mutation(term) {
   }
 }
 function statement(term) {
-  if (['assign', 'appendInt', 'replace'].includes(term[0])) {
+  if (['assign', 'appendInt', 'appendItem', 'replace'].includes(term[0])) {
     return mutation(term);
   }
   const [head, a, b, c] = term;
@@ -437,10 +439,19 @@ function equation(signature, line, locate, offset) {
   });
 }
 function readRuntime(rest) {
-  const flags = {};
+  const flags = { cli: rest.startsWith(commandLine) };
+  if (flags.cli) {
+    rest = rest.slice(commandLine.length);
+  }
+  const beforeAppend = rest;
+  if (rest.startsWith(growth)) {
+    rest = rest.slice(growth.length);
+  }
+  if (rest.startsWith(itemGrowth)) {
+    rest = rest.slice(itemGrowth.length);
+  }
+  const append = beforeAppend.slice(0, beforeAppend.length - rest.length);
   for (const [key, body] of Object.entries({
-    cli: commandLine,
-    append: growth,
     floorDivision,
     predicates,
     booleanComparison,
@@ -467,7 +478,9 @@ function readRuntime(rest) {
   if (hasNetwork) {
     rest = rest.slice(network.length);
   }
-  expect(rest.length <= 64001 && helpers === expressionHelpers(rest));
+  expect(rest.length <= 64001);
+  const needed = expressionHelpers(rest);
+  expect(append === needed.append && helpers === needed.expressions);
   return { rest, flags, hasNetwork };
 }
 export function readAgda(source, target) {
@@ -555,6 +568,12 @@ function readEquations(bodyText, offset, locate, cli) {
       const start = offset;
       declarations.push(equation(signature, take(), locate, start));
     }
+    if (cli === undefined) {
+      expect(
+        !lines.length && declarations.some((item) => item.kind === 'Function')
+      );
+      return declarations;
+    }
     expect(take() === '');
   }
   expect(
@@ -567,6 +586,41 @@ function readEquations(bodyText, offset, locate, cli) {
   arity(main, 1);
   expect(main[0] === (cli ? 'executeStatus' : 'execute'));
   return [...declarations, ...body(main[1]).statements];
+}
+
+// Recognize only complete applications or a complete mutual block. Pure
+// syntax, including parenthesized arithmetic, stays with the usual reader.
+export function readAgdaFragment(source) {
+  if (source.length > 64001) {
+    return undefined;
+  }
+  const locate = sourceLocator(source);
+  try {
+    if (source.trimStart().startsWith('(')) {
+      const term = application(source, locate);
+      const main =
+        ['next', 'local'].includes(term[0]) || term[0].startsWith('-- ')
+          ? body(term)
+          : block([node('Evaluate', { expression: expression(term) })]);
+      return rewrite(main, (item) => {
+        const branch = item.otherwise?.statements;
+        if (
+          item.kind === 'If' &&
+          branch?.length === 1 &&
+          branch[0].kind === 'If'
+        ) {
+          item.otherwise = branch[0];
+        }
+        return item;
+      }).statements;
+    }
+    if (source.includes('{-# NON_TERMINATING #-}')) {
+      return readEquations(source, 0, locate);
+    }
+  } catch {
+    // Allow the regular Agda parser to diagnose malformed input.
+  }
+  return undefined;
 }
 
 function memberName(token) {

@@ -470,6 +470,21 @@ it('copies borrowed text array elements only when retained', () => {
   }
 });
 
+it('copies named and indexed text stored into a list', () => {
+  const source =
+    'const words = ["", ""]; const word = "elm"; words[0] = word; words[1] = words[0]; console.log(word); console.log(words[1]);';
+  for (const to of ['blood', 'kova']) {
+    const check = checkEquivalence(translator, {
+      source,
+      from: 'javascript',
+      to,
+    });
+    expect(check.equivalent).toBe(true);
+    expect(check.translation).toContain('words[0] = word.clone()');
+    expect(check.translation).toContain('words[1] = words[0].clone()');
+  }
+});
+
 it('uses mutable locals for fresh array arguments only', () => {
   const change = 'function change(a) { a[0] = a[1]; return a[0]; }';
   const source = `${change} console.log(change([1, 2])); console.log(change(new Array(2).fill(3)));`;

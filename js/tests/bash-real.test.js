@@ -298,6 +298,30 @@ console.log(i);
   }
 });
 
+it('short-circuits indexed Bash text equality without a comparison call', () => {
+  const source = `const words = ["*", "two words", "", "é"];
+let i = 0;
+while (i < words.length && words[i] !== "x") {
+  i++;
+}
+while (i > 0 && words[i - 1] === "é") {
+  i--;
+}
+console.log(i);
+`;
+  const bash = checkProgram(translator.toMeta(source, 'javascript'));
+  assert.match(bash, /builtin test "\$\{words\[i\]\}" != 'x'/u);
+  assert.match(bash, /builtin test .+ = 'é'/u);
+  if (!translationOnly) {
+    assert.equal(run(bash), '3\n');
+  }
+  for (const change of ["!='x'", '!= x', "< 'x'", "!= 'x' 'extra'"]) {
+    assert.throws(() =>
+      translator.toMeta(bash.replace("!= 'x'", change), 'bash')
+    );
+  }
+});
+
 it('recognizes the previous Bash comparison helper only when intact', () => {
   const body = runtime['bash-legacy'].TextCompare.replaceAll(
     '@NAME@',
@@ -314,4 +338,243 @@ echo $(( $(ut_scalar_compare "$a" "$b") < 0 ))
   assert.throws(() =>
     translator.toMeta(source.replace("printf '%s' -1", "printf '%s' 1"), 'bash')
   );
+});
+
+it('checks the value of a named real array initializer before accepting it', () => {
+  const source = (binding) => `${binding}
+const measurements = [start, 1.25];
+console.log(measurements[0]);`;
+  const written = checkProgram(
+    translator.toMeta(source('const start = 2;'), 'javascript')
+  );
+  assert.ok(written.includes('measurements=("$start" 1.25)'));
+  if (!translationOnly) {
+    assert.equal(run(written), '2\n');
+  }
+  for (const binding of [
+    'const start = 1025;',
+    'const start = 0.1;',
+    'let start = 2; start = 1025;',
+  ]) {
+    assert.throws(
+      () => translator.translate(source(binding), 'javascript', 'bash'),
+      /real-number/u
+    );
+  }
+});
+
+it('prints whole Bash reals without a point and preserves their type', () => {
+  const source = [3.75, '-40.0', '100.0', '0.0', '-0.0']
+    .map((n) => `console.log(${n});`)
+    .join('\n');
+  const program = translator.toMeta(source, 'javascript');
+  const written = checkProgram(program);
+  const back = translator.toMeta(written, 'bash');
+  assert.ok(back.main.statements.every(({ value }) => value.type === 'real'));
+  if (!translationOnly) {
+    assert.equal(run(written), '3.75\n-40\n100\n0\n-0\n');
+  }
+  for (const argument of [
+    '',
+    '- 3.0',
+    '3.5',
+    '1.0 2.0',
+    '"$x"',
+    '1.00000000000000001',
+    '9007199254740992.0',
+  ]) {
+    assert.throws(() => translator.toMeta(`printf '%.0f' ${argument}`, 'bash'));
+  }
+});
+
+it('evaluates Bash expression fragments without executing their value as a command', () => {
+  const snippets = [
+    'probe',
+    '"not a command"',
+    '"--"',
+    '42',
+    'true',
+    '2 + 3',
+    '1.25',
+    '[1, 2]',
+    '[1.0, 2.5]',
+    '`prefix ${probe}!`',
+    '1.25 + 2.75',
+  ];
+  for (const input of snippets) {
+    const code = translator.translateFragment(input, 'javascript', 'bash');
+    assert.match(code, /builtin : /u);
+    assert.equal(
+      translator.translateFragment(code, 'bash', 'javascript'),
+      translator.translateFragment(input, 'javascript', 'javascript'),
+      code
+    );
+    if (!translationOnly && process.platform !== 'win32') {
+      const output = run(
+        `probe() { echo called; }\nprobe="not a command"\n${code}`
+      );
+      assert.equal(output, '', code);
+    }
+  }
+});
+
+it('rejects ambiguous colon arguments or a shadowed Bash builtin', () => {
+  for (const input of [
+    'builtin : (1 2)',
+    'builtin : 1 2',
+    'builtin() { echo 1; }\nbuiltin : 2',
+  ]) {
+    assert.throws(() => translator.toMeta(input, 'bash'));
+  }
+});
+
+it('keeps text returned by Bash real formatters literal', () => {
+  const source = `function label(data) {
+  const x = data[0];
+  let text = "nonnegative";
+  if (x < 0.0) {
+    text = "-n";
+  }
+  return text;
+}
+const result = label([-1.5, 2.25]);
+console.log(result);
+console.log(label([2.25]));
+`;
+  const written = checkProgram(translator.toMeta(source, 'javascript'));
+  if (!translationOnly) {
+    assert.equal(run(written), '-n\nnonnegative\n');
+  }
+  for (const extra of ['console.log(x);', 'const ratio = x / x;']) {
+    assert.throws(
+      () =>
+        translator.translate(
+          source.replace('return text;', `${extra} return text;`),
+          'javascript',
+          'bash'
+        ),
+      /does not support real-number/u
+    );
+  }
+});
+
+it('rechecks bounded real scaling loops in Bash', () => {
+  const source = `let rest = 125.0;
+let exponent = 0;
+while (rest >= 10.0) {
+  rest = rest / 10.0;
+  exponent++;
+}
+console.log(rest);
+console.log(exponent);
+`;
+  const written = checkProgram(translator.toMeta(source, 'javascript'));
+  const halved = checkProgram(
+    translator.toMeta(
+      'let x = 8.0; while (x > 1.0) { x = x / 2.0; } console.log(x);',
+      'javascript'
+    )
+  );
+  if (!translationOnly) {
+    assert.equal(run(halved), '1\n');
+    assert.equal(run(written), '1.25\n2\n');
+  }
+  for (const invalid of [
+    source.replace('/ 10.0', '/ 1.0'),
+    source.replace('>= 10.0', '>= 0.0'),
+    source.replace('125.0', '100.0 + 25.0'),
+    source.replace('exponent++;', 'rest = 125.0;'),
+  ]) {
+    assert.throws(
+      () => translator.translate(invalid, 'javascript', 'bash'),
+      /does not support real-number/u
+    );
+  }
+});
+
+it('checks the next real product before scaling up in Bash', () => {
+  const source = `const limit = 1000.0;
+let place = 1.0;
+while (limit >= place * 10.0) {
+  place *= 10.0;
+}
+console.log(place);
+`;
+  const written = checkProgram(translator.toMeta(source, 'javascript'));
+  const both = checkProgram(
+    translator.toMeta(
+      source.replace(
+        'console.log(place);',
+        'while (place >= 10.0) { place = place / 10.0; } console.log(place);'
+      ),
+      'javascript'
+    )
+  );
+  const strict = checkProgram(
+    translator.toMeta(source.replace('limit >=', '1000.0 >'), 'javascript')
+  );
+  if (!translationOnly) {
+    assert.equal(run(written), '1000\n');
+    assert.equal(run(strict), '100\n');
+    assert.equal(run(both), '1\n');
+  }
+  for (const invalid of [
+    source.replace('1.0;', '0.0;'),
+    source.replaceAll('10.0', '1.0'),
+    source.replace('*= 10.0', '*= 2.0'),
+    source.replace('1000.0', '500.0 + 500.0'),
+    source.replace('1000.0', '1000000000000000.0'),
+    source.replace('place *= 10.0;', 'place *= 10.0; place = 1.0;'),
+  ]) {
+    assert.throws(
+      () => translator.translate(invalid, 'javascript', 'bash'),
+      /does not support real-number/u
+    );
+  }
+});
+
+it('extracts digits with bounded repeated subtraction in Bash', () => {
+  const source = `let text = "";
+let rest = 905.0;
+let place = 10.0;
+while (rest >= place * 10.0) {
+  place *= 10.0;
+}
+while (place >= 1.0) {
+  let digit = 0;
+  while (rest >= place) {
+    digit++;
+    rest -= place;
+  }
+  text = \`\${text}\${digit}\`;
+  if (place === 10.0) {
+    text += ".";
+  }
+  place = place / 10.0;
+}
+console.log(text);
+`;
+  const written = checkProgram(translator.toMeta(source, 'javascript'));
+  const plain = source
+    .replace('905.0', '35.5')
+    .replace('while (rest >= place * 10.0) {\n  place *= 10.0;\n}\n', '')
+    .replace('  if (place === 10.0) {\n    text += ".";\n  }\n', '');
+  const truncated = checkProgram(translator.toMeta(plain, 'javascript'));
+  if (!translationOnly) {
+    assert.equal(run(written), '90.5\n');
+    assert.equal(run(truncated), '35\n');
+  }
+  for (const invalid of [
+    source.replace('905.0', '1025.0'),
+    plain.replace('35.5', '35.1'),
+    source.replace('rest -= place;', 'rest += place;'),
+    source.replace('rest -= place;', 'rest -= place; place = 0.0;'),
+    source.replace('place >= 1.0', 'place >= 0.0'),
+    source.replace('text += ".";', 'rest = 905.0;'),
+  ]) {
+    assert.throws(
+      () => translator.translate(invalid, 'javascript', 'bash'),
+      /does not support real-number/u
+    );
+  }
 });

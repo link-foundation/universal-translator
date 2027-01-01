@@ -41,6 +41,7 @@ pub(crate) mod questions;
 pub(crate) mod range_selection;
 pub(crate) mod real_reductions;
 pub(crate) mod regex_pattern;
+mod relative_layout;
 pub(crate) mod rocq_selection;
 pub(crate) mod runtime_operations;
 pub(crate) mod scalar_imports;
@@ -62,6 +63,7 @@ mod sqlite_guarded_results;
 mod sqlite_helper;
 pub(crate) mod sqlite_indexed_array;
 pub(crate) mod sqlite_list;
+mod sqlite_literal_calls;
 pub(crate) mod sqlite_lookup;
 mod sqlite_radix;
 mod sqlite_range_helper;
@@ -132,6 +134,8 @@ pub struct Settings {
     /// The target with its version (`python@2`), for the rules that depend
     /// on it.
     pub target: String,
+    pub function_naming: Option<names::Convention>,
+    pub variable_naming: Option<names::Convention>,
     pub mode: Mode,
 }
 

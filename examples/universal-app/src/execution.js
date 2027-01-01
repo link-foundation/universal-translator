@@ -10,8 +10,18 @@ function startWorker() {
   });
 }
 
+// A callback in the first frame runs before painting. Wait for the next
+// frame so the two updated editors can be painted before work starts.
+export function afterPaint() {
+  return new Promise((resolve) =>
+    globalThis.requestAnimationFrame(() =>
+      globalThis.requestAnimationFrame(() => resolve())
+    )
+  );
+}
+
 export function runExecution(
-  { timeoutMs = 10000, mode = 'meta', ...request },
+  { timeoutMs = 10000, mode = 'meta', onRunning, ...request },
   onResult,
   createWorker = startWorker
 ) {
@@ -37,7 +47,11 @@ export function runExecution(
   try {
     worker = createWorker();
     worker.onmessage = ({ data }) => {
+      if (!active) {
+        return;
+      }
       if (data.running) {
+        onRunning?.();
         current = data;
       } else {
         finish(data);

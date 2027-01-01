@@ -13,10 +13,29 @@ function containsReference(term) {
   );
 }
 
+// An action that recurs under a guard cannot be expanded inline.
+// Keep the call and give value-only dialects a completion status.
+function guardedRecursion(body, fields) {
+  const recursive = body.filter(
+    ([, kind, a]) =>
+      kind === 'evaluate' &&
+      a.expression[0] === 'call' &&
+      a.expression[1].callee[1] === fields.name[1]
+  );
+  return (
+    recursive.length > 0 &&
+    recursive.every(
+      ([depth, , a]) =>
+        depth > 1 &&
+        fields.parameters?.[1].length === a.expression[1].arguments[1].length
+    )
+  );
+}
+
 // Some fixture dialects only have value-returning functions. Expand a
 // procedure at a statement call, evaluating each actual exactly once before
 // the body. scopedRows separates the locals of repeated invocations.
-function expandProcedures(rows) {
+function expandProcedures(rows, scope = scopedRows) {
   const procedures = new Map();
   const program = [];
   for (let i = 0; i < rows.length;) {
@@ -32,6 +51,12 @@ function expandProcedures(rows) {
     const body = rows.slice(start + 1, i);
     if (body.some(([, key]) => key === 'return-value')) {
       program.push(...rows.slice(start, i));
+    } else if (guardedRecursion(body, fields)) {
+      program.push(...rows.slice(start, i), [
+        1,
+        'return-value',
+        { value: ['number', '0'] },
+      ]);
     } else {
       procedures.set(id(fields.name), {
         body,
@@ -69,12 +94,12 @@ function expandProcedures(rows) {
     active.delete(name);
     return [...bindings, ...body];
   }
-  return scopedRows(program.flatMap(expand));
+  return scope(program.flatMap(expand));
 }
 
 // A direct procedure call needs the same argument snapshots as a callback.
 // Resolve the caller's locals first so the parameters cannot capture them.
-export function expandActions(rows) {
+export function expandActions(rows, scope = scopedRows) {
   if (
     !rows.some(
       ([, kind, fields]) =>
@@ -84,7 +109,7 @@ export function expandActions(rows) {
   ) {
     return rows;
   }
-  return expandProcedures(scopedRows(rows));
+  return expandProcedures(scope(rows), scope);
 }
 
 export function typedCallbacks(rows) {

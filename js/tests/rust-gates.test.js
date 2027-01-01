@@ -1,6 +1,14 @@
 import { describe, expect, it } from 'test-anywhere';
 import { spawnSync } from 'node:child_process';
-import { readFileSync } from 'node:fs';
+import {
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs';
+import { tmpdir } from 'node:os';
+import { dirname, join } from 'node:path';
 import { getJobBlock, readWorkflow } from './helpers/workflow.js';
 import { itUnless, noPosixShell, sandboxed } from './helpers/skip.js';
 
@@ -208,32 +216,57 @@ itUnless(sandboxed, noPosixShell)(
   }
 );
 
+// Pass paths and test data directly to the process, outside a shell command.
+function runDialect({ files, translator, args = [], env = {} }) {
+  const dir = mkdtempSync(join(tmpdir(), 'rattle dialect-'));
+  try {
+    for (const [file, text] of Object.entries(files)) {
+      const path = join(dir, file);
+      mkdirSync(dirname(path), { recursive: true });
+      writeFileSync(path, text);
+    }
+    const settings = { ...process.env, ...env, UT_RUST: '' };
+    if (translator) {
+      settings.UT_RUST = join(dir, 'translator');
+      writeFileSync(settings.UT_RUST, translator, { mode: 0o700 });
+    }
+    // Deno otherwise starts a new dependency install in each child.
+    // Only the fixture's own mock may run as the translator.
+    const runtime = process.versions.deno
+      ? [
+          'run',
+          '--cached-only',
+          '--node-modules-dir=manual',
+          '--allow-read',
+          '--allow-env',
+          ...(translator ? [`--allow-run=${settings.UT_RUST}`] : []),
+        ]
+      : [];
+    return spawnSync(
+      process.execPath,
+      [...runtime, 'experiments/issue-89/rattle-dialect.mjs', dir, ...args],
+      {
+        env: settings,
+        encoding: 'utf8',
+        timeout: 15000,
+      }
+    );
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+}
+
 itUnless(sandboxed, noPosixShell)(
   'prints the first nonempty Rust diagnostic for a failed dialect translation',
   () => {
-    const result = spawnSync(
-      'bash',
-      [
-        '-c',
-        `
-      set -eu
-      dir=$(mktemp -d)
-      trap 'rm -rf "$dir"' EXIT
-      printf 'fn main() {}\n' > "$dir/input.rt"
-      cat > "$dir/translator" <<'MOCK'
-#!/bin/sh
+    const result = runDialect({
+      files: { 'input.rt': 'fn main() {}\n' },
+      translator: `#!/bin/sh
 echo >&2
 echo "translation failed" >&2
 exit 1
-MOCK
-      chmod +x "$dir/translator"
-      UT_RUST="$dir/translator" "$1" experiments/issue-89/rattle-dialect.mjs "$dir"
-    `,
-        'check',
-        process.execPath,
-      ],
-      { encoding: 'utf8', timeout: 15000 }
-    );
+`,
+    });
     expect(result.status).toBe(1);
     expect(result.stdout).toContain('input.rt translation failed');
     expect(result.stdout).toContain('Stable translations 0 of 1');
@@ -256,32 +289,19 @@ it('includes the pinned Rattle library and linked dialect Rust sources in paired
 itUnless(sandboxed, noPosixShell)(
   'checks Rattle statement test crates independently and reports the failing section',
   () => {
-    const result = spawnSync(
-      'bash',
-      [
-        '-c',
-        `
-      set -eu
-      dir=$(mktemp -d)
-      trap 'rm -rf "$dir"' EXIT
-      mkdir -p "$dir/proving/statements/tests/cases"
-      cat > "$dir/proving/statements/tests/cases/refused.rt" <<'CRATES'
-//! statement cases
+    const result = runDialect({
+      args: ['--compiler', '--pinned'],
+      files: {
+        'proving/statements/tests/cases/refused.rt': `//! statement cases
 // ---- first
 fn f() {}
 // ---- second
 fn f() {}
 // ---- third
 fn f( {
-CRATES
-      unset UT_RUST
-      "$1" experiments/issue-89/rattle-dialect.mjs "$dir" --compiler --pinned
-    `,
-        'check',
-        process.execPath,
-      ],
-      { encoding: 'utf8', timeout: 15000 }
-    );
+`,
+      },
+    });
     expect(result.status).toBe(1);
     expect(result.stderr).toContain('Incomplete pinned compiler set');
     expect(result.stdout).toContain('refused.rt#1 ok');
@@ -295,39 +315,23 @@ itUnless(sandboxed, noPosixShell)(
   'counts the annotated invalid cast separately and checks both Rust batch passes',
   () => {
     function audit(diagnostic, secondPass) {
-      return spawnSync(
-        'bash',
-        [
-          '-c',
-          `
-      set -eu
-      dir=$(mktemp -d)
-      trap 'rm -rf "$dir"' EXIT
-      mkdir -p "$dir/typeck/tests/cases"
-      {
-        for ((i=0; i<47; i++)); do echo; done
-        echo '// InvalidCast'
-        echo 'fn case_11(x: u8) -> bool { x as bool }'
-      } > "$dir/typeck/tests/cases/rejected.rt"
-      echo 'fn keep() {}' > "$dir/z.rt"
-      cat > "$dir/translator" <<'MOCK'
-#!/bin/sh
+      return runDialect({
+        args: ['--compiler'],
+        env: { DIAGNOSTIC: diagnostic, SECOND: JSON.stringify(secondPass) },
+        files: {
+          'typeck/tests/cases/rejected.rt': `${'\n'.repeat(
+            47
+          )}// InvalidCast\nfn case_11(x: u8) -> bool { x as bool }\n`,
+          'z.rt': 'fn keep() {}\n',
+        },
+        translator: `#!/bin/sh
 test "$1" = translate-batch || exit 1
 case "$(cat)" in
   *InvalidCast*) printf '[{"error":"%s"},{"translation":"fn keep() {}"}]' "$DIAGNOSTIC" ;;
   *) printf '%s' "$SECOND" ;;
 esac
-MOCK
-      chmod +x "$dir/translator"
-      DIAGNOSTIC="$2" SECOND="$3" UT_RUST="$dir/translator" "$1" experiments/issue-89/rattle-dialect.mjs "$dir" --compiler
-    `,
-          'check',
-          process.execPath,
-          diagnostic,
-          JSON.stringify(secondPass),
-        ],
-        { encoding: 'utf8', timeout: 15000 }
-      );
+`,
+      });
     }
     const reason = 'Unsupported Rattle conversion (line 49)';
     const stable = [{ translation: 'fn keep() {}' }];

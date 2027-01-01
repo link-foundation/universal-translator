@@ -768,6 +768,20 @@ impl Flow {
         }
         let mut nested = bindings.clone();
         nested.loop_targets = Some((start, next));
+        let second = &self.steps[start + 1];
+        if last.key.is_none()
+            && second.next == next
+            && let Some(right) = &second.guard
+        {
+            return Some(
+                Node::new("While")
+                    .with("condition", binary("and", guard.clone(), right.clone()))
+                    .with(
+                        "body",
+                        self.read(start + 2, next - 1, &mut nested, depth + 1)?,
+                    ),
+            );
+        }
         let body = self.read(start + 1, next - 1, &mut nested, depth + 1)?;
         if let Some(key) = &last.key {
             bindings.declared.remove(key);
@@ -826,7 +840,7 @@ impl Flow {
                 index += 1;
                 continue;
             }
-            let returning = bindings.returns && step.key.is_none();
+            let returning = bindings.returns && step.key.is_none() && !step.fragment;
             if step.next
                 != if returning {
                     self.steps.len()
@@ -837,11 +851,7 @@ impl Flow {
                 return None;
             }
             let value = step.value.as_ref()?;
-            if !bindings.returns
-                && step.key.is_none()
-                && step.fragment
-                && super::sqlite_stream::effect(value)
-            {
+            if step.key.is_none() && step.fragment && super::sqlite_stream::effect(value) {
                 items.push(Node::new("Evaluate").with("expression", value.clone()));
                 index += 1;
                 continue;

@@ -172,6 +172,7 @@ export function lowerIntegerArithmetic(program, { from, to: id, target }) {
       }
       return node('Call', {
         callee: helper(current.operator),
+        ...(['c', 'cpp', 'objc'].includes(id) && { arithmeticHelper: true }),
         arguments: [current.left, current.right],
         type: 'integer',
       });

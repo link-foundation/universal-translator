@@ -422,6 +422,35 @@ fn agda_integer_array_growth_requires_its_helper() {
 }
 
 #[test]
+fn agda_typed_append_and_small_reals_preserve_both_helpers() {
+    let t = Translator::new();
+    let source = r#"const names = ["appendInt"];
+names.push("blue");
+const measures = [2.0];
+measures.push(-0.0000000125);
+const ids = [1];
+ids.push(2);
+console.log(names[1]);
+console.log(measures[1]);
+console.log(ids[1]);"#;
+    let checked = universal_translator::check_equivalence(
+        &t,
+        (source, "javascript"),
+        (None, "agda"),
+        universal_translator::Options::default(),
+    )
+    .unwrap();
+    assert!(checked.equivalent);
+    let code = checked.translation;
+    assert!(code.contains(r#"(appendItem v-names (string "blue"))"#));
+    assert!(code.contains("0.0000000125"));
+    assert!(code.contains("(appendInt v-ids"));
+    for signature in ["snocItem [] v = v ∷ []", "snocInt [] v = v ∷ []"] {
+        assert!(t.to_meta(&code.replace(signature, ""), "agda").is_err());
+    }
+}
+
+#[test]
 fn agda_negated_map_membership_preserves_the_lookup_key() {
     let t = Translator::new();
     let source = include_str!("../../examples/programs/collections/empty-collections.js");
@@ -438,6 +467,23 @@ fn agda_negated_map_membership_preserves_the_lookup_key() {
             .translation
             .contains(r#"(notB (mapHas (fetch v-colors) (string "blue")))"#)
     );
+}
+
+#[test]
+fn agda_preserves_decimal_output_for_small_fractions() {
+    let t = Translator::new();
+    let code = t
+        .translate(
+            "console.log(0.0625);",
+            "javascript",
+            "agda",
+            Mode::default(),
+        )
+        .unwrap();
+    assert!(code.contains("Numeric.showFFloat Nothing"));
+    assert!(code.contains("Numeric.showEFloat Nothing"));
+    assert!(t.to_meta(&code, "agda").is_ok());
+    assert!(t.to_meta(&code.replace("1e-6", "1e-3"), "agda").is_err());
 }
 
 #[test]
@@ -1376,4 +1422,16 @@ fn kova_move_is_an_operand_in_grouped_expressions_and_arguments() {
     assert!(code.contains("(move + 1)"), "{code}");
     let original = t.to_meta(source, "javascript").unwrap();
     assert!(same_meaning(&original, &t.to_meta(&code, "kova").unwrap()));
+}
+
+#[test]
+fn elixir_does_not_leak_the_comprehension_variable_into_a_sibling_scope() {
+    let translator = Translator::new();
+    let source = "const data = [1, 2]; for (const x of data) { console.log(x); } const x = 4; console.log(x);";
+    let meta = translator.to_meta(source, "javascript").unwrap();
+    let code = translator
+        .from_meta(&meta, "elixir", Some("javascript"), Mode::default())
+        .unwrap();
+    let back = translator.to_meta(&code, "elixir").unwrap();
+    assert!(same_meaning(&meta, &back), "{code}");
 }

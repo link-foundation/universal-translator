@@ -1,5 +1,7 @@
 // SQL selects relations and SQLite scripts can render portable scalar output.
 import { deferredField } from '../../meta/map-selections.js';
+import { collectionOperations } from '../../meta/collections.js';
+import { ioOperations } from '../../meta/io.js';
 import { asciiLowercase } from '../../meta/names.js';
 import {
   isSqlOutput,
@@ -18,7 +20,7 @@ import {
 } from '../../meta/sql-recurrence.js';
 import { planRepetitions } from '../../meta/text-repetition.js';
 import { planIntegerList } from '../../meta/sqlite-list.js';
-import { planStream } from '../../meta/sqlite-stream.js';
+import { planStream, streamOperations } from '../../meta/sqlite-stream.js';
 import { readStream, writeStream } from '../sqlite-stream.js';
 import { planActions } from '../../meta/sqlite-actions.js';
 import { readActions, writeActions } from '../sqlite-actions.js';
@@ -35,6 +37,9 @@ import { inheritOrigin } from '../../translation/source-origins.js';
 import { SyntaxError } from '../lexer.js';
 import { query } from '../query-parser.js';
 import { checkAliasReferences, selectItem, tableAlias } from './sql-aliases.js';
+import { writeFrame } from './sql-frame.js';
+import { writeSteps } from './sql-steps.js';
+import { renameDeclared, neutralName, spellName } from '../names.js';
 import { writeIndexedArray } from '../sqlite-indexed-array.js';
 import { writeDrawLoop } from '../sqlite-draw-loop.js';
 import {
@@ -70,12 +75,12 @@ const operators = {
 
 function realExpression(part) {
   return (
-    part.type === 'real' ||
+    (part.kind === 'Number' && part.type === 'real') ||
     part.operator === 'realDivide' ||
-    (part.kind === 'SqlUnary' &&
+    (['Unary', 'SqlUnary'].includes(part.kind) &&
       part.operator === 'negate' &&
       realExpression(part.operand)) ||
-    (part.kind === 'SqlBinary' &&
+    (['Binary', 'SqlBinary'].includes(part.kind) &&
       ['add', 'subtract', 'multiply', 'remainder'].includes(part.operator) &&
       (realExpression(part.left) || realExpression(part.right)))
   );
@@ -610,6 +615,405 @@ function validateScriptProgram(parser, program) {
   return program;
 }
 
+// A fragment can be a scalar in a SELECT list with names bound by the
+// surrounding query. Keep this separate from standalone script output.
+const scalarOperators = new Set(Object.values(operators).map(([op]) => op));
+// Only pure operations can be embedded in other expressions.
+const textOperations = new Map(
+  [...streamOperations].filter(([kind]) => kind.startsWith('Text'))
+);
+
+function readTextProjection(part) {
+  const id = asciiLowercase(part.callee);
+  if (id === 'ut_join') {
+    return node('Interpolation', { parts: part.arguments, type: 'text' });
+  }
+  const entry = [...textOperations].find(([, [fn]]) => fn === id);
+  return entry && runtimeOperation(entry[0], part.arguments);
+}
+
+function integerPart(part) {
+  if (part.kind === 'Unary') {
+    return part.operator === 'negate' && integerPart(part.operand);
+  }
+  if (part.kind === 'Binary') {
+    return (
+      ['add', 'subtract', 'multiply', 'divide', 'remainder'].includes(
+        part.operator
+      ) &&
+      integerPart(part.left) &&
+      integerPart(part.right)
+    );
+  }
+  return part.kind === 'Number'
+    ? part.type !== 'real' && Number.isSafeInteger(part.value)
+    : ['Name', 'Length', 'Index', 'Call'].includes(part.kind) ||
+        textOperations.get(part.kind)?.[1] === 'integer';
+}
+
+// Free columns get their types from the enclosing query. For known
+// arguments, avoid SQLite's implicit conversions of reals and booleans.
+function textArgument(part, expected) {
+  if (!scalarOperand(part)) {
+    return false;
+  }
+  if (part.kind === 'CollectionCall') {
+    const result = collectionOperations.get(part.operation).result;
+    return (
+      (result === 'element' && !expected) ||
+      (result === 'integer' && expected !== 'text')
+    );
+  }
+  const textual =
+    ['Name', 'Index', 'Text', 'Interpolation', 'Call'].includes(part.kind) ||
+    textOperations.get(part.kind)?.[1] === 'text';
+  return (
+    (expected !== 'integer' && textual) ||
+    (expected !== 'text' && integerPart(part))
+  );
+}
+
+function textProjection(part) {
+  if (part.kind === 'Interpolation') {
+    return (
+      part.parts.length >= 2 &&
+      part.parts.length <= 32 &&
+      part.parts.every((p) => textArgument(p))
+    );
+  }
+  const spec = textOperations.get(part.kind);
+  return (
+    Boolean(spec) &&
+    part.arguments.length === spec.length - 2 &&
+    part.arguments.every((p, i) => textArgument(p, spec[i + 2]))
+  );
+}
+
+// Evaluate a stateful projection once, as the whole SELECT item. SQLite
+// does not specify an order for the effects in sibling subexpressions.
+const inputBindings = new Map(
+  ['ReadLine', 'ReadFile', 'ReadFileLines', 'WriteFile'].map((kind) => [
+    kind,
+    `ut_${ioOperations.get(kind).name.replaceAll('-', '_')}`,
+  ])
+);
+function collectionProjection(part, root) {
+  const spec = collectionOperations.get(part.operation);
+  const args = part.arguments;
+  return (
+    spec?.arity === args.length &&
+    (root || spec.access === 'read') &&
+    (!spec.access || args[0].kind === 'Name') &&
+    (!spec.key || ['Name', 'Text'].includes(args[1].kind)) &&
+    args.every(scalarOperand)
+  );
+}
+
+function projection(part) {
+  if (inputBindings.has(part.kind)) {
+    return (
+      part.arguments.length === ioOperations.get(part.kind).parameters.length &&
+      part.arguments.every(
+        (arg) => ['Name', 'Text'].includes(arg.kind) && scalarOperand(arg)
+      )
+    );
+  }
+  switch (part.kind) {
+    case 'ProcessArguments':
+      return !part.includeProgram;
+    case 'TextCharacters':
+      return (
+        part.arguments.length === 1 && textArgument(part.arguments[0], 'text')
+      );
+    case 'NewArray':
+      return (
+        scalarOperand(part.length) &&
+        integerPart(part.length) &&
+        ['Number', 'Text', 'Name'].includes(part.fill?.kind) &&
+        scalarOperand(part.fill)
+      );
+    case 'CollectionCall':
+      return collectionProjection(part, true);
+    default:
+      return scalarOperand(part);
+  }
+}
+
+function readHostProjection(part) {
+  const id = asciiLowercase(part.callee);
+  const args = part.arguments;
+  const binding = [...inputBindings].find(([, fn]) => id === fn);
+  if (binding) {
+    return node(binding[0], { arguments: args });
+  }
+  if (id === 'ut_collection' && args[0]?.kind === 'Text') {
+    return node('CollectionCall', {
+      operation: args[0].value,
+      arguments: args.slice(1),
+    });
+  }
+  if (id === 'ut_array_fill' && args.length === 2) {
+    return node('NewArray', { length: args[0], fill: args[1] });
+  }
+  if (id === 'ut_scalar_characters' && args.length === 1) {
+    return runtimeOperation('TextCharacters', args);
+  }
+  if (id === 'ut_arguments' && !args.length) {
+    return node('ProcessArguments', { includeProgram: false });
+  }
+}
+
+// Use the SQLite JSON array representation shared with whole programs.
+// Only the path format emitted for zero-based integer indices is reversible.
+function readScalarCall(part) {
+  if (part.kind !== 'Call') {
+    return part;
+  }
+  if (asciiLowercase(part.callee) === 'json_array') {
+    return node('ArrayLiteral', { elements: part.arguments });
+  }
+  const [operand] = callArguments(part, 'abs', 1);
+  if (operand) {
+    return node('AbsoluteValue', { arguments: [operand] });
+  }
+  const [source] = callArguments(part, 'json_array_length', 1);
+  if (source) {
+    return node('Length', { array: source });
+  }
+  const [array, path] = callArguments(part, 'json_extract', 2);
+  const [format, index] = callArguments(path, 'printf', 2);
+  return format?.kind === 'Text' && format.value === '$[%d]'
+    ? node('Index', { array, index })
+    : (readTextProjection(part) ?? readHostProjection(part) ?? part);
+}
+
+function scalarCall(part) {
+  const call = (callee, args) => node('Call', { callee, arguments: args });
+  if (inputBindings.has(part.kind)) {
+    return call(inputBindings.get(part.kind), part.arguments);
+  }
+  if (textOperations.has(part.kind)) {
+    return call(textOperations.get(part.kind)[0], part.arguments);
+  }
+  switch (part.kind) {
+    case 'CollectionCall':
+      return call('ut_collection', [text(part.operation), ...part.arguments]);
+    case 'NewArray':
+      return call('ut_array_fill', [part.length, part.fill]);
+    case 'TextCharacters':
+      return call('ut_scalar_characters', part.arguments);
+    case 'ProcessArguments':
+      return call('ut_arguments', []);
+    case 'Interpolation':
+      return call('ut_join', part.parts);
+    case 'AbsoluteValue':
+      return call('abs', part.arguments);
+    case 'ArrayLiteral':
+      return call('json_array', part.elements);
+    case 'Length':
+      return call('json_array_length', [part.array]);
+    case 'Index':
+      return call('json_extract', [
+        part.array,
+        call('printf', [text('$[%d]'), part.index]),
+      ]);
+    default:
+      return part;
+  }
+}
+
+function arrayIndex(part) {
+  if (part.kind === 'Number') {
+    return (
+      part.type !== 'real' &&
+      Number.isSafeInteger(part.value) &&
+      part.value >= 0
+    );
+  }
+  if (part.kind === 'Name') {
+    return scalarOperand(part);
+  }
+  return (
+    part.kind === 'Binary' &&
+    ['add', 'subtract', 'multiply', 'divide', 'remainder'].includes(
+      part.operator
+    ) &&
+    arrayIndex(part.left) &&
+    arrayIndex(part.right)
+  );
+}
+
+// A free function belongs to the enclosing application. Pass its name
+// as a literal to an explicitly registered dispatcher. This preserves
+// case and keeps a user binding such as abs distinct from SQLite abs().
+function boundCall(part) {
+  const [callee, ...args] = part.arguments;
+  return (
+    part.callee === 'ut_call' &&
+    !part.typeArguments &&
+    callee?.kind === 'Text' &&
+    /^[A-Za-z_][A-Za-z_0-9]*$/u.test(callee.value) &&
+    args.length <= 126 &&
+    args.every(scalarOperand)
+  );
+}
+
+function unbindCall(part) {
+  if (part.kind !== 'Call') {
+    return part;
+  }
+  const [callee, ...args] = part.arguments;
+  return node('Call', { callee: callee.value, arguments: args });
+}
+
+function bindColumn(part, javascript) {
+  if (part.kind === 'Call' && !part.typeArguments) {
+    return node('Call', {
+      callee: 'ut_call',
+      arguments: [text(part.callee), ...part.arguments],
+    });
+  }
+  // A free JS binding has no declaration to resolve .length against.
+  // As with free indexed columns, its query must provide a JSON array.
+  return javascript && part.kind === 'Name' && part.name.endsWith('.length')
+    ? node('Length', { array: name(part.name.slice(0, -7)) })
+    : part;
+}
+
+function scalarOperation(part) {
+  switch (part.kind) {
+    case 'CollectionCall':
+      return collectionProjection(part, false);
+    case 'Call':
+      return boundCall(part);
+    case 'ArrayLiteral':
+      return (
+        part.elements.length <= 127 &&
+        part.elements.every(
+          (item) =>
+            ['Number', 'Text', 'Name'].includes(item.kind) &&
+            scalarOperand(item)
+        )
+      );
+    case 'Length':
+    case 'Index':
+      return (
+        ['Name', 'ArrayLiteral'].includes(part.array.kind) &&
+        scalarOperand(part.array) &&
+        (part.kind === 'Length' || arrayIndex(part.index))
+      );
+    case 'AbsoluteValue':
+      return part.arguments.length === 1 && scalarOperand(part.arguments[0]);
+    default:
+      return textProjection(part);
+  }
+}
+
+function scalarOperand(part) {
+  switch (part.kind) {
+    case 'Name':
+      return !part.parts && /^[\p{L}_][\p{L}\p{N}_]*$/u.test(part.name);
+    case 'Number':
+    case 'Boolean':
+      return true;
+    case 'Text':
+      return !part.value.includes('\0');
+    case 'Unary':
+      return (
+        ['not', 'negate'].includes(part.operator) && scalarOperand(part.operand)
+      );
+    case 'Binary':
+      return (
+        (scalarOperators.has(part.operator) ||
+          (part.operator === 'realDivide' &&
+            (realExpression(part.left) || realExpression(part.right)))) &&
+        scalarOperand(part.left) &&
+        scalarOperand(part.right)
+      );
+    default:
+      return scalarOperation(part);
+  }
+}
+
+function indexedUpdate(name, expression) {
+  const [array, path, value] = callArguments(expression, 'json_replace', 3);
+  const [format, index] = callArguments(path, 'printf', 2);
+  if (
+    array?.kind === 'Name' &&
+    array.name === name &&
+    scalarOperand(array) &&
+    format?.kind === 'Text' &&
+    format.value === '$[%d]' &&
+    arrayIndex(index) &&
+    projection(value)
+  ) {
+    return node('IndexAssignment', {
+      name,
+      index,
+      value: rewrite(value, unbindCall),
+    });
+  }
+}
+
+export function readSqlScalar(parser, receiver) {
+  parser.skipNewlines();
+  const expression = rewrite(
+    scriptProjection(parser.expression()),
+    readScalarCall
+  );
+  parser.skipNewlines();
+  if (parser.peek().type !== 'end') {
+    return undefined;
+  }
+  return projection(expression)
+    ? rewrite(expression, unbindCall)
+    : receiver && indexedUpdate(receiver, expression);
+}
+
+export function scalarWriter(emitter, from) {
+  const javascript = /^(javascript|typescript)(@|$)/u.test(from);
+  return (expression) => {
+    const scalar = rewrite(expression, (part) => bindColumn(part, javascript));
+    return projection(scalar)
+      ? sqlScalar(emitter, rewrite(scalar, scalarCall))
+      : undefined;
+  };
+}
+
+export function writeSqlScalar(emitter, program, from) {
+  if (
+    program.comments?.length ||
+    program.mainComments?.length ||
+    program.definitions?.length
+  ) {
+    return;
+  }
+  const write = scalarWriter(emitter, from);
+  const items = [...program.functions, ...program.main.statements];
+  if (items.length !== 1) {
+    return;
+  }
+  const [item] = items;
+  if (item.kind !== 'Function' && isSqlOutput(item)) {
+    return;
+  }
+  if (item.kind === 'IndexAssignment' && !arrayIndex(item.index)) {
+    return;
+  }
+  const direct = writeFrame(item, write);
+  if (direct) {
+    return direct;
+  }
+  const scoped = renameDeclared(program, (name) =>
+    spellName(neutralName(name), 'camel')
+  );
+  return writeSteps(
+    scoped.functions[0] ?? scoped.main.statements[0],
+    write,
+    arrayIndex
+  );
+}
+
 const parser = (Base) =>
   class SqlParser extends Base {
     recurrenceBindings = 0;
@@ -766,13 +1170,17 @@ const parser = (Base) =>
     }
   };
 
-function writeScriptScalar(emitter, scalar, predicate) {
+function sqlScalar(emitter, scalar) {
   const expression = rewrite(scalar, (part) =>
     part.kind === 'Binary' || part.kind === 'Unary'
       ? { ...part, kind: `Sql${part.kind}` }
       : part
   );
-  const sql = emitter.expression(expression);
+  return emitter.expression(expression);
+}
+
+function writeScriptScalar(emitter, scalar, predicate) {
+  const sql = sqlScalar(emitter, scalar);
   return predicate ? `SELECT iif(${sql}, 'true', 'false');` : `SELECT ${sql};`;
 }
 

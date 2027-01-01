@@ -213,6 +213,26 @@ Fixpoint for_each_text {Result State} (items : list string)
   | first :: rest => bind (body first state) (for_each_text rest body)
   end.
 
+(* The ordinary iterators already stop on Returned. Consume just the
+   innermost break here and forward a function return to the caller. *)
+Definition finish_loop {Result State}
+  (action : Action (LoopExit Result State) State) : Action Result State :=
+  fun output =>
+    match action output with
+    | Going final contents | Returned (break_loop final) contents => Going final contents
+    | Returned (return_from_loop result) contents => Returned result contents
+    end.
+
+Definition for_range_break {Result State} (start finish : Z)
+  (body : Z -> State -> Action (LoopExit Result State) State) (state : State)
+  : Action Result State :=
+  finish_loop (for_range start finish body state).
+
+Definition for_each_text_break {Result State} (items : list string)
+  (body : string -> State -> Action (LoopExit Result State) State) (state : State)
+  : Action Result State :=
+  finish_loop (for_each_text items body state).
+
 #[export] Instance default_text_array : Default (list string) := [].
 
 Definition text_filled (length : Z) (value : string) : list string :=

@@ -15,6 +15,7 @@ import {
   javascriptStdinArgs,
 } from '../../examples/programs/javascript-runtime.mjs';
 import { itUnless, noPosixShell, sandboxed } from './helpers/skip.js';
+import { evaluateWorkflowIf, getJobBlock } from './helpers/workflow.js';
 
 describe('cross-language JavaScript runtime', () => {
   itUnless(sandboxed, noPosixShell)(
@@ -149,6 +150,54 @@ describe('Bun coverage verification', () => {
         expect(ms).toBeGreaterThan(0);
         expect(readFileSync(file, 'utf8')).toBeTruthy();
       }
+    }
+  );
+
+  itUnless(sandboxed)(
+    'keeps global coverage separate from native execution in both partitions',
+    () => {
+      const job = getJobBlock(
+        readFileSync('.github/workflows/release.yml', 'utf8'),
+        'test'
+      );
+      const partitions = job.match(
+        /partition: \$\{\{ fromJSON\((.+)\) \}\}/u
+      )[1];
+      const coverage = job.match(/COLLECT_COVERAGE: \$\{\{ (.+) \}\}/u)[1];
+      const translate = job.match(/UT_TRANSLATION_ONLY: \$\{\{ (.+) \}\}/u)[1];
+      const runs = (event, action, mode) => {
+        const context = {
+          github: { event_name: event, event: { action } },
+          inputs: { release_mode: mode },
+        };
+        return JSON.parse(evaluateWorkflowIf(partitions, context)).map(
+          (partition) => {
+            const run = { ...context, matrix: { partition } };
+            return [
+              partition,
+              evaluateWorkflowIf(coverage, run),
+              evaluateWorkflowIf(translate, run),
+            ];
+          }
+        );
+      };
+      const full = ['1/1', true, '1'];
+      expect(runs('push')).toEqual([full]);
+      expect(runs('pull_request', 'ready_for_review')).toEqual([full]);
+      expect(runs('workflow_dispatch', '', 'checks')).toEqual([full]);
+      expect(runs('pull_request', 'synchronize')).toEqual([
+        ['1/2', false, '1'],
+        ['2/2', false, '1'],
+      ]);
+      expect(runs('workflow_dispatch', '', 'native')).toEqual([
+        full,
+        ['1/2', false, ''],
+        ['2/2', false, ''],
+      ]);
+      expect(job).toContain('LLI: lli-18');
+      expect(job).toContain(
+        'WAT2WASM: ${{ github.workspace }}/node_modules/.bin/wat2wasm'
+      );
     }
   );
 

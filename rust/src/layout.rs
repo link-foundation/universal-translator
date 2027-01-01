@@ -82,7 +82,8 @@ fn mark_kind(c: char) -> Kind {
 }
 
 fn is_operator_char(c: char) -> bool {
-    !is_word_char(c)
+    c != '"'
+        && !is_word_char(c)
         && (c as u32) > 0x20
         && !OPENING.contains(&c)
         && !CLOSING.contains(&c)
@@ -790,6 +791,54 @@ fn crlf_only(text: &str) -> bool {
             .all(|(index, c)| *c != '\n' || (index > 0 && chars[index - 1] == '\r'))
 }
 
+// Reader-verified libraries must survive both whitespace transfer and explicit
+// style changes. Preserve only verified definitions, including interior blanks.
+// Agda's equation and projection grammars also require fixed declaration indents.
+pub(crate) fn fixed_rows(text: &str, language: &str) -> Option<HashSet<usize>> {
+    if language == "agda" && text.starts_with("module Main where\n\nopen import Agda.Builtin.") {
+        return None;
+    }
+    // SQLite's specialised recursive queries are complete, verified templates.
+    if language == "sql" && crate::meta::sqlite_recursions::read(text).is_some() {
+        return None;
+    }
+    let mut rows = HashSet::new();
+    let Ok(syntax) = crate::formal::languages::language_syntax(language) else {
+        return Some(rows);
+    };
+    let mut ranges = crate::formal::parser::library_definitions(text, &syntax);
+    if language == "rocq"
+        && let Some(header) = syntax.header
+        && text.starts_with(header)
+    {
+        let reals = crate::formal::rocq_runtime::rocq_reals();
+        let extra = if text[header.len()..]
+            .strip_prefix('\n')
+            .is_some_and(|tail| tail.starts_with(reals))
+        {
+            1 + reals.len()
+        } else {
+            0
+        };
+        ranges.push((0, header.len() + extra));
+    }
+    ranges.sort_unstable();
+    let mut offset = 0;
+    let mut row = 0;
+    for (start, end) in ranges {
+        while offset < end {
+            if offset >= start {
+                rows.insert(row);
+            }
+            offset += text[offset..]
+                .find('\n')
+                .map_or(text.len() - offset, |next| next + 1);
+            row += 1;
+        }
+    }
+    Some(rows)
+}
+
 /// Give `target` the whitespace of `source`. `from` and `to` are the token
 /// marks of their languages; `language` is the target language without its
 /// version. `respace: false` only maps the lines.
@@ -816,11 +865,14 @@ pub fn transfer_layout(
         &source_side.tokens,
         &target_side.tokens,
     );
-    let (source_start, target_start) = match (
+    let (source_start, target_start, fixed) = match (
+        respace.then(|| fixed_rows(target, language)).flatten(),
         first_content(&source_side.chars),
         first_content(&target_side.chars),
     ) {
-        (Some(source_start), Some(target_start)) if respace => (source_start, target_start),
+        (Some(fixed), Some(source_start), Some(target_start)) => {
+            (source_start, target_start, fixed)
+        }
         _ => {
             return Layout {
                 text: target.to_owned(),
@@ -830,7 +882,8 @@ pub fn transfer_layout(
             };
         }
     };
-    let gaps = respaced_gaps(&pairs, &source_side, &target_side, language);
+    let mut gaps = respaced_gaps(&pairs, &source_side, &target_side, language);
+    gaps.retain(|&index, _| !fixed.contains(&target_side.tokens[index].line));
     let mut body: Vec<String> = respaced_body(&target_side, target_start, &gaps)
         .split('\n')
         .map(str::to_owned)
@@ -840,7 +893,9 @@ pub fn transfer_layout(
         .map(|line| line.strip_suffix('\r').unwrap_or(line))
         .collect();
     let inside_source = inside_lines(&source_side.tokens);
-    let inside_target = inside_lines(&target_side.tokens);
+    let mut inside_target = inside_lines(&target_side.tokens);
+    let pinned_start = fixed.contains(&0);
+    inside_target.extend(fixed);
     let target_lead = count_breaks(&target_side.chars[..target_start]);
     // Indentation in the steps of the source (two spaces, a tab).
     let owned_source: Vec<String> = source_lines.iter().map(|line| (*line).to_owned()).collect();
@@ -878,13 +933,15 @@ pub fn transfer_layout(
         previous = Some(index);
     }
     // Blank lines around the code, as the source has them.
-    let lead: String = source_side.chars[..source_start].iter().collect();
+    // The reader looks for a leading prelude at byte zero.
+    let lead_end = if pinned_start { 0 } else { source_start };
+    let lead: String = source_side.chars[..lead_end].iter().collect();
     let breaks = count_breaks(&source_side.chars[last_content(&source_side.chars)..]);
     let mut text = format!("{lead}{}{}", lines.join("\n"), "\n".repeat(breaks.max(1)));
-    if crlf_only(source) {
+    if !(pinned_start && language == "rocq") && crlf_only(source) {
         text = text.replace("\r\n", "\n").replace('\n', "\r\n");
     }
-    let source_lead = count_breaks(&source_side.chars[..source_start]);
+    let source_lead = count_breaks(&source_side.chars[..lead_end]);
     let lines = map_lines(&pairs, &source_side.tokens, &target_side.tokens, |line| {
         placed.get(&line).copied().unwrap_or(0) + source_lead
     });

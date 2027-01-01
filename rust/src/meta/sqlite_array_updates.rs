@@ -1,6 +1,100 @@
 //! Inline closed helper calls that update and return a single array alias.
 use super::{Node, block, rewrite, sqlite_array_inputs::integer, walk};
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
+
+// Keep helper locals private, with both vector parameters borrowed read-only.
+fn scoped(function: &Node, inputs: [&str; 2], prefix: &str) -> Option<Vec<Node>> {
+    let params = function.nodes("parameters");
+    if params.len() != inputs.len() {
+        return None;
+    }
+    let mut bindings = BTreeMap::new();
+    for (p, input) in params.iter().zip(inputs) {
+        if p.str("type")? != "array"
+            || bindings
+                .insert(p.str("name")?.to_owned(), input.to_owned())
+                .is_some()
+        {
+            return None;
+        }
+    }
+    let body = function.node("body")?;
+    let mut items = body.node_list("statements");
+    let result = items.pop()?;
+    if !result.is("Return") || result.node("value").is_none() {
+        return None;
+    }
+    let mut valid = true;
+    walk(&block(items), |v| {
+        let id = v
+            .str("name")
+            .or_else(|| v.str("variable"))
+            .unwrap_or_default();
+        valid &= match v.kind.as_str() {
+            "Declaration" | "CountingLoop" => {
+                let slot = format!("{prefix}{}", bindings.len());
+                bindings.insert(id.to_owned(), slot).is_none()
+            }
+            "Print" | "Return" | "ForEach" => false,
+            "Assignment" | "IndexAssignment" => !params.iter().any(|p| p.str("name") == Some(id)),
+            _ => true,
+        };
+    });
+    let updated = rewrite(body.clone(), |v| {
+        valid &= !v.is("Call");
+        for field in ["name", "variable"] {
+            if let Some(id) = v.str(field) {
+                if let Some(slot) = bindings.get(id) {
+                    return v.with(field, slot.clone());
+                }
+                valid = false;
+            }
+        }
+        v
+    });
+    valid.then(|| updated.node_list("statements"))
+}
+
+// Fuse consume(a, build(a, b)) when build returns a fresh allocation.
+// The ordinary flow planner still checks every index and work limit.
+pub(super) fn compose_arrays(function: &Node, helpers: &BTreeMap<&str, &Node>) -> Option<Node> {
+    let [a, b]: [&Node; 2] = function.nodes("parameters").try_into().ok()?;
+    let keys = [a.str("name")?, b.str("name")?];
+    let [ret]: [&Node; 1] = function.node("body")?.nodes("statements").try_into().ok()?;
+    let call = ret.node("value")?;
+    let [first, nested]: [&Node; 2] = call.nodes("arguments").try_into().ok()?;
+    let [left, right]: [&Node; 2] = nested.nodes("arguments").try_into().ok()?;
+    let consume = helpers.get(call.str("callee")?)?;
+    let build = helpers.get(nested.str("callee")?)?;
+    if !ret.is("Return")
+        || function.str("returnType")? != "text"
+        || consume.str("returnType")? != "text"
+        || build.str("returnType")? != "array"
+        || keys[0] == keys[1]
+        || a.str("type")? != "array"
+        || b.str("type")? != "array"
+        || !call.is("Call")
+        || !nested.is("Call")
+        || !array_name(first, keys[0])
+        || !array_name(left, keys[0])
+        || !array_name(right, keys[1])
+    {
+        return None;
+    }
+    let mut items = scoped(build, keys, "utproducer")?;
+    let result = items.pop()?;
+    let init = items.first()?;
+    let id = init.str("name")?;
+    if !init.is("Declaration")
+        || !init.node("value")?.is("NewArray")
+        || !array_name(result.node("value")?, id)
+    {
+        return None;
+    }
+    let tail = scoped(consume, [keys[0], id], "utconsumer")?;
+    items.extend(tail);
+    Some(function.clone().with("body", block(items)))
+}
 
 // Visit statements in source order so each invocation gets its own local slots.
 fn expand_updates(

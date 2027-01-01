@@ -1,4 +1,6 @@
 import { translationOnly } from './translation-only.js';
+import frames from '../../examples/rosetta/20085.json' with { type: 'json' };
+import distance from '../../examples/rosetta/10052.json' with { type: 'json' };
 import csv from '../../examples/rosetta/18312.json' with { type: 'json' };
 import formatted from '../../examples/rosetta/13979.json' with { type: 'json' };
 import zodiac from '../../examples/rosetta/11571.json' with { type: 'json' };
@@ -12,6 +14,8 @@ import plot from '../../examples/rosetta/2998.json' with { type: 'json' };
 import propose from '../../examples/rosetta/5428.json' with { type: 'json' };
 import puzzle from '../../examples/rosetta/10176.json' with { type: 'json' };
 import prefixes from '../../examples/rosetta/12412.json' with { type: 'json' };
+import histogram from '../../examples/rosetta/13386.json' with { type: 'json' };
+import lsystem from '../../examples/rosetta/20396.json' with { type: 'json' };
 import latin from '../../examples/rosetta/12398.json' with { type: 'json' };
 import scopes from '../../examples/rosetta/14232.json' with { type: 'json' };
 import grid from '../../examples/rosetta/13943.json' with { type: 'json' };
@@ -58,6 +62,44 @@ function checkRows(task) {
     }
   }
 }
+
+it('packs byte rows and keeps scalar arguments private to each SQLite call', () => {
+  checkRows(frames);
+  for (const changed of [
+    frames.source.replace('encode([11, 22', 'encode([256, 22'),
+    frames.source.replace(
+      'encode([], 0)',
+      `encode([${'0, '.repeat(1024)}0], 0)`
+    ),
+  ]) {
+    assert.notEqual(changed, frames.source);
+    assert.throws(() => translator.translate(changed, 'javascript', 'sql'));
+  }
+});
+
+it('keeps nested scans of integer parameters and checks each subscript', () => {
+  checkRows(distance);
+  const invalid = distance.source.replace('a[symbol]', 'a[symbol + width]');
+  assert.notEqual(invalid, distance.source);
+  assert.throws(() => translator.translate(invalid, 'javascript', 'sql'));
+});
+
+it('passes a fresh vector to a read-only SQLite helper', () => {
+  checkRows(histogram);
+  const { source } = histogram;
+  for (const changed of [
+    source.replace('return counts;', 'return data;'),
+    source.replace('let pos = 0;', 'data[i] = 1; let pos = 0;'),
+    source.replace('let low =', 'counts[0] = 2; let low ='),
+    source.replace(
+      'let pos = 0;',
+      'if (i > 0) { return counts; } let pos = 0;'
+    ),
+  ]) {
+    assert.notEqual(source, changed);
+    assert.throws(() => translator.translate(changed, 'javascript', 'sql'));
+  }
+});
 
 it('shares increasing SQLite prefixes only after proving each original bound', () => {
   checkRows(prefixes);
@@ -552,4 +594,14 @@ it('parses signed digits in SQLite without skipping the rest of a procedure', ()
       /non-query-program/u
     );
   }
+});
+
+it('keeps four parallel vector arguments separate across SQLite calls', () => {
+  checkRows(lsystem);
+  const changed = lsystem.source.replace(
+    'actions[word[index]]',
+    'actions[actions.length]'
+  );
+  assert.notEqual(changed, lsystem.source);
+  assert.throws(() => translator.translate(changed, 'javascript', 'sql'));
 });

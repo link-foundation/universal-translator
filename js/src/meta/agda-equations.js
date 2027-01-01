@@ -3,7 +3,8 @@
 import data from '../../../data/runtime/agda-equations.json' with { type: 'json' };
 import { selectionPlan } from './agda-selection.js';
 import { withOrigin } from '../translation/source-origins.js';
-import { walk } from './tree.js';
+import { rewrite, walk } from './tree.js';
+import { collectionOperations } from './collections.js';
 const { types, ops, calls } = data;
 export const legacyPrefix = `${data.library.join('\n')}\n`;
 const previousPrefix = legacyPrefix.replace(
@@ -15,9 +16,16 @@ const collectionPrefix = Object.entries(data.collectionUpdates).reduce(
   (library, [before, after]) => library.replaceAll(before, () => after),
   previousPrefix
 );
-const prefix = collectionPrefix.replace(data.legacyScalarItem, data.scalarItem);
+const scalarPrefix = collectionPrefix.replace(
+  data.legacyScalarItem,
+  data.scalarItem
+);
+const prefix = scalarPrefix.replace(data.legacyDecimal, () =>
+  data.decimal.join('\n')
+);
 export const libraryPrefixes = [
   prefix,
+  scalarPrefix,
   collectionPrefix,
   previousPrefix,
   legacyPrefix,
@@ -31,6 +39,7 @@ export const floorDivision = `${data.floorDivision.join('\n')}\n`;
 export const predicates = `${data.predicates.join('\n')}\n`;
 export const chunks = `${data.chunks.join('\n')}\n`;
 export const growth = `${data.growth.join('\n')}\n`;
+export const itemGrowth = `${data.itemGrowth.join('\n')}\n`;
 export const commandLine = `${data.commandLine.join('\n')}\n`;
 const network = `${data.network.join('\n')}\n`;
 const app = (...args) => `(${args.join(' ')})`;
@@ -73,10 +82,13 @@ function number(x) {
       !Object.is(n, -0)
   );
   if (x.type === 'real') {
-    const s = Number.isInteger(n)
-      ? Math.abs(n).toFixed(1)
-      : String(Math.abs(n));
-    requireValue(!s.includes('e'));
+    let s = Number.isInteger(n) ? Math.abs(n).toFixed(1) : String(Math.abs(n));
+    // The magnitude bound above leaves only negative exponents. Preserve
+    // every significant digit in the decimal syntax accepted by the reader.
+    if (s.includes('e-')) {
+      const [digits, places] = s.split('e-');
+      s = `0.${'0'.repeat(Number(places) - 1)}${digits.replace('.', '')}`;
+    }
     return app('decimal', n < 0 ? app('primFloatNegate', s) : s);
   }
   requireValue(Number.isInteger(n));
@@ -115,11 +127,18 @@ const numericHelpers = new Set(
 export function expressionHelpers(body) {
   let numbers = false;
   let joined = false;
+  let integers = false;
+  let items = false;
   for (const { token } of applicationTokens(body)) {
     numbers ||= numericHelpers.has(token);
     joined ||= token === 'joinChunks';
+    integers ||= token === 'appendInt';
+    items ||= token === 'appendItem';
   }
-  return (numbers ? numeric : '') + (joined ? chunks : '');
+  return {
+    append: (integers ? growth : '') + (items ? itemGrowth : ''),
+    expressions: (numbers ? numeric : '') + (joined ? chunks : ''),
+  };
 }
 function operand(v, expected) {
   if (expected === 'real' && v.type === 'integer') {
@@ -241,12 +260,15 @@ function mutation(s) {
       requireValue(s.operator === '=');
       return app('assign', variable(s.name), expr(s.value));
     case 'ArrayAppend':
+      requireValue(s.array.kind === 'Name');
+      if (s.array.type === 'array' && s.value.type === 'integer') {
+        return app('appendInt', variable(s.array.name), expr(s.value));
+      }
       requireValue(
-        s.array.kind === 'Name' &&
-          s.array.type === 'array' &&
-          s.value.type === 'integer'
+        (s.array.type === 'array<text>' && s.value.type === 'text') ||
+          (s.array.type === 'array<real>' && s.value.type === 'real')
       );
-      return app('appendInt', variable(s.array.name), expr(s.value));
+      return app('appendItem', variable(s.array.name), expr(s.value));
     case 'IndexAssignment':
       return app('replace', variable(s.name), expr(s.index), expr(s.value));
   }
@@ -375,7 +397,6 @@ function returnsStatus(program) {
 export function runtimeFeatures(program) {
   const flags = {
     cli: Boolean(returnsStatus(program)),
-    append: false,
     byteStream: false,
     characterInput: false,
     filesystem: false,
@@ -387,7 +408,6 @@ export function runtimeFeatures(program) {
   };
   walk(program, (x) => {
     flags.cli ||= x.kind === 'ProcessArguments' && x.includeProgram === true;
-    flags.append ||= x.kind === 'ArrayAppend';
     flags.floorDivision ||= x.operator === 'floorDivide';
     flags.predicates ||= x.kind === 'Unary' || x.operation === 'map-has';
     flags.booleanComparison ||= booleanInequality(x);
@@ -399,11 +419,11 @@ export function runtimeFeatures(program) {
   });
   return flags;
 }
-function runtime(flags) {
+function runtime(flags, append) {
   return (
     prefix +
     (flags.cli ? commandLine : '') +
-    (flags.append ? growth : '') +
+    append +
     (flags.floorDivision ? floorDivision : '') +
     (flags.predicates ? predicates : '') +
     (flags.booleanComparison ? booleanComparison : '') +
@@ -569,6 +589,71 @@ export function agdaPlan(program, target) {
   }
   return selectionPlan(program) ?? actionPlan(program);
 }
+// In the IO grammar each statement encloses its continuation. Cutting the
+// text between two comment markers would leave that application unclosed.
+// The containing module supplies the runtime and any free names. As in
+// ordinary inference, unknown arithmetic and display operands default to Int.
+export function agdaFragment(program) {
+  if (program.imports?.length || program.definitions?.length) {
+    return undefined;
+  }
+  let free = false;
+  const typed = rewrite(program, (item) => {
+    if (
+      !item.type &&
+      (['Name', 'Call', 'AbsoluteValue'].includes(item.kind) ||
+        collectionOperations.get(item.operation)?.result === 'element')
+    ) {
+      free = true;
+      item.type = 'integer';
+    }
+    return item;
+  });
+  if (!free && !returnsStatus(typed) && !needsIO(typed)) {
+    return undefined;
+  }
+  try {
+    if (typed.functions.length) {
+      const lines = definitions(typed);
+      validateEquations(lines);
+      const text = lines.join('\n');
+      requireValue(text.length <= 64000);
+      return text;
+    }
+    return fragmentAction(typed);
+  } catch (error) {
+    if (!(error instanceof RangeError)) {
+      throw error;
+    }
+    return undefined;
+  }
+}
+
+function fragmentAction(typed) {
+  const statements = [
+    ...(typed.comments ?? []).map((text) => ({ kind: 'Comment', text })),
+    ...typed.main.statements,
+  ];
+  const value =
+    statements.length === 1 && statements[0].kind === 'Evaluate'
+      ? expr(statements[0].expression)
+      : undefined;
+  // A bare "empty" is also a valid identifier in a pure equation.
+  const text = value && value !== 'empty' ? value : block({ statements });
+  requireValue(text.length <= 64000);
+  application(text);
+  return `${text}\n`;
+}
+
+// Generated equations must fit the same bounds as handwritten input.
+function validateEquations(lines) {
+  for (const line of lines) {
+    const sep = line.indexOf(' = ');
+    if (sep >= 0 && !line.trimStart().startsWith('-- ')) {
+      application(line.slice(sep + 3));
+    }
+  }
+}
 function actionPlan(program) {
   if (
     !program.definitions?.length &&
@@ -589,22 +674,20 @@ function actionPlan(program) {
       ''
     );
     const body = lines.join('\n');
-    const result = `${
-      runtime(flags) + expressionHelpers(body) + (flags.network ? network : '')
-    }\n${body}`;
-    if (body.length <= 64000) {
-      // The generated equations must fit the same bounds as handwritten input.
-      for (const line of lines) {
-        const sep = line.indexOf(' = ');
-        if (sep >= 0 && !line.trimStart().startsWith('-- ')) {
-          application(line.slice(sep + 3));
-        }
-      }
-      return result;
-    }
+    requireValue(body.length <= 64000);
+    validateEquations(lines);
+    const helpers = expressionHelpers(body);
+    const prelude =
+      runtime(flags, helpers.append) +
+      helpers.expressions +
+      (flags.network ? network : '');
+    return `${prelude}\n${body}`;
   } catch (error) {
     if (!(error instanceof RangeError)) {
       throw error;
+    }
+    if (globalThis.process?.env?.UT_TRACE_AGDA === '1') {
+      console.warn(error.stack);
     }
   }
 }

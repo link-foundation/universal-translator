@@ -338,3 +338,407 @@ describe('standalone comments', () => {
     );
   });
 });
+
+describe('Elixir statement return scope', () => {
+  for (const source of [
+    'return 42;',
+    'return;',
+    'if (number <= 1) { return 1; }',
+    'while (true) { return 7; }',
+    'return 2;\nconsole.log(3);',
+  ]) {
+    it(`keeps the return in ${source}`, () => {
+      const code = translator.translateFragment(source, 'javascript', 'elixir');
+      expect(code.startsWith('try do\n')).toBe(true);
+      expect(code).toContain('throw({:ut_return,');
+      expect(code).toContain('catch\n');
+      const back = translator.translateFragment(code, 'elixir', 'javascript');
+      expect(back).toBe(
+        translator.translateFragment(source, 'javascript', 'javascript')
+      );
+      expect(() =>
+        translator.toMeta(code.replace('-> value', '-> 0'), 'elixir')
+      ).toThrow();
+    });
+  }
+
+  it('keeps an escaping return invalid outside a fragment', () => {
+    expect(() =>
+      translator.translate('return 42;', 'javascript', 'elixir')
+    ).toThrow();
+  });
+});
+
+describe('function returns in top-level dialects', () => {
+  for (const target of [
+    'ruby',
+    'lua',
+    'lua@5.3',
+    'lua@5.1',
+    'php',
+    'php@7',
+    'php@5',
+    'swift',
+    'swift@2',
+    'swift@1',
+    'perl',
+    'r',
+    'groovy',
+    'nim',
+    'bash',
+    'crystal',
+  ]) {
+    it(`keeps an extracted return local in ${target}`, () => {
+      for (const source of [
+        'return 42;',
+        'if (x < 2) { return x; }',
+        'return;',
+      ]) {
+        const code = translator.translateFragment(source, 'javascript', target);
+        expect(translator.translateFragment(code, target, 'javascript')).toBe(
+          translator.translateFragment(source, 'javascript', 'javascript')
+        );
+      }
+      expect(() =>
+        translator.translate('return 42;', 'javascript', target)
+      ).toThrow(/entry point/u);
+    });
+  }
+});
+
+describe('standalone array construction', () => {
+  it('keeps the fill and avoids binding the length as its own result', () => {
+    const expression = 'new Array(values + 1).fill(7);';
+    for (const to of [
+      'javascript@es5',
+      'java',
+      'java@5',
+      'java@1.4',
+      'd',
+      'csharp',
+      'csharp@6',
+      'csharp@5',
+      'c',
+      'cpp',
+      'objc',
+      'zig',
+      'ada',
+      'lua',
+      'lua@5.1',
+      'lua@5.3',
+      'pascal',
+      'vb',
+      'bash',
+    ]) {
+      const output = translateFragment(expression, 'javascript', to);
+      expect(output).toContain('7');
+      expect(output.toLowerCase()).toContain('values');
+      expect(output.toLowerCase()).toContain('items');
+      expect(output).toBe(
+        translateFragment(`const items = ${expression}`, 'javascript', to)
+      );
+      if (to === 'ada') {
+        expect(output.trim()).toMatch(/begin\s+null;\s+end;$/u);
+      }
+    }
+    expect(
+      translateFragment(expression, 'javascript', 'javascript').trim()
+    ).toBe(expression);
+  });
+});
+
+describe('SQL projection fragments', () => {
+  it('reads and writes scalar expressions without turning them into output statements', () => {
+    for (const [source, sql] of [
+      ['42', '42'],
+      ['"O\'Reilly"', "'O''Reilly'"],
+      ['limit + 1', '("limit" + 1)'],
+      ['3.0 / 2', '(3.0 / 2)'],
+      ['celsius * 9.0 / 5', '(("celsius" * 9.0) / 5)'],
+      ['(count + 2) * 3', '(("count" + 2) * 3)'],
+      ['value % 2 === 0', '(("value" % 2) = 0)'],
+      ['number !== 1', '("number" <> 1)'],
+      ['[1.0, 2.5]', 'json_array(1.0, 2.5)'],
+      [
+        'measurements[0] + 2.75',
+        '(json_extract("measurements", printf(\'$[%d]\', 0)) + 2.75)',
+      ],
+      [
+        'numbers[index + 1]',
+        'json_extract("numbers", printf(\'$[%d]\', ("index" + 1)))',
+      ],
+      ['numbers.length', 'json_array_length("numbers")'],
+      ['Math.abs(value)', 'abs("value")'],
+      ['factorial(number)', `ut_call('factorial', "number")`],
+      ['f(g(a, b), 3)', `ut_call('f', ut_call('g', "a", "b"), 3)`],
+      ['toCelsius(99.5)', "ut_call('toCelsius', 99.5)"],
+      ['abs(-3)', "ut_call('abs', -3)"],
+      ['repeat("😀", 2)', "ut_call('repeat', '😀', 2)"],
+    ]) {
+      const written = translateFragment(source, 'javascript', 'sql');
+      expect(written.trim()).toBe(sql);
+      expect(translateFragment(written, 'sql', 'javascript')).toBe(
+        translateFragment(source, 'javascript', 'javascript')
+      );
+    }
+    expect(translateFragment('SELECT 42;', 'sql', 'javascript').trim()).toBe(
+      'console.log(42);'
+    );
+  });
+
+  it('rejects trailing clauses, malformed SQL and invalid whole programs', () => {
+    for (const source of [
+      'SELECT',
+      '1 +',
+      '1, 2',
+      '1 FROM x',
+      '1; SELECT 2;',
+      '1 -- title',
+      '1 IS NULL',
+      'abs(1, 2)',
+      'json_extract(numbers, 1)',
+      "json_extract(numbers, printf('bad', 2))",
+      "json_extract(numbers, printf('$[%d]', -1))",
+      "json_extract(numbers, printf('$[%d]', 1.5))",
+      'json_array_length(1, 2)',
+      'json_array(unknown(1))',
+      'ut_call()',
+      'ut_call("column", 1)',
+      "ut_call('a.b', 1)",
+      "ut_call('f)', 1)",
+      "ut_call('f', unknown(1))",
+    ]) {
+      expect(() => parseFragment(source, 'sql')).toThrow();
+    }
+    expect(() => translator.translate('42;', 'javascript', 'sql')).toThrow();
+  });
+});
+
+describe('function output variables in statement fragments', () => {
+  for (const target of ['fortran', 'matlab']) {
+    it(`keeps the return value and exits its branch in ${target}`, () => {
+      for (const expression of [
+        'return 42;',
+        'if (x < 2) { return x; }',
+        'if (x < 2) { return x; } return 3;',
+        'return ut_fragment_result + 1;',
+      ]) {
+        const output = translateFragment(expression, 'javascript', target);
+        expect(output).not.toContain('undefined');
+        expect(output).not.toContain('stop ');
+        expect(output).toContain('return');
+        expect(translateFragment(output, target, 'javascript')).toBe(
+          translateFragment(expression, 'javascript', 'javascript')
+        );
+      }
+      const ordinary =
+        target === 'matlab'
+          ? 'ut_fragment_result = x;\nreturn;'
+          : 'ut_fragment_result = x\nreturn';
+      expect(translateFragment(ordinary, target, 'javascript')).not.toContain(
+        'return x;'
+      );
+    });
+  }
+});
+
+it('keeps Agda application fragments closed around their continuation', () => {
+  for (const input of [
+    'return 42;',
+    'if (x < 2) { return x; }',
+    'if (x < 0) { console.log(1); } else if (x < 3) { console.log(2); } else { console.log(x); }',
+    'for (const line of lines) { console.log(line); }',
+    'x + 1',
+    '[]',
+    'console.log(Math.abs(signedValue));',
+    "import { stackPop } from './common-library.mjs';\nconsole.log(stackPop(stack));",
+    "import { queuePeek } from './common-library.mjs';\nconsole.log(queuePeek(queue));",
+    'function isSmall(n) { if (n < 2) {return true;} return false; }',
+  ]) {
+    const output = translateFragment(input, 'javascript', 'agda');
+    expect(translateFragment(output, 'agda', 'javascript')).toBe(
+      translateFragment(input, 'javascript', 'javascript')
+    );
+  }
+  expect(translateFragment('return 42;', 'javascript', 'agda')).toBe(
+    '(next (yield (integer (pos 42))) done)\n'
+  );
+  for (const source of [
+    '(next (yield (integer (pos 42))) (',
+    '(next (yield unit) done) done',
+  ]) {
+    expect(() => parseFragment(source, 'agda')).toThrow();
+  }
+});
+
+describe('SQLite Unicode projections', () => {
+  it('preserves the shared text operations in either direction', () => {
+    for (const expression of [
+      'ut_scalar_length("word")',
+      'ut_utf16_length("word")',
+      'ut_scalar_at("word", 2)',
+      'ut_scalar_slice("word", -2, 3)',
+      "ut_compare('😀', '')",
+      'ut_join(\'Item \', ("index" + 1), \': \', ut_scalar_at("word", 1))',
+    ]) {
+      const js = translateFragment(expression, 'sql', 'javascript');
+      expect(translateFragment(js, 'javascript', 'sql').trim()).toBe(
+        expression
+      );
+    }
+    for (const source of [
+      'ut_scalar_length(1)',
+      'ut_scalar_at("value", 1.25)',
+      'ut_scalar_slice("word", 1)',
+      'ut_compare(1, 2)',
+      "ut_join('value', TRUE)",
+      "ut_join('flag', (1 = 2))",
+      "ut_join('value', 1.25)",
+      "ut_join('alone')",
+      "ut_remove_file('x')",
+    ]) {
+      expect(() => parseFragment(source, 'sql')).toThrow();
+    }
+  });
+});
+
+describe('SQLite projections with a host binding', () => {
+  it('keeps imported operations distinct from free calls', () => {
+    for (const to of ['javascript', 'javascript@es5', 'typescript']) {
+      for (const sql of [
+        "ut_collection('stack-create')",
+        "ut_call('stackCreate')",
+        'ut_read_line()',
+      ]) {
+        const js = translateFragment(sql, 'sql', to);
+        expect(translateFragment(js, to, 'sql').trim()).toBe(sql);
+      }
+    }
+  });
+  it('round-trips collection operations, arrays and individual input and output actions', () => {
+    for (const sql of [
+      "ut_collection('stack-create')",
+      `ut_collection('queue-enqueue', "items", 2)`,
+      `ut_collection('queue-dequeue', "items")`,
+      `ut_collection('map-set', "colors", 'blue', 23)`,
+      `ut_join("key", ' ', ut_collection('map-get', "colors", "key"))`,
+      `ut_array_fill(("limit" + 1), 1)`,
+      'ut_scalar_characters("word")',
+      'ut_arguments()',
+      'ut_read_line()',
+      "ut_read_file('in.txt')",
+      "ut_read_file_lines('in.txt')",
+      `ut_write_file('out.txt', "contents")`,
+    ]) {
+      const js = translateFragment(sql, 'sql', 'javascript');
+      expect(translateFragment(js, 'javascript', 'sql').trim()).toBe(sql);
+    }
+  });
+  it('requires a known operation with the right arity and isolates effects', () => {
+    for (const sql of [
+      "ut_collection('unknown')",
+      `ut_collection('stack-create', "items")`,
+      `ut_collection('map-set', "colors", 'blue')`,
+      "ut_collection('map-get', 5, 'blue')",
+      `ut_collection('stack-pop', "a") + 1`,
+      'ut_join(ut_read_line(), ut_read_line())',
+      "ut_write_file('x')",
+      'ut_arguments(1)',
+      'ut_array_fill(1.25, 0)',
+      'ut_scalar_characters(1)',
+    ]) {
+      expect(() => parseFragment(sql, 'sql')).toThrow();
+    }
+  });
+});
+
+describe('SQL statements in a single-row frame', () => {
+  it('keeps free columns and the distinction between initialization and updates', () => {
+    for (const [source, sql] of [
+      [
+        'const itemCount = numbers.length;',
+        'UPDATE "ut_frame" AS "ut_declare" SET "itemCount" = json_array_length("numbers");',
+      ],
+      [
+        'const measurements = [1.0, 2.5];',
+        'UPDATE "ut_frame" AS "ut_declare" SET "measurements" = json_array(1.0, 2.5);',
+      ],
+      [
+        'console.log(number === 1);',
+        `INSERT INTO "ut_output" ("line") SELECT iif(("number" = 1), 'true', 'false') FROM "ut_frame";`,
+      ],
+      [
+        'total += number;',
+        'UPDATE "ut_frame" SET "total" = ("total" + "number");',
+      ],
+      [
+        'numbers[i] = 3;',
+        `UPDATE "ut_frame" SET "numbers" = json_replace("numbers", printf('$[%d]', "i"), 3);`,
+      ],
+      [
+        'return total;',
+        'INSERT INTO "ut_return" ("value") SELECT "total" FROM "ut_frame";',
+      ],
+      ['return;', 'INSERT INTO "ut_return" DEFAULT VALUES;'],
+      [
+        'console.log(number);',
+        'INSERT INTO "ut_output" ("line") SELECT "number" FROM "ut_frame";',
+      ],
+    ]) {
+      const output = translateFragment(source, 'javascript', 'sql');
+      expect(output.trim()).toBe(sql);
+      expect(translateFragment(output, 'sql', 'javascript')).toBe(
+        translateFragment(source, 'javascript', 'javascript')
+      );
+    }
+  });
+  it('rejects other relations, mismatched arrays, invalid paths and trailing statements', () => {
+    for (const source of [
+      'UPDATE "data" SET "total" = 1;',
+      'UPDATE "ut_frame" SET "id" = 1; DELETE FROM "data";',
+      'UPDATE "ut_frame" SET "id" = 1 WHERE "x";',
+      `UPDATE "ut_frame" SET "items" = json_replace("other", printf('$[%d]', 0), 2);`,
+      `UPDATE "ut_frame" SET "items" = json_replace("items", printf('$[%d]', 1.1), 2);`,
+      'INSERT INTO "ut_return" ("value") SELECT 1 FROM "other";',
+      'INSERT INTO "ut_output" ("line") SELECT 1, 2 FROM "ut_frame";',
+    ]) {
+      expect(() => parseFragment(source, 'sql')).toThrow();
+    }
+  });
+});
+
+describe('SQLite control flow in a caller frame', () => {
+  it('preserves branches, nested loops, array updates and isolated functions', () => {
+    for (const source of [
+      'if (a < b) { return a; } else if (a === b) { return; } else { return b; }',
+      'for (const item of items) { if (item === wanted) { return item; } console.log(item); }',
+      'for (let i = 0; i < size; i++) { while (items[i] < i) { items[i] += 1; } }',
+      'function sumUp(count) { let total = 0; for (let i = 0; i < count; i++) { total += i; } return total; }',
+      'function factorial(n) { if (n <= 1) { return 1; } return n * factorial(n - 1); }',
+    ]) {
+      const sql = translateFragment(source, 'javascript', 'sql');
+      expect(sql.includes('AFTER UPDATE OF "tick"')).toBe(true);
+      expect(translateFragment(sql, 'sql', 'javascript')).toBe(
+        translateFragment(source, 'javascript', 'javascript')
+      );
+    }
+  });
+  it('rejects altered targets, extra side effects and non-integer indices', () => {
+    const sql = translateFragment(
+      'while (a > 0) { a -= 1; }',
+      'javascript',
+      'sql'
+    );
+    for (const changed of [
+      sql.replace("'1_b1',", "'1',"),
+      sql.replace('END;', 'DELETE FROM ut_frame;\nEND;'),
+      `${sql}DROP TABLE ut_frame;`,
+    ]) {
+      expect(changed === sql).toBe(false);
+      expect(() => parseFragment(changed, 'sql')).toThrow();
+    }
+    expect(() =>
+      translateFragment('if (ok) { data[1.5] = 3; }', 'javascript', 'sql')
+    ).toThrow();
+  });
+});

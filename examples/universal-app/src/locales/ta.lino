@@ -58,6 +58,8 @@ ta
     allOrNothing "முழுவதும் அல்லது எதுவுமில்லை (பகுதி மொழிபெயர்ப்பு இல்லை)"
     wrap "நீண்ட வரிகளை மடி"
     braces "சுருள் அடைப்புகள்"
+    functionNaming "செயல்கூறு பெயர்கள்"
+    variableNaming "மாறி பெயர்கள்"
     bracesWritten "எழுதியபடி"
     sameLine "கூற்றின் வரியில்"
     nextLine "தனி வரி"

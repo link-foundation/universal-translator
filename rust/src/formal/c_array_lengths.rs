@@ -651,7 +651,7 @@ pub(super) fn prepare_file_bytes(program: &Node, syntax: &Syntax) -> Result<Opti
                 | "ListDirectory"
                 | "WriteFileBytes"
         ) || item.str("operation") == Some("map-keys")
-            || (item.is("ProcessArguments") && syntax.id == "c");
+            || (item.is("ProcessArguments") && item.str("callee") == Some("process_arguments"));
     });
     if !needed {
         return Ok(None);

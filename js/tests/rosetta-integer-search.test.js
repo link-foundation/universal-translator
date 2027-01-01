@@ -103,6 +103,36 @@ it('schedules every integer contract exactly once in native CI', () => {
   expect(report.summary).toContain('2 textual profiles and 2 binary formats');
 });
 
+it('preserves numeric groups only in compatible independent editions', () => {
+  const sources = independentSources('n = 1_234_567\nprint(n)');
+  for (const id of [
+    'python',
+    'python@3.12',
+    'python@3.13',
+    'java',
+    'go',
+    'rust',
+    'typescript',
+    'php',
+    'csharp',
+  ]) {
+    expect(sources[id]).toContain('1_234_567');
+  }
+  expect(sources.cpp).toContain("1'234'567");
+  for (const id of [
+    'python@2',
+    'python@3.5',
+    'java@1.4',
+    'javascript@es5',
+    'csharp@5',
+    'php@5',
+    'c',
+  ]) {
+    expect(sources[id]).toContain('1234567');
+  }
+  expect(() => independentSources('n = 1__234\nprint(n)')).toThrow();
+});
+
 it('renders exact R integers without consulting the expected output', () => {
   const sources = independentSources('value = 100000\nprint(value)');
   expect(sources.r).toContain('cat(ut_integer_text(value)');

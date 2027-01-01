@@ -7,6 +7,57 @@ use crate::formal::parser::{Parsed, Parser};
 use crate::meta::{GrammarError, Node, name, number, text, walk};
 use std::collections::HashSet;
 
+/// The colon builtin expands words without running their values as commands.
+/// A separate -- preserves the boundary of an array of any length.
+pub(super) fn read_evaluation(p: &mut Parser) -> Parsed {
+    p.position += 2;
+    let sequence = p.kind(0) == TokenType::Symbol && p.accept("--");
+    let mut elements = Vec::new();
+    while !super::at_command_end(p) {
+        if p.is("(") {
+            return Err(GrammarError::syntax(
+                "Expected a Bash word",
+                p.current().line,
+            ));
+        }
+        elements.push(word(p)?);
+    }
+    if super::has_builtin_override(p, "builtin") || (!sequence && elements.len() != 1) {
+        return Err(GrammarError::syntax(
+            "Expected one Bash expression",
+            p.current().line,
+        ));
+    }
+    let expression = if sequence {
+        Node::new("ArrayLiteral").with("elements", elements)
+    } else {
+        elements.remove(0)
+    };
+    Ok(Node::new("Evaluate").with("expression", expression))
+}
+
+pub(super) fn evaluate(e: &mut super::Emitter, expression: &Node) -> super::Result<()> {
+    let mut line = String::from("builtin :");
+    if expression.is("ArrayLiteral") {
+        line.push_str(" --");
+        let values = expression
+            .nodes("elements")
+            .into_iter()
+            .map(|item| super::lift(e, item))
+            .collect::<super::Result<Vec<_>>>()?;
+        for item in values {
+            line.push(' ');
+            line.push_str(&super::word_of(e, &item, false)?);
+        }
+    } else {
+        let value = super::lift(e, expression)?;
+        line.push(' ');
+        line.push_str(&super::word_of(e, &value, false)?);
+    }
+    e.line(&line);
+    Ok(())
+}
+
 /// A single expansion such as "$count" reads back as the binding itself.
 /// Text arguments need the decimal spelling of an integer binding.
 pub(crate) fn text_arguments(current: Node) -> Node {
@@ -59,8 +110,13 @@ pub(super) fn word(p: &mut Parser) -> Parsed {
     }
     if p.is("-") && p.kind(1) == TokenType::Number {
         p.position += 1;
-        let value: f64 = p.next()?.value.parse().unwrap_or(0.0);
-        return Ok(number(-value));
+        let digits = p.next()?.value;
+        let value = number(-digits.parse::<f64>().unwrap_or(0.0));
+        return Ok(if digits.contains(['.', 'e', 'E']) {
+            value.with("type", "real")
+        } else {
+            value
+        });
     }
     if p.kind(0) == TokenType::Name {
         return Ok(text(p.next()?.value));
@@ -118,6 +174,38 @@ fn numeric_word(word: &str) -> Option<Node> {
         && n.to_string() == word
         && word != "-0")
         .then(|| number(n))
+}
+
+// Read only the exact whole-real form emitted by the Bash writer.
+// Other uses of %.0f can round a fraction or repeat the conversion.
+pub(super) fn whole_real_output(p: &mut Parser, newline: bool) -> Parsed {
+    let negative = p.is("-") && adjacent(p.peek(0), p.peek(1));
+    let token = p.peek(usize::from(negative));
+    if token.kind != TokenType::Number
+        || !token
+            .value
+            .parse::<f64>()
+            .is_ok_and(|n| safe_whole(n) && token.value == real_text(n))
+    {
+        return Err(GrammarError::syntax(
+            "Expected a whole real literal",
+            token.line,
+        ));
+    }
+    let literal = word(p)?;
+    if !super::at_command_end(p) {
+        return Err(GrammarError::syntax(
+            "Expected one whole real literal",
+            p.current().line,
+        ));
+    }
+    Ok(Node::new("Print")
+        .with("value", literal)
+        .with("newline", newline))
+}
+
+pub(super) fn safe_whole(n: f64) -> bool {
+    n.fract() == 0.0 && n.abs() <= crate::meta::MAX_SAFE_INTEGER
 }
 
 fn positional_local(p: &Parser) -> bool {
@@ -506,4 +594,26 @@ pub(super) fn validate_appends(items: Vec<&Node>, line: usize) -> Parsed<()> {
         }
     }
     Ok(())
+}
+
+pub(super) fn ansi_quoted(value: &str) -> String {
+    let escaped = value
+        .replace('\\', "\\\\")
+        .replace('\'', "\\'")
+        .replace('\n', "\\n")
+        .replace('\t', "\\t")
+        .replace('\r', "\\r");
+    format!("$'{escaped}'")
+}
+
+/// Text inside double quotes, where $, ", \ and ` need a backslash.
+pub(super) fn escape_quoted(value: &str) -> String {
+    let mut escaped = String::new();
+    for character in value.chars() {
+        if QUOTED_ESCAPES.contains(character) {
+            escaped.push('\\');
+        }
+        escaped.push(character);
+    }
+    escaped
 }

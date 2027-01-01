@@ -2,6 +2,10 @@
 // stack machine code described in lowering.js. The readers match the
 // instruction sequences that machine-assembly.js writes.
 
+import {
+  registers as gasArguments,
+  stackParameters,
+} from './machine-stack-arguments.js';
 import { pushComment } from '../translation/source-origins.js';
 import { linesOrigin } from './machine-source.js';
 
@@ -66,7 +70,6 @@ const armArithmetic = [
   [['sdiv x2, x0, x1', 'msub x0, x2, x1, x0'], 'remainder'],
   [['sdiv x0, x0, x1'], 'divide'],
 ];
-const gasArguments = ['rdi', 'rsi', 'rdx', 'rcx', 'r8', 'r9'];
 const armPush = exact('str x0, [sp, #-16]!');
 const armPop = (register) => exact(`ldr ${register}, [sp], #16`);
 const armSaveFrame = 'stp x29, x30, [sp, #-16]!';
@@ -437,6 +440,9 @@ function readGasFunction({ name, comments, body }, constants) {
     parameterCount += 1;
     index += 1;
   }
+  const added = stackParameters('gas', body, index, parameterCount, slots);
+  parameterCount += added;
+  index += 2 * added;
   if (name === 'main' && body[index] === nativeIoEntry('gas')) {
     index += 1;
   }
@@ -720,6 +726,9 @@ function readArm64Function({ name, comments, body }, constants) {
     parameterCount += 1;
     index += 1;
   }
+  const added = stackParameters('arm64', body, index, parameterCount, slots);
+  parameterCount += added;
+  index += 2 * added;
   if (name === 'main' && body[index] === nativeIoEntry('arm64')) {
     index += 1;
   }

@@ -274,7 +274,16 @@ class LlvmFunction {
         this.emit(
           `store ${this.slotType(slot)} ${this.pop()}, ptr ${this.slotAddress(slot)}`
         ),
-      pop: () => this.pop(),
+      pop: () => {
+        // An unused scalar definition already encodes a drop. Constants
+        // have no definition, a reload aliases an earlier stack value and
+        // a literal array has other uses for its stores. Give these a last
+        // use with an unused SSA result, without adding a memory access.
+        const { value, type, reload } = this.stack.pop();
+        if (reload >= 0 || type === 'ptr' || !value.startsWith('%')) {
+          this.emit(`${this.temporary()} = freeze ${type} ${value}`);
+        }
+      },
       arithmetic: ([name]) => {
         const right = this.pop();
         const left = this.pop();

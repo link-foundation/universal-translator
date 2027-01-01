@@ -1,6 +1,7 @@
 import { bashRealHelper, bashOperators } from '../meta/real-reductions.js';
 import runtimes from '../../../data/runtime/runtime-operations.json' with { type: 'json' };
 import {
+  isRandomBound,
   runtimeOperation,
   runtimeOperations,
   usesNativeByteText,
@@ -173,6 +174,8 @@ const inputRuntime = {
   gml: 'gml-input',
 };
 
+const wideRuntime = { csharp: 'csharp-wide', kotlin: 'kotlin-wide' };
+
 const runtimeTarget = ({ id, version }) => {
   const edition = `${id}@${version}`;
   return Object.hasOwn(runtimes, edition) ? edition : id;
@@ -265,10 +268,15 @@ export function runtimeOperationSource(source, syntax, textBuilders = ['']) {
           ? [definition(inputRuntime[target], kind, binding)]
           : []
       )
+      .concat(
+        wideRuntime[target]
+          ? [definition(wideRuntime[target], kind, binding)]
+          : []
+      )
       // Accept exact earlier definitions, including the Bash comparison
       // that printed its result for command substitution.
       .concat(
-        ['kova', 'bash'].includes(target)
+        ['kova', 'bash', 'crystal'].includes(target)
           ? [definition(`${target}-legacy`, kind, binding)]
           : []
       )
@@ -359,6 +367,31 @@ function simpleOperand(value, functions) {
   );
 }
 
+// A Fortran comparison must depend on the draw. Checking equality against
+// a possible result of a nonconstant draw leaves both outcomes reachable.
+function drawEquality(value, isDraw) {
+  if (
+    value.kind !== 'Binary' ||
+    !['equal', 'notEqual'].includes(value.operator)
+  ) {
+    return false;
+  }
+  const [draw, item] = isDraw(value.left)
+    ? [value.left, value.right]
+    : [value.right, value.left];
+  const limit = draw.arguments?.[0];
+  return (
+    isDraw(draw) &&
+    isRandomBound(limit) &&
+    limit.value > 1 &&
+    item.kind === 'Number' &&
+    item.type !== 'real' &&
+    Number.isInteger(item.value) &&
+    item.value >= 0 &&
+    item.value < limit.value
+  );
+}
+
 function isolatedDraw(value, isDraw, functions, target) {
   // Fortran permits skipping operands that cannot affect the result.
   // An additive offset needs the draw even when the other side is zero.
@@ -395,7 +428,7 @@ function drawPosition(current, target, functions) {
   ) {
     return current.value;
   }
-  if (target !== 'fortran' && current.kind === 'If') {
+  if (current.kind === 'If') {
     return current.condition;
   }
   if (
@@ -435,9 +468,12 @@ export function assertCompleteRandomDraws(
       draws += 1;
     }
     const value = drawPosition(current, target, functions);
+    const needsComparison = target === 'fortran' && current.kind === 'If';
     if (
       value &&
-      (isDraw(value) || isolatedDraw(value, isDraw, functions, target))
+      (needsComparison
+        ? drawEquality(value, isDraw)
+        : isDraw(value) || isolatedDraw(value, isDraw, functions, target))
     ) {
       complete += 1;
     }
@@ -906,6 +942,7 @@ export function runtimeOperationDefinitions(emitter) {
   const lines = [];
   const { lineComment } = emitter.syntax;
   const target = runtimeTarget(emitter.syntax);
+  const wide = emitter.syntax.numberSuffix === 'L' && wideRuntime[target];
   for (const [kind, binding] of emitter.runtimeOperations) {
     if (supportsRuntimeOperation(kind, target)) {
       lines.push(
@@ -913,6 +950,7 @@ export function runtimeOperationDefinitions(emitter) {
         ...((emitter.uses.has('input-lines') &&
           inputRuntime[target] &&
           definition(inputRuntime[target], kind, binding)) ||
+          (wide && definition(wide, kind, binding)) ||
           definition(target, kind, binding, emitter.textBuilder)),
         ''
       );
@@ -984,7 +1022,10 @@ export function writeRuntimeOperation(emitter, expression) {
   }
   // The ontology requires a positive int literal. Random.nextInt cannot
   // accept the long suffix of other literals in a widened Java program.
-  if (emitter.id === 'java' && expression.kind === 'RandomBelow') {
+  if (
+    ['java', 'kotlin', 'csharp'].includes(emitter.id) &&
+    expression.kind === 'RandomBelow'
+  ) {
     return `${binding}(${expression.arguments[0].value})`;
   }
   if (emitter.id === 'fortran') {

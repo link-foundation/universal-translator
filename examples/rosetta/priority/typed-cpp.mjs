@@ -31,14 +31,21 @@ export function scanBindings(rows, functions) {
   return { names, prototypes, writes, argumentsUsed };
 }
 
+// Integer arithmetic over existing sizes can be evaluated before the
+// call without moving a nested function call or a random draw.
+export function arithmetic([kind, data]) {
+  return (
+    kind === 'number' ||
+    kind === 'name' ||
+    (['add', 'subtract', 'multiply'].includes(kind) &&
+      arithmetic(data.left) &&
+      arithmetic(data.right))
+  );
+}
+
 // C++ and Pascal use named variables to set the length of an array.
 // Only lift pure initializers so evaluation order is preserved.
-export function nameTemporaries(
-  rows,
-  functions,
-  bindLiteral = () => false,
-  simpleLength = ([kind]) => ['number', 'name'].includes(kind)
-) {
+export function nameTemporaries(rows, functions, bindLiteral = () => false) {
   const { names, prototypes, writes, argumentsUsed } = scanBindings(
     rows,
     functions
@@ -49,7 +56,7 @@ export function nameTemporaries(
     function visit(term) {
       const [kind, data] = term;
       if (kind === 'new-array') {
-        if (!simpleLength(data.length) || !defaultFill(data)) {
+        if (!arithmetic(data.length) || !defaultFill(data)) {
           throw new Error('Expected a pure zero-filled vector');
         }
       }

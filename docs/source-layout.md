@@ -26,11 +26,47 @@ By default the dictionary groups functions, imports, comments and top-level stat
 
 - Use `toMeta(source, from, { representation: 'sequence' })` for a program with ordered `items`. Each item carries the original field and value. Positioned items follow source order. Unpositioned items follow them in field order. Both views work with `fromMeta`.
 - Use `toMeta(source, from, { syntax: 'cst' })` or `materializeMeta(program)` for JSON that includes layout. In the default in-memory view the layout properties are non-enumerable so existing walkers and semantic comparisons continue to operate on meaning alone.
-- Use `{ syntax: 'ast' }` for a tree without layout. It works with either representation. To inspect layout in Links Notation, use `formatMeta(program, { layout: true })`.
+- Use `{ syntax: 'ast' }` for a tree without layout. It works with either representation.
 
 In Rust, `Translator::to_meta` keeps the CST on the result. Borrow it with `program.concrete()` and use `reconstruct_concrete` for the text. Call `node.layout()` for a node's child references. Use `to_sequence()`, `to_dictionary()` and `to_ast()` to select the representation. `Translator::from_meta` accepts either program view.
 
 See the [runnable JavaScript example](../experiments/issue-81/layout.mjs) and the [Rust regression test](../rust/tests/source_layout.rs).
+
+## Read the relative layout
+
+The editor and `formatMeta(program, { layout: true })` show a sequence of
+links. In Rust, call `format_form(&program.with_layout(), false)`. For a
+Python program that imports math, declares a helper and prints its result,
+the root layout might read as follows.
+
+```text
+  layout
+    comment '# A sample'
+    import 'import math'
+    empty line
+    function foo
+    empty line
+    function main
+```
+
+Look up each function under `functions`. Top-level statements form the
+body of `function main`. If they surround a declaration, the layout names
+the successive parts of main in source order. If the source also declares
+a function called main, `entry true` identifies the script.
+
+`style` summarizes the concrete language, line ending, final newline,
+shortest nonempty indentation, opening brace placement and spacing around
+recognized binary operators. The last two use the most frequent observed
+choice. A function with comments, empty lines or unusual spacing can have
+its own layout. For example, `whitespace '  ' (after a) (before +)` places
+two spaces between those tokens in the preceding statement. An empty
+quoted value means the tokens touch. Statement numbers start at one.
+The specialized form keeps the reader's grammar items and refers to those
+items by number.
+
+The compact view is for inspection. For exact edits, token boundaries and
+source reconstruction, keep the CST. The JavaScript option
+`formatMeta(program, { layout: 'full' })` prints the complete record.
 
 ## Follow a program through the translator
 
@@ -72,10 +108,52 @@ Rust exposes the same stages as `parse_meta`, `generalize_meta`,
 display or serialization. Keep the original tree for semantic work.
 
 Both command lines accept one form switch on the `meta` command. Each form
-shows the reader's tree directly, including token and trivia data. Omit
-the switch to keep the existing nested text analysis and compact output.
+shows the relative layout in Links Notation. Add `--json` for complete
+token and trivia data. Omit the form switch to keep the existing nested
+text analysis.
 
 ```sh
 echo 'console.log(Math.abs(-7));' | universal-translator meta javascript - --specialized
 echo 'console.log(Math.abs(-7));' | universal-translator meta javascript - --generalized --json
 ```
+
+## Choose an output style
+
+Set `functionNaming` for declared functions and `variableNaming` for
+parameters and local variables. References follow their declarations.
+Omit either option to keep that role's target convention. For example,
+the words in `item count` have five spellings.
+
+| Option            | Result       |
+| ----------------- | ------------ |
+| `camel`           | `itemCount`  |
+| `pascal`          | `ItemCount`  |
+| `snake`           | `item_count` |
+| `ada`             | `Item_Count` |
+| `screaming-snake` | `ITEM_COUNT` |
+
+```js
+const code = 'function addOne(inputValue) { return inputValue + 1; }';
+const options = {
+  functionNaming: 'pascal',
+  variableNaming: 'snake',
+  indent: 2,
+};
+console.log(t.translate(code, 'javascript', 'python', options));
+// def AddOne(input_value):
+//   return input_value + 1
+```
+
+Use the same options with `translatePartial`, `fromMeta` or the live
+translation API. For separate stages, pass naming to `specializeMeta`
+and layout to `emitMeta`. Both CLIs accept `--function-naming` and
+`--variable-naming`. Rust uses `Options::function_naming` and
+`Options::variable_naming` with `formal::languages::Convention`.
+
+An explicit `indent` (1 to 16 spaces or `tab`) or `braces` (`same-line`
+or `next-line`) reformats the target. Go requires same-line braces.
+Target restrictions still apply. For example, Ruby prefixes uppercase
+local names with an underscore, and names that would collide can receive
+distinct encoded spellings. SQL keeps the canonical internal names of
+generated state columns. Naming options leave external library names,
+string literals and comments alone.

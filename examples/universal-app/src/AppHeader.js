@@ -32,6 +32,7 @@ function icon(name) {
 const tabs = Object.keys(icons);
 
 export function AppHeader({
+  release,
   target,
   tab,
   setTab,
@@ -112,6 +113,17 @@ export function AppHeader({
           'p',
           { className: 'eyebrow' },
           target ? h('a', { href: home }, t('app.title')) : t('app.eyebrow'),
+          release &&
+            h(
+              'a',
+              {
+                className: 'header-version',
+                href: release.url,
+                target: '_blank',
+                rel: 'noreferrer',
+              },
+              `v${release.version}`
+            ),
           target?.nativeLabel && target.nativeLabel !== target.label
             ? h('bdi', { className: 'endonym' }, target.nativeLabel)
             : null

@@ -113,12 +113,12 @@ function consumersOf(program, target) {
   ) {
     return;
   }
+  // An ordinary helper may dispatch to several named actions. A consumer
+  // calling another consumer would need a second specialization pass.
   let valid = consumers.size > 0;
-  for (const fn of program.functions) {
+  for (const { fn } of consumers.values()) {
     walk(fn.body, (part) => {
-      valid &&=
-        !consumers.has(part.callee) &&
-        (part.kind !== 'Invoke' || consumers.has(fn.name));
+      valid &&= !consumers.has(part.callee);
     });
   }
   return valid ? consumers : undefined;
@@ -152,7 +152,8 @@ function bindCalls(program, consumers) {
   let budget = 65536;
   let bound = 0;
   let valid = functions.size === program.functions.length;
-  callsIn(program.main, (item) => {
+  const callers = program.functions.filter((fn) => !consumers.has(fn.name));
+  callsIn([program.main, ...callers], (item) => {
     valid &&= item.kind !== 'Invoke';
     const consumer = consumers.get(item.callee);
     if (!valid || !consumer) {
@@ -228,13 +229,7 @@ export function lowerNamedActions(program, target) {
   if (!consumers || !bindCalls(program, consumers)) {
     return program;
   }
-  const functions = program.functions.flatMap((fn) => {
-    const consumer = consumers.get(fn.name);
-    return consumer
-      ? [...consumer.copies.values()].map((copy) => specialize(consumer, copy))
-      : [fn];
-  });
-  const main = rewrite(program.main, (item) => {
+  const bind = (item) => {
     const consumer = consumers.get(item.callee);
     if (!consumer) {
       return item;
@@ -244,6 +239,12 @@ export function lowerNamedActions(program, target) {
       dynamic(consumer.fn.parameters[i])
     );
     return { ...item, callee: consumer.copies.get(key).name, arguments: args };
+  };
+  const functions = program.functions.flatMap((fn) => {
+    const consumer = consumers.get(fn.name);
+    return consumer
+      ? [...consumer.copies.values()].map((copy) => specialize(consumer, copy))
+      : [rewrite(fn, bind)];
   });
-  return { ...program, functions, main };
+  return { ...program, functions, main: rewrite(program.main, bind) };
 }

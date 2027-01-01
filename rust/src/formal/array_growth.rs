@@ -39,7 +39,9 @@ pub(super) fn recognize(program: Node, settings: &Settings) -> Node {
     }
     if super::c_array_growth::uses_fixed_append_storage(language) {
         let local = super::c_array_growth::local_growth(program, language, true);
-        return if matches!(language, "kotlin" | "vb" | "fortran" | "matlab" | "gml") {
+        return if matches!(language, "java" | "kotlin") {
+            super::c_array_growth::raise_checked(local, language == "kotlin")
+        } else if matches!(language, "vb" | "fortran" | "matlab" | "gml") {
             super::c_array_growth::raise_inferred(local)
         } else {
             super::c_array_growth::bounded_growth(local, true)

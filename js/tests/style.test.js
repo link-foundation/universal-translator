@@ -1,6 +1,9 @@
+import { throws } from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'test-anywhere';
 
-import { createTranslator } from '../src/index.js';
+import { createTranslator, languages, machineTargetIds } from '../src/index.js';
+import { translatePair } from '../src/live/translate-pair.js';
 
 const translator = createTranslator();
 
@@ -16,6 +19,50 @@ const sign = [
 ].join('\n');
 
 describe('brace placement and indent width', () => {
+  it('preserves verified runtime definitions when styling user code', () => {
+    const source =
+      'function scale(x) {\n    return x * 2;\n}\nconsole.log(scale(21));\n';
+    for (const target of ['r', 'agda']) {
+      for (const options of [{}, { indent: 3 }]) {
+        const { text, errors } = translator.translatePartial(
+          source,
+          'javascript',
+          target,
+          options
+        );
+        expect(errors).toEqual([]);
+        translator.toMeta(text, target);
+        if (target === 'r' && options.indent) {
+          expect(text).toContain('\n   return(');
+        }
+      }
+    }
+  });
+
+  it('keeps generated library and query templates readable in styled demos', () => {
+    for (const [target, demo] of [
+      ['c', 'sieve-of-eratosthenes'],
+      ['objc', 'sieve-of-eratosthenes'],
+      ['rocq', 'temperature-conversion'],
+      ['sql', 'mutual-recursion'],
+    ]) {
+      const source = readFileSync(
+        new URL(`../../examples/programs/${demo}.js`, import.meta.url),
+        'utf8'
+      );
+      for (const options of [{}, { indent: 3 }]) {
+        const { text, errors } = translator.translatePartial(
+          `\n${source}`,
+          'javascript',
+          target,
+          options
+        );
+        expect(errors).toEqual([]);
+        translator.toMeta(text, target);
+      }
+    }
+  });
+
   it('puts each opening brace of C# on a line of its own', () => {
     const { text, lineMap } = translator.translatePartial(
       sign,
@@ -106,20 +153,115 @@ describe('brace placement and indent width', () => {
   });
 
   it('rejects styles a language cannot be written in', () => {
-    expect(() =>
-      translator.translatePartial(sign, 'javascript', 'go', {
-        braces: 'next-line',
+    throws(
+      () =>
+        translator.translatePartial(sign, 'javascript', 'go', {
+          braces: 'next-line',
+        }),
+      /Go needs the opening brace on the line of its statement/u
+    );
+    throws(
+      () =>
+        translator.translatePartial(sign, 'javascript', 'c', {
+          braces: 'below',
+        }),
+      /Unsupported brace style "below": same-line or next-line/u
+    );
+    throws(
+      () => translator.translate(sign, 'javascript', 'c', { indent: 0 }),
+      /Unsupported indent "0": a number of spaces from 1 to 16 or "tab"/u
+    );
+  });
+});
+
+describe('target naming conventions', () => {
+  const source = [
+    'function addOne(inputValue) {',
+    '  return inputValue + 1;',
+    '}',
+    'const valueHere = addOne(2);',
+    'console.log(valueHere);',
+    '',
+  ].join('\n');
+  const names = { functionNaming: 'pascal', variableNaming: 'screaming-snake' };
+
+  it('spells declarations on every target with ordinary bindings', () => {
+    for (const target of [...Object.keys(languages), ...machineTargetIds]) {
+      if (target === 'sql') {
+        continue;
+      }
+      const code = translator.translate(source, 'javascript', target, names);
+      expect(code).toContain('AddOne');
+      expect(code).toContain('INPUT_VALUE');
+      expect(code).toContain('VALUE_HERE');
+    }
+  });
+
+  it('preserves SQLite internal state columns', () => {
+    const sum =
+      'const userAge = 1; const itemCount = 2; console.log(userAge + itemCount);';
+    expect(translator.translate(sum, 'javascript', 'sql', names)).toContain(
+      'v_user_age, v_item_count'
+    );
+  });
+
+  it('styles references and declarations together in live and Meta output', () => {
+    const options = { ...names, indent: 2 };
+    const expected =
+      'def AddOne(INPUT_VALUE):\n  return INPUT_VALUE + 1\nVALUE_HERE = AddOne(2)\nprint(VALUE_HERE)\n';
+    const pair = translatePair({
+      input: source,
+      from: 'javascript',
+      to: 'python',
+      ...options,
+    });
+    expect(pair.text).toBe(expected);
+    expect(pair.views[1].source).toBe(expected);
+    const program = translator.toMeta(source, 'javascript');
+    const adapted = translator.specializeMeta(program, 'python', names);
+    expect(translator.emitMeta(adapted, 'python', { indent: 2 })).toBe(
+      expected
+    );
+    expect(
+      translator.fromMeta(program, 'python', { from: 'javascript', ...options })
+    ).toBe(expected);
+  });
+
+  it('leaves other roles and later requests at their defaults', () => {
+    expect(
+      translator.translate(source, 'javascript', 'python', {
+        functionNaming: 'ada',
       })
-    ).toThrow('Go needs the opening brace on the line of its statement');
-    expect(() =>
-      translator.translatePartial(sign, 'javascript', 'c', {
-        braces: 'below',
+    ).toContain('def Add_One(input_value)');
+    expect(
+      translator.translate(source, 'javascript', 'python', {
+        variableNaming: 'camel',
       })
-    ).toThrow('Unsupported brace style "below": same-line or next-line');
-    expect(() =>
-      translator.translate(sign, 'javascript', 'c', { indent: 0 })
-    ).toThrow(
-      'Unsupported indent "0": a number of spaces from 1 to 16 or "tab"'
+    ).toContain('def add_one(inputValue)');
+    expect(translator.translate(source, 'javascript', 'python')).toContain(
+      'def add_one(input_value)'
+    );
+    expect(
+      translator.translate(source, 'javascript', 'javascript', {
+        functionNaming: 'snake',
+      })
+    ).toContain('function add_one(inputValue)');
+  });
+
+  it('keeps distinct declarations when case folding would merge them', () => {
+    const pair = 'const Test = 1; const test = 2; console.log(Test + test);';
+    expect(translator.translate(pair, 'javascript', 'python', names)).toContain(
+      'print(utid_54_65_73_74 + utid_74_65_73_74)'
+    );
+  });
+
+  it('rejects unknown conventions before attempting partial translation', () => {
+    throws(
+      () =>
+        translator.translatePartial(source, 'javascript', 'python', {
+          variableNaming: 'constructor',
+        }),
+      /Unknown naming convention "constructor"/u
     );
   });
 });

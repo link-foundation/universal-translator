@@ -9,6 +9,7 @@ import {
 import {
   application,
   growth,
+  itemGrowth,
   prefix,
   libraryPrefixes,
   network,
@@ -211,6 +212,47 @@ for (const [file, from] of [
   });
 }
 
+it('appends text and tiny reals alongside integers in Agda', () => {
+  const source = [
+    'const names = ["appendInt"];',
+    'names.push("blue");',
+    'const measures = [2.0];',
+    'measures.push(-0.0000000125);',
+    'const ids = [1];',
+    'ids.push(2);',
+    'console.log(names[1]);',
+    'console.log(measures[1]);',
+    'console.log(ids[1]);',
+  ].join('\n');
+  const { equivalent, translation } = checkEquivalence(translator, {
+    source,
+    from: 'javascript',
+    to: 'agda',
+  });
+  expect(equivalent).toBe(true);
+  expect(translation).toContain('(appendItem v-names (string "blue"))');
+  expect(translation).toContain('0.0000000125');
+  expect(translation).toContain('(appendInt v-ids');
+  for (const helper of [growth, itemGrowth]) {
+    expect(() =>
+      translator.toMeta(translation.replace(helper, ''), 'agda')
+    ).toThrow();
+  }
+});
+
+it('ignores Agda helper names inside list elements', () => {
+  const source =
+    'const names = ["appendInt"]; names.push("appendItem"); console.log(names[1]);';
+  const { equivalent, translation } = checkEquivalence(translator, {
+    source,
+    from: 'javascript',
+    to: 'agda',
+  });
+  expect(equivalent).toBe(true);
+  expect(translation.includes(growth)).toBe(false);
+  expect(translation).toContain(itemGrowth);
+});
+
 it('preserves negated Agda map membership and the lookup key', () => {
   const source = readFileSync(
     new URL(
@@ -398,6 +440,21 @@ it('maps each fetch on shared Agda lines to its own argument in both directions'
   }
 });
 
+it('uses decimal output for fractions below one tenth and reads the previous Agda library', () => {
+  const source = 'console.log(0.0625);';
+  const code = translator.translate(source, 'javascript', 'agda');
+  expect(code).toContain('Numeric.showFFloat Nothing');
+  expect(code).toContain('Numeric.showEFloat Nothing');
+  const old = libraryPrefixes[1] + code.slice(prefix.length);
+  expect(old).toContain('else show x)');
+  expect(translator.translate(old, 'agda', 'javascript')).toBe(
+    translator.translate(code, 'agda', 'javascript')
+  );
+  expect(() =>
+    translator.toMeta(code.replace('1e-6', '1e-3'), 'agda')
+  ).toThrow();
+});
+
 it('accepts the previous Agda line reader and requires the character helper', () => {
   const lines =
     "import { readLine } from './common-library.mjs';\nconsole.log(readLine());\n";
@@ -407,11 +464,11 @@ it('accepts the previous Agda line reader and requires the character helper', ()
   expect(code).not.toContain('tail xs,head xs');
   expect(code.match(/error "empty collection"/gu).length).toBe(4);
   expect(code).toContain('x1 >= toInteger (T.length x0) then T.empty');
-  for (const previous of libraryPrefixes.slice(2)) {
+  for (const previous of libraryPrefixes.slice(3)) {
     expect(previous).toContain('fmap head');
     expect(previous).toContain('tail xs,head xs');
   }
-  for (const previous of libraryPrefixes.slice(1)) {
+  for (const previous of libraryPrefixes.slice(2)) {
     const old = previous + code.slice(prefix.length);
     expect(previous).not.toContain(
       'x1 >= toInteger (T.length x0) then T.empty'

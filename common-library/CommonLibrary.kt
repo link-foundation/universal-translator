@@ -88,6 +88,14 @@ fun utWriteFileBytes(path: String, values: IntArray) {
     java.io.File(path).writeBytes(data)
 }
 
+fun utWriteFileBytes(path: String, values: LongArray) {
+    val data = ByteArray(values.size) {
+        require(values[it] in 0L..255L)
+        values[it].toByte()
+    }
+    java.io.File(path).writeBytes(data)
+}
+
 private fun utPath(path: String) = java.io.File(path).toPath()
 
 fun utIsFile(path: String): Boolean = Files.isRegularFile(utPath(path))

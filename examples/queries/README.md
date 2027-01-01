@@ -52,3 +52,35 @@ when exhausted. The ECMAScript 5 output uses a `next()` method returning
 `{ done: false, value: ... }` or `{ done: true }`. Both forms capture the input
 once. The reader checks the bindings, cursor updates and termination conditions
 before reconstructing a deferred projection.
+
+## Embedding SQLite fragments
+
+Use Node 24 or newer to run these examples from the repository root.
+
+- `node examples/queries/sql-bindings.mjs` binds free calls by name.
+- `node examples/queries/sql-collections.mjs` supplies arrays, collections and I/O.
+- `node examples/queries/sql-frame.mjs` executes statements in a single row.
+- `node examples/queries/sql-steps.mjs` executes a function, loops and branches.
+
+A fragment needs its enclosing scope. Allocate a fresh, private SQLite
+connection for each invocation. Create one row in `ut_frame` with a distinct
+column for every parameter, local, loop variable and free binding. The
+examples use camel case for declared names. Use integer storage for integers,
+JSON arrays for indexed values, and indices within bounds. Use separate
+temporary tables `ut_output(line)` and `ut_return(value)`. A row with a null
+return value represents a bare return. An empty table means fallthrough.
+
+For branches, loops and functions, execute the translated script to install
+temporary triggers. A function starts when the caller inserts one row of
+arguments into its `ut_fn_` table. Advance either form with
+`UPDATE ut_run SET tick = tick + 1 WHERE pc <> ''` until it changes no rows.
+Only the host changes the tick. This allows a finite execution budget and
+keeps nested loops independent of the recursive trigger depth. Read output
+in rowid order after each step, including during recursive calls.
+
+The structured form accepts one function with parameters or one control
+statement, up to 128 statements and 16 levels. It uses unit increments
+and snapshots the input of each array traversal. Use distinct names
+without shadowing, stable traversal inputs and pure expression callbacks.
+The caller supplies free functions and any recursive dispatch. Only run
+trusted scripts with the expected bindings in the private connection.

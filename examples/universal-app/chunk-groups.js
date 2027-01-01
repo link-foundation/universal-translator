@@ -27,10 +27,10 @@ const chunkGroups = [
     /[\\/]js[\\/]src[\\/]translation[\\/](comment-syntax|concrete-syntax|source-syntax|source-origins|source-spans)\.js$/,
   ],
   [
-    // Layout identifies generated runtime headings. Keep its dependency
-    // on formal operations out of the source records used by the ontology.
-    'translator-layout',
-    /[\\/]js[\\/]src[\\/]translation[\\/](emission-map|layout)\.js$/,
+    // Writers record their emissions before layout inspects the generated
+    // libraries. Only layout needs the dialect readers.
+    'translator-emission',
+    /[\\/]js[\\/]src[\\/]translation[\\/]emission-map\.js$/,
   ],
   [
     'translator-machine',

@@ -14,15 +14,18 @@ import {
   fortranExpression,
   fortranProgram,
   fortranBindings,
+  separateDraws,
 } from './typed-fortran.mjs';
 import { vbProgram } from './typed-vb.mjs';
 import { nimProgram, nimExpression } from './typed-nim.mjs';
 import { scalaProgram, scalaType, scalaIndex } from './typed-scala.mjs';
-import { reserveAppends } from './recipe-appends.mjs';
+import { typedAppends } from './typed-growth.mjs';
 import { braceLines, range } from './recipe-range.mjs';
 import { operation, symbols } from './recipe-operations.mjs';
 
 import {
+  BindingConflict,
+  wideFileBytes,
   system,
   comparison,
   functions,
@@ -30,7 +33,7 @@ import {
   literal,
   infer,
 } from './typed-inference.mjs';
-import { scopedRows } from './recipe-signatures.mjs';
+import { scopedLocals, scopedRows } from './recipe-signatures.mjs';
 import { expandActions, typedCallbacks } from './typed-callbacks.mjs';
 
 export { infer };
@@ -277,6 +280,47 @@ function formatValue(term, language, types, value) {
   return `("" + ${value(term)})`;
 }
 
+function drawBound(args) {
+  const [bound] = args;
+  if (
+    args.length !== 1 ||
+    bound[0] !== 'number' ||
+    !/^[1-9]\d*$/u.test(bound[1]) ||
+    Number(bound[1]) > 2147483647
+  ) {
+    throw new Error('Expected a positive integer draw bound');
+  }
+  return bound[1];
+}
+
+function callExpression(a, { language, wide, helpers, comment, value, index }) {
+  const scalar = ['scalar-at', 'scalar-slice'].includes(a.callee[1]);
+  const target =
+    language === 'csharp' && wide && scalar ? 'csharp-wide' : language;
+  const fn = operation(a.callee[1], target, helpers, comment);
+  if (!/^\w+$/u.test(fn)) {
+    throw new Error('unsupported operation');
+  }
+  const args = a.arguments?.[1] ?? [];
+  // A random draw accepts a positive 32-bit literal even in wide recipes.
+  if (
+    wide &&
+    a.callee[1] === 'random-below' &&
+    ['java', 'java@1.4', 'csharp', 'kotlin'].includes(language)
+  ) {
+    return `${fn}(${drawBound(args)})`;
+  }
+  const rendered = args.map((arg, position) =>
+    scalar && position > 0 ? index(arg) : value(arg)
+  );
+  const result = `${fn}(${rendered.join(', ')})`;
+  return wide &&
+    language === 'kotlin' &&
+    ['scalar-length', 'scalar-compare'].includes(a.callee[1])
+    ? `(0L + ${result})`
+    : result;
+}
+
 function expressions(rows, language, custom, wide = false) {
   const cs = language === 'csharp';
   const cpp = language === 'cpp';
@@ -393,15 +437,20 @@ function expressions(rows, language, custom, wide = false) {
         if (language === 'scala') {
           return `${value(a.array)}(${scalaIndex(a.index, value)})`;
         }
+        if (wide && kotlin && types(a.array) === 'int[]') {
+          return `(0L + ${value(a.array)}[${index(a.index)}])`;
+        }
         return `${value(a.array)}[${index(a.index)}]`;
       case 'call':
-      case 'call-without-arguments': {
-        const fn = operation(a.callee[1], language, helpers, comment);
-        if (!/^\w+$/u.test(fn)) {
-          throw new Error('unsupported operation');
-        }
-        return `${fn}(${(a.arguments?.[1] ?? []).map(value).join(', ')})`;
-      }
+      case 'call-without-arguments':
+        return callExpression(a, {
+          language,
+          wide,
+          helpers,
+          comment,
+          value,
+          index,
+        });
       default:
         throw new Error(`unsupported expression ${key}`);
     }
@@ -480,17 +529,17 @@ export function entryBody(rows) {
   return body.map(([depth, key, fields]) => [depth - 1, key, fields]);
 }
 
-function prepareRows(rows, language, wide) {
+function prepareRows(rows, language, wide, scope = scopedRows) {
   rows = typedCallbacks(rows);
   rows = entryBody(rows);
   if (language !== 'fortran') {
-    rows = expandActions(rows);
+    rows = expandActions(rows, scope);
     if (rows.some(([, , a]) => a.name?.[0] === 'literal-name')) {
       rows = scopedRows(rows, 'encoded');
     }
   }
   rows = resolveEmptyArrays(
-    language === 'fortran' ? rows : reserveAppends(rows)
+    language === 'fortran' ? rows : typedAppends(rows, language)
   );
   if (
     ['java', 'java@1.4', 'csharp', 'csharp@5', 'd', 'pascal', 'vb'].includes(
@@ -503,7 +552,21 @@ function prepareRows(rows, language, wide) {
 }
 
 export function typedSource(rows, language, wide = false) {
-  rows = prepareRows(rows, language, wide);
+  const prepared = prepareRows(rows, language, wide);
+  try {
+    return renderTyped(prepared, language, wide);
+  } catch (error) {
+    if (!(error instanceof BindingConflict) || language === 'fortran') {
+      throw error;
+    }
+    // Preserve the original names unless distinct locals share a spelling
+    // and cannot share one inferred type. Fortran handles this separately.
+    const scoped = prepareRows(rows, language, wide, scopedLocals);
+    return renderTyped(scopedLocals(scoped, 'encoded'), language, wide);
+  }
+}
+
+function renderTyped(rows, language, wide) {
   if (language === 'fortran') {
     return fortranBindings(
       expandSteps(rows, language),
@@ -524,14 +587,17 @@ export function typedSource(rows, language, wide = false) {
       functions,
       cArguments(rows, infer(rows, 'c', wide))
     );
-    return cProgram(bindings, language, (custom) =>
-      expressions(bindings.statements, 'c', custom, wide)
+    return cProgram(
+      bindings,
+      language,
+      (custom) => expressions(bindings.statements, 'c', custom, wide),
+      wideFileBytes(rows, wide)
     );
   }
   if (language === 'pascal') {
     // Pascal loop variables live in the enclosing procedure. Use private
     // counters even for constant bounds when the recipe reuses a name.
-    const expanded = expandSteps(rows, language);
+    const expanded = expandSteps(separateDraws(rows), language);
     // A Unicode literal can widen Concat to WideString. Bind it as
     // UTF8String to avoid an implicit, lossy conversion back to bytes.
     const { statements, prototypes } = nameTemporaries(
@@ -753,11 +819,18 @@ function otherSource(rows, language, cpp, wide) {
     body.unshift('CommonLibrary.setProcessArguments(this, args)');
   }
   if (swift || groovy) {
-    return [...helpers.values(), ...methods, ...body, '']
-      .map((line) => line.replace(/;$/u, ''))
-      .join('\n');
+    return scriptProgram(language, helpers, methods, body);
   }
   return wrapped({ language, kotlin, cpp, cs, helpers, methods, body });
+}
+function scriptProgram(language, helpers, methods, body) {
+  const imports =
+    language === 'swift@1' && helpers.has('ut_random_below')
+      ? ['import Darwin']
+      : [];
+  return [...imports, ...helpers.values(), ...methods, ...body, '']
+    .map((line) => line.replace(/;$/u, ''))
+    .join('\n');
 }
 function dartProgram(helpers, methods, body) {
   const imports = [];
@@ -768,6 +841,11 @@ function dartProgram(helpers, methods, body) {
   const lines = [...methods, ...body];
   if (lines.some((line) => line.includes('stdout.write('))) {
     imports.push("import 'dart:io';");
+  }
+  // Keep the dart:math directive in the draw helper before any declaration.
+  if (helpers.has('ut_random_below')) {
+    imports.push(helpers.get('ut_random_below'));
+    helpers.delete('ut_random_below');
   }
   const argv = lines.some((line) => line.includes('processArguments('));
   if (argv) {

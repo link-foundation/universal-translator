@@ -75,6 +75,29 @@ fn requires_matching_aarch64_page_and_offset_symbols_for_printed_text() {
 }
 
 #[test]
+fn preserves_stack_arguments_and_surrounding_operands() {
+    let append: serde_json::Value =
+        serde_json::from_str(include_str!("../../examples/rosetta/7796.json")).unwrap();
+    let nested = r#"function combine(a, b, c, d, e, f, g, h, i, j) {
+  return a + b + c + d + e + f + g * 10 + h * 100 + i * 1000 + j * 10000;
+}
+console.log(3 + combine(1, 2, 3, 4, 5, 6, 7, 8, 9, combine(1, 2, 3, 4, 5, 6, 7, 8, 9, 0)));"#;
+    let translator = Translator::new();
+    for target in ["nasm", "gas", "arm64"] {
+        for source in [append["source"].as_str().unwrap(), nested] {
+            let report = check_equivalence(
+                &translator,
+                (source, "javascript"),
+                (None, target),
+                Options::default(),
+            )
+            .unwrap();
+            assert!(report.equivalent, "{target}: {:?}", report.differences);
+        }
+    }
+}
+
+#[test]
 fn loads_llvm_local_stack_addr_separately_from_numbered_spills() {
     let source = "let stack = 2; stack = stack + 3; console.log(stack);";
     let report = check_equivalence(
@@ -158,6 +181,22 @@ return
     read_jvm(&initialized).unwrap();
     read_jvm(&source.replace("skip:", "skip:\nreturn")).unwrap();
     read_jvm(&source.replace("skip:", "skip:\ngoto skip")).unwrap();
+}
+
+#[test]
+fn keeps_a_discarded_host_effect_inside_its_branch() {
+    let translator = Translator::new();
+    let source = include_str!("../../experiments/issue-99/GuardedDirectory.j");
+    let expected = r#"import { makeDirectory } from './common-library.mjs';
+if (1 > 0) { makeDirectory("folder"); }"#;
+    assert_eq!(
+        translator
+            .translate(source, "jvm", "javascript", Mode::default())
+            .unwrap(),
+        translator
+            .translate(expected, "javascript", "javascript", Mode::default())
+            .unwrap()
+    );
 }
 
 #[test]

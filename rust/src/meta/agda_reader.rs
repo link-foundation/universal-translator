@@ -4,8 +4,8 @@ use super::{
     Node,
     agda_equations::{
         BOOLEAN_COMPARISON, BYTE_STREAM, CHARACTER_INPUT, CHUNKS, COLLECTION_PREFIX, COMMAND_LINE,
-        DATA, FILESYSTEM, FLOOR_DIVISION, GROWTH, IDENT, LEGACY_PREFIX, NETWORK, NUMERIC,
-        PREDICATES, PREFIX, PREVIOUS_PREFIX, RANDOM,
+        DATA, FILESYSTEM, FLOOR_DIVISION, GROWTH, IDENT, ITEM_GROWTH, LEGACY_PREFIX, NETWORK,
+        NUMERIC, PREDICATES, PREFIX, PREVIOUS_PREFIX, RANDOM, SCALAR_PREFIX,
     },
     block, number, text, walk,
 };
@@ -314,7 +314,7 @@ impl<'a> Term<'a> {
                 .with("name", name(n.atom()?, "v")?)
                 .with("operator", "=")
                 .with("value", x.expression()?),
-            ("appendInt", [n, x]) => Node::new("ArrayAppend")
+            ("appendInt" | "appendItem", [n, x]) => Node::new("ArrayAppend")
                 .with(
                     "array",
                     Node::new("Name").with("name", name(n.atom()?, "v")?),
@@ -409,7 +409,14 @@ fn reverse(table: &str, token: &str) -> Option<&'static str> {
         .iter()
         .find_map(|(k, v)| (v == token).then_some(k.as_str()))
 }
-pub(super) fn expression_helpers(body: &str) -> Option<(bool, bool)> {
+#[derive(Debug, Default, PartialEq)]
+pub(super) struct Helpers {
+    pub numbers: bool,
+    pub joined: bool,
+    pub integers: bool,
+    pub items: bool,
+}
+pub(super) fn expression_helpers(body: &str) -> Option<Helpers> {
     static HELPERS: LazyLock<Vec<&str>> = LazyLock::new(|| {
         NUMERIC
             .lines()
@@ -417,15 +424,16 @@ pub(super) fn expression_helpers(body: &str) -> Option<(bool, bool)> {
             .collect()
     });
     let mut rest = body.trim_start();
-    let mut numbers = false;
-    let mut joined = false;
+    let mut helpers = Helpers::default();
     while !rest.is_empty() {
         let token = TOKENS.find(rest)?;
-        numbers |= HELPERS.contains(&token.as_str());
-        joined |= token.as_str() == "joinChunks";
+        helpers.numbers |= HELPERS.contains(&token.as_str());
+        helpers.joined |= token.as_str() == "joinChunks";
+        helpers.integers |= token.as_str() == "appendInt";
+        helpers.items |= token.as_str() == "appendItem";
         rest = rest[token.end()..].trim_start();
     }
-    Some((numbers, joined))
+    Some(helpers)
 }
 fn application(source: &str) -> Option<Term<'_>> {
     located_application(source, None, 0)
@@ -527,57 +535,12 @@ fn equation(signature: &str, line: &str, locator: &SourceLocator, offset: usize)
             .with("comments", Vec::<String>::new()),
     )
 }
-pub(crate) fn read(source: &str) -> Option<Node> {
-    let normalized = source.replace("\r\n", "\n");
-    let Some(rest) = normalized
-        .strip_prefix(PREFIX.as_str())
-        .or_else(|| normalized.strip_prefix(COLLECTION_PREFIX.as_str()))
-        .or_else(|| normalized.strip_prefix(PREVIOUS_PREFIX.as_str()))
-        .or_else(|| normalized.strip_prefix(LEGACY_PREFIX.as_str()))
-    else {
-        return super::agda_selection::read(source);
-    };
-    let cli = rest.strip_prefix(COMMAND_LINE.as_str());
-    let rest = cli.unwrap_or(rest);
-    let execute = if cli.is_some() {
-        "executeStatus"
-    } else {
-        "execute"
-    };
-    let append = rest.strip_prefix(GROWTH.as_str());
-    let rest = append.unwrap_or(rest);
-    let floor = rest.strip_prefix(FLOOR_DIVISION.as_str());
-    let rest = floor.unwrap_or(rest);
-    let predicates = rest.strip_prefix(PREDICATES.as_str());
-    let rest = predicates.unwrap_or(rest);
-    let comparison = rest.strip_prefix(BOOLEAN_COMPARISON.as_str());
-    let rest = comparison.unwrap_or(rest);
-    let stream = rest.strip_prefix(BYTE_STREAM.as_str());
-    let rest = stream.unwrap_or(rest);
-    let character = rest.strip_prefix(CHARACTER_INPUT.as_str());
-    let rest = character.unwrap_or(rest);
-    let filesystem = rest.strip_prefix(FILESYSTEM.as_str());
-    let rest = filesystem.unwrap_or(rest);
-    let random = rest.strip_prefix(RANDOM.as_str());
-    let rest = random.unwrap_or(rest);
-    let numeric = rest.strip_prefix(NUMERIC.as_str());
-    let rest = numeric.unwrap_or(rest);
-    let chunks = rest.strip_prefix(CHUNKS.as_str());
-    let rest = chunks.unwrap_or(rest);
-    let network = rest.strip_prefix(NETWORK.as_str());
-    let rest = network.unwrap_or(rest);
-    if rest.encode_utf16().count() > 64001
-        || expression_helpers(rest)? != (numeric.is_some(), chunks.is_some())
-    {
-        return None;
-    }
-    let locator = SourceLocator::new(source);
-    let body = rest.trim_start();
-    let first = normalized[..normalized.len() - body.len()]
-        .bytes()
-        .filter(|b| *b == b'\n')
-        .count();
-    let body = source.splitn(first + 1, '\n').nth(first)?;
+fn read_equations(
+    body: &str,
+    locator: &SourceLocator,
+    first: usize,
+    execute: Option<&str>,
+) -> Option<Vec<Node>> {
     let mut lines = equations(body.trim_end())
         .map(|(i, line)| (locator.line_start(first + i), line))
         .peekable();
@@ -598,6 +561,12 @@ pub(crate) fn read(source: &str) -> Option<Node> {
             return None;
         }
         loop {
+            if execute.is_none() && lines.peek().is_none() {
+                return items
+                    .iter()
+                    .any(|item| item.is("Function"))
+                    .then_some(items);
+            }
             let (offset, line) = lines.next()?;
             if line.is_empty() {
                 break;
@@ -611,22 +580,123 @@ pub(crate) fn read(source: &str) -> Option<Node> {
                 continue;
             }
             let (start, definition) = lines.next()?;
-            items.push(equation(line, definition, &locator, start)?);
+            items.push(equation(line, definition, locator, start)?);
         }
     }
+    let execute = execute?;
     if lines.next()?.1 != "main : IO ⊤" {
         return None;
     }
     let (start, main) = lines.next()?;
-    let code = located_application(main.strip_prefix("main = ")?, Some(&locator), start + 7)?;
+    let code = located_application(main.strip_prefix("main = ")?, Some(locator), start + 7)?;
     if lines.next().is_some() || code.head != execute || code.args.len() != 1 {
         return None;
     }
     items.extend(code.args[0].body()?.node_list("statements"));
+    Some(items)
+}
+
+pub(super) fn valid_application(text: &str) -> bool {
+    application(text).is_some()
+}
+
+pub(crate) fn fragment(source: &str) -> Option<Node> {
+    if source.encode_utf16().count() > 64001 {
+        return None;
+    }
+    let locator = SourceLocator::new(source);
+    let items = if source.trim_start().starts_with('(') {
+        let term = located_application(source, Some(&locator), 0)?;
+        if matches!(term.head, "next" | "local") || term.head.starts_with("-- ") {
+            let main = super::rewrite(term.body()?, |mut item| {
+                if item.is("If")
+                    && let Some(branch) = item.node("otherwise")
+                    && let [child] = branch.nodes("statements").as_slice()
+                    && child.is("If")
+                {
+                    let child = (*child).clone();
+                    item.set("otherwise", child);
+                }
+                item
+            });
+            main.node_list("statements")
+        } else {
+            vec![Node::new("Evaluate").with("expression", term.expression()?)]
+        }
+    } else if source.contains("{-# NON_TERMINATING #-}") {
+        read_equations(source, &locator, 0, None)?
+    } else {
+        return None;
+    };
+    Some(
+        Node::new("SourceProgram")
+            .with("language", "agda")
+            .with("items", items),
+    )
+}
+
+pub(crate) fn read(source: &str) -> Option<Node> {
+    let normalized = source.replace("\r\n", "\n");
+    let Some(rest) = normalized
+        .strip_prefix(PREFIX.as_str())
+        .or_else(|| normalized.strip_prefix(SCALAR_PREFIX.as_str()))
+        .or_else(|| normalized.strip_prefix(COLLECTION_PREFIX.as_str()))
+        .or_else(|| normalized.strip_prefix(PREVIOUS_PREFIX.as_str()))
+        .or_else(|| normalized.strip_prefix(LEGACY_PREFIX.as_str()))
+    else {
+        return super::agda_selection::read(source);
+    };
+    let cli = rest.strip_prefix(COMMAND_LINE.as_str());
+    let rest = cli.unwrap_or(rest);
+    let execute = if cli.is_some() {
+        "executeStatus"
+    } else {
+        "execute"
+    };
+    let append = rest.strip_prefix(GROWTH.as_str());
+    let rest = append.unwrap_or(rest);
+    let item_growth = rest.strip_prefix(ITEM_GROWTH.as_str());
+    let rest = item_growth.unwrap_or(rest);
+    let floor = rest.strip_prefix(FLOOR_DIVISION.as_str());
+    let rest = floor.unwrap_or(rest);
+    let predicates = rest.strip_prefix(PREDICATES.as_str());
+    let rest = predicates.unwrap_or(rest);
+    let comparison = rest.strip_prefix(BOOLEAN_COMPARISON.as_str());
+    let rest = comparison.unwrap_or(rest);
+    let stream = rest.strip_prefix(BYTE_STREAM.as_str());
+    let rest = stream.unwrap_or(rest);
+    let character = rest.strip_prefix(CHARACTER_INPUT.as_str());
+    let rest = character.unwrap_or(rest);
+    let filesystem = rest.strip_prefix(FILESYSTEM.as_str());
+    let rest = filesystem.unwrap_or(rest);
+    let random = rest.strip_prefix(RANDOM.as_str());
+    let rest = random.unwrap_or(rest);
+    let numeric = rest.strip_prefix(NUMERIC.as_str());
+    let rest = numeric.unwrap_or(rest);
+    let chunks = rest.strip_prefix(CHUNKS.as_str());
+    let rest = chunks.unwrap_or(rest);
+    let network = rest.strip_prefix(NETWORK.as_str());
+    let rest = network.unwrap_or(rest);
+    let supplied = Helpers {
+        numbers: numeric.is_some(),
+        joined: chunks.is_some(),
+        integers: append.is_some(),
+        items: item_growth.is_some(),
+    };
+    if rest.encode_utf16().count() > 64001 || expression_helpers(rest)? != supplied {
+        return None;
+    }
+    let locator = SourceLocator::new(source);
+    let body = rest.trim_start();
+    let first = normalized[..normalized.len() - body.len()]
+        .bytes()
+        .filter(|b| *b == b'\n')
+        .count();
+    let body = source.splitn(first + 1, '\n').nth(first)?;
+    let items = read_equations(body, &locator, first, Some(execute))?;
     let tree = Node::new("SourceProgram").with("items", items);
     let flags = super::agda_equations::runtime_features(&tree);
     if flags.cli != cli.is_some()
-        || flags.append != append.is_some()
         || flags.floor_division != floor.is_some()
         || flags.predicates != predicates.is_some()
         || flags.boolean_comparison != comparison.is_some()
@@ -842,10 +912,16 @@ func main() {
     #[test]
     fn typed_numeric_actions_preserve_promoted_operands() {
         let code = "(lessF (toFloat (fetch v-x)) (decimal 2.5))";
-        assert_eq!(super::expression_helpers(code), Some((true, false)));
+        assert_eq!(
+            super::expression_helpers(code),
+            Some(super::Helpers {
+                numbers: true,
+                ..Default::default()
+            })
+        );
         assert_eq!(
             super::expression_helpers(r#"(string "lessF joinChunks")"#),
-            Some((false, false))
+            Some(super::Helpers::default())
         );
         let comparison = application(code).unwrap().expression().unwrap();
         assert_eq!(comparison.str("operator"), Some("less"));

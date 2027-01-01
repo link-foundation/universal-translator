@@ -589,3 +589,28 @@ List<String> words = CommonLibrary.processArguments(false)"#;
     }
     assert_eq!(arguments_in(&script.replace(registration, "")), 0);
 }
+
+#[test]
+fn objc_arguments_pass_c_text_arrays_with_their_own_length() {
+    let t = Translator::new();
+    for (start, include) in [(1, "YES"), (2, "NO")] {
+        let source = format!(
+            "function count(items) {{ return items.length; }}
+const words = process.argv.slice({start});
+for (const word of words) {{ console.log(word); }}
+console.log(count(words));"
+        );
+        let meta = t.to_meta(&source, "javascript").unwrap();
+        let out = t.from_meta(&meta, "objc", None, Mode::default()).unwrap();
+        assert!(out.contains(&format!(
+            "ut_file_lines words = process_arguments({include});"
+        )));
+        let call = "count(words, ut_file_length(words))";
+        assert!(out.contains(call));
+        assert!(same_meaning(&meta, &t.to_meta(&out, "objc").unwrap()));
+        assert!(
+            t.to_meta(&out.replace(call, "count(words, 1)"), "objc")
+                .is_err()
+        );
+    }
+}

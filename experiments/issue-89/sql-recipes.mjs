@@ -54,6 +54,56 @@ for await (const record of createInterface({ input })) {
   const before = JSON.stringify(rows);
   const sql = sqlSource(rows);
   assert.equal(JSON.stringify(rows), before);
+  if (pageid === 10529) {
+    assert.match(sql, /json_set\(/u);
+    // The physical capacity exceeds the logical length. Never read
+    // unwritten cells or allow a nested loop to exceed the reservation.
+    for (const edit of ['index', 'loop', 'step', 'alias']) {
+      const changed = JSON.parse(before);
+      const append = changed.findIndex(([, op]) => op === 'array-append');
+      const producer = changed.find(([, op]) => op === 'for');
+      const reverse = changed.findLastIndex(([, op]) => op === 'while');
+      if (edit === 'index') {
+        changed[reverse + 1][2].value[1].right[1].index = ['number', '23'];
+      } else if (edit === 'loop') {
+        changed[append - 1][1] = 'while';
+      } else if (edit === 'step') {
+        producer[2].step = ['number', '2'];
+      } else {
+        changed[append][2].value = [
+          'length',
+          { array: changed[append][2].array },
+        ];
+      }
+      assert.throws(
+        () => sqlSource(changed),
+        /Unsupported array-append recipe/u
+      );
+    }
+  }
+  if (pageid === 7853) {
+    // A table with a write cannot be folded into each lookup.
+    const changed = JSON.parse(before);
+    const { name } = changed.find(
+      ([, kind, item]) =>
+        kind === 'declare' && item.value[1] === '0123456789ABCDEF'
+    )[2];
+    changed.splice(
+      changed.findIndex(([, kind]) => kind === 'return-value'),
+      0,
+      [1, 'assign', { name, value: ['text', 'digits'] }]
+    );
+    assert.throws(() => sqlSource(changed), /Unsupported SQL recipe/u);
+  }
+  if (pageid === 7988) {
+    // Without the index guard the final carry reads the array at -1.
+    const changed = JSON.parse(before);
+    const loop = changed.find(
+      ([, kind, item]) => kind === 'while' && item.condition[0] === 'and'
+    )[2];
+    loop.condition = loop.condition[1].right;
+    assert.throws(() => sqlSource(changed), /Unsupported SQL recipe/u);
+  }
   if ([1778, 5859, 13556, 18063].includes(pageid)) {
     assert.match(sql, /v_cell\d+ <> 0/u);
     assert.doesNotMatch(sql, /<> ''/u);

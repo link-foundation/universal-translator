@@ -26,6 +26,18 @@ function munchausen(n) {
 
 export const representations = [
   {
+    pageid: 12515,
+    revision: 420738,
+    expected: [1234567, 1235567],
+    js: `const amount = 1_234_567;
+console.log(amount);
+console.log(amount + 1_000);`,
+    python: `amount = 1_234_567
+print(amount)
+total = amount + 1_000
+print(total)`,
+  },
+  {
     pageid: 11427,
     revision: 419088,
     expected: sequence(5000).filter(munchausen),

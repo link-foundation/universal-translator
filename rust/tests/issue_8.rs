@@ -58,6 +58,31 @@ fn reads_the_russian_examples_of_the_issue() {
 }
 
 #[test]
+fn detects_and_reads_every_inclusive_russian_comparison() {
+    for (word, opposite, ascii, symbol) in [
+        ("меньше", "больше", "<=", "≤"),
+        ("больше", "меньше", ">=", "≥"),
+    ] {
+        for comparison in [
+            format!("не {opposite}"),
+            format!("{word} или равно"),
+            format!("{word} либо равно"),
+            format!("{word} или равен"),
+            format!("{word} или равна"),
+            ascii.to_owned(),
+            symbol.to_owned(),
+        ] {
+            let source = format!("Если n {comparison} 1, сделать это:\n  Ничего не делать\n");
+            assert_eq!(detect_language(&source)[0].id, "russian", "{comparison}");
+            assert_eq!(
+                to(&source, "russian", "python"),
+                format!("if n {ascii} 1:\n    pass\n")
+            );
+        }
+    }
+}
+
+#[test]
 fn an_isolated_name_is_parseable_as_english_and_wins_ambiguous_ties() {
     let candidates = detect_language("c");
     assert_eq!(candidates[0].id, "english");
@@ -315,6 +340,25 @@ fn rules_apply_at_every_stage() {
         "if count <= 1:\n    pass\n"
     );
     assert!(translate(RULED, "russian", "python", Mode::default()).is_err());
+}
+
+#[test]
+fn composes_the_seven_rule_stages_on_a_russian_condition() {
+    let translator = with_rules(r#"{
+      "source": [{"language":"russian","find":"Когда","replace":"Если"}],
+      "templates": {"russian":{"greater-or-equal":["{left} как минимум {right}"]}},
+      "parsed": [{"concept":"Name","field":"name","find":"n","replace":"first","language":"russian"}],
+      "generalized": [{"concept":"Name","field":"name","find":"first","replace":"second","language":"russian"}],
+      "names": [{"find":"second","replace":"third"}],
+      "adapted": [{"concept":"Name","field":"name","find":"third","replace":"fourth","language":"python"}],
+      "output": [{"language":"python","find":"fourth","replace":"count"}]
+    }"#).unwrap();
+    let source = "Когда n как минимум 1, сделать это:\n  Ничего не делать\n";
+    let output = translator
+        .translate(source, "russian", "python", Mode::default())
+        .unwrap();
+    assert_eq!(output, "if count >= 1:\n    pass\n");
+    assert!(translate(source, "russian", "python", Mode::default()).is_err());
 }
 
 #[test]

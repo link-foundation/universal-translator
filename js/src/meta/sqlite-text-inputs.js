@@ -4,7 +4,11 @@
 import { block, name, node, number, rewrite, text, walk } from './tree.js';
 import { appendHelper, substitute } from './sqlite-array-inputs.js';
 import { expandRadixParser } from './sqlite-radix.js';
-import { wordTraversal } from './sqlite-word-inputs.js';
+import {
+  dictionarySlices,
+  selectWord,
+  wordTraversal,
+} from './sqlite-word-inputs.js';
 import { scalarPairs, scalarSearch } from './sqlite-scalar-lookup.js';
 import { floorTerm } from './sqlite-helper.js';
 import { sqliteWritesUnescaped } from './sql-values.js';
@@ -554,9 +558,11 @@ function compare(v, letter, info) {
   if (length && blank.kind === 'Text' && blank.value === '') {
     return bin(v.operator, name(length), number(0));
   }
-  if (v.left.arguments[0].kind === 'TextSlice') {
+  if (value.kind === 'TextSlice' || blank.kind === 'TextSlice') {
     check(['equal', 'notEqual'].includes(v.operator));
-    return v;
+    return value.kind === 'TextSlice'
+      ? v
+      : { ...v, left: { ...v.left, arguments: [blank, value] } };
   }
   const [left, right] = v.left.arguments.map(letter);
   return bin(v.operator, left, right);
@@ -585,10 +591,45 @@ function sliceRange(slice, source, statements, prefix) {
   };
 }
 
+// Total integer predicates can stay together in one checked flow guard.
+// Never evaluate an index, a call, or a variable divisor speculatively.
+function totalGuard(test) {
+  if (test.kind === 'Number' || test.kind === 'Name') {
+    return true;
+  }
+  if (test.kind !== 'Binary') {
+    return false;
+  }
+  if (test.operator === 'remainder') {
+    return (
+      test.right.kind === 'Number' &&
+      test.right.value > 0 &&
+      totalGuard(test.left)
+    );
+  }
+  return (
+    [
+      'equal',
+      'notEqual',
+      'less',
+      'lessOrEqual',
+      'greater',
+      'greaterOrEqual',
+      'and',
+      'or',
+    ].includes(test.operator) &&
+    totalGuard(test.left) &&
+    totalGuard(test.right)
+  );
+}
+
 function sliceCondition(info, source) {
   let comparisons = 0;
   return function condition(test, statements) {
     if (test.kind === 'Binary' && ['and', 'or'].includes(test.operator)) {
+      if (totalGuard(test)) {
+        return test;
+      }
       // SQLite can evaluate both operands of a logical expression. Preserve
       // the source guard before lowering an indexed read or slice comparison.
       const left = condition(test.left, statements);
@@ -741,11 +782,18 @@ function capturesInput(item, info) {
   );
 }
 
-function scalarState(item, { info, letter, setups, source, refs }) {
+function scalarState(item, { info, letter, setups, output, source, refs }) {
   if (item.value.kind === 'TextSlice') {
     const statements = [];
     // A word cursor reuses its storage on the next pass.
-    check(!item.mutable && !setups.size);
+    check(!item.mutable);
+    if (setups.size) {
+      const materialized = output(item.value);
+      const part = materialized.pop().value;
+      check(part?.kind === 'Name');
+      materialized.push({ ...item, value: format([part]) });
+      return materialized;
+    }
     const view = sliceRange(
       item.value,
       source,
@@ -788,7 +836,7 @@ function localState(item, { info, letter, setups, output, source, refs }) {
     item.kind === 'Declaration' &&
     ['TextCompare', 'TextSlice'].includes(item.value.kind)
   ) {
-    return scalarState(item, { info, letter, setups, source, refs });
+    return scalarState(item, { info, letter, setups, output, source, refs });
   }
   if (
     item.kind === 'Declaration' &&
@@ -923,6 +971,12 @@ function copySlice(value, counter, source, statements, suffix) {
     format([name(key), at(alphabet, at(source(v).slot, name(i)))])
   );
   const body = [append];
+  let first = start;
+  if (start.kind === 'Index') {
+    const initial = `utinputfirst${suffix}`;
+    statements.push(declare(initial, 'integer', start));
+    first = name(initial);
+  }
   let bound = end;
   if (counter) {
     // Snapshot the end before the loop changes the receiver's length.
@@ -933,7 +987,7 @@ function copySlice(value, counter, source, statements, suffix) {
   }
   statements.push(
     { ...declare(key, 'text', text('')), mutable: true },
-    loop(i, start, bound, body)
+    loop(i, first, bound, body)
   );
   return name(key);
 }
@@ -945,12 +999,93 @@ function checkJump(item, depth) {
   }
 }
 
+// An array of slices of one immutable input only needs two integer vectors.
+// Capture the clamped bounds at the write, before the scan cursor advances.
+// A default pair (0, 0) denotes the initial empty string.
+function sliceBuffer(fn) {
+  const buffer = fn.body.statements.find(
+    (s) =>
+      s.kind === 'Declaration' &&
+      s.type === 'array<text>' &&
+      s.value.kind === 'NewArray' &&
+      s.value.fill.kind === 'Text' &&
+      s.value.fill.value === ''
+  );
+  if (!buffer) {
+    return fn.body;
+  }
+  const key = buffer.name;
+  const writes = [];
+  walk(fn.body, (v) => {
+    if (v.kind === 'IndexAssignment' && v.name === key) {
+      writes.push(v);
+    }
+  });
+  const [write] = writes;
+  if (writes.length !== 1 || write.value.kind !== 'TextSlice') {
+    return fn.body;
+  }
+  const input = write.value.arguments[0];
+  check(
+    input.kind === 'Name' &&
+      fn.parameters.some((p) => p.name === input.name && p.type === 'text')
+  );
+  check(['Name', 'Number'].includes(write.index.kind));
+  const bounds = ['utslicestarts', 'utsliceends'];
+  const source = () => ({
+    slot: input.name,
+    size: node('TextLength', { arguments: [input], type: 'integer' }),
+  });
+  const body = rewrite(fn.body, (v) => {
+    if (v.kind === 'Index' && v.array.kind === 'Name' && v.array.name === key) {
+      check(['Name', 'Number'].includes(v.index.kind));
+      return node('TextSlice', {
+        arguments: [input, ...bounds.map((id) => at(id, v.index))],
+        type: 'text',
+      });
+    }
+    if (v.kind !== 'Block') {
+      return v;
+    }
+    const statements = [];
+    for (const item of v.statements) {
+      if (item.kind === 'Declaration' && item.name === key) {
+        for (const id of bounds) {
+          statements.push({
+            ...item,
+            name: id,
+            type: 'array',
+            value: { ...item.value, type: 'array', fill: number(0) },
+          });
+        }
+      } else if (item.kind === 'IndexAssignment' && item.name === key) {
+        const range = sliceRange(
+          item.value,
+          source,
+          statements,
+          'utslicewrite'
+        );
+        for (const [i, value] of [range.start, range.end].entries()) {
+          statements.push({ ...item, name: bounds[i], type: 'integer', value });
+        }
+      } else {
+        statements.push(item);
+      }
+    }
+    return { ...v, statements };
+  });
+  walk(body, (v) => check(v.name !== key));
+  return body;
+}
+
 function specialize(fn, rows) {
+  fn = selectWord(fn, rows, check);
   const words = wordTraversal(fn, rows, check, cursor);
   if (words) {
     fn = { ...fn, body: words.body, parameters: words.parameters };
   }
-  fn = { ...fn, body: scalarPairs(fn.body) };
+  const vectors = [];
+  fn = { ...fn, body: scalarPairs(dictionarySlices(sliceBuffer(fn), vectors)) };
   const info = inspect(fn);
   if (words) {
     for (const i of words.variables.keys()) {
@@ -959,6 +1094,7 @@ function specialize(fn, rows) {
   }
   check(!wholeTextLoop(fn, info));
   const { outer, inner, refs, literals, chars } = tables(fn, rows, info, words);
+  outer.push(...vectors);
   let lookup = false;
   function letter(value) {
     if (value.kind === 'Text' && [...value.value].length <= 1) {
@@ -1122,7 +1258,10 @@ function reuseInputSizes(items, refs) {
 // Leave straight-line integer calls to the ordinary helper planner.
 // Text loops need per-call unwinding for returns and rank tables for indexing.
 function needsTextLoop(fn) {
-  if (fn.returnType !== 'text') {
+  if (
+    fn.returnType !== 'text' &&
+    !fn.parameters.some((p) => p.type === 'array<text>')
+  ) {
     return false;
   }
   let needsLoop = false;

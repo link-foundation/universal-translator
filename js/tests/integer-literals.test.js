@@ -45,8 +45,46 @@ it('keeps Rust suffixes separate from the digits of a based integer', () => {
   ).toBe('print(42)\nprint(10)\nprint(7)\n');
 });
 
+it('reads grouped decimals without consuming type suffixes or quotes', () => {
+  for (const [language, source] of [
+    [
+      'java',
+      'public class Main {public static void main(String[] args) {System.out.println(1__234_567L);}}',
+    ],
+    ['kotlin', 'fun main(){println(1__234_567L)}'],
+    [
+      'csharp',
+      'using System; class Program {public static void Main(){Console.WriteLine(1__234_567L);}}',
+    ],
+    [
+      'cpp',
+      "#include <iostream>\nint main(){std::cout << 1'234'567LL << std::endl;return 0;}",
+    ],
+    ['ruby', 'puts 1_234_567'],
+    ['php', '<?php echo 1_234_567, "\\n";'],
+    ['crystal', 'puts 1_234_567_i64'],
+    ['elixir', 'IO.puts 1_234_567'],
+  ]) {
+    expect(translator.translate(source, language, 'python')).toBe(
+      'print(1234567)\n'
+    );
+  }
+});
+
 it('rejects invalid digits, separators, prefixes and inexact integers', () => {
   for (const [language, source] of [
+    [
+      'java',
+      'public class Main {public static void main(String[] args) {System.out.println(1_L);}}',
+    ],
+    ['kotlin', 'fun main(){println(1_)}'],
+    ['ruby', 'puts 1__2'],
+    ['php', '<?php echo 1__2, "\\n";'],
+    ['ruby', 'puts 9_007_199_254_740_993'],
+    [
+      'cpp',
+      "#include <iostream>\nint main(){std::cout << 1''2 << std::endl;return 0;}",
+    ],
     ['go', 'func main(){fmt.Println(089)}'],
     ['go', 'func main(){fmt.Println(0b102)}'],
     ['go', 'func main(){fmt.Println(0400000000000000001)}'],
@@ -58,6 +96,38 @@ it('rejects invalid digits, separators, prefixes and inexact integers', () => {
     ['rust', 'fn main(){let x=0x1i64foo;}'],
   ]) {
     expect(() => translator.toMeta(source, language)).toThrow();
+  }
+});
+
+it('reads back scalar positions computed from wide parsed integers', () => {
+  const source = [
+    ['ParseIntegerRadix', 'ut_parse_integer_radix'],
+    ['TextItem', 'ut_scalar_at'],
+    ['TextSlice', 'ut_scalar_slice'],
+  ]
+    .map(([kind, name]) => {
+      const operation =
+        kind === 'ParseIntegerRadix' ? 'integer radix' : 'Unicode scalar';
+      const body = runtime.javascript[kind].replaceAll('@NAME@', name);
+      return `// Universal Translator ${operation} operation: ${name}\n${body}`;
+    })
+    .concat([
+      'const n = ut_parse_integer_radix("1", 10);',
+      'console.log(ut_scalar_at("a😀c", n));',
+      'console.log(ut_scalar_slice("a😀c", n, 3));',
+    ])
+    .join('\n');
+  const meta = translator.toMeta(source, 'javascript');
+  for (const target of ['csharp', 'csharp@5', 'kotlin']) {
+    const written = translator.translate(source, 'javascript', target);
+    const kotlin = target === 'kotlin';
+    expect(written).toContain(kotlin ? 'index: Number' : 'long index');
+    expect(written).toContain(
+      kotlin ? 'start: Number, end: Number' : 'long start, long end'
+    );
+    expect(meaningDifference(meta, translator.toMeta(written, target))).toBe(
+      undefined
+    );
   }
 });
 
@@ -298,4 +368,18 @@ it('reads wide integer suffixes and Kotlin array indices without narrowing value
   expect(translator.translate(source, 'kotlin', 'python')).toBe(
     'a = [4294967296]\nb = [0] * 1\nb[0] = a[0]\nprint(b[0])\n'
   );
+});
+
+it('qualifies wide Fortran operands and avoids the fraction intrinsic', () => {
+  const source =
+    'function fraction(n) { return n > 140737488355328; } console.log(fraction(4000000000000000));';
+  const written = translator.translate(source, 'javascript', 'fortran');
+  expect(written).toContain('fraction_(4000000000000000_8)');
+  expect(written).toContain('n > 140737488355328_8');
+  expect(
+    meaningDifference(
+      translator.toMeta(source, 'javascript'),
+      translator.toMeta(written, 'fortran')
+    )
+  ).toBe(undefined);
 });

@@ -15,10 +15,11 @@ function sourceFor(id) {
 }
 
 for (const id of [
-  117, 401, 402, 424, 1304, 1454, 1952, 6120, 6124, 6183, 6436, 6730, 6821,
-  6990, 7241, 7293, 9670, 9740, 9861, 10038, 10065, 10271, 10608, 11753, 11937,
-  12579, 12615, 12617, 12639, 12643, 12990, 13563, 13607, 13614, 13641, 13823,
-  14162, 14298, 14323, 20278, 20283, 21357, 21361,
+  117, 377, 401, 402, 424, 1304, 1454, 1952, 2051, 6120, 6124, 6183, 6436, 6730,
+  6821, 6990, 7241, 7293, 9670, 9740, 9861, 10038, 10065, 10271, 10558, 10608,
+  11633, 11753, 11937, 12579, 12606, 12615, 12617, 12639, 12643, 12980, 12990,
+  13563, 13607, 13614, 13641, 13823, 14162, 14298, 14323, 20278, 20283, 21333,
+  21357, 21361,
 ]) {
   it(`preserves closed Unicode inputs in SQLite for Rosetta ${id}`, () => {
     const source = sourceFor(id);
@@ -38,6 +39,26 @@ for (const id of [
     }
   });
 }
+
+it('snapshots clamped bounds only for slices of one immutable input', () => {
+  const source = sourceFor(377);
+  const checked = checkEquivalence(translator, {
+    source: source.replace('(text, start, i)', '(text, start - 1, i + 1)'),
+    from: 'javascript',
+    to: 'sql',
+  });
+  assert.ok(checked.equivalent);
+  assert.match(checked.translation, /v_utslicestarts/u);
+  for (const input of [
+    source.replace('count++;', 'words[count] = "other"; count++;'),
+    source.replace('count++;', 'text = ""; count++;'),
+    source.replace('(text, start, i)', '("other", start, i)'),
+    source.replace('fill("")', 'fill("other")'),
+  ]) {
+    assert.notEqual(input, source);
+    assert.throws(() => translator.translate(input, 'javascript', 'sql'));
+  }
+});
 
 it('requires a pure first-match helper and full pairs for SQLite lookup', () => {
   const source = sourceFor(14298);
@@ -208,9 +229,17 @@ it('detects a changed input in an emitted SQL argument vector', () => {
 
 it('does not narrow multi-character arguments to single scalar ranks', () => {
   const source = sourceFor(9670).replace('"a", "z"', '"aa", "z"');
-  assert.throws(
-    () => translator.translate(source, 'javascript', 'sql'),
-    /non-query-program/u
+  // The scalar-rank optimization cannot encode "aa". The literal-call
+  // planner can compare the whole string, which excludes "a" in row one.
+  const input = { source, from: 'javascript', to: 'sql' };
+  const result = checkEquivalence(translator, input);
+  assert.ok(result.equivalent, JSON.stringify(result.differences));
+  const narrowed = result.translation.replace("'aa', 'z'", "'a', 'z'");
+  assert.notEqual(narrowed, result.translation);
+  assert.equal(
+    checkEquivalence(translator, { ...input, translation: narrowed })
+      .equivalent,
+    false
   );
 });
 
@@ -356,5 +385,36 @@ it('reads a header and prints exactly one line per descending SQLite iteration',
       () => translator.translate(changed, 'javascript', 'sql'),
       /non-query-program/u
     );
+  }
+});
+
+it('validates a fixed word selection before scanning the rest of each row', () => {
+  const chosen = sourceFor(21333);
+  const first = sourceFor(10558);
+  const direct = sourceFor(11633);
+  for (const [source, before, after] of [
+    [chosen, '["xxyyzzz"], 0', '["xxyyzzz"], 1'],
+    [chosen, 'let total = 0;', 'index++; let total = 0;'],
+    [first, 'words.length === 0', 'words.length === 1'],
+    [first, 'const n =', 'words[0] = ""; const n ='],
+    [direct, 'j++;', 'j += 2;'],
+    [direct, 'j < words.length', 'j <= words.length'],
+  ]) {
+    const changed = source.replace(before, after);
+    assert.notEqual(changed, source);
+    assert.throws(() => translator.translate(changed, 'javascript', 'sql'));
+  }
+});
+
+it('checks stored dictionary indices and rejects mutable entries', () => {
+  const source = sourceFor(2051);
+  for (const [before, after] of [
+    ['months[month - 1]', 'months[month + 12]'],
+    ['months[month - 1]', 'months[month - 2]'],
+    ['let edge = 0;', 'months[0] = "other"; let edge = 0;'],
+  ]) {
+    const changed = source.replace(before, after);
+    assert.notEqual(changed, source);
+    assert.throws(() => translator.translate(changed, 'javascript', 'sql'));
   }
 });

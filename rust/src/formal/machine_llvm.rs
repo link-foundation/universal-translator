@@ -387,7 +387,19 @@ impl<'a> LlvmFunction<'a> {
                 self.emit(&format!("store {kind} {value}, ptr {address}"), false);
             }
             Instruction::Pop | Instruction::PopArray => {
-                self.pop();
+                // Constants, spill reloads and initialized arrays need a
+                // visible final use. Ordinary unused scalars already have one
+                // unused definition that the reader drops on its own.
+                if let Some(Operand {
+                    value,
+                    kind,
+                    reload,
+                }) = self.stack.pop()
+                    && (reload >= 0 || kind == "ptr" || !value.starts_with('%'))
+                {
+                    let result = self.temporary();
+                    self.emit(&format!("{result} = freeze {kind} {value}"), false);
+                }
             }
             Instruction::Arithmetic(name) => {
                 let right = self.pop();

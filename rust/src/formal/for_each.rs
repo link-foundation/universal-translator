@@ -10,11 +10,14 @@ pub use crate::meta::for_each::raise_for_each;
 
 // Keep the operation at the loop site so a failed listing still fails
 // there, and both the length and element reads use the same snapshot.
-fn bind_listings(program: Node) -> Node {
+fn bind_listings(program: Node, text_parameters: bool) -> Node {
     let mut used = crate::meta::names::declared_names(&program);
     used.extend(used_names(&program, &[]));
     let mut next = 1;
     rewrite(program, |item| {
+        if text_parameters && item.is("ProcessArguments") {
+            return item.with("callee", "process_arguments");
+        }
         if !item.is("Block") {
             return item;
         }
@@ -86,7 +89,21 @@ pub(crate) fn raise_formal_for_each(program: Node, settings: &Settings) -> Node 
 
 // Variable-width elements need their own allocatable strings. An empty
 // constructor also needs an explicit type, shared with other call sites.
-fn variable_width(item: &Node) -> bool {
+fn needs_boxed_text(item: &Node) -> bool {
+    // A directly returned constructor bypasses local array declarations.
+    if item.str("returnType") == Some("array<text>") {
+        return true;
+    }
+    // Avoid a deferred-length character descriptor on local arrays.
+    // Direct fixed-width literal arguments can keep the native form.
+    if item.is("Declaration")
+        && item.str("type") == Some("array<text>")
+        && item
+            .node("value")
+            .is_some_and(|v| v.is("ArrayLiteral") || v.is("NewArray"))
+    {
+        return true;
+    }
     if item.is("ArrayAppend")
         && item.node("array").and_then(|a| a.str("type")) == Some("array<text>")
     {
@@ -105,16 +122,23 @@ fn variable_width(item: &Node) -> bool {
 }
 
 fn box_text_value(mut item: Node) -> Node {
-    let field = match (item.kind.as_str(), item.str("type")) {
-        ("NewArray", Some("array<text>")) => "fill",
-        ("IndexAssignment", Some("text")) => "value",
-        _ => return item,
-    };
-    if let Some(value) = item.node(field).cloned() {
+    if item.is("NewArray")
+        && item.str("type") == Some("array<text>")
+        && let (Some(length), Some(fill)) = (item.node("length"), item.node("fill"))
+    {
+        return Node::new("Call")
+            .with("callee", "ut_fill_text")
+            .with("arguments", vec![length.clone(), fill.clone()])
+            .with("type", "array<text>");
+    }
+    if item.is("IndexAssignment")
+        && item.str("type") == Some("text")
+        && let Some(value) = item.node("value").cloned()
+    {
         item.set(
-            field,
+            "value",
             Node::new("Call")
-                .with("callee", "ut_key")
+                .with("callee", "ut_make_key")
                 .with("arguments", vec![value]),
         );
     }
@@ -127,8 +151,16 @@ pub fn expand_for_each(program: Node, settings: &Settings) -> Node {
     if settings.to == "bash" && crate::meta::real_reductions::plan(&program).is_some() {
         return program;
     }
+    // Objective-C passes text arrays to C functions as pointers with a count.
+    // Use the C argument buffer throughout such programs, including aliases.
+    let text_parameters = settings.to == "objc"
+        && program.nodes("functions").iter().any(|f| {
+            f.nodes("parameters")
+                .iter()
+                .any(|p| p.str("type") == Some("array<text>"))
+        });
     let program = if settings.to == "objc" {
-        bind_listings(program)
+        bind_listings(program, text_parameters)
     } else {
         program
     };
@@ -147,7 +179,7 @@ pub fn expand_for_each(program: Node, settings: &Settings) -> Node {
     let mut box_text_arrays = false;
     if matches!(settings.to.as_str(), "objc" | "fortran") {
         crate::meta::walk(&program, |item| {
-            box_text_arrays |= settings.to == "fortran" && variable_width(item);
+            box_text_arrays |= settings.to == "fortran" && needs_boxed_text(item);
             if boxed(item)
                 && let Some(name) = item.str("name")
             {
@@ -167,7 +199,8 @@ pub fn expand_for_each(program: Node, settings: &Settings) -> Node {
                     .is_some_and(|array| array.is("ReadFileLines") || array.is("ProcessArguments"))
             || settings.to == "objc"
                 && each.node("array").is_some_and(|a| {
-                    a.str("operation") != Some("map-keys")
+                    !(text_parameters && a.str("type") == Some("array<text>"))
+                        && a.str("operation") != Some("map-keys")
                         && !a.is("ReadFileLines")
                         && !a.is("TextCharacters")
                         && !a.str("name").is_some_and(|id| keys.contains(id))

@@ -142,6 +142,7 @@ import { readNatural } from './natural/reader.js';
 import { writeNatural } from './natural/writer.js';
 import { translateCommentText } from './natural/comments.js';
 import {
+  adaptNaturalComments,
   translateComments,
   translateProgramComments,
 } from './translation/comment-language.js';
@@ -156,14 +157,14 @@ import { createRegionMapper } from './translation/region-map.js';
 import { createCandidateTranslator } from './translation/candidates.js';
 import { createLanguageDetector } from './translation/detect.js';
 import { compileCustomRules } from './translation/custom-rules.js';
-import { transferLayout } from './translation/layout.js';
+import { definitionLines } from './translation/definitions.js';
+import { emittedMap, transferLayout } from './translation/layout.js';
 import { applyStyle, checkStyle, hasStyle } from './translation/style.js';
 import { metaForms, writeTyped } from './translator/forms.js';
 import { specialize } from './meta/library.js';
 import { absoluteValueSpelling } from './meta/library-members.js';
 import {
   captureEmission,
-  emittedMap,
   mergeLineMaps,
   runtimeRows,
 } from './translation/emission-map.js';
@@ -565,10 +566,12 @@ function inPlace(source, language, options, toMeta) {
 function canTranslateInPlace(
   from,
   to,
-  { commentLanguage, identifierLanguage }
+  { commentLanguage, identifierLanguage, functionNaming, variableNaming }
 ) {
   return (
     from === to &&
+    !functionNaming &&
+    !variableNaming &&
     ((commentLanguage && !identifierLanguage) ||
       (identifierLanguage &&
         !isNaturalLanguage(from) &&
@@ -626,11 +629,20 @@ function partialTranslator(translate, fragments, partial, withoutTrace) {
       splitVersion(to).id,
       syntax
     );
-    const { text, lineMap } = python2Output(
+    const { text, lineMap: emittedLines } = python2Output(
       placed.text,
       to,
       mergeLineMaps(semantic, placed.lineMap ?? [], placed.errors),
       semantic
+    );
+    const sourceSyntax =
+      isNaturalLanguage(from) || lookupDialect(from)
+        ? {}
+        : languageSyntax(from);
+    const lineMap = definitionLines(
+      [source, text],
+      [sourceSyntax, syntax],
+      emittedLines
     );
     const translation = {
       ...placed,
@@ -851,6 +863,7 @@ function writeTarget(stages, adapted, to, from, options) {
 // The settings of the rules for a target: the rules adapt to the language;
 // only writing depends on its version.
 function settingsOf(to, options = {}) {
+  checkStyle(options);
   const {
     from = to,
     mode = 'context-dependent',
@@ -865,6 +878,8 @@ function settingsOf(to, options = {}) {
     // The target with its version, for the rules that depend on it.
     target: to,
     mode,
+    ...(options.functionNaming && { functionNaming: options.functionNaming }),
+    ...(options.variableNaming && { variableNaming: options.variableNaming }),
   };
 }
 
@@ -1111,16 +1126,27 @@ function metaCompletion(infer, meaning) {
   };
 }
 
+function styledForms({ write, ...forms }) {
+  const emit = styledText((meta, from, to, options) =>
+    write(meta, to, from, options)
+  );
+  return metaForms({
+    ...forms,
+    write: (meta, to, from, options) => emit(meta, from, to, options),
+  });
+}
+
 function metaWriter({ complete, writeFragment, writeMeta }) {
   // A meta program given from outside may be written in its general form
   // (calls to the standard library) and leave out empty lists and types.
-  return function fromMeta(meta, to, options = {}) {
+  const emit = styledText((meta, from, to, options) => {
     const typed =
-      meta.kind === 'CDefinitions' ? meta : complete(meta, to, options.from);
+      meta.kind === 'CDefinitions' ? meta : complete(meta, to, from);
     return options.fragment
       ? writeFragment(typed, to, options)
       : writeMeta(typed, to, options);
-  };
+  });
+  return (meta, to, options = {}) => emit(meta, options.from, to, options);
 }
 
 // Transform before route and target support checks, so the writer and
@@ -1229,7 +1255,11 @@ function buildTranslator(settings, wrapReader = (read) => read) {
       ? raiseEvaluationOrder(transformed)
       : transformed;
     const scalar = lowerScalarImports(ordered, settings);
-    const rounded = lowerIntegerArithmetic(scalar, settings);
+    const lowered = lowerIntegerArithmetic(scalar, settings);
+    const rounded =
+      natural || isNaturalLanguage(options.from)
+        ? adaptNaturalComments(lowered, options.from, to, settings)
+        : lowered;
     if (natural) {
       return inCommentLanguage(rounded, options);
     }
@@ -1257,12 +1287,12 @@ function buildTranslator(settings, wrapReader = (read) => read) {
   const write = (adapted, to, from, options = {}) =>
     custom.output(writeTarget(stages, adapted, to, from, options), to);
 
-  function writeMeta(meta, to, options = {}) {
-    return write(adapt(meta, to, options), to, options.from, options);
-  }
+  const writeMeta = (meta, to, options = {}) =>
+    write(adapt(meta, to, options), to, options.from, options);
 
   const fragments = createFragmentTranslator({
     toMeta,
+    understand,
     adapt,
     write,
     emit: (adapted, to) => custom.output(emit(adapted, to), to),
@@ -1286,7 +1316,7 @@ function buildTranslator(settings, wrapReader = (read) => read) {
   return {
     languages: listLanguages,
     naturalLanguages: listNaturalLanguages,
-    ...metaForms({ toMeta, parseMeta, understand, adapt, write, complete }),
+    ...styledForms({ toMeta, parseMeta, understand, adapt, write, complete }),
     ...binaryMethods(typeMachine, typeLifted, writeMeta),
     fromMeta,
     translate: styledText(translate),

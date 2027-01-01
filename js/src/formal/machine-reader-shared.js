@@ -7,6 +7,7 @@ import {
   sourceOrigin,
   withOrigin,
 } from '../translation/source-origins.js';
+import { readStackCall } from './machine-stack-arguments.js';
 import { linesOrigin } from './machine-source.js';
 export { sourceLines } from './machine-source.js';
 
@@ -29,6 +30,14 @@ export function readInstructions(lines, rules, target) {
   const code = [];
   let index = 0;
   while (index < lines.length) {
+    const call = readStackCall(lines, index, target);
+    if (call) {
+      code.push(
+        withOrigin(call.instruction, linesOrigin(lines, index, call.length))
+      );
+      index += call.length;
+      continue;
+    }
     let matched = false;
     for (const [patterns, build] of rules) {
       const matches = patterns.map((pattern, offset) =>

@@ -1,5 +1,5 @@
 //! Fortran permits eager evaluation of logical operands. Evaluate the
-//! subscript only after its guard, including in the condition of each loop.
+//! subscript or call only after its guard, including on every loop iteration.
 use super::{
     Emitter, GrammarError, Node, Parsed, Parser, Result, field, fortran_if, name, until, walk,
 };
@@ -42,15 +42,21 @@ fn identifiers(statement: &Node) -> HashSet<String> {
 }
 
 pub(super) fn emit(e: &mut Emitter, statement: &Node) -> Result<bool> {
-    if !statement.is("If") && !statement.is("While") {
-        return Ok(false);
-    }
-    let condition = field(statement, "condition")?;
+    let condition = match statement.kind.as_str() {
+        "If" | "While" => field(statement, "condition")?,
+        "Assignment" | "Declaration" | "Return" => {
+            let Some(value) = statement.node("value") else {
+                return Ok(false);
+            };
+            value
+        }
+        _ => return Ok(false),
+    };
     if !logical(condition) {
         return Ok(false);
     }
     let mut needed = false;
-    walk(condition, |n| needed |= n.is("Index"));
+    walk(condition, |n| needed |= n.is("Index") || n.is("Call"));
     if !needed {
         return Ok(false);
     }
@@ -73,8 +79,10 @@ pub(super) fn emit(e: &mut Emitter, statement: &Node) -> Result<bool> {
         e.body(field(statement, "body")?)?;
         e.depth -= 1;
         e.line("end do");
-    } else {
+    } else if statement.is("If") {
         e.if_statement(&statement.clone().with("condition", name(flag)))?;
+    } else {
+        e.statement(&statement.clone().with("value", name(flag)))?;
     }
     e.depth -= 1;
     e.line("end block");
@@ -119,15 +127,27 @@ pub(super) fn read(p: &mut Parser) -> Parsed {
     let is_loop = p.accept("do");
     p.skip_lines();
     let condition = read_tree(p, &flag)?;
-    p.expect("if")?;
     let statement = if is_loop {
-        for token in ["(", ".not.", &flag, ")", "exit"] {
+        for token in ["if", "(", ".not.", &flag, ")", "exit"] {
             p.expect(token)?;
         }
         Node::new("While")
             .with("condition", condition)
             .with("body", until(p, "do")?)
+    } else if p.is_at("=", 1) {
+        let target = super::action_statement(p, false)?;
+        if !target
+            .node("value")
+            .is_some_and(|n| n.is("Name") && n.str("name") == Some(flag.as_str()))
+        {
+            return Err(GrammarError::syntax(
+                "Expected Fortran guard value",
+                p.current().line,
+            ));
+        }
+        target.with("value", condition)
     } else {
+        p.expect("if")?;
         let branch = fortran_if(p, true)?;
         if !branch
             .node("condition")

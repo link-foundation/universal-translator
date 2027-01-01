@@ -14,6 +14,7 @@ import {
 import {
   assertBehavior,
   checkedTranslation,
+  fixtureObserver,
   javascriptEngine,
 } from '../../scripts/check-rosetta.mjs';
 
@@ -641,6 +642,51 @@ it('preserves wide intermediates, arrays and checked JVM indices on reviewed pag
   );
 });
 
+it('checks wide scalar positions at the boundary of int helpers', () => {
+  const { rows } = JSON.parse(line(controlledFile, 12373));
+  for (const [language, index] of [
+    ['java', 'Math.toIntExact(var22)'],
+    ['java@1.4', 'Integer.parseInt(Long.toString(var22))'],
+    ['kotlin', 'Math.toIntExact(var22)'],
+    ['csharp', 'var22'],
+    ['csharp@5', 'var22'],
+    ['scala', 'var22'],
+  ]) {
+    const code = typedSource(rows, language, true);
+    assert.ok(code.includes(`ut_scalar_at(var3, ${index})`), language);
+    if (language.startsWith('csharp')) {
+      assert.match(code, /ut_scalar_at\(string text, long index\)/u);
+    }
+  }
+});
+
+it('keeps the checked draw bound narrow inside wide integer recipes', () => {
+  const { rows } = JSON.parse(line(controlledFile, 7760));
+  for (const lang of ['java', 'java@1.4', 'kotlin', 'csharp', 'csharp@5']) {
+    const code = typedSource(rows, lang, true);
+    assert.match(code, /ut_random_below\(2147483646\) \+ 1L/u, lang);
+  }
+});
+
+it('widens copied byte values but preserves the library buffer type', () => {
+  const { rows } = JSON.parse(line(controlledFile, 8170));
+  for (const lang of ['java', 'java@1.4', 'csharp', 'csharp@5']) {
+    const code = typedSource(rows, lang, true);
+    assert.match(code, /int\[\] var7/u, lang);
+    assert.match(code, /long var9 = var7\[/u, lang);
+  }
+  const code = typedSource(rows, 'kotlin', true);
+  assert.match(code, /var7: IntArray/u);
+  assert.match(code, /var var9 = \(0L \+ var7\[/u);
+});
+
+it('widens Kotlin scalar helper results before array sizing and comparison', () => {
+  const { rows } = JSON.parse(line(controlledFile, 7991));
+  const source = typedSource(rows, 'kotlin', true);
+  assert.ok(source.includes('(0L + ut_scalar_length('));
+  assert.ok(source.includes('(0L + ut_scalar_compare('));
+});
+
 it('keeps a Fortran draw at the point of evaluation', () => {
   const draw = [
     'call',
@@ -667,4 +713,125 @@ it('keeps a Fortran draw at the point of evaluation', () => {
     { left: ['bool', 'false'], right: condition },
   ]);
   assert.match(guarded, /if \(test\d+\) then\n +test\d+ = \(ut_random_below/u);
+});
+
+it('separates unrelated strings, counters and arrays across typed procedures', () => {
+  for (const pageid of [1035, 12999]) {
+    const { rows } = JSON.parse(line(controlledFile, pageid));
+    for (const profile of ['java', 'c', 'kotlin']) {
+      const source = typedSource(rows, profile, true);
+      const js = checkedTranslation(
+        javascriptEngine(),
+        source,
+        profile,
+        'javascript'
+      );
+      assertBehavior(
+        fixtureObserver(),
+        js,
+        'javascript',
+        contract(pageid).runs
+      );
+    }
+  }
+});
+
+it('still rejects two incompatible types in the same typed binding', () => {
+  const name = ['name', 'var0'];
+  assert.throws(
+    () =>
+      typedSource(
+        [
+          [0, 'declare', { name, value: ['number', '1'] }],
+          [0, 'assign', { name, value: ['text', 'one'] }],
+        ],
+        'java'
+      ),
+    /inconsistent types/u
+  );
+});
+
+it('borrows the seed until a C array result replaces it and evaluates nested producers once', () => {
+  for (const pageid of [12998, 13007]) {
+    const { rows } = JSON.parse(line(controlledFile, pageid));
+    for (const lang of ['c', 'objc']) {
+      const source = typedSource(rows, lang, true);
+      assert.match(source, /ut_heap_borrow\(var\d+, var\d+, ut_count\d+\)/u);
+      assert.doesNotMatch(source, /sizeof var\d+\(/u);
+      const js = checkedTranslation(
+        javascriptEngine(),
+        source,
+        lang,
+        'javascript'
+      );
+      assertBehavior(
+        fixtureObserver(),
+        js,
+        'javascript',
+        contract(pageid).runs
+      );
+    }
+  }
+});
+
+it('preserves explicit text fills when scoping locals and accepts computed vector lengths', () => {
+  for (const [pageid, profile] of [
+    [12953, 'java'],
+    [2262, 'cpp'],
+  ]) {
+    const { rows } = JSON.parse(line(controlledFile, pageid));
+    const source = typedSource(rows, profile, true);
+    if (profile === 'java') {
+      assert.match(source, /var\d+\[Math\.toIntExact\(var\d+\)\] = ""/u);
+    }
+    const js = checkedTranslation(
+      javascriptEngine(),
+      source,
+      profile,
+      'javascript'
+    );
+    assertBehavior(fixtureObserver(), js, 'javascript', contract(pageid).runs);
+  }
+});
+
+it('grows local integer and text arrays across branches and repeated calls', () => {
+  for (const pageid of [10529, 8047, 11603]) {
+    const { rows } = JSON.parse(line(controlledFile, pageid));
+    const test = contract(pageid);
+    for (const language of ['java', 'cpp', 'c']) {
+      const source = typedSource(rows, language, pageid === 11603);
+      const js = javascriptEngine().translate(source, language, 'javascript');
+      assertBehavior(fixtureObserver(), js, 'javascript', test.runs);
+    }
+  }
+});
+
+it('rejects a growing local vector shared by another binding', () => {
+  const { rows } = JSON.parse(line(controlledFile, 10529));
+  const index = rows.findIndex(([, kind]) => kind === 'array-append');
+  const target = rows[index][2].array;
+  rows.splice(index, 0, [
+    rows[index][0],
+    'declare',
+    { name: ['name', 'var99'], value: target },
+  ]);
+  for (const language of ['c', 'java']) {
+    assert.throws(
+      () => typedSource(rows, language),
+      /Unsupported array-append recipe/u
+    );
+  }
+});
+
+it('keeps recursive directory traversal as a call in every typed profile', () => {
+  const { rows } = JSON.parse(line(controlledFile, 326));
+  const { runs } = contract(326);
+  for (const language of typedProfiles) {
+    const source = typedSource(rows, language);
+    if (language === 'nim') {
+      assert.equal(source.match(/let ignoredResult\d+ = /gu)?.length, 2);
+    }
+    const js = javascriptEngine().translate(source, language, 'javascript');
+    assertBehavior(fixtureObserver(), js, 'javascript', runs);
+  }
 });

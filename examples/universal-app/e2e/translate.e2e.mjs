@@ -20,7 +20,9 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { interfaceLocales } from '../src/i18n.js';
 import { previewEditorsReady } from '../preview-readiness.mjs';
+import { checkRecomputation } from './recompute.e2e.mjs';
 import { responsiveTranslation } from './responsive.e2e.mjs';
+import { checkPartialSelection } from './selection.e2e.mjs';
 
 async function loadChromium() {
   try {
@@ -307,7 +309,29 @@ async function editsMetaRules() {
       await page.inputValue(`#rule-${stage}-0-replace`),
       'console.log'
     );
-    await page.click(`#stage-${stage} button[data-action="remove-rule"]`);
+    const remove = `#stage-${stage} button[data-action="remove-rule"]`;
+    if (stage === 'adapted') {
+      // Read the exact render that removed the last row, before the next paint.
+      const text = await page.evaluate((selector) => {
+        const doc = globalThis.document;
+        return new Promise((resolve) => {
+          const observer = new globalThis.MutationObserver(() => {
+            if (!doc.querySelector(selector)) {
+              observer.disconnect();
+              resolve(doc.querySelector('#rules-text').value);
+            }
+          });
+          observer.observe(doc.querySelector('#stage-adapted'), {
+            childList: true,
+            subtree: true,
+          });
+          doc.querySelector(selector).click();
+        });
+      }, remove);
+      assert.equal(text, '');
+    } else {
+      await page.click(remove);
+    }
   }
   assert.equal(await page.inputValue('#rules-text'), '');
   await page.click('#tab-translate');
@@ -372,6 +396,11 @@ async function keepsTheLayoutStill() {
     );
     assert.ok(source.height >= 250, 'a pane has room for a few lines');
     assert.ok(source.height <= 900 * 0.7 + 1, 'a pane stops growing');
+    assert.ok(Math.abs(source.y - target.y) < 1, 'editor tops align');
+    assert.ok(
+      (await box('.about-panel')).y >= target.y + target.height,
+      'the explanation follows the editors'
+    );
     assert.deepEqual(await box('#translator-title'), title);
     assert.equal((await box('#target-language')).y, picker.y);
   }
@@ -482,6 +511,7 @@ async function showsTheMetaLanguage() {
       await page.locator('#run-status').textContent(),
       /WebAssembly/u
     );
+    await checkRecomputation(page);
     for (const [mode, pattern] of [
       ['javascript', /console\.log/u],
       ['wasm', /\(module/u],
@@ -621,7 +651,54 @@ async function writesTheStyleAskedFor() {
   );
 }
 
+async function restoresRejectedExamples() {
+  const original = await page.inputValue('#source-text');
+  await page.evaluate(() => {
+    const RealWorker = globalThis.Worker;
+    globalThis.Worker = class extends RealWorker {
+      constructor(url, options) {
+        if (String(url).includes('execution-worker')) {
+          throw new Error('Execution blocked');
+        }
+        super(url, options);
+      }
+    };
+    globalThis.restoreWorker = () => {
+      globalThis.Worker = RealWorker;
+    };
+  });
+  try {
+    await page.evaluate(async () => {
+      for (const kind of ['Program', 'Function']) {
+        globalThis.document
+          .querySelector(`button[data-kind="${kind}"]`)
+          .click();
+        await new Promise((resolve) =>
+          globalThis.requestAnimationFrame(resolve)
+        );
+      }
+    });
+    await page.waitForFunction(() =>
+      globalThis.document
+        .querySelector('#example-note')
+        .textContent.includes('No example')
+    );
+    assert.equal(await page.inputValue('#source-text'), original);
+  } finally {
+    await page.evaluate(() => globalThis.restoreWorker());
+  }
+}
+
 async function showsRandomExamples() {
+  assert.deepEqual(
+    await page
+      .locator('button[data-kind]')
+      .evaluateAll((buttons) => buttons.map((button) => button.dataset.kind)),
+    ['Program', 'Function', 'Expression', 'Statement']
+  );
+  if (!translationOnly) {
+    await restoresRejectedExamples();
+  }
   await page.selectOption('#backend', 'wasm');
   for (const kind of ['Program', 'Function', 'Statement', 'Expression']) {
     await page.click(`button[data-kind="${kind}"]`);
@@ -1100,6 +1177,7 @@ async function linkedSublineRegions(tab) {
       fullPage: true,
     });
   }
+  await checkPartialSelection(tab);
 }
 
 // Type unindented snippets, but paste complete files as a single edit.

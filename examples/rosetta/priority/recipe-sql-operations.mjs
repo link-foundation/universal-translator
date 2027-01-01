@@ -1,4 +1,4 @@
-import { guardedDivisor } from './recipe-sql-guards.mjs';
+import { guardedDivisor, wordPair } from './recipe-sql-guards.mjs';
 import { sliceEquality } from './recipe-sql-scalars.mjs';
 
 function scalarLiterals(body, functions, helpers) {
@@ -122,6 +122,7 @@ function literalTest(kind, a) {
 export function testedStrings(rows) {
   const names = new Map();
   const measured = new Set();
+  const dictionaries = new Set();
   function visit(node) {
     if (!node || typeof node !== 'object') {
       return;
@@ -130,6 +131,12 @@ export function testedStrings(rows) {
       const [kind, name] = node.arguments[1][0];
       if (kind === 'name') {
         measured.add(name);
+      }
+    }
+    if (['equal', 'not-equal'].includes(node[0])) {
+      const pair = wordPair(node[1]);
+      if (pair) {
+        dictionaries.add(pair.table);
       }
     }
     if (literalTest(node[0], node[1])) {
@@ -142,7 +149,7 @@ export function testedStrings(rows) {
     Object.values(node).forEach(visit);
   }
   visit(rows);
-  return { names, measured };
+  return { names, measured, dictionaries };
 }
 
 export function textElements(flow, scope, array) {
@@ -330,15 +337,20 @@ export function textComparison(flow, scope, kind, args, operator, sub) {
   if (comparison) {
     return comparison;
   }
-  if (
-    flow.scalars &&
-    ['equal', 'not-equal'].includes(kind) &&
-    args.right[0] === 'name' &&
-    args.left[1]?.callee?.[1] === 'scalar-at'
-  ) {
-    const right = sub(args.right);
-    if (right.alphabet && right.length === '1') {
-      return `(${sub(args.left)} ${operator} ${flow.element(right, '0')})`;
+  if (flow.scalars && ['equal', 'not-equal'].includes(kind)) {
+    if (args.right[0] === 'name' && args.left[1]?.callee?.[1] === 'scalar-at') {
+      const right = sub(args.right);
+      if (right.alphabet && right.length === '1') {
+        return `(${sub(args.left)} ${operator} ${flow.element(right, '0')})`;
+      }
+    }
+    const pair = wordPair(args);
+    if (
+      pair &&
+      scope.get(pair.name)?.alphabet &&
+      textElements(flow, scope, ['name', pair.table])
+    ) {
+      return sliceEquality(flow, args.left, args.right, operator, sub);
     }
   }
   return flow.scalars

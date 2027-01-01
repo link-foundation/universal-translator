@@ -510,7 +510,10 @@ export function adaSource(rows) {
     folded.add(key);
   }
   for (const [name, literal] of literals) {
-    if (collisions.has(literal.toLowerCase())) {
+    if (
+      !/^[A-Za-z]+$/u.test(literal) ||
+      collisions.has(literal.toLowerCase())
+    ) {
       literals.set(name, encodeLiteral(literal));
     }
   }
@@ -539,7 +542,11 @@ export function adaSource(rows) {
     ...locals,
   ];
   const lines = [
-    ...(ctx.lifted ? closures.ada : []),
+    // closuresFor accepts only functions in capture slots, so the integer
+    // boxing and unboxing operations in the shared library are unused.
+    ...(ctx.lifted
+      ? [...closures.ada, '    pragma Unreferenced (ut_fn_box, ut_fn_value);']
+      : []),
     ...indent(declarations),
     'begin',
     ...indent(main),

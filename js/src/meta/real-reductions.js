@@ -82,13 +82,19 @@ export function validVectors(rows) {
   );
 }
 
-function literal(expr) {
+function literal(expr, constants) {
   if (
     expr?.kind === 'ArrayLiteral' &&
     expr.elements.length <= 4096 &&
-    expr.elements.every((item) => item.kind === 'Number')
+    expr.elements.every(
+      (item) =>
+        item.kind === 'Number' ||
+        (item.kind === 'Name' && constants?.has(item.name))
+    )
   ) {
-    return expr.elements.map((item) => item.value);
+    return expr.elements.map((item) =>
+      item.kind === 'Number' ? item.value : constants.get(item.name)
+    );
   }
   if (
     expr?.kind === 'NewArray' &&
@@ -254,6 +260,7 @@ const arithmeticNodes = new Set([
   'Program',
   'Return',
   'Call',
+  'Evaluate',
   'Print',
   'Length',
   'AbsoluteValue',
@@ -277,8 +284,8 @@ function numericUpdate(update, element) {
   );
 }
 
-function boundedVector(value) {
-  const row = literal(value);
+function boundedVector(value, constants) {
+  const row = literal(value, constants);
   return !!row && validVectors([row]);
 }
 
@@ -306,9 +313,17 @@ function numericLoop({ variable, start, end, body }) {
   );
 }
 
+export function bashRealFormatter(item) {
+  return (
+    item.returnType === 'text' &&
+    item.parameters.some((p) => ['real', arrayType].includes(p.type))
+  );
+}
+
 function numericFunction(item) {
+  const formatter = bashRealFormatter(item);
   let prints = false;
-  if (item.parameters.some((p) => p.type === arrayType)) {
+  if (formatter || item.parameters.some((p) => p.type === arrayType)) {
     walk(item.body, (child) => {
       prints ||= child.kind === 'Print';
     });
@@ -318,7 +333,8 @@ function numericFunction(item) {
     item.parameters.every((p) =>
       ['integer', 'real', 'array', arrayType].includes(p.type)
     ) &&
-    ['integer', 'real', 'array', arrayType].includes(item.returnType)
+    (['integer', 'real', 'array', arrayType].includes(item.returnType) ||
+      formatter)
   );
 }
 
@@ -344,7 +360,198 @@ function numericCondition({ condition, otherwise }) {
   );
 }
 
-function arithmeticNode(item) {
+// From a finite literal, division by at least two drops below one in
+// at most 1024 iterations. Return the number of loops this proves safe.
+function scalingLoops({ condition, body }, bounds) {
+  const { left, right, operator } = condition;
+  const steps = executable(body.statements);
+  if (
+    !['greater', 'greaterOrEqual'].includes(operator) ||
+    left.kind !== 'Name' ||
+    left.type !== 'real' ||
+    !bounds.has(left.name) ||
+    right.kind !== 'Number' ||
+    right.value < 1
+  ) {
+    return 0;
+  }
+  const [scale, count] = steps;
+  if (
+    shrinksValue(scale, left.name) &&
+    (steps.length === 1 ||
+      (steps.length === 2 &&
+        bounds.get(count.name) === 0 &&
+        unitCounter(count)))
+  ) {
+    return 1;
+  }
+  return digitSteps(steps, left.name, bounds) ? 2 : 0;
+}
+
+// The inner loop may only count and subtract the current place. Since
+// place >= 1 and the remainder is bounded by 1024, all passes together
+// can execute at most 1024 subtractions.
+function digitSteps(steps, place, bounds) {
+  const [init, loop, append, mark] = steps;
+  return (
+    (steps.length === 4 || steps.length === 5) &&
+    init.kind === 'Declaration' &&
+    init.type === 'integer' &&
+    init.value?.kind === 'Number' &&
+    init.value.value === 0 &&
+    loop.kind === 'While' &&
+    new Set([place, init.name, append.name, loop.condition.left?.name]).size ===
+      4 &&
+    subtractsPlace(loop, place, init.name, bounds) &&
+    appendsField(append, init.name) &&
+    (steps.length === 4 || appendsMark(mark, append.name, place)) &&
+    shrinksValue(steps.at(-1), place)
+  );
+}
+
+function subtractsPlace({ condition, body }, place, digit, bounds) {
+  const { left, right, operator } = condition;
+  if (
+    operator !== 'greaterOrEqual' ||
+    left.kind !== 'Name' ||
+    left.type !== 'real' ||
+    right.kind !== 'Name' ||
+    right.name !== place ||
+    !validVectors([[bounds.get(left.name)]])
+  ) {
+    return false;
+  }
+  const steps = executable(body.statements);
+  const [count, update] = steps;
+  return (
+    steps.length === 2 &&
+    count.name === digit &&
+    unitCounter(count) &&
+    update.kind === 'Assignment' &&
+    update.name === left.name &&
+    update.value?.operator === 'subtract' &&
+    sameMeaning(update.value.left, left) &&
+    sameMeaning(update.value.right, right)
+  );
+}
+
+function appendsField(item, digit) {
+  const parts = item.value?.parts;
+  return (
+    item.kind === 'Assignment' &&
+    item.value?.kind === 'Interpolation' &&
+    parts.length === 2 &&
+    parts[0].kind === 'Name' &&
+    parts[0].name === item.name &&
+    (digit === undefined
+      ? parts[1].kind === 'Text'
+      : parts[1].kind === 'Name' && parts[1].name === digit)
+  );
+}
+
+function appendsMark(item, text, place) {
+  if (
+    item.kind !== 'If' ||
+    item.otherwise ||
+    item.condition.operator !== 'equal' ||
+    item.condition.left.kind !== 'Name' ||
+    item.condition.left.name !== place ||
+    item.condition.right.kind !== 'Number'
+  ) {
+    return false;
+  }
+  const steps = executable(item.then.statements);
+  return steps.length === 1 && steps[0].name === text && appendsField(steps[0]);
+}
+
+function shrinksValue(scale, name) {
+  const value = scale?.value;
+  return (
+    scale?.kind === 'Assignment' &&
+    scale.name === name &&
+    value?.operator === 'realDivide' &&
+    value.left.kind === 'Name' &&
+    value.left.name === name &&
+    value.right.kind === 'Number' &&
+    value.right.value >= 2
+  );
+}
+
+function unitCounter(count) {
+  const value = count.value;
+  return (
+    count.kind === 'Assignment' &&
+    value?.type === 'integer' &&
+    ['add', 'subtract'].includes(value.operator) &&
+    value.left.kind === 'Name' &&
+    value.left.name === count.name &&
+    value.right.kind === 'Number' &&
+    value.right.value === 1
+  );
+}
+
+// A successful comparison bounds the assigned product by the limit.
+// Keep the new upper bound for subsequent loops. Only values already
+// at least one can grow, so a zero bound still proves a fresh counter.
+function growingScale({ condition, body }, bounds) {
+  const { operator, left, right } = condition;
+  const steps = executable(body.statements);
+  const [update] = steps;
+  if (
+    !['greater', 'greaterOrEqual'].includes(operator) ||
+    !['Name', 'Number'].includes(left.kind) ||
+    right.operator !== 'multiply' ||
+    right.left.kind !== 'Name' ||
+    right.left.type !== 'real' ||
+    right.right.kind !== 'Number' ||
+    steps.length !== 1 ||
+    update.kind !== 'Assignment' ||
+    update.name !== right.left.name ||
+    !sameMeaning(update.value, right)
+  ) {
+    return false;
+  }
+  const start = bounds.get(update.name);
+  const limit = left.kind === 'Number' ? left.value : bounds.get(left.name);
+  const maximum = growthBound(start, limit, right.right.value);
+  if (maximum === undefined) {
+    return false;
+  }
+  bounds.set(update.name, maximum);
+  return true;
+}
+
+function growthBound(start, limit, factor) {
+  const maximum = Math.max(start, limit);
+  // The final failed test also multiplies. Require exact integers even there.
+  return start >= 1 &&
+    factor >= 2 &&
+    [start, limit, factor, maximum * factor].every(Number.isSafeInteger)
+    ? maximum
+    : undefined;
+}
+
+function checkedLoops({ statements }) {
+  let checked = 0;
+  const bounds = new Map();
+  for (const item of executable(statements)) {
+    if (item.kind === 'While') {
+      if (growingScale(item, bounds)) {
+        checked++;
+        continue;
+      }
+      checked += scalingLoops(item, bounds);
+    }
+    if (item.kind === 'Declaration' && item.value?.kind === 'Number') {
+      rememberLiteral(bounds, item);
+    } else {
+      bounds.clear();
+    }
+  }
+  return checked;
+}
+
+function arithmeticNode(item, constants) {
   switch (item.kind) {
     case 'CountingLoop':
       return numericLoop(item);
@@ -362,7 +569,7 @@ function arithmeticNode(item) {
         (item.index.kind === 'Name' && !item.index.type)
       );
     case 'ArrayLiteral':
-      return item.type !== arrayType || boundedVector(item);
+      return item.type !== arrayType || boundedVector(item, constants);
     case 'Unary':
       return !!bashRealHelper(item);
     case 'Binary':
@@ -381,6 +588,17 @@ function integerPower(item) {
     item.left.type === 'integer' &&
     item.right.type === 'integer'
   );
+}
+
+function rememberLiteral(constants, item) {
+  if (item.kind !== 'Declaration') {
+    return;
+  }
+  if (item.value?.kind === 'Number') {
+    constants.set(item.name, item.value.value);
+  } else {
+    constants.delete(item.name);
+  }
 }
 
 // Only lift integer powers whose operands can be resolved in declaration
@@ -418,12 +636,7 @@ function boundedPowers(program) {
     if (!safe) {
       return false;
     }
-    if (statement.kind === 'Declaration') {
-      constants.set(
-        statement.name,
-        statement.value?.kind === 'Number' ? statement.value.value : undefined
-      );
-    }
+    rememberLiteral(constants, statement);
   }
   return true;
 }
@@ -431,9 +644,33 @@ function boundedPowers(program) {
 export function bashArithmetic(program) {
   let supported = true;
   let checkPowers = false;
+  let unchecked = 0;
+  // Only resolve earlier numeric bindings in a single straight-line scope.
+  // The emitter still writes the variable, preserving its type on readback.
+  const constants = new Map();
+  const straight =
+    !program.functions?.length &&
+    program.main &&
+    executable(program.main.statements).every(({ kind }) =>
+      ['Declaration', 'IndexAssignment', 'Print'].includes(kind)
+    );
   walk(program, (item) => {
-    supported &&= arithmeticNode(item);
+    if (straight) {
+      rememberLiteral(constants, item);
+    }
+    // Walk visits children first. Only a containing block can prove
+    // the starting value, so an isolated loop remains unsupported.
+    if (item.kind === 'While') {
+      unchecked++;
+      return;
+    }
+    if (unchecked && item.kind === 'Block') {
+      unchecked -= checkedLoops(item);
+    }
+    supported &&= arithmeticNode(item, constants);
     checkPowers ||= integerPower(item);
   });
-  return supported && (!checkPowers || boundedPowers(program));
+  return (
+    supported && unchecked === 0 && (!checkPowers || boundedPowers(program))
+  );
 }

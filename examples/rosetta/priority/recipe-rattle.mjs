@@ -4,6 +4,7 @@ import { files, operation, symbols } from './recipe-operations.mjs';
 import { recipeTree } from './recipe-range.mjs';
 import {
   callbackTypes,
+  encodeLiteral,
   id,
   scopedRows,
   specializeEmptyArrays,
@@ -224,7 +225,10 @@ export function rattleSource(rows) {
   const names = new Map();
   const nameOf = (term) => names.get(id(term)) ?? id(term);
   const program = scopedRows(expandSteps(rows, 'machine'), (name, literal) =>
-    names.set(name, literal)
+    names.set(
+      name,
+      /^[A-Za-z]+$/u.test(literal) ? literal : encodeLiteral(literal)
+    )
   );
   specializeEmptyArrays(program);
   const { type, annotation, handles } = signatures(program);

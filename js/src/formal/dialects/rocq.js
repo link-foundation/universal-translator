@@ -86,8 +86,9 @@ const metaTypes = {
 
 // Marks `tt`, the argument of a function without parameters.
 
-const breaksWhile = ({ kind, body }) =>
-  kind === 'While' && currentLoopControl(body, 'break');
+const hasLoopBreak = ({ kind, body }) =>
+  ['While', 'CountingLoop', 'ForEach'].includes(kind) &&
+  currentLoopControl(body, 'break');
 
 // The comparisons, which Rocq spells with a question mark.
 const comparisons = {
@@ -736,7 +737,7 @@ const controlEmitter = (Base) =>
     whileStatement(statement) {
       const { condition, body } = statement;
       const state = stateSpellings(assignedVariables(body));
-      const breaks = breaksWhile(statement);
+      const breaks = hasLoopBreak(statement);
       const effectful = this.hostIo && hasHostIo(condition, this.ioFunctions);
       const loop = breaks
         ? 'HostIO.loop_while_break'
@@ -750,6 +751,10 @@ const controlEmitter = (Base) =>
       this.line(
         `${state.binder}${loop} (fun ${state.pattern} => ${check}) (fun ${state.pattern} =>`
       );
+      this.emitLoopBody(body, state, breaks);
+    }
+
+    emitLoopBody(body, state, breaks) {
       if (breaks) {
         this.loopExits.push(state.value);
       }
@@ -760,28 +765,28 @@ const controlEmitter = (Base) =>
       this.append(`) ${state.value} ;;`);
     }
 
-    countingLoop({ variable, start, end, body }) {
-      if (currentLoopControl(body, 'break')) {
-        throw new Error('Cannot emit loop break in a Rocq counting loop');
-      }
+    countingLoop(statement) {
+      const { variable, start, end, body } = statement;
       const state = stateSpellings(assignedVariables(body));
+      const breaks = hasLoopBreak(statement);
+      const loop = breaks ? 'HostIO.for_range_break' : 'for_range';
       this.line(
-        `${state.binder}for_range ${this.expression(start, 8)} ${this.expression(end, 8)} (fun ${variable} ${state.pattern} =>`
+        `${state.binder}${loop} ${this.expression(start, 8)} ${this.expression(end, 8)} (fun ${variable} ${state.pattern} =>`
       );
-      this.action(body, state.value);
-      this.append(`) ${state.value} ;;`);
+      this.emitLoopBody(body, state, breaks);
     }
 
-    forEachLoop({ variable, array, body }) {
-      if (currentLoopControl(body, 'break')) {
-        throw new Error('Cannot emit loop break in a Rocq text iteration');
-      }
+    forEachLoop(statement) {
+      const { variable, array, body } = statement;
       const state = stateSpellings(assignedVariables(body));
+      const breaks = hasLoopBreak(statement);
+      const loop = breaks
+        ? 'HostIO.for_each_text_break'
+        : 'HostIO.for_each_text';
       this.line(
-        `${state.binder}HostIO.for_each_text ${this.expression(array, 8)} (fun ${variable} ${state.pattern} =>`
+        `${state.binder}${loop} ${this.expression(array, 8)} (fun ${variable} ${state.pattern} =>`
       );
-      this.action(body, state.value);
-      this.append(`) ${state.value} ;;`);
+      this.emitLoopBody(body, state, breaks);
     }
   };
 
@@ -789,10 +794,15 @@ const controlEmitter = (Base) =>
 function appendElement(emitter, { array, value }) {
   if (
     array.kind !== 'Name' ||
-    array.type !== 'array' ||
-    value.type !== 'integer'
+    !(
+      (array.type === 'array' && value.type === 'integer') ||
+      (array.type === 'array<text>' && value.type === 'text') ||
+      (array.type === 'array<real>' && value.type === 'real')
+    )
   ) {
-    throw new Error('Rocq append requires a named integer list');
+    throw new Error(
+      'Rocq append requires a named list with a matching element type'
+    );
   }
   return emitter.line(
     `let ${array.name} := List.app ${array.name} [${emitter.expression(value)}] in`
@@ -1241,7 +1251,7 @@ const emitter = (Base) =>
       walk(program, (part) => {
         this.hostIo ||=
           realPower(part) ||
-          Boolean(breaksWhile(part)) ||
+          Boolean(hasLoopBreak(part)) ||
           (['ArrayLiteral', 'NewArray'].includes(part.kind) &&
             part.type === 'array<text>') ||
           (part.kind === 'IndexAssignment' && part.value.type === 'text');

@@ -70,6 +70,8 @@ mod tests {
             from: "c".into(),
             to: "sql".into(),
             target: "sql".into(),
+            function_naming: None,
+            variable_naming: None,
             mode: Mode::ContextDependent,
         };
         let mixed = program.clone().with(
