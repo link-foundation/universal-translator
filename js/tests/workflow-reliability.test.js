@@ -433,6 +433,26 @@ describe('workflow artifact and writer reliability', () => {
 });
 
 describe('release workflow change gates', () => {
+  it('smoke tests the image as soon as a pull request proposes a release', () => {
+    const job = getJobBlock(
+      readWorkflow('.github/workflows/release.yml'),
+      'docker-build'
+    );
+    const condition = getMultilineIfExpression(job);
+    const request = createTestJobContext({ eventAction: 'synchronize' });
+    expect(evaluateWorkflowIf(condition, request)).toBe(false);
+    request.needs['detect-changes'].outputs['release-metadata-changed'] =
+      'true';
+    expect(evaluateWorkflowIf(condition, request)).toBe(true);
+    expectOrdered(job, [
+      "steps.docker_config.outputs.enabled != 'true'",
+      "needs.detect-changes.outputs.release-metadata-changed == 'true'",
+      'exit 1',
+      'push: false',
+      'bash scripts/smoke-test-docker-image.sh',
+    ]);
+  });
+
   it('skips the slow test matrix for pull requests with no code changes', () => {
     const workflow = readWorkflow('.github/workflows/release.yml');
     const testJob = getJobBlock(workflow, 'test');
