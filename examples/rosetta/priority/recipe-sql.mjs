@@ -78,7 +78,7 @@ import {
 import { reserveAppends } from './recipe-appends.mjs';
 import { vectorProjection, vectorWidths } from './recipe-sql-projection.mjs';
 import { lowerCallbacks } from './recipe-callbacks.mjs';
-import { literalScript } from './recipe-sql-lines.mjs';
+import { literalScript, literalTail } from './recipe-sql-lines.mjs';
 import { recipeTree } from './recipe-range.mjs';
 
 class Flow {
@@ -1467,6 +1467,10 @@ export function sqlSource(rows) {
   }
   const functions = new Map();
   const main = [];
+  const tail = literalTail(rows);
+  if (tail) {
+    return tail;
+  }
   for (const item of recipeTree(reserveAppends(rows))) {
     if (['function', 'function-without-parameters'].includes(item.kind)) {
       functions.set(item.name[1], item);

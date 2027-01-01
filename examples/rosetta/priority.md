@@ -53,9 +53,13 @@ and shrink-only truncation. Omit `--native` to check both readbacks alone.
 
 ## SQLite scripts
 
-Run `bun experiments/issue-89/priority-inputs.mjs sql` for the 270 reviewed
-SQLite recipes and 375 runs. They include argument handling, early returns,
+Run `bun experiments/issue-89/priority-inputs.mjs sql` for the 274 reviewed
+SQLite recipes and 391 runs. They include argument handling, early returns,
 recursive queries, Unicode line scanners, indexed text arrays and appends.
+Run `bun experiments/issue-89/sql-recipes.mjs 6683 7117 14165 20589`
+to check 16 file scans. The independent recipes [parse settings](6683.json),
+[append missing keys](7117.json), [flush the final paragraph](14165.json)
+and [count letters in dictionary entries](20589.json).
 For the seven literal text helpers, run
 `bun experiments/issue-89/sql-recipes.mjs 2758 5321 9295 10203 11844 11893 13886`.
 The recipes check each loop against the supplied arguments, including

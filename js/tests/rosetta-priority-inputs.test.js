@@ -309,6 +309,25 @@ it('only accepts argument vectors without a leading program name', () => {
   assert.throws(() => sqlSource(rows), /Unsupported SQL recipe/u);
 });
 
+it('reads file scans independently through the last row and any literal tail', () => {
+  for (const page of [6683, 7117, 14165, 20589]) {
+    assert.ok(sqlitePages.includes(page));
+    checkInput('sql', page);
+  }
+  const cursor = recipe(6683);
+  cursor[24][2].value = ['number', '0'];
+  assert.throws(() => sqlSource(cursor), /Unsupported SQL/u);
+  const append = recipe(7117);
+  append[1][2].value = ['name', 'var0'];
+  assert.throws(() => sqlSource(append), /Unsupported array-append/u);
+  const group = recipe(14165);
+  group[5][2].value = ['number', '0'];
+  assert.throws(() => sqlSource(group), /Unsupported SQL/u);
+  const dictionary = recipe(20589);
+  dictionary.at(-1)[2].value[1].arguments[1][1] = ['number', '1'];
+  assert.throws(() => sqlSource(dictionary), /Unsupported SQL/u);
+});
+
 it('checks every literal text call in an independent SQLite recipe', () => {
   for (const page of [2758, 5321, 9295, 10203, 11844, 11893, 13886]) {
     assert.ok(sqlitePages.includes(page));
