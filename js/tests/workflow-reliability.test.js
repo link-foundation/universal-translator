@@ -574,6 +574,7 @@ describe('translation checks', () => {
       '/*',
       '!/docs/case-studies/**/*.gz',
       '!/dev/log/**/*.gz',
+      '/dev/log/issues/104/pulls/105/history/threads.jsonl.gz',
       '/docs/case-studies/issue-57/data/*/*.jsonl.gz',
       '/docs/case-studies/issue-57/data/*/*.wikitext.gz',
       '&fresh-merge',
