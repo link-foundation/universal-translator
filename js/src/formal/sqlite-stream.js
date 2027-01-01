@@ -70,7 +70,9 @@ function render(expr, types, helper) {
     case 'Unary':
       return `(NOT ${write(expr.operand)})`;
     case 'ReadFile':
-      return `CAST(readfile(${write(expr.arguments[0])}) AS TEXT)`;
+      return expr.arguments[0].kind === 'Name'
+        ? `ut_read_file(${write(expr.arguments[0])})`
+        : `CAST(readfile(${write(expr.arguments[0])}) AS TEXT)`;
     case 'Call':
       return `(${writeQuery(helper, undefined, expr.arguments)})`;
     default:
@@ -89,7 +91,7 @@ function writeQuery(query, helper, args) {
       ? 'CASE WHEN ut_stream.ut_pc >= 0 THEN ut_read_line() END'
       : 'ut_read_line()';
   const initial = names.map((_, i) =>
-    query.literalPair && args?.[i]
+    query.pathArity && args?.[i]
       ? render(args[i], types)
       : query.name && i === 0
         ? seed
@@ -106,7 +108,7 @@ function writeQuery(query, helper, args) {
       : row.next;
     const value = row.value && !row.key ? write(row.value) : undefined;
     const result =
-      value && !query.name
+      value && (!query.name || row.evaluate)
         ? `${row.fragment ? 'ut_write' : 'ut_emit'}(${value})`
         : (value ?? 'NULL');
     const updates = names.map((key, j) =>
@@ -154,7 +156,7 @@ function nested(parser, context) {
   const helper = readQuery(parser, call);
   if (context.helper) {
     check(
-      context.helper.literalPair === helper.literalPair &&
+      context.helper.pathArity === helper.pathArity &&
         writeQuery(context.helper) === writeQuery(helper)
     );
   }
@@ -288,6 +290,7 @@ function operation(parser, context, depth) {
     return expression(parser, context, depth + 1);
   });
   parser.expect(')');
+  check(id !== 'ut_read_file' || args[0].kind === 'Name');
   return node(op[0], { arguments: args });
 }
 
@@ -322,6 +325,24 @@ function expression(parser, context, depth = 0) {
   return operation(parser, context, depth);
 }
 
+function readOutput(parser, context, row) {
+  if (!parser.accept('null')) {
+    row.fragment = parser.accept('ut_write');
+    if (!context.nested || row.fragment) {
+      consume(parser, row.fragment ? '(' : 'ut_emit (');
+    }
+    row.value = expression(parser, context);
+    if (streamOperations.get(row.value.kind)?.[1] === 'nothing') {
+      check(row.fragment);
+      row.evaluate = true;
+    }
+    if (!context.nested || row.fragment) {
+      check(!context.nested || row.evaluate);
+      parser.expect(')');
+    }
+  }
+}
+
 function transition(parser, context, table, index) {
   consume(parser, 'all select');
   const row = {};
@@ -337,20 +358,7 @@ function transition(parser, context, table, index) {
     parser.expect('end');
   }
   parser.expect(',');
-  if (!parser.accept('null')) {
-    if (!context.nested) {
-      row.fragment = parser.accept('ut_write');
-      consume(parser, row.fragment ? '(' : 'ut_emit (');
-    }
-    row.value = expression(parser, context);
-    if (streamOperations.get(row.value.kind)?.[1] === 'nothing') {
-      check(row.fragment);
-      row.evaluate = true;
-    }
-    if (!context.nested) {
-      parser.expect(')');
-    }
-  }
+  readOutput(parser, context, row);
   for (const id of context.columns) {
     parser.expect(',');
     if (!parser.accept(id)) {
@@ -376,9 +384,11 @@ function readSeeds(parser, context, types) {
   for (let i = 0; i < types.size; i++) {
     consume(parser, ',');
     if (context.nested && i === 0 && parser.peek().type === 'text') {
-      check(types.size >= 2);
       context.args = [text(parser.next().value)];
-    } else if (context.args && i === 1) {
+    } else if (
+      context.args?.length === i &&
+      (parser.peek().type === 'number' || parser.peek().value === '-')
+    ) {
       const sign = parser.accept('-') ? -1 : 1;
       context.args.push(
         number(sign * integer(parser, Number.MAX_SAFE_INTEGER))
@@ -449,7 +459,7 @@ function readQuery(parser, context) {
   const signature = context.nested
     ? {
         name: table.slice(5).replaceAll('__', '-'),
-        literalPair: Boolean(context.args),
+        pathArity: context.args?.length ?? 0,
         correlated,
         input,
         returnType: typeOf(table[3]),
@@ -459,12 +469,12 @@ function readQuery(parser, context) {
 }
 
 function liftHelper(helper) {
-  const [[key, type] = [], second] = helper.types;
+  const [[key, type] = [], ...rest] = helper.types;
   check(type === 'text');
   const parameters = [{ name: key, type }];
-  if (helper.literalPair) {
-    check(second?.[1] === 'integer');
-    parameters.push({ name: second[0], type: second[1] });
+  for (const [name, type] of rest.slice(0, Math.max(0, helper.pathArity - 1))) {
+    check(type === 'integer');
+    parameters.push({ name, type });
   }
   return node('Function', {
     name: helper.name,

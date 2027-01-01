@@ -49,6 +49,7 @@ pub(crate) const OPERATIONS: &[(&str, &str, &str, &[&str])] = &[
         "array<text>",
         &["text"],
     ),
+    ("ReadFile", "ut_read_file", "text", &["text"]),
     ("WriteFile", "ut_write_file", "nothing", &["text", "text"]),
     ("AppendFile", "ut_append_file", "nothing", &["text", "text"]),
     ("MakeDirectory", "ut_make_directory", "nothing", &["text"]),
@@ -77,7 +78,7 @@ pub(crate) struct Query {
     pub(crate) flow: Flow,
     pub(crate) types: BTreeMap<String, String>,
     pub(crate) correlated: bool,
-    pub(crate) literal_pair: bool,
+    pub(crate) path_arity: usize,
     pub(crate) input: Option<String>,
     pub(crate) signature: Option<(String, String)>,
 }
@@ -170,7 +171,7 @@ fn operation(expr: &Node, scope: &Scope, depth: usize) -> Option<&'static str> {
 
 fn scalar<'a>(expr: &Node, scope: &'a Scope, depth: usize) -> Option<&'a str> {
     // A mutating predicate must be the whole test, never a sibling operand.
-    if depth > 32 || (depth > 0 && expr.is("TryTruncateFile")) {
+    if depth > 32 || expr.is("ReadFile") || (depth > 0 && expr.is("TryTruncateFile")) {
         return None;
     }
     let recurse = |child| scalar(child, scope, depth + 1);
@@ -445,14 +446,23 @@ fn scalar_bound(expr: &Node, steps: &[Step], assigned: &BTreeSet<String>) -> Opt
 
 // Count terminal writes to exclude resets elsewhere in the loop. The
 // stream builder has already checked the nesting limit of every arm.
+fn branch_stride(block: &Node, key: &str, end: &Node) -> Option<usize> {
+    let items = block.nodes("statements");
+    let (last, rest) = items.split_last()?;
+    if last.is("Assignment") && last.str("name")? != key && last.node("value")?.is_name(key) {
+        return stride_writes(rest.last()?, key, end);
+    }
+    stride_writes(last, key, end)
+}
+
 fn stride_writes(last: &Node, key: &str, end: &Node) -> Option<usize> {
     if last.is("If") {
-        let yes = stride_writes(last.node("then")?.nodes("statements").last()?, key, end)?;
+        let yes = branch_stride(last.node("then")?, key, end)?;
         let arm = last.node("otherwise")?;
         let no = if arm.is("If") {
             stride_writes(arm, key, end)?
         } else {
-            stride_writes(arm.nodes("statements").last()?, key, end)?
+            branch_stride(arm, key, end)?
         };
         return Some(yes + no);
     }
@@ -466,7 +476,8 @@ fn stride_writes(last: &Node, key: &str, end: &Node) -> Option<usize> {
     let by = value.node("right")?;
     (value.str("operator")? == "add"
         && value.node("left")?.is_name(key)
-        && (by.is_number(1.0) || by.is_number(2.0)))
+        && by.is("Number")
+        && (1.0..=4096.0).contains(&by.number("value")?))
     .then_some(1)
 }
 
@@ -484,11 +495,22 @@ fn stride_scan(
     };
     let left = guard.node("left")?;
     let right = guard.node("right")?;
+    // A positive lookahead still bounds the cursor by the saved length.
+    let window = guard.str("operator")? == "lessOrEqual" && left.str("operator") == Some("add");
+    let left = if window {
+        let by = left.node("right")?;
+        (by.is("Number") && (1.0..=4096.0).contains(&by.number("value")?)).then_some(())?;
+        left.node("left")?
+    } else {
+        left
+    };
     let key = left.str("name")?;
     if !left.is("Name")
-        || !steps
-            .iter()
-            .any(|s| s.value.as_ref().is_some_and(|v| v.is("ReadFileLines")))
+        || !steps.iter().any(|s| {
+            s.value
+                .as_ref()
+                .is_some_and(|v| v.is("ReadFileLines") || v.is("ReadFile"))
+        })
     {
         return None;
     }
@@ -517,6 +539,7 @@ fn stride_scan(
                 .then_some(());
         }
         "less" => scalar_bound(right, steps, assigned)?,
+        "lessOrEqual" if window => scalar_bound(right, steps, assigned)?,
         _ => return None,
     }
     let count = stride_writes(last, key, right)?;
@@ -935,18 +958,19 @@ impl Builder<'_> {
             let helper = self.helper.as_deref_mut()?;
             let (key, ty) = helper.signature.as_ref()?;
             let args = value.nodes("arguments");
-            if helper.literal_pair {
+            if helper.path_arity > 0 {
                 // Never allow SQLite to cache a status across loop iterations.
-                let [path, size] = args.as_slice() else {
-                    return None;
-                };
+                let (path, sizes) = args.split_first()?;
                 if depth != 0
+                    || args.len() != helper.path_arity
                     || value.str("callee")? != key
                     || !path.is("Text")
                     || path.str("value")?.contains(['\0', '\r', '\n', '\t'])
-                    || !size.is("Number")
-                    || size.str("type") == Some("real")
-                    || scalar(size, scope, 0)? != "integer"
+                    || sizes.iter().any(|size| {
+                        !size.is("Number")
+                            || size.str("type") == Some("real")
+                            || scalar(size, scope, 0) != Some("integer")
+                    })
                 {
                     return None;
                 }
@@ -1032,9 +1056,16 @@ impl Builder<'_> {
                     } else if value.is("ReadFile") {
                         let args = value.nodes("arguments");
                         let [path] = args.as_slice() else { return None };
-                        if self.query.signature.is_some()
-                            || depth != 0
-                            || !path.is("Text")
+                        if depth != 0 {
+                            return None;
+                        }
+                        if self.query.signature.is_some() {
+                            if self.query.path_arity == 0
+                                || !path.is_name(self.query.flow.names.first()?)
+                            {
+                                return None;
+                            }
+                        } else if !path.is("Text")
                             || path.str("value")?.contains(['\t', '\n'])
                             || !writes_unescaped(path.str("value")?)
                         {
@@ -1076,7 +1107,17 @@ impl Builder<'_> {
                 }
                 "Evaluate" => {
                     let value = item.node("expression")?;
-                    if self.query.signature.is_some() || operation(value, &scope, 0)? != "nothing" {
+                    if self.query.signature.is_some()
+                        && (self.query.path_arity == 0
+                            || !value.is("WriteFile")
+                            || !value
+                                .nodes("arguments")
+                                .first()?
+                                .is_name(self.query.flow.names.first()?))
+                    {
+                        return None;
+                    }
+                    if operation(value, &scope, 0)? != "nothing" {
                         return None;
                     }
                     self.add(Step {
@@ -1127,15 +1168,28 @@ fn helper_query(function: &Node) -> Option<Query> {
     let mut scope = Scope::default();
     builder.query.signature = Some((key.to_owned(), ty.to_owned()));
     builder.declare(&mut scope, param.str("name")?, "text")?;
-    if let Some(second) = params.get(1) {
-        if params.len() != 2 || second.str("type")? != "integer" || !uses_filesystem(body) {
-            return None;
+    if params.len() > 1
+        || body
+            .nodes("statements")
+            .iter()
+            .any(|s| s.node("value").is_some_and(|v| v.is("ReadFile")))
+    {
+        uses_filesystem(body).then_some(())?;
+        for param in &params[1..] {
+            (param.str("type")? == "integer").then_some(())?;
+            let size = param.str("name")?;
+            builder.declare(&mut scope, size, "integer")?;
+            builder.counters.insert(size.to_owned());
         }
-        let size = second.str("name")?;
-        builder.declare(&mut scope, size, "integer")?;
-        builder.counters.insert(size.to_owned());
-        builder.query.literal_pair = true;
+        builder.query.path_arity = params.len();
     }
+    super::walk(body, |item| {
+        if item.is("Assignment")
+            && let Some(key) = item.str("name")
+        {
+            builder.assigned.insert(key.to_owned());
+        }
+    });
     builder.visit(body, scope, 0)?;
     // Include later assignments on an enclosing back edge.
     for CursorLimit { key, base } in &builder.limits {
@@ -1161,19 +1215,29 @@ fn helper_query(function: &Node) -> Option<Query> {
             .iter()
             .filter(|s| s.key.as_ref() == Some(key));
         let value = writes.next()?.value.as_ref()?;
-        if writes.next().is_some()
-            || !value.is("TextLength")
-            || !value
-                .nodes("arguments")
-                .first()?
-                .is_name(param.str("name")?)
-        {
+        if writes.next().is_some() || !value.is("TextLength") {
             return None;
+        }
+        let text = *value.nodes("arguments").first()?;
+        if !text.is_name(param.str("name")?) {
+            let source = text.str("name")?;
+            let mut sources = builder
+                .query
+                .flow
+                .steps
+                .iter()
+                .filter(|s| s.key.as_deref() == Some(source));
+            if !text.is("Name")
+                || !sources.next()?.value.as_ref()?.is("ReadFile")
+                || sources.next().is_some()
+            {
+                return None;
+            }
         }
     }
     let end = builder.query.flow.steps.len();
     for step in &mut builder.query.flow.steps {
-        if step.key.is_none() && step.value.is_some() {
+        if step.key.is_none() && step.value.is_some() && !step.fragment {
             step.next = end;
         }
     }

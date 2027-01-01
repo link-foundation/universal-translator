@@ -193,6 +193,26 @@ describe('SQLite Unicode character streams', () => {
   }
 });
 
+it('stops a file rewrite before a missing or malformed UTF-8 input can be overwritten', () => {
+  if (translationOnly) {
+    return;
+  }
+  const directory = mkdtempSync(join(tmpdir(), 'ut-read-'));
+  try {
+    const path = join(directory, 'input.txt');
+    const literal = `'${path.replaceAll("'", "''")}'`;
+    const sql = `SELECT ut_write_file(${literal}, ut_read_file(${literal}));`;
+    assert.equal(execute(sql, '', [], 1), '');
+    assert.throws(() => readFileSync(path), { code: 'ENOENT' });
+    const malformed = Buffer.from([65, 0xf0, 0x9f]);
+    writeFileSync(path, malformed);
+    assert.equal(execute(sql, '', [], 1), '');
+    assert.deepEqual(readFileSync(path), malformed);
+  } finally {
+    rmSync(directory, { recursive: true, force: true });
+  }
+});
+
 it('only shortens existing regular files and preserves calls with different arguments', async () => {
   const { source, runs } = (
     await import('../../examples/rosetta/7456.json', {

@@ -512,10 +512,11 @@ pub(crate) fn lower_output(mut program: Node) -> Node {
     if program
         .nodes("functions")
         .first()
-        .is_some_and(|f| f.nodes("parameters").len() == 2)
+        .and_then(|f| f.node("body"))
+        .is_some_and(super::sqlite_stream::uses_filesystem)
         && super::sqlite_stream::plan(&program)
             .and_then(|p| p.helper)
-            .is_some_and(|q| q.literal_pair)
+            .is_some_and(|q| q.path_arity > 0)
     {
         return program;
     }

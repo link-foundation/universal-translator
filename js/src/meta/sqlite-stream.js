@@ -27,6 +27,7 @@ const pathOperations = new Map([
   ['RealPath', ['ut_real_path', 'text', 'text']],
   ['FileSize', ['ut_file_size', 'integer', 'text']],
   ['TryTruncateFile', ['ut_try_truncate_file', 'boolean', 'text', 'integer']],
+  ['ReadFile', ['ut_read_file', 'text', 'text']],
   ['ReadFileLines', ['ut_read_file_lines', 'array<text>', 'text']],
   ['ListDirectory', ['ut_list_directory', 'array<text>', 'text']],
   ['AppendFile', ['ut_append_file', 'nothing', 'text', 'text']],
@@ -162,7 +163,9 @@ function streamText(value) {
 function scalar(expr, scope, depth = 0) {
   requireStream(depth <= 32);
   // SQLite may reorder operands. A mutating predicate must be the whole test.
-  requireStream(!depth || expr.kind !== 'TryTruncateFile');
+  requireStream(
+    expr.kind !== 'ReadFile' && (!depth || expr.kind !== 'TryTruncateFile')
+  );
   const recurse = (child) => scalar(child, scope, depth + 1);
   switch (expr.kind) {
     case 'Name':
@@ -381,12 +384,12 @@ function strideWrites(last, key, end) {
   const kind = last?.kind;
   if (kind === 'If') {
     const arm = last.otherwise;
-    const yes = strideWrites(last.then.statements.at(-1), key, end);
-    const no = strideWrites(
-      arm?.kind === 'If' ? arm : arm?.statements.at(-1),
-      key,
-      end
-    );
+    // A branch may save the new position in a different column.
+    const yes = branchStride(last.then, key, end);
+    const no =
+      arm?.kind === 'If'
+        ? strideWrites(arm, key, end)
+        : branchStride(arm, key, end);
     return yes && no ? yes + no : 0;
   }
   if (kind !== 'Assignment' || last.name !== key) {
@@ -400,8 +403,16 @@ function strideWrites(last, key, end) {
     value.operator === 'add' &&
       named(value.left, key) &&
       value.right.kind === 'Number' &&
-      [1, 2].includes(value.right.value)
+      value.right.value >= 1 &&
+      value.right.value <= 4096
   );
+}
+
+function branchStride(block, key, end) {
+  const last = block?.statements.at(-1);
+  const save =
+    last?.kind === 'Assignment' && last.name !== key && named(last.value, key);
+  return strideWrites(save ? block.statements.at(-2) : last, key, end);
 }
 
 // A reverse scalar scan snapshots the last position before entering.
@@ -420,13 +431,30 @@ function reverseStride(initial, last, key, end) {
   );
 }
 
+// A positive lookahead still bounds the cursor by the saved length.
+function strideCursor({ operator, left }) {
+  if (
+    operator === 'lessOrEqual' &&
+    left?.operator === 'add' &&
+    left.right.kind === 'Number' &&
+    left.right.value >= 1 &&
+    left.right.value <= 4096
+  ) {
+    return left.left;
+  }
+  if (operator === 'less' || operator === 'greaterOrEqual') {
+    return left;
+  }
+}
+
 function strideScan(item, steps, start, assigned) {
   const guard = item.condition;
-  const { left, right, operator } =
-    guard.operator === 'and' ? guard.left : guard;
+  const bound = guard.operator === 'and' ? guard.left : guard;
+  const { right, operator } = bound;
+  const left = strideCursor(bound);
   if (
     left?.kind !== 'Name' ||
-    !steps.some((s) => s.value?.kind === 'ReadFileLines')
+    !steps.some((s) => ['ReadFileLines', 'ReadFile'].includes(s.value?.kind))
   ) {
     return false;
   }
@@ -441,7 +469,7 @@ function strideScan(item, steps, start, assigned) {
       positions.length === 2 && reverseStride(initial, last, left.name, right)
     );
   }
-  if (operator !== 'less' || !scalarBound(right, steps, assigned)) {
+  if (!scalarBound(right, steps, assigned)) {
     return false;
   }
   const writes = strideWrites(last, left.name, right);
@@ -524,11 +552,16 @@ function checkLimits(limits, steps, parameter) {
   for (const { key, base } of limits) {
     const writes = steps.filter((step) => step.key === key);
     requireStream(
-      parameter &&
-        writes.length === 1 &&
-        writes[0].value.kind === 'TextLength' &&
-        named(writes[0].value.arguments[0], parameter)
+      parameter && writes.length === 1 && writes[0].value.kind === 'TextLength'
     );
+    const [text] = writes[0].value.arguments;
+    if (!named(text, parameter)) {
+      requireStream(text.kind === 'Name');
+      const sources = steps.filter((step) => step.key === text.name);
+      requireStream(
+        sources.length === 1 && sources[0].value.kind === 'ReadFile'
+      );
+    }
     if (base) {
       const updates = steps.filter((step) => step.key === base);
       requireStream(
@@ -682,23 +715,26 @@ function checkedGuard(item, scope, depth, result) {
 function checkPathArguments(helper, value, depth) {
   // A top-level call is evaluated once. Inside a loop SQLite could
   // reuse the first result even after the file has changed.
-  const [path, size] = value.arguments;
+  const [path, ...sizes] = value.arguments;
   requireStream(
     depth === 0 &&
       value.callee === helper.name &&
-      value.arguments.length === 2 &&
+      value.arguments.length === helper.pathArity &&
       path.kind === 'Text' &&
       !/[\0\r\n\t]/u.test(path.value) &&
-      size.kind === 'Number' &&
-      size.type !== 'real' &&
-      Number.isSafeInteger(size.value)
+      sizes.every(
+        (size) =>
+          size.kind === 'Number' &&
+          size.type !== 'real' &&
+          Number.isSafeInteger(size.value)
+      )
   );
 }
 
 // A nested query needs a reference to the outer row. Otherwise SQLite
 // can cache the first answer and reuse it on every pass.
 function setInput(helper, value, scope, depth, calls) {
-  if (helper?.literalPair) {
+  if (helper?.pathArity) {
     checkPathArguments(helper, value, depth);
     return;
   }
@@ -830,9 +866,23 @@ function argumentsType(value, parameter) {
   return 'array<text>';
 }
 
-function checkEffect(expr, scope, parameter) {
+function checkReadFile(value, depth, parameter, helper) {
   requireStream(
-    !parameter &&
+    depth === 0 &&
+      (parameter
+        ? helper.pathArity &&
+          value.arguments.length === 1 &&
+          named(value.arguments[0], parameter)
+        : literalFile(value))
+  );
+}
+
+function checkEffect(expr, scope, parameter, helper) {
+  requireStream(
+    (!parameter ||
+      (helper.pathArity &&
+        expr.kind === 'WriteFile' &&
+        named(expr.arguments[0], parameter))) &&
       operationType(expr, (arg) => scalar(arg, scope, 1)) === 'nothing'
   );
 }
@@ -847,7 +897,7 @@ function validateQuery(
   if (parameter) {
     requireStream(body.statements.at(-1)?.kind === 'Return');
     for (const row of steps) {
-      if (!row.key && row.value) {
+      if (!row.key && row.value && !row.evaluate) {
         row.next = steps.length;
       }
     }
@@ -961,7 +1011,7 @@ function query(body, helper, parameter, assigned = new Set()) {
         reads++;
       }
     } else if (value.kind === 'ReadFile') {
-      requireStream(!parameter && depth === 0 && literalFile(value));
+      checkReadFile(value, depth, parameter, helper);
       reads++;
       type = 'text';
     } else {
@@ -1005,7 +1055,7 @@ function query(body, helper, parameter, assigned = new Set()) {
           add({ value: item.value });
           break;
         case 'Evaluate':
-          checkEffect(item.expression, scope, parameter);
+          checkEffect(item.expression, scope, parameter, helper);
           add({ value: item.expression, fragment: true, evaluate: true });
           break;
         case 'Print':
@@ -1026,8 +1076,7 @@ function query(body, helper, parameter, assigned = new Set()) {
   const scope = new Map();
   if (parameter) {
     declare(scope, parameter, 'text');
-    if (helper.literalPair) {
-      const size = helper.parameters[1].name;
+    for (const { name: size } of helper.parameters.slice(1)) {
       declare(scope, size, 'integer');
       counters.add(size);
     }
@@ -1037,16 +1086,18 @@ function query(body, helper, parameter, assigned = new Set()) {
   return { types, steps };
 }
 
-function functionQuery(helper) {
-  const [param, second] = helper.parameters;
-  const literalPair =
-    helper.parameters.length === 2 &&
-    second.type === 'integer' &&
-    identifier(second.name) &&
-    usesFilesystem(helper.body);
+function functionQuery(helper, assigned) {
+  const [param, ...sizes] = helper.parameters;
+  const pathArity =
+    usesFilesystem(helper.body) &&
+    (sizes.length > 0 ||
+      helper.body.statements.some((row) => row.value?.kind === 'ReadFile')) &&
+    sizes.every((size) => size.type === 'integer' && identifier(size.name))
+      ? helper.parameters.length
+      : 0;
   requireStream(
     identifier(helper.name.replaceAll('-', '_')) &&
-      (helper.parameters.length === 1 || literalPair) &&
+      (helper.parameters.length === 1 || pathArity) &&
       param.type === 'text' &&
       identifier(param.name) &&
       ['integer', 'text'].includes(helper.returnType)
@@ -1054,8 +1105,8 @@ function functionQuery(helper) {
   return {
     name: helper.name,
     returnType: helper.returnType,
-    literalPair,
-    ...query(helper.body, { ...helper, literalPair }, param.name),
+    pathArity,
+    ...query(helper.body, { ...helper, pathArity }, param.name, assigned),
   };
 }
 
@@ -1077,7 +1128,7 @@ export function planStream(program) {
       );
     });
     const [fn] = program.functions ?? [];
-    const helper = fn && functionQuery(fn);
+    const helper = fn && functionQuery(fn, assigned);
     const statements = lowerEach(program.main.statements, 'text');
     return {
       main: query({ ...program.main, statements }, helper, undefined, assigned),

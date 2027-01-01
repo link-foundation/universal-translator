@@ -685,7 +685,8 @@ export function readFlowBlock(plan, types = new Map(), returns = false) {
         ? 'array<text>'
         : 'array'
       : (types.get(key) ?? (textValue(value) ? 'text' : 'integer'));
-  const successor = (key, i) => (returns && !key ? steps.length : i + 1);
+  const successor = (key, i) =>
+    returns && !key && !steps[i].evaluate ? steps.length : i + 1;
   function read(start, end, depth = 0, declared = new Set(), targets) {
     requireFlow(depth <= 16);
     const items = [];

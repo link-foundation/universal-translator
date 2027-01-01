@@ -1244,6 +1244,61 @@ fn sqlite_keeps_literal_path_and_size_for_each_file_status_call() {
 }
 
 #[test]
+fn sqlite_keeps_whole_file_writes_separate_from_helper_results() {
+    let translator = Translator::new();
+    for fixture in [
+        include_str!("../../examples/rosetta/6122.json"),
+        include_str!("../../examples/rosetta/7424.json"),
+    ] {
+        let task: serde_json::Value = serde_json::from_str(fixture).unwrap();
+        let source = task["source"].as_str().unwrap();
+        let result = check_equivalence(
+            &translator,
+            (source, "javascript"),
+            (None, "sql"),
+            Options::default(),
+        )
+        .unwrap();
+        assert!(result.equivalent, "{:?}", result.differences);
+        let sql = result.translation;
+        assert!(sql.contains("ut_read_file(t_path)"));
+        assert!(sql.contains("ut_write(ut_write_file("));
+        for bad in [
+            sql.replace("ut_write(ut_write_file(", "ut_emit(ut_write_file("),
+            sql.replace("ut_read_file(t_path)", "ut_read_file(t_result)"),
+        ] {
+            assert!(
+                translator
+                    .translate(&bad, "sql", "javascript", Mode::default())
+                    .is_err()
+            );
+        }
+        if source.contains("i += 15;") {
+            for changed in [
+                source.replace("i += 15;", "i += 0;"),
+                source.replace("start = i;", "i = 0;"),
+                source.replace("readFile(path)", "readFile(\"other.txt\")"),
+            ] {
+                assert_ne!(source, changed);
+                assert!(
+                    translator
+                        .translate(&changed, "javascript", "sql", Mode::default())
+                        .is_err()
+                );
+            }
+        } else {
+            let bad = sql.replace("'middle.txt', 2, 1", "'middle.txt', 2, NULL");
+            assert_ne!(sql, bad);
+            assert!(
+                translator
+                    .translate(&bad, "sql", "javascript", Mode::default())
+                    .is_err()
+            );
+        }
+    }
+}
+
+#[test]
 fn sqlite_checks_fixed_word_indices_and_direct_scans_in_each_row() {
     let translator = Translator::new();
     let selected = include_str!("../../examples/rosetta/21333.json");

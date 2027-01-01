@@ -90,13 +90,13 @@ fn render(value: &Node, query: &Query, helper: Option<&Query>) -> String {
         }
         "ReadCharacter" => "ut_read_character()".to_owned(),
         "ReadLine" => "ut_read_line()".to_owned(),
-        "ReadFile" => format!(
+        "ReadFile" if value.nodes("arguments")[0].is("Text") => format!(
             "CAST(readfile({}) AS TEXT)",
             write(value.nodes("arguments")[0])
         ),
         "Call" => {
             let helper = helper.unwrap();
-            let args = if helper.literal_pair {
+            let args = if helper.path_arity > 0 {
                 value
                     .nodes("arguments")
                     .into_iter()
@@ -165,7 +165,7 @@ fn write_query(query: &Query, helper: Option<&Query>, args: &[String]) -> String
             },
         );
         let result = match (&row.value, &row.key) {
-            (Some(value), None) if nested => write(value),
+            (Some(value), None) if nested && !row.fragment => write(value),
             (Some(value), None) if row.fragment => format!("ut_write({})", write(value)),
             (Some(value), None) => format!("ut_emit({})", write(value)),
             _ => "NULL".to_owned(),
@@ -231,7 +231,7 @@ fn nested(p: &mut Parser, helper: &mut Option<Query>) -> Parsed {
         return Err(invalid());
     }
     let callee = query.signature.as_ref().ok_or_else(invalid)?.0.clone();
-    if !query.literal_pair {
+    if query.path_arity == 0 {
         args.push(query.input.as_deref().map_or_else(read_line, name));
     }
     *helper = Some(query);
@@ -434,6 +434,9 @@ fn expression(p: &mut Parser, query: &Query, helper: &mut Option<Query>, depth: 
         args.push(expression(p, query, helper, depth + 1)?);
     }
     p.expect(")")?;
+    if id == "ut_read_file" && !args.first().is_some_and(|arg| arg.is("Name")) {
+        return Err(invalid());
+    }
     Ok(Node::new(kind).with("arguments", args))
 }
 
@@ -456,12 +459,18 @@ fn transition(p: &mut Parser, query: &Query, helper: &mut Option<Query>) -> Pars
     }
     p.expect(",")?;
     if !p.accept("null") {
-        if query.signature.is_none() {
-            row.fragment = p.accept("ut_write");
+        row.fragment = p.accept("ut_write");
+        if query.signature.is_none() || row.fragment {
             consume(p, if row.fragment { "(" } else { "ut_emit (" })?;
         }
         row.value = Some(expression(p, query, helper, 0)?);
-        if query.signature.is_none() {
+        if query.signature.is_some()
+            && row.fragment
+            && !sqlite_stream::effect(row.value.as_ref().ok_or_else(invalid)?)
+        {
+            return Err(invalid());
+        }
+        if query.signature.is_none() || row.fragment {
             p.expect(")")?;
         }
     }
@@ -544,12 +553,13 @@ fn read_query(
     for i in 0..query.flow.names.len() {
         p.expect(",")?;
         if is_helper && i == 0 && p.kind(0) == TokenType::Text {
-            if query.flow.names.len() < 2 {
-                return Err(invalid());
-            }
-            query.literal_pair = true;
+            query.path_arity = 1;
             args.push(text(p.next_value()?));
-        } else if query.literal_pair && i == 1 {
+        } else if query.path_arity > 0
+            && query.path_arity == i
+            && (p.kind(0) == TokenType::Number || p.is("-"))
+        {
+            query.path_arity += 1;
             let sign = if p.accept("-") { -1.0 } else { 1.0 };
             args.push(number(sign * integer(p, 9_007_199_254_740_991)? as f64));
         } else if is_helper && i == 0 {
@@ -611,8 +621,7 @@ fn lift_helper(query: &Query) -> Option<Node> {
             .with("name", arg.as_str())
             .with("type", "text"),
     ];
-    if query.literal_pair {
-        let size = query.flow.names.get(1)?;
+    for size in query.flow.names.iter().take(query.path_arity).skip(1) {
         if query.types.get(size)? != "integer" {
             return None;
         }

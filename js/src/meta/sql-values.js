@@ -534,8 +534,9 @@ function bufferedLine(program) {
 // Keep path calls in order before specializing literal calls to vectors.
 function orderedPathCalls(program) {
   return (
-    program.functions?.[0]?.parameters?.length === 2 &&
-    planStream(program)?.helper?.literalPair
+    program.functions?.length === 1 &&
+    usesFilesystem(program.functions[0].body) &&
+    planStream(program)?.helper?.pathArity
   );
 }
 

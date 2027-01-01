@@ -9,7 +9,7 @@
 enum path_operation {
     IS_FILE, IS_DIRECTORY, IS_SYMLINK, FILE_SIZE, LIST_DIRECTORY, READ_FILE_LINES,
     WRITE_FILE, APPEND_FILE, MAKE_DIRECTORY, REMOVE_FILE, REMOVE_DIRECTORY, RENAME_PATH, REAL_PATH,
-    TRY_TRUNCATE_FILE
+    TRY_TRUNCATE_FILE, READ_FILE
 };
 
 static const char *path_argument(sqlite3_context *ctx, sqlite3_value *value) {
@@ -65,46 +65,32 @@ static int append_name(sqlite3_str *json, const unsigned char *name) {
     return 1;
 }
 
-static void finish_array(sqlite3_context *ctx, sqlite3_str *json, const char *error) {
-    sqlite3_str_appendchar(json, 1, ']');
-    int rc = sqlite3_str_errcode(json);
-    char *result = sqlite3_str_finish(json);
+static void finish_text(sqlite3_context *ctx, sqlite3_str *out, const char *error) {
+    int length = sqlite3_str_length(out);
+    int rc = sqlite3_str_errcode(out);
+    char *result = sqlite3_str_finish(out);
     if (error || rc != SQLITE_OK) {
         sqlite3_free(result);
         if (error) sqlite3_result_error(ctx, error, -1);
         else sqlite3_result_error_code(ctx, rc);
-        return;
-    }
-    sqlite3_result_text(ctx, result, -1, sqlite3_free);
+    } else if (!result) sqlite3_result_text(ctx, "", 0, SQLITE_STATIC);
+    else sqlite3_result_text(ctx, result, length, sqlite3_free);
 }
 
 /* Serialize one UTF-8 scalar at a time. Only consume a CR when followed
  * by LF. Opening a record on its first byte preserves blank lines without
  * inventing an extra record for a final newline or an empty file. */
-static void file_lines(sqlite3_context *ctx, const char *path) {
+static void read_text(sqlite3_context *ctx, const char *path, int lines) {
     FILE *file = fopen(path, "rb");
     if (!file) {
         sqlite3_result_error(ctx, strerror(errno), -1);
         return;
     }
-    sqlite3_str *json = sqlite3_str_new(sqlite3_context_db_handle(ctx));
-    sqlite3_str_appendchar(json, 1, '[');
+    sqlite3_str *out = sqlite3_str_new(sqlite3_context_db_handle(ctx));
+    if (lines) sqlite3_str_appendchar(out, 1, '[');
     const char *error = NULL;
     int line = 0, cr = 0, ch;
-    while (sqlite3_str_errcode(json) == SQLITE_OK && (ch = fgetc(file)) != EOF) {
-        if (!line) {
-            if (sqlite3_str_length(json) > 1) sqlite3_str_appendchar(json, 1, ',');
-            sqlite3_str_appendchar(json, 1, '"');
-            line = 1;
-        }
-        if (cr && ch != '\n') sqlite3_str_appendall(json, "\\r");
-        cr = ch == '\r';
-        if (cr) continue;
-        if (ch == '\n') {
-            sqlite3_str_appendchar(json, 1, '"');
-            line = 0;
-            continue;
-        }
+    while (sqlite3_str_errcode(out) == SQLITE_OK && (ch = fgetc(file)) != EOF) {
         unsigned char bytes[4] = {(unsigned char)ch};
         int width = utf8_width(ch);
         for (int i = 1; i < width; ++i) {
@@ -119,13 +105,31 @@ static void file_lines(sqlite3_context *ctx, const char *path) {
             error = "expected a UTF-8 file";
             break;
         }
-        append_scalar(json, bytes, width);
+        if (!lines) {
+            sqlite3_str_append(out, (const char *)bytes, width);
+            continue;
+        }
+        if (!line) {
+            if (sqlite3_str_length(out) > 1) sqlite3_str_appendchar(out, 1, ',');
+            sqlite3_str_appendchar(out, 1, '"');
+            line = 1;
+        }
+        if (cr && ch != '\n') sqlite3_str_appendall(out, "\\r");
+        cr = ch == '\r';
+        if (cr) continue;
+        if (ch == '\n') {
+            sqlite3_str_appendchar(out, 1, '"');
+            line = 0;
+        } else append_scalar(out, bytes, width);
     }
     if (ferror(file)) error = "cannot read file";
     if (fclose(file)) error = "cannot close file";
-    if (cr) sqlite3_str_appendall(json, "\\r");
-    if (line) sqlite3_str_appendchar(json, 1, '"');
-    finish_array(ctx, json, error);
+    if (lines) {
+        if (cr) sqlite3_str_appendall(out, "\\r");
+        if (line) sqlite3_str_appendchar(out, 1, '"');
+        sqlite3_str_appendchar(out, 1, ']');
+    }
+    finish_text(ctx, out, error);
 }
 
 static void directory_entries(sqlite3_context *ctx, const char *path) {
@@ -144,7 +148,8 @@ static void directory_entries(sqlite3_context *ctx, const char *path) {
         free(entries[i]);
     }
     free(entries);
-    finish_array(ctx, json, valid ? NULL : "expected a UTF-8 path");
+    sqlite3_str_appendchar(json, 1, ']');
+    finish_text(ctx, json, valid ? NULL : "expected a UTF-8 path");
 }
 
 static int write_text(const char *path, sqlite3_value *value, const char *mode) {
@@ -222,8 +227,9 @@ static void path_call(sqlite3_context *ctx, int argc, sqlite3_value **args) {
     case LIST_DIRECTORY:
         directory_entries(ctx, path);
         return;
+    case READ_FILE:
     case READ_FILE_LINES:
-        file_lines(ctx, path);
+        read_text(ctx, path, op == READ_FILE_LINES);
         return;
     case WRITE_FILE:
     case APPEND_FILE:
@@ -257,7 +263,7 @@ static int register_paths(sqlite3 *db) {
     static struct { const char *name; int argc; enum path_operation op; } functions[] = {
         {"ut_is_file", 1, IS_FILE}, {"ut_is_directory", 1, IS_DIRECTORY},
         {"ut_is_symlink", 1, IS_SYMLINK}, {"ut_file_size", 1, FILE_SIZE},
-        {"ut_real_path", 1, REAL_PATH},
+        {"ut_real_path", 1, REAL_PATH}, {"ut_read_file", 1, READ_FILE},
         {"ut_list_directory", 1, LIST_DIRECTORY}, {"ut_write_file", 2, WRITE_FILE},
         {"ut_read_file_lines", 1, READ_FILE_LINES}, {"ut_append_file", 2, APPEND_FILE},
         {"ut_try_truncate_file", 2, TRY_TRUNCATE_FILE},
