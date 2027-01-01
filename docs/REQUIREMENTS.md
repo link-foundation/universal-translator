@@ -161,7 +161,7 @@ counterexamples when testing each item. Link evidence for every check.
 
 ### Historical verification
 
-- [ ] H99.1 For all 49 issues, reconcile applicable process requirements for research, contemporaneous logs, timelines, reproductions, alternatives, debugging, upstream reports, work limits and delivery in the requested PR. Record missing historical evidence explicitly. Current tests cannot establish what ran on an earlier commit.
+- [ ] H99.1 For all 49 issues, reconcile applicable process requirements for research, contemporaneous logs, timelines, reproductions, alternatives, debugging, upstream reports, work limits and delivery in the requested PR. Record missing historical evidence explicitly. [Merge-time evidence and limits](../dev/log/issues/104/pulls/105/history/process-notes.md)
 
 ## UT-104.1 Account for later merges and publication
 
