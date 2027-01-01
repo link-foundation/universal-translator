@@ -641,6 +641,72 @@ function boundedPowers(program) {
   return true;
 }
 
+const formattedTypes = new Set(['text', 'integer', 'real', 'array', arrayType]);
+
+function formattedBinary(item) {
+  return (
+    numericBinary(item) ||
+    (item.operator === 'realDivide' && item.right.kind !== 'Number') ||
+    (['and', 'or', 'equal', 'notEqual'].includes(item.operator) &&
+      item.left.type === 'boolean' &&
+      item.right.type === 'boolean')
+  );
+}
+
+const formattedNodes = {
+  Function: (item) =>
+    item.parameters.every((p) => formattedTypes.has(p.type)) &&
+    formattedTypes.has(item.returnType),
+  ArrayLiteral: (item) =>
+    item.type !== arrayType ||
+    item.elements.every((e) => ['real', 'integer'].includes(e.type)),
+  Binary: formattedBinary,
+  Unary: (item) =>
+    item.operator === 'negate' && ['real', 'integer'].includes(item.type),
+  Interpolation: (item) =>
+    item.parts.every((part) => ['integer', 'text'].includes(part.type)),
+  Print: (item) => item.value.type === 'text',
+};
+
+function iterativeFormatter(fn) {
+  if (!bashRealFormatter(fn)) {
+    return false;
+  }
+  let iterates = false;
+  walk(fn.body, (item) => {
+    iterates ||= ['CountingLoop', 'While'].includes(item.kind);
+  });
+  return iterates;
+}
+
+// Numeric kernels can consume and produce non-dyadic values when their
+// output is formatted by the program itself. Keep binary64 intermediates
+// in awk and never expose the shell's decimal spelling as user output.
+function formattedArithmetic(program) {
+  if (!program.functions?.some(iterativeFormatter)) {
+    return false;
+  }
+  let supported = true;
+  let output = false;
+  walk(program, (item) => {
+    output ||= ['WriteFile', 'Print'].includes(item.kind);
+    if (
+      ![
+        'CountingLoop',
+        'While',
+        'LoopControl',
+        'TextCompare',
+        'TextLength',
+        'TextItem',
+        'WriteFile',
+      ].includes(item.kind)
+    ) {
+      supported &&= (formattedNodes[item.kind] ?? arithmeticNode)(item);
+    }
+  });
+  return supported && output;
+}
+
 export function bashArithmetic(program) {
   let supported = true;
   let checkPowers = false;
@@ -671,6 +737,7 @@ export function bashArithmetic(program) {
     checkPowers ||= integerPower(item);
   });
   return (
-    supported && unchecked === 0 && (!checkPowers || boundedPowers(program))
+    ((supported && unchecked === 0) || formattedArithmetic(program)) &&
+    (!checkPowers || boundedPowers(program))
   );
 }

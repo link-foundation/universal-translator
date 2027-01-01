@@ -5,10 +5,12 @@ ut_real_arithmetic() {
         if (op == 1) value = lhs + rhs
         else if (op == 2) value = lhs - rhs
         else if (op == 3) value = lhs * rhs
-        else if (op == 4) value = lhs / rhs
+        else if (op == 4 && rhs + 0 != 0) value = lhs / rhs
         else exit 1
-        printf "%.17g", value
-    }')
+        result = sprintf("%.17g", value)
+        if (result ~ /[iInN]/) exit 1
+        printf "%s", result
+    }') || exit 1
 }
 
 # Convert temperatures between Celsius and Fahrenheit

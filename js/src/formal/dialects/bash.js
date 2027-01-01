@@ -1063,19 +1063,10 @@ const commandEmitter = (Base) =>
     // Calls inside a value run first, innermost first; each leaves its
     // value in REPLY, which the next call or the statement reads.
     lift(expression) {
+      const kind = expression?.kind;
       const helper = expression && bashRealHelper(expression);
       if (helper) {
-        const code = bashOperators[helper].indexOf(expression.operator) + 1;
-        const args =
-          expression.kind === 'Unary'
-            ? [expression.operand]
-            : [expression.left, expression.right];
-        return this.liftCall(
-          node('Call', {
-            callee: this.runtimeOperations.get(helper),
-            arguments: [number(code), ...args],
-          })
-        );
+        return this.liftReal(expression, helper);
       }
       if (
         [
@@ -1084,7 +1075,7 @@ const commandEmitter = (Base) =>
           'TextCompare',
           'ReadByte',
           'WriteByte',
-        ].includes(expression?.kind)
+        ].includes(kind)
       ) {
         return this.lift(
           node('Call', {
@@ -1093,16 +1084,21 @@ const commandEmitter = (Base) =>
           })
         );
       }
-      if (numericCommands.has(expression?.kind)) {
+      if (numericCommands.has(kind)) {
         return {
           ...expression,
           arguments: expression.arguments.map((part) => this.lift(part)),
         };
       }
-      if (commands.has(expression?.kind)) {
+      if (commands.has(kind)) {
         return this.liftCall(expression);
       }
-      switch (expression?.kind) {
+      switch (kind) {
+        case 'ArrayLiteral':
+          return {
+            ...expression,
+            elements: expression.elements.map((part) => this.lift(part)),
+          };
         case 'Binary':
           return this.liftBinary(expression);
         case 'Index':
@@ -1117,6 +1113,20 @@ const commandEmitter = (Base) =>
         default:
           return expression;
       }
+    }
+
+    liftReal(expression, helper) {
+      const code = bashOperators[helper].indexOf(expression.operator) + 1;
+      const args =
+        expression.kind === 'Unary'
+          ? [expression.operand]
+          : [expression.left, expression.right];
+      return this.liftCall(
+        node('Call', {
+          callee: this.runtimeOperations.get(helper),
+          arguments: [number(code), ...args],
+        })
+      );
     }
 
     liftBinary(expression) {

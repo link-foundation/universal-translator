@@ -197,6 +197,9 @@ export function commandWord(emitter, value, nested) {
   ) {
     return `'${value.elements.map(bashNumber).join(' ')}'`;
   }
+  if (value.kind === 'ArrayLiteral' && numericArray(value.type)) {
+    return `"${value.elements.map((part) => emitter.word(part, true)).join(' ')}"`;
+  }
   return emitter.word(value, nested);
 }
 
