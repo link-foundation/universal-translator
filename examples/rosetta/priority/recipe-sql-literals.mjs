@@ -7,6 +7,69 @@ function check(value) {
   }
 }
 
+// The length is a local integer. Each concrete call is checked below
+// before the recursive SQL is made available as an independent fixture.
+export function localArray(stream, item, scope) {
+  if (item.kind === 'declare' && item.value[0] === 'new-array') {
+    const { length, fill } = item.value[1];
+    const [type, size] = stream.term(length, scope);
+    check(
+      length[0] === 'name' &&
+        type === 'i' &&
+        fill[0] === 'number' &&
+        fill[1] === '0'
+    );
+    const key = stream.bind(scope, item.name, 'a');
+    stream.emit({
+      key,
+      value: `printf('[%s]', rtrim(replace(hex(zeroblob(${size})), '00', '0,'), ','))`,
+    });
+    return true;
+  }
+  if (
+    item.kind !== 'set-element' ||
+    typeof scope.get(item.name[1]) !== 'string'
+  ) {
+    return false;
+  }
+  const [type, key] = stream.term(item.name, scope);
+  const [position, index] = stream.term(item.index, scope);
+  const [result, value] = stream.term(item.value, scope);
+  check(type === 'a' && position === 'i' && result === 'i');
+  stream.emit({
+    key,
+    value: `json_set(${key}, printf('$[%d]', ${index}), ${value})`,
+  });
+  return true;
+}
+
+export function division(kind, a, sub, stream) {
+  check(stream.closed || stream.interactive || stream.fileLines);
+  const [type, left] = sub(a.left);
+  const [rightType, right] = sub(a.right);
+  check(
+    type === 'i' &&
+      rightType === 'i' &&
+      (stream.closed || /^[1-9]\d*$/u.test(right))
+  );
+  return ['i', `ut_${kind.replace('-', '_')}(${left}, ${right})`];
+}
+
+export function localElement(stream, { array, index }, scope, sub) {
+  if (!stream.closed || typeof scope.get(array[1]) !== 'string') {
+    return ['i', stream.element(array, index, scope)];
+  }
+  const [type, key] = sub(array);
+  const [position, offset] = sub(index);
+  check(type === 'a' && position === 'i');
+  return ['i', `json_extract(${key}, printf('$[%d]', ${offset}))`];
+}
+
+function quotient(a, b) {
+  check(b > 0);
+  return a / b;
+}
+
 function compare(left, right) {
   const a = [...left];
   const b = [...right];
@@ -23,6 +86,9 @@ const binary = new Map([
   ['add', (a, b) => a + b],
   ['subtract', (a, b) => a - b],
   ['multiply', (a, b) => a * b],
+  ['remainder', (a, b) => a % b],
+  ['floor-divide', (a, b) => Math.floor(quotient(a, b))],
+  ['integer-divide', (a, b) => Math.trunc(quotient(a, b))],
   ['and', (a, b) => a && b],
   ['or', (a, b) => a || b],
   ['equal', (a, b) => a === b],
@@ -56,6 +122,12 @@ export function checkCalls(fn, calls) {
     if (kind === 'text') {
       return value;
     }
+    if (kind === 'element') {
+      return vars.get(value.array[1])[read(value.index)];
+    }
+    if (kind === 'negate') {
+      return -read(value.operand);
+    }
     if (kind === 'call') {
       const op = operations.get(value.callee[1]);
       check(op);
@@ -75,6 +147,21 @@ export function checkCalls(fn, calls) {
       check(typeof value === 'boolean' || Number.isSafeInteger(value));
     }
     return value;
+  }
+  function assign(item) {
+    if (item.kind === 'declare' && item.value[0] === 'new-array') {
+      const size = read(item.value[1].length);
+      check(size >= 0 && size <= 64);
+      vars.set(item.name[1], Array(size).fill(0));
+    } else if (item.kind === 'set-element') {
+      const array = vars.get(item.name[1]);
+      const index = read(item.index);
+      check(Array.isArray(array) && index >= 0 && index < array.length);
+      array[index] = read(item.value);
+    } else {
+      check(item.kind === 'assign' || item.kind === 'declare');
+      vars.set(item.name[1], read(item.value));
+    }
   }
   function visit(items) {
     for (let i = 0; i < items.length; i++) {
@@ -104,8 +191,7 @@ export function checkCalls(fn, calls) {
           }
         }
       } else {
-        check(item.kind === 'assign' || item.kind === 'declare');
-        vars.set(item.name[1], read(item.value));
+        assign(item);
       }
     }
     return false;

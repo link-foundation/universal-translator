@@ -2,7 +2,12 @@
 // filter, refer to the outer row so SQLite cannot cache the first result.
 import { recipeTree } from './recipe-range.mjs';
 import { fileRows, fileCursor } from './recipe-sql-file-scans.mjs';
-import { checkCalls } from './recipe-sql-literals.mjs';
+import {
+  checkCalls,
+  division,
+  localArray,
+  localElement,
+} from './recipe-sql-literals.mjs';
 
 const ops = new Map([
   ['add', '+'],
@@ -138,7 +143,7 @@ class Stream {
     return row;
   }
   column(type) {
-    check(this.columns.length < (this.scanning ? 24 : 16));
+    check(this.columns.length < (this.scanning || this.closed ? 24 : 16));
     const key = `${type}_slot${this.columns.length}`;
     this.columns.push(key);
     return key;
@@ -312,14 +317,11 @@ class Stream {
       flatten([kind, a], depth);
       return ['t', `ut_join(${parts.join(', ')})`];
     }
-    if (
-      (this.interactive || this.fileLines) &&
-      ['integer-divide', 'floor-divide'].includes(kind)
-    ) {
-      return this.division(kind, a, sub);
+    if (['integer-divide', 'floor-divide'].includes(kind)) {
+      return division(kind, a, sub, this);
     }
     if (kind === 'element') {
-      return ['i', this.element(a.array, a.index, scope)];
+      return localElement(this, a, scope, sub);
     }
     if (kind === 'call') {
       return this.operation(a, sub);
@@ -330,12 +332,6 @@ class Stream {
       return ['i', `(0 - ${value})`];
     }
     return this.binary(kind, a, sub);
-  }
-  division(kind, a, sub) {
-    const [type, left] = sub(a.left);
-    const [rightType, right] = sub(a.right);
-    check(type === 'i' && rightType === 'i' && /^[1-9]\d*$/u.test(right));
-    return ['i', `ut_${kind.replace('-', '_')}(${left}, ${right})`];
   }
   operation(a, sub) {
     const args = a.arguments[1].map(sub);
@@ -364,7 +360,7 @@ class Stream {
       check(type === 'b');
       return ['b', `(${left} ${op} ${right})`];
     }
-    if (op === '%') {
+    if (op === '%' && !this.closed) {
       check(/^[1-9]\d*$/u.test(right));
     }
     const arithmetic = ['+', '-', '*', '%'].includes(op);
@@ -744,6 +740,9 @@ class Stream {
   }
   update(item, scope) {
     check(!item.body.length);
+    if (this.closed && localArray(this, item, scope)) {
+      return;
+    }
     if (item.kind === 'declare' && item.value[0] === 'array') {
       this.array(item, scope);
     } else if (item.kind === 'set-element') {
@@ -1441,7 +1440,9 @@ export function literalScript(main, functions) {
     const stream = new Stream();
     for (const args of calls) {
       const seeds = args.map((term) => {
-        check(term[0] !== 'text' || !/[\0\r\n\t]/u.test(term[1]));
+        check(
+          term[0] !== 'text' || (term[1] !== '\t' && !/[\0\r\n]/u.test(term[1]))
+        );
         return stream.term(term, new Map())[1];
       });
       stream.emit({
