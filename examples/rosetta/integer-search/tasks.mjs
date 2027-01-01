@@ -1,3 +1,4 @@
+import { hashJoin } from './hash-join.mjs';
 import { mersenneFactor, wolstenholme } from './prime-tests.mjs';
 import { brownianTree } from './brownian-tree.mjs';
 import { sunflower } from './sunflower.mjs';
@@ -824,6 +825,7 @@ export const integerGroups = {
   ],
   'rosetta-collections': [
     ...collections,
+    hashJoin,
     ...lists,
     ...arrayScans,
     increasing,

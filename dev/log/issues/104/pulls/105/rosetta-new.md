@@ -22,3 +22,18 @@ Native Python matched both fixtures. The focused integer-search suite
 passed both page checks and both scheduling checks, including readbacks
 from JavaScript, Python, Go, Rust, JVM, LLVM, Rocq and SQL. Two independent
 BigInt checks passed in `js/tests/rosetta-prime-tests.test.js`.
+
+## Hash join
+
+[Page 9802](https://github.com/acmeism/RosettaCodeData/blob/main/Task/Hash-join/00-TASK.txt)
+uses the supplied five-row tables. The collections job compares seven
+joined rows, each serialized as age, name ID, character ID and nemesis ID.
+The name IDs for Jonah, Alan, Glory and Popeye are 5, 2, 7 and 4. The
+nemesis IDs for Whales, Spiders, Ghosts, Zombies and Buffy are 1 through 5.
+The name ID modulo four maps the four distinct names to separate buckets.
+JavaScript stores two row IDs per bucket. Python stores a head per bucket
+and a next link per row. Both scan A in input order and preserve the order
+of B within each key. Both Alan rows have two matches and Popeye has none.
+
+The focused page and scheduling tests passed. Native Python also matched
+the published table after decoding the integer IDs.
