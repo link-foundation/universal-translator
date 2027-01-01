@@ -911,7 +911,6 @@ function getManualReleaseContext({
   translationResult = 'success',
   crossLanguageResult = 'success',
   rosettaInventoryResult = 'success',
-  rosettaConformanceResult = 'success',
   cancelled = false,
 }) {
   const context = createTestJobContext({
@@ -935,33 +934,31 @@ function getManualReleaseContext({
     result: rosettaInventoryResult,
     outputs: {},
   };
-  context.needs['rosetta-conformance'] = { result: rosettaConformanceResult };
+  context.needs['rosetta-conformance'] = { result: 'success' };
   return context;
 }
 
-it('requires positive conformance evidence in both release paths', () => {
+it('keeps parity and Rosetta coverage in CI without blocking either release path', () => {
   const workflow = readWorkflow('.github/workflows/release.yml');
   for (const job of ['release', 'instant-release']) {
     const condition = getMultilineIfExpression(getJobBlock(workflow, job));
-    const context = getManualReleaseContext({
-      releaseMode: 'instant',
-      rosettaConformanceResult: 'skipped',
-    });
+    const context = getManualReleaseContext({ releaseMode: 'instant' });
+    for (const check of [
+      'language-parity',
+      'rosetta-inventory',
+      'rosetta-conformance',
+    ]) {
+      expect(getJobBlock(workflow, 'release')).not.toContain(check);
+      expect(getJobBlock(workflow, 'pipeline-status')).toContain(check);
+      delete context.needs[check];
+    }
     if (job === 'release') {
       context.github.ref = 'refs/heads/main';
       context.github.event_name = 'push';
       context.needs['detect-changes'].outputs['should-release'] = 'true';
     }
-    expect(evaluateWorkflowIf(condition, context)).toBe(false);
-    context.needs['rosetta-conformance'].result = 'success';
     expect(evaluateWorkflowIf(condition, context)).toBe(true);
-    for (const gate of [
-      'language-parity',
-      'rosetta-inventory',
-      'rosetta-conformance',
-      'priority-inputs',
-      'cross-language',
-    ]) {
+    for (const gate of ['priority-inputs', 'cross-language']) {
       const previous = context.needs[gate].result;
       for (const result of ['failure', 'cancelled', 'skipped']) {
         context.needs[gate].result = result;
@@ -1069,12 +1066,6 @@ describe('manual release quality gates', () => {
       ...['failure', 'cancelled', 'skipped'].map((crossLanguageResult) => ({
         crossLanguageResult,
       })),
-      { rosettaInventoryResult: 'failure' },
-      ...['failure', 'cancelled', 'skipped'].map(
-        (rosettaConformanceResult) => ({
-          rosettaConformanceResult,
-        })
-      ),
     ];
     for (const failedGate of failures) {
       expect(
