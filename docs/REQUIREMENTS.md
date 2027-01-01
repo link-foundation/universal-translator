@@ -162,3 +162,17 @@ counterexamples when testing each item. Link evidence for every check.
 ### Historical verification
 
 - [ ] H99.1 For all 49 issues, reconcile applicable process requirements for research, contemporaneous logs, timelines, reproductions, alternatives, debugging, upstream reports, work limits and delivery in the requested PR. Record missing historical evidence explicitly. Current tests cannot establish what ran on an earlier commit.
+
+## UT-104.1 Account for later merges and publication
+
+The [extended audit](../dev/log/issues/104/pulls/105/history/README.md)
+records the full conversations, inline reviews and additional conditions
+on the H rows above. The four additional issue closures all came from
+PR 102. Issue 104 requests delivery of every outstanding item above.
+
+- [ ] H83.1 Check every current task and draft in every language, including independent sources, translation, round trips and native results. Follow UT-57.1.
+- [ ] H99.2 Verify many-to-many editor mappings, implicit definitions and strings, symbol contrast, context, custom highlighting, names, layouts and folding through every random example. Check pane resizing, switching during execution, cold and warm loading, labels, inheritance, whitespace, code style and release identity.
+- [ ] H100.1 Exercise offline Nix package installation, the installed CLI and contributor shell across the supported platform matrix. Verify the documented commands against the pinned inputs.
+- [ ] H103.1 Verify the corrected Anygram example, indented groups and all three rule stages in the first published package containing the changes. Check the registry and Git versions separately.
+- [ ] Verify automatic and instant publication from a validated tree, including an intervening preview refresh. Confirm npm, GitHub, container and Pages artifacts agree with the release and smoke checks while incomplete parity and Rosetta reports remain visible.
+- [ ] Verify the full Rattle reader, emitter and proofs against the pinned upstream corpus. Include compiled output and independent native proof evidence.

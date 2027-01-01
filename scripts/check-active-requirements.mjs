@@ -83,7 +83,9 @@ checkHistory(records, history);
 const issue = process.argv.find((arg) => arg.startsWith('--issue='));
 // The structural job uses a sparse checkout without compressed case studies.
 // The release parity job always verifies the underlying issue and comment text.
-if (process.argv.includes('--parity') || issue) {
+const audit = process.argv.includes('--audit');
+const strict = process.argv.includes('--parity');
+if (strict || audit || issue) {
   const sources = issueSources(records);
   if (issue) {
     const id = Number(issue.slice('--issue='.length));
@@ -108,9 +110,9 @@ console.log(
   `${groups.length} open requirement groups; ${files.length} archived`
 );
 
-if (process.argv.includes('--parity')) {
+if (strict || audit) {
   // Keep historical group IDs accountable after moving them to the archive.
-  // New groups participate unless explicitly scoped to administration.
+  // Include publication and investigation tasks alongside parity.
   const missing = [
     'UT-16.2',
     'UT-16.3',
@@ -121,22 +123,23 @@ if (process.argv.includes('--parity')) {
     'UT-16.10',
     'UT-16.12',
     'UT-16.18',
+    'UT-16.18.1',
+    'UT-16.22',
     'UT-57.1',
+    'UT-99.1',
+    'UT-104.1',
   ].filter((id) => !ids.has(id));
-  const administrative = new Set([
-    'UT-16.18.1', // Upstream npm publication
-    'UT-16.22', // Case study and final CI records
-  ]);
-  const open = groups
-    .filter(({ id }) => !administrative.has(id))
-    .map(({ id, open }) => `${id} (${open} open)`);
+  const open = groups.map(({ id, open }) => `${id} (${open} open)`);
   if (missing.length) {
     console.error(`Missing parity groups: ${missing.join(', ')}`);
   }
   if (open.length) {
-    console.error(`Unfinished parity in docs/${active}: ${open.join(', ')}`);
+    const level = strict ? '::error::' : '::warning::';
+    console.error(
+      `${level}Unfinished requirements in docs/${active}: ${open.join(', ')}`
+    );
   }
-  if (missing.length || open.length) {
+  if (missing.length || (strict && open.length)) {
     process.exitCode = 1;
   }
 }
