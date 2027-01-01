@@ -51,3 +51,32 @@ and JavaScript sources for 6102, 6114 and 6833. Python's SQLite executed
 and controlled draws. Each run checked exact output and draw consumption.
 These local checks leave the Rust translator and native SQLite extension
 to separate verification.
+
+## Independent programs and translation are separate checks
+
+[Four native checks](sql-lifetimes.log.gz) covered 2502, 9242, 13005
+and 19517. Three gained independent SQL inputs. The fourth already had
+an input and shares its 81 labels with page 9242. The original diagnostics
+identify a scratch vector treated as loop feedback and two recursive text
+storage overflows. The fixture generator now infers the width of a copied
+entry field, materializes a large immutable table around its sole lookup
+and clears output between iterations only when the next initialization
+precedes every use. Both readers distinguish loop-local scratch storage
+from persistent feedback. Transition, storage and width limits still apply.
+
+Run these checks from the repository root.
+
+```sh
+bun experiments/issue-89/priority-inputs.mjs sql 2502 9242 13005 19517
+for id in 2502 9242 13005 19517; do
+  UT_TRANSLATION_ONLY=1 bun scripts/check-rosetta.mjs probe-text "$id" sql
+done
+node --test --test-concurrency=1 js/tests/{rosetta-sql-lifetimes,rosetta-sql-widths,sqlite-lifetimes,rosetta-translation-only}.test.js
+```
+
+The independent programs passed native execution and JavaScript readback.
+The separate JavaScript-to-SQL probes still rejected the first three
+reference programs. The 19517 reference passed. A new reader fixture cannot
+retire a writer refusal. The PR compares the failing direction, reason and
+reference digest, rejects stale exceptions and still tests the independent
+source. Main treats every refusal as an error.

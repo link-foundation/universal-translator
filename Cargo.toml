@@ -825,3 +825,7 @@ path = "rust/tests/sqlite_scanner.rs"
 [[test]]
 name = "sqlite_turns"
 path = "rust/tests/sqlite_turns.rs"
+
+[[test]]
+name = "sqlite_lifetimes"
+path = "rust/tests/sqlite_lifetimes.rs"

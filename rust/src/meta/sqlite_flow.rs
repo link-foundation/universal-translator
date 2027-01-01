@@ -584,7 +584,10 @@ impl<'a> Builder<'a> {
                         feedback |= n.is("Index")
                             && n.node("array")
                                 .and_then(|a| a.str("name"))
-                                .is_some_and(|key| written.contains(key));
+                                // Loop-local vectors are freshly initialized on every pass.
+                                .is_some_and(|key| {
+                                    scope.contains_key(key) && written.contains(key)
+                                });
                     });
                     if feedback {
                         return None;
@@ -621,7 +624,8 @@ impl<'a> Builder<'a> {
                 }
                 "Declaration" | "Assignment" if item.node("value").is_some_and(vector::creates) => {
                     let key = item.str("name")?;
-                    if depth != 0 && !item.is("Declaration") {
+                    if depth != 0 && !item.is("Declaration") && !vector::words(item.node("value")?)
+                    {
                         return None;
                     }
                     let value = vector::init(item.node("value")?, &scope, &fail, false)?;

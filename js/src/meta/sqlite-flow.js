@@ -401,7 +401,7 @@ function stackPop(body, position) {
   );
 }
 
-function requireIndependentCursor(test, steps, start) {
+function requireIndependentCursor(test, steps, start, scope) {
   // A read-only lookup can advance a cursor. Keep the indexed recurrence
   // restriction on feedback from a vector modified in the same loop.
   const tested = new Set();
@@ -420,7 +420,11 @@ function requireIndependentCursor(test, steps, start) {
     ) {
       walk(row.value, (part) => {
         if (part.kind === 'Index') {
-          requireFlow(!written.has(part.array.name));
+          // A vector declared inside this loop is freshly initialized
+          // on every pass. Only an outer vector can carry feedback.
+          requireFlow(
+            !scope.has(part.array.name) || !written.has(part.array.name)
+          );
         }
       });
     }
@@ -548,7 +552,7 @@ function compile(statements, requested) {
       requireStableEnd(steps, start);
     }
     if (item.kind === 'While') {
-      requireIndependentCursor(test, steps, start);
+      requireIndependentCursor(test, steps, start, scope);
     }
     if (loop(item)) {
       const frame = loops.pop();
@@ -563,7 +567,7 @@ function compile(statements, requested) {
   // each allocation in order and rejects scalar columns and stale indices.
   function allocate(item, scope, depth) {
     const { name: key, value } = item;
-    requireFlow(depth === 0 || item.kind === 'Declaration');
+    requireFlow(depth === 0 || item.kind === 'Declaration' || words(value));
     const initial =
       value.kind === 'NewArray'
         ? newVector(value, scope, fail, false)

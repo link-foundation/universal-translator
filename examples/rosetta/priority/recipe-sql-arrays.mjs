@@ -188,7 +188,11 @@ export function packedVectors(flow, terms, text) {
       }),
     };
   }
-  return vectorSlices(flow, values, offsets, lengths, alphabet);
+  const input = vectorSlices(flow, values, offsets, lengths, alphabet);
+  if (!text) {
+    input.rows = terms.map(numericElements);
+  }
+  return input;
 }
 
 export function vectorSlices(flow, values, offsets, lengths, alphabet) {
