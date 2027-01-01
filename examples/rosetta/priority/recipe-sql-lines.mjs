@@ -1,5 +1,7 @@
 // Compile one pure line helper into a scalar SQLite query. Inside a
 // filter, refer to the outer row so SQLite cannot cache the first result.
+import { checkCalls } from './recipe-sql-literals.mjs';
+
 const ops = new Map([
   ['add', '+'],
   ['subtract', '-'],
@@ -191,7 +193,7 @@ class Stream {
     if (/^[\0\t\r\n]$/u.test(a)) {
       return ['t', `char(${a.codePointAt(0)})`];
     }
-    if (this.paths && /[\0\r\n]/u.test(a)) {
+    if ((this.paths || this.closed) && /[\0\r\n]/u.test(a)) {
       const codes = [...a].map((c) => c.codePointAt(0));
       check(codes.length <= 64);
       return ['t', `char(${codes.join(', ')})`];
@@ -216,6 +218,16 @@ class Stream {
   whileLoop(items, i, scope, visit, depth) {
     const item = items[i];
     const test = item.condition;
+    if (this.closed) {
+      const [type, guard] = this.term(test, scope);
+      check(type === 'b');
+      const next = this.rows.length;
+      this.branch(guard, () => {
+        visit(item.body);
+        this.emit({ next });
+      });
+      return;
+    }
     const bound = test[0] === 'and' ? test[1].left : test;
     if (this.fileLines && test[0] === 'less-or-equal') {
       const count = searchBounds(items, i);
@@ -349,7 +361,7 @@ class Stream {
     }
     const arithmetic = ['+', '-', '*', '%'].includes(op);
     if (type === 't') {
-      if ((this.fileLengths || this.paths) && kind === 'add') {
+      if ((this.fileLengths || this.paths || this.closed) && kind === 'add') {
         return ['t', `ut_join(${left}, ${right})`];
       }
       check(['=', '<>'].includes(op));
@@ -500,7 +512,18 @@ class Stream {
     const [op, source] = expression;
     let vector;
     let bound = limit;
-    if (this.fileLines && op === 'name' && this.lineCounts.has(limit)) {
+    if (this.closed) {
+      // The recipe snapshots the limit. Re-evaluation is equivalent
+      // only if no operand can be changed by the body.
+      const stable = (value) => {
+        if (Array.isArray(value) && value[0] === 'name') {
+          check(!writes(body, value[1]));
+        } else if (value && typeof value === 'object') {
+          Object.values(value).forEach(stable);
+        }
+      };
+      stable(expression);
+    } else if (this.fileLines && op === 'name' && this.lineCounts.has(limit)) {
       check(initial === '0');
       vector = this.lineCounts.get(limit);
     } else if (this.paths && op === 'length' && source.array[0] === 'name') {
@@ -547,7 +570,12 @@ class Stream {
     );
     const [other, limit] = this.term(last[1].left, scope);
     check(other === 'i');
-    if (/^\d+$/u.test(initial) && /^\d+$/u.test(limit) && Number(limit) <= 12) {
+    if (
+      !this.closed &&
+      /^\d+$/u.test(initial) &&
+      /^\d+$/u.test(limit) &&
+      Number(limit) <= 12
+    ) {
       // Resolve short fixed table indices and positive divisors statically.
       for (let i = Number(initial); i < Number(limit); i++) {
         this.block(body, new Map(scope).set(variable[1], i), depth + 1);
@@ -576,7 +604,10 @@ class Stream {
   conditional(item, alternate, scope, visit) {
     const [type, test] = this.term(item.condition, scope);
     check(type === 'b');
-    if ((this.interactive || this.paths) && alternate?.kind === 'else') {
+    if (
+      (this.interactive || this.paths || this.closed) &&
+      alternate?.kind === 'else'
+    ) {
       // Preserve both edges so the stream reader can follow an empty
       // reply without inferring the values of synthetic local flags.
       const guard = this.emit({ test });
@@ -1286,6 +1317,76 @@ export function lineScript(main, functions) {
     }
     if (process.env.UT_SQL_TRACE) {
       console.error('SQL line scanner declined recipe', error.stack);
+    }
+  }
+}
+
+// Retry after the compact planner so existing independent programs keep
+// their original representation. Only a single pure helper is eligible.
+export function literalScript(main, functions) {
+  const [fn] = functions.values();
+  if (
+    functions.size !== 1 ||
+    !fn.parameters?.[1].length ||
+    fn.body.at(-1)?.kind !== 'return-value' ||
+    !main.length
+  ) {
+    return;
+  }
+  try {
+    const params = fn.parameters[1];
+    const calls = main.map((item) => {
+      check(
+        item.kind === 'print-line' &&
+          !item.body.length &&
+          item.value[0] === 'call'
+      );
+      const call = item.value[1];
+      const args = call.arguments[1];
+      check(
+        functions.get(call.callee[1]) === fn &&
+          args.length === params.length &&
+          args[0][0] === 'text'
+      );
+      return args;
+    });
+    const scope = new Map();
+    const helper = new Stream();
+    helper.closed = true;
+    helper.filter = true;
+    params.forEach((param, i) => {
+      const kind = calls[0][i][0];
+      check(
+        ['text', 'number'].includes(kind) &&
+          calls.every((args) => args[i][0] === kind)
+      );
+      check(!writes(fn.body, param[1]));
+      helper.bind(scope, param, kind === 'text' ? 't' : 'i');
+    });
+    helper.block(fn.body, scope);
+    check(
+      helper.rows.some((row) =>
+        /ut_(scalar_|compare)/u.test(row.value ?? row.test)
+      )
+    );
+    const stream = new Stream();
+    for (const args of calls) {
+      const seeds = args.map((term) => {
+        check(term[0] !== 'text' || !/[\0\r\n\t]/u.test(term[1]));
+        return stream.term(term, new Map())[1];
+      });
+      stream.emit({
+        value: `(${helper.render(`fn_${helper.returnType}_apply`, true, seeds)})`,
+      });
+    }
+    checkCalls(fn, calls);
+    return `${stream.render('ut_stream')};\n`;
+  } catch (error) {
+    if (!(error instanceof RangeError)) {
+      throw error;
+    }
+    if (process.env.UT_SQL_TRACE) {
+      console.error('SQL literal scanner declined recipe', error.stack);
     }
   }
 }

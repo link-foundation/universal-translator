@@ -309,6 +309,23 @@ it('only accepts argument vectors without a leading program name', () => {
   assert.throws(() => sqlSource(rows), /Unsupported SQL recipe/u);
 });
 
+it('checks every literal text call in an independent SQLite recipe', () => {
+  for (const page of [2758, 5321, 9295, 10203, 11844, 11893, 13886]) {
+    assert.ok(sqlitePages.includes(page));
+    const rows = recipe(page);
+    const sql = sqlSource(rows);
+    const calls = rows.filter(([, kind]) => kind === 'print-line').length;
+    assert.equal(sql.match(/WITH RECURSIVE fn_t_apply/gu)?.length, calls);
+    assert.doesNotMatch(sql, /ut_read_line/u);
+  }
+  const between = recipe(11844);
+  between.at(-1)[2].value[1].arguments[1][1] = ['number', '1'];
+  assert.throws(() => sqlSource(between), /Unsupported SQL recipe/u);
+  const soundex = recipe(2758);
+  soundex.at(-1)[2].value[1].arguments[1][0] = ['text', '!'];
+  assert.throws(() => sqlSource(soundex), /Unsupported SQL recipe/u);
+});
+
 it('checks whole-file edit arguments and progress on both replacement paths', () => {
   for (const page of [6122, 7424]) {
     assert.ok(sqlitePages.includes(page));

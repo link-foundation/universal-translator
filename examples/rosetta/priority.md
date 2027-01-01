@@ -53,9 +53,14 @@ and shrink-only truncation. Omit `--native` to check both readbacks alone.
 
 ## SQLite scripts
 
-Run `bun experiments/issue-89/priority-inputs.mjs sql` for the 263 reviewed
-SQLite recipes and 368 runs. They include argument handling, early returns,
+Run `bun experiments/issue-89/priority-inputs.mjs sql` for the 270 reviewed
+SQLite recipes and 375 runs. They include argument handling, early returns,
 recursive queries, Unicode line scanners, indexed text arrays and appends.
+For the seven literal text helpers, run
+`bun experiments/issue-89/sql-recipes.mjs 2758 5321 9295 10203 11844 11893 13886`.
+The recipes check each loop against the supplied arguments, including
+[Soundex](2758.json) letter lookups, [range expansion](5321.json) and
+[Unicode delimiter searches](11844.json).
 [Make directory path](10265.json) accumulates each prefix one character
 at a time, including repeated paths and a Unicode name.
 [Walk a directory](252.json) tests suffixes on regular files and excludes

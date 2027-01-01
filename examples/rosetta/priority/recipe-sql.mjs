@@ -78,6 +78,7 @@ import {
 import { reserveAppends } from './recipe-appends.mjs';
 import { vectorProjection, vectorWidths } from './recipe-sql-projection.mjs';
 import { lowerCallbacks } from './recipe-callbacks.mjs';
+import { literalScript } from './recipe-sql-lines.mjs';
 import { recipeTree } from './recipe-range.mjs';
 
 class Flow {
@@ -1474,8 +1475,18 @@ export function sqlSource(rows) {
     }
   }
 
-  return (
-    directScript(main, functions) ??
-    `${planQuery(Flow, functions, testedStrings(rows), main)}\n`
-  );
+  try {
+    return (
+      directScript(main, functions) ??
+      `${planQuery(Flow, functions, testedStrings(rows), main)}\n`
+    );
+  } catch (error) {
+    if (error.message.startsWith('Unsupported SQL recipe:')) {
+      const script = literalScript(main, functions);
+      if (script) {
+        return script;
+      }
+    }
+    throw error;
+  }
 }
