@@ -1132,15 +1132,11 @@ export function typeParameters(source, tokens, cursor) {
     } else {
       readBounds(tokens, cursor, parameter);
     }
-    if (
-      parameter.kind === 'RattleTypeParameter' &&
-      tokens[cursor.pos]?.word === '='
-    ) {
+    const typed = parameter.kind === 'RattleTypeParameter';
+    if (typed && tokens[cursor.pos]?.word === '=') {
       cursor.pos++;
-      parameter.defaultType = (constant ? genericArgument : readType)(
-        tokens,
-        cursor
-      );
+      const readDefault = constant ? genericArgument : readType;
+      parameter.defaultType = readDefault(tokens, cursor);
     }
     return parameter;
   });

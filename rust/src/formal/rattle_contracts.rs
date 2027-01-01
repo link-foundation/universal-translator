@@ -1437,10 +1437,11 @@ fn read_item(
     match token(tokens, pos) {
         "ghost" if depth > 0 && tokens[pos].start == start && token(tokens, pos + 1) == "{" => {
             let term = proposition(source, tokens.get(pos + 1))?;
-            expect(tokens, &mut (pos + 2), ";")?;
+            let mut end = pos + 2;
+            expect(tokens, &mut end, ";")?;
             Ok(Some((
                 Node::new("RattleImport").with("term", term),
-                pos + 2,
+                end - 1,
             )))
         }
         "extern" if token(tokens, pos + 1) == "crate" => {

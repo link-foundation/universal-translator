@@ -31,7 +31,9 @@ git -C "$source_dir" fetch -q --filter=blob:none --depth=1 origin "$revision"
 git -C "$source_dir" checkout -q --detach "$revision"
 if [[ $group != compiler ]]; then
     bun experiments/issue-89/rattle-dialect.mjs "$source_dir/rattle/tests/dialect" --include-rs
-    bun experiments/issue-89/rattle-dialect.mjs "$source_dir/rattle/tests/prover" --include-rs
+    prover="$source_dir/rattle/tests/prover"
+    test "$(find "$prover" -type f \( -name '*.rt' -o -name '*.rs' \) | wc -l)" -eq 92
+    bun experiments/issue-89/rattle-dialect.mjs "$prover" --include-rs
     # The pinned library tests have two vendor links outside tests/. Stage
     # just those files at their original paths, rejecting a changed target.
     suite="$source_dir/suite"

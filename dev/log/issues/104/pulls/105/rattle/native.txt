@@ -1,0 +1,24 @@
+e84624f1c7c96c7ae5a88005d7ac1bafe347cfb222509585bbe29c629bef814c  experiments/issue-104/rattle-tools/rattle.tar.gz
+b49407d26f132d3c2dc5433d9f2c59a73d01c19c
+qemu-x86_64 version 10.0.13 (Debian 1:10.0.13+ds-0+deb13u1+b1)
+Copyright (c) 2003-2025 Fabrice Bellard and the QEMU Project developers
+Checked even interface and MIR. Proofs unchecked.
+Translated experiments/issue-104/rattle/rattle/tests/programs/levels/block into experiments/issue-104/rattle-checked/block. Proofs unchecked.
+Checked block interface and MIR. Proofs unchecked.
+Translated experiments/issue-104/rattle/rattle/tests/arrays/parameters into experiments/issue-104/rattle-checked/parameters. Proofs unchecked.
+Translated experiments/issue-104/rattle/rattle/tests/programs/by_hand/slots into experiments/issue-104/rattle-checked/slots. Proofs unchecked.
+Translated experiments/issue-104/rattle/rattle/tests/prover/doubled into experiments/issue-104/rattle-checked/doubled. Proofs unchecked.
+Translated experiments/issue-104/rattle/rattle/tests/prover/imports into experiments/issue-104/rattle-checked/imports. Proofs unchecked.
+Translated experiments/issue-104/rattle/rattle/tests/prover/scalars/limits into experiments/issue-104/rattle-checked/limits. Proofs unchecked.
+pub struct row { item: u8 }
+pub fn row(item: u8) -> row ensures { result.item ≡ item } { row { item } }
+pub fn choose(ok: bool) -> u8 { if ok { 1 } else { 0 } }
+Checked row interface and MIR. Proofs unchecked.
+Negative control (MIR rejected with status 1)
+error: expected `u8`, found `bool`
+ --> experiments/issue-104/rattle-checked/rejected/src/lib.rt:9:19
+  |
+9 |         Even { n: true }
+  |                   ^^^^
+
+found 1 error
