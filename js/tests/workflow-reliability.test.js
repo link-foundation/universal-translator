@@ -761,6 +761,10 @@ it('checks whole programs and open parity groups independently of Rosetta', () =
     "if: matrix.shard == 'validators'",
     'bash scripts/check-native-examples.sh regex',
     "if: ${{ !cancelled() && matrix.shard == 'programs' }}",
+    'node scripts/check-merged-discussions.mjs',
+    'if [[ "$GITHUB_EVENT_NAME" == pull_request ]]; then',
+    'node scripts/check-active-requirements.mjs --audit',
+    'else',
     'node scripts/check-active-requirements.mjs --parity',
   ]);
   expectOrdered(readWorkflow('scripts/check-native-examples.sh'), [
@@ -785,6 +789,9 @@ describe('Rosetta Code workflow checks', () => {
   it('reports the checked-in contracts and contacts the wiki even when contracts are incomplete', () => {
     const workflow = readWorkflow('.github/workflows/release.yml');
     expectOrdered(getJobBlock(workflow, 'rosetta-inventory'), [
+      "github.event_name == 'pull_request' && matrix.shard == '1/2'",
+      'node scripts/check-rosetta-regressions.mjs "$BASE_SHA"',
+      "if: ${{ !cancelled() && github.event_name != 'pull_request' }}",
       'bun scripts/check-rosetta.mjs inventory',
       'Check direct Python, JavaScript, Rust and Go translations\n        if: ${{ !cancelled() }}',
       'env:\n          ROSETTA_DIRECTION_SHARD: ${{ matrix.shard }}',
@@ -860,6 +867,9 @@ describe('Rosetta Code workflow checks', () => {
       "UT_TRANSLATION_ONLY: '1'",
       'needs.translation.outputs.source-tree',
       'needs.translation.outputs.artifact-name',
+      'if [[ "$GITHUB_EVENT_NAME" == pull_request ]]; then',
+      'bun scripts/check-rosetta.mjs verify-regressions target/debug/universal-translator "$ROSETTA_SHARD"',
+      'else',
       'bun scripts/check-rosetta.mjs verify target/debug/universal-translator "$ROSETTA_SHARD"',
     ]);
     const gate = getJobBlock(workflow, 'pipeline-status');

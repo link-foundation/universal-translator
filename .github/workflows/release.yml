@@ -363,6 +363,7 @@ jobs:
           test -s examples/universal-app/dist/index.html
 
   language-parity:
+    if: github.event_name != 'workflow_dispatch' || inputs.release_mode != 'rattle'
     name: Language parity and open requirements (${{ matrix.shard }})
     strategy:
       fail-fast: false
@@ -396,9 +397,16 @@ jobs:
         run: bash scripts/check-native-examples.sh regex
       - name: Check active parity requirements and their archive
         if: ${{ !cancelled() && matrix.shard == 'programs' }}
-        run: node scripts/check-active-requirements.mjs --parity
+        run: |
+          node scripts/check-merged-discussions.mjs
+          if [[ "$GITHUB_EVENT_NAME" == pull_request ]]; then
+            node scripts/check-active-requirements.mjs --audit
+          else
+            node scripts/check-active-requirements.mjs --parity
+          fi
 
   rosetta-inventory:
+    if: github.event_name != 'workflow_dispatch' || inputs.release_mode != 'rattle'
     name: Rosetta Code task inventory (directions ${{ matrix.shard }})
     # Split only comparisons and contact the live catalog once.
     strategy:
@@ -410,7 +418,9 @@ jobs:
     outputs:
       shards: ${{ steps.plan.outputs.shards }}
     steps:
-      - *read-source
+      - uses: actions/checkout@v7
+        # PR merge commits have both parents at depth two, including base.sha.
+        with: { fetch-depth: 2, persist-credentials: false }
       - *node-cached
       - *install-bun
       - *restore-grammar
@@ -419,8 +429,12 @@ jobs:
       - name: Check compile-time folding and exact Code Golf bytes
         if: ${{ github.event_name == 'workflow_dispatch' && inputs.release_mode == 'native' && matrix.shard == '1/2' }}
         run: bun --smol experiments/issue-89/compile-and-golf.mjs
+      - name: Compare every Rosetta fixture against the PR base
+        if: ${{ !cancelled() && github.event_name == 'pull_request' && matrix.shard == '1/2' }}
+        env: { BASE_SHA: '${{ github.event.pull_request.base.sha }}' }
+        run: bash scripts/run-with-budget-warning.sh 90 "Rosetta Code inventory comparison" node scripts/check-rosetta-regressions.mjs "$BASE_SHA"
       - name: Check behavioral contract coverage for every Rosetta Code task
-        if: ${{ !cancelled() }}
+        if: ${{ !cancelled() && github.event_name != 'pull_request' }}
         env:
           ROSETTA_DIRECTION_SHARD: ${{ matrix.shard }}
         run: bash scripts/run-with-budget-warning.sh 20 "Rosetta Code contract inventory" bun scripts/check-rosetta.mjs inventory
@@ -760,7 +774,11 @@ jobs:
           ROSETTA_SHARD: ${{ matrix.shard }}
         run: |
           chmod +x target/debug/universal-translator
-          bun scripts/check-rosetta.mjs verify target/debug/universal-translator "$ROSETTA_SHARD"
+          if [[ "$GITHUB_EVENT_NAME" == pull_request ]]; then
+            bun scripts/check-rosetta.mjs verify-regressions target/debug/universal-translator "$ROSETTA_SHARD"
+          else
+            bun scripts/check-rosetta.mjs verify target/debug/universal-translator "$ROSETTA_SHARD"
+          fi
 
   rosetta-native:
     name: Native Rosetta Code conformance (shard ${{ matrix.shard }})
@@ -1392,11 +1410,12 @@ jobs:
 
       - name: Reject missing parity verification
         if: >-
-          (needs.translation.result == 'success' && needs.priority-inputs.result != 'success') ||
+          (github.event_name != 'workflow_dispatch' || inputs.release_mode != 'rattle') &&
+          ((needs.translation.result == 'success' && needs.priority-inputs.result != 'success') ||
           needs.language-parity.result != 'success' ||
           needs.rosetta-inventory.result != 'success' ||
           ((github.event_name != 'workflow_dispatch' || inputs.release_mode == 'checks' || inputs.release_mode == 'instant' || inputs.release_mode == 'native') &&
-          needs.rosetta-conformance.result != 'success')
+          needs.rosetta-conformance.result != 'success'))
         run: |
           echo "::error::Language parity, paired priority inputs, Rosetta inventory and required conformance must succeed."
           exit 1

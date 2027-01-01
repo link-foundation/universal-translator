@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import refusals from '../examples/rosetta/priority/sql-refusals.json' with { type: 'json' };
 import { directionContracts, loadContracts } from './rosetta-contracts.mjs';
 import { additionalControlled } from '../examples/rosetta/priority/supplemental.mjs';
 import controlledProfiles, {
@@ -866,6 +867,24 @@ export function translationInputs(test, targets = rosettaTargets) {
   };
 }
 
+// Keep attempting every writer in both engines. A known missing SQL
+// lowering remains a failed translation in the report, even on a PR.
+export function inheritedRefusal(task, test, message) {
+  const reason = refusals[task.pageid];
+  if (
+    !reason ||
+    test.scope !== 'priority' ||
+    isString(sourceFor(test, 'sql'))
+  ) {
+    return false;
+  }
+  return ['JavaScript', 'Rust'].some((engine) =>
+    message.startsWith(
+      `${task.title} / ${engine} → sql: sql does not support ${reason}: `
+    )
+  );
+}
+
 async function verifyTasks(
   tasks,
   contracts,
@@ -877,6 +896,7 @@ async function verifyTasks(
     generatedTargets = [],
     readbackTargets = [],
     partial = false,
+    regressions = false,
   } = {}
 ) {
   const engines = [javascriptEngine(), rustEngine(binary)];
@@ -887,6 +907,7 @@ async function verifyTasks(
       process.stderr.write('\r\x1b[2K');
     }
   };
+  const inherited = new Set();
   const result = verificationReport(
     tasks,
     (task, report, record) => {
@@ -894,7 +915,13 @@ async function verifyTasks(
       const inputs = partial
         ? translationInputs(test, targets)
         : { targets, formats, generatedTargets, readbackTargets };
-      verifyContract(test, task, engines, report, inputs.targets, {
+      const reportTranslation = (message) => {
+        if (regressions && inheritedRefusal(task, test, message)) {
+          inherited.add(message);
+        }
+        report(message);
+      };
+      verifyContract(test, task, engines, reportTranslation, inputs.targets, {
         ...inputs,
         record,
         direct: true,
@@ -902,7 +929,11 @@ async function verifyTasks(
     },
     (message) => {
       clear();
-      reportFailure(message);
+      if (inherited.has(message)) {
+        console.warn(`Existing refusal: ${message}`);
+      } else {
+        reportFailure(message);
+      }
     },
     (line, result) => {
       if (interactive) {
@@ -915,6 +946,11 @@ async function verifyTasks(
     formats
   );
   clear();
+  if (inherited.size) {
+    console.warn(
+      `::warning::${inherited.size} known SQL refusals remain in this shard.`
+    );
+  }
   const heading =
     process.env.UT_TRANSLATION_ONLY === '1'
       ? `${title} (translation and readback only)`
@@ -1092,6 +1128,7 @@ const usage = `Usage: node scripts/check-rosetta.mjs inventory
        node scripts/check-rosetta.mjs directions [Rust translator | --parallel | --from LANGUAGE]
        node scripts/check-rosetta.mjs probe-priority <Rust translator> [INDEX/COUNT]
        node scripts/check-rosetta.mjs verify <Rust translator> [INDEX/COUNT]
+       UT_TRANSLATION_ONLY=1 node scripts/check-rosetta.mjs verify-regressions <Rust translator> [INDEX/COUNT]
        node scripts/check-rosetta.mjs probe-integers <group> <Rust translator>
        node scripts/check-rosetta.mjs probe <page ID> <target[,target...]> [Rust translator]
        node scripts/check-rosetta.mjs probe-text <page ID> <target[,target...]> [Rust translator]`;
@@ -1266,6 +1303,17 @@ async function reportDirections(args) {
   );
 }
 
+function verificationScope(mode, tasks, shard) {
+  const regressions = mode === 'verify-regressions';
+  const verify = mode === 'verify' || regressions;
+  const selected = verify ? selectTaskShard(tasks, shard) : tasks;
+  const translation = verify && process.env.UT_TRANSLATION_ONLY === '1';
+  if (regressions && !translation) {
+    throw new Error(usage);
+  }
+  return { selected, regressions, translation };
+}
+
 async function main(mode, ...args) {
   const isProbe = ['probe', 'probe-text'].includes(mode);
   const arities = new Map([
@@ -1273,6 +1321,7 @@ async function main(mode, ...args) {
     ['directions', [0, 1, 2]],
     ['probe-priority', [1, 2]],
     ['verify', [1, 2]],
+    ['verify-regressions', [1, 2]],
     ['probe-integers', [2]],
     ['probe', [2, 3]],
     ['probe-text', [2, 3]],
@@ -1284,9 +1333,11 @@ async function main(mode, ...args) {
     return reportDirections(args);
   }
   const tasks = await readCatalog();
-  const selected = mode === 'verify' ? selectTaskShard(tasks, args[1]) : tasks;
-  const translation =
-    mode === 'verify' && process.env.UT_TRANSLATION_ONLY === '1';
+  const { selected, regressions, translation } = verificationScope(
+    mode,
+    tasks,
+    args[1]
+  );
   const contracts = await loadContracts(tasks, {
     inventory: mode === 'inventory',
     selected: isProbe
@@ -1318,13 +1369,25 @@ async function main(mode, ...args) {
     selected,
     contracts,
     args,
-    translation
+    translation,
+    regressions
   );
 }
 
-async function verifyShard(checked, selected, contracts, args, translation) {
+async function verifyShard(
+  checked,
+  selected,
+  contracts,
+  args,
+  translation,
+  regressions
+) {
   const gaps = inventoryProblems(checked, contracts);
-  if (gaps.length) {
+  if (gaps.length && regressions && coverageOnly(gaps, contracts)) {
+    console.warn(
+      `::warning::${gaps.length} incomplete contracts in this shard. See the inventory comparison.`
+    );
+  } else if (gaps.length) {
     reportGaps('verify', gaps, checked.length);
   }
   // Translation shards exercise every valid reference. Native verification
@@ -1345,7 +1408,7 @@ async function verifyShard(checked, selected, contracts, args, translation) {
     args[0],
     `Rosetta Code conformance${scope}`,
     rosettaTargets,
-    { partial: translation }
+    { partial: translation, regressions }
   );
 }
 

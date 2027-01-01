@@ -75,13 +75,15 @@ bun scripts/check-rosetta.mjs probe-text 1541 sql
 
 Run `node scripts/check-rosetta.mjs inventory` to see one progress bar for the pinned catalog. Only contracts with current revisions and all required fixtures fill the bar. The counts separate missing files, stale revisions and incomplete current contracts. Use `ROSETTA_VERBOSE=1` to list each page ID, title, status and reason. The GitHub Actions inventory summary includes the same list even when the gate fails.
 
-Every direction shard checks the entire pinned inventory. Missing pages,
-partial drafts, stale revisions and invalid fixtures fail both local and CI
-checks. The first shard publishes the detailed report. Direct translation
-checks still run after inventory failure to identify additional regressions.
-Pipeline Status reports failed inventory and conformance checks even when
-an intermediate version ships. See [the release checks](../../docs/parity.md)
-for the distinction between CI status and publication.
+On default-branch pushes and manual checks, both direction shards check
+the full pinned inventory. Every absent, partial, stale or invalid contract
+fails the check. Direct translation checks still run after inventory failure.
+On pull requests, `node scripts/check-rosetta-regressions.mjs BASE_SHA`
+compares page IDs and individual inputs with the merge base. It rejects
+missing pages, lost sources and binaries, malformed fixtures, stale revisions
+and new tasks without contracts. Adding an unrelated page cannot offset a loss.
+Pipeline Status reports unsuccessful inventory and translation jobs. See
+[release checks](../../docs/parity.md) for the separate publication policy.
 
 The separate live catalog check tolerates a confirmed Cloudflare challenge
 only on pull requests and manual checks on non-default branches. Observed
@@ -200,10 +202,20 @@ UT_TRANSLATION_ONLY=1 bun scripts/check-rosetta.mjs verify target/debug/universa
 Each job checks the pinned revisions and input digests for its own pages.
 Both engines translate the JavaScript reference into every textual target
 and read back the generated code. They also translate available independent
-sources, including binary inputs. A missing input fails the assigned shard,
-even if all translations succeeded. An incomplete page with a valid reference
-still exercises the writers. Both inventory jobs check the full catalog and
-block releases on any gap. Use `ROSETTA_VERBOSE=1` for individual checks.
+sources, including binary inputs. The strict `verify` command fails the
+assigned shard on any missing input. An incomplete page with a valid
+reference still exercises the writers. Use `ROSETTA_VERBOSE=1` for individual
+checks.
+
+Pull requests run `verify-regressions` in translation-only mode. It attempts
+the same writers and reports the same failed translations. The exit status
+distinguishes existing coverage gaps from regressions. Only a known SQL
+refusal on a priority page without independent SQL can match the
+[recorded page and reason](priority/sql-refusals.json) from
+[main](https://github.com/link-foundation/universal-translator/actions/runs/53142379525).
+Remove entries when both ports implement the missing lowering. Other errors,
+including new refusals and failed readbacks, fail the job. Native verification
+and strict verification never apply this comparison.
 
 ### Optional execution
 

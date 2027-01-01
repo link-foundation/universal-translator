@@ -5,6 +5,7 @@ import { readCatalog } from '../../scripts/rosetta-catalog.mjs';
 import { loadContracts } from '../../scripts/rosetta-contracts.mjs';
 import {
   fixtureObserver,
+  inheritedRefusal,
   inventoryProblems,
   javascriptEngine,
   translationInputs,
@@ -148,4 +149,36 @@ it('reports failed generated and independent readbacks from the batch translator
       'Example / Batch ← independent rust source: cannot translate independent',
     ]);
   });
+});
+
+it('recognizes only a recorded SQL refusal on an incomplete priority page', () => {
+  const task = { pageid: 326, title: 'Test' };
+  const fixture = { scope: 'priority' };
+  const message =
+    'Test / JavaScript → sql: sql does not support filesystem: file';
+  assert.ok(inheritedRefusal(task, fixture, message));
+  assert.ok(
+    inheritedRefusal(task, fixture, message.replace('JavaScript', 'Rust'))
+  );
+  for (const changed of [
+    message.replace('filesystem', 'array-growth'),
+    message.replace('→ sql', '→ bash'),
+    message.replace('→ sql', '← independent sql source'),
+    message.replace('sql does not support', 'failed to parse'),
+  ]) {
+    assert.equal(inheritedRefusal(task, fixture, changed), false);
+  }
+  assert.equal(
+    inheritedRefusal({ ...task, pageid: 11500 }, fixture, message),
+    false
+  );
+  assert.equal(inheritedRefusal(task, {}, message), false);
+  assert.equal(
+    inheritedRefusal(
+      task,
+      { ...fixture, sources: { sql: 'SELECT 1;' } },
+      message
+    ),
+    false
+  );
 });

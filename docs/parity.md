@@ -61,17 +61,23 @@ node scripts/check-program-parity.mjs
 node scripts/check-active-requirements.mjs --parity
 ```
 
-The second check runs even after translation failures. It reports unfinished
-parity groups in [open requirements](REQUIREMENTS.md) and rejects missing
-historical groups. Move a group to the archive only after verifying each
-item. Upstream npm publication (UT-16.18.1) and administrative reporting
-(UT-16.22) remain tracked separately. This check supplements the independent
-[Rosetta inventory and native verification](../examples/rosetta/README.md).
-Pipeline Status fails if language parity, the Rosetta inventory or required
-conformance checks fail. The automatic and instant release jobs can publish
-intermediate versions while those checks are red. Both jobs still require
-the Rust translation tests, paired priority inputs and cross-language checks.
-Check the inventory for known gaps before relying on a particular translation.
+The second check runs even after translation failures. On default-branch
+pushes and manual checks it fails on every unfinished group, including
+upstream publication and investigation. PRs use `--audit` to report open
+groups and reject missing groups, invalid archives and unsupported completion
+claims. Both modes verify the historical evidence. See [open requirements](REQUIREMENTS.md)
+and the [Rosetta inventory](../examples/rosetta/README.md).
+
+Pipeline Status requires the parity and Rosetta jobs independently of
+publication. The dedicated Rattle dispatch checks its requested proof.
+Automatic and instant publication require lint, credential preflight, a
+built and exercised Docker image, and the release smoke job. That job
+checks the public library, packed npm installation, CLI pipes, HTTP API,
+editor worker, web build and version integrity. Run
+`node scripts/smoke-test-release.mjs` after `npm ci` to repeat the offline
+product probes. The full Bun, Rust and cross-language suites still report
+to Pipeline Status. Check the inventory for known gaps before relying on a
+particular translation.
 
 ## Universal Translator's inventory
 
