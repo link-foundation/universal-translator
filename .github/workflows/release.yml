@@ -354,6 +354,8 @@ jobs:
         run: node scripts/smoke-test-release.mjs
       - name: Test CLI pipes, API behavior and version integrity
         run: node --test --test-concurrency=1 js/tests/{cli-pipes,server,release-publication,version-lock-integrity}.test.js
+      - name: Replay automatic and instant releases against a local repository
+        run: bash experiments/issue-104/release-race.sh
       - name: Build the web app for Pages
         env:
           GITHUB_PAGES: 'true'
