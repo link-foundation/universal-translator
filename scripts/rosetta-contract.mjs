@@ -64,6 +64,35 @@ function malformedOutput(run) {
   );
 }
 
+// Misspelled optional observations would otherwise be silently discarded by
+// the native runner even when every translation passes the stdout check.
+const runFields = new Set([
+  'stdout',
+  'stdoutFormat',
+  'stderr',
+  'input',
+  'stdinFile',
+  'args',
+  'randomDraws',
+  'files',
+  'written',
+  'directories',
+  'emptyDirectories',
+  'absent',
+  'symlinks',
+  'rootArgument',
+]);
+
+function unknownRunFields(run, index) {
+  if (!run || typeof run !== 'object' || Array.isArray(run)) {
+    return [];
+  }
+  const unknown = Object.keys(run).filter((key) => !runFields.has(key));
+  return unknown.length
+    ? [`unknown run ${index + 1} fields: ${unknown.join(', ')}`]
+    : [];
+}
+
 function malformedRun(run) {
   return (
     malformedOutput(run) ||
@@ -117,6 +146,9 @@ function inputProblems(test, task, targets, formats) {
     )
   ) {
     problems.push('missing or malformed behavioral expectations');
+  }
+  if (Array.isArray(test.runs)) {
+    problems.push(...test.runs.flatMap(unknownRunFields));
   }
   for (const format of formats) {
     if (!validBinary(test, format)) {

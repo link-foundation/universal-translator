@@ -309,6 +309,22 @@ describe('Rosetta Code shard reporting', () => {
     assert.throws(() => plan(draft, '0/2'), /Invalid Rosetta Code shard/u);
   });
 
+  it('identifies ignored observations on the affected run of a partial contract', () => {
+    const result = plan(
+      {
+        ...draft,
+        runs: [...draft.runs, { stdout: '', stdErr: 'oops', writen: {} }],
+      },
+      '2/2'
+    );
+    assert.equal(result.malformed.length, 1);
+    assert.ok(
+      result.malformed[0].problems.includes(
+        'unknown run 2 fields: stdErr, writen'
+      )
+    );
+  });
+
   it('still executes complete contracts in a shard with other gaps', () => {
     const gaps = [{ ...pinned[0], problems: ['missing'] }];
     assert.deepEqual(completeTasks(pinned, gaps), [pinned[1]]);
