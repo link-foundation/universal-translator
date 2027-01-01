@@ -923,6 +923,8 @@ function getManualReleaseContext({
   context.needs['detect-changes'].result = 'skipped';
   context.needs.lint.result = lintResult;
   context.needs.test = { result: testResult };
+  context.needs['release-smoke'] = { result: 'success' };
+  context.needs['docker-build'] = { result: 'success' };
   context.needs['language-parity'] = { result: 'success' };
   context.needs.translation = { result: translationResult };
   context.needs['priority-inputs'] = { result: 'success' };
@@ -947,8 +949,14 @@ it('keeps parity and Rosetta coverage in CI without blocking either release path
       'language-parity',
       'rosetta-inventory',
       'rosetta-conformance',
+      'translation',
+      'test',
+      'priority-inputs',
+      'cross-language',
     ]) {
-      expect(getJobBlock(workflow, 'release')).not.toContain(check);
+      expect(getJobBlock(workflow, 'release')).not.toContain(
+        `        ${check},`
+      );
       expect(getJobBlock(workflow, 'pipeline-status')).toContain(check);
       delete context.needs[check];
     }
@@ -958,7 +966,12 @@ it('keeps parity and Rosetta coverage in CI without blocking either release path
       context.needs['detect-changes'].outputs['should-release'] = 'true';
     }
     expect(evaluateWorkflowIf(condition, context)).toBe(true);
-    for (const gate of ['priority-inputs', 'cross-language']) {
+    for (const gate of [
+      'release-smoke',
+      'docker-build',
+      'release-preflight',
+      'lint',
+    ]) {
       const previous = context.needs[gate].result;
       for (const result of ['failure', 'cancelled', 'skipped']) {
         context.needs[gate].result = result;
@@ -1059,21 +1072,16 @@ describe('manual release quality gates', () => {
       getJobBlock(workflow, 'instant-release')
     );
 
-    const failures = [
-      { lintResult: 'failure' },
-      { testResult: 'failure' },
-      { translationResult: 'failure' },
-      ...['failure', 'cancelled', 'skipped'].map((crossLanguageResult) => ({
-        crossLanguageResult,
-      })),
-    ];
-    for (const failedGate of failures) {
-      expect(
-        evaluateWorkflowIf(
-          condition,
-          getManualReleaseContext({ releaseMode: 'instant', ...failedGate })
-        )
-      ).toBe(false);
+    const context = getManualReleaseContext({ releaseMode: 'instant' });
+    for (const gate of [
+      'lint',
+      'release-smoke',
+      'docker-build',
+      'release-preflight',
+    ]) {
+      context.needs[gate].result = 'failure';
+      expect(evaluateWorkflowIf(condition, context)).toBe(false);
+      context.needs[gate].result = 'success';
     }
   });
 

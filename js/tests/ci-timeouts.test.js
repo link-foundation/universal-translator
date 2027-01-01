@@ -281,6 +281,7 @@ describe('CI timeout policy', () => {
       'changeset-check': 10,
       lint: 10,
       test: 20,
+      'release-smoke': 12,
       'language-parity': 15,
       'rosetta-inventory': 9,
       translation: 45,
