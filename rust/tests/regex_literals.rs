@@ -393,3 +393,16 @@ fn reads_a_multiline_regex_initializer_used_by_an_exported_validator() {
         "{error}"
     );
 }
+
+#[test]
+fn translates_a_standalone_regex_to_a_parameterized_sql_predicate() {
+    let source = format!("const pattern = {LITERAL};");
+    let sql = translate(&source, "typescript", "sql", Mode::default()).unwrap();
+    assert!(sql.contains(":subject"), "{sql}");
+    let js = translate(&sql, "sql", "javascript", Mode::default()).unwrap();
+    assert!(js.contains("function pattern(subject)"), "{js}");
+    assert!(
+        js.contains(&format!("return {LITERAL}.test(subject)")),
+        "{js}"
+    );
+}

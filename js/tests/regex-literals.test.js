@@ -203,3 +203,11 @@ export function valid(value: string): boolean { return pattern.test(value); }`;
     /Unsupported regex literal \/a\/g.*line 2/u
   );
 });
+
+it('translates a standalone regex to a parameterized SQL predicate', () => {
+  const sql = translate(declaration, 'sql');
+  expect(sql).toContain(':subject');
+  const js = translate(sql, 'javascript', 'sql');
+  expect(js).toContain('function pattern(subject)');
+  expect(js).toContain(`return ${literal}.test(subject)`);
+});
