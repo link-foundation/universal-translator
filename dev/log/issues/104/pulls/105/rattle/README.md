@@ -11,12 +11,23 @@ reader accepts the emitted file and emits the same result again.
 | [Prover](https://github.com/ever-guild/rattle/tree/b49407d26f132d3c2dc5433d9f2c59a73d01c19c/rattle/tests/prover) | [88/92](prover-before.txt.gz) | [92/92](prover-after.txt.gz) |
 | Arrays, alignment, buffer lists, library and runner, including two vendor links | | [402/402](suite.txt.gz) |
 | Exploratory scan of the same five trees plus FFI, first programs and language, regular files only | [671/712](more.txt.gz) | [678/712](more-after.txt.gz) |
-| JavaScript Rattle test suite | | [438/438](tests.txt.gz) |
+| FFI, first programs and language from the exploratory scan | | [307 stable, 5 expected rejections out of 312](language.txt.gz) |
+| JavaScript Rattle test suite | [438/438](tests.txt.gz) | [441/441](tests-latest.txt.gz) |
 
-The exploratory scan overlaps the 402-file check. It includes deliberate errors
-and unsupported constructs, including constants with slice patterns and some
-lending futures. The [per-file log](more-after.txt.gz) records the remaining
-34 failures. The automated check covers the two complete suites above.
+The exploratory scan covered 400 regular files from the 402-file check
+and 312 additional files. The [earlier log](more-after.txt.gz) records
+34 failures. The latest run repeated just those 312 additional cases.
+Each accepted source also retained declaration and comment order.
+Five sources produced reader diagnostics. Four live in upstream error
+directories and the fifth is a deliberately unused module with an invalid
+main signature. The check expects a diagnostic for each of those paths.
+
+The readers now preserve numbered fields in patterns and constructors,
+async closures, finalizers, type macros, pinned receivers and the script
+preamble. Associated type bindings such as `Family<Of<u8> = u8>` now
+survive readback, including in `language/families/errors/uses.rt`.
+Readback does not establish type correctness. The new results cover
+JavaScript only. The automated library check exercises both readers.
 
 ## What changed
 
@@ -38,10 +49,11 @@ lending futures. The [per-file log](more-after.txt.gz) records the remaining
    artifacts. The hosted check builds them. The complete Stack example comes
    from `programs/by_hand/slots`, including its specification and proof trees.
 
-The local run used no Rust build or compiled dependencies. It establishes
-neither Rust test results nor theorem acceptance. The hosted compiler script
-requests proof checking for Even and the upstream labeled block. The other
-five additions use interface and MIR checks only. No example program runs.
+The [hosted compiler run](https://github.com/link-foundation/universal-translator/actions/runs/53215886983/job/164795106396)
+verified Even and the upstream labeled block against their AnTT proofs.
+The other five additions passed interface and MIR checks only. See the
+[relevant job lines](hosted.txt). No example program ran. The local check
+used no Rust build or compiled dependencies.
 
 ## Reproduction
 
@@ -56,10 +68,10 @@ UT_RUST=/path/to/universal-translator bash scripts/check-rattle-dialect.sh libra
 bash scripts/with-rattle.sh bash scripts/check-rattle-contracts.sh
 ```
 
-For the exploratory scan, set `tests` to the pinned checkout's `rattle/tests`
+For the 312-file check, set `tests` to the pinned checkout's `rattle/tests`
 directory and leave `UT_RUST` unset for the JavaScript-only run.
 
 ```sh
-mapfile -t paths < <(cd "$tests" && find arrays alignment buffer_lists ffi first_programs language library runner -type f \( -name '*.rs' -o -name '*.rt' \))
-node experiments/issue-89/rattle-dialect.mjs "$tests" --include-rs "${paths[@]}"
+mapfile -t paths < <(cd "$tests" && find ffi first_programs language -type f \( -name '*.rs' -o -name '*.rt' \))
+node experiments/issue-89/rattle-dialect.mjs "$tests" --include-rs --language "${paths[@]}"
 ```

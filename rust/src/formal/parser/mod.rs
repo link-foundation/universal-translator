@@ -992,7 +992,11 @@ impl Parser {
                     _ => {}
                 }
             }
-            words.push(self.next_value()?);
+            if self.syntax.id == "rattle" && token.kind == TokenType::Text {
+                words.push(format!("{:?}", self.next_value()?));
+            } else {
+                words.push(self.next_value()?);
+            }
         }
         if self.syntax.id == "rattle"
             && words.len() == 1
@@ -1004,7 +1008,7 @@ impl Parser {
         if self.syntax.preserve_borrows
             && (words
                 .iter()
-                .any(|word| matches!(word.as_str(), "(" | "mut" | "*"))
+                .any(|word| matches!(word.as_str(), "(" | "mut" | "*" | "pin" | "="))
                 || words.iter().any(|word| word == "'static")
                 || words == ["String"]
                 || (words.first().is_some_and(|word| word == "&")
@@ -1987,7 +1991,7 @@ impl Parser {
             let indexable = if self.syntax.preserve_borrows {
                 matches!(
                     expression.kind.as_str(),
-                    "Name" | "Method" | "RattleInvocation"
+                    "Name" | "Method" | "RattleInvocation" | "Binary" | "RattleBlock"
                 ) || crate::formal::arrays::computed_array(&expression.kind)
             } else {
                 self.syntax.id == "cpp" && matches!(expression.kind.as_str(), "Call" | "Index")

@@ -477,7 +477,10 @@ function recordText(emitter, expression) {
         .join('::');
   const fields = expression.fields.map(
     ({ name: word, value, shorthand, leadingComments }) => {
-      const field = rattleIdentifier({ word });
+      const field =
+        !shorthand && /^(?:0|[1-9]\d*)$/u.test(word)
+          ? word
+          : rattleIdentifier({ word });
       const text =
         shorthand && value.kind === 'Name' && value.name === field
           ? field
@@ -580,6 +583,9 @@ function rattleFlow(emitter, expression, parent) {
     return parent > 0 ? `(${update})` : update;
   }
   if (expression.kind === 'RattleBlock') {
+    if (expression.do) {
+      return `do ${closureBlock(emitter, expression.body)} finally ${closureBlock(emitter, expression.finalizer)}`;
+    }
     const label = expression.label ? `'${expression.label}: ` : '';
     const qualifier = ['loop', 'unsafe', 'const', 'async', 'move']
       .filter((word) => expression[word])
@@ -1240,7 +1246,7 @@ function closureValue(emitter, body) {
 
 function writeClosure(emitter, expression, parent) {
   const text = [
-    closureSignature(expression),
+    (expression.async ? 'async ' : '') + closureSignature(expression),
     ...(expression.conditions ?? []).map(clauseText),
     closureValue(emitter, expression.body),
   ].join(' ');

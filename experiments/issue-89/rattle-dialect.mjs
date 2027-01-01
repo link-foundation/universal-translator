@@ -215,13 +215,35 @@ function expectsInvalidCast({ path, source }) {
   );
 }
 
-function checkRejection(source, native) {
+// Other upstream negative cases parse successfully and fail later in
+// Rattle's own type checker. Keep those in the ordinary readback checks.
+const language = process.argv.includes('--language');
+const rejectedSources = new Set([
+  'language/errors/macros.rt',
+  'language/errors/target.rt',
+  'language/families/errors/declarations.rt',
+  'language/local_items/errors/bodies.rt',
+  'language/macros/modules/src/unused.rs',
+]);
+
+function checkRejection(source, native, invalidCast) {
   const expected = 'Unsupported Rattle conversion (line 49)';
   let diagnostic;
   try {
     t.translate(source, 'rattle', 'rattle');
   } catch (error) {
     diagnostic = error.message;
+  }
+  if (!invalidCast) {
+    for (const message of rust ? [diagnostic, native.error] : [diagnostic]) {
+      if (
+        !message ||
+        /panic|stack overflow|call stack|undefined is not/iu.test(message)
+      ) {
+        throw new Error('Expected a reader diagnostic in each engine');
+      }
+    }
+    return;
   }
   if (diagnostic !== expected || (rust && native.error !== expected)) {
     throw new Error(
@@ -259,7 +281,10 @@ function auditBatch(items) {
   for (const [i, item] of items.entries()) {
     const { path, source } = item;
     const native = results[i];
-    const invalid = expectsInvalidCast(item);
+    const invalidCast = expectsInvalidCast(item);
+    const invalid =
+      invalidCast ||
+      (language && rejectedSources.has(path.split(sep).join('/')));
     if (invalid) {
       negative++;
     } else {
@@ -270,7 +295,7 @@ function auditBatch(items) {
         throw new Error(native.failure);
       }
       if (invalid) {
-        checkRejection(source, native);
+        checkRejection(source, native, invalidCast);
         rejected++;
         console.log(path, 'rejected as expected');
       } else {
@@ -306,6 +331,9 @@ for (const path of files) {
 }
 if (batch.length) {
   auditBatch(batch);
+}
+if (language && negative !== rejectedSources.size) {
+  throw new Error('Missing expected Rattle negative cases');
 }
 if (negative) {
   console.log('Expected rejections', rejected, 'of', negative);

@@ -134,6 +134,13 @@ impl ParserDialect for Scalar {
         if p.kind(0) == TokenType::RattleClause && p.value(0).starts_with("prove!") {
             return crate::formal::rattle_contracts::proof_statement(p);
         }
+        if p.kind(0) == TokenType::MacroTree
+            && p.value(0).ends_with('}')
+            && !matches!(p.value(1), ";" | "." | "?")
+        {
+            let invocation = crate::formal::rattle_contracts::macro_invocation(&p.next()?.value)?;
+            return Ok(Node::new("RattleYield").with("expression", invocation));
+        }
         if p.kind(0) == TokenType::LocalItem {
             return crate::formal::rattle_contracts::read_local(&p.next_value()?);
         }
@@ -247,7 +254,14 @@ impl ParserDialect for Scalar {
                         value.set("conditions", conditions);
                     }
                 }
-                return Ok(value.with("body", value_branch(p)?));
+                let body = value_branch(p)?;
+                if value.flag("do") == Some(true) {
+                    p.skip_newlines();
+                    p.expect("finally")?;
+                    p.skip_newlines();
+                    value.set("finalizer", value_branch(p)?);
+                }
+                return Ok(value.with("body", body));
             }
             if p.syntax.preserve_borrows && record_start(p) {
                 return record_value(p);
@@ -267,7 +281,9 @@ impl ParserDialect for Scalar {
             if p.syntax.preserve_borrows && p.accept("if") {
                 return if_value(p);
             }
-            if p.syntax.preserve_borrows && ["move", "||", "|"].iter().any(|word| p.is(word)) {
+            if p.syntax.preserve_borrows
+                && ["async", "move", "||", "|"].iter().any(|word| p.is(word))
+            {
                 return read_closure(p);
             }
             super::rust::Rust.primary(p)
@@ -1259,7 +1275,7 @@ fn record_start(p: &Parser) -> bool {
     while matches!(p.kind(pos), TokenType::Newline | TokenType::Comment) {
         pos += 1;
     }
-    if p.is_at("..", pos) {
+    if p.is_at("..", pos) || (p.kind(pos) == TokenType::Number && p.is_at(":", pos + 1)) {
         return true;
     }
     if p.kind(pos) == TokenType::Name {
@@ -1312,7 +1328,14 @@ impl Parser {
                 p.skip_newlines();
                 break;
             }
-            let field = p.expect_name()?;
+            let field = if p.kind(0) == TokenType::Number
+                && p.is_at(":", 1)
+                && crate::formal::rattle_contracts::tuple_index(p.value(0))
+            {
+                p.next_value()?
+            } else {
+                p.expect_name()?
+            };
             if !names.insert(field.clone()) {
                 return Err(GrammarError::syntax(
                     "Duplicate record field",
@@ -1471,6 +1494,7 @@ fn if_value(p: &mut Parser) -> Parsed {
 
 fn read_closure(p: &mut Parser) -> Parsed {
     use crate::formal::rattle_contracts::{closure_parameters, type_annotation};
+    let asynchronous = p.accept("async");
     let moved = p.accept("move");
     let parameters = closure_parameters(p)?;
     let result = if p.accept("->") {
@@ -1494,6 +1518,7 @@ fn read_closure(p: &mut Parser) -> Parsed {
         p.expression()?
     };
     Ok(Node::new("RattleClosure")
+        .with_opt("async", asynchronous.then_some(true))
         .with_opt("conditions", (!conditions.is_empty()).then_some(conditions))
         .with("move", moved)
         .with("parameters", parameters)

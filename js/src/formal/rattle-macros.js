@@ -258,7 +258,7 @@ function localKeyword(word, next = {}) {
     );
   }
   if (word === 'extern') {
-    return next.type === 'text' || next.value === '{';
+    return next.type === 'text' || ['{', 'crate'].includes(next.value);
   }
   return (
     itemKeywords.has(word) &&
@@ -273,7 +273,7 @@ function localStart(tokens, i) {
   }
   const prev = tokens[i - 1];
   return (
-    ['attribute', 'newline'].includes(prev?.type) ||
+    ['attribute', 'newline', 'comment'].includes(prev?.type) ||
     (prev?.type === 'symbol' && [';', '{', '}'].includes(prev.value))
   );
 }
@@ -327,6 +327,50 @@ function localItems(tokens, source) {
     }
   }
   return result;
+}
+
+// A braced macro can expand to the value of its enclosing block.
+// Do not synthesize a semicolon, even if another macro follows it.
+export function bracedMacroStatement(parser) {
+  const t = parser.peek();
+  if (
+    t.type === 'macroTree' &&
+    t.value.endsWith('}') &&
+    ![';', '.', '?'].some((word) => parser.is(word, 1))
+  ) {
+    return {
+      kind: 'RattleYield',
+      expression: macroInvocation(parser.next().value),
+    };
+  }
+}
+
+// The type reader uses the same token trees as expression macros.
+// Keep adjacent punctuation joint, including path and lifetime tokens.
+export function typeTokenText(tokens) {
+  return tokens
+    .map(
+      ({ word, start }, i) => (i && tokens[i - 1].end < start ? ' ' : '') + word
+    )
+    .join('');
+}
+
+export function typeMacro(name, tokens, cursor) {
+  const start = ++cursor.pos;
+  const ends = [];
+  do {
+    const word = tokens[cursor.pos++]?.word;
+    if (!word || word === '{') {
+      invalid();
+    }
+    if (close.has(word)) {
+      ends.push(close.get(word));
+    } else if ([')', ']'].includes(word) && ends.pop() !== word) {
+      invalid();
+    }
+  } while (ends.length);
+  const text = typeTokenText(tokens.slice(start, cursor.pos));
+  return macroInvocation(`${name}!${text}`);
 }
 
 export function macroInvocation(text) {
@@ -425,7 +469,7 @@ export function readMacro(source, tokens, pos, start) {
     if (
       word(pos + 1) !== '!' ||
       !name ||
-      !/^[A-Za-z_]\w*$/u.test(name) ||
+      !/^(?:r#)?[A-Za-z_]\w*$/u.test(name) ||
       body?.word !== '{'
     ) {
       invalid();
@@ -465,7 +509,7 @@ export function nativeMacro(tokens, i) {
   return (
     tokens[i + 1]?.word === '!' &&
     close.has(tokens[i + 2]?.word) &&
-    /^[A-Za-z_]\w*$/u.test(name) &&
+    /^(?:r#)?[A-Za-z_]\w*$/u.test(name) &&
     !operators.has(name) &&
     (tokens[i - 1]?.word === ':' || !portable.has(name))
   );
@@ -473,7 +517,7 @@ export function nativeMacro(tokens, i) {
 
 function macroItem(source, tokens, pos, attributes) {
   const word = (i) => tokens[i]?.word;
-  if (!word(pos) || !/^[A-Za-z_]\w*$/u.test(word(pos))) {
+  if (!word(pos) || !/^(?:r#)?[A-Za-z_]\w*$/u.test(word(pos))) {
     return undefined;
   }
   let i = pos + 1;
@@ -481,7 +525,7 @@ function macroItem(source, tokens, pos, attributes) {
     word(i) === ':' &&
     word(i + 1) === ':' &&
     tokens[i + 2] &&
-    /^[A-Za-z_]\w*$/u.test(word(i + 2))
+    /^(?:r#)?[A-Za-z_]\w*$/u.test(word(i + 2))
   ) {
     i += 3;
   }
@@ -687,4 +731,55 @@ export function readProofStatement(parser) {
   parser.expect(';');
   const term = text.includes('\n') ? text : text.trim();
   return { kind: 'RattleProof', after: '', term };
+}
+
+// Dots also separate tuple fields. Join only adjacent numeric tokens in
+// operand position, preserving the significand and any exponent verbatim.
+const floatPattern =
+  /^[0-9][0-9_]*(?:\.[0-9][0-9_]*(?:[eE][+-]?[0-9][0-9_]*)?(?:f32|f64)?|[eE][+-]?[0-9][0-9_]*(?:f32|f64)?|f32|f64)$/u;
+export function readFloat(tokens, cursor) {
+  const start = cursor.pos;
+  if (!/^[0-9]/u.test(tokens[start]?.word)) {
+    return undefined;
+  }
+  let text = '';
+  let value;
+  // At most five tokens, for example 1 . 2e - 3f32.
+  for (let i = start; i < tokens.length && i < start + 5; i++) {
+    if (i > start && tokens[i - 1].end !== tokens[i].start) {
+      break;
+    }
+    text += tokens[i].word;
+    if (
+      floatPattern.test(text) ||
+      (/^[0-9][0-9_]*\.$/u.test(text) &&
+        !/^[.A-Za-z_]/u.test(tokens[i + 1]?.word ?? ''))
+    ) {
+      cursor.pos = i + 1;
+      value = text;
+    }
+  }
+  return value;
+}
+
+export function startsTypeMacro(tokens, cursor) {
+  return (
+    tokens[cursor.pos]?.word === '!' && tokens[cursor.pos + 1]?.word === '('
+  );
+}
+export function readPreamble(source) {
+  return (
+    source.match(
+      /^\uFEFF?#!(?!\[)[^\n]*(?:\n(?:[ \t]*(?:\/\/[^\n]*)?\r?\n)*|$)/u
+    )?.[0] ?? ''
+  );
+}
+export function writePreamble({ preamble = '' }) {
+  if (readPreamble(preamble) !== preamble) {
+    throw new Error('Invalid Rattle preamble');
+  }
+  return preamble;
+}
+export function preambleFields(preamble) {
+  return preamble ? { preamble } : {};
 }

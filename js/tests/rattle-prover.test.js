@@ -76,3 +76,33 @@ it('leaves the result of strict mixed-sign arithmetic discarded', () => {
   const statement = 'let _ = u8::MAX.strict_add_signed(1);';
   assert.ok(stable(`fn main() { ${statement} }`).includes(statement));
 });
+
+it('keeps the preamble, type macros and associated type bindings', () => {
+  const preamble = '\uFEFF#!/usr/bin/env run "/*\n// header\n\n';
+  const output = stable(`${preamble}type List = [u8; count!()];
+fn check(f: &dyn Family<Of<u8> = u8>) {}`);
+  assert.ok(output.startsWith(preamble));
+  assert.ok(output.includes('[u8; count!()]'));
+  assert.ok(output.includes('Family<Of<u8> = u8>'));
+});
+
+it('keeps async closures, finalizers and numbered tuple fields', () => {
+  const output = stable(`#![dialect(Rust)]
+struct Pair(u8, u8);
+fn run(p: Pair) {
+    let Pair { 0: x, 1: y } = p;
+    let f = async move |n: u8| n;
+    do { work(); } finally { done(); }
+    let _ = Pair { 1: x, 0: y };
+}`);
+  assert.ok(output.includes('Pair { 0: x, 1: y }'));
+  assert.ok(output.includes('Pair { 1: x, 0: y }'));
+  assert.ok(output.includes('async move |n: u8| n'));
+  assert.match(output, /do \{\s*work\(\);\s*\} finally \{\s*done\(\);/u);
+});
+
+it('allows field updates through a pinned mutable receiver only', () => {
+  const code = 'impl Counter { fn step(self: Pin<&mut Self>) { self.0 = 1; } }';
+  assert.ok(stable(code).includes('self.0 = 1;'));
+  assert.throws(() => stable(code.replace('&mut', '&')), /mutable receiver/u);
+});

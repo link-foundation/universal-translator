@@ -14,7 +14,7 @@ case "${1:-all}" in
 esac
 patterns=()
 if [[ $group != compiler ]]; then
-    patterns+=(/rattle/tests/{arrays,alignment,buffer_lists,library,runner}/
+    patterns+=(/rattle/tests/{arrays,alignment,buffer_lists,library,runner,ffi,first_programs,language}/
         /rattle/third_party/{http,rust-book}/tests/library/
         /rattle/tests/{dialect,programs,prover}/ /rattle/library/ /rattle/examples/
         /rattle/third_party/{verus,nomicon}/tests/programs/
@@ -49,6 +49,10 @@ if [[ $group != compiler ]]; then
     stage_vendor rust-book library/threads/dialect/channels.rs
     test "$(find "$suite" -type f \( -name '*.rt' -o -name '*.rs' \) | wc -l)" -eq 402
     bun experiments/issue-89/rattle-dialect.mjs "$suite" --include-rs
+    tests="$source_dir/rattle/tests"
+    mapfile -t cases < <(cd "$tests" && find ffi first_programs language -type f \( -name '*.rt' -o -name '*.rs' \) | LC_ALL=C sort)
+    test "${#cases[@]}" -eq 312
+    bun experiments/issue-89/rattle-dialect.mjs "$tests" --include-rs --language "${cases[@]}"
     bun experiments/issue-89/rattle-dialect.mjs "$source_dir/rattle/library" --library --include-rs
     bun experiments/issue-89/rattle-dialect.mjs "$source_dir/rattle/examples" --examples --include-rs
     bun experiments/issue-89/rattle-dialect.mjs "$source_dir/rattle/tests/programs" --programs --include-rs

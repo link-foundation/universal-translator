@@ -59,7 +59,13 @@ pub(super) fn read_float(tokens: &[Token<'_>], pos: &mut usize) -> Option<String
             break;
         }
         text.push_str(part.word);
-        if FLOAT.is_match(&text) {
+        if FLOAT.is_match(&text)
+            || (text
+                .strip_suffix('.')
+                .is_some_and(|whole| whole.bytes().all(|b| b.is_ascii_digit() || b == b'_'))
+                && !token(tokens, i + 1)
+                    .starts_with(|c: char| c.is_ascii_alphabetic() || matches!(c, '.' | '_')))
+        {
             *pos = i + 1;
             value = Some(text.clone());
         }
@@ -149,6 +155,40 @@ fn lifetime(tokens: &[Token<'_>], pos: &mut usize) -> Result<Node, GrammarError>
     let name = identifier(token(tokens, *pos + 1))?;
     *pos += 2;
     Ok(Node::new("RattleLifetime").with("name", name))
+}
+
+fn type_token_text(tokens: &[Token<'_>]) -> String {
+    let mut text = String::new();
+    for (i, token) in tokens.iter().enumerate() {
+        if i > 0 && tokens[i - 1].end < token.start {
+            text.push(' ');
+        }
+        text.push_str(token.word);
+    }
+    text
+}
+
+fn type_macro(name: &str, tokens: &[Token<'_>], pos: &mut usize) -> Result<Node, GrammarError> {
+    *pos += 1;
+    let start = *pos;
+    let mut ends = Vec::new();
+    loop {
+        let word = token(tokens, *pos);
+        match word {
+            "(" => ends.push(")"),
+            "[" => ends.push("]"),
+            "" | "{" => return Err(invalid("invalid macro rule or token tree")),
+            ")" | "]" if ends.pop() != Some(word) => {
+                return Err(invalid("invalid macro rule or token tree"));
+            }
+            _ => (),
+        }
+        *pos += 1;
+        if ends.is_empty() {
+            break;
+        }
+    }
+    super::macros::macro_invocation(&format!("{name}!{}", type_token_text(&tokens[start..*pos])))
 }
 
 fn tuple_type(tokens: &[Token<'_>], pos: &mut usize, depth: usize) -> Result<Node, GrammarError> {
@@ -411,7 +451,9 @@ pub(super) fn read_type(
                 qualified_name(tokens, pos)?
             };
             let next = token(tokens, *pos);
-            if (!literal && next == "(")
+            if !literal && next == "!" && token(tokens, *pos + 1) == "(" {
+                array.set("sizeMacro", type_macro(&name, tokens, pos)?);
+            } else if (!literal && next == "(")
                 || matches!(
                     next,
                     "+" | "-" | "*" | "/" | "%" | "|" | "&" | "^" | "<" | ">"
@@ -506,6 +548,9 @@ pub(super) fn read_type(
     if name == "fn" {
         return Err(invalid("expected function parameter list"));
     }
+    if arguments.is_empty() && token(tokens, *pos) == "!" && token(tokens, *pos + 1) == "(" {
+        return type_macro(&name, tokens, pos);
+    }
     Ok(Node::new("RattleNamedType")
         .with("name", name)
         .with("arguments", arguments))
@@ -515,7 +560,12 @@ pub(super) fn qualified_name(
     tokens: &[Token<'_>],
     pos: &mut usize,
 ) -> Result<String, GrammarError> {
-    let mut name = identifier(token(tokens, *pos))?.to_owned();
+    let mut name = String::new();
+    if token(tokens, *pos) == ":" && token(tokens, *pos + 1) == ":" {
+        name.push_str("::");
+        *pos += 2;
+    }
+    name.push_str(identifier(token(tokens, *pos))?);
     *pos += 1;
     while token(tokens, *pos) == ":"
         && token(tokens, *pos + 1) == ":"
@@ -661,7 +711,9 @@ pub(crate) fn type_text(node: &Node) -> Result<String, GrammarError> {
                 "RattleSliceType" => format!("[{element}]"),
                 _ => {
                     let size = node.str("size").unwrap_or_default();
-                    if let Some(value) = node.node("sizeExpression") {
+                    if let Some(call) = node.node("sizeMacro") {
+                        format!("[{element}; {}]", super::macros::macro_text(call)?)
+                    } else if let Some(value) = node.node("sizeExpression") {
                         let mut text = String::new();
                         super::associated::write_body(value, &mut text)?;
                         format!("[{element}; {text}]")
@@ -704,6 +756,7 @@ pub(crate) fn type_text(node: &Node) -> Result<String, GrammarError> {
             let name = applied_name(node, identifier(name)?)?;
             Ok(format!("{name} = {value}"))
         }
+        "RattleInvocation" if node.flag("macro") == Some(true) => super::macros::macro_text(node),
         "RattleNamedType" => applied_name(node, node.str("name").unwrap_or_default()),
         _ => Err(invalid("unexpected field type")),
     }
@@ -746,7 +799,12 @@ fn capture_bound(tokens: &[Token<'_>], i: &mut usize) -> Result<Node, GrammarErr
 fn read_binder(tokens: &[Token<'_>], i: &mut usize) -> Result<Option<Vec<Node>>, GrammarError> {
     let lifetimes = if token(tokens, *i) == "for" {
         *i += 1;
-        let regions = type_list(tokens, i, |pos| lifetime(tokens, pos))?;
+        let regions = type_list(tokens, i, |pos| {
+            let start = *pos;
+            *pos = super::attributes_end(tokens, start)?;
+            let attrs = type_token_text(&tokens[start..*pos]);
+            Ok(lifetime(tokens, pos)?.with_opt("attributes", (!attrs.is_empty()).then_some(attrs)))
+        })?;
         if regions.is_empty() {
             return Err(invalid("expected lifetime parameters"));
         }
@@ -761,7 +819,12 @@ fn write_binder(bound: &Node) -> Result<String, GrammarError> {
     let regions = bound
         .nodes("lifetimes")
         .into_iter()
-        .map(lifetime_text)
+        .map(|region| {
+            let mut text = String::new();
+            super::write_attributes(region, &mut text);
+            text.push_str(&lifetime_text(region)?);
+            Ok::<_, GrammarError>(text)
+        })
         .collect::<Result<Vec<_>, _>>()?;
     let binder = if regions.is_empty() {
         String::new()
@@ -790,12 +853,14 @@ fn bound_list(
                 "required"
             };
             let lifetimes = read_binder(tokens, i)?;
+            let grouped = token(tokens, *i) == "(";
             let ty = read_type(tokens, i, depth)?;
             if !is_trait(&ty) {
                 return Err(invalid("expected trait name"));
             }
             bounds.push(
                 Node::new("RattleTraitBound")
+                    .with_opt("grouped", grouped.then_some(true))
                     .with("mode", mode)
                     .with_opt("lifetimes", lifetimes)
                     .with("traitType", ty),
@@ -916,7 +981,12 @@ fn write_bound(bound: &Node) -> Result<String, GrammarError> {
         _ => return Err(invalid("expected trait bound")),
     };
     let binder = write_binder(bound)?;
-    Ok(format!("{prefix}{binder}{}", type_text(ty)?))
+    let text = type_text(ty)?;
+    Ok(if bound.flag("grouped") == Some(true) {
+        format!("{prefix}{binder}({text})")
+    } else {
+        format!("{prefix}{binder}{text}")
+    })
 }
 
 fn bound_texts(node: &Node) -> Result<Vec<String>, GrammarError> {
@@ -1269,7 +1339,7 @@ pub(crate) fn qualified_block(p: &mut Parser) -> Option<Node> {
             return None;
         }
         value.set("async", true);
-    } else if p.is_at("{", 1) && matches!(p.value(0), "unsafe" | "const" | "loop") {
+    } else if p.is_at("{", 1) && matches!(p.value(0), "unsafe" | "const" | "loop" | "do") {
         value.set(p.value(0), true);
         p.position += 1;
     } else if !p.is("{") {

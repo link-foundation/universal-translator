@@ -367,3 +367,49 @@ fn strict_mixed_sign_discard() {
     let statement = "let _ = u8::MAX.strict_add_signed(1);";
     stable(&format!("fn main() {{ {statement} }}"), &[statement]);
 }
+
+#[test]
+fn preserves_preamble_type_macros_and_associated_bindings() {
+    stable(
+        "\u{feff}#!/usr/bin/env run \"/*\n// header\n\ntype List = [u8; count!()];
+fn check(f: &dyn Family<Of<u8> = u8>) {}",
+        &[
+            "\u{feff}#!/usr/bin/env run \"/*\n// header\n\n",
+            "[u8; count!()]",
+            "Family<Of<u8> = u8>",
+        ],
+    );
+}
+
+#[test]
+fn async_closures_finalizers_and_numbered_fields() {
+    stable(
+        "#![dialect(Rust)]
+struct Pair(u8, u8);
+fn run(p: Pair) {
+    let Pair { 0: x, 1: y } = p;
+    let f = async move |n: u8| n;
+    do { work(); } finally { done(); }
+    let _ = Pair { 1: x, 0: y };
+}",
+        &[
+            "Pair { 0: x, 1: y }",
+            "Pair { 1: x, 0: y }",
+            "async move |n: u8| n",
+            "do {",
+            "} finally {",
+            "done();",
+        ],
+    );
+}
+
+#[test]
+fn pinned_receiver_mutability() {
+    let code = "impl Counter { fn step(self: Pin<&mut Self>) { self.0 = 1; } }";
+    stable(code, &["self.0 = 1;"]);
+    let shared = code.replace("&mut", "&");
+    let error = universal_translator::Translator::new()
+        .to_meta(&shared, "rattle")
+        .unwrap_err();
+    assert!(error.to_string().contains("mutable receiver"), "{error}");
+}

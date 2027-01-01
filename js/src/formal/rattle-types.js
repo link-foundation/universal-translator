@@ -1,6 +1,14 @@
 // Shared types for fields, generic routines, traits and implementations.
 import { valueBlock, methodValue, writeBody } from './rattle-values.js';
-import { attachLeading, writeLeading } from './rattle-macros.js';
+import {
+  attachLeading,
+  writeLeading,
+  readFloat,
+  startsTypeMacro,
+  typeMacro,
+  macroText,
+  typeTokenText,
+} from './rattle-macros.js';
 import { rustCharacter } from './lexer.js';
 import { patternText } from './rattle-patterns.js';
 export {
@@ -113,31 +121,6 @@ export function borrowPrefix(mode) {
   return mode === '&' ? mode : `${mode} `;
 }
 
-// Dots also separate tuple fields. Join only adjacent numeric tokens in
-// operand position, preserving the significand and any exponent verbatim.
-const floatPattern =
-  /^[0-9][0-9_]*(?:\.[0-9][0-9_]*(?:[eE][+-]?[0-9][0-9_]*)?(?:f32|f64)?|[eE][+-]?[0-9][0-9_]*(?:f32|f64)?|f32|f64)$/u;
-export function readFloat(tokens, cursor) {
-  const start = cursor.pos;
-  if (!/^[0-9]/u.test(tokens[start]?.word)) {
-    return undefined;
-  }
-  let text = '';
-  let value;
-  // At most five tokens, for example 1 . 2e - 3f32.
-  for (let i = start; i < tokens.length && i < start + 5; i++) {
-    if (i > start && tokens[i - 1].end !== tokens[i].start) {
-      break;
-    }
-    text += tokens[i].word;
-    if (floatPattern.test(text)) {
-      cursor.pos = i + 1;
-      value = text;
-    }
-  }
-  return value;
-}
-
 // The item scanner groups balanced braces. In a call the expression
 // lexer has already split the same constant into individual tokens.
 function constBlock(tokens, cursor, depth, scope = new Set()) {
@@ -195,6 +178,9 @@ function arrayExtent(tokens, cursor, depth) {
     float ??
     (literal ? tokens[cursor.pos++].word : qualifiedName(tokens, cursor));
   const next = tokens[cursor.pos]?.word;
+  if (namedMacro(literal, tokens, cursor)) {
+    return { sizeMacro: typeMacro(size, tokens, cursor) };
+  }
   if (!float && extentExpression(next, literal)) {
     cursor.pos = start;
     return { sizeExpression: methodValue(tokens, cursor, new Set(), depth) };
@@ -719,7 +705,7 @@ function readNamedType(tokens, cursor, nested, depth) {
   }
   const foreign = foreignType(tokens, cursor);
   const name = qualifiedName(tokens, cursor);
-  if ((foreign.foreign || unsafe || lifetimes.length) && name !== 'fn') {
+  if (functionQualifiers(foreign, unsafe, lifetimes) && name !== 'fn') {
     invalid('expected function type');
   }
   const args = typeList(tokens, cursor, () =>
@@ -737,11 +723,19 @@ function readNamedType(tokens, cursor, nested, depth) {
   if (name === 'fn') {
     invalid('expected function parameter list');
   }
+  if (!args.length && startsTypeMacro(tokens, cursor)) {
+    return typeMacro(name, tokens, cursor);
+  }
   return { kind: 'RattleNamedType', name, arguments: args };
 }
 
 export function qualifiedName(tokens, cursor) {
-  let name = identifier(tokens[cursor.pos++]);
+  const rooted =
+    tokens[cursor.pos]?.word === ':' && tokens[cursor.pos + 1]?.word === ':';
+  if (rooted) {
+    cursor.pos += 2;
+  }
+  let name = (rooted ? '::' : '') + identifier(tokens[cursor.pos++]);
   while (
     tokens[cursor.pos]?.word === ':' &&
     tokens[cursor.pos + 1]?.word === ':' &&
@@ -795,6 +789,9 @@ function pointeeText(type) {
 }
 
 function arrayTypeText(type) {
+  if (type.sizeMacro) {
+    return `[${typeText(type.element)}; ${macroText(type.sizeMacro)}]`;
+  }
   if (type.sizeExpression) {
     return `[${typeText(type.element)}; ${writeBody(type.sizeExpression)}]`;
   }
@@ -805,6 +802,9 @@ function arrayTypeText(type) {
 }
 
 export function typeText(type) {
+  if (type.kind === 'RattleInvocation' && type.macro) {
+    return macroText(type);
+  }
   if (type.kind === 'RattleNeverType') {
     return '!';
   }
@@ -911,7 +911,12 @@ function readBinder(tokens, cursor) {
     return [];
   }
   cursor.pos++;
-  const list = typeList(tokens, cursor, () => lifetime(tokens, cursor));
+  const list = typeList(tokens, cursor, () => {
+    const start = cursor.pos;
+    memberAttributes(null, tokens, cursor);
+    const attributes = typeTokenText(tokens.slice(start, cursor.pos));
+    return { ...lifetime(tokens, cursor), ...(attributes && { attributes }) };
+  });
   if (!list.length) {
     invalid('expected lifetime parameters');
   }
@@ -920,7 +925,7 @@ function readBinder(tokens, cursor) {
 
 function writeBinder(bound) {
   return bound.lifetimes?.length
-    ? `for<${bound.lifetimes.map(lifetimeText).join(', ')}> `
+    ? `for<${bound.lifetimes.map((region) => memberPrefix(region) + lifetimeText(region)).join(', ')}> `
     : '';
 }
 
@@ -939,12 +944,14 @@ function traitBound(tokens, cursor, depth) {
     cursor.pos++;
   }
   const lifetimes = readBinder(tokens, cursor);
+  const grouped = tokens[cursor.pos]?.word === '(';
   const traitType = readType(tokens, cursor, depth);
   if (!isTrait(traitType)) {
     invalid('expected trait name');
   }
   return {
     kind: 'RattleTraitBound',
+    ...(grouped && { grouped }),
     mode: relaxed ? 'relaxed' : 'required',
     ...(lifetimes.length && { lifetimes }),
     traitType,
@@ -972,7 +979,12 @@ function writeBound(bound) {
     invalid('expected trait bound');
   }
   const binder = writeBinder(bound);
-  return (mode === 'relaxed' ? '?' : '') + binder + typeText(traitType);
+  const trait = typeText(traitType);
+  return (
+    (mode === 'relaxed' ? '?' : '') +
+    binder +
+    (bound.grouped ? `(${trait})` : trait)
+  );
 }
 
 function boundList(tokens, cursor, depth) {
@@ -1467,33 +1479,10 @@ export function labelled(parser) {
   );
 }
 
-export function blockQualifier(parser) {
-  if (labelled(parser)) {
-    const label = parser.next().value.slice(1);
-    parser.next();
-    return { label, loop: Boolean(parser.accept('loop')) };
-  }
-  if (parser.is('{')) {
-    return {};
-  }
-  // Leave async closures and declarations to their own readers.
-  if (parser.is('async')) {
-    const start = parser.position;
-    parser.next();
-    parser.skipLineEnds();
-    const move = Boolean(parser.accept('move'));
-    parser.skipLineEnds();
-    if (parser.is('{') || parser.peek().type === 'rattleClause') {
-      return { async: true, ...(move && { move }) };
-    }
-    parser.position = start;
-    return undefined;
-  }
-  if (
-    parser.is('{', 1) &&
-    ['unsafe', 'const', 'loop'].some((word) => parser.is(word))
-  ) {
-    return { [parser.next().value]: true };
-  }
-  return undefined;
+function functionQualifiers(foreign, unsafe, lifetimes) {
+  return foreign.foreign || unsafe || lifetimes.length;
+}
+
+function namedMacro(literal, tokens, cursor) {
+  return !literal && startsTypeMacro(tokens, cursor);
 }

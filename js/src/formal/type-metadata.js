@@ -226,7 +226,7 @@ function valueType(spelling) {
 }
 
 function needsRattleType(type) {
-  return /[('*]|&.*&|\bmut\b|<.*(?:\[|-)/u.test(type);
+  return /[('*=]|&.*&|\b(?:mut|pin)\b|<.*(?:\[|-)/u.test(type);
 }
 
 export function namedType(type, target, rattle = false) {

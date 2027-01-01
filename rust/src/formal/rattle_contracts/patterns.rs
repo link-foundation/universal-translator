@@ -15,9 +15,13 @@ fn pattern_list(
     let mut comma = false;
     p.skip_newlines();
     while !p.is(close) {
-        if mode == "record" && p.kind(0) == crate::formal::lexer::TokenType::Name && p.is_at(":", 1)
+        if mode == "record"
+            && (p.kind(0) == crate::formal::lexer::TokenType::Name
+                || (p.kind(0) == crate::formal::lexer::TokenType::Number
+                    && super::tuple_index(p.value(0))))
+            && p.is_at(":", 1)
         {
-            let name = p.expect_name()?;
+            let name = p.next_value()?;
             p.expect(":")?;
             p.skip_newlines();
             patterns.push(
@@ -90,7 +94,8 @@ fn simple_pattern(p: &mut Parser, depth: usize) -> Result<Node, GrammarError> {
             .with("mode", "number")
             .with("name", name));
     }
-    let mut name = p.expect_name()?;
+    let root = if p.accept("::") { "::" } else { "" };
+    let mut name = format!("{root}{}", p.expect_name()?);
     while p.is("::") && p.kind(1) == crate::formal::lexer::TokenType::Name {
         p.position += 1;
         name.push_str("::");
@@ -200,8 +205,12 @@ fn single_pattern(p: &mut Parser, depth: usize) -> Result<Node, GrammarError> {
         || p.is("&")
         || (p.is("pin") && p.kind(1) == crate::formal::lexer::TokenType::Name)
     {
+        let mut mode = p.next_value()?;
+        if mode == "pin" && p.accept("const") {
+            mode.push_str(" const");
+        }
         return Ok(Node::new("RattlePattern")
-            .with("mode", p.next_value()?)
+            .with("mode", mode)
             .with("patterns", vec![single_pattern(p, depth + 1)?]));
     }
     let first = range_pattern(p, depth)?;
@@ -235,7 +244,7 @@ pub(crate) fn read_pattern(p: &mut Parser, depth: usize) -> Result<Node, Grammar
 }
 
 fn pattern_name(name: &str) -> Result<&str, GrammarError> {
-    for segment in name.split("::") {
+    for segment in name.strip_prefix("::").unwrap_or(name).split("::") {
         identifier(segment)?;
     }
     Ok(name)
@@ -286,6 +295,7 @@ pub(crate) fn pattern_text(pattern: &Node) -> Result<String, GrammarError> {
         "path" => pattern_path(pattern, name)?,
         "variant" => format!("{}({items})", pattern_path(pattern, name)?),
         "record" => format!("{} {{ {items} }}", pattern_path(pattern, name)?),
+        "field" if super::tuple_index(name) => format!("{name}: {items}"),
         "field" => format!("{}: {items}", pattern_name(name)?),
         "name" => pattern_name(name)?.to_owned(),
         "character" => character_text(name)?,
@@ -294,7 +304,7 @@ pub(crate) fn pattern_text(pattern: &Node) -> Result<String, GrammarError> {
         "from" => format!("{}..", integer_pattern(name)?),
         "bind" => format!("{} @ {items}", pattern_name(name)?),
         "&" => format!("&{items}"),
-        "ref" | "mut" | "pin" => format!("{mode} {items}"),
+        "ref" | "mut" | "pin" | "pin const" => format!("{mode} {items}"),
         _ => return Err(invalid("unknown pattern")),
     })
 }

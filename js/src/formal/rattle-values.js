@@ -1,7 +1,12 @@
 // Values in associated methods share the executable operator vocabulary.
 // Native calls, references and typed receiver projections keep their own nodes.
 import { rattleCastType, rattleCastKind } from './type-metadata.js';
-import { attachLeading, commentNodes, writeLeading } from './rattle-macros.js';
+import {
+  readFloat,
+  attachLeading,
+  commentNodes,
+  writeLeading,
+} from './rattle-macros.js';
 import { binaryLevels } from './numbers.js';
 import { rustString, tokenize } from './lexer.js';
 import { languageSyntax } from './languages.js';
@@ -11,7 +16,6 @@ import {
   invalid,
   identifier,
   expectToken,
-  readFloat,
   attributeValue,
   constLiteral,
   characterText,
@@ -275,7 +279,10 @@ export function methodTokens(code, topLevel) {
 
 export function methodState(method, tokens) {
   traceMethod(method, tokens);
-  const { receiver } = method;
+  const pinned =
+    method.receiverType?.name === 'Pin' &&
+    method.receiverType.arguments[0]?.mode === '&mut';
+  const receiver = pinned ? '&mut self' : method.receiver;
   const scope = new Set();
   const writable = new Map();
   for (const p of method.parameters) {

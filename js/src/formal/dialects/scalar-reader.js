@@ -3,17 +3,20 @@ import { patternDeclaration } from '../rattle-patterns.js';
 import { closureConditions, readLocalItem } from '../rattle-contracts.js';
 import {
   blockOperand,
+  blockQualifier,
+  qualifiedBlock,
+  numberedField,
   matchesValue,
   matchOperand,
   recordStart,
 } from '../rust-power-parser.js';
 import {
   outerAttributes,
+  bracedMacroStatement,
   rattleMacroCalls,
   readProofStatement,
 } from '../rattle-macros.js';
 import {
-  blockQualifier,
   labelled,
   closureParameters,
   readPattern,
@@ -1008,7 +1011,7 @@ export const scalarReader = (Base) =>
         if (this.peek().type === 'localItem') {
           return readLocalItem(this.next().value);
         }
-        const loop = nativeLoop(this);
+        const loop = bracedMacroStatement(this) ?? nativeLoop(this);
         if (loop) {
           return loop;
         }
@@ -1043,11 +1046,7 @@ export const scalarReader = (Base) =>
         const qualifier = blockQualifier(this);
         if (qualifier) {
           const conditions = qualifier.async ? closureConditions(this) : [];
-          return node('RattleBlock', {
-            ...qualifier,
-            ...(conditions.length && { conditions }),
-            body: valueBranch(this),
-          });
+          return qualifiedBlock(this, qualifier, conditions, valueBranch);
         }
         if (recordStart(this)) {
           return recordValue(this);
@@ -1193,7 +1192,7 @@ function recordFields(parser, path) {
       parser.skipLineEnds();
       break;
     }
-    const field = parser.expectName();
+    const field = numberedField(parser);
     if (names.has(field)) {
       throw new SyntaxError('Duplicate record field', parser.peek().line);
     }
@@ -1244,7 +1243,7 @@ function controlValue(parser) {
   if (parser.accept('if')) {
     return ifValue(parser);
   }
-  if (['move', '||', '|'].some((word) => parser.is(word))) {
+  if (['async', 'move', '||', '|'].some((word) => parser.is(word))) {
     return readClosure(parser);
   }
 }
@@ -1474,6 +1473,7 @@ function nativeFor(parser, label) {
 }
 
 function readClosure(parser) {
+  const async = Boolean(parser.accept('async'));
   const move = Boolean(parser.accept('move'));
   const parameters = closureParameters(parser);
   const result = parser.accept('->') ? typeAnnotation(parser, '{') : undefined;
@@ -1481,6 +1481,7 @@ function readClosure(parser) {
   const conditions = closureConditions(parser);
   const body = closureBody(parser);
   return node('RattleClosure', {
+    ...(async && { async }),
     move,
     ...(conditions.length && { conditions }),
     parameters,

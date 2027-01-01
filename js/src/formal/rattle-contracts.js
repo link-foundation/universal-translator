@@ -13,6 +13,9 @@ import {
   attachLeading,
   writeLeading,
   writeMacro,
+  readPreamble,
+  writePreamble,
+  preambleFields,
 } from './rattle-macros.js';
 import {
   invalid,
@@ -91,7 +94,8 @@ const typedNumber =
   /\b[0-9][0-9xobA-Fa-f_]*(?:[iu](?:8|16|32|64|128|size)|f(?:32|64))\b/u;
 export const hasContracts = (source, language) =>
   language === 'rattle' &&
-  (commentFile(source) ||
+  (/^\uFEFF?#![^[]/u.test(source) ||
+    commentFile(source) ||
     source.includes('|') ||
     source.includes('?') ||
     source.includes('Result') ||
@@ -291,7 +295,7 @@ function routine(source, tokens, pos, start) {
     conditions.push(result.clause);
     index = result.index + 1;
   }
-  const helper = libraryMain(name, tokens, close, index);
+  const helper = libraryMain(name, tokens, close, index, attributes, inputs);
   if (tokens[index]?.word === ';' || helper) {
     const reader = { pos };
     const declaration = readMethod(source, tokens, reader, false);
@@ -1287,6 +1291,8 @@ export function readContracts(source, syntax) {
   if (!hasContracts(source, syntax.id)) {
     return undefined;
   }
+  const preamble = readPreamble(source);
+  source = source.slice(preamble.length);
   // A verified runtime helper owns its attributes. Changing even a cfg
   // line prevents the executable reader from recognizing the definition.
   const { definitions, source: executable } = runtimeOperationSource(
@@ -1365,6 +1371,7 @@ export function readContracts(source, syntax) {
   }
   const imports = importedNames(tokens);
   if (
+    !preamble &&
     !needsNativeWriter(tokens, routines, parts, definitions) &&
     !hasNativeCalls(executable, imports)
   ) {
@@ -1379,6 +1386,7 @@ export function readContracts(source, syntax) {
     code: parts.join('') + source.slice(cursor),
     contracts: {
       kind: 'RattleContracts',
+      ...preambleFields(preamble),
       ...prelude,
       crateAttributes,
       ghosts,
@@ -1430,7 +1438,7 @@ export function writeContracts(
         (ghost) => `${writeLeading(ghost)}ghost ${bracedTerm(ghost.term)};\n`
       )
     );
-  parts.unshift(writeLeading(contracts));
+  parts.unshift(writePreamble(contracts), writeLeading(contracts));
   const order = orderedItems(
     contracts,
     parts,

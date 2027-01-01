@@ -615,6 +615,10 @@ impl EmitterDialect for Rust {
                 qualifier.push(' ');
             }
             let body = closure_value(e, field(expression, "body")?)?;
+            if expression.flag("do") == Some(true) {
+                let finalizer = closure_value(e, field(expression, "finalizer")?)?;
+                return Ok(format!("do {body} finally {finalizer}"));
+            }
             return Ok(format!("{qualifier}{body}"));
         }
         if expression.is("RattleJump") {
@@ -1033,7 +1037,12 @@ fn record_text(e: &mut Emitter, expression: &Node) -> Result<String> {
     };
     let mut fields = Vec::new();
     for item in expression.nodes("fields") {
-        let name = identifier(item.str("name").unwrap_or_default())?;
+        let name = item.str("name").unwrap_or_default();
+        if item.flag("shorthand") == Some(true)
+            || !crate::formal::rattle_contracts::tuple_index(name)
+        {
+            identifier(name)?;
+        }
         let value = field(item, "value")?;
         let text = if item.flag("shorthand") == Some(true) && value.is_name(name) {
             name.to_owned()
@@ -1095,6 +1104,9 @@ fn closure_value(e: &mut Emitter, body: &Node) -> Result<String> {
 
 fn write_closure(e: &mut Emitter, expression: &Node, parent: f64) -> Result<String> {
     let mut text = crate::formal::rattle_contracts::closure_signature(expression)?;
+    if expression.flag("async") == Some(true) {
+        text.insert_str(0, "async ");
+    }
     crate::formal::rattle_contracts::write_conditions(
         &expression.nodes("conditions"),
         " ",

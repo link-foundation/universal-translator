@@ -39,6 +39,7 @@ import {
   numberLiteral,
 } from './numbers.js';
 import {
+  rustIndexable,
   castExpression,
   operatorOffset,
   rustPower,
@@ -79,7 +80,6 @@ import {
   recordCppBinding,
   withCppValueScope,
 } from './cpp-library.js';
-import { computedArray } from './arrays.js';
 import { callTypes, parameterBinding, labelled } from './rattle-types.js';
 import {
   isNamespaceOrClass,
@@ -627,7 +627,7 @@ class BaseParser extends FunctionParser {
 
   preserveType(words) {
     return (
-      words.some((word) => ['(', 'mut', '*'].includes(word)) ||
+      words.some((word) => ['(', 'mut', '*', 'pin', '='].includes(word)) ||
       words.includes("'static") ||
       (words.length === 1 && words[0] === 'String') ||
       (words[0] === '&' && words.some((w) => w === '[' || w === 'Vec'))
@@ -657,7 +657,12 @@ class BaseParser extends FunctionParser {
         parens += Number(token.value === '(') - Number(token.value === ')');
         brackets += Number(token.value === '[') - Number(token.value === ']');
       }
-      words.push(this.next().value);
+      const value = this.next().value;
+      words.push(
+        this.syntax.id === 'rattle' && token.type === 'text'
+          ? JSON.stringify(value)
+          : value
+      );
     }
     return this.declaredType(words);
   }
@@ -1294,10 +1299,7 @@ class BaseParser extends FunctionParser {
 
   indexFollows(kind) {
     if (this.syntax.preserveBorrows) {
-      return (
-        ['Name', 'Method', 'RattleInvocation'].includes(kind) ||
-        computedArray(kind)
-      );
+      return rustIndexable(kind);
     }
     return this.syntax.id === 'cpp' && ['Call', 'Index'].includes(kind);
   }

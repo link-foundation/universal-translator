@@ -130,7 +130,9 @@ fn local_start(prev: Option<&Lexeme>, item: &Lexeme, next: Option<&Lexeme>) -> b
     let keyword = match item.value.as_str() {
         "async" => next.is_some_and(|t| t.value == "fn"),
         "unsafe" => next.is_some_and(|t| matches!(t.value.as_str(), "extern" | "fn")),
-        "extern" => next.is_some_and(|t| t.kind == TokenType::Text || t.value == "{"),
+        "extern" => next.is_some_and(|t| {
+            t.kind == TokenType::Text || matches!(t.value.as_str(), "{" | "crate")
+        }),
         _ => {
             matches!(
                 item.value.as_str(),
@@ -154,7 +156,10 @@ fn local_start(prev: Option<&Lexeme>, item: &Lexeme, next: Option<&Lexeme>) -> b
         && prev.is_some_and(|t| {
             matches!(
                 t.kind,
-                TokenType::Attribute | TokenType::Newline | TokenType::LocalItem
+                TokenType::Attribute
+                    | TokenType::Newline
+                    | TokenType::LocalItem
+                    | TokenType::Comment
             ) || t.kind == TokenType::Symbol && matches!(t.value.as_str(), ";" | "{" | "}")
         })
 }

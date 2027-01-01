@@ -152,6 +152,19 @@ function preferBlock(syntax, lines) {
   return lines.length > 1 || syntax.id === 'rattle';
 }
 
+// A nested Rattle comment is safe to enclose only when each delimiter
+// balances inside the existing comment body.
+function balancedComment(text) {
+  let depth = 0;
+  for (const [marker] of text.matchAll(/\/\*|\*\//gu)) {
+    depth += marker === '/*' ? 1 : -1;
+    if (depth < 0) {
+      return false;
+    }
+  }
+  return depth === 0;
+}
+
 export function commentLines(syntax, id, text, { block: preferred } = {}) {
   const [open, close] = syntax.blockComment ?? [];
   // A PHP line comment ends at ?>. Use a block, escaping a foreign block
@@ -163,7 +176,7 @@ export function commentLines(syntax, id, text, { block: preferred } = {}) {
   const lines = text.split('\n');
   const block =
     open &&
-    !text.includes(close) &&
+    safeComment(syntax, text, close) &&
     (blockCommentLanguages.has(id) ||
       phpClosingTag ||
       (preferred && preferBlock(syntax, lines)) ||
@@ -219,3 +232,7 @@ export const embeddings = {
   swift: { open: '\\(', close: ')' },
   nim: { prefix: 'fmt', open: '{', close: '}', format: 'braces' },
 };
+
+function safeComment(syntax, text, close) {
+  return syntax.id === 'rattle' ? balancedComment(text) : !text.includes(close);
+}

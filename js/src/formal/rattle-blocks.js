@@ -81,6 +81,7 @@ export function nativeSequence(source, tokens, i) {
   const next = tokens[i + 1]?.word;
   return (
     (['[', ','].includes(word) && tokens[i + 1]?.leading?.length) ||
+    (word === 'do' && next === '{') ||
     (word === 'break' && ![';', '}', ','].includes(next)) ||
     recordSequence(tokens, i) ||
     (word === 'let' && next === '_') ||
@@ -191,7 +192,7 @@ function nativeStatementStart(tokens, i, next, after) {
   const { word } = tokens[i];
   return (
     ['for', 'match', 'fn', 'continue', 'break'].includes(word) ||
-    (word === 'const' && next === '{') ||
+    (word === 'const' && (next === '{' || after === ':')) ||
     (word === 'static' && (next === 'mut' || after === ':')) ||
     (word === '_' && next === '=' && tokens[i - 1]?.word !== 'let')
   );
@@ -328,16 +329,10 @@ function addModuleNames(scope, tokens) {
       importing = true;
     } else if (token.word === ';') {
       importing = false;
+    } else if (foreignNames(scope, tokens, i)) {
+      continue;
     } else if (importing && token.contents) {
-      const group = token.contents();
-      for (const [k, item] of group.entries()) {
-        if (
-          [',', '}'].includes(group[k + 1]?.word) &&
-          /^[a-z_]/u.test(item.word)
-        ) {
-          scope.add(item.word);
-        }
-      }
+      addImportNames(scope, token.contents());
     } else if (
       tokens[i - 1]?.word === 'fn' ||
       (importing && tokens[i + 1]?.word === ';')
@@ -453,7 +448,7 @@ function nativeInitializer(source, tokens, start, storage) {
     return undefined;
   }
   let depth = 0;
-  let native = first === '|' || first === 'move';
+  let native = ['|', 'move', 'match', 'if', '<'].includes(first);
   for (let i = start; i < tokens.length; i++) {
     const { word } = tokens[i];
     if (['(', '['].includes(word)) {
@@ -464,7 +459,10 @@ function nativeInitializer(source, tokens, start, storage) {
       }
     } else if (word === ';' && !depth) {
       return native ? i : undefined;
-    } else if (needsNativeStorage(source, tokens, start, i, depth)) {
+    } else if (
+      needsNativeStorage(source, tokens, start, i, depth) ||
+      qualifiedInitializer(tokens, i)
+    ) {
       native = true;
     }
   }
@@ -483,6 +481,12 @@ const nativeKinds = [
   'RattleBlock',
   'RattleClosure',
   'RattleRepeat',
+  'RattleMatch',
+  'RattleIfValue',
+  'RattleInvocation',
+  'RattleQualifiedValue',
+  'RattleMethodCall',
+  'Binary',
 ];
 
 export function constantValue(source, tokens, cursor, constructorFields) {
@@ -644,9 +648,11 @@ function externCrate(source, tokens, pos, start) {
   return { node: { kind: 'Import', text }, index };
 }
 
-// A library may call its own builder named main. Only a call outside
-// its body distinguishes that helper from a malformed entry point.
-export function libraryMain(name, tokens, close, body) {
+// Libraries can export a parameterized main or call their own builder named main.
+export function libraryMain(name, tokens, close, body, attributes, inputs) {
+  if (name === 'main' && attributes === 'pub' && inputs.trim() !== '(') {
+    return true;
+  }
   if (
     name !== 'main' ||
     tokens[close + 1]?.word !== '-' ||
@@ -917,4 +923,36 @@ export function blockValueStart(tokens, i) {
       tokens[i - 1]?.word
     )
   );
+}
+
+function foreignNames(scope, tokens, i) {
+  const token = tokens[i];
+  if (
+    token.contents &&
+    (tokens[i - 1]?.word === 'extern' || tokens[i - 2]?.word === 'extern')
+  ) {
+    const foreign = token.contents();
+    for (const [k, member] of foreign.entries()) {
+      if (foreign[k - 1]?.word === 'fn') {
+        scope.add(member.word);
+      }
+    }
+    return true;
+  }
+  return false;
+}
+function qualifiedInitializer(tokens, i) {
+  const word = tokens[i].word;
+  return (
+    (word === '<' && ['+', '-', '*', '/', '%'].includes(tokens[i - 1]?.word)) ||
+    (word === 'offset_of' && nativeMacro(tokens, i))
+  );
+}
+
+function addImportNames(scope, group) {
+  for (const [k, item] of group.entries()) {
+    if ([',', '}'].includes(group[k + 1]?.word) && /^[a-z_]/u.test(item.word)) {
+      scope.add(item.word);
+    }
+  }
 }

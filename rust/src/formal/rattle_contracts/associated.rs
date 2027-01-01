@@ -885,7 +885,7 @@ fn native_initializer(
         return Ok(None);
     }
     let mut depth = 0;
-    let mut native = matches!(first, "|" | "move");
+    let mut native = matches!(first, "|" | "move" | "match" | "if" | "<");
     for (i, t) in tokens.iter().enumerate().skip(start) {
         match t.word {
             "[" | "(" => depth += 1,
@@ -897,6 +897,10 @@ fn native_initializer(
             }
             ";" if depth == 0 => return Ok(native.then_some(i)),
             "&" if token(tokens, i + 1) == "|" => native = true,
+            "<" if i > start && matches!(token(tokens, i - 1), "+" | "-" | "*" | "/" | "%") => {
+                native = true
+            }
+            "offset_of" if super::macros::native(tokens, i) => native = true,
             "{" if depth > 0
                 || (matches!(first, "&" | "unsafe" | "const") && i == start + 1)
                 || (i >= start + 3 && tokens[i - 2].word == ":" && tokens[i - 3].word == ":")
@@ -922,6 +926,12 @@ const NATIVE_KINDS: &[&str] = &[
     "RattleBlock",
     "RattleClosure",
     "RattleRepeat",
+    "RattleMatch",
+    "RattleIfValue",
+    "RattleInvocation",
+    "RattleQualifiedValue",
+    "RattleMethodCall",
+    "Binary",
 ];
 
 pub(super) fn constant_value(
@@ -1040,6 +1050,17 @@ fn module_names<'a>(tokens: &[Token<'a>]) -> Result<HashSet<&'a str>, GrammarErr
         match t.word {
             "use" => importing = true,
             ";" => importing = false,
+            "{" if (i > 0 && tokens[i - 1].word == "extern")
+                || (i > 1 && tokens[i - 2].word == "extern") =>
+            {
+                if let Some(group) = t.group {
+                    for pair in top_level(group, true)?.windows(2) {
+                        if pair[0].word == "fn" {
+                            names.insert(pair[1].word);
+                        }
+                    }
+                }
+            }
             "{" if importing => {
                 if let Some(group) = t.group {
                     for pair in top_level(group, true)?.windows(2) {
@@ -1093,6 +1114,7 @@ fn method_body(
         .any(|token| matches!(token.word, "for" | "match" | "fn" | "continue" | "break"))
         || tokens.iter().enumerate().any(|(i, t)| {
             (t.word == "static" && (token(&tokens, i + 1) == "mut" || token(&tokens, i + 2) == ":"))
+                || (t.word == "const" && token(&tokens, i + 2) == ":")
                 || (t.word == "_"
                     && token(&tokens, i + 1) == "="
                     && (i == 0 || tokens[i - 1].word != "let"))
@@ -1151,7 +1173,18 @@ fn method_body(
         return Ok(());
     }
     let mut scope = HashSet::new();
-    let receiver = method.str("receiver").unwrap_or_default();
+    let pinned = method.node("receiverType").is_some_and(|ty| {
+        ty.str("name") == Some("Pin")
+            && ty
+                .nodes("arguments")
+                .first()
+                .is_some_and(|arg| arg.str("mode") == Some("&mut"))
+    });
+    let receiver = if pinned {
+        "&mut self"
+    } else {
+        method.str("receiver").unwrap_or_default()
+    };
     if !receiver.is_empty() {
         scope.insert("self");
     }

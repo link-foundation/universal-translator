@@ -45,7 +45,7 @@ pub(crate) fn present(source: &str, language: &str) -> bool {
         Regex::new(r#"(?:^|\n)\s*/[/*][!/*]|[=(\[,{};]\s*\{|(?:->|:)\s*\(|::\s*<|>\s*::|\b[A-Z]\w*\s*\{|\bfn\s+[A-Za-z_]\w*\s*(?:<|\(\s*(?:[\[(]|&|(?:ref|pin)\s+\w|\w+\s*(?:[(@]|::)))|\bfn\s+[^{};]+;|!\s*[(\[{]|\br#[A-Za-z_]|&\s*(?:pin|raw)\s+(?:mut|const)\b|\bmatch\b|\bloop\s*\{|(?:[=(\[,]|\breturn)\s*if\b|'\w+\s*:\s*(?:(?:loop|while|for)\b|\{)|\blet\s+_\s*[:=]|\b(?:for|let)\b\s*(?:&\s*)?(?:[\[(]|\w+\s*(?:[({@]|::))|\]\s*\[|\b[bc](?:r#*)?["']|\bfor\s+["']|#\s*!?\s*\[|\b(?:use|pub|final|safe|asm|async|unsafe|macro_rules|extern|mod|struct|enum|type|static|const|trait|impl|where|prove|ghost|logic\s+\w+|requires|ensures|total_if|always|panics_only_if|canceled|spec)\b"#).unwrap()
     });
     language == "rattle"
-        && (source.contains(['|', '?']) || source.contains("Result") || CONTRACT.is_match(source)
+        && (source.trim_start_matches('\u{feff}').starts_with("#!") || source.contains(['|', '?']) || source.contains("Result") || CONTRACT.is_match(source)
             || TUPLE_FIELD.is_match(source)
             || TYPED_NUMBER.is_match(source)
             || (source.trim_start().starts_with('/') && TOKEN.find_iter(source).all(|m| {
@@ -445,7 +445,9 @@ fn routine(
     }
     read_where(tokens, &mut index, &mut declaration)?;
     let conditions = conditions(source, tokens, &mut index)?;
-    let helper = name == "main" && library_main(tokens, close, index)?;
+    let helper = name == "main"
+        && ((source[start..tokens[pos].start].trim() == "pub" && inputs.trim() != "(")
+            || library_main(tokens, close, index)?);
     if word(index) == ";" || helper {
         let mut reader = pos;
         let mut item = associated::method(source, tokens, &mut reader, false, tokens)?;
@@ -1270,6 +1272,7 @@ fn native_sequence(source: &str, tokens: &[Token<'_>]) -> bool {
     }) || tokens.windows(2).any(|p| {
         (p[0].word == "break" && !matches!(p[1].word, ";" | "}" | ","))
             || (p[0].word == "let" && p[1].word == "_")
+            || (p[0].word == "do" && p[1].word == "{")
             || (matches!(p[0].word, "async" | "unsafe" | "const") && p[1].word == "fn")
             || (matches!(p[0].word, "]" | "#") && p[1].word == "[")
             || (matches!(p[0].word, "{" | ";" | "}") && p[1].word == "{")
@@ -1548,6 +1551,20 @@ pub(crate) struct NativeUnit<'a> {
     pub imports: HashSet<&'a str>,
 }
 
+fn split_preamble(source: &str) -> (&str, &str) {
+    let initial = source.strip_prefix('\u{feff}').unwrap_or(source);
+    if !initial.starts_with("#!") || initial.starts_with("#![") {
+        return ("", source);
+    }
+    let mut lines = source.split_inclusive('\n');
+    let header = lines.next().unwrap_or_default().len();
+    let trivia = lines
+        .take_while(|line| line.trim().is_empty() || line.trim_start().starts_with("//"))
+        .map(str::len)
+        .sum::<usize>();
+    source.split_at(header + trivia)
+}
+
 pub(crate) fn read<'a>(
     source: &'a str,
     syntax: &super::languages::Syntax,
@@ -1555,6 +1572,7 @@ pub(crate) fn read<'a>(
     if !present(source, syntax.id) {
         return Ok(None);
     }
+    let (preamble, source) = split_preamble(source);
     // The runtime reader needs the complete verified helper including its
     // cfg attributes. Keep those out of the contract declarations.
     let helpers = super::runtime_operations::prepare_source(source, syntax, &[]);
@@ -1702,7 +1720,8 @@ pub(crate) fn read<'a>(
                 || (pair[0].word == "pub" && pair[1].word == "use")
         });
     let imports = imported_names(&tokens)?;
-    if (tokens.is_empty() && helpers.definitions.is_empty())
+    if !preamble.is_empty()
+        || (tokens.is_empty() && helpers.definitions.is_empty())
         || !ghosts.is_empty()
         || cursor > 0
         || module_root
@@ -1719,6 +1738,7 @@ pub(crate) fn read<'a>(
             code,
             imports,
             contracts: contracts
+                .with_opt("preamble", (!preamble.is_empty()).then_some(preamble))
                 .with("crateAttributes", crate_attributes)
                 .with("ghosts", ghosts)
                 .with("structures", structures)
@@ -1829,6 +1849,11 @@ fn write_item(node: &Node, output: &mut String) -> Result<(), GrammarError> {
 pub(crate) fn write(text: String, meta: &Node, native: bool) -> Result<String, GrammarError> {
     let mut output = String::new();
     if let Some(contracts) = meta.node("rattle") {
+        let header = contracts.str("preamble").unwrap_or_default();
+        if !split_preamble(header).1.is_empty() {
+            return Err(invalid("invalid preamble"));
+        }
+        output.push_str(header);
         write_leading(contracts, &mut output);
         write_attrs(contracts, &mut output);
     }
