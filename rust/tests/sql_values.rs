@@ -2023,21 +2023,32 @@ for (let value = 0; value < 3; value++) {
   console.log(size);
 }"#;
     let translator = Translator::new();
-    let result = check_equivalence(
-        &translator,
-        (source, "javascript"),
-        (None, "sql"),
-        Options::default(),
-    )
-    .unwrap();
-    assert!(result.equivalent, "{:?}", result.differences);
-    for expression in ["1 + emit(value)", "value > 0 && emit(value) > 0"] {
-        let nested = source.replace("= emit(value)", &format!("= {expression}"));
-        assert!(
-            translator
-                .translate(&nested, "javascript", "sql", Mode::default())
-                .is_err()
-        );
+    let assignment = source.replace(
+        "const size = emit(value)",
+        "let size = value; size = emit(size)",
+    );
+    for input in [source, assignment.as_str()] {
+        let result = check_equivalence(
+            &translator,
+            (input, "javascript"),
+            (None, "sql"),
+            Options::default(),
+        )
+        .unwrap();
+        assert!(result.equivalent, "{:?}", result.differences);
+        let call = if input == source {
+            "emit(value)"
+        } else {
+            "emit(size)"
+        };
+        for expression in [format!("1 + {call}"), format!("value > 0 && {call} > 0")] {
+            let nested = input.replace(&format!("= {call}"), &format!("= {expression}"));
+            assert!(
+                translator
+                    .translate(&nested, "javascript", "sql", Mode::default())
+                    .is_err()
+            );
+        }
     }
 }
 

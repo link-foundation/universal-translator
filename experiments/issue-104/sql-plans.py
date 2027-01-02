@@ -62,7 +62,7 @@ import {lowerSqlOutput} from './js/src/meta/sql-values.js';
 import {planIntegerFlow} from './js/src/meta/sqlite-flow.js';
 const t = createTranslator();
 const flow = process.argv[1] === 'flow';
-for (const id of flow ? [13005] : [961, 2006, 9910, 9983, 13648, 13784, 18580, 18599, 18691, 20200]) {
+for (const id of flow ? [13005] : [961, 2006, 7978, 9910, 9983, 13648, 13784, 18580, 18599, 18691, 20200]) {
   const {source} = JSON.parse(readFileSync('examples/rosetta/' + id + '.json'));
   const tree = t.toMeta(source, 'javascript');
   const result = lowerSqlOutput(tree, 'sql');
@@ -120,7 +120,7 @@ for page, tree, _ in cases:
         println!("[{:?},{},{}]",p.names,p.steps.len(),p.grouped);
         '''
         continue
-    planner = 'sqlite_helper::single' if page == 2006 else 'sqlite_eager::inline'
+    planner = 'sqlite_helper::single' if page in (2006, 7978) else 'sqlite_eager::inline'
     src += f'let rows={planner}(&tree).expect("page {page}");\n'
     src += 'println!("{}",to_json(Some(&Value::from(rows))));\n'
 src += '}\n'

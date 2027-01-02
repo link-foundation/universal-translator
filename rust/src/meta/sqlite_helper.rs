@@ -255,9 +255,10 @@ fn expand(item: &Node, function: &Node, used: &mut bool, scoped: bool) -> Option
     } else {
         value
     };
-    // A standalone initializer emits rows exactly at its call site.
-    // Never move a print ahead of other operands of an expression.
-    if !item.is("Declaration") || !item.node("value")?.is("Call") {
+    // A direct assignment, like a declaration, evaluates its right side
+    // before the write. Keep prints out of larger expressions.
+    let direct = item.is("Declaration") || (item.is("Assignment") && item.str("operator")? == "=");
+    if !direct || !item.node("value")?.is("Call") {
         let mut prints = false;
         walk(function.node("body")?, |part| prints |= part.is("Print"));
         if prints {

@@ -249,9 +249,12 @@ function inline(item, fn, scoped) {
   ) {
     unsupported();
   }
-  // An initializer consisting only of this call can emit rows in place.
-  // Hoisting a print out of a larger expression may reorder effects.
-  if (item.kind !== 'Declaration' || item.value.kind !== 'Call') {
+  // The right side of a simple binding runs before the write. Hoisting
+  // a print out of a larger expression may reorder observable effects.
+  const direct =
+    item.kind === 'Declaration' ||
+    (item.kind === 'Assignment' && item.operator === '=');
+  if (!direct || item.value.kind !== 'Call') {
     walk(fn.body, (part) => {
       if (part.kind === 'Print') {
         unsupported();
