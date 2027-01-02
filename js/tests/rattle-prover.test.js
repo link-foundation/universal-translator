@@ -143,3 +143,18 @@ it('keeps macro arguments separate from local bindings and proof obligations', (
     ['True']
   );
 });
+
+it('preserves shift assignments in a method with a precondition', () => {
+  const code =
+    'struct Bits { value: u8 } impl Bits { fn step(&mut self, n: u8) requires { True } { self.value <<= n; self.value >>= n; } }';
+  const output = stable(code);
+  assert.ok(output.includes('requires { True }'));
+  assert.ok(output.includes('self.value <<= n;\n        self.value >>= n;'));
+  for (const invalid of [
+    code.replace('&mut self', '&self'),
+    code.replace('<<=', '< <='),
+    code.replace('>>=', '>> ='),
+  ]) {
+    assert.throws(() => translator.translate(invalid, 'rattle', 'rattle'));
+  }
+});

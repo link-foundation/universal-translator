@@ -41,9 +41,23 @@ for (const [level, group] of binaryLevels({ id: 'rattle' }).entries()) {
   }
 }
 
+// A shift assignment must stay intact when parsing the left-hand place.
+function shiftAssignment(tokens, index) {
+  const first = tokens[index];
+  const second = tokens[index + 1];
+  const last = tokens[index + 2];
+  return (
+    ['<', '>'].includes(first?.word) &&
+    first.word === second?.word &&
+    first.end === second.start &&
+    last?.word === '=' &&
+    second.end === last.start
+  );
+}
+
 function infix(tokens, index) {
   const current = tokens[index];
-  if (!current) {
+  if (!current || shiftAssignment(tokens, index)) {
     return;
   }
   const next = tokens[index + 1];
@@ -446,6 +460,23 @@ function writableChild(node, writable, receiver, assignment) {
   );
 }
 
+function assignmentOperator(tokens, cursor) {
+  const operator = tokens[cursor.pos]?.word;
+  if (shiftAssignment(tokens, cursor.pos)) {
+    cursor.pos += 3;
+    return `${operator}${operator}=`;
+  }
+  cursor.pos++;
+  if (['+', '-', '*', '/', '%', '&', '|', '^'].includes(operator)) {
+    expectToken(tokens, cursor, '=');
+    return `${operator}=`;
+  }
+  if (operator !== '=') {
+    invalid('expected assignment');
+  }
+  return operator;
+}
+
 export function methodStatement(
   tokens,
   cursor,
@@ -482,13 +513,7 @@ export function methodStatement(
     }
     invalid('field update requires a mutable receiver place');
   }
-  let operator = tokens[cursor.pos++]?.word;
-  if (['+', '-', '*', '/', '%', '&', '|', '^'].includes(operator)) {
-    expectToken(tokens, cursor, '=');
-    operator += '=';
-  } else if (operator !== '=') {
-    invalid('expected assignment');
-  }
+  const operator = assignmentOperator(tokens, cursor);
   const value = methodValue(tokens, cursor, scope);
   expectToken(tokens, cursor, ';');
   return { kind: 'RattleUpdate', target, operator, value };

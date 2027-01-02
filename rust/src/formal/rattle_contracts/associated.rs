@@ -171,7 +171,20 @@ fn operations() -> impl Iterator<Item = Operation> {
         })
 }
 
+// A shift assignment must stay intact when parsing the left-hand place.
+fn shift_assignment(tokens: &[Token<'_>], pos: usize) -> bool {
+    matches!(tokens.get(pos..pos + 3), Some([first, second, last])
+        if matches!(first.word, "<" | ">")
+            && first.word == second.word
+            && first.end == second.start
+            && last.word == "="
+            && second.end == last.start)
+}
+
 fn infix(tokens: &[Token<'_>], pos: usize) -> Option<Operation> {
+    if shift_assignment(tokens, pos) {
+        return None;
+    }
     let current = tokens.get(pos)?;
     if let Some(next) = tokens.get(pos + 1)
         && current.end == next.start
@@ -640,6 +653,10 @@ fn method_statement(
     let op = token(tokens, *pos);
     *pos += 1;
     let operator = match op {
+        "<" | ">" if shift_assignment(tokens, *pos - 1) => {
+            *pos += 2;
+            format!("{op}{op}=")
+        }
         "+" | "-" | "*" | "/" | "%" | "&" | "|" | "^" => {
             expect(tokens, pos, "=")?;
             format!("{op}=")

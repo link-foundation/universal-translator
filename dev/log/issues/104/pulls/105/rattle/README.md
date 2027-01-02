@@ -72,6 +72,21 @@ verified Even and the upstream labeled block against their AnTT proofs.
 The other five additions passed interface and MIR checks only. See the
 [relevant job lines](hosted.txt). That job did not run an example program.
 
+## Executable methods
+
+The [upstream shift example](https://github.com/ever-guild/rattle/blob/b49407d26f132d3c2dc5433d9f2c59a73d01c19c/rattle/tests/language/rival_impls/unseen/app/src/main.rs#L19)
+uses a compound shift assignment in a free function. Inside a method, the
+reader consumed the shift as a binary operator and then failed at the equals
+sign. Both readers now recognize contiguous `<<=` and `>>=` as updates.
+The paired regression preserves a `requires` clause and both writes through
+`&mut self`. It rejects separated operators and writes through `&self`.
+An inline `prove!` selects the general statement reader, which leaves this
+receiver check to the compiler.
+
+The [focused JavaScript run](method-shifts.txt.gz) passed 140 tests with
+`node --test --test-concurrency=1 js/tests/rattle-{prover,values}.test.js`.
+This run did not compile the method or run the Rust tests.
+
 ## Runtime and proof controls
 
 The [local execution log](runtime.txt) records the archive digests, revision,
@@ -95,8 +110,10 @@ signed equality with `omega`. The checker must reject that goal in
 The [setup tests](../../../../../../js/tests/native-setup-scripts.test.js)
 simulate the command results and require the script to fail for an
 unexpectedly accepted proof, an unrelated failure or a wrong exit status.
-The local run did not load the AnTT libraries. The new proof control
-requires a hosted run for confirmation.
+The local run did not load the AnTT libraries. The
+[hosted run at e481e718e](https://github.com/link-foundation/universal-translator/actions/runs/53221777910)
+confirmed that the translated claims program exited 42 under QEMU and
+that the verifier rejected the deliberately invalid proof.
 
 ## Reproduction
 

@@ -459,3 +459,26 @@ fn macro_arguments_are_not_local_proofs_or_bindings() {
         ],
     );
 }
+
+#[test]
+fn preserves_shift_assignments_in_a_method_with_a_precondition() {
+    let code = "struct Bits { value: u8 } impl Bits { fn step(&mut self, n: u8) requires { True } { self.value <<= n; self.value >>= n; } }";
+    stable(
+        code,
+        &[
+            "requires { True }",
+            "self.value <<= n;\n        self.value >>= n;",
+        ],
+    );
+    for invalid in [
+        code.replace("&mut self", "&self"),
+        code.replace("<<=", "< <="),
+        code.replace(">>=", ">> ="),
+    ] {
+        assert!(
+            super::Translator::new()
+                .translate_with(&invalid, "rattle", "rattle", super::Options::default())
+                .is_err()
+        );
+    }
+}
