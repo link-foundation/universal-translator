@@ -37,3 +37,38 @@ of B within each key. Both Alan rows have two matches and Popeye has none.
 
 The focused page and scheduling tests passed. Native Python also matched
 the published table after decoding the integer IDs.
+
+## Modular arithmetic
+
+* [Page 770](https://github.com/acmeism/RosettaCodeData/blob/main/Task/Multiplicative-order/00-TASK.txt)
+  gives the example of 37 modulo 1000. JavaScript factors 1000 into
+  prime powers, reduces their totients by trial factors and combines
+  the resulting orders by least common multiple. Python tries consecutive
+  powers. The first exponent yielding one is 100.
+* [Page 13398](https://rosettacode.org/wiki/P-Adic_square_roots)
+  leaves the rational and precision open. For 2/9 the smaller root modulo
+  seven lifts to 1, 36, 36 and 722 modulo successive powers through 2401.
+  Squaring gives 267 modulo 2401. JavaScript searches for each next digit
+  and recovers 2/9 by Lagrange reduction. Python uses the inverse derivative
+  for each lift and extended Euclid for reconstruction, stopping at the
+  numerator bound of 34, the integer part of the square root of 2401/2.
+
+Both native Python runs, both focused translation checks, both scheduling
+checks and both assertions of the mathematical properties in
+`js/tests/rosetta-order-and-roots.test.js` passed.
+
+## Binomial primality criterion
+
+[Page 9910](https://rosettacode.org/wiki/AKS_test_for_primes) requests
+the elementary binomial criterion used to introduce AKS. Rows of lengths
+one through eight give coefficients of (x − 1) raised to powers zero
+through seven, highest degree first. The remaining eleven rows list
+all primes below 35. Both programs test the interior coefficients through
+the midpoint by symmetry. JavaScript recomputes individual coefficients
+with quotient and remainder. Python advances through a row and cancels
+common factors before multiplying. Early rejection at the first
+nondivisible coefficient keeps row 34 within signed 32-bit arithmetic.
+
+Native Python, the page check and both scheduling checks passed.
+The independent test evaluates each polynomial of degree d at d + 1
+distinct integers and compares the prime list against trial division.

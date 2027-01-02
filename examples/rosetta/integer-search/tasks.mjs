@@ -1,3 +1,5 @@
+import { binomialPrimes } from './binomial-primes.mjs';
+import { adicRoot, multiplicativeOrder } from './order-and-roots.mjs';
 import { hashJoin } from './hash-join.mjs';
 import { mersenneFactor, wolstenholme } from './prime-tests.mjs';
 import { brownianTree } from './brownian-tree.mjs';
@@ -800,6 +802,7 @@ export const integerGroups = {
     castingOut,
   ],
   'rosetta-divisibility': [
+    binomialPrimes,
     mersenneFactor,
     wolstenholme,
     ...divisibility,
@@ -886,6 +889,8 @@ export const integerGroups = {
     walsh,
   ],
   'rosetta-modular': [
+    adicRoot,
+    multiplicativeOrder,
     congruences,
     modularInverse,
     jacobi,

@@ -34,3 +34,23 @@ it('reduces each second-order harmonic sum and marks both primes', () => {
   }
   expect(primes).toEqual([5, 266681]);
 });
+
+it('expands powers of x minus one and identifies primes below 35', () => {
+  const rows = exampleRows(9910);
+  let start = 0;
+  for (let degree = 0; degree <= 7; degree++) {
+    const coefficients = rows.slice(start, start + degree + 1);
+    for (let x = 0; x <= degree; x++) {
+      const value = coefficients.reduce((sum, term) => sum * x + term, 0);
+      expect(value).toBe((x - 1) ** degree);
+    }
+    start += coefficients.length;
+  }
+  const primes = [];
+  for (let n = 2; n < 35; n++) {
+    if (primes.every((p) => n % p !== 0)) {
+      primes.push(n);
+    }
+  }
+  expect(rows.slice(start)).toEqual(primes);
+});
