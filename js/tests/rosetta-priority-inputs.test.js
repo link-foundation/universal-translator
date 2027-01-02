@@ -424,6 +424,27 @@ it('preserves one draw per move and validates the bounds of a random index', () 
   assert.throws(() => sqlSource(stalled), /Unsupported SQL/u);
 });
 
+it('reads a fresh line per call and stops without dropping an unterminated line', () => {
+  const rows = recipe(6833);
+  const sql = sqlSource(rows);
+  const js = checkedTranslation(javascriptEngine(), sql, 'sql', 'javascript');
+  const runs = [
+    { input: '', stdout: '' },
+    { input: 'a\r\n\n🦊\0e\u0301\r', stdout: '1\n0\n5\n' },
+  ];
+  const observe = fixtureObserver();
+  assertBehavior(observe, sql, 'sql', runs);
+  assertBehavior(observe, js, 'javascript', runs);
+  const eof = rows.find(([, kind]) => kind === 'return-value');
+  eof[2].value = ['number', '1'];
+  assert.throws(() => sqlSource(rows), /Unsupported SQL/u);
+  const stalled = recipe(6833);
+  stalled.find(
+    ([, kind, term]) => kind === 'assign' && term.value[0] === 'read-character'
+  )[2].value = ['text', 'x'];
+  assert.throws(() => sqlSource(stalled), /Unsupported SQL/u);
+});
+
 it('keeps SQLite random draws outside repeated character scans', () => {
   for (const page of [6102, 6114]) {
     const rows = recipe(page);

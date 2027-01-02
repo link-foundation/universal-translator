@@ -53,9 +53,12 @@ and shrink-only truncation. Omit `--native` to check both readbacks alone.
 
 ## SQLite scripts
 
-Run `bun experiments/issue-89/priority-inputs.mjs sql` for the 295 reviewed
-SQLite recipes and 422 runs. They include argument handling, early returns,
+Run `bun experiments/issue-89/priority-inputs.mjs sql` for the 297 reviewed
+SQLite recipes and 428 runs. They include argument handling, early returns,
 recursive queries, Unicode line scanners, indexed text arrays and appends.
+Run `bun experiments/issue-89/sql-recipes.mjs 6833` for five [redirected
+input cases](6833.json). Each call counts one line in Unicode scalars,
+ignoring CR only when followed by LF. EOF can finish a final partial line.
 Run `bun experiments/issue-89/sql-recipes.mjs 6102 6114` to replay eight
 sessions of [Guess the number](6102.json) and [Guess the number with feedback](6114.json).
 Each session draws one target and scans characters up to a newline or EOF.

@@ -58,21 +58,60 @@ function draw(call, check, max = 2147483647) {
   return `ut_random_below(${limit[1]})`;
 }
 
+function checkAdvance(loop, cursor, check) {
+  const [op, test] = loop.condition;
+  const advance = loop.body.at(-1);
+  check(
+    op === 'and' &&
+      test.left[0] === 'not-equal' &&
+      is(test.left[1].left, 'name', cursor) &&
+      is(test.left[1].right, 'text', '') &&
+      advance?.kind === 'assign' &&
+      is(advance.name, 'name', cursor) &&
+      advance.value[0] === 'read-character'
+  );
+}
+
+// At EOF the helper may still print the final record before returning
+// the stop flag. An empty delimited record remains a successful read.
+function recordParts(body, index, check) {
+  const initial = body.slice(0, index);
+  const [first, loop, eof, ...complete] = body.slice(index);
+  const result = complete.pop();
+  check(initial.every((item) => item.kind === 'declare'));
+  check(first.kind === 'declare' && loop?.kind === 'while');
+  const cursor = first.name[1];
+  checkAdvance(loop, cursor, check);
+  const stop = eof?.body.at(-1);
+  check(
+    eof?.kind === 'if' &&
+      eof.condition[0] === 'equal' &&
+      is(eof.condition[1].left, 'name', cursor) &&
+      is(eof.condition[1].right, 'text', '') &&
+      stop?.kind === 'return-value' &&
+      is(stop.value, 'number', '0') &&
+      result?.kind === 'return-value' &&
+      is(result.value, 'number', '1')
+  );
+  return { prefix: [...initial, first, loop], eof, stop, complete, result };
+}
+
 // A scalar subquery can cache a result between iterations. Give every
 // eager character reader its own columns in the outer recursive query.
 export function characterCalls(Stream, main, functions, check) {
   const [fn] = functions.values();
-  if (
-    functions.size !== 1 ||
-    fn.kind !== 'function-without-parameters' ||
-    fn.body[0]?.value?.[0] !== 'read-character'
-  ) {
+  if (functions.size !== 1 || fn.kind !== 'function-without-parameters') {
     return;
   }
-  const { first, eof, rest, fallback, gate, search, match } = scanParts(
-    fn.body,
-    check
+  const index = fn.body.findIndex(
+    (item) => item.value?.[0] === 'read-character'
   );
+  if (index < 0) {
+    return;
+  }
+  const record =
+    fn.body[index + 1]?.kind === 'while' && recordParts(fn.body, index, check);
+  const searchParts = !record && scanParts(fn.body, check);
 
   class Reader extends Stream {
     closed = true;
@@ -105,6 +144,25 @@ export function characterCalls(Stream, main, functions, check) {
     }
     scan(key) {
       const scope = new Map();
+      if (record) {
+        const { prefix, eof, stop, complete, result } = record;
+        // The result must be visible after both paths rejoin.
+        this.store(key, stop, scope);
+        this.block(prefix, scope);
+        const branch = this.emit({ test: this.test(eof, scope) });
+        if (eof.body.length > 1) {
+          this.block(eof.body.slice(0, -1), new Map(scope));
+        }
+        const exit = this.emit({});
+        branch.next = this.rows.length;
+        if (complete.length) {
+          this.block(complete, scope);
+        }
+        this.store(key, result, scope);
+        exit.next = this.rows.length;
+        return;
+      }
+      const { first, eof, rest, fallback, gate, search, match } = searchParts;
       // The miss value is a numeric literal. Initialize it before branching
       // so that the result remains in scope after the EOF and search arms.
       this.store(key, fallback, scope);
