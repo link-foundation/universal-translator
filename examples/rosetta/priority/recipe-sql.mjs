@@ -507,7 +507,11 @@ class Flow {
           !sizes ||
           sizes.some((n) => !Number.isInteger(n) || n < 0 || n > 1024)
         ) {
-          unsupported('vector workspace');
+          const detail =
+            process.env.ROSETTA_VERBOSE === '1'
+              ? ` (${item.name[1]}: ${sizes ? Math.max(...sizes) : 'unknown'}, ${JSON.stringify(value.length)})`
+              : '';
+          unsupported(`vector workspace${detail}`);
         }
         const local = this.compact && widths?.every((n) => this.share || n > 0);
         this.tables.set(
