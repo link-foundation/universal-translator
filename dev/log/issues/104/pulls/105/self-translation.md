@@ -36,7 +36,7 @@ source is refused and reports separate counts by language. The
 node experiments/issue-32/self-translate.mjs --check-derived
 node experiments/issue-32/self-translate.mjs --output ./engine-audit
 node --test --test-concurrency=1 js/tests/{source-roundtrip,rust-python}.test.js
-node experiments/issue-57-session/audit-self-translation.mjs > engine-audit/roundtrip.jsonl
+bun experiments/issue-57-session/audit-self-translation.mjs > engine-audit/roundtrip.jsonl
 ```
 
 The forward audit initially stopped at inherited TypeScript interfaces

@@ -805,7 +805,7 @@ it('checks whole programs and open parity groups independently of Rosetta', () =
     'node scripts/check-merged-discussions.mjs',
     'node scripts/check-active-requirements.mjs --parity',
     "if: ${{ !cancelled() && matrix.shard == 'programs' }}",
-    'node experiments/issue-57-session/audit-self-translation.mjs',
+    'bun experiments/issue-57-session/audit-self-translation.mjs',
     "if: ${{ !cancelled() && matrix.shard == 'programs' }}",
     'actions/upload-artifact@v7',
     'path: ${{ runner.temp }}/self-translation.jsonl',
