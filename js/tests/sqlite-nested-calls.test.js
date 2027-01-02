@@ -23,6 +23,33 @@ import { checkEquivalence, createTranslator } from '../src/index.js';
 
 const translator = createTranslator();
 
+it('batches repeated integer calls with early exits and fresh locals', () => {
+  const inputs = Array.from({ length: 21 }, (_, i) => i - 10);
+  const source = `function distance(n) {
+  let steps = 0;
+  while (n > 0) {
+    if (n === 2) return steps;
+    let delta = 1;
+    while (delta > 0) {
+      steps++;
+      delta--;
+    }
+    n--;
+  }
+  return 0;
+}
+${inputs.map((i) => `console.log(distance(${i}));`).join('\n')}`;
+  const sql = translator.translate(source, 'javascript', 'sql');
+  const back = translator.translate(sql, 'sql', 'javascript');
+  if (!translationOnly) {
+    const stdout = inputs.map((n) => `${Math.max(0, n - 2)}\n`).join('');
+    assertBehavior(fixtureObserver(), sql, 'sql', [{ stdout }]);
+    assertBehavior(fixtureObserver(), back, 'javascript', [{ stdout }]);
+  }
+  const invalid = source.replace('n--;', 'n = Math.trunc(n / 0);');
+  assert.throws(() => translator.translate(invalid, 'javascript', 'sql'));
+});
+
 it('indexes dense helper tables without rescanning all 48 fixed-record slots', () => {
   const result = checkEquivalence(translator, {
     source: records.source,

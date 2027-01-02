@@ -188,7 +188,7 @@ modules:
     files
       javascript
         js/src/meta/sqlite-vector.js
-          sha256 ade254e31db90dbd548bcabf32bcb5e0ad2d9f96c6a3fea7a4bef569b6ad3c54
+          sha256 450f34ff5e4a2e83e8fbdc02bbc3edd6c092502857b34f7c1894dc6458967da7
           reexports
       rust
         rust/src/meta/sqlite_vector.rs
@@ -218,7 +218,7 @@ modules:
       lifteach
         implementations
           javascript
-            js/src/meta/sqlite-vector.js function liftEach 386
+            js/src/meta/sqlite-vector.js function liftEach 399
           rust
             rust/src/meta/sqlite_vector.rs function lift_each 572
       lifttypedeach
@@ -228,7 +228,7 @@ modules:
       lowereach
         implementations
           javascript
-            js/src/meta/sqlite-vector.js function lowerEach 362
+            js/src/meta/sqlite-vector.js function lowerEach 375
           rust
             rust/src/meta/sqlite_vector.rs function lower_each 478
       lowertypedeach

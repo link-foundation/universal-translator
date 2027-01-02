@@ -705,6 +705,8 @@ function textBody(fn) {
     const key = v.name ?? v.variable;
     collision ||= key === flag;
     if (
+      // Indexed integer recurrences need the array planner's prefix proof.
+      (fn.returnType === 'integer' && v.kind === 'Index') ||
       ['LoopControl', 'Call', 'Print'].includes(v.kind) ||
       /^(?:utcall|utarraynonempty|utarg[0-9]+)$/u.test(key)
     ) {
@@ -923,7 +925,19 @@ function repeatedCalls(program, fn, calls) {
   if (calls <= 16 && fn.body.statements.some((s) => s.kind === 'If')) {
     return expand(program, fn, true);
   }
-  return planSqliteRecurrences(program) ? undefined : directHelpers(program);
+  if (planSqliteRecurrences(program)) {
+    return undefined;
+  }
+  try {
+    return directHelpers(program);
+  } catch (error) {
+    if (!(error instanceof RangeError)) {
+      throw error;
+    }
+    // A loop or an early return cannot be substituted as an expression.
+    // Share one body across closed print calls, as for text results.
+    return literalCalls(program, fn);
+  }
 }
 
 export function inlineIntegerHelper(program, functionFields) {

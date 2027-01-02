@@ -1,6 +1,35 @@
 use universal_translator::{Mode, Options, Translator, check_equivalence};
 
 #[test]
+fn batches_repeated_integer_calls_with_early_exits_and_fresh_locals() {
+    let translator = Translator::new();
+    let mut source = String::from(
+        "function distance(n) {
+           let steps = 0;
+           while (n > 0) {
+             if (n === 2) return steps;
+             let delta = 1;
+             while (delta > 0) {
+               steps++;
+               delta--;
+             }
+             n--;
+           }
+           return 0;
+         }\n",
+    );
+    for i in -10..=10 {
+        source.push_str(&format!("console.log(distance({i}));\n"));
+    }
+    let convert = |text: &str| translator.translate(text, "javascript", "sql", Mode::default());
+    let sql = convert(&source).unwrap();
+    translator
+        .translate(&sql, "sql", "javascript", Mode::default())
+        .unwrap();
+    assert!(convert(&source.replace("n--;", "n = Math.trunc(n / 0);")).is_err());
+}
+
+#[test]
 fn indexes_dense_helper_tables_without_rescanning_fixed_records() {
     let translator = Translator::new();
     let task: serde_json::Value =

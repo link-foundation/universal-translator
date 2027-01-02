@@ -684,7 +684,9 @@ fn text_body(function: &Node) -> Option<Vec<Node>> {
             .or_else(|| part.str("variable"))
             .unwrap_or_default();
         collision |= key == RETURNED;
-        if matches!(part.kind.as_str(), "LoopControl" | "Call" | "Print")
+        // Indexed integer recurrences need the array planner's prefix proof.
+        if (function.str("returnType") == Some("integer") && part.is("Index"))
+            || matches!(part.kind.as_str(), "LoopControl" | "Call" | "Print")
             || matches!(key, "utcall" | "utarraynonempty")
             || key
                 .strip_prefix("utarg")
@@ -1046,7 +1048,10 @@ pub(super) fn inline(program: &Node) -> Option<Vec<Node>> {
                     .iter()
                     .any(|s| s.is("If"))
             {
-                return direct_helpers(&functions, main);
+                // Loops and early returns cannot be substituted as expressions.
+                // Closed print calls can still share one body across all rows.
+                return direct_helpers(&functions, main)
+                    .or_else(|| literal_calls(single, main, None));
             }
             scoped = true;
             *single
