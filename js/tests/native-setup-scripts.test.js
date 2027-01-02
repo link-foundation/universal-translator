@@ -674,16 +674,16 @@ itUnless(sandboxed, noPosixShell)(
   }
 );
 
-itUnless(sandboxed, noPosixShell)(
-  'passes Rattle codegen layouts as .rtc files to dependent libraries',
-  () => {
-    const check = (env = {}) =>
-      runWithStubs(
-        'scripts/check-rattle-contracts.sh',
-        {
-          node: `echo "$*" >>"$CALLS"
+function checkRattleContracts(env = {}) {
+  return runWithStubs(
+    'scripts/check-rattle-contracts.sh',
+    {
+      node: `echo "$*" >>"$CALLS"
 if [[ "$2" == translate && "$3" == examples/rattle/claims ]]; then
   cp -R "$3" "$4"
+elif [[ "$2" == verify && "\${*: -2:1}" == --executable ]]; then
+  printf '#!/usr/bin/env bash\\nexit %s\\n' "$VERDICT_STATUS" >"\${!#}"
+  chmod +x "\${!#}"
 elif [[ "$2" == verify && "$3" == */invalid/claims ]]; then
   grep -Fxq '  prove = λ known. omega;' "$3/proofs/Lib.antt" || exit 2
   if [[ -n "$VERIFY_STATUS" ]]; then echo "unrelated failure" >&2; exit "$VERIFY_STATUS"; fi
@@ -691,7 +691,7 @@ elif [[ "$2" == verify && "$3" == */invalid/claims ]]; then
   echo "$3/proofs/Lib.antt:8:20" >&2
   exit 1
 fi`,
-          rattle: `set -eu
+      rattle: `set -eu
 echo "$*" >>"$CALLS"
 if [[ "$1" == build ]]; then
   while [[ "$1" != --output ]]; do shift; done
@@ -711,40 +711,56 @@ while (( $# )); do
   esac
   shift
 done`,
-        },
-        {
-          home: {
-            'library/place': '',
-            'tests/dialect/printed_address/refused.rt': '',
-            'tests/dialect/printed_address/refused.stderr': 'error: invalid',
-          },
-          env: (home) => ({
-            TRANSLATED_STATUS: '42',
-            VERIFY_STATUS: '',
-            ...env,
-            RATTLE: 'rattle',
-            RATTLE_QEMU: '',
-            RATTLE_LIBRARY: join(home, 'library'),
-          }),
-        }
-      );
-    const wrongExit = check({ TRANSLATED_STATUS: '0' });
+    },
+    {
+      home: {
+        'library/place': '',
+        'tests/dialect/printed_address/refused.rt': '',
+        'tests/dialect/printed_address/refused.stderr': 'error: invalid',
+      },
+      env: (home) => ({
+        TRANSLATED_STATUS: '42',
+        VERIFY_STATUS: '',
+        VERDICT_STATUS: '7',
+        ...env,
+        RATTLE: 'rattle',
+        RATTLE_QEMU: '',
+        RATTLE_LIBRARY: join(home, 'library'),
+      }),
+    }
+  );
+}
+
+itUnless(sandboxed, noPosixShell)(
+  'passes Rattle codegen layouts as .rtc files to dependent libraries',
+  () => {
+    const wrongExit = checkRattleContracts({ TRANSLATED_STATUS: '0' });
     expect(wrongExit.status).toBe(1);
     expect(wrongExit.stderr).toContain(
       'Expected translated claims probe to exit 42'
     );
+    const badVerdict = checkRattleContracts({ VERDICT_STATUS: '0' });
+    expect(badVerdict.status).toBe(1);
+    expect(badVerdict.stderr).toContain('Expected verified claim to exit 7');
     for (const status of ['0', '1']) {
-      const rejected = check({ VERIFY_STATUS: status });
+      const rejected = checkRattleContracts({ VERIFY_STATUS: status });
       expect(rejected.status).toBe(1);
       expect(rejected.stderr).toContain(
         'Expected rejection of the invalid signed equality proof'
       );
     }
-    const result = check();
+    const result = checkRattleContracts();
     expect(result.status).toBe(0);
     expect(result.stdout).toContain('Executed original claims probe');
     expect(result.stdout).toContain('Executed translated claims probe');
     expect(result.stdout).toContain('Rejected the invalid omega proof');
+    expect(result.stdout).toContain(
+      'Executed verified claim with exit status 7'
+    );
+    expect(result.stdout).toContain('Executed verified app with exit status 7');
+    expect(result.calls).toMatch(
+      /verify .*\/app --dependency .*\/inherits --executable .*\/app\.bin/u
+    );
     expect(result.calls).toMatch(/--codegen-interface .*\/core\.rtc/u);
     expect(result.calls).toMatch(/--codegen-output .*\/std\.rtc/u);
     expect(result.calls).toMatch(/verify .*\/identity/u);

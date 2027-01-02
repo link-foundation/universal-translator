@@ -96,8 +96,29 @@ node scripts/rattle-project.mjs verify "$work/api" --dependency "$work/identity"
 # assignment to both Invariants.antt and the original separation proof.
 programs="$RATTLE_LIBRARY/../tests/programs"
 mkdir "$work/levels"
-node scripts/rattle-project.mjs translate "$programs/levels/block" "$work/levels/block"
+for name in block lists claim inherits app; do
+  node scripts/rattle-project.mjs translate "$programs/levels/$name" "$work/levels/$name"
+done
 node scripts/rattle-project.mjs verify "$work/levels/block"
+node scripts/rattle-project.mjs verify "$work/levels/lists"
+
+# These upstream program_test targets both specify status 7. Run the
+# executable produced by the verdict, including the proved dependency.
+for name in claim app; do
+  deps=()
+  if [[ $name == app ]]; then
+    deps=(--dependency "$work/levels/inherits")
+  fi
+  exe="$work/levels/$name.bin"
+  node scripts/rattle-project.mjs verify "$work/levels/$name" "${deps[@]}" --executable "$exe"
+  status=0
+  "${runner[@]}" "$exe" || status=$?
+  if [[ $status != 7 ]]; then
+    echo "Expected verified $name to exit 7, got $status" >&2
+    exit 1
+  fi
+  echo "Executed verified $name with exit status $status"
+done
 
 # The Rust dialect relies on core for checked arithmetic. Build the same
 # interface as //library/core once. These panic fixtures must never be run.

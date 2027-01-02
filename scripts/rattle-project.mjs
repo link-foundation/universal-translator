@@ -4,6 +4,8 @@
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import {
+  constants,
+  copyFileSync,
   existsSync,
   mkdirSync,
   mkdtempSync,
@@ -211,7 +213,17 @@ function checkCrate(project, name, dir, state, dependency = false) {
     source,
   ]);
   if (binary) {
-    compile('verdict', [...context, '--mir', ...state.theorems, theorem]);
+    const verdict = compile('verdict', [
+      ...context,
+      ...(state.executable ? [] : ['--mir']),
+      ...state.theorems,
+      theorem,
+    ]);
+    // Export only after a successful verdict. Keep partial compiler outputs
+    // inside the disposable project, even on failure.
+    if (state.executable) {
+      copyFileSync(verdict, state.executable, constants.COPYFILE_EXCL);
+    }
   } else {
     const typed = compile('typing', [...context, ...below, theorem]);
     state.theorems.push(typed);
@@ -230,6 +242,17 @@ function crateNames(crates, name) {
   return names;
 }
 
+function validateInputs({ binary, executable, verify, interfaces, layouts }) {
+  if (executable && (!verify || !binary)) {
+    throw new Error('Only a verified binary can produce an executable');
+  }
+  if (verify && (interfaces.length || layouts.length)) {
+    throw new Error(
+      'Verification requires dependency contracts in addition to interfaces'
+    );
+  }
+}
+
 export function checkRattleProject(
   path,
   name,
@@ -243,13 +266,11 @@ export function checkRattleProject(
     interfaces = [],
     layouts = [],
     settings = {},
+    executable,
   } = Array.isArray(dependencies) ? { interfaces: dependencies } : dependencies;
   const names = crateNames(crates, name);
-  if (verify && (interfaces.length || layouts.length)) {
-    throw new Error(
-      'Verification requires dependency contracts in addition to interfaces'
-    );
-  }
+  const { binary } = crateRoot(resolve(path));
+  validateInputs({ binary, executable, verify, interfaces, layouts });
   const dir = mkdtempSync(join(tmpdir(), 'ut-rattle-'));
   try {
     // The ordered source list defines the dependencies of each later
@@ -260,7 +281,8 @@ export function checkRattleProject(
       root,
       dir,
       settings,
-      binary: crateRoot(resolve(path)).binary,
+      binary,
+      executable,
       interfaces: [...interfaces],
       layouts: [...layouts],
       contracts: [],
@@ -292,6 +314,7 @@ if (
   const interfaces = [];
   const layouts = [];
   const settings = { features: [] };
+  let executable;
   const inputs = new Map([
     ['--dependency', crates],
     ['--feature', settings.features],
@@ -308,7 +331,9 @@ if (
     if (!value || value.startsWith('--')) {
       break;
     }
-    if (option === '--edition' && settings.edition === undefined) {
+    if (option === '--executable' && executable === undefined) {
+      executable = value;
+    } else if (option === '--edition' && settings.edition === undefined) {
       settings.edition = value;
     } else if (inputs.has(option)) {
       inputs.get(option).push(value);
@@ -337,7 +362,7 @@ if (
       mode === 'verify',
       runCompiler,
       process.env.RATTLE_LIBRARY,
-      { crates, interfaces, layouts, settings }
+      { crates, interfaces, layouts, settings, executable }
     );
     console.log(
       mode === 'verify'
@@ -346,7 +371,7 @@ if (
     );
   } else {
     throw new Error(
-      'Usage: rattle-project.mjs check CRATE_DIRECTORY [NAME] [--dependency DIRECTORY]... [--interface FILE]... [--codegen-interface FILE]... [--edition YEAR] [--feature NAME]... [--no-debug-assertions] or verify CRATE_DIRECTORY [NAME] [--dependency DIRECTORY]... or translate CRATE_DIRECTORY OUTPUT_DIRECTORY or translate-library LIBRARY_CRATE OUTPUT_DIRECTORY'
+      'Usage: rattle-project.mjs check CRATE_DIRECTORY [NAME] [--dependency DIRECTORY]... [--interface FILE]... [--codegen-interface FILE]... [--edition YEAR] [--feature NAME]... [--no-debug-assertions] or verify CRATE_DIRECTORY [NAME] [--dependency DIRECTORY]... [--executable FILE] or translate CRATE_DIRECTORY OUTPUT_DIRECTORY or translate-library LIBRARY_CRATE OUTPUT_DIRECTORY'
     );
   }
 }

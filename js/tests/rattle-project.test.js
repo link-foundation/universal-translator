@@ -380,6 +380,43 @@ describe('ordered Rattle source dependencies', () => {
 });
 
 describe('Rattle verdict and logic dependencies', () => {
+  it('exports only a successful executable verdict and preserves existing files', () => {
+    fixture(({ root, file, run, steps }) => {
+      const output = join(root, 'app');
+      const verify = (compiler = run, prove = true) =>
+        checkRattleProject(
+          root,
+          'app',
+          prove,
+          compiler,
+          join(root, 'library'),
+          {
+            executable: output,
+          }
+        );
+      const lib = file('src/lib.rt');
+      expect(() => verify()).toThrow('verified binary');
+      rmSync(lib);
+      file('src/main.rt');
+      expect(() => verify(run, false)).toThrow('verified binary');
+      expect(() =>
+        verify((step, args) => {
+          run(step, args);
+          if (step === 'verdict') {
+            throw new Error('bad theorem');
+          }
+        })
+      ).toThrow('bad theorem');
+      expect(existsSync(output)).toBe(false);
+      verify();
+      expect(steps.verdict).not.toContain('--mir');
+      expect(readFileSync(output, 'utf8')).toBe('verdict');
+      writeFileSync(output, 'previous');
+      expect(() => verify()).toThrow('EEXIST');
+      expect(readFileSync(output, 'utf8')).toBe('previous');
+    });
+  });
+
   it('propagates a rejected binary verdict and removes temporary outputs', () => {
     fixture(({ check, run, file, steps }) => {
       file('src/main.rt');
