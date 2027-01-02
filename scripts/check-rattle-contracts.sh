@@ -75,10 +75,10 @@ if [[ ${1:-} == --runtime-only ]]; then
 fi
 
 # The sliced core proof takes longer than the freestanding checks and the
-# dialect suite combined. Run the three suites independently in CI.
+# dialect suite combined. Run these suites independently in CI.
 suite=${RATTLE_SUITE:-all}
 case "$suite" in
-  all|contracts|core|dialect) ;;
+  all|contracts|core|dialect|language) ;;
   *) echo "Unknown Rattle suite $suite" >&2; exit 2 ;;
 esac
 programs="$RATTLE_LIBRARY/../tests/programs"
@@ -184,6 +184,10 @@ if [[ $suite == core || $suite == all ]]; then
     esac
     run_verified "$work/$name" "$expected"
   done
+fi
+
+if [[ $suite == language || $suite == all ]]; then
+  node scripts/check-rattle-language.mjs "$work/language"
 fi
 
 if [[ $suite != dialect && $suite != all ]]; then

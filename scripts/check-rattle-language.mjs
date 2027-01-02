@@ -1,0 +1,266 @@
+// Apply the pinned tests/defs.bzl program_test expectations to translated
+// sources. The interpreter consumes MIR, independently of AnTT proofs.
+import assert from 'node:assert/strict';
+import { execFileSync } from 'node:child_process';
+import {
+  copyFileSync,
+  existsSync,
+  mkdirSync,
+  readFileSync,
+  readdirSync,
+  realpathSync,
+  writeFileSync,
+} from 'node:fs';
+import { basename, dirname, join, relative, resolve } from 'node:path';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+import { createTranslator } from '../js/src/index.js';
+import { runCompiler } from './rattle-project.mjs';
+
+function label(rule) {
+  return (
+    rule.package + (basename(rule.package) === rule.name ? '' : `:${rule.name}`)
+  );
+}
+
+function sourcePath(rule, dir) {
+  if (rule.root) {
+    assert.match(rule.root, /^\w+\.r[ts]$/u);
+    return join(dir, rule.root);
+  }
+  const base = join(dir, 'src', rule.binary ? 'main' : 'lib');
+  const roots = [`${base}.rs`, `${base}.rt`].filter(existsSync);
+  assert.equal(roots.length, 1, label(rule));
+  return roots[0];
+}
+
+// The only two symlinks in this suite are links into pinned vendor trees.
+function moduleInput(root, path) {
+  const source = join(root, path);
+  const target = realpathSync(source);
+  if (target !== source) {
+    const vendor = {
+      'tests/language/families/app/src/main.rt': 'rust-blog',
+      'tests/language/families/lending/src/lib.rt': 'rust',
+    }[path];
+    assert(vendor && target === join(root, 'third_party', vendor, path), path);
+  }
+  return target;
+}
+
+function prepare(rule, root, work, translator) {
+  const source = sourcePath(rule, join(root, rule.package));
+  if (rule.package.startsWith('library/')) {
+    return source;
+  }
+  const files = rule.root
+    ? [source]
+    : readdirSync(dirname(source), { recursive: true })
+        .filter((path) => /\.r[ts]$/u.test(path))
+        .map((path) => join(dirname(source), path));
+  for (const file of files) {
+    const path = relative(root, file);
+    const output = join(work, path);
+    if (existsSync(output)) {
+      continue;
+    }
+    const input = moduleInput(root, path);
+    mkdirSync(dirname(output), { recursive: true });
+    // The macro discards the branch that declares this deliberately invalid
+    // file. Retain it so an accidental module load still fails compilation.
+    if (path === 'tests/language/macros/modules/src/unused.rs') {
+      copyFileSync(input, output);
+    } else {
+      writeFileSync(
+        output,
+        translator.translate(readFileSync(input, 'utf8'), 'rattle', 'rattle')
+      );
+    }
+  }
+  return join(work, relative(root, source));
+}
+
+function dependencies(rule) {
+  const deps = (rule.deps ?? []).map((dep) => {
+    if (dep.startsWith(':')) {
+      return rule.package + dep;
+    }
+    assert(dep.startsWith('//'), dep);
+    return dep.slice(2);
+  });
+  return rule.uses_core === false ? deps : ['library/core', ...deps];
+}
+
+function options(rule, providers) {
+  const args = ['--crate-name', rule.name, '--threads', '1'];
+  if (rule.package.startsWith('library/')) {
+    args.push('--library-crates', rule.name);
+  }
+  for (const [name, value] of Object.entries(rule.crate_env ?? {})) {
+    args.push('--env', `${rule.name}/${name}=${value}`);
+  }
+  for (const dep of providers) {
+    args.push('--interface', `${dep.prefix}.rti`);
+    if (rule.const_eval) {
+      args.push('--codegen-interface', `${dep.prefix}.rtc`);
+    }
+  }
+  return args;
+}
+
+function interpret(crate, compile) {
+  const { rule, prefix, closure } = crate;
+  const outcome = `${prefix}.outcome`;
+  const output = compile(
+    'interpret',
+    [
+      '--crate-name',
+      rule.name,
+      '--output',
+      outcome,
+      ...[...closure, crate].map((item) => `${item.prefix}.rtm`),
+    ],
+    'pipe'
+  );
+  const first = readFileSync(outcome, 'utf8').split('\n')[0];
+  if (rule.status === 133) {
+    assert.match(first, /^aborted/u);
+  } else {
+    assert.equal(first, `returned ${rule.status ?? 0}`, label(rule));
+  }
+  return output;
+}
+
+// Upstream explicitly disables interpretation for the stack layout tests.
+// Run these in a fresh process with the upstream 8 MiB stack limit.
+function execute(crate, compile) {
+  const { rule, prefix, closure } = crate;
+  const binary = `${prefix}.bin`;
+  const crates = [...closure, crate].map(({ rule: input, source, providers }) =>
+    [`${input.name}=${source}`, ...providers.map((p) => p.rule.name)].join(',')
+  );
+  compile('build', [
+    '--unproved',
+    '--threads',
+    '1',
+    '--crate-name',
+    rule.name,
+    '--output',
+    binary,
+    '--library-crates',
+    [...closure].map((p) => p.rule.name).join(','),
+    ...crates,
+  ]);
+  const runner = process.env.RATTLE_QEMU;
+  const command = runner
+    ? [runner, '-s', '8388608', '-cpu', 'max', binary]
+    : [binary];
+  assert.equal(rule.status ?? 0, 0);
+  return execFileSync(
+    'bash',
+    [
+      '-c',
+      'ulimit -s 8192 && ulimit -v 1048576 && exec "$@"',
+      'rattle-stack',
+      ...command,
+    ],
+    { stdio: ['ignore', 'pipe', 'inherit'] }
+  );
+}
+
+export function stagePrograms(root, work, rules) {
+  const translator = createTranslator();
+  const catalog = new Map(rules.map((rule) => [label(rule), rule]));
+  assert.equal(catalog.size, rules.length, 'Duplicate Rattle label');
+  const sources = new Map();
+  for (const rule of rules) {
+    assert.match(rule.name, /^\w+$/u);
+    if (rule.output) {
+      assert.match(rule.output, /^[\w.-]+$/u);
+    }
+    for (const id of dependencies(rule)) {
+      assert(catalog.has(id), `Missing Rattle dependency ${id}`);
+    }
+    sources.set(label(rule), prepare(rule, root, work, translator));
+  }
+  return { catalog, sources };
+}
+
+export function checkPrograms(root, work, rules, compile = runCompiler) {
+  const { catalog, sources } = stagePrograms(root, work, rules);
+  const cache = new Map();
+  const attempted = new Set();
+  function build(id) {
+    if (cache.has(id)) {
+      return cache.get(id);
+    }
+    assert(!attempted.has(id), `Cyclic or failed Rattle dependency ${id}`);
+    attempted.add(id);
+    const rule = catalog.get(id);
+    const providers = dependencies(rule).map(build);
+    const closure = new Set(providers.flatMap((dep) => [...dep.closure, dep]));
+    const prefix = join(work, 'objects', rule.package, rule.name);
+    mkdirSync(dirname(prefix), { recursive: true });
+    const source = sources.get(id);
+    const args = options(rule, providers);
+    if (!rule.binary) {
+      compile('interface', [
+        ...args,
+        '--output',
+        `${prefix}.rti`,
+        '--codegen-output',
+        `${prefix}.rtc`,
+        source,
+      ]);
+    }
+    if (rule.interpret !== false) {
+      compile('mir', [...args, '--output', `${prefix}.rtm`, source]);
+    }
+    const crate = { rule, providers, closure, prefix, source };
+    cache.set(id, crate);
+    return crate;
+  }
+  const failures = [];
+  for (const rule of rules.filter((item) => item.binary)) {
+    const id = label(rule);
+    try {
+      const crate = build(id);
+      const native = rule.interpret === false;
+      const stdout = native
+        ? execute(crate, compile)
+        : interpret(crate, compile);
+      const expected = rule.output
+        ? readFileSync(join(root, rule.package, rule.output))
+        : Buffer.alloc(0);
+      assert.deepEqual(stdout, expected, `Output mismatch in ${id}`);
+      console.log(
+        id,
+        native ? 'executable' : 'MIR',
+        rule.status ?? 0,
+        stdout.length,
+        'stdout bytes'
+      );
+    } catch (error) {
+      console.error(id, error.message);
+      failures.push(id);
+    }
+  }
+  assert.deepEqual(
+    failures,
+    [],
+    `Failed Rattle programs: ${failures.join(', ')}`
+  );
+}
+
+if (
+  process.argv[1] &&
+  pathToFileURL(resolve(process.argv[1])).href === import.meta.url
+) {
+  const root = realpathSync(join(process.env.RATTLE_LIBRARY, '..'));
+  const adapter = fileURLToPath(
+    new URL('./rattle-language-inputs.py', import.meta.url)
+  );
+  const rules = JSON.parse(execFileSync('python3', [adapter, root]));
+  assert.equal(rules.filter((rule) => rule.binary).length, 157);
+  assert.equal(rules.filter((rule) => rule.interpret === false).length, 5);
+  checkPrograms(root, resolve(process.argv[2]), rules);
+}

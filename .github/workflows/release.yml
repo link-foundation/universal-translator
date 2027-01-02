@@ -628,7 +628,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        suite: [contracts, core, dialect]
+        suite: [contracts, core, dialect, language]
     env:
       RATTLE_SUITE: ${{ matrix.suite }}
       RATTLE_VERBOSE: '1'

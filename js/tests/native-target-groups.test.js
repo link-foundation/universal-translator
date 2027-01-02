@@ -286,7 +286,7 @@ describe('translation-only CI', () => {
     expect(jobs['pipeline-status'].needs).toContain('rattle-proof');
     expect(jobs['rattle-proof'].strategy).toEqual({
       'fail-fast': false,
-      matrix: { suite: ['contracts', 'core', 'dialect'] },
+      matrix: { suite: ['contracts', 'core', 'dialect', 'language'] },
     });
     expect(jobs['rattle-proof'].env.RATTLE_SUITE).toBe('${{ matrix.suite }}');
     expect(

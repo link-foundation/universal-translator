@@ -90,15 +90,15 @@ export function anttFiles(project, folder) {
 
 const flags = (flag, values) => values.flatMap((value) => [flag, value]);
 
-function runCompiler(step, args) {
+export function runCompiler(step, args, stdout = 'inherit') {
   const compiler = process.env.RATTLE || 'rattle';
   const qemu = process.env.RATTLE_QEMU;
   const prefix = qemu ? ['-s', '67108864', '-cpu', 'max', compiler] : [];
   if (process.env.RATTLE_VERBOSE === '1') {
     console.error(`Rattle ${args[args.indexOf('--crate-name') + 1]} ${step}`);
   }
-  execFileSync(qemu || compiler, [...prefix, step, ...args], {
-    stdio: 'inherit',
+  return execFileSync(qemu || compiler, [...prefix, step, ...args], {
+    stdio: ['ignore', stdout, 'inherit'],
   });
 }
 

@@ -11,6 +11,7 @@ import {
 } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { tmpdir } from 'node:os';
+import { checkPrograms } from '../../scripts/check-rattle-language.mjs';
 import { callTable } from '../../scripts/rattle-call-table.mjs';
 import { translateRattleProject } from '../../scripts/translate-rattle-project.mjs';
 import {
@@ -620,4 +621,78 @@ describe('Rattle verdict and logic dependencies', () => {
       expect(table).toThrow('digest mismatch');
     });
   });
+});
+
+describe('Rattle language programs', () => {
+  const rules = [
+    { package: 'library/core', name: 'core', uses_core: false },
+    { package: 'tests/language/probe', name: 'levels', root: 'levels.rs' },
+    {
+      package: 'tests/language/probe',
+      name: 'probe',
+      binary: true,
+      deps: [':levels'],
+      output: 'expected.stdout',
+      status: 7,
+      const_eval: true,
+      crate_env: { GREETING: 'a "b" = c' },
+    },
+  ];
+  function check({ file, root }, verdict, stdout) {
+    file('library/core/src/lib.rt');
+    file('tests/language/probe/levels.rs', 'pub fn value() -> u8 { 7 }');
+    file(
+      'tests/language/probe/src/main.rt',
+      'fn main() -> u8 { levels::value() }'
+    );
+    file('tests/language/probe/expected.stdout', 'hello\n');
+    const steps = [];
+    checkPrograms(root, join(root, 'work'), rules, (step, args, stream) => {
+      steps.push([step, args]);
+      if (step === 'interpret') {
+        expect(stream).toBe('pipe');
+        writeFileSync(args[args.indexOf('--output') + 1], verdict);
+        return Buffer.from(stdout);
+      }
+    });
+    return steps;
+  }
+
+  it('runs translated MIR with direct layouts and a transitive provider only once', () => {
+    fixture((temp) => {
+      const steps = check(temp, 'returned 7\n', 'hello\n');
+      expect(steps.map(([step]) => step)).toEqual([
+        'interface',
+        'mir',
+        'interface',
+        'mir',
+        'mir',
+        'interpret',
+      ]);
+      const args = steps[4][1];
+      expect(args.at(-1)).toBe(
+        join(temp.root, 'work/tests/language/probe/src/main.rt')
+      );
+      expect(args).toContain('probe/GREETING=a "b" = c');
+      expect(args.filter((arg) => arg.endsWith('.rtc')).length).toBe(2);
+      expect(
+        steps[5][1]
+          .filter((arg) => arg.endsWith('.rtm'))
+          .map((arg) => arg.split('/').at(-1))
+      ).toEqual(['core.rtm', 'levels.rtm', 'probe.rtm']);
+    });
+  });
+  for (const [verdict, output] of [
+    ['returned 6', 'hello\n'],
+    ['returned 7', 'hello'],
+    ['aborted', 'hello\n'],
+  ]) {
+    it(`rejects an incorrect Rattle outcome or stdout for ${verdict} and ${output.length} bytes`, () => {
+      fixture((temp) =>
+        expect(() => check(temp, verdict, output)).toThrow(
+          /Failed Rattle programs/u
+        )
+      );
+    });
+  }
 });
