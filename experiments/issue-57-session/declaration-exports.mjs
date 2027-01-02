@@ -105,6 +105,24 @@ function tsType(node, interfaces, depth = 0) {
   }
 }
 
+function fieldDocs(node) {
+  const comments = node.leadingComments ?? [];
+  if (!comments.length) {
+    return [];
+  }
+  const [comment] = comments;
+  check(comments.length === 1 && comment.type === 'CommentBlock');
+  const text = comment.value;
+  check(text.startsWith('*') && !/[\r\u2028\u2029]/u.test(text));
+  const lines = text
+    .slice(1)
+    .trim()
+    .split('\n')
+    .map((line) => line.trimStart().replace(/^\* /u, ''));
+  check(lines.every((line) => line.length));
+  return [term('Documentation', ...lines)];
+}
+
 function tsFields(nodes, interfaces, depth = 0) {
   return distinct(
     nodes.map((node) => {
@@ -122,7 +140,8 @@ function tsFields(nodes, interfaces, depth = 0) {
       return term(
         node.optional ? 'Optional' : 'Field',
         binding(node.key.name),
-        tsType(node.typeAnnotation?.typeAnnotation, interfaces, depth)
+        tsType(node.typeAnnotation?.typeAnnotation, interfaces, depth),
+        ...fieldDocs(node)
       );
     })
   );
@@ -220,6 +239,13 @@ function mapAlias(node, interfaces) {
 
 function declaration(node, interfaces) {
   if (node?.type === 'TSTypeAliasDeclaration') {
+    if (node.typeAnnotation.type === 'TSUnionType') {
+      const name = node.id.name;
+      typeName(name, interfaces);
+      const tags = tagList(node.typeAnnotation.types);
+      interfaces.add(name);
+      return term('TagAlias', name, tags);
+    }
     return mapAlias(node, interfaces);
   }
 
@@ -314,10 +340,28 @@ function fieldText({ id, values: [name, type, ...args] }, indent) {
     : `${camel(name.id)}${id === 'Optional' ? '?' : ''}: ${typeText(type, indent)}`;
 }
 
+function docs(item) {
+  const last = item.values.at(-1);
+  return last?.id === 'Documentation' ? last.values.map((v) => v.id) : [];
+}
+
 function block(fields, indent) {
-  const lines = fields.map(
-    (item) => `${indent}  ${fieldText(item, `${indent}  `)};`
-  );
+  const lines = fields.flatMap((item) => {
+    const comments = docs(item);
+    const prefix = `${indent}  `;
+    const field = `${prefix}${fieldText(item, prefix)};`;
+    if (comments.length === 0) {
+      return [field];
+    }
+    return comments.length === 1
+      ? [`${prefix}/** ${comments[0]} */`, field]
+      : [
+          `${prefix}/**`,
+          ...comments.map((line) => `${prefix} * ${line}`),
+          `${prefix} */`,
+          field,
+        ];
+  });
   return `{\n${lines.join('\n')}\n${indent}}`;
 }
 
@@ -346,6 +390,11 @@ function emitDeclarations(meta) {
       }
       const [result, ...params] = rest;
       const type = typeText(result, '');
+      if (id === 'TagAlias') {
+        const head = `export type ${name.id} =`;
+        const sep = head.length + type.length + 2 <= 80 ? ' ' : '\n  ';
+        return `${before}${head}${sep}${type};\n`;
+      }
       if (id === 'Constant') {
         return `${before}export declare const ${camel(name.id)}: ${type};\n`;
       }
@@ -466,7 +515,10 @@ ${arms.join('\n')}
     return `${snake(name.id)}: ${id === 'Optional' ? `Option<${value}>` : value}`;
   }
   function struct(name, fields) {
-    const lines = fields.map((item) => `    pub ${field(item)},`);
+    const lines = fields.flatMap((item) => [
+      ...docs(item).map((line) => `    /// ${line}`),
+      `    pub ${field(item)},`,
+    ]);
     groups.push(`pub struct ${name} {\n${lines.join('\n')}\n}`);
   }
   const constants = [];
@@ -481,6 +533,8 @@ ${arms.join('\n')}
         groups.push(runtime);
       }
       groups.push(rustMap(name.id, rest));
+    } else if (item.id === 'TagAlias') {
+      groups.push(`pub type ${name.id} = ${rustType(rest[0])};`);
     } else if (item.id === 'Interface') {
       struct(name.id, rest);
     } else if (item.id === 'Constant') {
@@ -557,6 +611,13 @@ function rustFunction(line, types) {
 }
 
 function rustBinding(header, fields, types) {
+  const tags = /^pub type (\w+) = (Tags\d+);$/u.exec(header);
+  if (tags) {
+    const union = rustType(tags[2], types);
+    check(union.id === 'Tags');
+    types.set(tags[1], term('Reference', tags[1]));
+    return term('TagAlias', tags[1], union);
+  }
   const use = /^use (super::[\w:]+)::(\w+);$/u.exec(header);
   if (use) {
     types.set(use[2], term('Reference', use[2]));
@@ -587,6 +648,25 @@ function rustBinding(header, fields, types) {
     return term('MapAlias', alias[1], ...keys);
   }
   return undefined;
+}
+
+function rustMembers(fields, types, kind) {
+  const members = [];
+  const comments = [];
+  for (const line of fields) {
+    if (line.startsWith('    /// ')) {
+      comments.push(line.slice(8));
+      continue;
+    }
+    const field = rustField(line.slice(8, -1), types, kind);
+    if (comments.length) {
+      check(['Field', 'Optional'].includes(field.id));
+      field.values.push(term('Documentation', ...comments.splice(0)));
+    }
+    members.push(field);
+  }
+  check(!comments.length);
+  return members;
 }
 
 // Rebuild the graph from Rust alone, resolving hoisted anonymous types as
@@ -628,12 +708,10 @@ function readRust(source) {
       const match = /^pub struct (\w+) \{$/u.exec(header);
       check(match);
       const [, name] = match;
-      const members = fields.map((line) =>
-        rustField(
-          line.slice(8, -1),
-          types,
-          name === 'Bindings' ? 'Constant' : 'Field'
-        )
+      const members = rustMembers(
+        fields,
+        types,
+        name === 'Bindings' ? 'Constant' : 'Field'
       );
       if (name === 'Bindings') {
         items.push(...members);

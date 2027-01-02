@@ -52,7 +52,7 @@ function checkLocal(path, spec, name, resolve) {
     dependency &&
       readModules(dependency.meta)[0].values.some(
         (item) =>
-          ['Interface', 'MapAlias'].includes(item.id) &&
+          ['Interface', 'MapAlias', 'TagAlias'].includes(item.id) &&
           item.values[0].id === name
       )
   );

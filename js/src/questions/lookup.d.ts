@@ -1,5 +1,6 @@
 export type QuestionApi =
   'auto' | 'model' | 'program' | 'os' | 'driver' | 'bios' | 'web';
+
 export interface QuestionOptions {
   from?: string;
   api?: QuestionApi;
@@ -10,6 +11,7 @@ export interface QuestionOptions {
    */
   path?: string;
 }
+
 export declare function translateQuestion(
   question: string,
   to: string,

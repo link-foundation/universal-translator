@@ -30,6 +30,10 @@ pub mod grammar {
 pub mod translation {
  pub mod concrete_syntax { ${declarations('js/src/translation/concrete-syntax.d.ts')} }
 }
+pub mod questions {
+ pub mod lookup { ${declarations('js/src/questions/lookup.d.ts')} }
+}
+use questions::lookup::{QuestionApi, QuestionOptions};
 use grammar::tree_sitter_data::TreeSitterGrammarData;
 use grammar::tree_sitter_coverage::{TreeSitterMapping,TreeSitterMappingValue::*};
 use grammar::tree_sitter_syntax::{Functions, Shape1};
@@ -40,6 +44,11 @@ pub fn transcribe(codec:&dyn Shape1,source:String)->String {
  codec.write(codec.read(source))
 }
 fn main(){
+let options = QuestionOptions {
+    from: None, api: Some(QuestionApi::Web), path: Some("user.name".into()),
+};
+assert_eq!(options.api.unwrap().as_str(), "web");
+assert_eq!(options.path.as_deref(), Some("user.name"));
 let leaf = translation::concrete_syntax::ConcreteLeaf {
     kind: translation::concrete_syntax::Tags1::Token, r#type: "word".into(),
     start: 0.0, end: 3.0, text: "abc".into(),
@@ -80,7 +89,7 @@ if (process.env.UT_TRANSLATION_ONLY !== '1') {
     );
     execFileSync(binary, [], { timeout: 30000 });
     console.log(
-      'Verified five declaration modules, method and parser types and ordered union maps'
+      'Verified six declaration modules, method and parser types, named string unions and ordered union maps'
     );
   } finally {
     rmSync(temp, { recursive: true, force: true });
