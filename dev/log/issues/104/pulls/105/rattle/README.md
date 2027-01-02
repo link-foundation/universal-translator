@@ -393,3 +393,45 @@ directory and leave `UT_RUST` unset for the JavaScript-only run.
 mapfile -t paths < <(cd "$tests" && find ffi first_programs language -type f \( -name '*.rs' -o -name '*.rt' \))
 node experiments/issue-89/rattle-dialect.mjs "$tests" --include-rs --language "${paths[@]}"
 ```
+
+## Proofs for language examples
+
+The [pinned rules](../evidence/rattle-with-proofs.json.gz) enable proofs for
+95 of the 157 binaries. The other 62 turn proofs off upstream. The
+[proof runner](../../../../../../../scripts/rattle-language-proofs.mjs)
+builds dependencies in order. It requires a nonempty interface and layout
+for each library, checks contracts and theorems, then runs the executable
+produced by each verdict against the upstream status, signal and stdout.
+The [upstream proof rules](https://github.com/ever-guild/rattle/blob/b49407d26f132d3c2dc5433d9f2c59a73d01c19c/rattle/bazel/proofs.bzl)
+also give the standard libraries explicit exceptions. The log lists those
+modules so a successful library check cannot imply that every module was
+proved.
+
+The [dry run](../evidence/rattle-graph-dry.log.gz) translated the inputs
+and passed a mock compiler through 28 interfaces, 28 contract sets, 123
+theorems, 28 library typing checks and 95 verdicts. The [runner tests](../evidence/rattle-verdict-after.log.gz)
+include negative cases for absent outputs, invalid exits and unrelated
+dependencies. The [workflow tests](../evidence/rattle-workflows-full.log.gz)
+passed 78 checks. These results cover orchestration. Actual verification
+requires the [hosted compiler run](https://github.com/link-foundation/universal-translator/actions/runs/53257376961).
+The local container has 1.94 GiB and the pinned rules budget several GiB
+per theorem.
+
+Run these commands separately in a checkout with the native toolchain.
+The second command requires a built Rust CLI.
+
+```sh
+RATTLE_SUITE=proofs RATTLE_VERBOSE=1 bash scripts/with-rattle.sh bash scripts/check-rattle-contracts.sh
+UT_RUST="$PWD/target/debug/universal-translator" RATTLE_SUITE=proofs RATTLE_VERBOSE=1 bash scripts/with-rattle.sh bash scripts/check-rattle-contracts.sh
+```
+
+The [upstream first-attempt requirement](https://github.com/ever-guild/rattle/blob/b49407d26f132d3c2dc5433d9f2c59a73d01c19c/rattle/tests/defs.bzl#L125-L134)
+also applies when the optimizer could retry a verdict. Omitting
+`--no-fallback` allowed that retry. Two [new checks failed](../evidence/optimizer-before.log.gz)
+before the runner began supplying the bodies of every reachable crate
+and requiring the first attempt to succeed. All [37 project checks](../evidence/optimizer-after.log.gz)
+then passed. The [updated dry run](../evidence/optimizer-graph.log.gz)
+uses 123 body files. With the actual pinned compiler under emulation,
+the translated `erased_runs` program produced [415 bytes of optimizer
+input and 169 bytes of exports](../evidence/rattle-optimizer-check.log.gz).
+This checks the compiler interface independently of the proof result.
