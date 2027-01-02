@@ -6,11 +6,11 @@ from pathlib import Path
 
 LANGUAGE = Path("tests/language")
 RULES = {"program_test", "rattle_library"}
-# See tests/defs.bzl and bazel/rules.bzl. Proof options have no effect on MIR.
+# See tests/defs.bzl and bazel/rules.bzl. Keep proof settings separate from execution.
 FIELDS = {"name", "root", "output", "const_eval", "status", "interpret",
-          "crate_env", "deps", "uses_core"}
-IGNORED = {"srcs", "proved", "proofs", "specs", "unproved", "threads",
-           "needs_type_depth", "sliced", "optimize_too", "large", "visibility"}
+          "crate_env", "deps", "uses_core", "proved", "unproved", "sliced",
+          "needs_type_depth"}
+IGNORED = {"srcs", "threads", "optimize_too", "large", "visibility"}
 
 
 def value(node, bindings):

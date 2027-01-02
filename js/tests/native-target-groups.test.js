@@ -298,6 +298,30 @@ describe('translation-only CI', () => {
     ).toBe(true);
   });
 
+  it('requires the pinned verdicts for Rattle and native dispatches independently of publication', () => {
+    const job = jobs['rattle-verdicts'];
+    expect(job.if).toContain("github.event_name == 'workflow_dispatch'");
+    expect(job.if).toContain("inputs.release_mode == 'rattle'");
+    expect(job.if).toContain("inputs.release_mode == 'native'");
+    expect(job.with.native).toBe(`\${{ ${optIn} }}`);
+    expect(jobs['pipeline-status'].needs).toContain('rattle-verdicts');
+    expect(
+      jobs['pipeline-status'].steps.filter((step) =>
+        step.if?.includes("needs.rattle-verdicts.result != 'success'")
+      ).length
+    ).toBe(2);
+    expect(jobs.release.needs.includes('rattle-verdicts')).toBe(false);
+    const worker = parse(readFileSync(job.uses, 'utf8')).jobs[
+      'rattle-verdicts'
+    ];
+    expect(worker.env.RATTLE_SUITE).toBe('proofs');
+    expect(
+      worker.steps.some(
+        (step) => step.if === 'inputs.native' && step.run?.includes('UT_RUST=')
+      )
+    ).toBe(true);
+  });
+
   for (const name of ['cross-language', 'priority-inputs']) {
     it(`makes target toolchains optional in ${name}`, () => {
       const reusable = parse(readFileSync(jobs[name].uses, 'utf8'));

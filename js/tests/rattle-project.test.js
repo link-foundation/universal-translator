@@ -12,6 +12,7 @@ import {
 import { dirname, join } from 'node:path';
 import { tmpdir } from 'node:os';
 import { checkPrograms } from '../../scripts/check-rattle-language.mjs';
+import { checkLanguageProofs } from '../../scripts/rattle-language-proofs.mjs';
 import { callTable } from '../../scripts/rattle-call-table.mjs';
 import { translateRattleProject } from '../../scripts/translate-rattle-project.mjs';
 import {
@@ -748,4 +749,145 @@ describe('Rattle language programs', () => {
       );
     });
   }
+});
+
+describe('Rattle language proofs', () => {
+  const rules = [
+    {
+      package: 'library/core',
+      name: 'core',
+      uses_core: false,
+      sliced: true,
+      needs_type_depth: 0,
+      unproved: ['raw'],
+    },
+    { package: 'tests/language/packages', name: 'base', root: 'base.rt' },
+    {
+      package: 'tests/language/packages',
+      name: 'middle',
+      root: 'middle.rt',
+      deps: [':base'],
+    },
+    {
+      package: 'tests/language/packages',
+      name: 'app',
+      binary: true,
+      root: 'main.rs',
+      deps: [':middle'],
+      status: 7,
+      output: 'result.txt',
+      crate_env: { A: 'b' },
+    },
+    {
+      package: 'tests/language/ignored',
+      name: 'ignored',
+      binary: true,
+      proved: false,
+    },
+  ];
+
+  function exercise(
+    { file, root },
+    { fail, status = 7, stdout = 'seen\n', inputs = rules } = {}
+  ) {
+    const steps = new Map();
+    const executed = [];
+    file('library/core/src/lib.rt', 'pub fn zero() -> u8 { 0 }');
+    const dir = 'tests/language/packages';
+    file(`${dir}/base.rt`, 'pub fn value() -> u8 { 7 }');
+    file(`${dir}/middle.rt`, 'pub fn value() -> u8 { base::value() }');
+    file(`${dir}/main.rs`, 'fn main() -> u8 { middle::value() }');
+    file(`${dir}/proofs/Lib.antt`, 'original proof');
+    file(`${dir}/result.txt`, 'seen\n');
+    checkLanguageProofs(root, join(root, 'stage'), inputs, {
+      invoke(step, args) {
+        const key = `${args[args.indexOf('--crate-name') + 1]}/${step}`;
+        expect(steps.has(key)).toBe(false);
+        steps.set(key, args);
+        if (key === fail) {
+          throw new Error('Proof failed');
+        }
+        for (const flag of ['--output', '--codegen-output']) {
+          if (args.includes(flag)) {
+            writeFileSync(args[args.indexOf(flag) + 1], step);
+          }
+        }
+      },
+      run(path) {
+        executed.push(path);
+        return { status, stdout: Buffer.from(stdout) };
+      },
+    });
+    return { steps, executed };
+  }
+
+  it('proves every eligible target once and executes only the linked verdict', () => {
+    fixture((temp) => {
+      const { steps, executed } = exercise(temp);
+      expect(steps.size).toBe(15);
+      expect(steps.get('core/contracts')).toContain('--max-type-depth');
+      expect(steps.get('core/contracts')).toContain('0');
+      expect(steps.get('core/theorem')).toContain('raw');
+      expect(steps.get('core/typing')).toContain('--sliced');
+      const theorem = steps.get('app/theorem');
+      expect(theorem).toContain('app/A=b');
+      expect(theorem.at(-1)).toBe(
+        join(temp.root, 'stage/tests/language/packages/main.rs')
+      );
+      expect(theorem).toContain(
+        `Lib.antt=${join(temp.root, 'tests/language/packages/proofs/Lib.antt')}`
+      );
+      const files = (key, suffix) =>
+        steps
+          .get(key)
+          .filter((a) => a.endsWith(suffix))
+          .map((a) => a.split('/').at(-1));
+      expect(files('app/theorem', '.contracts')).toEqual([
+        'core.contracts',
+        'middle.contracts',
+      ]);
+      expect(files('middle/typing', '.contracts')).toEqual([
+        'core.contracts',
+        'base.contracts',
+      ]);
+      expect(
+        steps
+          .get('app/verdict')
+          .slice(-4)
+          .map((a) => a.split('/').at(-1))
+      ).toEqual([
+        'core.theorem',
+        'base.typing',
+        'middle.typing',
+        'app.theorem',
+      ]);
+      expect(executed).toEqual([
+        join(temp.root, 'stage/objects/tests/language/packages/app.verdict'),
+      ]);
+    });
+  });
+
+  for (const failure of [
+    { fail: 'middle/typing' },
+    { fail: 'app/verdict' },
+    { status: 0 },
+    { stdout: 'seen' },
+  ]) {
+    it(`rejects a failed proof or mismatched result ${JSON.stringify(failure)}`, () => {
+      fixture((temp) =>
+        expect(() => exercise(temp, failure)).toThrow(/Failed Rattle proofs/u)
+      );
+    });
+  }
+
+  it('refuses a proved program whose dependency opted out', () => {
+    fixture((temp) => {
+      const inputs = rules.map((rule) =>
+        rule.name === 'base' ? { ...rule, proved: false } : rule
+      );
+      expect(() => exercise(temp, { inputs })).toThrow(
+        /Missing Rattle dependency/u
+      );
+    });
+  });
 });

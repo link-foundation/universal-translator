@@ -17,7 +17,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import { createTranslator } from '../js/src/index.js';
 import { runCompiler } from './rattle-project.mjs';
 
-function label(rule) {
+export function label(rule) {
   return (
     rule.package + (basename(rule.package) === rule.name ? '' : `:${rule.name}`)
   );
@@ -83,7 +83,7 @@ function prepare(rule, root, work, translator) {
   return join(work, relative(root, source));
 }
 
-function dependencies(rule) {
+export function dependencies(rule) {
   const deps = (rule.deps ?? []).map((dep) => {
     if (dep.startsWith(':')) {
       return rule.package + dep;
@@ -94,7 +94,7 @@ function dependencies(rule) {
   return rule.uses_core === false ? deps : ['library/core', ...deps];
 }
 
-function environment(rule) {
+export function environment(rule) {
   return Object.entries(rule.crate_env ?? {}).flatMap(([name, value]) => [
     '--env',
     `${rule.name}/${name}=${value}`,
@@ -142,7 +142,7 @@ function interpret(crate, compile) {
 }
 
 // Use the pinned program_test stack limit and scratch directory argument.
-function runExecutable(binary) {
+export function runExecutable(binary) {
   const runner = process.env.RATTLE_QEMU;
   const command = runner
     ? [runner, '-s', '8388608', '-cpu', 'max', binary]
@@ -188,7 +188,10 @@ function execute(crate, compile, run) {
     ...inputs.flatMap((item) => environment(item.rule)),
     ...crates,
   ]);
-  const result = run(binary);
+  return executableOutput(rule, run(binary));
+}
+
+export function executableOutput(rule, result) {
   if (result.error) {
     throw result.error;
   }
@@ -303,10 +306,7 @@ export function checkPrograms(
   );
 }
 
-if (
-  process.argv[1] &&
-  pathToFileURL(resolve(process.argv[1])).href === import.meta.url
-) {
+export async function languageInputs() {
   const root = realpathSync(join(process.env.RATTLE_LIBRARY, '..'));
   const adapter = fileURLToPath(
     new URL('./rattle-language-inputs.py', import.meta.url)
@@ -319,6 +319,14 @@ if (
     ? (await import('./check-rosetta.mjs')).rustEngine(rust)
     : createTranslator();
   console.log('Translating Rattle with', rust ? 'Rust' : 'JavaScript');
+  return { root, rules, translator };
+}
+
+if (
+  process.argv[1] &&
+  pathToFileURL(resolve(process.argv[1])).href === import.meta.url
+) {
+  const { root, rules, translator } = await languageInputs();
   checkPrograms(root, resolve(process.argv[2]), rules, runCompiler, {
     translator,
   });

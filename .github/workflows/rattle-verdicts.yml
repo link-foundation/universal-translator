@@ -1,0 +1,65 @@
+name: Rattle verification
+
+on:
+  workflow_call:
+    inputs:
+      native:
+        type: boolean
+        default: false
+      artifact-name:
+        type: string
+        required: true
+      source-tree:
+        type: string
+        required: true
+
+permissions:
+  contents: read
+
+# Apply Git settings before actions/checkout initializes the repository.
+env:
+  UT_TRANSLATION_ONLY: ${{ !inputs.native && '1' || '' }}
+  GIT_CONFIG_COUNT: '1'
+  GIT_CONFIG_KEY_0: init.defaultBranch
+  GIT_CONFIG_VALUE_0: main
+  GIT_HTTP_LOW_SPEED_LIMIT: '100'
+  GIT_HTTP_LOW_SPEED_TIME: '30'
+
+jobs:
+  rattle-verdicts:
+    name: Prove translated libraries and run each verified executable
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    env:
+      RATTLE_SUITE: proofs
+      RATTLE_VERBOSE: '1'
+    steps:
+      - uses: actions/checkout@v7
+        with: { persist-credentials: false }
+      - uses: actions/setup-node@v7
+        with: { node-version: '24.x', cache: npm }
+      - uses: actions/cache/restore@v6
+        with:
+          path: vendor/meta-language-grammar/src
+          key: meta-grammar-v1-${{ hashFiles('vendor/meta-language-grammar/SOURCE.json') }}
+          restore-keys: meta-grammar-v1-
+      - name: Verify the Rust artifact belongs to this source tree
+        if: inputs.native
+        env:
+          EXPECTED: ${{ inputs.source-tree }}
+        run: test -n "$EXPECTED" && test "$(git rev-parse 'HEAD^{tree}')" = "$EXPECTED"
+      - run: npm ci --no-audit --no-fund
+      - name: Fetch the tested Rust translator for native validation
+        if: inputs.native
+        uses: actions/download-artifact@v8
+        env:
+          NODE_OPTIONS: --disable-warning=DEP0005
+        with:
+          name: ${{ inputs.artifact-name }}
+          path: target/debug
+      - name: Select the Rust translator
+        if: inputs.native
+        run: |
+          chmod +x target/debug/universal-translator
+          echo "UT_RUST=$PWD/target/debug/universal-translator" >> "$GITHUB_ENV"
+      - run: bash scripts/with-rattle.sh bash scripts/check-rattle-contracts.sh

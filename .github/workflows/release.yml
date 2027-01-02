@@ -639,6 +639,18 @@ jobs:
       - run: npm ci --no-audit --no-fund
       - run: bash scripts/with-rattle.sh bash scripts/check-rattle-contracts.sh
 
+  rattle-verdicts:
+    needs: [translation]
+    if: >-
+      !cancelled() && github.event_name == 'workflow_dispatch' &&
+      (inputs.release_mode == 'rattle' ||
+       (inputs.release_mode == 'native' && needs.translation.result == 'success'))
+    uses: ./.github/workflows/rattle-verdicts.yml
+    with:
+      native: ${{ github.event_name == 'workflow_dispatch' && inputs.release_mode == 'native' }}
+      artifact-name: ${{ needs.translation.outputs.artifact-name }}
+      source-tree: ${{ needs.translation.outputs.source-tree }}
+
   native-translation:
     outputs:
       translator: ${{ steps.upload-translator.outputs.artifact-id }}
@@ -1400,6 +1412,7 @@ jobs:
       - priority-inputs
       - cross-language
       - rattle-proof
+      - rattle-verdicts
       - native-translation
       - rosetta-native
       - rosetta-conformance
@@ -1448,7 +1461,7 @@ jobs:
       - name: Require the requested Rattle proof
         if: >-
           github.event_name == 'workflow_dispatch' && inputs.release_mode == 'rattle' &&
-          needs.rattle-proof.result != 'success'
+          (needs.rattle-proof.result != 'success' || needs.rattle-verdicts.result != 'success')
         run: |
           echo "::error::The requested Rattle proof did not succeed."
           exit 1
@@ -1456,7 +1469,8 @@ jobs:
       - name: Require requested native checks
         if: >-
           github.event_name == 'workflow_dispatch' && inputs.release_mode == 'native' &&
-          (needs.native-translation.result != 'success' || needs.rosetta-native.result != 'success')
+          (needs.native-translation.result != 'success' || needs.rosetta-native.result != 'success' ||
+           needs.rattle-verdicts.result != 'success')
         run: |
           echo "::error::The requested native execution checks did not succeed."
           exit 1

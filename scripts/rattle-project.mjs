@@ -121,7 +121,7 @@ function crateFlags(name, { edition, features = [], debugAssertions }) {
   ];
 }
 
-function checkedLogic({ root, binary, dir }, compile) {
+export function checkedLogic({ root, binary, dir }, compile) {
   if (!root) {
     throw new Error(
       'Set RATTLE_LIBRARY to the pinned rattle/library directory'
@@ -219,7 +219,52 @@ function verifyCrate(
   compile
 ) {
   const context = (state.context ??= checkedLogic(state, compile));
-  const below = flags('--contracts', state.contracts);
+  const result = proveCrate({
+    project,
+    source,
+    binary,
+    imports,
+    context,
+    compile,
+    contracts: state.contracts,
+    theorems: state.theorems,
+    selection: core ? coreSelection : [],
+    sliced: core,
+    executable: Boolean(state.executable),
+  });
+  // A later sibling can still fail. Export after all verdicts succeed.
+  if (binary && state.executable) {
+    state.outputs.push([result.verdict, state.executable]);
+  }
+  // Independent siblings share only explicit dependency proofs.
+  if (dependency) {
+    state.theorems.push(result.linked);
+    if (core) {
+      state.hasCore = true;
+    }
+    state.contracts.push(result.contracts);
+  }
+}
+
+// Shared by linear project checks and the pinned Bazel dependency graph.
+// A library's theorem sees direct contracts. Its typing step also needs the
+// private layouts of transitive dependencies. A binary obtains both checks
+// from its own verdict, using the linked theorems in dependency order.
+export function proveCrate({
+  project,
+  source,
+  binary,
+  imports,
+  context,
+  compile,
+  contracts: direct,
+  allContracts = direct,
+  theorems,
+  selection,
+  sliced,
+  executable,
+}) {
+  const below = flags('--contracts', direct);
   const specs = [
     ...anttFiles(project, 'specs'),
     ...anttFiles(project, 'lemmas'),
@@ -240,7 +285,7 @@ function verifyCrate(
   }
   const theorem = compile('theorem', [
     ...shared,
-    ...(core ? coreSelection : []),
+    ...selection,
     ...(binary ? flags('--spec', specs) : ['--contracts', contracts]),
     ...flags('--antt', proofs),
     source,
@@ -248,31 +293,19 @@ function verifyCrate(
   if (binary) {
     const verdict = compile('verdict', [
       ...context,
-      ...(state.executable ? [] : ['--mir']),
-      ...state.theorems,
+      ...(executable ? [] : ['--mir']),
+      ...theorems,
       theorem,
     ]);
-    // A later sibling can still fail. Export after all verdicts succeed.
-    if (state.executable) {
-      state.outputs.push([verdict, state.executable]);
-    }
-  } else {
-    const typed = compile('typing', [
-      ...context,
-      ...below,
-      ...(core ? ['--sliced'] : []),
-      theorem,
-    ]);
-    // Sibling checks can share dependency proofs, but their outputs must
-    // never become implicit dependencies of each other or the final binary.
-    if (dependency) {
-      state.theorems.push(core ? theorem : typed);
-      if (core) {
-        state.hasCore = true;
-      }
-      state.contracts.push(contracts);
-    }
+    return { verdict };
   }
+  const typed = compile('typing', [
+    ...context,
+    ...flags('--contracts', allContracts),
+    ...(sliced ? ['--sliced'] : []),
+    theorem,
+  ]);
+  return { contracts, linked: sliced ? theorem : typed };
 }
 
 function crateNames(crates, name) {

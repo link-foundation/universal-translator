@@ -921,7 +921,13 @@ itUnless(sandboxed, noPosixShell)(
 itUnless(sandboxed, noPosixShell)(
   'partitions the Rattle checks without skipping the core proof or duplicating it',
   () => {
-    for (const suite of ['contracts', 'core', 'dialect', 'language']) {
+    for (const suite of [
+      'contracts',
+      'core',
+      'dialect',
+      'language',
+      'proofs',
+    ]) {
       const result = checkRattleContracts({ RATTLE_SUITE: suite });
       expect(result.status).toBe(0);
       expect(result.calls.includes('examples/rattle/claims')).toBe(
@@ -931,6 +937,9 @@ itUnless(sandboxed, noPosixShell)(
       expect(result.calls.includes('--verify-binary')).toBe(suite === 'core');
       expect(result.calls.includes('scripts/check-rattle-language.mjs')).toBe(
         suite === 'language'
+      );
+      expect(result.calls.includes('scripts/rattle-language-proofs.mjs')).toBe(
+        suite === 'proofs'
       );
       expect(result.calls.includes('/long_arrays')).toBe(suite === 'dialect');
     }

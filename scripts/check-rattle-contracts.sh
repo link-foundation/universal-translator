@@ -78,7 +78,7 @@ fi
 # dialect suite combined. Run these suites independently in CI.
 suite=${RATTLE_SUITE:-all}
 case "$suite" in
-  all|contracts|core|dialect|language) ;;
+  all|contracts|core|dialect|language|proofs) ;;
   *) echo "Unknown Rattle suite $suite" >&2; exit 2 ;;
 esac
 programs="$RATTLE_LIBRARY/../tests/programs"
@@ -188,6 +188,10 @@ fi
 
 if [[ $suite == language || $suite == all ]]; then
   node scripts/check-rattle-language.mjs "$work/language"
+fi
+
+if [[ $suite == proofs || $suite == all ]]; then
+  node scripts/rattle-language-proofs.mjs "$work/proofs"
 fi
 
 if [[ $suite != dialect && $suite != all ]]; then
