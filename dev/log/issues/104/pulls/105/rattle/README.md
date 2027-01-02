@@ -38,10 +38,10 @@ JavaScript only. The automated library check exercises both readers.
 
 ## Grammar and compiler inputs
 
-The [dependency manifest](../../../../../../data/grammars/scalar/keyword-sources.json)
+The [dependency manifest](../../../../../../../data/grammars/scalar/keyword-sources.json)
 pins the compiler release, lexer and parser to the same revision. I downloaded
 `keyword.rt` and `parser/types.rt` again and checked both SHA-256 values.
-Running [the importer](../../../../../../scripts/scalar-keywords.mjs) on
+Running [the importer](../../../../../../../scripts/scalar-keywords.mjs) on
 those inputs reproduced `rattle.keywords` (310 bytes) and
 `rattle-clauses.ebnf` (167 bytes) byte for byte. This imports the reserved
 words and contract clause heads. The remaining grammar and bindings are
@@ -101,13 +101,13 @@ Both versions of [erased_runs](https://github.com/ever-guild/rattle/blob/b49407d
 exited 0. Both versions of [lexical](https://github.com/ever-guild/rattle/blob/b49407d26f132d3c2dc5433d9f2c59a73d01c19c/rattle/tests/language/lexical/src/main.rt)
 failed to compile at `&str` without the library dependencies.
 
-The [compiler workflow script](../../../../../../scripts/check-rattle-contracts.sh)
+The [compiler workflow script](../../../../../../../scripts/check-rattle-contracts.sh)
 verifies the translated `claims` library with the original AnTT proof.
 It also copies the translated project and replaces the proof of the first
 signed equality with `omega`. The checker must reject that goal in
 `claims/proofs/Lib.antt`. The expected diagnostic comes from
 [an earlier native failure](../../../../99/pulls/102/README.md#signed-rattle-proofs).
-The [setup tests](../../../../../../js/tests/native-setup-scripts.test.js)
+The [setup tests](../../../../../../../js/tests/native-setup-scripts.test.js)
 simulate the command results and require the script to fail for an
 unexpectedly accepted proof, an unrelated failure or a wrong exit status.
 The local run did not load the AnTT libraries. The
