@@ -55,3 +55,42 @@ cargo test -j 1 --test sqlite_nested_calls
   [537 packaged fixtures](evidence/fixture-eager.log.gz) were present.
   These checks cover the registered contracts. The full catalog and
   self-translation reports remain separate.
+
+## Conditional calls and loop exits
+
+The [divisibility job](evidence/164909869788.log.gz) failed on both engines
+at lines 2104–2109. Page [2006](evidence/branches-before-2006.log.gz)
+returned from two nested conditions inside a counted loop. Specialization
+had passed the loop unchanged to a planner that cannot execute returns.
+It now saves the result, stops the counted loop and guards the remaining
+statements. A return inside a deeper loop cannot use that break. The
+tests cover an empty iteration range, the first iteration and rejection
+of a counter read outside its scope.
+
+Page [9910](evidence/branches-before-9910.log.gz) calls a helper in a branch
+test. The previous planner expanded only initializers, assignments and
+printed values. The new invocation stays inside the enclosing scope.
+A call in a short-circuited right operand still cannot be hoisted.
+The [algebra job](evidence/164909869753.log.gz) at lines 2155–2157
+exposed [another refusal](evidence/tropical-before.log.gz) on page 13784.
+A conditional return inside a nested helper now moves all following
+statements to the alternate branch. A test checks a skipped division by
+zero and rejection when the divisor can actually be zero.
+
+```sh
+bun --smol experiments/issue-104/sql-translation.mjs 2006 9910 13784
+bun --smol test js/tests/sqlite-nested-calls.test.js
+bun --smol test js/tests/sqlite-flow.test.js -t 'scopes a counted loop'
+python3 experiments/issue-104/sql-plans.py
+```
+
+- All three [native outputs and readbacks](evidence/tropical-native.log.gz)
+  and [12 nested call tests](evidence/tropical-tests.log.gz) passed.
+- [The existing test](evidence/branches-suite.log.gz) required rejection
+  of an in-scope return. Its [replacement](evidence/branches-counted.log.gz)
+  verifies actual values. The [translation suite](evidence/tropical-suite.log.gz)
+  passed 417 tests and skipped one native-only test.
+- [Eight isolated Rust expansions](evidence/tropical-plans.log.gz) matched
+  the JavaScript statements. This harness supplies the original tree for
+  the single counted helper directly to the scope and expansion functions.
+  Both full Rust test targets still require hosted verification.

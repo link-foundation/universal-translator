@@ -87,5 +87,31 @@ put a supplementary character before U+E000. Comparing code points
 in the callback now agrees with Python. The [three tests](evidence/sort-after.log.gz)
 cover equal words under case conversion, decreasing lengths and stability
 by either column. [Bun output](evidence/sort-javascript.log.gz) matches
-[Python output](evidence/sort-python.log.gz). Both tasks still lack
-complete translation contracts.
+[Python output](evidence/sort-python.log.gz).
+
+For task 2208 the [fixture generator](../../../../../../examples/rosetta/priority/sort-stability.mjs)
+observes JavaScript's built-in sort. Four programs check whether row
+indices are in stable order. The three negative controls break the city
+tie, the country tie or the order of distinct keys. A finite sample
+cannot establish a language guarantee. The [sort examples](../../../../../../examples/rosetta/more-examples.md#sorting-with-a-callback-and-stable-keys)
+link the specifications. Task 344 still needs portable callback support.
+
+The [SQL translator](evidence/stable-regression-before.log.gz) and the
+[independent SQL generator](evidence/stable-recipe-before.log.gz) both
+assumed every array held words. The dictionary now ranks only the text
+columns. Numeric indices keep their values, and a row outside the text
+array fails validation. The [regression](evidence/stable-regression.log.gz)
+and [SQLite comparison](evidence/stable-sql-final.log.gz) passed. The
+[131 independent readbacks](evidence/stable-inputs-final.log.gz),
+[12 directions and four native sources](evidence/stable-native-final.log.gz),
+[eight additional native inputs](evidence/stable-machine-final.log.gz)
+and [JVM and WebAssembly checks](evidence/stable-focused.log.gz) passed.
+The hosted Rust translator still needs to run these cases.
+
+```sh
+bun --smol test js/tests/rosetta-sorting.test.js js/tests/sqlite-lifetimes.test.js
+node experiments/issue-104/priority-digests.mjs 2208
+node experiments/issue-99/independent.mjs 2208
+bun --smol experiments/issue-57-session/priority-probes.mjs - 2208
+bun --smol experiments/issue-104/sql-translation.mjs 2208 10225 13300
+```

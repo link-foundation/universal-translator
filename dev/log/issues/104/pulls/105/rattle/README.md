@@ -435,3 +435,38 @@ uses 123 body files. With the actual pinned compiler under emulation,
 the translated `erased_runs` program produced [415 bytes of optimizer
 input and 169 bytes of exports](../evidence/rattle-optimizer-check.log.gz).
 This checks the compiler interface independently of the proof result.
+
+## Executables, baseline and optimizer variants
+
+The [first rerun](../evidence/164910434897.log.gz) passed all 157 programs
+at `df6f8ebb1`, including the previously failing field call on line 576.
+The [expanded rerun](../evidence/164912169298.log.gz) at `b77795256` passed
+157 native executables and 152 MIR checks. Line 610 records the same
+exit code and 25 bytes of output for both forms of `generic_statics`.
+These checks use the JavaScript translator and unproved builds.
+
+The [pinned rules](../evidence/variants.json.gz) also request a baseline
+for every program and both whole-program and per-crate optimization for
+27 programs. Of those 27, 19 have proofs enabled. Each variant follows
+its program's proof setting. The [mock run](../evidence/variants-graph.log.gz)
+covered 228 verdict invocations across 95 programs, counting default and
+baseline for each and two optimized variants for the 19. It cannot verify
+a theorem. The [40 runner tests](../evidence/variants-after.log.gz)
+exercise argument selection and failure handling.
+
+The [initial compiler probe](../evidence/variants-compiler.log.gz) failed
+because the optimizer reserves 9 GiB of virtual address space. A
+[bounded run](../evidence/variants-small.log.gz) measured resident memory
+separately and stopped on excess use. All three executables returned
+zero. Peak sampled compiler use stayed under 58 MiB on this small input.
+Run the following on Linux with the pinned compiler and source checkout.
+Set `RATTLE_QEMU` if the x86-64 compiler requires emulation.
+
+```sh
+python3 experiments/issue-104/rattle-variants.py "$RATTLE_LIBRARY/.."
+```
+
+These measurements do not establish that proofs fit locally. The
+[upstream memory measurements](https://github.com/ever-guild/rattle/blob/b49407d26f132d3c2dc5433d9f2c59a73d01c19c/rattle/bazel/proofs.bzl#L41-L57)
+give 7,900 MB for a large library theorem alone. The proof job must run
+on a larger runner.
