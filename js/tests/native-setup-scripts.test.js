@@ -683,12 +683,18 @@ if [[ "$2" == translate && "$3" == examples/rattle/claims ]]; then
   cp -R "$3" "$4"
 elif [[ "$2" == verify && "\${*: -2:1}" == --executable ]]; then
   for arg in "$@"; do
-    if [[ "$arg" == */unit=*/unit.bin ]]; then
-      printf '#!/usr/bin/env bash\\nexit 0\\n' >"\${arg#*=}"
+    if [[ "$arg" == *=*.bin ]]; then
+      case "$arg" in
+        */wide.bin) status=7 ;;
+        */unsafe_bounds.bin) status=1 ;;
+        */never.bin) status=$PANIC_STATUS ;;
+        *) status=0 ;;
+      esac
+      printf '#!/usr/bin/env bash\\nexit %s\\n' "$status" >"\${arg#*=}"
       chmod +x "\${arg#*=}"
     fi
   done
-  printf '#!/usr/bin/env bash\\nexit %s\\n' "$VERDICT_STATUS" >"\${!#}"
+  printf '#!/usr/bin/env bash\\nprintf "%%s" "$VERDICT_OUTPUT"\\nexit %s\\n' "$VERDICT_STATUS" >"\${!#}"
   chmod +x "\${!#}"
 elif [[ "$2" == verify && "$3" == */invalid/claims ]]; then
   grep -Fxq '  prove = λ known. omega;' "$3/proofs/Lib.antt" || exit 2
@@ -728,6 +734,8 @@ done`,
         TRANSLATED_STATUS: '42',
         VERIFY_STATUS: '',
         VERDICT_STATUS: '7',
+        PANIC_STATUS: '132',
+        VERDICT_OUTPUT: '',
         ...env,
         RATTLE: 'rattle',
         RATTLE_QEMU: '',
@@ -771,9 +779,8 @@ itUnless(sandboxed, noPosixShell)(
       'Executed verified unit with exit status 0'
     );
     expect(result.calls).toMatch(
-      /verify .*\/doubled --dependency .*\/core .*--verify-binary .*\/never --verify-binary .*\/unit=.*\/unit.bin /u
+      /verify .*\/doubled --dependency .*\/core .*--verify-binary .*\/never=.*\/never.bin --verify-binary .*\/unit=.*\/unit.bin /u
     );
-    expect(result.calls).not.toContain('never.bin');
     expect(result.calls).toContain(
       `/doubled --dependency ${result.root}/library/core`
     );
@@ -864,6 +871,50 @@ itUnless(sandboxed, noPosixShell)(
       expect(check).toContain(`/${producer}.rti`);
       expect(check).toContain(`/${producer}.rtc`);
     }
+  }
+);
+
+itUnless(sandboxed, noPosixShell)(
+  'checks the Rattle program exit codes, abort status and empty output against upstream',
+  () => {
+    const result = checkRattleContracts({ RATTLE_SUITE: 'core' });
+    expect(result.status).toBe(0);
+    expect(result.stdout).toContain(
+      'Executed verified never with exit status 132'
+    );
+    expect(result.stdout).toContain(
+      'Executed verified wide with exit status 7'
+    );
+    expect(result.stdout).toContain(
+      'Executed verified unsafe_bounds with exit status 1'
+    );
+    for (const name of [
+      'cyclic_impls',
+      'derefs',
+      'erased_runs',
+      'held_impls',
+      'maybe_nan',
+      'nested_linear',
+      'operators',
+    ]) {
+      expect(result.stdout).toContain(
+        `Executed verified ${name} with exit status 0`
+      );
+    }
+    const unexpectedReturn = checkRattleContracts({
+      RATTLE_SUITE: 'core',
+      PANIC_STATUS: '0',
+    });
+    expect(unexpectedReturn.status).toBe(1);
+    expect(unexpectedReturn.stderr).toContain(
+      'Expected verified never to exit 132'
+    );
+    const noisy = checkRattleContracts({
+      RATTLE_SUITE: 'core',
+      VERDICT_OUTPUT: 'unexpected',
+    });
+    expect(noisy.status).toBe(1);
+    expect(noisy.stderr).toContain('Unexpected output from verified doubled');
   }
 );
 

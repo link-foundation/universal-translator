@@ -92,7 +92,11 @@ verify_executable() {
 
 run_verified() {
   local name=${1##*/} expected=$2 status=0
-  "${runner[@]}" "$1.bin" || status=$?
+  (ulimit -s 8192; "${runner[@]}" "$1.bin" </dev/null >"$work/stdout") || status=$?
+  if [[ -s "$work/stdout" ]]; then
+    echo "Unexpected output from verified $name" >&2
+    exit 1
+  fi
   if [[ $status != "$expected" ]]; then
     echo "Expected verified $name to exit $expected, got $status" >&2
     exit 1
@@ -156,11 +160,30 @@ if [[ $suite == core || $suite == all ]]; then
   node scripts/rattle-project.mjs translate "$programs/levels/lists" "$work/lists"
   node scripts/rattle-project.mjs translate "$prover/scalars/limits" "$work/limits"
   node scripts/rattle-project.mjs translate "$prover/doubled" "$work/doubled"
+  # These program_test targets require only core. Preserve each target's
+  # exit code and validate its own proofs, including the 128-bit addition.
+  language=(cyclic_impls derefs erased_runs held_impls maybe_nan nested_linear operators unsafe_bounds wide)
+  binaries=()
+  for name in "${language[@]}"; do
+    node scripts/rattle-project.mjs translate "$RATTLE_LIBRARY/../tests/language/$name" "$work/$name"
+    binaries+=(--verify-binary "$work/$name=$work/$name.bin")
+  done
   verify_executable "$work/doubled" 7 --dependency "$RATTLE_LIBRARY/core" \
     --verify-library "$work/lists" --verify-library "$work/limits" \
-    --verify-binary "$work/never" --verify-binary "$work/unit=$work/unit.bin"
-  # Never diverges. Only request and execute the returning entry point.
+    --verify-binary "$work/never=$work/never.bin" --verify-binary "$work/unit=$work/unit.bin" \
+    "${binaries[@]}"
+  # never.rt calls abort() immediately. tests/defs.bzl defines PANICKED
+  # as the shell status for SIGILL. Core dumps are disabled above.
+  run_verified "$work/never" 132
   run_verified "$work/unit" 0
+  for name in "${language[@]}"; do
+    case "$name" in
+      unsafe_bounds) expected=1 ;;
+      wide) expected=7 ;;
+      *) expected=0 ;;
+    esac
+    run_verified "$work/$name" "$expected"
+  done
 fi
 
 if [[ $suite != dialect && $suite != all ]]; then
