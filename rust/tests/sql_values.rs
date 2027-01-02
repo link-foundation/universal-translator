@@ -32,6 +32,26 @@ fn sqlite_counted_integer_function_keeps_sequential_scoped_updates() {
 }
 
 #[test]
+fn sqlite_counted_integer_function_retests_a_shrinking_parameter_bound() {
+    let translator = Translator::new();
+    for step in [
+        "index = index - 1;",
+        "index = index - 1; previous = current;",
+    ] {
+        let source = FIBONACCI.replace("previous = current;", step);
+        let checked = check_equivalence(
+            &translator,
+            (&source, "javascript"),
+            (None, "sql"),
+            Options::default(),
+        )
+        .unwrap();
+        assert!(checked.equivalent, "{:?}", checked.differences);
+        assert!(checked.translation.contains("WITH RECURSIVE ut_run"));
+    }
+}
+
+#[test]
 fn sqlite_counted_integer_function_requires_scoped_and_safe_state() {
     let translator = Translator::new();
     for (before, after) in [
@@ -40,7 +60,7 @@ fn sqlite_counted_integer_function_requires_scoped_and_safe_state() {
             "const next = previous + current;",
             "const next = next + current;",
         ),
-        ("previous = current;", "index = index - 1;"),
+        ("previous = current;", "index = index + 1;"),
         (
             "previous + current",
             "previous * 9007199254740991 + current",

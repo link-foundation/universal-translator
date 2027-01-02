@@ -63,11 +63,21 @@ describe('SQLite counted integer function', () => {
     assert.match(checked.translation, /WITH RECURSIVE/u);
   });
 
-  it('rejects escaping locals, a changing bound and unsafe intermediates', () => {
+  it('retests a shrinking parameter bound at each iteration', () => {
+    for (const [update, expected] of [
+      ['index = index - 1;', '0\n'.repeat(7)],
+      ['index = index - 1; previous = current;', '0\n1\n1\n3\n8\n55\n6765\n'],
+    ]) {
+      const source = fibonacci.source.replace('previous = current;', update);
+      assertLinkedState(source, expected);
+    }
+  });
+
+  it('rejects escaping locals, an unbounded loop and unsafe intermediates', () => {
     for (const [before, after] of [
       ['return previous;', 'return next;'],
       ['const next = previous + current;', 'const next = next + current;'],
-      ['previous = current;', 'index = index - 1;'],
+      ['previous = current;', 'index = index + 1;'],
       ['previous + current', 'previous * 9007199254740991 + current'],
       ['previous + current', 'previous % 0'],
     ]) {
