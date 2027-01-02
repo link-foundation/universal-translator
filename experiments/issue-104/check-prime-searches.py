@@ -43,10 +43,16 @@ def check(page, answers, counter, count):
             input=source["c"], text=True, check=True,
         )
         assert subprocess.check_output([binary], text=True) == output
+    if page == 14391:
+        original = subprocess.check_output([
+            "bun", "--smol", "-e",
+            "import {searchByCandidate} from './examples/rosetta/integer-search/pseudoprimes.mjs';"
+            "console.log(searchByCandidate)",
+        ], text=True)
     for limit in [count, count - 3]:
         for language, command, condition in [
             ("python", [sys.executable, "-c"], f"{counter} < {count}"),
-            ("javascript", ["bun", "--smol", "-e"], f"found < {count}"),
+            ("javascript", ["bun", "--smol", "-e"], f"{'k' if page == 14391 else 'found'} < {count}"),
         ]:
             code = fixture["source"] if language == "javascript" else source[language]
             assert code.count(condition) == 1
@@ -60,6 +66,11 @@ def check(page, answers, counter, count):
                     input=result, text=True,
                 )
             assert result.splitlines() == expected[:limit]
+        if page == 14391:
+            slow = original.replace(f"found < {count}", f"found < {limit}")
+            assert subprocess.check_output(
+                ["bun", "--smol", "-e", slow], text=True,
+            ).splitlines() == expected[:limit]
     print(f"{page} passed C -ftrapv and Python/JS exact checks at {count} and {count-3}")
 
 

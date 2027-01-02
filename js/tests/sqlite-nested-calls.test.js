@@ -5,6 +5,8 @@ import task from '../../examples/rosetta/1390.json' with { type: 'json' };
 import countedReturn from '../../examples/rosetta/2006.json' with { type: 'json' };
 import conditionalCall from '../../examples/rosetta/9910.json' with { type: 'json' };
 import tropical from '../../examples/rosetta/13784.json' with { type: 'json' };
+import poulet from '../../examples/rosetta/14391.json' with { type: 'json' };
+import { searchByCandidate } from '../../examples/rosetta/integer-search/pseudoprimes.mjs';
 import reversedPrimes from '../../examples/rosetta/18580.json' with { type: 'json' };
 import {
   assertBehavior,
@@ -13,6 +15,22 @@ import {
 import { checkEquivalence, createTranslator } from '../src/index.js';
 
 const translator = createTranslator();
+
+it('fits the Super-Poulet search in the SQLite flow budget and preserves numeric order', () => {
+  const result = checkEquivalence(translator, {
+    source: poulet.source,
+    from: 'javascript',
+    to: 'sql',
+  });
+  assert.ok(result.equivalent);
+  if (!translationOnly) {
+    const observe = fixtureObserver();
+    assertBehavior(observe, searchByCandidate, 'javascript', poulet.runs);
+    assertBehavior(observe, result.translation, 'sql', poulet.runs);
+    const back = translator.translate(result.translation, 'sql', 'javascript');
+    assertBehavior(observe, back, 'javascript', poulet.runs);
+  }
+});
 
 it('preserves direct nested arguments and guarded tail calls', () => {
   for (const from of ['javascript', 'rust']) {
