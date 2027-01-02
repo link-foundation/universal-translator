@@ -36,3 +36,30 @@ UT_TRANSLATION_ONLY=1 bun --smol experiments/issue-104/sql-translation.mjs 18628
 bun --smol experiments/issue-89/sql-recipes.mjs 18628
 node_modules/.bin/eslint js/src/meta/sqlite-{flow,cursors}.js js/tests/sqlite-lifetimes.test.js experiments/issue-104/sql-translation.mjs
 ```
+
+## Other mutable cursors
+
+The independent queries for percolation (9677 and 9679) exposed a
+different case of [cursor feedback](evidence/readback-causes.log.gz).
+In the disjoint-set forest, each iteration first writes
+`parent[i] = parent[parent[i]]`, then reads `i = parent[i]`. The old
+check [rejected even four elements](evidence/path-before.log.gz).
+Both implementations now require these exact two operations in order,
+using one array and one cursor. The bounded simulation checks all
+subscripts and the transition count.
+
+The [JavaScript test](../../../../../../js/tests/sqlite-lifetimes.test.js)
+and [Rust counterpart](../../../../../../rust/tests/sqlite_lifetimes.rs)
+include a wrong destination, a wrong nested index, an out-of-range
+parent and a loop that never reaches its exit. Run
+`node --test js/tests/sqlite-lifetimes.test.js`. All [11 tests](evidence/path-tests.log.gz)
+passed. Running the [generated query](evidence/path.sql.gz) with
+`sqlite3 -batch -bail :memory:` produced [3 then 2](evidence/path-native.log.gz),
+the root and the shortened link at index zero.
+
+Run `ROSETTA_VERBOSE=1 node experiments/issue-104/sql-readback.mjs 9677 9679`
+for the complete trials. They still exceed the [vector copy budget](evidence/path-rosetta.log.gz)
+at statements 58 and 71. Neither was counted. Two other pages, Hidato
+and Pierpont primes, passed [translation and readback](evidence/solvers-js.log.gz)
+and [native SQLite execution](evidence/solvers-native.log.gz). Those
+two reviewed SQL inputs account for the increase from 977 to 979.

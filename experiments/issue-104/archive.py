@@ -77,7 +77,23 @@ for name in ["issue-104.json", "pr-105.json", "issues-104-comments.json",
              "typed-forward-bun.log", "typed-derived.log", "inv-c5e-more.log",
              "typed-self.log", "typed-self.jsonl", "self-report-7.md",
              "parity-three.log", "open-three.log", "164833458203.log",
-             "164833458267.log", "164833458273.log"]:
+             "164833458267.log", "164833458273.log", "verdict-before.log",
+             "verdict-after.log", "preamble-before.log", "preamble-after.log",
+             "levels-nested.log", "levels-final.log", "parity-four.log",
+             "164837099093.log", "164837204860.log", "164837204863.log",
+             "164837205054.log", "rattle-core-before.log", "rattle-core-after.log",
+             "parity-five.log", "solvers-js.log", "solvers-native.log", "sql-readback.log",
+             "readback-causes.log", "machine104-arm.log", "machine104-llvm.log",
+             "machine-nasm.log", "machine-gas.log", "machine-jvm.log", "machine-cil.log",
+             "inv-machine.log", "inv-machine-after.log", "wasm-25-before.log",
+             "wasm-25.log", "wasm-25-after.log", "wasm-packed.log",
+             "wasm-packed-final.log", "check-binary-25.log", "check-binary-25-final.log",
+             "jvm-add.log", "jvm-25-after.log", "parity-six.log", "fixture-six.log",
+             "path-before.log", "path-after.log", "path.sql", "path-native.log",
+             "path-rosetta.log", "path-tests.log", "parity-seven.log", "fixture-seven.log",
+             "merged-seven.log", "open-seven.log", "164843396532.log",
+             "164848179062.log", "164848179185.log", "164848179159.log",
+             "rattle-split-before.log", "rattle-split-final.log"]:
     pack(source / name, name)
 (dest / "README.md").write_text("""# Captured Actions evidence
 

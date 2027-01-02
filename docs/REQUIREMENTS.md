@@ -135,10 +135,10 @@ counterexamples when testing each item. Link evidence for every check.
 - [x] H55.1 Detect the Russian arithmetic fragment and preserve its 1000111222333444555 operand in Python. [Evidence](../js/tests/natural-wordings.test.js)
 - [x] H56.1 Preserve Python integer 1000111222333444544 in C and verify the resulting type and value. [Evidence](../js/tests/integer-arithmetic.test.js)
 - [ ] H56.2 Recheck issue 65, release readiness and the CI diagnostics listed in the follow-up, accounting for later stricter inventory rules.
-- [ ] H57.1 Verify every Rosetta task with deep recursive ontology and behavior before completion. Keep the full UT-57.1 gate.
+- [ ] H57.1 Verify every Rosetta task with deep recursive ontology and behavior before completion. Keep the full UT-57.1 gate. [Machine inputs](../dev/log/issues/104/pulls/105/machine-inputs.md)
 - [ ] H59.1 Verify change-aware Linux CI, Bun and Rust coverage, preserved platform code, best practices, warning and failure classification and upstream template reports.
 - [x] H65.1 Translate the supplied Rust file to Python in project context, preserving imports, modules, unresolved dependencies, sort semantics and the maximum valid surrounding code. [Evidence](../js/tests/rust-python.test.js)
-- [ ] H66.1 Translate questions into parameterized answering functions and explain the expanded meaning on return. Test simple idiomatic answers across languages, data models, query formats and APIs.
+- [ ] H66.1 Translate questions into parameterized answering functions and explain the expanded meaning on return. Test simple idiomatic answers across languages, data models, query formats and APIs. [Question arguments](../dev/log/issues/104/pulls/105/question-inputs.md)
 - [ ] H66.2 Verify target context discovery with public examples, libraries and Formal AI experiments before relying on proposed answers.
 - [ ] H67.1 Compare the listed predecessor projects and their PRs, assess SQL and GraphQL simplifications, and preserve equivalent failure states, empty input and the smallest untranslated region.
 - [ ] H67.2 Verify continuous two-way editing, language changes, exact selection, context-sensitive language names, nested Links Notation, recursive rules and CLI, API and Docker parity.
@@ -154,7 +154,7 @@ counterexamples when testing each item. Link evidence for every check.
 - [x] H80.1 Test font controls, mobile and tablet Monaco, pane alignment and viewport stability under swipe and zoom. Track shared defects with the UI project. [Evidence](../examples/universal-app/e2e/responsive.e2e.mjs)
 - [x] H81.1 Reconcile the full sub-issue and comment scope of PR 82 against its delivery, including the original exclusion of new Rosetta coverage. [Evidence](../dev/log/issues/104/pulls/105/history-audits.md)
 - [x] H85.1 Test whole-document Links Notation ownership with two implementation records, duplicate definitions and grammar escapes. Verify checker availability and severity choices. [Evidence](../js/tests/link-definitions.test.js)
-- [ ] H88.1 Check Rattle support against the reported feedback, upstream dependency, grammar source and real test execution.
+- [ ] H88.1 Check Rattle support against the reported feedback, upstream dependency, grammar source and real test execution. [Compiler runs](../dev/log/issues/104/pulls/105/rattle/README.md)
 - [ ] H89.1 Check full feature, bug fix, grammar import, merge and override parity across languages, docs and UI locales. Recheck historic discussions, default-branch diagnostics, CI enforcement and every WebAssembly demo.
 - [ ] H97.1 Test strict TypeScript regex and test-call translation to Elixir, self-readback, all five example strings, source locations for unsupported constructs and matching semantics in every programming language.
 - [x] H98.1 Verify the original C macro in C++, including configurable preservation and X-macro conversion to a constexpr array. [Evidence](../js/tests/c-macros.test.js)
@@ -170,7 +170,7 @@ records the full conversations, inline reviews and additional conditions
 on the H rows above. The four additional issue closures all came from
 PR 102. Issue 104 requests delivery of every outstanding item above.
 
-- [ ] H83.1 Check every current task and draft in every language, including independent sources, translation, round trips and native results. Follow UT-57.1.
+- [ ] H83.1 Check every current task and draft in every language, including independent sources, translation, round trips and native results. Follow UT-57.1. [Inventory](../dev/log/issues/104/pulls/105/README.md#acceptance-and-remaining-work)
 - [ ] H99.2 Verify many-to-many editor mappings, implicit definitions and strings, symbol contrast, context, custom highlighting, names, layouts and folding through every random example. Check pane resizing, switching during execution, cold and warm loading, labels, inheritance, whitespace, code style and release identity.
 - [ ] H100.1 Exercise offline Nix package installation, the installed CLI and contributor shell across the supported platform matrix. Verify the documented commands against the pinned inputs.
 - [ ] H103.1 Verify the corrected Anygram example, indented groups and all three rule stages in the first published package containing the changes. Check the registry and Git versions separately.

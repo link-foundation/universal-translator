@@ -125,6 +125,50 @@ The local run did not load the AnTT libraries. The
 confirmed that the translated claims program exited 42 under QEMU and
 that the verifier rejected the deliberately invalid proof.
 
+## Proof inputs and executable verdicts
+
+The [nested comments investigation](nesting.md) distinguishes the Rattle
+and AnTT scanners. A separate [regression](../evidence/preamble-before.log.gz)
+caught a script header being compared as a block comment. The corpus
+check now compares the preamble verbatim before tokenizing. The [rerun](../evidence/levels-final.log.gz)
+accepted all 309 positive files and matched all three negative diagnostics.
+
+Pass `--executable <new-file>` to `node scripts/rattle-project.mjs verify <project>`
+for an executable verdict. The project must be a binary. The wrapper
+checks dependencies first and refuses to overwrite an existing path.
+The [test](../evidence/verdict-after.log.gz) includes a failed verdict
+that leaves a partial file inside the temporary directory. The harness
+uses the expected status of 7 from the upstream
+[claim](https://github.com/ever-guild/rattle/blob/b49407d26f132d3c2dc5433d9f2c59a73d01c19c/rattle/tests/programs/levels/claim/BUILD.bazel)
+and [app](https://github.com/ever-guild/rattle/blob/b49407d26f132d3c2dc5433d9f2c59a73d01c19c/rattle/tests/programs/levels/app/BUILD.bazel)
+targets. The latter needs a verified `inherits` crate.
+
+The [first lists attempt](../evidence/164837099093.log.gz) failed at
+lines 316 and 322 of the log. The generic and dynamic `Fn` references
+both require core. Passing a compiled interface suffices only for MIR.
+The harness supplies `--dependency "$RATTLE_LIBRARY/core"`, checks its
+types and passes the sliced theorem to a verdict. Only the pinned core
+directory gets the compiler's library privileges. The four module
+exclusions match [core's build file](https://github.com/ever-guild/rattle/blob/b49407d26f132d3c2dc5433d9f2c59a73d01c19c/rattle/library/core/BUILD.bazel).
+The [42 setup and project tests](../evidence/rattle-core-after.log.gz)
+check arguments and failure propagation with stubs.
+
+The [hosted core run](../evidence/164843396532.log.gz) lines 326–331
+verified the block, claim, app and lists. Claim and app both exited 7
+from the verifier's executable output. The core and lists check took
+11 minutes 49 seconds. Line 488 shows cancellation during the subsequent
+dialect checks, 20 minutes after job setup. The workflow now runs
+`RATTLE_SUITE=contracts`, `core` and `dialect` independently under the
+same 20-minute limit, with `fail-fast` disabled. By default the local
+script runs all three. Set `RATTLE_VERBOSE=1` to print compiler stages.
+
+The core suite checks `lists` and `limits` as independent libraries
+before requesting an executable verdict for `doubled`. Each
+`--verify-library` takes the same dependency inputs. Only the explicit
+`--dependency` providers can contribute interfaces or proofs to a
+later check. A failed library prevents export. The [61 tests](../evidence/rattle-split-final.log.gz)
+include this failure mode and check that the provider runs only once.
+
 ## Reproduction
 
 From the repository root, use the pinned checkout and the tested Rust CLI
