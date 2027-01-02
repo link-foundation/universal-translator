@@ -27,6 +27,7 @@ if [[ -z ${RATTLE_LIBRARY:-} ]]; then
     rattle/tests/arrays/parameters rattle/tests/main \
     rattle/tests/prover/{doubled,imports,scalars/limits} \
     rattle/tests/programs/by_hand/slots rattle/tests/programs/levels/{app,block,claim,inherits,lists} \
+    rattle/tests/errors rattle/third_party/rust/tests/errors rattle/tests/language/linked/low \
     rattle/tests/dialect rattle/third_party/{rust,downcast-rs}/tests/dialect \
     antt/lib antt/port/collections antt/port/seplogic \
     x86-model/x86/antt/X86/{Base,Init,Std} x86-model/x86-user/antt/X86User/{Abi,Linux/External,Machine} \

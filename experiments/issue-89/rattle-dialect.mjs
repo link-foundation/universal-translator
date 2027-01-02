@@ -10,6 +10,12 @@ import {
   sourceTokens,
 } from '../../js/src/formal/rattle-macros.js';
 
+import {
+  checkNativeErrors,
+  readerErrors,
+  checkErrorLink,
+} from './rattle-errors.mjs';
+
 const declarations = new Set([
   'fn',
   'enum',
@@ -54,6 +60,14 @@ if (!directory) {
   throw new Error('Expected a directory of Rattle examples');
 }
 // The compiler accepts Rust-dialect .rs units alongside native .rt modules.
+const errors = process.argv.includes('--errors');
+const nativeAt = process.argv.indexOf('--native-errors');
+const nativeArgs = nativeAt < 0 ? null : process.argv.slice(nativeAt + 1);
+if (nativeArgs && (!errors || nativeArgs.length < 2)) {
+  throw new Error(
+    'Expected --errors --native-errors <interface-directory> <compiler...>'
+  );
+}
 const library = process.argv.includes('--library');
 const examples = process.argv.includes('--examples');
 const compiler = process.argv.includes('--compiler');
@@ -99,6 +113,10 @@ function isSource(file) {
   const stat = lstatSync(path);
   if (stat.isSymbolicLink()) {
     const target = realpathSync(path);
+    if (errors) {
+      checkErrorLink(directory, file, target);
+      return true;
+    }
     if (
       compiler &&
       file.split(sep).join('/') === 'cli/listing/src/front.rt' &&
@@ -125,9 +143,16 @@ function isSource(file) {
 // Recheck an individual compiler module with UT_RATTLE_TRACE=1 without
 // launching the translator for the other modules.
 const requested = new Set(
-  process.argv.slice(3).filter((arg) => !arg.startsWith('--'))
+  process.argv
+    .slice(3, nativeAt < 0 ? undefined : nativeAt)
+    .filter((arg) => !arg.startsWith('--'))
 );
-const files = readdirSync(directory, { recursive: true })
+const entries = errors
+  ? readdirSync(join(directory, 'errors'), { recursive: true }).map((path) =>
+      join('errors', path)
+    )
+  : readdirSync(directory, { recursive: true });
+const files = entries
   .filter((file) => !requested.size || requested.has(file))
   .filter(isSource)
   .sort();
@@ -237,37 +262,6 @@ const rejectedSources = new Map([
   ],
 ]);
 
-// These are reader diagnostics on the pinned errors/ sources. Upstream
-// compiler diagnostics are a separate check. Never turn a generic exception
-// on a type-checking or proof fixture into an expected translation failure.
-const errors = process.argv.includes('--errors');
-const readerErrors = new Map([
-  [
-    'errors/dialect/dialect_attributes.rt',
-    'Rattle contract: crate attributes must precede items',
-  ],
-  [
-    'errors/expansion/format_arguments.rs',
-    'Unexpected "=" in expression (line 6)',
-  ],
-  [
-    'errors/expansion/format_as_pattern.rs',
-    'Unexpected "(" after statement (line 5)',
-  ],
-  ['errors/foreign/blocks.rt', 'Rattle contract: expected fn'],
-  [
-    'errors/linked/blocks.rt',
-    'Rattle contract: expected foreign declaration without a body, receiver or initializer',
-  ],
-  ['errors/linked/marks.rt', 'Rattle contract: expected fn'],
-  ['errors/messages/reasons.rt', 'Invalid Rust text escape (line 18)'],
-  ['errors/missing/unions.rs', 'Rattle contract: expected function'],
-  ['errors/operations/c_literals.rt', 'NUL in Rattle C string (line 7)'],
-  ['errors/syntax.rt', 'Rattle contract: unclosed brace'],
-  ['errors/tests/attributes.rt', 'Rattle contract: expected function'],
-  ['errors/tests/false_clause.rs', 'Rattle contract: expected fn'],
-  ['errors/tests/unread_text.rt', 'Rattle contract: unclosed brace'],
-]);
 function expectedDiagnostic(item) {
   if (expectsInvalidCast(item)) {
     return 'Unsupported Rattle conversion (line 49)';
@@ -311,6 +305,7 @@ function checkReadback(source, native) {
     }
     checkOrder(source, native.translation, 'Rust');
   }
+  return output;
 }
 
 let passed = 0;
@@ -332,12 +327,19 @@ function auditBatch(items) {
       if (native?.failure) {
         throw new Error(native.failure);
       }
+      let output;
       if (invalid) {
         checkRejection(source, native, invalid);
+      } else {
+        output = checkReadback(source, native);
+      }
+      if (nativeArgs) {
+        checkNativeErrors(directory, path, output, nativeArgs);
+      }
+      if (invalid) {
         rejected++;
         console.log(path, 'rejected as expected', invalid);
       } else {
-        checkReadback(source, native);
         passed++;
         console.log(path, 'ok');
       }

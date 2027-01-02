@@ -1,3 +1,8 @@
+import assert from 'node:assert/strict';
+import {
+  checkNativeErrors,
+  checkErrorLink,
+} from '../../experiments/issue-89/rattle-errors.mjs';
 import { describe, expect, it } from 'test-anywhere';
 import { spawnSync } from 'node:child_process';
 import {
@@ -386,5 +391,62 @@ itUnless(sandboxed, noPosixShell)(
     expect(
       runDialect({ files: { 'errors/later.rt': 'fn broken() {' }, args }).status
     ).toBe(1);
+  }
+);
+
+itUnless(sandboxed, noPosixShell)(
+  'matches the original Rattle stderr exactly and preserves ordered errors after translation',
+  () => {
+    const dir = mkdtempSync(join(tmpdir(), 'rattle errors-'));
+    try {
+      const compiler = join(dir, 'rattle');
+      const file = 'errors/later.rs';
+      mkdirSync(join(dir, 'errors'));
+      writeFileSync(join(dir, file), 'original');
+      writeFileSync(
+        join(dir, 'errors/later.stderr'),
+        'error: one\n  source\nerror: two\n'
+      );
+      writeFileSync(
+        compiler,
+        `#!/usr/bin/env bash
+set -eu
+test "\${!#}" = later.rs || exit 10
+for crate in core std low; do
+  [[ "$*" == *"/$crate.rti"* && "$*" == *"/$crate.rtc"* ]] || exit 11
+done
+case "$(cat later.rs)" in
+  original) printf 'error: one\\n  source\\nerror: two\\n' >&2 ;;
+  ok) printf 'error: one\\n  changed span\\nerror: two\\n' >&2 ;;
+  reordered) printf 'error: two\\nerror: one\\n' >&2 ;;
+  wrong-status) exit 2 ;;
+  accepted) exit 0 ;;
+esac
+exit 1
+`,
+        { mode: 0o700 }
+      );
+      const run = (output) =>
+        checkNativeErrors(dir, file, output, [dir, compiler]);
+      run(undefined);
+      run('ok');
+      for (const output of ['reordered', 'empty', 'wrong-status', 'accepted']) {
+        assert.throws(
+          () => run(output),
+          /Changed translated errors|Expected rejection/u
+        );
+      }
+      writeFileSync(
+        join(dir, 'errors/later.stderr'),
+        'error: one\nerror: two\n'
+      );
+      assert.throws(() => run('ok'), /Changed original diagnostic/u);
+      assert.throws(
+        () => checkErrorLink(dir, 'errors/bodies.rt', join(dir, file)),
+        /Unexpected Rattle errors link/u
+      );
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
   }
 );

@@ -810,6 +810,12 @@ itUnless(sandboxed, noPosixShell)(
     );
     expect(result.calls).toMatch(/check .*\/conditions .*--feature loud/u);
     expect(result.calls).toMatch(/check .*\/released .*--no-debug-assertions/u);
+    expect(result.calls).toMatch(
+      /interface --crate-name low .*\/low\/src\/lib\.rt/u
+    );
+    expect(result.calls).toMatch(
+      /--errors --include-rs --pinned --native-errors .* rattle/u
+    );
     expect(result.calls).toMatch(/interface .*\/below\/src\/lib\.rs/u);
     for (const call of result.calls.split('\n')) {
       if (call.includes('--codegen-')) {

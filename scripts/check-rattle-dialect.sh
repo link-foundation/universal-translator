@@ -69,14 +69,7 @@ if [[ $group != compiler ]]; then
     test "$(find "$suite" -type f \( -name '*.rt' -o -name '*.rs' \) | wc -l)" -eq 78
     bun experiments/issue-89/rattle-dialect.mjs "$suite" --include-rs
     # A type or proof error can still be a syntactically valid program.
-    # Stage all five Rust links alongside the other 281 negative fixtures.
-    suite="$source_dir/negative"
-    mkdir "$suite"
-    cp -RP "$tests/errors" "$suite/"
-    for link in bindings/names.rt bodies.rt dialect/reprs.rs guesses.rt patterns.rt; do
-        stage_vendor rust "errors/$link"
-    done
-    bun experiments/issue-89/rattle-dialect.mjs "$suite" --errors --include-rs --pinned
+    bun experiments/issue-89/rattle-dialect.mjs "$tests" --errors --include-rs --pinned
     bun experiments/issue-89/rattle-dialect.mjs "$source_dir/rattle/library" --library --include-rs
     bun experiments/issue-89/rattle-dialect.mjs "$source_dir/rattle/examples" --examples --include-rs
     bun experiments/issue-89/rattle-dialect.mjs "$source_dir/rattle/tests/programs" --programs --include-rs

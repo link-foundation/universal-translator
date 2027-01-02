@@ -344,6 +344,14 @@ done
 
 bash scripts/check-rattle-diagnostics.sh "$work" "${compiler[@]}"
 
+# Match tests/errors/BUILD.bazel. All of these programs must be rejected.
+tests="$RATTLE_LIBRARY/../tests"
+"${compiler[@]}" interface --crate-name low --threads 1 \
+  --interface "$work/core.rti" --codegen-interface "$work/core.rtc" \
+  --output "$work/low.rti" --codegen-output "$work/low.rtc" "$tests/language/linked/low/src/lib.rt"
+node experiments/issue-89/rattle-dialect.mjs "$tests" --errors --include-rs --pinned \
+  --native-errors "$work" "${compiler[@]}"
+
 # Check the translated standard libraries independently. Use only translated
 # dependency signatures and layouts, keeping the original interfaces above as
 # a control for the dialect tests. No library or fixture is executed.
