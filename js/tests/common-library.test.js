@@ -60,6 +60,23 @@ with tempfile.TemporaryDirectory() as directory:
     expect(csharp).toContain('CommonLibrary.PrintLine("Hello World!");');
   });
 
+  it('accepts both Kotlin integer widths in the common library', () => {
+    const kotlin = translate(
+      read('hailstone-sequence'),
+      'javascript',
+      'kotlin',
+      {
+        commonLibrary: true,
+      }
+    );
+    expect(kotlin).toContain('fun hailstoneSteps(number: Long): Long');
+    expect(kotlin).toContain('writeInteger(hailstoneSteps(number))');
+    const library = readFileSync('common-library/CommonLibrary.kt', 'utf8');
+    for (const type of ['Int', 'Long']) {
+      expect(library).toContain(`fun writeInteger(integer: ${type})`);
+    }
+  });
+
   it('keeps the Zig standard library for arrays without prints', () => {
     const zig = translate(read('sieve-of-eratosthenes'), 'javascript', 'zig', {
       commonLibrary: true,

@@ -26,6 +26,10 @@ fun writeInteger(integer: Int) {
     print(integer)
 }
 
+fun writeInteger(integer: Long) {
+    print(integer)
+}
+
 fun endLine() {
     print("\n")
 }
