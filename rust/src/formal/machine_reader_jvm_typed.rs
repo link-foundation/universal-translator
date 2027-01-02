@@ -1,7 +1,8 @@
-//! Disassemble the packed long/array ABI used by typed Jasmin programs.
+//! Disassemble the packed long, double and array ABI used by typed Jasmin programs.
 //! The discarded string only supplies source sorts for erased JVM types.
 //! Verify the actual code, layout and calls before lifting with the text reader.
 use super::super::machine_reader::read_jvm;
+use super::super::machine_reals::real_literal;
 use super::{
     Constant, Kind, LoweredProgram, MAX_BYTES, MAX_SAFE_INTEGER, Pool, Reader, Result,
     local_operation,
@@ -23,28 +24,34 @@ fn word(s: &str) -> bool {
     !s.is_empty() && s.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'_')
 }
 fn width(s: &str) -> usize {
-    s.bytes().map(|b| if b == b'J' { 2 } else { 1 }).sum()
+    s.bytes()
+        .map(|b| if matches!(b, b'J' | b'D') { 2 } else { 1 })
+        .sum()
+}
+// A and R denote references to long[] and double[] respectively.
+fn descriptor_kind(desc: &str) -> Option<&'static str> {
+    match desc {
+        "J" => Some("J"),
+        "D" => Some("D"),
+        "[J" => Some("A"),
+        "[D" => Some("R"),
+        _ => None,
+    }
 }
 fn signature(r: &Reader<'_>, desc: &str) -> Result<(String, &'static str)> {
     let Some((mut args, result)) = desc.strip_prefix('(').and_then(|d| d.split_once(')')) else {
         return Err(r.error("invalid typed descriptor"));
     };
-    let result = match result {
-        "J" => "J",
-        "[J" => "A",
-        _ => return Err(r.error("invalid typed result")),
-    };
+    let result = descriptor_kind(result).ok_or_else(|| r.error("invalid typed result"))?;
     let mut inputs = String::new();
     while !args.is_empty() {
-        if let Some(rest) = args.strip_prefix("[J") {
-            inputs.push('A');
-            args = rest;
-        } else if let Some(rest) = args.strip_prefix('J') {
-            inputs.push('J');
-            args = rest;
-        } else {
-            return Err(r.error("invalid typed parameter"));
-        }
+        let end = if args.starts_with('[') { 2 } else { 1 };
+        let ty = args
+            .get(..end)
+            .and_then(descriptor_kind)
+            .ok_or_else(|| r.error("invalid typed parameter"))?;
+        inputs.push_str(ty);
+        args = &args[end..];
         r.expect(inputs.len() <= 255, "too many typed parameters")?;
     }
     r.expect(width(&inputs) <= 255, "too many parameter slots")?;
@@ -54,7 +61,10 @@ fn compatible(kind: &str, hint: &str) -> bool {
     hint == "_"
         || matches!(
             (kind, hint),
-            ("A", "array" | "array<text>") | ("J", "boolean" | "text")
+            ("A", "array" | "array<text>")
+                | ("J", "boolean" | "text")
+                | ("R", "array<real>")
+                | ("D", "real")
         )
 }
 struct Body<'a, 'p> {
@@ -114,11 +124,17 @@ fn method<'a, 'p>(r: &mut Reader<'a>, pool: &'p Pool) -> Result<Body<'a, 'p>> {
     let flags = r.u2()?;
     let name = pool.name(r)?;
     let descriptor = pool.name(r)?;
-    let allocator = name == "newArray";
+    let allocator = matches!(name, "newArray" | "newRealArray");
     let main = name == "main";
     r.expect(
         if allocator {
-            flags == 10 && descriptor == "(JJ)[J"
+            flags == 10
+                && descriptor
+                    == if name == "newArray" {
+                        "(JJ)[J"
+                    } else {
+                        "(JD)[D"
+                    }
         } else {
             flags == 9 && word(name)
         },
@@ -156,7 +172,7 @@ fn method<'a, 'p>(r: &mut Reader<'a>, pool: &'p Pool) -> Result<Body<'a, 'p>> {
             "invalid allocator layout",
         )?;
         slots.insert(0, "J");
-        slots.insert(2, "J");
+        slots.insert(2, if name == "newArray" { "J" } else { "D" });
     } else {
         let op = code.u1()?;
         let metadata = string(&mut code, pool, op)?
@@ -174,11 +190,7 @@ fn method<'a, 'p>(r: &mut Reader<'a>, pool: &'p Pool) -> Result<Body<'a, 'p>> {
         let mut next = usize::from(main);
         let mut params = inputs.bytes();
         for (index, (local, ty)) in entries {
-            let kind = match ty {
-                "J" => "J",
-                "[J" => "A",
-                _ => return Err(code.error("invalid local descriptor")),
-            };
+            let kind = descriptor_kind(ty).ok_or_else(|| code.error("invalid local descriptor"))?;
             code.expect(
                 index == next
                     && params.next().is_none_or(|p| kind.as_bytes()[0] == p)
@@ -270,6 +282,8 @@ fn access(
     }
     let (prefix, ty) = match kind {
         Kind::Long => ("l", "J"),
+        Kind::Double => ("d", "D"),
+        Kind::Array if body.slots.get(&slot) == Some(&"R") => ("a", "R"),
         Kind::Array => ("a", "A"),
         _ => return Err(r.error("unsupported typed local instruction")),
     };
@@ -305,6 +319,11 @@ fn instruction(
         }
         20 => {
             let id = r.u2()?;
+            if let Constant::Double(n) = pool.get(id) {
+                r.expect(n.is_finite(), "non-finite double constant")?;
+                stack.push('D');
+                return Ok(format!("ldc2_w {}", real_literal(*n)));
+            }
             let Constant::Long(n) = pool.get(id) else {
                 return Err(Pool::invalid(r, id));
             };
@@ -328,20 +347,29 @@ fn instruction(
             ))
         }
         182 | 184 => invoke(r, pool, methods, op, stack),
-        188 => {
-            if r.u1()? != 11 {
-                return Err(r.error("expected long array"));
+        188 => match r.u1()? {
+            7 => {
+                effect(r, stack, "I", "R")?;
+                Ok("newarray double".to_owned())
             }
-            effect(r, stack, "I", "A")?;
-            Ok("newarray long".to_owned())
-        }
+            11 => {
+                effect(r, stack, "I", "A")?;
+                Ok("newarray long".to_owned())
+            }
+            _ => Err(r.error("expected long or double array")),
+        },
         87 => {
-            r.expect(stack.pop().is_some_and(|ty| ty != 'J'), "invalid pop")?;
+            r.expect(
+                stack.pop().is_some_and(|ty| !matches!(ty, 'J' | 'D')),
+                "invalid pop",
+            )?;
             Ok("pop".to_owned())
         }
-        173 | 176 | 177 => {
+        173 | 175..=177 => {
             let (kind, mnemonic) = match op {
                 173 => ("J", "lreturn"),
+                175 => ("D", "dreturn"),
+                176 if body.result == "R" => ("R", "areturn"),
                 176 => ("A", "areturn"),
                 _ => ("", "return"),
             };
@@ -353,8 +381,11 @@ fn instruction(
             Ok(mnemonic.to_owned())
         }
         _ => {
-            let entry = ABI["ops"]
-                .get(op.to_string())
+            let key = op.to_string();
+            let entry = ABI["realOps"]
+                .get(&key)
+                .filter(|entry| stack.ends_with(entry[1].as_str().expect("ABI input")))
+                .or_else(|| ABI["ops"].get(&key))
                 .ok_or_else(|| r.error(format!("unsupported typed opcode {op}")))?;
             effect(
                 r,
@@ -387,7 +418,7 @@ fn disassemble(
             _ => None,
         };
         let op = r.u1()?;
-        terminal = matches!(op, 167 | 173 | 176 | 177);
+        terminal = matches!(op, 167 | 173 | 175..=177);
         let line =
             if let Some(mnemonic) = ABI["branches"].get(op.to_string()).and_then(Value::as_str) {
                 if op != 167 {
@@ -489,14 +520,18 @@ pub(super) fn read(reader: &mut Reader<'_>, pool: &Pool) -> Result<LoweredProgra
     for name in order {
         let body = &methods[name];
         let code = disassemble(body, pool, &methods, &mut budget)?;
-        if name == "newArray" {
+        if matches!(name, "newArray" | "newRealArray") {
             reader.expect(
-                ABI["allocator"]
-                    .as_array()
-                    .expect("allocator definition")
-                    .iter()
-                    .map(|item| item.as_str().expect("allocator instruction"))
-                    .eq(code.iter().map(String::as_str)),
+                ABI[if name == "newArray" {
+                    "allocator"
+                } else {
+                    "realAllocator"
+                }]
+                .as_array()
+                .expect("allocator definition")
+                .iter()
+                .map(|item| item.as_str().expect("allocator instruction"))
+                .eq(code.iter().map(String::as_str)),
                 "invalid typed array allocator",
             )?;
             continue;

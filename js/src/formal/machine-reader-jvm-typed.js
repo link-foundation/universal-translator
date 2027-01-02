@@ -1,15 +1,24 @@
-// Decode the packed long and long-array ABI. A discarded string provides
+// Decode the packed long, double and array ABI. A discarded string provides
 // the erased slot sorts. Only the verified bytecode determines operations.
 import abi from '../../../data/runtime/jvm-typed.json' with { type: 'json' };
 import { readJvm } from './machine-reader.js';
+import { realLiteral } from './machine-reals.js';
 import { constant, member, text } from './machine-reader-jvm-pool.js';
 
 export const typedPrefix = 'ut.types/1 ';
 const word = /^\w+$/u;
-const width = (types) => types.length + (types.match(/J/gu)?.length ?? 0);
+// A and R are single-slot references to long[] and double[] respectively.
+const kinds = (s) => s.replaceAll('[J', 'A').replaceAll('[D', 'R');
+const width = (types) => types.length + (types.match(/[JD]/gu)?.length ?? 0);
+const allocators = new Map([
+  ['newArray', ['(JJ)[J', abi.allocator]],
+  ['newRealArray', ['(JD)[D', abi.realAllocator]],
+]);
 const compatible = (kind, hint) =>
   hint === '_' ||
   (kind === 'A' && ['array', 'array<text>'].includes(hint)) ||
+  (kind === 'R' && hint === 'array<real>') ||
+  (kind === 'D' && hint === 'real') ||
   (kind === 'J' && ['boolean', 'text'].includes(hint));
 const nameOf = (r, pool) => text(r, pool, r.u2());
 
@@ -18,13 +27,13 @@ function signature(r, name, descriptor) {
     r.expect(descriptor, '([Ljava/lang/String;)V', 'invalid typed main');
     return { inputs: '', result: '' };
   }
-  const parts = descriptor.match(/^\(((?:\[?J)*)\)(\[?J)$/u);
-  if (!parts || width(parts[1].replaceAll('[J', 'A')) > 255) {
+  const parts = descriptor.match(/^\(((?:\[?[JD])*)\)(\[?[JD])$/u);
+  if (!parts || width(kinds(parts[1])) > 255) {
     throw r.error('invalid typed descriptor');
   }
   return {
-    inputs: parts[1].replaceAll('[J', 'A'),
-    result: parts[2] === 'J' ? 'J' : 'A',
+    inputs: kinds(parts[1]),
+    result: kinds(parts[2]),
   };
 }
 
@@ -85,9 +94,9 @@ function layout(method, pool, entries, maxLocals) {
   header.push(`.method public static ${name}${descriptor}`);
   let next = name === 'main' ? 1 : 0;
   for (const [i, { index, name: local, type }] of entries.entries()) {
-    const kind = type === '[J' ? 'A' : type;
+    const kind = kinds(type);
     if (
-      !['[J', 'J'].includes(type) ||
+      !['[J', 'J', '[D', 'D'].includes(type) ||
       index !== next ||
       (i < inputs.length && inputs[i] !== kind) ||
       !compatible(kind, hints[i + 1])
@@ -112,9 +121,10 @@ function readMethod(r, pool) {
   const flags = r.u2();
   const name = nameOf(r, pool);
   const descriptor = nameOf(r, pool);
+  const allocator = allocators.get(name);
   if (
-    name === 'newArray'
-      ? flags !== 10 || descriptor !== '(JJ)[J'
+    allocator
+      ? flags !== 10 || descriptor !== allocator[0]
       : flags !== 9 || !word.test(name)
   ) {
     throw r.error('invalid typed method');
@@ -147,11 +157,11 @@ function readMethod(r, pool) {
     slots: new Map(),
     header: [],
   };
-  if (name === 'newArray') {
+  if (allocator) {
     if (stackLimit !== 5 || maxLocals !== 4 || entries.length) {
       throw code.error('invalid allocator layout');
     }
-    method.slots.set(0, 'J').set(2, 'J');
+    method.slots.set(0, 'J').set(2, types.inputs[1]);
   } else {
     layout(method, pool, entries, maxLocals);
   }
@@ -185,16 +195,14 @@ class TypedBody {
     ) {
       return this.effect('aload_0', '', 'P');
     }
-    const type = kind === 'reference' ? 'A' : 'J';
-    if (
-      !['long', 'reference'].includes(kind) ||
-      this.method.slots.get(index) !== type
-    ) {
+    const type = this.method.slots.get(index);
+    const expected = { J: 'long', D: 'double', A: 'reference', R: 'reference' };
+    if (expected[type] !== kind) {
       throw this.code.error('wrong typed local slot');
     }
     const action = write ? 'store' : 'load';
     return this.effect(
-      `${type === 'J' ? 'l' : 'a'}${action} ${index}`,
+      `${{ long: 'l', double: 'd', reference: 'a' }[kind]}${action} ${index}`,
       write ? type : '',
       write ? '' : type
     );
@@ -229,7 +237,10 @@ class TypedBody {
       return this.access(local);
     }
     if (abi.ops[op]) {
-      return this.effect(...abi.ops[op]);
+      const real = abi.realOps[op];
+      return this.effect(
+        ...(real && this.stack.endsWith(real[1]) ? real : abi.ops[op])
+      );
     }
     if (abi.branches[op]) {
       const target = pc + r.view.getInt16(r.take(2));
@@ -268,29 +279,44 @@ class TypedBody {
           '',
           'T'
         );
-      case 20: {
-        const value = constant(r, this.pool, r.u2(), 5)[1];
-        if (!Number.isSafeInteger(Number(value))) {
-          throw r.error('unsafe long constant');
-        }
-        return this.effect(`ldc2_w ${value}`, '', 'J');
-      }
+      case 20:
+        return this.wideConstant();
       case 178:
         return this.stream();
       case 182:
       case 184:
         return this.invoke(op);
-      case 188:
-        r.expect(r.u1(), 11, 'expected long array');
+      case 188: {
+        const type = r.u1();
+        if (type === 7) {
+          return this.effect('newarray double', 'I', 'R');
+        }
+        r.expect(type, 11, 'expected long or double array');
         return this.effect('newarray long', 'I', 'A');
+      }
       case 87:
-        if (!this.stack || this.stack.endsWith('J')) {
+        if (!this.stack || /[JD]$/u.test(this.stack)) {
           throw r.error('invalid pop');
         }
         return this.effect('pop', this.stack.at(-1), '');
       default:
         return this.returnInstruction(op);
     }
+  }
+
+  wideConstant() {
+    const r = this.code;
+    const [tag, value] = constant(r, this.pool, r.u2(), 5, 6);
+    if (tag === 6) {
+      if (!Number.isFinite(value)) {
+        throw r.error('non-finite double constant');
+      }
+      return this.effect(`ldc2_w ${realLiteral(value)}`, '', 'D');
+    }
+    if (!Number.isSafeInteger(Number(value))) {
+      throw r.error('unsafe long constant');
+    }
+    return this.effect(`ldc2_w ${value}`, '', 'J');
   }
 
   stream() {
@@ -308,23 +334,23 @@ class TypedBody {
 
   returnInstruction(op) {
     const r = this.code;
-    switch (op) {
-      case 173:
-      case 176:
-      case 177: {
-        const type = op === 173 ? 'J' : op === 176 ? 'A' : '';
-        if (this.method.result !== type || this.stack !== type) {
-          throw r.error('incorrect typed return');
-        }
-        return this.effect(
-          op === 173 ? 'lreturn' : op === 176 ? 'areturn' : 'return',
-          type,
-          ''
-        );
-      }
-      default:
-        throw r.error(`unsupported typed opcode ${op}`);
+    const type = this.method.result;
+    const mnemonic = {
+      173: 'lreturn',
+      175: 'dreturn',
+      176: 'areturn',
+      177: 'return',
+    }[op];
+    if (!mnemonic) {
+      throw r.error(`unsupported typed opcode ${op}`);
     }
+    if (
+      this.stack !== type ||
+      op !== { J: 173, D: 175, A: 176, R: 176, '': 177 }[type]
+    ) {
+      throw r.error('incorrect typed return');
+    }
+    return this.effect(mnemonic, type, '');
   }
 
   validateBooleanJoins(lines) {
@@ -353,7 +379,7 @@ class TypedBody {
       const pc = r.offset;
       const incoming = this.stack;
       const op = r.u1();
-      terminal = [167, 173, 176, 177].includes(op);
+      terminal = [167, 173, 175, 176, 177].includes(op);
       const line = this.instruction(pc, op, localOperation);
       if (width(this.stack) > this.method.stackLimit) {
         throw r.error('typed stack limit exceeded');
@@ -424,10 +450,11 @@ export function readTypedClass(reader, pool, localOperation, maxBytes) {
       localOperation,
       charge
     );
-    if (method.name === 'newArray') {
+    const allocator = allocators.get(method.name)?.[1];
+    if (allocator) {
       if (
-        body.length !== abi.allocator.length ||
-        body.some((line, i) => line !== abi.allocator[i])
+        body.length !== allocator.length ||
+        body.some((line, i) => line !== allocator[i])
       ) {
         throw reader.error('invalid typed array allocator');
       }
