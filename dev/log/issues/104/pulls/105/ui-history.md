@@ -41,6 +41,15 @@ British English. Existing tests enumerate 65 semantic primes per base
 natural language, exercise dictionaries and reload saved word standards.
 The fix does not reconstruct lost edits in previously broken records.
 
+### Production replay
+
+The [updated build](https://github.com/link-foundation/universal-translator/actions/runs/53221781184)
+at `e481e718e` passed the same Chromium replay. After reload the version
+picker showed `python@spoken-python`. The [result](standard-after.png)
+shows `tell("Hi")` translated to `console.log("Hi");` and output `Hi`.
+Removing the selected version restored Python, removed the stored version
+and preserved the source text.
+
 ## H14.1 and H99.2 · Editors
 
 The focused checks cover concrete layout, whitespace in comments, source
