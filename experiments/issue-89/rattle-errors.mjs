@@ -102,7 +102,7 @@ export function checkNativeErrors(directory, path, output, args) {
     );
   }
   // A reader rejection has no translated program to compile. Only the
-  // thirteen exact reader failures in readerErrors take this path.
+  // exact reader failures in readerErrors take this path.
   if (output !== undefined) {
     const translated = join(args[0], 'translated-errors', path);
     mkdirSync(dirname(translated), { recursive: true });

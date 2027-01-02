@@ -369,7 +369,7 @@ impl Parser {
     /// JavaScript and TypeScript can use one statement in place of a block.
     pub(super) fn control_body(&mut self) -> Parsed {
         // A native method may return a value through a final if/else.
-        if self.rattle_native {
+        if self.rattle_native || self.rattle_value {
             return self.rattle_value_branch();
         }
         if !matches!(self.syntax.id, "javascript" | "typescript") {

@@ -23,6 +23,7 @@ import {
   doWhileStatement,
   isInfiniteLoop,
   rubyLoopMethod,
+  startsElse,
   stepOperators,
   withLoops,
 } from './loop-parser.js';
@@ -35,10 +36,12 @@ import {
 import {
   arithmeticOperator,
   binaryLevels,
+  binaryFlags,
   negateLiteral,
   numberLiteral,
 } from './numbers.js';
 import {
+  statementBlock,
   rustIndexable,
   castExpression,
   operatorOffset,
@@ -80,7 +83,7 @@ import {
   recordCppBinding,
   withCppValueScope,
 } from './cpp-library.js';
-import { callTypes, parameterBinding, labelled } from './rattle-types.js';
+import { callTypes, parameterBinding } from './rattle-types.js';
 import {
   isNamespaceOrClass,
   readClass,
@@ -960,7 +963,7 @@ class BaseParser extends FunctionParser {
     if (command) {
       return command;
     }
-    const block = labelled(this);
+    const block = statementBlock(this);
     const operand = block ? this.postfix() : this.expression();
     const expression = questionSuffix(this, operand);
     if (expression.kind === 'RattleUpdate') {
@@ -1139,6 +1142,7 @@ class BaseParser extends FunctionParser {
     }
     const start = this.position;
     let left = this.binary(level + 1);
+    let previous;
     while (true) {
       recordBinary(this, start, left);
       const operator = this.binaryOperator(level);
@@ -1183,14 +1187,13 @@ class BaseParser extends FunctionParser {
       const meaning = arithmeticOperator(this.syntax, token.value, operator[0]);
       left = node('Binary', {
         operator: meaning,
+        ...binaryFlags(this.syntax, meaning, token.value, previous),
         ...before,
         ...after,
         left,
         right,
-        ...(meaning === 'floorDivide' && token.value === '/'
-          ? { slashDivision: true }
-          : {}),
       });
+      previous = meaning;
     }
   }
 
@@ -1491,9 +1494,3 @@ const Parser = withObjpakParser(
     )
   )
 );
-
-const elseWords = ['else', 'elif', 'elsif', 'elseif'];
-const startsElse = (parser, offset = 0) =>
-  [...elseWords, parser.syntax.elseIf ?? 'else'].some((word) =>
-    parser.is(word, offset)
-  );

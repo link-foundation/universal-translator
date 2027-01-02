@@ -100,6 +100,7 @@ pub(crate) struct Parser {
     pub(crate) position: usize,
     /// Native method expressions can name aliases outside the scalar program.
     pub(crate) rattle_native: bool,
+    pub(crate) rattle_value: bool,
     pub(crate) syntax: Syntax,
     /// The binary levels with the language's own remainder and integer
     /// division spellings added.
@@ -193,6 +194,7 @@ impl Parser {
             tokens: dialect.tokens(tokens),
             position: 0,
             rattle_native: false,
+            rattle_value: false,
             syntax,
             levels,
             dialect,
@@ -1439,14 +1441,15 @@ impl Parser {
         if self.is_command_call(0) {
             return self.command_call(None);
         }
-        // A labelled block at statement start ends before an infix operator.
+        // A block at statement start ends before an infix operator.
         // In particular, a following '*' can begin a dereference assignment.
-        let expression =
-            if self.syntax.preserve_borrows && crate::formal::rattle_contracts::labelled(self) {
-                self.postfix()?
-            } else {
-                self.expression()?
-            };
+        let expression = if (self.syntax.id == "rattle" && self.is("{"))
+            || (self.syntax.preserve_borrows && crate::formal::rattle_contracts::labelled(self))
+        {
+            self.postfix()?
+        } else {
+            self.expression()?
+        };
         let mut expression = self.question_suffix(expression)?;
         if expression.is("RattleUpdate") {
             self.end_statement()?;
@@ -1799,6 +1802,7 @@ impl Parser {
         }
         let start = self.position;
         let mut left = self.binary(level + 1)?;
+        let mut chained = false;
         loop {
             // The outer rule observes only the final node of a binary chain.
             if left.kind == "Binary" && left.origin.is_none() {
@@ -1844,6 +1848,14 @@ impl Parser {
             let after = self.operator_comments()?;
             let right = self.binary(level + 1)?;
             left = binary(operator, left, right);
+            if chained {
+                left.set("rattleChain", true);
+            }
+            chained = self.syntax.id == "rattle"
+                && matches!(
+                    operator,
+                    "less" | "lessOrEqual" | "greater" | "greaterOrEqual" | "equal" | "notEqual"
+                );
             if !before.is_empty() {
                 left.set("beforeOperator", before);
             }

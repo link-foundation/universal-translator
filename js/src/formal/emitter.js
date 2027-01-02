@@ -123,6 +123,7 @@ import {
   embeddings,
   operatorSpelling,
   comparisonParent,
+  leftOperandLevel,
   symbols,
   conditionParentheses,
   withoutTerminator,
@@ -431,7 +432,7 @@ class BaseEmitter {
     const inner = expression.operator === 'or' ? precedence.and + 1 : level;
     const lhs = this.expression(
       expression.left,
-      comparisonParent(expression.operator, expression.left, tight ? 7 : inner)
+      leftOperandLevel(this.syntax, expression, tight ? 7 : inner)
     );
     const left =
       groupLengthCast(this.id, expression.operator, lhs) +

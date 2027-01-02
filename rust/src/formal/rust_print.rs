@@ -97,6 +97,34 @@ pub(super) fn parts(mut format: &str, values: &[Node], named: &[Node]) -> Option
     .then_some(parts)
 }
 
+pub(super) fn unresolved_capture(call: &Node, names: &HashSet<String>) -> bool {
+    if !call.str("callee").is_some_and(is_print) {
+        return false;
+    }
+    let args = call.nodes("arguments");
+    let Some(mut format) = args
+        .first()
+        .filter(|v| v.is("Text"))
+        .and_then(|v| v.str("value"))
+    else {
+        return false;
+    };
+    while let Some(piece) = next_piece(&mut format) {
+        if let Piece::Field(field) = piece {
+            let label = field.trim_end();
+            if identifier(label)
+                && !names.contains(label)
+                && !args
+                    .iter()
+                    .any(|v| v.is("NamedArgument") && v.str("name") == Some(label))
+            {
+                return true;
+            }
+        }
+    }
+    false
+}
+
 /// Native format strings retain their spelling. Expose direct captures as
 /// arguments so the identifier rules can rename the variables they read.
 pub(super) fn native_call(call: &Node, mut format: &str, named: &[Node]) -> Node {

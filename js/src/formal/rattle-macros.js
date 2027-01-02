@@ -593,14 +593,14 @@ const operators = new Set([
   'in',
 ]);
 
-export function nativeMacro(tokens, i) {
+export function nativeMacro(tokens, i, item = false) {
   const name = tokens[i]?.word;
   return (
     tokens[i + 1]?.word === '!' &&
     close.has(tokens[i + 2]?.word) &&
     /^(?:r#)?[A-Za-z_]\w*$/u.test(name) &&
     !operators.has(name) &&
-    (tokens[i - 1]?.word === ':' || !portable.has(name))
+    (item || tokens[i - 1]?.word === ':' || !portable.has(name))
   );
 }
 
@@ -642,7 +642,8 @@ function macroItem(source, tokens, pos, attributes) {
   ) {
     i += 3;
   }
-  if (!nativeMacro(tokens, i - 1)) {
+  // Item macros cannot be rewritten as statements in main.
+  if (!nativeMacro(tokens, i - 1, true)) {
     return undefined;
   }
   const name = tokens
@@ -898,4 +899,13 @@ export function writePreamble({ preamble = '' }) {
 }
 export function preambleFields(preamble) {
   return preamble ? { preamble } : {};
+}
+
+export function labelled(parser) {
+  return (
+    parser.syntax.preserveBorrows &&
+    parser.peek().type === 'name' &&
+    parser.peek().value.startsWith("'") &&
+    parser.is(':', 1)
+  );
 }

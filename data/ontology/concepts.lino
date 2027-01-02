@@ -2045,7 +2045,8 @@ ontology:
     type text
   Binary:
     is expression
-    carries operator left right type
+    carries operator left right type rattleChain
+    rattleChain truth
     operator binary-operator
     left expression
     right expression
@@ -3959,7 +3960,8 @@ ontology:
     bounds nodes
   RattlePredicate:
     is node
-    carries lifetimes subject bounds
+    carries lifetimes subject bounds clauseBoundary
+    clauseBoundary truth
     lifetimes nodes
     subject node
     bounds nodes

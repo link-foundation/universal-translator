@@ -1068,6 +1068,11 @@ export function readWhere(tokens, cursor, isClause, parameters) {
       break;
     }
   }
+  // A final trait named like an AnTT clause is ambiguous before a
+  // braced body. A new comma would change the compiler's interpretation.
+  if (tokens[cursor.pos]?.word === '{' && isClause(tokens, cursor.pos - 1)) {
+    predicates.at(-1).clauseBoundary = true;
+  }
   return { predicates };
 }
 
@@ -1090,7 +1095,9 @@ export function writeWhere({ predicates }, indent = '', terminated = false) {
     return `\n${indent}    ${writeBinder(predicate)}${typeText(predicate.subject)}${writeBounds(predicate)}`;
   });
   const where = predicates[0].kind === 'RattleLogic' ? '' : `\n${indent}where`;
-  const comma = !terminated && predicates.at(-1).kind !== 'RattleLogic';
+  const last = predicates.at(-1);
+  const comma =
+    !terminated && last.kind !== 'RattleLogic' && !last.clauseBoundary;
   return `${where}${lines.join(',')}${comma ? ',' : ''}`;
 }
 
@@ -1480,14 +1487,7 @@ export function writeCrateAttribute(attr) {
   return `#![${name}${parameters}]\n`;
 }
 
-export function labelled(parser) {
-  return (
-    parser.syntax.preserveBorrows &&
-    parser.peek().type === 'name' &&
-    parser.peek().value.startsWith("'") &&
-    parser.is(':', 1)
-  );
-}
+export { labelled } from './rattle-macros.js';
 
 function functionQualifiers(foreign, unsafe, lifetimes) {
   return foreign.foreign || unsafe || lifetimes.length;

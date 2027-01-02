@@ -484,6 +484,10 @@ fn rules(source: &str) -> Result<Vec<Node>, GrammarError> {
 
 // Unqualified print, text and vector macros have portable scalar forms.
 pub(super) fn native(tokens: &[Token<'_>], i: usize) -> bool {
+    invocation(tokens, i, false)
+}
+
+fn invocation(tokens: &[Token<'_>], i: usize, item: bool) -> bool {
     let name = token(tokens, i);
     token(tokens, i + 1) == "!"
         && matches!(token(tokens, i + 2), "(" | "[" | "{")
@@ -492,7 +496,8 @@ pub(super) fn native(tokens: &[Token<'_>], i: usize) -> bool {
             name,
             "return" | "if" | "while" | "else" | "break" | "match" | "for" | "in"
         )
-        && ((i > 0 && token(tokens, i - 1) == ":")
+        && (item
+            || (i > 0 && token(tokens, i - 1) == ":")
             || !matches!(
                 name,
                 "print" | "println" | "eprint" | "eprintln" | "vec" | "format"
@@ -528,7 +533,8 @@ pub(super) fn read(
     let Ok(name) = qualified_name(tokens, &mut i) else {
         return Ok(None);
     };
-    if !native(tokens, i - 1) {
+    // Item macros cannot be rewritten as statements in main.
+    if !invocation(tokens, i - 1, true) {
         return Ok(None);
     }
     let open = tokens[i + 1].start;

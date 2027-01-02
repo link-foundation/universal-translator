@@ -837,13 +837,17 @@ impl Emitter {
                     .str("operator")
                     .is_some_and(|op| comparisons.contains(&op))
         };
-        let left_level = if comparison(left_node) {
-            9.0
-        } else if tight {
-            7.0
-        } else {
-            inner
-        };
+        // Grouping an invalid comparison chain changes Rattle's diagnostic.
+        let left_level =
+            if self.syntax.id == "rattle" && expression.flag("rattleChain") == Some(true) {
+                inner
+            } else if comparison(left_node) {
+                9.0
+            } else if tight {
+                7.0
+            } else {
+                inner
+            };
         let right_level = if comparison(right_node) {
             9.0
         } else if tight {

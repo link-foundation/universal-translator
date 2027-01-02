@@ -862,7 +862,7 @@ modules:
     files
       javascript
         js/src/formal/numbers.js
-          sha256 b138d5b78382cf08f3c9ff04fd151e0b46995d60b2f3bd03953827a5c0c49c23
+          sha256 3182a1395dd91be0ed124d285687408c9a36f7ee8afe1291b2000ba97f2435d1
           reexports
       rust
         rust/src/formal/numbers.rs
@@ -879,6 +879,10 @@ modules:
             js/src/formal/numbers.js function arithmeticOperator 160
           rust
             rust/src/formal/numbers.rs function arithmetic_operator 124
+      binaryflags
+        implementations
+          javascript
+            js/src/formal/numbers.js function binaryFlags 275
       binarylevels
         implementations
           javascript
@@ -886,7 +890,7 @@ modules:
       casttext
         implementations
           javascript
-            js/src/formal/numbers.js function castText 410
+            js/src/formal/numbers.js function castText 421
       comparisons
         implementations
           javascript
@@ -908,13 +912,13 @@ modules:
       isreal
         implementations
           javascript
-            js/src/formal/numbers.js function isReal 288
+            js/src/formal/numbers.js function isReal 299
           rust
             rust/src/formal/numbers.rs function is_real 285
       needsbinary64operands
         implementations
           javascript
-            js/src/formal/numbers.js function needsBinary64Operands 366
+            js/src/formal/numbers.js function needsBinary64Operands 377
           rust
             rust/src/formal/numbers.rs function needs_binary64_operands 382
       negateliteral
@@ -944,7 +948,7 @@ modules:
       realtext
         implementations
           javascript
-            js/src/formal/numbers.js function realText 274
+            js/src/formal/numbers.js function realText 285
           rust
             rust/src/formal/numbers.rs function real_text 267
       realtype
@@ -962,7 +966,7 @@ modules:
       realvalue
         implementations
           javascript
-            js/src/formal/numbers.js function realValue 399
+            js/src/formal/numbers.js function realValue 410
           rust
             rust/src/formal/numbers.rs function real_value 419
       retainrattledecimal
@@ -972,7 +976,7 @@ modules:
       roundgoproduct
         implementations
           javascript
-            js/src/formal/numbers.js function roundGoProduct 354
+            js/src/formal/numbers.js function roundGoProduct 365
           rust
             rust/src/formal/numbers.rs function round_go_product 366
       rusttype
@@ -1002,13 +1006,13 @@ modules:
       withrealoperands
         implementations
           javascript
-            js/src/formal/numbers.js function withRealOperands 337
+            js/src/formal/numbers.js function withRealOperands 348
           rust
             rust/src/formal/numbers.rs function with_real_operands 335
       withreals
         implementations
           javascript
-            js/src/formal/numbers.js function withReals 417
+            js/src/formal/numbers.js function withReals 428
   'module:js/src/formal/objects.js'
     kind module
     files

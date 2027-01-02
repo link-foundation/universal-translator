@@ -1,0 +1,60 @@
+import { it } from 'test-anywhere';
+import assert from 'node:assert/strict';
+import { createTranslator } from '../src/index.js';
+
+const translator = createTranslator();
+function roundTrip(input) {
+  const out = translator.translate(input, 'rattle', 'rattle');
+  assert.equal(translator.translate(out, 'rattle', 'rattle'), out);
+  return out;
+}
+
+it('leaves expression macros in item position outside main', () => {
+  const code = roundTrip('fn main() {} format!("{}", 1);');
+  assert.match(code, /fn main\(\) \{\s*\}\s*format!\(/u);
+});
+
+it('keeps the distinction between trait bounds and proof clauses', () => {
+  for (const name of ['spec', 'always']) {
+    for (const comma of ['', ',']) {
+      const code = roundTrip(
+        `trait ${name} {} fn main() { fn f<T>() where T: for<'a> ${name}${comma} {} }`
+      );
+      assert.ok(code.includes(`for<'a> ${name}${comma}\n`), code);
+    }
+  }
+});
+
+it('ends an unlabelled statement block before a dereference', () => {
+  const out = roundTrip(
+    '#![dialect(Rust)] fn byte(x: &u8) -> u8 { { check(x); } *x }'
+  );
+  assert.match(out, /\}\s*;?\s*return \*x;/u);
+  const product = roundTrip(
+    '#![dialect(Rust)] fn mul(x: u8) -> u8 { ({ x }) * x }'
+  );
+  assert.match(product, /\}\)? \* x;/u);
+});
+
+it('keeps the tail values of both branches in a constant block', () => {
+  const out = roundTrip(
+    'fn test() -> Option<u8> { const { if 1 < 2 { panic!("no") } else { None } } }'
+  );
+  assert.match(out, /panic!\("no"\)\s*\} else \{\s*None\s*\}/u);
+  const unit = roundTrip('fn unit() { const { if true { call(); } } }');
+  assert.ok(unit.includes('call();'), unit);
+});
+
+it('retains chained comparisons separately from grouped comparisons', () => {
+  for (const expr of ['a < b < 3', '(a < b) == true']) {
+    const out = roundTrip(`fn test(a: u8, b: u8) -> bool { ${expr} }`);
+    assert.ok(out.includes(expr), out);
+  }
+});
+
+it('keeps unresolved print captures in the original format field', () => {
+  const out = roundTrip(
+    'fn show(n: u8) { println!("{} {} {missing}", n, Some(n)); }'
+  );
+  assert.ok(out.includes('"{} {} {missing}", n, Some(n)'), out);
+});

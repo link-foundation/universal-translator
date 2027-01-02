@@ -902,6 +902,26 @@ pub fn recognize_print(program: Node, settings: &Settings) -> Node {
 }
 
 pub(super) fn recognize_output(program: Node, syntax: Option<&Syntax>) -> Node {
+    // Keep unbound captures in the format string so diagnostic order survives.
+    let rattle = syntax.is_some_and(|s| s.id == "rattle");
+    let mut names = HashSet::new();
+    if rattle {
+        walk(&program, |item| {
+            if !item.is("Name")
+                && let Some(name) = item.str("name")
+            {
+                names.insert(name.to_owned());
+            }
+            for param in item.nodes("parameters") {
+                if let Some(name) = param.str("name") {
+                    names.insert(name.to_owned());
+                }
+            }
+            if let Some(name) = item.str("variable") {
+                names.insert(name.to_owned());
+            }
+        });
+    }
     rewrite(program, |current| {
         if !current.is("Evaluate") {
             return current;
@@ -910,6 +930,9 @@ pub(super) fn recognize_output(program: Node, syntax: Option<&Syntax>) -> Node {
             return current;
         };
         if expression.is("Call") {
+            if rattle && super::rust_print::unresolved_capture(expression, &names) {
+                return current;
+            }
             return print_from_call(expression, syntax).unwrap_or(current);
         }
         if expression.is("Binary") && expression.str("operator") == Some("stream") {

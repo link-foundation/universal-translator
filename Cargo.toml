@@ -808,6 +808,10 @@ name = "rattle_contracts"
 path = "rust/tests/rattle_contracts.rs"
 
 [[test]]
+name = "rattle_diagnostics"
+path = "rust/tests/rattle_diagnostics.rs"
+
+[[test]]
 name = "rattle_library"
 path = "rust/tests/rattle_library.rs"
 

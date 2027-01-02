@@ -1157,7 +1157,15 @@ function retainYield(parser, tail, end) {
 }
 
 function valueBranch(parser) {
-  const body = parser.block();
+  // An inner conditional can itself be the block's value.
+  const outer = parser.rattleValue;
+  parser.rattleValue = true;
+  let body;
+  try {
+    body = parser.block();
+  } finally {
+    parser.rattleValue = outer;
+  }
   const tail = body.statements.findLast(
     (item) => !['Comment', 'Blank'].includes(item.kind)
   );

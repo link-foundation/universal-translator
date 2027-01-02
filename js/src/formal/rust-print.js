@@ -80,6 +80,28 @@ export function nativeRustPrint(call, format, named) {
   );
 }
 
+export function unresolvedCapture(call, names) {
+  const [format, ...args] = call.arguments;
+  if (!isRustPrint(call.callee) || format?.kind !== 'Text') {
+    return false;
+  }
+  const named = new Set(
+    args.filter((a) => a.kind === 'NamedArgument').map((a) => a.name)
+  );
+  for (const [, field] of format.value.matchAll(pieces)) {
+    const label = field?.trimEnd();
+    if (
+      label &&
+      identifier.test(label) &&
+      !named.has(label) &&
+      !names.has(label)
+    ) {
+      return true;
+    }
+  }
+  return false;
+}
+
 function fieldIndex(field, automatic, count, named) {
   if (field === '' || /^\d+$/u.test(field)) {
     const index = field === '' ? automatic : Number(field);

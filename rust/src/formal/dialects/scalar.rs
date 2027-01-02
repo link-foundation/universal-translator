@@ -1269,7 +1269,11 @@ fn unterminated(p: &Parser, end: usize) -> bool {
 }
 
 fn value_branch(p: &mut Parser) -> Parsed {
-    let mut body = p.block()?;
+    // An inner conditional can itself be the block's value.
+    let outer = std::mem::replace(&mut p.rattle_value, true);
+    let block = p.block();
+    p.rattle_value = outer;
+    let mut body = block?;
     if unterminated(p, p.position - 1)
         && let Some(Value::List(statements)) = body.fields.get_mut("statements")
         && let Some(Value::Node(tail)) = statements.iter_mut().rfind(|item| {

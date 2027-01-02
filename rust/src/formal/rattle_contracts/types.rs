@@ -1081,6 +1081,10 @@ pub(super) fn member_where(
             break;
         }
     }
+    // Preserve an ambiguous clause name immediately before a braced body.
+    if token(tokens, *pos) == "{" && super::is_clause(tokens, *pos - 1) {
+        predicates.last_mut().unwrap().set("clauseBoundary", true);
+    }
     node.set("predicates", predicates);
     Ok(())
 }
@@ -1127,7 +1131,11 @@ pub(super) fn write_where(
                 )
                 .unwrap();
             }
-            if index + 1 < predicates.len() || (!terminated && !predicate.is("RattleLogic")) {
+            if index + 1 < predicates.len()
+                || (!terminated
+                    && !predicate.is("RattleLogic")
+                    && predicate.flag("clauseBoundary") != Some(true))
+            {
                 output.push(',');
             }
         }

@@ -332,6 +332,12 @@ export function matchOperand(parser) {
   return jump;
 }
 
+// At statement start a block ends before an infix operator. A following
+// asterisk may be the first token of a dereference.
+export function statementBlock(parser) {
+  return labelled(parser) || (parser.syntax.id === 'rattle' && parser.is('{'));
+}
+
 export function blockQualifier(parser) {
   if (labelled(parser)) {
     const label = parser.next().value.slice(1);

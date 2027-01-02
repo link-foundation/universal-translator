@@ -341,7 +341,7 @@ modules:
     files
       javascript
         js/src/formal/rust-power-parser.js
-          sha256 918155d37dbeaefc5261130dfaba63233464ada95923f30dc1092353c5f0bcaa
+          sha256 15eeda8387be620a6cea3f96a982751001df71618d36fa607d5dc7fcdffe107d
           reexports
       rust
         rust/src/formal/parser/rust_power.rs
@@ -355,7 +355,7 @@ modules:
       blockqualifier
         implementations
           javascript
-            js/src/formal/rust-power-parser.js function blockQualifier 335
+            js/src/formal/rust-power-parser.js function blockQualifier 341
       castexpression
         implementations
           javascript
@@ -375,7 +375,7 @@ modules:
       numberedfield
         implementations
           javascript
-            js/src/formal/rust-power-parser.js function numberedField 381
+            js/src/formal/rust-power-parser.js function numberedField 387
       operatoroffset
         implementations
           javascript
@@ -383,7 +383,7 @@ modules:
       qualifiedblock
         implementations
           javascript
-            js/src/formal/rust-power-parser.js function qualifiedBlock 366
+            js/src/formal/rust-power-parser.js function qualifiedBlock 372
       rattlepostfix
         implementations
           javascript
@@ -395,13 +395,17 @@ modules:
       rustindexable
         implementations
           javascript
-            js/src/formal/rust-power-parser.js function rustIndexable 392
+            js/src/formal/rust-power-parser.js function rustIndexable 398
       rustpower
         implementations
           javascript
             js/src/formal/rust-power-parser.js function rustPower 166
           rust
             rust/src/formal/parser/rust_power.rs function rust_power 86
+      statementblock
+        implementations
+          javascript
+            js/src/formal/rust-power-parser.js function statementBlock 337
       tupleprojection
         implementations
           rust
@@ -411,11 +415,11 @@ modules:
     files
       javascript
         js/src/formal/rust-print.js
-          sha256 1cd9845d63dd7053f9ed82a546ad7f5db8b0dc1d6e493c6a6fe1c59bf0331c45
+          sha256 9c6f91e967da8d3c1830d7755051584a7e7b4d439f6ebf3f6185ebffc58ffbf4
           reexports
       rust
         rust/src/formal/rust_print.rs
-          sha256 415c6e123752e3e79cf3617ed3e48db0a538e528e2f0ff57f96c7b03e8f5cebd
+          sha256 31fa63c0ca64486a8e176097accfb55634a8f04e3bec5b4df02f9d5251b49922
           reexports
     api
       isprint
@@ -429,7 +433,7 @@ modules:
       nativecall
         implementations
           rust
-            rust/src/formal/rust_print.rs function native_call 102
+            rust/src/formal/rust_print.rs function native_call 130
       nativerustprint
         implementations
           javascript
@@ -442,6 +446,12 @@ modules:
         implementations
           javascript
             js/src/formal/rust-print.js function rustPrintParts 17
+      unresolvedcapture
+        implementations
+          javascript
+            js/src/formal/rust-print.js function unresolvedCapture 83
+          rust
+            rust/src/formal/rust_print.rs function unresolved_capture 100
   'module:js/src/formal/rust-texts.js'
     kind module
     files
@@ -1446,50 +1456,3 @@ modules:
             js/src/formal/variadic.js function validateRestCalls 145
           rust
             rust/src/formal/parser/variadic.rs function validate_rest_calls 160
-  'module:js/src/formal/versions.js'
-    kind module
-    files
-      javascript
-        js/src/formal/versions.js
-          sha256 c986a7b3155f9bb6f3ddd88fb4037d3f6ac69d783b4b75f98f687457c8e152d9
-          reexports
-            splitVersion
-      rust
-        rust/src/formal/versions.rs
-          sha256 0cd42a578d69aa90916930922b7ee7ad6a96a79ae4c92901535b72d63b7e8c16
-          reexports
-    api
-      languageversions
-        implementations
-          javascript
-            js/src/formal/versions.js VariableDeclarator languageVersions 13
-      mergesyntax
-        implementations
-          javascript
-            js/src/formal/versions.js function mergeSyntax 182
-      pythonutf8declaration
-        implementations
-          javascript
-            js/src/formal/versions.js VariableDeclarator pythonUtf8Declaration 11
-      registerlanguageversion
-        implementations
-          javascript
-            js/src/formal/versions.js function registerLanguageVersion 198
-      unregisterlanguageversion
-        implementations
-          javascript
-            js/src/formal/versions.js function unregisterLanguageVersion 216
-      versionsof
-        implementations
-          javascript
-            js/src/formal/versions.js function versionsOf 143
-          rust
-            rust/src/formal/versions.rs function versions_of 213
-      versionsyntax
-        implementations
-          javascript
-            js/src/formal/versions.js function versionSyntax 166
-      withversion
-        implementations
-          rust
-            rust/src/formal/versions.rs function with_version 226

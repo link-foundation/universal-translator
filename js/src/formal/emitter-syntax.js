@@ -46,6 +46,13 @@ function operatorSpelling(syntax, operator) {
   );
 }
 
+// Grouping an invalid comparison chain changes Rattle's diagnostic.
+export function leftOperandLevel(syntax, expr, level) {
+  return syntax.id === 'rattle' && expr.rattleChain
+    ? level
+    : comparisonParent(expr.operator, expr.left, level);
+}
+
 function comparisonParent(operator, part, level) {
   // Nested boolean comparisons need explicit grouping: some grammars chain
   // them, others reject adjacent operators or warn at strict compiler levels.
