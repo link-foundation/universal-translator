@@ -47,3 +47,16 @@ passed 77/77. The native replay above also covers 21051. Both that replay
 and `bun --smol experiments/issue-89/priority-inputs.mjs sql 21051` matched
 the fixture. The translation-only probe passed for 21051. The Rust test
 remains unexecuted in this check.
+
+## Multiple word traversals
+
+Page 10508 scans the same word list twice. The writers now share its
+immutable character data, positions and divisors across passes. Each pass
+retains its own buffer, cursor and bounds. The independent SQL recipe keeps
+a text argument as a text column when its only use is appending to a string.
+It uses up to 100 elements per JSON array in the final compact retry.
+
+The 23 SQLite text-call tests passed on JavaScript. The native replay
+matched 10508 stdout. Both 10508 and 21051 passed the translation-only
+probes and `bun --smol experiments/issue-89/sql-recipes.mjs 10508 21051`
+on JavaScript and SQLite. The paired Rust test was formatted only.

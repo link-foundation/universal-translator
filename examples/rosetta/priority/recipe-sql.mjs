@@ -21,6 +21,7 @@ import { textRecursion } from './recipe-sql-recursion.mjs';
 import {
   assigns,
   compactRead,
+  verbatimInput,
   onlyWordReads,
   planQuery,
   sharedTable,
@@ -334,9 +335,10 @@ class Flow {
         }
         return [
           name,
-          (!scalars
-            ? wordInput(this, fn.body, name, terms)
-            : packedWords(this, lists[i], true)) ??
+          verbatimInput(this, fn.body, name, terms) ??
+            (!scalars
+              ? wordInput(this, fn.body, name, terms)
+              : packedWords(this, lists[i], true)) ??
             this.packedInput(
               terms,
               Boolean(scalars) && terms[0][0] === 'text',
@@ -386,7 +388,7 @@ class Flow {
   }
 
   column(values) {
-    if (values.length > 64) {
+    if (values.length > (this.share ? 100 : 64)) {
       return largeArray(this, values, filledArray, this.compact);
     }
     if (!values.length) {
@@ -651,6 +653,7 @@ class Flow {
       const batch = new Flow(this.functions, this.tested, this.columnLimit);
       batch.compact = this.compact;
       batch.dense = this.dense;
+      batch.share = this.share;
       if (
         !batch.numericCalls(
           body.map((item) => forwardedCall(this.functions, item))
@@ -668,6 +671,7 @@ class Flow {
     if (calls) {
       const batch = new Flow(this.functions, this.tested, this.columnLimit);
       batch.dense = this.dense;
+      batch.share = this.share;
       batch.compact = this.dense && this.compact;
       const tests = calls.map((call) => emptyTest(this.functions, call));
       if (tests.every(Boolean)) {

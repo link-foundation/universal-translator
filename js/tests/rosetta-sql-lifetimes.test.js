@@ -1,3 +1,4 @@
+import { verbatimInput } from '../../examples/rosetta/priority/recipe-sql-compact.mjs';
 import assert from 'node:assert/strict';
 import { it } from 'test-anywhere';
 import { releasePayload } from '../../examples/rosetta/priority/recipe-sql-lifetimes.mjs';
@@ -43,4 +44,37 @@ it('clears the previous line only if every pass initializes it before use', () =
   assert.equal(cleared[1].next, 9);
   steps[3].next = 6;
   assert.equal(releasePayload(steps, columns), steps);
+});
+
+it('keeps verbatim text only for exclusively appended arguments', () => {
+  const name = ['name', 'out'];
+  const input = ['name', 'word'];
+  const items = [
+    { kind: 'declare', name, value: ['text', ''] },
+    { kind: 'assign', name, value: ['add', { left: name, right: input }] },
+  ];
+  const flow = {
+    share: true,
+    strings: new Set(),
+    column: (terms) => terms.join(', '),
+  };
+  const terms = [
+    ['text', "isn't"],
+    ['text', '雪'],
+  ];
+  const suffix = verbatimInput(flow, items, 'word', terms);
+  assert.equal(
+    suffix.read((value) => value),
+    "'isn''t', '雪'"
+  );
+  for (const use of [
+    { kind: 'assign', name: input, value: ['text', 'changed'] },
+    { kind: 'return', value: input },
+    { kind: 'if', body: [items[1]] },
+  ]) {
+    assert.equal(
+      verbatimInput(flow, [...items, use], 'word', terms),
+      undefined
+    );
+  }
 });
