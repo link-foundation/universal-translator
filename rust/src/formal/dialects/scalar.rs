@@ -347,12 +347,6 @@ fn implicit_result(body: &mut Node, native: bool) {
     {
         if !native && tail.is("If") {
             implicit_result(tail, false);
-        } else if native
-            && tail.is("Evaluate")
-            && tail.node("expression").is_some_and(|e| e.is("RattleBlock"))
-        {
-            // An extra return temporary shifts local slots used by AnTT proofs.
-            tail.kind = "RattleYield".to_owned();
         } else if tail.is("Evaluate")
             && !matches!(
                 tail.node("expression").and_then(|x| x.str("callee")),
@@ -373,6 +367,11 @@ fn implicit_result(body: &mut Node, native: bool) {
         {
             tail.kind = "Return".to_owned();
             tail.set("value", result);
+            // Retain a typed Return for consumers of Meta. Explicit returns can
+            // move a native coercion into a new temporary and break its AnTT proof.
+            if native {
+                tail.set("rattleImplicit", true);
+            }
         }
     }
 }

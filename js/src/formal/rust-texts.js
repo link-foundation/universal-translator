@@ -347,6 +347,13 @@ function writeRustStatement(emitter, statement, fallback) {
   if (statement.kind === 'RattleFor') {
     return nativeFor(emitter, statement);
   }
+  if (
+    statement.kind === 'Return' &&
+    emitter.syntax.preserveBorrows &&
+    statement.rattleImplicit
+  ) {
+    return emitter.line(emitter.expression(statement.value));
+  }
   const binding = nativeBinding(emitter, statement);
   if (binding !== undefined) {
     return emitter.line(binding);
@@ -572,6 +579,25 @@ function rattleAggregate(emitter, expression, parent) {
   }
 }
 
+function rattleBlock(emitter, expression) {
+  if (expression.do) {
+    return `do ${closureBlock(emitter, expression.body)} finally ${closureBlock(emitter, expression.finalizer)}`;
+  }
+  const label = expression.label ? `'${expression.label}: ` : '';
+  const qualifier = ['loop', 'unsafe', 'const', 'async', 'move']
+    .filter((word) => expression[word])
+    .map((word) => `${word} `)
+    .join('');
+  return (
+    label +
+    qualifier +
+    [
+      ...(expression.conditions ?? []).map(clauseText),
+      closureBlock(emitter, expression.body),
+    ].join(' ')
+  );
+}
+
 function rattleFlow(emitter, expression, parent) {
   if (expression.kind === 'NamedArgument' && emitter.syntax.id === 'rattle') {
     return `${expression.name} = ${emitter.expression(expression.value)}`;
@@ -587,22 +613,9 @@ function rattleFlow(emitter, expression, parent) {
     return parent > 0 ? `(${update})` : update;
   }
   if (expression.kind === 'RattleBlock') {
-    if (expression.do) {
-      return `do ${closureBlock(emitter, expression.body)} finally ${closureBlock(emitter, expression.finalizer)}`;
-    }
-    const label = expression.label ? `'${expression.label}: ` : '';
-    const qualifier = ['loop', 'unsafe', 'const', 'async', 'move']
-      .filter((word) => expression[word])
-      .map((word) => `${word} `)
-      .join('');
-    return (
-      label +
-      qualifier +
-      [
-        ...(expression.conditions ?? []).map(clauseText),
-        closureBlock(emitter, expression.body),
-      ].join(' ')
-    );
+    // A block at the start of a statement can end it before an operator.
+    const block = rattleBlock(emitter, expression);
+    return parent && Math.floor(parent) !== 9 ? `(${block})` : block;
   }
   if (expression.kind === 'RattleIfValue') {
     const test = emitter.expression(expression.test);

@@ -58,9 +58,9 @@ fn distinguishes_trait_bounds_from_proof_clauses() {
 #[test]
 fn ends_a_statement_block_before_dereference() {
     let out = round_trip("#![dialect(Rust)] fn byte(x: &u8) -> u8 { { check(x); } *x }");
-    assert!(out.contains("return *x;"), "{out}");
+    assert!(out.contains("\n    *x\n}"), "{out}");
     let product = round_trip("#![dialect(Rust)] fn mul(x: u8) -> u8 { ({ x }) * x }");
-    assert!(product.contains(" * x;"), "{product}");
+    assert!(product.contains("}) * x\n}"), "{product}");
 }
 
 #[test]

@@ -619,11 +619,18 @@ impl EmitterDialect for Rust {
                 qualifier.push(' ');
             }
             let body = closure_value(e, field(expression, "body")?)?;
-            if expression.flag("do") == Some(true) {
+            let block = if expression.flag("do") == Some(true) {
                 let finalizer = closure_value(e, field(expression, "finalizer")?)?;
-                return Ok(format!("do {body} finally {finalizer}"));
-            }
-            return Ok(format!("{qualifier}{body}"));
+                format!("do {body} finally {finalizer}")
+            } else {
+                format!("{qualifier}{body}")
+            };
+            // A block at the start of a statement can end it before an operator.
+            return Ok(if parent > 0.0 && !(9.0..10.0).contains(&parent) {
+                format!("({block})")
+            } else {
+                block
+            });
         }
         if expression.is("RattleJump") {
             let value = jump_text(e, expression)?;
@@ -1004,6 +1011,9 @@ impl EmitterDialect for Rust {
     }
 
     fn return_statement(&self, e: &mut Emitter, statement: &Node) -> Result<String> {
+        if e.syntax.preserve_borrows && statement.flag("rattleImplicit") == Some(true) {
+            return e.expression(field(statement, "value")?);
+        }
         if let Some(value) = statement
             .node("value")
             .filter(|v| v.str("passing") == Some("clone"))

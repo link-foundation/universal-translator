@@ -58,7 +58,7 @@ it('distinguishes lower-case record shorthand from a control-flow body', () => {
 fn row(item: u8) -> row ensures { result.item ≡ item } { row { item } }
 fn choose(ok: bool) -> u8 { if ok { 1 } else { 0 } }`;
   const output = stable(code);
-  assert.match(output, /return row \{ item \};/u);
+  assert.ok(output.includes('\n    row { item }\n}'));
   assert.match(output, /if ok \{\s*1\s*\} else \{\s*0\s*\}/u);
 });
 
@@ -73,6 +73,23 @@ fn read(p: *const u8) -> u8 ensures { result ≤ 255 } {
   assert.match(output, /else \{\s*0\s*\}/u);
   assert.match(output, /\{\s*unsafe \{\s*let x = \*p;\s*x\s*\}\s*\}/u);
   assert.equal(output.match(/\breturn\b/gu)?.length, 1);
+});
+
+it('keeps implicit slice coercions in the return place used by AnTT', () => {
+  const output = stable(`pub const fn from_ref<T>(item: &T) -> &[T]
+    ensures { result.now ≡ [ item.now ] }
+{
+    RefSlice { start: unsafe { intrinsics::retype(item) }, len: 1 }
+}
+pub const fn from_mut<T>(item: &mut T) -> &mut [T]
+    ensures before { result.old ≡ [ item.old ] }
+    ensures after { result.new ≡ [ item.new ] }
+{
+    array_of_one(item)
+}`);
+  assert.match(output, /\{\s*RefSlice \{ start: unsafe \{/u);
+  assert.match(output, /\{\s*array_of_one\(item\)\s*\}/u);
+  assert.doesNotMatch(output, /\breturn\b/u);
 });
 
 it('preserves defaults and shift operators in generic array types', () => {
@@ -367,7 +384,7 @@ it('preserves case and underscores shared by Rattle proofs and executable names'
   const out = stable(code);
   assert.ok(out.includes('fn keepID_5(inputID: u8)'));
   assert.ok(out.includes('keepID_5(1)'));
-  assert.ok(out.includes('return inputID;'));
+  assert.ok(out.includes('\n    inputID\n}'));
 });
 
 it('preserves local imports, mutable parameters and labeled constant blocks', () => {

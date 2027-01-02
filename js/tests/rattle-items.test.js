@@ -1222,7 +1222,7 @@ fn size<const N: usize>(data: &[u8; N]) -> usize { N }`;
   for (const part of [
     'Buffer<T, const N: usize>([T; N])',
     'size<const N: usize>',
-    'return N;',
+    '\n    N\n}',
   ]) {
     assert.ok(out.includes(part), out);
   }

@@ -217,7 +217,7 @@ fn rattle_format_macro_returns_an_owned_string() {
     let out =
         translate(r#"fn describe<T: ?Sized>(value: &T) -> String { format!("{:?}", value) }"#);
     assert!(out.contains("-> String"), "{out}");
-    assert!(out.contains(r#"return format!("{:?}", value);"#), "{out}");
+    assert!(out.contains("\n    format!(\"{:?}\", value)\n}"), "{out}");
     assert_eq!(translate(&out), out);
 }
 
@@ -246,7 +246,7 @@ fn nested_rattle_closures() {
         "|x: &mut u8| *x *= 2",
         "|i: usize, value: u8| data[i] = value",
         "|mut n: u8| -> u8 {",
-        "return n;",
+        "\n        n\n    }",
     ] {
         assert!(out.contains(part), "{out}");
     }

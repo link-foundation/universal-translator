@@ -79,8 +79,8 @@ describe('Rattle project translation', () => {
       translateRattleProject(join(root, 'crate'), output);
       const read = (path) => readFileSync(join(output, path), 'utf8');
       expect(read('src/lib.rt')).toContain('mod nested;');
-      expect(read('src/nested.rt')).toContain('return x;');
-      expect(read('src/nested/ported.rs')).toContain('return x;');
+      expect(read('src/nested.rt')).toContain('{\n    x\n}');
+      expect(read('src/nested/ported.rs')).toContain('{\n    x\n}');
       expect(read('proofs/Nested/Value.antt')).toBe(proof);
       expect(read('BUILD.bazel')).toBe('build');
       expect(existsSync(join(output, 'target'))).toBe(false);
@@ -144,7 +144,7 @@ describe('Rust-dialect crate roots', () => {
       const source = join(root, 'flat');
       translateRattleProject(source, output);
       expect(readFileSync(join(output, 'count.rt'), 'utf8')).toContain(
-        'return 3;'
+        '{\n    3\n}'
       );
       expect(existsSync(join(output, 'other'))).toBe(false);
       expect(existsSync(join(output, 'output.txt'))).toBe(false);
@@ -166,7 +166,7 @@ describe('Rust-dialect crate roots', () => {
         const output = join(root, 'output');
         translateRattleProject(source, output);
         expect(readFileSync(join(output, 'src/native.rt'), 'utf8')).toContain(
-          'return 1;'
+          '{\n    1\n}'
         );
         checkRattleProject(output, 'mixed', false, run);
         for (const stage of ['interface', 'mir']) {

@@ -354,7 +354,7 @@ fn prover_lowercase_record_shorthand() {
 fn row(item: u8) -> row ensures { result.item ≡ item } { row { item } }
 fn choose(ok: bool) -> u8 { if ok { 1 } else { 0 } }",
         &[
-            "return row { item };",
+            "\n    row { item }\n}",
             "if ok {\n        1\n    } else {\n        0\n    }",
         ],
     );
@@ -373,6 +373,27 @@ fn read(p: *const u8) -> u8 ensures { result ≤ 255 } {
             "if ok {\n        1\n    } else if ready() {\n        return 2;",
             "else {\n        0\n    }",
             "{\n    unsafe {\n        let x = *p;\n        x\n    }\n}",
+        ],
+    );
+}
+
+#[test]
+fn native_slice_coercions_keep_the_proved_return_place() {
+    stable(
+        "pub const fn from_ref<T>(item: &T) -> &[T]
+    ensures { result.now ≡ [ item.now ] }
+{
+    RefSlice { start: unsafe { intrinsics::retype(item) }, len: 1 }
+}
+pub const fn from_mut<T>(item: &mut T) -> &mut [T]
+    ensures before { result.old ≡ [ item.old ] }
+    ensures after { result.new ≡ [ item.new ] }
+{
+    array_of_one(item)
+}",
+        &[
+            "{\n    RefSlice { start: unsafe {",
+            "{\n    array_of_one(item)\n}",
         ],
     );
 }
@@ -700,7 +721,11 @@ fn preserves_native_closure_types_names_and_pointer_parameters() {
     );
     stable(
         "fn keepID_5(inputID: u8) -> u8 ensures { result ≡ inputID } { inputID } fn run() -> u8 { keepID_5(1) }",
-        &["fn keepID_5(inputID: u8)", "keepID_5(1)", "return inputID;"],
+        &[
+            "fn keepID_5(inputID: u8)",
+            "keepID_5(1)",
+            "\n    inputID\n}",
+        ],
     );
 }
 

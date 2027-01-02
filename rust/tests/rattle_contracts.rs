@@ -11,28 +11,35 @@ fn contract_round_trip() {
         meta.node("rattle").unwrap().nodes("routines")[0].nodes("conditions")[0].str("term"),
         Some("result ≡ x")
     );
-    let expected = SOURCE.replace("    x\n", "    return x;\n");
+    assert_eq!(
+        meta.nodes("functions")[0]
+            .node("body")
+            .unwrap()
+            .nodes("statements")[0]
+            .flag("rattleImplicit"),
+        Some(true)
+    );
     let options = Options::default();
     assert_eq!(
         t.from_meta_with(&meta, "rattle", Some("rattle"), options)
             .unwrap(),
-        expected
+        SOURCE
     );
     assert_eq!(
         t.translate_with(SOURCE, "rattle", "rattle", options)
             .unwrap(),
-        expected
+        SOURCE
     );
     assert_eq!(
         t.translate_fragment(SOURCE, "rattle", "rattle", options)
             .unwrap(),
-        expected
+        SOURCE
     );
     assert_eq!(
         t.translate_partial(SOURCE, "rattle", "rattle", options, false)
             .unwrap()
             .text,
-        expected
+        SOURCE
     );
 }
 
@@ -112,7 +119,7 @@ fn handles_adjacent_goals_and_rejects_malformed_prove_statements() {
         out.split_whitespace()
             .collect::<Vec<_>>()
             .join(" ")
-            .contains("prove! { f { x } }; prove! { x ≡ x }; return x;")
+            .contains("prove! { f { x } }; prove! { x ≡ x }; x }")
     );
     for bad in ["prove! {};", "prove! { x }", "let y = prove! { x };"] {
         assert!(
@@ -356,7 +363,7 @@ fn typed_ghost_is_not_a_runtime_argument() {
     assert_eq!(
         t.from_meta(&tree, "rattle", None, universal_translator::Mode::default())
             .unwrap(),
-        code.replace("    x\n", "    return x;\n")
+        code
     );
     for invalid in ["ghost limit", "ghost", "ghost* limit:", "always* limit"] {
         assert!(
@@ -380,7 +387,7 @@ fn starred_memory_and_quoted_clauses() {
     assert_eq!(
         t.from_meta(&tree, "rattle", None, universal_translator::Mode::default())
             .unwrap(),
-        code.replace("    x\n", "    return x;\n")
+        code
     );
 }
 
@@ -410,8 +417,7 @@ fn executable_imports_and_reexports() {
     assert_eq!(
         actual,
         format!(
-            "use std::marker::Model;\npub use crate::{{Score as Points, sub::{{self, *}}}};\n{}",
-            SOURCE.replace("    x\n", "    return x;\n")
+            "use std::marker::Model;\npub use crate::{{Score as Points, sub::{{self, *}}}};\n{SOURCE}"
         )
     );
     for bad in [
@@ -438,9 +444,7 @@ fn borrowed_slice_and_counter_width() {
         assert_eq!(
             t.from_meta_with(&meta, "rattle", Some("rattle"), Options::default())
                 .unwrap(),
-            input
-                .replace("#[total]\n", "#[total] ")
-                .replace("    count\n", "    return count;\n")
+            input.replace("#[total]\n", "#[total] ")
         );
     }
 }
@@ -871,7 +875,7 @@ fn preserves_u8_main_result_and_explicit_zero() {
     assert_eq!(
         t.translate_with(code, "rattle", "rattle", Options::default())
             .unwrap(),
-        code.replace("    status()", "    return status();")
+        code
     );
     for prefix in ["", "#![dialect(Rust)]\n"] {
         let src = format!("{prefix}fn main() -> u8 {{\n    return 0;\n}}\n");
@@ -902,7 +906,7 @@ fn numeric_casts_bind_between_unary_and_product_and_retain_each_target() {
     assert_eq!(
         t.translate_with(src, "rattle", "rattle", Options::default())
             .unwrap(),
-        "#![dialect(Rust)]\nfn main() -> u8 {\n    return 2 * (((-1) as u32) as u8);\n}\n"
+        "#![dialect(Rust)]\nfn main() -> u8 {\n    2 * (((-1) as u32) as u8)\n}\n"
     );
     for target in ["u8", "f64", "f32"] {
         let code = format!(
@@ -1018,7 +1022,7 @@ fn borrowed_slice_ranges_round_trip_with_optional_and_inclusive_bounds() {
         };
         let output = translate(&source);
         assert!(
-            output.contains(&format!("-> &[u8] {{\n    return &bytes[{range}];")),
+            output.contains(&format!("-> &[u8] {{\n    &bytes[{range}]\n")),
             "{output}"
         );
         assert!(output.contains("rest(&[1, 2], 3).len() as u8"), "{output}");
@@ -1048,7 +1052,7 @@ fn free_function_type_parameters_keep_associated_bindings_and_scope() {
     let translate = |src: &str| t.translate_with(src, "rattle", "rattle", Options::default());
     let output = translate(&src).unwrap();
     assert!(output.starts_with(&format!("{prefix}{header}")), "{output}");
-    assert!(output.contains("return value * value;"), "{output}");
+    assert!(output.contains("\n    value * value\n}"), "{output}");
     assert_eq!(translate(&output).unwrap(), output);
     let other = t
         .to_meta(&format!("{src} fn other(x: T) -> T {{ x }}"), "rattle")
@@ -1079,7 +1083,7 @@ fn main() -> u8 { clear(&mut [1, 2], 0); get(&[1, 2], 1) }";
             .unwrap()
     };
     let output = translate(input);
-    assert!(output.contains("return *<[u8]>::index(b, i);"), "{output}");
+    assert!(output.contains("\n    *<[u8]>::index(b, i)\n}"), "{output}");
     assert!(output.contains("*<[u8]>::index_mut(b, i) = 0;"), "{output}");
     assert_eq!(translate(&output), output);
 }
@@ -1298,7 +1302,7 @@ fn module_and_free_function_docs() {
     assert_eq!(
         t.from_meta_with(&meta, "rattle", Some("rattle"), Options::default())
             .unwrap(),
-        input.replace("    x\n", "    return x;\n")
+        input
     );
     let plain = t.to_meta("// License\nfn main() {}\n", "rattle").unwrap();
     assert!(plain.node("rattle").is_none());
@@ -1316,7 +1320,7 @@ fn indexes_array_returned_by_call() {
     let output = t
         .translate_with(input, "rattle", "rattle", Options::default())
         .unwrap();
-    assert!(output.contains("return [3, 7];"), "{output}");
+    assert!(output.contains("\n    [3, 7]\n}"), "{output}");
     assert!(output.contains("let changed = &mut table();"), "{output}");
     assert!(output.contains("table()[1]"), "{output}");
     assert!(output.contains("fn table() -> [u8; 2]"), "{output}");
@@ -1366,7 +1370,7 @@ fn rattle_integer_widths_without_attributes() {
         "&1u32",
         "12157665459056928801u64",
         "18446744073709551615u64",
-        "return 255u8;",
+        "\n    255u8\n}",
     ] {
         assert!(output.contains(part), "{output}");
     }

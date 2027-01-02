@@ -83,8 +83,8 @@ fn conditional_routine_attributes() {
         out.contains("#[cfg(not(debug_assertions))] pub fn mode()"),
         "{out}"
     );
-    assert!(out.contains("return 1;"), "{out}");
-    assert!(out.contains("return 0;"), "{out}");
+    assert!(out.contains("\n    1\n}"), "{out}");
+    assert!(out.contains("\n    0\n}"), "{out}");
     assert_eq!(translate(&out), out);
 }
 
@@ -690,7 +690,7 @@ fn rattle_multiline_proof_boundaries() {
         "{out}"
     );
     assert!(out.contains("prove! { x ≡ y };"), "{out}");
-    assert!(out.contains("return y;"), "{out}");
+    assert!(out.contains("\n    y\n}"), "{out}");
     assert_eq!(translate(&out), out);
 }
 

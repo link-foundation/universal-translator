@@ -63,11 +63,11 @@ it('ends an unlabelled statement block before a dereference', () => {
   const out = roundTrip(
     '#![dialect(Rust)] fn byte(x: &u8) -> u8 { { check(x); } *x }'
   );
-  assert.match(out, /\}\s*;?\s*return \*x;/u);
+  assert.match(out, /\}\s*;?\s*\*x\s*\}/u);
   const product = roundTrip(
     '#![dialect(Rust)] fn mul(x: u8) -> u8 { ({ x }) * x }'
   );
-  assert.match(product, /\}\)? \* x;/u);
+  assert.match(product, /\(\{\s*x\s*\}\) \* x\s*\}/u);
 });
 
 it('keeps the tail values of both branches in a constant block', () => {

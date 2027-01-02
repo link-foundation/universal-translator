@@ -5,21 +5,21 @@ import { createTranslator } from '../src/index.js';
 
 const translator = createTranslator();
 const source = readFileSync('examples/rattle/identity/src/lib.rt', 'utf8');
-const expected = source.replace('    x\n', '    return x;\n');
 
 it('retains Rattle contracts alongside a typed executable body in all routes', () => {
   const tree = translator.toMeta(source, 'rattle');
   assert.equal(tree.functions[0].body.statements[0].kind, 'Return');
+  assert.equal(tree.functions[0].body.statements[0].rattleImplicit, true);
   assert.equal(tree.rattle.routines[0].conditions[0].term, 'result ≡ x');
-  assert.equal(translator.fromMeta(tree, 'rattle'), expected);
-  assert.equal(translator.translate(source, 'rattle', 'rattle'), expected);
+  assert.equal(translator.fromMeta(tree, 'rattle'), source);
+  assert.equal(translator.translate(source, 'rattle', 'rattle'), source);
   assert.equal(
     translator.translateFragment(source, 'rattle', 'rattle'),
-    expected
+    source
   );
   assert.equal(
     translator.translatePartial(source, 'rattle', 'rattle').text,
-    expected
+    source
   );
   tree.rattle.routines[0].conditions[0].term = 'x ≡ result';
   assert.match(
@@ -112,7 +112,7 @@ it('parses consecutive proof statements separately from executable tokens', () =
   const result = translator.translate(input, 'rattle', 'rattle');
   assert.match(
     result,
-    /prove! \{ f \{ x \} \};\s*prove! \{ x ≡ x \};\s*return x;/u
+    /prove! \{ f \{ x \} \};\s*prove! \{ x ≡ x \};\s*x\s*\}/u
   );
   for (const bad of ['prove! {};', 'prove! { x }', 'let y = prove! { x };']) {
     assert.throws(
@@ -322,10 +322,7 @@ it('keeps proof parameters out of a narrow integer routine signature', () => {
   const [routine] = tree.rattle.routines;
   assert.deepEqual(routine.integerTypes, ['u8', 'u8']);
   assert.equal(routine.conditions[0].binder, 'limit');
-  assert.equal(
-    translator.fromMeta(tree, 'rattle'),
-    code.replace('    x\n', '    return x;\n')
-  );
+  assert.equal(translator.fromMeta(tree, 'rattle'), code);
   routine.integerTypes[0] = 'i32';
   assert.throws(
     () => translator.fromMeta(tree, 'rattle'),
@@ -355,10 +352,7 @@ it('distinguishes starred memory contracts from named and quoted clauses', () =>
     [true, true, false]
   );
   assert.equal(items[2].binder, '"entry"');
-  assert.equal(
-    translator.fromMeta(tree, 'rattle'),
-    code.replace('    x\n', '    return x;\n')
-  );
+  assert.equal(translator.fromMeta(tree, 'rattle'), code);
 });
 
 it('retains executable imports independently of ghost imports and contract declarations', () => {
@@ -374,7 +368,7 @@ it('retains executable imports independently of ghost imports and contract decla
   const output = translator.translate(paths + source, 'rattle', 'rattle');
   assert.equal(
     output,
-    `use std::marker::Model;\npub use crate::{Score as Points, sub::{self, *}};\n${expected}`
+    `use std::marker::Model;\npub use crate::{Score as Points, sub::{self, *}};\n${source}`
   );
   for (const bad of [
     'use crate::;',
@@ -400,9 +394,7 @@ it('keeps a borrowed Rattle slice and lets the result constrain the counter', ()
     );
     assert.equal(
       translator.fromMeta(meta, 'rattle'),
-      input
-        .replace('#[total]\n', '#[total] ')
-        .replace('    count\n', '    return count;\n')
+      input.replace('#[total]\n', '#[total] ')
     );
     meta.rattle.routines[0].locals[0].width = 'u32; break';
     assert.throws(
@@ -760,10 +752,7 @@ it('keeps the u8 exit status of Rattle main, including an explicit zero', () => 
   const tree = translator.toMeta(code, 'rattle');
   assert.equal(tree.main.returnType, 'integer');
   assert.equal(tree.main.statements[0].kind, 'Return');
-  assert.equal(
-    translator.fromMeta(tree, 'rattle'),
-    code.replace('    status()', '    return status();')
-  );
+  assert.equal(translator.fromMeta(tree, 'rattle'), code);
   for (const prefix of ['', '#![dialect(Rust)]\n']) {
     const src = `${prefix}fn main() -> u8 {\n    return 0;\n}\n`;
     assert.equal(translator.translate(src, 'rattle', 'rattle'), src);
@@ -784,7 +773,7 @@ it('binds Rattle numeric casts between unary and product and retains each target
   assert.equal(product.right.operand.operand.value, -1);
   assert.equal(
     translator.fromMeta(tree, 'rattle'),
-    '#![dialect(Rust)]\nfn main() -> u8 {\n    return 2 * (((-1) as u32) as u8);\n}\n'
+    '#![dialect(Rust)]\nfn main() -> u8 {\n    2 * (((-1) as u32) as u8)\n}\n'
   );
   for (const target of ['u8', 'f64', 'f32']) {
     const code = `#![dialect(Rust)]\nfn narrow(x: i16) -> ${target} {\n    return ((x + 1) as ${target});\n}\n`;
@@ -843,10 +832,7 @@ fn main() -> u8 { rest(&[1, 2], 3).len() as u8 }`;
     assert.equal(borrow.operand.kind, 'RattleSlice');
     assert.equal(Boolean(borrow.operand.inclusive), range.includes('='));
     const output = translator.fromMeta(tree, 'rattle');
-    assert.ok(
-      output.includes(`-> &[u8] {\n    return &bytes[${range}];`),
-      output
-    );
+    assert.ok(output.includes(`-> &[u8] {\n    &bytes[${range}]\n`), output);
     assert.ok(output.includes('rest(&[1, 2], 3).len() as u8'), output);
     assert.equal(translator.translate(output, 'rattle', 'rattle'), output);
   }
@@ -867,7 +853,7 @@ it('keeps associated types and crate documentation on generic free functions', (
   assert.equal(binding.value.name, 'T');
   const output = translator.fromMeta(tree, 'rattle');
   assert.ok(output.startsWith(prefix + header), output);
-  assert.ok(output.includes('return value * value;'), output);
+  assert.ok(output.includes('\n    value * value\n}'), output);
   assert.equal(translator.translate(output, 'rattle', 'rattle'), output);
   binding.value.name = 'U';
   assert.throws(
@@ -898,7 +884,7 @@ fn main() -> u8 { clear(&mut [1, 2], 0); get(&[1, 2], 1) }`;
   assert.equal(write.target.operand.method, 'index_mut');
   assert.equal(write.target.operand.elementType, 'u8');
   const output = translator.fromMeta(tree, 'rattle');
-  assert.ok(output.includes('return *<[u8]>::index(b, i);'), output);
+  assert.ok(output.includes('\n    *<[u8]>::index(b, i)\n}'), output);
   assert.ok(output.includes('*<[u8]>::index_mut(b, i) = 0;'), output);
   assert.equal(translator.translate(output, 'rattle', 'rattle'), output);
 });
@@ -1094,7 +1080,7 @@ it('preserves nested explicit type arguments on Rattle functions and methods', (
 it('keeps module docs separate from free function docs and ordinary comments portable', () => {
   const prefix = '// License\n//! File docs\n/// Identity\n';
   const tree = translator.toMeta(prefix + source, 'rattle');
-  assert.equal(translator.fromMeta(tree, 'rattle'), prefix + expected);
+  assert.equal(translator.fromMeta(tree, 'rattle'), prefix + source);
   assert.equal(tree.rattle.leadingComments[1].text, '! File docs');
   assert.equal(tree.rattle.routines[0].leadingComments[0].text, '/ Identity');
   const plain = translator.toMeta('// License\nfn main() {}\n', 'rattle');
@@ -1106,7 +1092,7 @@ it('indexes array values returned by Rattle calls', () => {
   const input =
     '#![dialect(Rust)]\nfn table() -> [u8; 2] { [3, 7] }\nfn main() { let changed = &mut table(); changed[0] = 9; println!("{}", table()[1]); }\n';
   const output = translator.translate(input, 'rattle', 'rattle');
-  assert.ok(output.includes('return [3, 7];'), output);
+  assert.ok(output.includes('\n    [3, 7]\n}'), output);
   assert.ok(output.includes('let changed = &mut table();'), output);
   assert.ok(output.includes('table()[1]'), output);
   assert.ok(output.includes('fn table() -> [u8; 2]'), output);
@@ -1137,7 +1123,7 @@ it('keeps Rattle integer widths and exact values without a dialect attribute', (
     '&1u32',
     '12157665459056928801u64',
     '18446744073709551615u64',
-    'return 255u8;',
+    '\n    255u8\n}',
   ]) {
     assert.ok(output.includes(part), output);
   }
@@ -1435,7 +1421,7 @@ it('returns an owned string for format! even with a single borrowed argument', (
     'fn describe<T: ?Sized>(value: &T) -> String { format!("{:?}", value) }';
   const out = translator.translate(code, 'rattle', 'rattle');
   assert.ok(out.includes('-> String'), out);
-  assert.ok(out.includes('return format!("{:?}", value);'), out);
+  assert.ok(out.includes('\n    format!("{:?}", value)\n}'), out);
   assert.equal(translator.translate(out, 'rattle', 'rattle'), out);
 });
 
@@ -1457,7 +1443,7 @@ it('keeps nested move closures and typed writes in Rattle', () => {
     '|x: &mut u8| *x *= 2',
     '|i: usize, value: u8| data[i] = value',
     '|mut n: u8| -> u8 {',
-    'return n;',
+    '\n        n\n    }',
   ]) {
     assert.ok(out.includes(part), out);
   }

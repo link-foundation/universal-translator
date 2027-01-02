@@ -1125,14 +1125,6 @@ function implicitResult(body, native = false) {
   if (!native && tail?.kind === 'If' && tail.otherwise) {
     implicitResult(tail);
   }
-  // An extra return temporary shifts the local slots used by AnTT proofs.
-  if (
-    native &&
-    tail?.kind === 'Evaluate' &&
-    tail.expression.kind === 'RattleBlock'
-  ) {
-    tail.kind = 'RattleYield';
-  }
   if (
     tail?.kind === 'Evaluate' &&
     ![
@@ -1149,7 +1141,13 @@ function implicitResult(body, native = false) {
     ].includes(tail.expression.callee)
   ) {
     statements[i] = inheritOrigin(
-      { kind: 'Return', value: tail.expression },
+      // Retain a typed Return for consumers of Meta. Explicit returns can
+      // move a native coercion into a new temporary and break its AnTT proof.
+      {
+        kind: 'Return',
+        value: tail.expression,
+        ...(native && { rattleImplicit: true }),
+      },
       tail
     );
   }

@@ -481,11 +481,11 @@ modules:
     files
       javascript
         js/src/formal/rust-texts.js
-          sha256 e1bae0341ee36f345e5cb109b02661d6925a3c101d6c333d6ea4a37953a3e96a
+          sha256 2f08c4219814e782d2c9def653081fe62f88a2fe366fb3ed5af9bd740f4fbef2
           reexports
       rust
         rust/src/formal/dialects/rust.rs
-          sha256 aedaf05db68f46e650310a986ce61d2cd23ae79dfa580d3c31f105be3d770b03
+          sha256 0fd5d26e4a8e819de782ded770a920a7dbefca904533c912cb272578cd14cfe9
           reexports
         rust/src/formal/rust_texts.rs
           sha256 91c086c804df086924e7ec67d59224a96a04fb0d27648d7244759d95feb57921
@@ -498,7 +498,7 @@ modules:
       assignment
         implementations
           rust
-            rust/src/formal/dialects/rust.rs trait-method assignment 974
+            rust/src/formal/dialects/rust.rs trait-method assignment 981
       borrowed
         implementations
           rust
@@ -520,7 +520,7 @@ modules:
       declaration
         implementations
           rust
-            rust/src/formal/dialects/rust.rs trait-method declaration 956
+            rust/src/formal/dialects/rust.rs trait-method declaration 963
       expressionin
         implementations
           rust
@@ -540,7 +540,7 @@ modules:
       lowervectorclones
         implementations
           javascript
-            js/src/formal/rust-texts.js function lowerVectorClones 1154
+            js/src/formal/rust-texts.js function lowerVectorClones 1167
           rust
             rust/src/formal/rust_texts.rs function lower_vector_clones 381
       mainscope
@@ -558,7 +558,7 @@ modules:
       recognizeownedtexts
         implementations
           javascript
-            js/src/formal/rust-texts.js function recognizeOwnedTexts 1075
+            js/src/formal/rust-texts.js function recognizeOwnedTexts 1088
           rust
             rust/src/formal/rust_texts.rs function recognize_owned_texts 275
       returns
@@ -568,11 +568,11 @@ modules:
       returnstatement
         implementations
           rust
-            rust/src/formal/dialects/rust.rs trait-method return_statement 1006
+            rust/src/formal/dialects/rust.rs trait-method return_statement 1013
       signature
         implementations
           rust
-            rust/src/formal/dialects/rust.rs trait-method signature 945
+            rust/src/formal/dialects/rust.rs trait-method signature 952
       statement
         implementations
           rust
@@ -584,11 +584,11 @@ modules:
       withborrows
         implementations
           javascript
-            js/src/formal/rust-texts.js function withBorrows 936
+            js/src/formal/rust-texts.js function withBorrows 949
       withownedtexts
         implementations
           javascript
-            js/src/formal/rust-texts.js function withOwnedTexts 731
+            js/src/formal/rust-texts.js function withOwnedTexts 744
   'module:js/src/formal/sql-values.js'
     kind module
     files
