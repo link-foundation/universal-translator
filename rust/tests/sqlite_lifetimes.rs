@@ -177,3 +177,20 @@ while (i < 40000) {
 console.log(total);",
     );
 }
+
+#[test]
+fn sqlite_skips_only_unreachable_indexed_guard_operands() {
+    let source = r#"let i = 2;
+const values = [3, 5];
+while (i > 0 && values[i - 1] > 0) {
+  i--;
+  console.log(values[i]);
+}
+if (i === 0 || values[i - 1] === 3) {
+  console.log(i);
+}"#;
+    round_trip(source);
+    rejected(&source.replace("i > 0", "i >= 0"));
+    rejected(&source.replace("i === 0", "i === 1"));
+    rejected(&source.replacen("i - 1", "i + 1", 1));
+}

@@ -818,11 +818,11 @@ modules:
     files
       javascript
         js/src/formal/sqlite-recurrence.js
-          sha256 b938f0f50e4e28651ab49c45c6aebe4124049190c67e8db32e6e7bd4c152d0ec
+          sha256 e28744440080bb1a8ac36ff4fb59c9ae3f18afe2d253c6a8cbb754b681dac31d
           reexports
       rust
         rust/src/formal/sqlite_recurrence.rs
-          sha256 e33fee69b10085e549becb44c914ad75e5751653a4c9a7e1ab9d05f425ef4689
+          sha256 baf5f1a78936ccd64410471efdc3f3925a18ff5e53a61e1c2e359764a27d7414
           reexports
     api
       read
@@ -836,7 +836,7 @@ modules:
       write
         implementations
           rust
-            rust/src/formal/sqlite_recurrence.rs function write 798
+            rust/src/formal/sqlite_recurrence.rs function write 807
       writecountedoutput
         implementations
           rust
@@ -866,9 +866,9 @@ modules:
       writerepetitions
         implementations
           javascript
-            js/src/formal/sqlite-recurrence.js function writeRepetitions 796
+            js/src/formal/sqlite-recurrence.js function writeRepetitions 803
           rust
-            rust/src/formal/sqlite_recurrence.rs function write_repetitions 909
+            rust/src/formal/sqlite_recurrence.rs function write_repetitions 918
       writesqlitecountedoutput
         implementations
           javascript
@@ -884,7 +884,7 @@ modules:
       writesqliterecurrence
         implementations
           javascript
-            js/src/formal/sqlite-recurrence.js function writeSqliteRecurrence 697
+            js/src/formal/sqlite-recurrence.js function writeSqliteRecurrence 704
   'module:js/src/formal/sqlite-stream.js'
     kind module
     files

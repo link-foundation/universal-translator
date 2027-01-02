@@ -769,6 +769,15 @@ pub(super) fn write_integer_value(expression: &Node, binding: fn(&str) -> String
             render(field("value"))
         ),
         "Choice" => write_choice(expression, render),
+        "Binary" if expression.flag("lazy") == Some(true) => {
+            let left = render(field("left"));
+            let right = render(field("right"));
+            if expression.str("operator") == Some("and") {
+                format!("iif({left}, {right}, 0)")
+            } else {
+                format!("iif({left}, 1, {right})")
+            }
+        }
         _ => {
             let operator = match expression.str("operator").expect("checked SQLite operator") {
                 "and" => "AND",

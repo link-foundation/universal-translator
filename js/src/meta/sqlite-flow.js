@@ -43,18 +43,50 @@ const requireFlow = (ok) => {
   }
 };
 
-// A flow guard may combine total comparisons. Validate both operands
-// even when the source language can skip one of them. SQLite can evaluate
-// either side of AND or OR, so both sides must be safe and effect-free.
+// vectorTerm reserves @ slots for array operands. Use lazy SQL only
+// where the right side needs a guarded read. Keep ordinary SQL AND/OR
+// eager when recompiling a recovered plan, including older queries.
+function vectorGuard(operator, left, right, lazy) {
+  const result = binary(operator, left, right);
+  walk(right, (item) => {
+    if (item.kind === 'Name' && item.name.startsWith('@')) {
+      result.lazy = lazy;
+    }
+  });
+  return result;
+}
+
+function conditionalGuard(expr, read, invalid) {
+  const [test, yes, no] = expr.arguments;
+  const literal = (v, n) =>
+    v?.kind === 'Number' && v.type !== 'real' && v.value === n;
+  const and = literal(no, 0);
+  if (expr.arguments.length !== 3 || (!and && !literal(yes, 1))) {
+    return invalid('expected a short-circuit SQLite guard');
+  }
+  const result = vectorGuard(
+    and ? 'and' : 'or',
+    read(test),
+    read(and ? yes : no),
+    true
+  );
+  return result.lazy ? result : invalid('expected a guarded array operand');
+}
+
 export function flowGuard(expr, scope, invalid, sql = true) {
+  const read = (value) => flowGuard(value, scope, invalid, sql);
+  if (sql && expr?.kind === 'Call' && expr.callee.toLowerCase() === 'iif') {
+    return conditionalGuard(expr, read, invalid);
+  }
   if (
     expr?.kind === (sql ? 'SqlBinary' : 'Binary') &&
     ['and', 'or'].includes(expr.operator)
   ) {
-    return binary(
+    return vectorGuard(
       expr.operator,
-      flowGuard(expr.left, scope, invalid, sql),
-      flowGuard(expr.right, scope, invalid, sql)
+      read(expr.left),
+      read(expr.right),
+      !sql && expr.lazy !== false
     );
   }
   return condition(expr, scope, invalid, sql);
@@ -66,6 +98,9 @@ export function evaluateGuard(test, evaluate) {
   }
   if (['and', 'or'].includes(test.operator)) {
     const left = evaluateGuard(test.left, evaluate);
+    if (test.lazy && left === (test.operator === 'or')) {
+      return left;
+    }
     const right = evaluateGuard(test.right, evaluate);
     return test.operator === 'and' ? left && right : left || right;
   }
@@ -745,6 +780,9 @@ export function liftIntegerFlow(plan, invalid) {
     walk(statements, (v) => {
       if (v.kind === 'NewArray') {
         delete v.nonempty;
+      }
+      if (v.kind === 'Binary') {
+        delete v.lazy;
       }
     });
     return node('Statements', { statements });

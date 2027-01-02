@@ -42,14 +42,58 @@ fn fail(message: &str) -> GrammarError {
     GrammarError::new(message.to_owned())
 }
 
-// SQLite may evaluate either operand of AND or OR. Verify both, even
-// when the source language can skip one side of a compound guard.
+// Vector operands are still @ slots here. Keep raw SQL AND/OR eager
+// when recompiling recovered queries, even with a vector on the right.
+fn vector_guard(op: &str, left: Node, right: Node, lazy: bool) -> Node {
+    let mut indexed = false;
+    walk(&right, |n| {
+        indexed |= n.is("Name") && n.str("name").is_some_and(|id| id.starts_with('@'));
+    });
+    let test = binary(op, left, right);
+    if indexed {
+        test.with("lazy", lazy)
+    } else {
+        test
+    }
+}
+
 pub(crate) fn guard(
     expr: &Node,
     scope: &Scope,
     invalid: Diagnostic,
     sql: bool,
 ) -> Result<Node, GrammarError> {
+    if sql
+        && expr.is("Call")
+        && expr
+            .str("callee")
+            .is_some_and(|s| s.eq_ignore_ascii_case("iif"))
+    {
+        let args = expr.nodes("arguments");
+        let [test, yes, no] = args.as_slice() else {
+            return Err(invalid("expected a short-circuit SQLite guard"));
+        };
+        let literal = |v: &Node, n| {
+            v.is("Number") && v.str("type") != Some("real") && v.number("value") == Some(n)
+        };
+        let (op, right) = if literal(no, 0.0) {
+            ("and", yes)
+        } else if literal(yes, 1.0) {
+            ("or", no)
+        } else {
+            return Err(invalid("expected a short-circuit SQLite guard"));
+        };
+        let result = vector_guard(
+            op,
+            guard(test, scope, invalid, sql)?,
+            guard(right, scope, invalid, sql)?,
+            true,
+        );
+        if result.flag("lazy") != Some(true) {
+            return Err(invalid("expected a guarded array operand"));
+        }
+        return Ok(result);
+    }
     if expr.is(if sql { "SqlBinary" } else { "Binary" })
         && let Some(op @ ("and" | "or")) = expr.str("operator")
     {
@@ -59,25 +103,44 @@ pub(crate) fn guard(
                 .ok_or_else(|| invalid("missing guard operand"))?;
             guard(item, scope, invalid, sql)
         };
-        return Ok(binary(op, operand("left")?, operand("right")?));
+        return Ok(vector_guard(
+            op,
+            operand("left")?,
+            operand("right")?,
+            !sql && expr.flag("lazy") != Some(false),
+        ));
     }
     condition(expr, scope, invalid, sql)
 }
 
 pub(crate) fn evaluate_guard(test: &Node, values: &BTreeMap<&str, f64>) -> Option<bool> {
+    evaluate_test(test, values, None)
+}
+
+fn evaluate_test(
+    test: &Node,
+    values: &BTreeMap<&str, f64>,
+    memory: Option<&vector::Memory<'_>>,
+) -> Option<bool> {
     if test.is("Boolean") {
         return test.flag("value");
     }
     if let Some(op @ ("and" | "or")) = test.str("operator") {
-        let left = evaluate_guard(test.node("left")?, values)?;
-        let right = evaluate_guard(test.node("right")?, values)?;
+        let left = evaluate_test(test.node("left")?, values, memory)?;
+        if test.flag("lazy") == Some(true) && left == (op == "or") {
+            return Some(left);
+        }
+        let right = evaluate_test(test.node("right")?, values, memory)?;
         return Some(if op == "and" {
             left && right
         } else {
             left || right
         });
     }
-    evaluate_condition(test, values)
+    match memory {
+        Some(memory) => evaluate_condition(memory.resolve(test, values)?.as_ref(), values),
+        None => evaluate_condition(test, values),
+    }
 }
 
 // Never use a source string as the format. Every part, including
@@ -256,7 +319,7 @@ fn bounded(steps: &[Step], width: usize, requested: Option<bool>) -> Option<bool
             transitions = transitions.checked_sub(1)?;
         }
         if let Some(guard) = &step.guard {
-            pc = if evaluate_guard(memory.resolve(guard, &values)?.as_ref(), &values)? {
+            pc = if evaluate_test(guard, &values, Some(&memory))? {
                 pc + 1
             } else {
                 step.next
@@ -984,6 +1047,9 @@ impl Flow {
         let main = super::rewrite(main, |mut v| {
             if v.is("NewArray") {
                 v.remove("nonempty");
+            }
+            if v.is("Binary") {
+                v.remove("lazy");
             }
             v
         });

@@ -1,6 +1,11 @@
 import { readFileSync } from 'node:fs';
 import assert from 'node:assert/strict';
 import { it } from 'test-anywhere';
+import { translationOnly } from './translation-only.js';
+import {
+  assertBehavior,
+  fixtureObserver,
+} from '../../scripts/check-rosetta.mjs';
 import { checkEquivalence, createTranslator } from '../src/index.js';
 
 const translator = createTranslator();
@@ -195,4 +200,67 @@ while (i < 40000) {
 }
 console.log(total);`;
   assert.throws(() => translator.translate(source, 'javascript', 'sql'));
+});
+
+const guardedScan = `let i = 2;
+const values = [3, 5];
+while (i > 0 && values[i - 1] > 0) {
+  i--;
+  console.log(values[i]);
+}
+if (i === 0 || values[i - 1] === 3) {
+  console.log(i);
+}`;
+it('protects indexed reads behind both kinds of short-circuit guard', () => {
+  roundTrip(guardedScan);
+  const sql = translator.translate(guardedScan, 'javascript', 'sql');
+  if (!translationOnly) {
+    assertBehavior(fixtureObserver(), sql, 'sql', [{ stdout: '5\n3\n0\n' }]);
+  }
+  assert.match(sql, /iif\(.+json_extract.+, 0\)/u);
+  assert.match(sql, /iif\(.+, 1, .+json_extract/u);
+  for (const source of [
+    guardedScan.replace('i > 0', 'i >= 0'),
+    guardedScan.replace('i === 0', 'i === 1'),
+    guardedScan.replace('i - 1', 'i + 1'),
+  ]) {
+    assert.throws(() => translator.translate(source, 'javascript', 'sql'));
+  }
+  // A plain SQL conjunction need not short-circuit.
+  const eager = sql.replace(
+    /iif\((\(v_i > 0\)), (.+?), 0\) THEN/u,
+    '($1 AND $2) THEN'
+  );
+  assert.notEqual(eager, sql);
+  assert.throws(() => translator.toMeta(eager, 'sql'));
+});
+
+it('reads older safe conjunctions and validates nested indexed alternatives', () => {
+  const source = `const cells = [2];
+let i = 0;
+if (i === 0 && cells[i] === 2) {
+  console.log(1);
+}`;
+  const sql = translator.translate(source, 'javascript', 'sql');
+  const older = sql.replace(
+    /iif\((\(v_i = 0\)), (.+?), 0\) THEN/u,
+    '($1 AND $2) THEN'
+  );
+  assert.notEqual(older, sql);
+  assert.ok(
+    checkEquivalence(translator, {
+      source,
+      translation: older,
+      from: 'javascript',
+      to: 'sql',
+    }).equivalent
+  );
+  const nested = source.replace(
+    'cells[i] === 2',
+    '(i === 0 || cells[i - 1] === 2)'
+  );
+  roundTrip(nested);
+  assert.throws(() =>
+    translator.toMeta(sql.replace(', 0) THEN', ', 1) THEN'), 'sql')
+  );
 });
