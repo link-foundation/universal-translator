@@ -249,10 +249,10 @@ impl Calls {
     fn statements(&mut self, body: &Node) -> Option<Vec<Node>> {
         let mut out = Vec::new();
         for item in body.nodes("statements") {
-            // The test of an if runs once. A while test must be reevaluated.
+            let before = out.len();
             let field = match item.kind.as_str() {
                 "Declaration" | "Assignment" | "Print" => "value",
-                "If" => "condition",
+                "If" | "While" => "condition",
                 _ => {
                     out.push(item.clone());
                     continue;
@@ -280,7 +280,30 @@ impl Calls {
             if !valid {
                 return None;
             }
-            out.push(item.clone().with(field, value));
+            if item.is("While") && out.len() > before {
+                // Both a normal back edge and a continue must repeat
+                // the argument evaluations before testing the result.
+                if item.node("otherwise").is_some() {
+                    return None;
+                }
+                let mut body = out.split_off(before);
+                body.push(
+                    Node::new("If")
+                        .with("condition", value)
+                        .with("then", item.node("body")?.clone())
+                        .with(
+                            "otherwise",
+                            block(vec![Node::new("LoopControl").with("action", "break")]),
+                        ),
+                );
+                out.push(
+                    item.clone()
+                        .with("condition", Node::new("Boolean").with("value", true))
+                        .with("body", block(body)),
+                );
+            } else {
+                out.push(item.clone().with(field, value));
+            }
         }
         Some(out)
     }

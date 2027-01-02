@@ -308,3 +308,82 @@ for (let k = 0; k < 7; k++) {
     assertBehavior(fixtureObserver(), back, 'javascript', runs);
   }
 });
+
+it('reevaluates a helper after continue and refuses to hoist guarded calls', () => {
+  const source = `function remaining(n) {
+  if (n < 0) { return 0; }
+  return n;
+}
+let i = 4;
+while (remaining(i) > 0) {
+  i--;
+  if (i === 2) {
+    continue;
+  }
+  console.log(i);
+}
+console.log(99);`;
+  const result = checkEquivalence(translator, {
+    source,
+    from: 'javascript',
+    to: 'sql',
+  });
+  assert.ok(result.equivalent, JSON.stringify(result.differences));
+  const back = translator.translate(result.translation, 'sql', 'javascript');
+  if (!translationOnly) {
+    const runs = [{ stdout: '3\n1\n0\n99\n' }];
+    assertBehavior(fixtureObserver(), result.translation, 'sql', runs);
+    assertBehavior(fixtureObserver(), back, 'javascript', runs);
+  }
+  const unsafe = source.replace(
+    'remaining(i)',
+    'i > 0 && remaining(Math.trunc(4 / i))'
+  );
+  assert.throws(() => translator.translate(unsafe, 'javascript', 'sql'));
+});
+
+it('preserves ordered output from a direct SQLite helper initializer or assignment', () => {
+  const source = `function emit(value) {
+  console.log(value);
+  let i = value;
+  while (i > 0) {
+    console.log(i * 2);
+    i--;
+  }
+  return value + 10;
+}
+for (let value = 0; value < 3; value++) {
+  const size = emit(value);
+  console.log(size);
+}`;
+  for (const input of [
+    source,
+    source.replace(
+      'const size = emit(value)',
+      'let size = value; size = emit(size)'
+    ),
+  ]) {
+    const result = checkEquivalence(translator, {
+      source: input,
+      from: 'javascript',
+      to: 'sql',
+    });
+    assert.ok(result.equivalent, JSON.stringify(result.differences));
+    const decoded = translator.translate(
+      result.translation,
+      'sql',
+      'javascript'
+    );
+    const stdout = '0\n10\n1\n2\n11\n2\n4\n2\n12\n';
+    if (!translationOnly) {
+      assertBehavior(fixtureObserver(), decoded, 'javascript', [{ stdout }]);
+      assertBehavior(fixtureObserver(), result.translation, 'sql', [
+        { stdout },
+      ]);
+    }
+    for (const expression of ['1 + $1', 'value > 0 && $1 > 0']) {
+      const nested = input.replace(/= (emit\(\w+\))/u, `= ${expression}`);
+      assert.throws(() => translator.translate(nested, 'javascript', 'sql'));
+    }
+  }
+});

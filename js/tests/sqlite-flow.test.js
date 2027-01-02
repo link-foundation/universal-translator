@@ -992,48 +992,6 @@ for (let i = 1; i < 4; i++) {
   );
 });
 
-it('preserves ordered output from a direct SQLite helper initializer or assignment', () => {
-  const source = `function emit(value) {
-  console.log(value);
-  let i = value;
-  while (i > 0) {
-    console.log(i * 2);
-    i--;
-  }
-  return value + 10;
-}
-for (let value = 0; value < 3; value++) {
-  const size = emit(value);
-  console.log(size);
-}`;
-  for (const input of [
-    source,
-    source.replace(
-      'const size = emit(value)',
-      'let size = value; size = emit(size)'
-    ),
-  ]) {
-    const result = check(input);
-    assert.ok(result.equivalent, JSON.stringify(result.differences));
-    const decoded = translator.translate(
-      result.translation,
-      'sql',
-      'javascript'
-    );
-    const stdout = '0\n10\n1\n2\n11\n2\n4\n2\n12\n';
-    assertPortableOutput(translator.toMeta(decoded, 'javascript'), stdout);
-    if (!translationOnly) {
-      assertBehavior(fixtureObserver(), result.translation, 'sql', [
-        { stdout },
-      ]);
-    }
-    for (const expression of ['1 + $1', 'value > 0 && $1 > 0']) {
-      const nested = input.replace(/= (emit\(\w+\))/u, `= ${expression}`);
-      assert.throws(() => check(nested));
-    }
-  }
-});
-
 it('uses the current input for each invocation of a private SQLite accumulator', async () => {
   const { source, runs } = (
     await import('../../examples/rosetta/2312.json', { with: { type: 'json' } })

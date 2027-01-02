@@ -62,7 +62,7 @@ import {lowerSqlOutput} from './js/src/meta/sql-values.js';
 import {planIntegerFlow} from './js/src/meta/sqlite-flow.js';
 const t = createTranslator();
 const flow = process.argv[1] === 'flow';
-for (const id of flow ? [13005] : [961, 2006, 7978, 9910, 9983, 13648, 13784, 18580, 18599, 18691, 20200]) {
+for (const id of flow ? [13005] : [961, 2006, 7978, 9910, 9983, 13648, 13784, 18580, 18599, 18638, 18691, 20200]) {
   const {source} = JSON.parse(readFileSync('examples/rosetta/' + id + '.json'));
   const tree = t.toMeta(source, 'javascript');
   const result = lowerSqlOutput(tree, 'sql');

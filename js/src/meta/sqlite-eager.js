@@ -199,13 +199,16 @@ class Calls {
       }
       const items = [];
       for (const item of part.statements) {
-        if (!['Declaration', 'Assignment', 'Print', 'If'].includes(item.kind)) {
+        const loop = item.kind === 'While';
+        if (
+          !loop &&
+          !['Declaration', 'Assignment', 'Print', 'If'].includes(item.kind)
+        ) {
           items.push(item);
           continue;
         }
-        // An if test runs once. Hoisting a while test would skip later
-        // evaluations. Leave short-circuit conditions under their guards.
-        const field = item.kind === 'If' ? 'condition' : 'value';
+        const field = loop || item.kind === 'If' ? 'condition' : 'value';
+        const before = items.length;
         const value = rewrite(item[field], (term) => {
           if (['and', 'or'].includes(term.operator)) {
             walk(term.right, (part) =>
@@ -214,7 +217,23 @@ class Calls {
           }
           return term.kind === 'Call' ? this.invoke(term, items) : term;
         });
-        items.push({ ...item, [field]: value });
+        if (loop && items.length > before) {
+          // A continue must return to the argument evaluation as well
+          // as the comparison. Leave loops without calls unchanged.
+          check(!item.otherwise);
+          const test = node('If', {
+            condition: value,
+            then: item.body,
+            otherwise: block([node('LoopControl', { action: 'break' })]),
+          });
+          items.push({
+            ...item,
+            condition: node('Boolean', { value: true }),
+            body: block([...items.splice(before), test]),
+          });
+        } else {
+          items.push({ ...item, [field]: value });
+        }
       }
       return block(items);
     });
