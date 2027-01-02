@@ -17,6 +17,12 @@ export const arithmetic = {
   'integer-divide': 'sdiv',
   remainder: 'srem',
 };
+export const floating = {
+  add: 'add',
+  subtract: 'sub',
+  multiply: 'mul',
+  divide: 'div',
+};
 export const predicates = {
   equal: 'eq',
   'not-equal': 'ne',
@@ -92,6 +98,13 @@ export class MachineProcedure {
     for (const param of params) {
       this.slots.set(id(param), this.type(param));
     }
+  }
+  realPair({ left, right }) {
+    const real = this.type(left) === 'double';
+    if (real !== (this.type(right) === 'double')) {
+      throw new Error('Unsupported mixed machine operands');
+    }
+    return real;
   }
   type(term) {
     return this.module.type(term);

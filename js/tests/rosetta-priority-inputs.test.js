@@ -826,3 +826,24 @@ it('rejects mixed integer and real results in the same Bash dispatcher', () => {
     /matching numeric Bash callback signatures/u
   );
 });
+
+it('reads binary64 array arithmetic in independent machine inputs', () => {
+  for (const pageid of [2257, 13030]) {
+    const { runs } = JSON.parse(
+      readFileSync(
+        new URL(`../../examples/rosetta/${pageid}.json`, import.meta.url),
+        'utf8'
+      )
+    );
+    for (const id of ['arm64', 'llvm', 'gas', 'nasm', 'jvm', 'cil']) {
+      const source = profiles[id].render(recipe(pageid));
+      const js = checkedTranslation(
+        javascriptEngine(),
+        source,
+        id,
+        'javascript'
+      );
+      assertBehavior(fixtureObserver(), js, 'javascript', runs);
+    }
+  }
+});

@@ -52,6 +52,53 @@ class Procedure extends StackProcedure {
     this.emit(this.gas ? `movabsq $${value}, %rax` : `mov rax, ${value}`);
     this.push();
   }
+  realLiteral(value) {
+    const bits = realBits(value);
+    this.emit(this.gas ? `movabsq $${bits}, %rax` : `mov rax, ${bits}`);
+    this.push();
+  }
+  realOperands() {
+    return this.gas
+      ? ['popq %rcx', 'popq %rax', 'movq %rax, %xmm0', 'movq %rcx, %xmm1']
+      : ['pop rcx', 'pop rax', 'movq xmm0, rax', 'movq xmm1, rcx'];
+  }
+  realArithmetic(op) {
+    this.emit(
+      ...this.realOperands(),
+      this.gas ? `${op}sd %xmm1, %xmm0` : `${op}sd xmm0, xmm1`,
+      this.gas ? 'movq %xmm0, %rax' : 'movq rax, xmm0'
+    );
+    this.push();
+  }
+  realNegate() {
+    this.emit(this.gas ? 'btcq $63, (%rsp)' : 'btc qword [rsp], 63');
+  }
+  realBranch(target, condition, when) {
+    // UCOMISD sets ZF, PF and CF on unordered inputs. Equality and
+    // below tests must check the parity flag as well.
+    const [positive, negative] = {
+      eq: ['e', 'ne'],
+      ne: ['ne', 'e'],
+      lt: ['b', 'ae'],
+      le: ['be', 'a'],
+      gt: ['a', 'be'],
+      ge: ['ae', 'b'],
+    }[condition];
+    const flag = this.gas ? '%al' : 'al';
+    const lines = [
+      ...this.realOperands(),
+      this.gas ? 'ucomisd %xmm1, %xmm0' : 'ucomisd xmm0, xmm1',
+      `set${when ? positive : negative} ${flag}`,
+    ];
+    if (!['gt', 'ge'].includes(condition)) {
+      const ordered = (condition === 'ne') !== when;
+      lines.push(
+        `set${ordered ? 'np' : 'p'} ${this.gas ? '%cl' : 'cl'}`,
+        `${ordered ? 'and' : 'or'} ${this.gas ? '%cl, %al' : 'al, cl'}`
+      );
+    }
+    return [...lines, `test ${flag}, ${flag}`, `jnz ${this.target(target)}`];
+  }
   printReal(value) {
     this.literal(realBits(value));
     this.pop('rax');

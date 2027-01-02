@@ -3,6 +3,7 @@
 import {
   annotation,
   arithmetic,
+  floating,
   hostFunctions,
   id,
   ioArguments,
@@ -10,8 +11,18 @@ import {
   MachineProcedure,
   predicates,
 } from './recipe-machine.mjs';
-const inverse = { eq: 'ne', ne: 'eq', lt: 'ge', le: 'gt', gt: 'le', ge: 'lt' };
+export const inverse = {
+  eq: 'ne',
+  ne: 'eq',
+  lt: 'ge',
+  le: 'gt',
+  gt: 'le',
+  ge: 'lt',
+};
 export function marker(t) {
+  if (t === 'double' || t === 'double[]') {
+    return t === 'double' ? 'real' : 'array<real>';
+  }
   if (!['int', 'boolean', 'String', 'int[]', 'String[]'].includes(t)) {
     throw new Error(`Unsupported assembly type ${t}`);
   }
@@ -41,6 +52,9 @@ export class StackProcedure extends MachineProcedure {
     if (Object.hasOwn(predicates, key)) {
       this.value(a.left);
       this.value(a.right);
+      if (this.realPair(a)) {
+        return this.emit({ real: predicates[key].replace(/^s/u, ''), yes, no });
+      }
       if (this.type(a.left) === 'String') {
         this.invoke('ut_host_text_scalar_compare', 2);
         this.integer(0);
@@ -68,11 +82,15 @@ export class StackProcedure extends MachineProcedure {
         targets.add(op.target);
         return [this.jumpTo(op.target)];
       }
-      if (op.condition) {
+      if (op.condition || op.real) {
         if (next !== op.yes && next !== op.no) {
           throw new Error('Missing branch successor');
         }
         const target = next === op.yes ? op.no : op.yes;
+        if (op.real) {
+          targets.add(target);
+          return this.realBranch(target, op.real, target === op.yes);
+        }
         const code = next === op.yes ? inverse[op.condition] : op.condition;
         targets.add(target);
         return [this.jumpTo(target, code)];
@@ -122,18 +140,33 @@ export class StackProcedure extends MachineProcedure {
   }
   value(term) {
     const [key, a] = term;
+    if (
+      Object.hasOwn(floating, key) &&
+      this.type(term) === 'double' &&
+      this.realPair(a)
+    ) {
+      this.value(a.left);
+      this.value(a.right);
+      return this.realArithmetic(floating[key]);
+    }
     if (Object.hasOwn(arithmetic, key) && this.type(term) === 'int') {
       this.value(a.left);
       this.value(a.right);
       return this.arithmetic(key, arithmetic[key]);
     }
+    return this.scalar(term);
+  }
+  scalar(term) {
+    const [key, a] = term;
     switch (key) {
       case 'name':
         return this.load(id(term));
       case 'bool':
         return this.integer(Number(a));
       case 'number':
-        return this.integer(a);
+        return this.type(term) === 'double'
+          ? this.realLiteral(Number(a))
+          : this.integer(a);
       case 'text':
         return this.text(a);
       case 'format-text':
@@ -143,7 +176,7 @@ export class StackProcedure extends MachineProcedure {
         return this.call(a);
       case 'negate':
         this.value(a.operand);
-        return this.negate();
+        return this.type(term) === 'double' ? this.realNegate() : this.negate();
       case 'add':
       case 'join':
         if (this.type(term) !== 'String') {
@@ -156,7 +189,13 @@ export class StackProcedure extends MachineProcedure {
         return this.collection(term);
     }
   }
-  initialElement() {
+  allocate() {
+    return this.invoke('new_array', 2);
+  }
+  initialElement(term) {
+    if (this.type(term) === 'double[]') {
+      return this.realLiteral(0);
+    }
     this.integer(0);
   }
   collection(term) {
@@ -168,7 +207,7 @@ export class StackProcedure extends MachineProcedure {
       case 'array':
         this.integer(a.elements[1].length);
         this.initialElement(term);
-        this.invoke('new_array', 2);
+        this.allocate(term);
         return a.elements[1].forEach((element, i) => {
           this.duplicate();
           this.integer(i);
@@ -177,14 +216,14 @@ export class StackProcedure extends MachineProcedure {
       case 'new-array':
         this.value(a.length);
         this.value(a.fill);
-        return this.invoke('new_array', 2);
+        return this.allocate(term);
       case 'length':
         this.value(a.array);
         return this.length();
       case 'element':
         this.value(a.array);
         this.value(a.index);
-        return this.element();
+        return this.element(term);
       case 'process-arguments':
         this.module.argv = true;
         this.integer(0);
