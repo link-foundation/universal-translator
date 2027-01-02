@@ -69,6 +69,7 @@ const portPaths = new Map([
   ['formal/python-recovery.js', ['formal/parser/concrete/python_recovery.rs']],
   ['formal/rust-maps.js', ['formal/common_library/rust_maps.rs']],
   ['questions/identities.js', ['questions/catalog.rs']],
+  ['meta/sqlite-word-order.js', ['meta/sqlite_array_inputs/word_order.rs']],
   ['meta/sqlite-scanner.js', ['meta/sqlite_stream/scanner.rs']],
   ['meta/sqlite-turns.js', ['meta/sqlite_stream/turns.rs']],
   ['meta/sql-integers.js', ['meta/sqlite_recurrence.rs']],

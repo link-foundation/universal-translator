@@ -115,3 +115,22 @@ fn reuses_immutable_word_storage_with_separate_traversal_buffers() {
         serde_json::from_str(include_str!("../../examples/rosetta/10508.json")).unwrap();
     round_trip(task["source"].as_str().unwrap());
 }
+
+#[test]
+fn orders_unicode_words_across_alternating_predicates_and_bounds_every_row() {
+    let task: serde_json::Value =
+        serde_json::from_str(include_str!("../../examples/rosetta/10225.json")).unwrap();
+    let source = task["source"].as_str().unwrap();
+    round_trip(source);
+    rejected(&source.replace("strings[i - 1]", "strings[i + 1]"));
+}
+
+#[test]
+fn keeps_selected_words_printable_and_validates_compound_floor_divisors() {
+    let task: serde_json::Value =
+        serde_json::from_str(include_str!("../../examples/rosetta/13300.json")).unwrap();
+    let source = task["source"].as_str().unwrap();
+    round_trip(source);
+    rejected(&source.replace("latest = dates[j]", "latest = dates[owners.length]"));
+    rejected(&source.replace("(count * 2)", "(count - count)"));
+}

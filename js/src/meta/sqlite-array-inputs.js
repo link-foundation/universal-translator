@@ -1,3 +1,4 @@
+import { rankedWords } from './sqlite-word-order.js';
 // A closed sequence of calls can share one loop body. Each call copies its
 // own literal into a fresh vector before the program reads or writes it.
 import { integerCallInputs } from './sql-recurrence.js';
@@ -593,14 +594,28 @@ function bodyOf(fn, key, helpers, args, knownWords) {
   }).statements;
 }
 
+// Bound duplication when expanding a compound dividend or divisor.
+function arithmetic(v, depth = 0) {
+  return (
+    v.kind === 'Name' ||
+    integer(v) ||
+    (depth < 2 &&
+      v.kind === 'Binary' &&
+      ['add', 'subtract', 'multiply'].includes(v.operator) &&
+      arithmetic(v.left, depth + 1) &&
+      arithmetic(v.right, depth + 1))
+  );
+}
+
 // Subtract the divisor-signed remainder before truncating. This works
 // for either sign. Flow simulation rejects zero or overflow on any row.
 function floorDivision(v) {
   if (
     v.kind === 'Binary' &&
     v.operator === 'floorDivide' &&
-    ['Name', 'Index'].includes(v.left.kind) &&
-    ((integer(v.right) && v.right.value !== 0) || v.right.kind === 'Name')
+    (v.left.kind === 'Index' || arithmetic(v.left)) &&
+    arithmetic(v.right) &&
+    v.right.value !== 0
   ) {
     const rem = binary('remainder', v.left, v.right);
     const mod = binary('remainder', binary('add', rem, v.right), v.right);
@@ -1241,6 +1256,14 @@ export function specializeArrayInputs(program, fields) {
   const fn = helpers.get(id);
   if (!validHelpers(program, fields, helpers, fn)) {
     return;
+  }
+  const ranked = rankedWords(program, printedCall);
+  if (ranked) {
+    const result = specializeArrayInputs(ranked.program, fields);
+    if (result) {
+      result.main.statements.unshift(...ranked.prefix);
+      return result;
+    }
   }
   const folded = forwardedRows(program, helpers);
   if (folded) {

@@ -1,3 +1,4 @@
+import { orderedQuery } from './recipe-sql-order.mjs';
 import { modifiesTable } from './recipe-sql-guards.mjs';
 import { scalarTables } from './recipe-sql-operations.mjs';
 import { quote, render } from './recipe-sql-render.mjs';
@@ -12,6 +13,12 @@ export function planQuery(Flow, functions, tested, body) {
   try {
     return new Flow(functions, tested).query(body);
   } catch (error) {
+    if (error.message === 'Unsupported SQL recipe: call') {
+      const ordered = orderedQuery(Flow, functions, tested, body);
+      if (ordered) {
+        return ordered;
+      }
+    }
     if (
       /^Unsupported SQL recipe: (large array|text projection)$/u.test(
         error.message

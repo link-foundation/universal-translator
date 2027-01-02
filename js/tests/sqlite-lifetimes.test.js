@@ -119,3 +119,35 @@ it('packs graph adjacency lists across calls and bounds the final empty graph', 
     )
   );
 });
+
+function wordSource(id) {
+  return JSON.parse(
+    readFileSync(
+      new URL(`../../examples/rosetta/${id}.json`, import.meta.url),
+      'utf8'
+    )
+  ).source;
+}
+
+it('orders Unicode words across alternating predicates and bounds every row', () => {
+  const source = wordSource(10225);
+  roundTrip(source);
+  assert.throws(() =>
+    translator.translate(
+      source.replace('strings[i - 1]', 'strings[i + 1]'),
+      'javascript',
+      'sql'
+    )
+  );
+});
+
+it('keeps selected words printable and validates compound floor divisors', () => {
+  const source = wordSource(13300);
+  roundTrip(source);
+  for (const bad of [
+    source.replace('latest = dates[j]', 'latest = dates[owners.length]'),
+    source.replace('(count * 2)', '(count - count)'),
+  ]) {
+    assert.throws(() => translator.translate(bad, 'javascript', 'sql'));
+  }
+});
