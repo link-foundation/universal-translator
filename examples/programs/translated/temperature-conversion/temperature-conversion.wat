@@ -9,6 +9,18 @@
   (func $to_fahrenheit (param $celsius i64) (result i64)
     ;; @types real real
     (local $.real i64)
+    i64.const -9223372036854775807
+    drop
+    i32.const 2
+    drop
+    i32.const 0
+    drop
+    i32.const 5
+    drop
+    i32.const 1
+    drop
+    i32.const 5
+    drop
     local.get $celsius
     f64.const 9
     i64.reinterpret_f64
@@ -40,6 +52,18 @@
   (func $to_celsius (param $fahrenheit i64) (result i64)
     ;; @types real real
     (local $.real i64)
+    i64.const -9223372036854775807
+    drop
+    i32.const 2
+    drop
+    i32.const 0
+    drop
+    i32.const 5
+    drop
+    i32.const 1
+    drop
+    i32.const 5
+    drop
     local.get $fahrenheit
     f64.const 32
     i64.reinterpret_f64
