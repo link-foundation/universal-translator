@@ -277,13 +277,25 @@ modules:
     files
       javascript
         js/src/formal/rust-maps.js
-          sha256 e855db37d90ba3dd6f136b5fea0f8c3982acc33016ca6c936152fa2550875f35
+          sha256 ad285042f7615ea531bf3346aaf29437af2ea588be5dd61771ed9c0e8c907e3d
           reexports
       rust
         rust/src/formal/common_library/rust_maps.rs
-          sha256 cd4adc1bf464da46e5aba1947f60912b672093726e3db8af6004835c70048bd5
+          sha256 76fd554910679159725a643b80586e0554b500db4e112630ea97ae290554c3f4
           reexports
     api
+      javascriptbuiltin
+        implementations
+          rust
+            rust/src/formal/common_library/rust_maps.rs function javascript_builtin 81
+      javascriptmap
+        implementations
+          rust
+            rust/src/formal/common_library/rust_maps.rs function javascript_map 108
+      javascriptmaps
+        implementations
+          javascript
+            js/src/formal/rust-maps.js function javascriptMaps 73
       moduleimports
         implementations
           javascript
@@ -294,6 +306,12 @@ modules:
         implementations
           rust
             rust/src/formal/common_library/rust_maps.rs function reader 18
+      rustimports
+        implementations
+          javascript
+            js/src/formal/rust-maps.js function rustImports 147
+          rust
+            rust/src/formal/common_library/rust_maps.rs function rust_imports 163
       rustmaps
         implementations
           javascript
