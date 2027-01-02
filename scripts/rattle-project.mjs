@@ -252,10 +252,9 @@ function verifyCrate(
       ...state.theorems,
       theorem,
     ]);
-    // Export only after a successful verdict. Keep partial compiler outputs
-    // inside the disposable project, even on failure.
+    // A later sibling can still fail. Export after all verdicts succeed.
     if (state.executable) {
-      copyFileSync(verdict, state.executable, constants.COPYFILE_EXCL);
+      state.outputs.push([verdict, state.executable]);
     }
   } else {
     const typed = compile('typing', [
@@ -287,13 +286,39 @@ function crateNames(crates, name) {
   return names;
 }
 
-function validateInputs({ binary, executable, verify, interfaces, layouts }) {
+function validateInputs({
+  binary,
+  executable,
+  verify,
+  interfaces,
+  layouts,
+  libraries,
+  binaries,
+}) {
   if (executable && (!verify || !binary)) {
     throw new Error('Only a verified binary can produce an executable');
   }
   if (verify && (interfaces.length || layouts.length)) {
     throw new Error(
       'Verification requires dependency contracts in addition to interfaces'
+    );
+  }
+  if (
+    libraries.length &&
+    (!verify || libraries.some((lib) => crateRoot(resolve(lib)).binary))
+  ) {
+    throw new Error(
+      'Expected library projects in verify mode for --verify-library'
+    );
+  }
+  if (
+    binaries.length &&
+    (!verify ||
+      !binary ||
+      binaries.some((item) => !crateRoot(resolve(item.path)).binary))
+  ) {
+    throw new Error(
+      'Expected binary projects in verify mode for --verify-binary'
     );
   }
 }
@@ -309,27 +334,34 @@ export function checkRattleProject(
   const {
     crates = [],
     libraries = [],
+    binaries = [],
     interfaces = [],
     layouts = [],
     settings = {},
     executable,
   } = Array.isArray(dependencies) ? { interfaces: dependencies } : dependencies;
-  const sources = [...crates, ...libraries];
-  const names = crateNames(sources, name);
+  const siblings = [...crates, ...libraries].map((project) => ({
+    path: project,
+  }));
+  const sources = [...siblings, ...binaries];
+  const names = crateNames(
+    sources.map((item) => item.path),
+    name
+  );
   const { binary } = crateRoot(resolve(path));
-  validateInputs({ binary, executable, verify, interfaces, layouts });
-  if (
-    libraries.length &&
-    (!verify || libraries.some((lib) => crateRoot(resolve(lib)).binary))
-  ) {
-    throw new Error(
-      'Expected library projects in verify mode for --verify-library'
-    );
-  }
+  validateInputs({
+    binary,
+    executable,
+    verify,
+    interfaces,
+    layouts,
+    libraries,
+    binaries,
+  });
   const dir = mkdtempSync(join(tmpdir(), 'ut-rattle-'));
   try {
     // Build the ordered dependencies once. Keep their sidecars alive
-    // through each independent library check and the final verdict.
+    // through each independent library check and binary verdict.
     const state = {
       verify,
       run,
@@ -337,22 +369,29 @@ export function checkRattleProject(
       dir,
       settings,
       binary,
-      executable,
+      outputs: [],
       interfaces: [...interfaces],
       layouts: [...layouts],
       contracts: [],
       theorems: [],
     };
-    for (const [index, project] of [...sources, path].entries()) {
+    for (const [index, project] of [
+      ...sources,
+      { path, executable },
+    ].entries()) {
       const output = join(dir, String(index));
       mkdirSync(output);
+      state.executable = project.executable;
       checkCrate(
-        resolve(project),
+        resolve(project.path),
         names[index],
         output,
         state,
         index < crates.length
       );
+    }
+    for (const [verdict, destination] of state.outputs) {
+      copyFileSync(verdict, destination, constants.COPYFILE_EXCL);
     }
   } finally {
     rmSync(dir, { recursive: true, force: true });
@@ -367,6 +406,7 @@ if (
   const name = extra[0]?.startsWith('--') ? undefined : extra.shift();
   const crates = [];
   const libraries = [];
+  const binaries = [];
   const interfaces = [];
   const layouts = [];
   const settings = { features: [] };
@@ -390,6 +430,12 @@ if (
     }
     if (option === '--executable' && executable === undefined) {
       executable = value;
+    } else if (option === '--verify-binary') {
+      const [project, output] = value.split(/=(.*)/su);
+      if (!project || output === '') {
+        throw new Error('Expected --verify-binary DIRECTORY[=FILE]');
+      }
+      binaries.push({ path: project, executable: output });
     } else if (option === '--edition' && settings.edition === undefined) {
       settings.edition = value;
     } else if (inputs.has(option)) {
@@ -419,16 +465,16 @@ if (
       mode === 'verify',
       runCompiler,
       process.env.RATTLE_LIBRARY,
-      { crates, libraries, interfaces, layouts, settings, executable }
+      { crates, libraries, binaries, interfaces, layouts, settings, executable }
     );
     console.log(
       mode === 'verify'
-        ? `Verified ${[...libraries.map((lib) => basename(resolve(lib))), crate].join(', ')}`
+        ? `Verified ${[...libraries, ...binaries.map((item) => item.path), crate].map((lib) => basename(resolve(lib))).join(', ')}`
         : `Checked ${crate} interface and MIR. Proofs unchecked.`
     );
   } else {
     throw new Error(
-      'Usage: rattle-project.mjs check CRATE_DIRECTORY [NAME] [--dependency DIRECTORY]... [--interface FILE]... [--codegen-interface FILE]... [--edition YEAR] [--feature NAME]... [--no-debug-assertions] or verify CRATE_DIRECTORY [NAME] [--dependency DIRECTORY]... [--verify-library DIRECTORY]... [--executable FILE] or translate CRATE_DIRECTORY OUTPUT_DIRECTORY or translate-library LIBRARY_CRATE OUTPUT_DIRECTORY'
+      'Usage: rattle-project.mjs check CRATE_DIRECTORY [NAME] [--dependency DIRECTORY]... [--interface FILE]... [--codegen-interface FILE]... [--edition YEAR] [--feature NAME]... [--no-debug-assertions] or verify CRATE_DIRECTORY [NAME] [--dependency DIRECTORY]... [--verify-library DIRECTORY]... [--verify-binary DIRECTORY[=FILE]]... [--executable FILE] or translate CRATE_DIRECTORY OUTPUT_DIRECTORY or translate-library LIBRARY_CRATE OUTPUT_DIRECTORY'
     );
   }
 }

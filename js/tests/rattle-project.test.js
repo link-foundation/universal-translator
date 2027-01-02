@@ -292,16 +292,29 @@ describe('independent Rattle proofs', () => {
         });
       expect(() => check('other', true)).toThrow('--verify-library');
       expect(() => check('helper', false)).toThrow('--verify-library');
+      for (const [name, verify] of [
+        ['helper', true],
+        ['other', false],
+      ]) {
+        expect(() =>
+          checkRattleProject(root, 'app', verify, run, undefined, {
+            binaries: [{ path: join(root, name) }],
+          })
+        ).toThrow('--verify-binary');
+      }
     });
   });
 
-  it('checks sibling libraries against one provider without importing each other', () => {
+  it('checks sibling binaries and libraries against one provider without importing each other', () => {
     fixture(({ root, file, run }) => {
       file('src/main.rt');
+      file('unit/src/main.rt');
+      file('never/src/main.rt');
       for (const lib of ['library/core', 'lists', 'limits']) {
         file(`${lib}/src/lib.rt`);
       }
       const output = join(root, 'program');
+      const unit = join(root, 'unit.bin');
       const calls = [];
       const verify = (reject) =>
         checkRattleProject(
@@ -317,7 +330,7 @@ describe('independent Rattle proofs', () => {
                 'layout'
               );
             }
-            if (name === reject && step === 'typing') {
+            if (name === reject && ['typing', 'verdict'].includes(step)) {
               throw new Error('rejected sibling');
             }
             if (name !== 'core') {
@@ -331,6 +344,10 @@ describe('independent Rattle proofs', () => {
             }
             if (step === 'verdict') {
               expect(args.some((a) => a.endsWith('/core.theorem'))).toBe(true);
+              expect(
+                args.filter((arg) => arg.endsWith('.theorem')).length
+              ).toBe(2);
+              expect(args.includes('--mir')).toBe(name === 'never');
             }
             run(step, args);
           },
@@ -338,11 +355,17 @@ describe('independent Rattle proofs', () => {
           {
             crates: [join(root, 'library/core')],
             libraries: [join(root, 'lists'), join(root, 'limits')],
+            binaries: [
+              { path: join(root, 'unit'), executable: unit },
+              { path: join(root, 'never') },
+            ],
             executable: output,
           }
         );
       expect(() => verify('limits')).toThrow('rejected sibling');
+      expect(() => verify('never')).toThrow('rejected sibling');
       expect(existsSync(output)).toBe(false);
+      expect(existsSync(unit)).toBe(false);
       calls.length = 0;
       verify();
       expect(calls.filter((call) => call.endsWith('/typing'))).toEqual([
@@ -354,6 +377,12 @@ describe('independent Rattle proofs', () => {
         'core/logic',
       ]);
       expect(readFileSync(output, 'utf8')).toBe('verdict');
+      expect(readFileSync(unit, 'utf8')).toBe('verdict');
+      expect(calls.filter((call) => call.endsWith('/verdict'))).toEqual([
+        'unit/verdict',
+        'never/verdict',
+        'program/verdict',
+      ]);
     });
   });
 });

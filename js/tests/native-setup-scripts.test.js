@@ -682,7 +682,12 @@ function checkRattleContracts(env = {}) {
 if [[ "$2" == translate && "$3" == examples/rattle/claims ]]; then
   cp -R "$3" "$4"
 elif [[ "$2" == verify && "\${*: -2:1}" == --executable ]]; then
-  if [[ "$3" == */unit ]]; then VERDICT_STATUS=0; fi
+  for arg in "$@"; do
+    if [[ "$arg" == */unit=*/unit.bin ]]; then
+      printf '#!/usr/bin/env bash\\nexit 0\\n' >"\${arg#*=}"
+      chmod +x "\${arg#*=}"
+    fi
+  done
   printf '#!/usr/bin/env bash\\nexit %s\\n' "$VERDICT_STATUS" >"\${!#}"
   chmod +x "\${!#}"
 elif [[ "$2" == verify && "$3" == */invalid/claims ]]; then
@@ -765,7 +770,9 @@ itUnless(sandboxed, noPosixShell)(
     expect(result.stdout).toContain(
       'Executed verified unit with exit status 0'
     );
-    expect(result.calls).toMatch(/verify .*\/never\n/u);
+    expect(result.calls).toMatch(
+      /verify .*\/doubled --dependency .*\/core .*--verify-binary .*\/never --verify-binary .*\/unit=.*\/unit.bin /u
+    );
     expect(result.calls).not.toContain('never.bin');
     expect(result.calls).toContain(
       `/doubled --dependency ${result.root}/library/core`
@@ -864,6 +871,7 @@ itUnless(sandboxed, noPosixShell)(
         suite === 'contracts'
       );
       expect(result.calls.includes('--verify-library')).toBe(suite === 'core');
+      expect(result.calls.includes('--verify-binary')).toBe(suite === 'core');
       expect(result.calls.includes('/long_arrays')).toBe(suite === 'dialect');
     }
     expect(checkRattleContracts({ RATTLE_SUITE: 'unknown' }).status).not.toBe(
