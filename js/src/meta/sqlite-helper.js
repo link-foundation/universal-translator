@@ -1,6 +1,6 @@
 // Specialize one closed, non-recursive integer helper at eager call
 // sites in a closed program. Parameters are copied once per invocation.
-// A return skips the rest of the block and exits an enclosing while.
+// A return skips the rest of the block and exits the enclosing loop.
 import { inheritOrigin } from '../translation/source-origins.js';
 import { compactColumn, guardedResults } from './sqlite-guarded-results.js';
 import { trackText } from './sqlite-array-inputs.js';
@@ -40,23 +40,53 @@ function guardedReturn(item) {
   );
 }
 
+function hasReturn(item) {
+  let exits = false;
+  walk(item, (part) => {
+    exits ||= part.kind === 'Return';
+  });
+  return exits;
+}
+
+// A break targets only the innermost loop. Rewrite the counted body and
+// its conditional arms. Returns in deeper loops still fail flow validation.
+function countedBody(body) {
+  const items = body.kind === 'If' ? [body] : body.statements;
+  return block(
+    items.flatMap((item) => {
+      if (item.kind === 'Return' && item.value) {
+        return [
+          ...returning(item.value, false),
+          node('LoopControl', { action: 'break' }),
+        ];
+      }
+      if (item.kind === 'If') {
+        const arm = { ...item, then: countedBody(item.then) };
+        if (item.otherwise) {
+          arm.otherwise = countedBody(item.otherwise);
+        }
+        return [arm];
+      }
+      return [item];
+    })
+  );
+}
+
+function unchanged(item) {
+  if (['CountingLoop', 'While'].includes(item.kind)) {
+    return !hasReturn(item);
+  }
+  return ['Declaration', 'Assignment', 'Print', 'Blank', 'Comment'].includes(
+    item.kind
+  );
+}
+
 // An early return guards the entire suffix, keeping its declarations
 // visible to subsequent statements. Only one loop can exit early.
 function specialize(items, inside = false) {
   const result = [];
   for (const [index, item] of items.entries()) {
-    // A counted loop retains its scoped counter. Any return in its body
-    // is rejected by the flow compiler, which checks every statement.
-    if (
-      [
-        'Declaration',
-        'Assignment',
-        'Print',
-        'Blank',
-        'Comment',
-        'CountingLoop',
-      ].includes(item.kind)
-    ) {
+    if (unchanged(item)) {
       result.push(item);
       continue;
     }
@@ -72,17 +102,9 @@ function specialize(items, inside = false) {
       // also rejects any unhandled return inside this arm.
       result.push(item);
       continue;
+    } else if (!inside && item.kind === 'CountingLoop') {
+      result.push({ ...item, body: countedBody(item.body) });
     } else if (!inside && item.kind === 'While') {
-      // A loop without a return needs no control flag. Preserve the whole
-      // subtree for the ordinary flow compiler and its termination check.
-      let exits = false;
-      walk(item, (part) => {
-        exits ||= part.kind === 'Return';
-      });
-      if (!exits) {
-        result.push(item);
-        continue;
-      }
       const body = specialize(item.body.statements, true);
       result.push(
         declare('utrunning', number(1)),

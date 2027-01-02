@@ -2,6 +2,8 @@ import { translationOnly } from './translation-only.js';
 import assert from 'node:assert/strict';
 import { it } from 'test-anywhere';
 import task from '../../examples/rosetta/1390.json' with { type: 'json' };
+import countedReturn from '../../examples/rosetta/2006.json' with { type: 'json' };
+import conditionalCall from '../../examples/rosetta/9910.json' with { type: 'json' };
 import {
   assertBehavior,
   fixtureObserver,
@@ -208,4 +210,46 @@ it('rejects unsafe nested calls, unbound reads and reordered effects', () => {
       unsafe
     );
   }
+});
+
+for (const [page, fixture] of [
+  [2006, countedReturn],
+  [9910, conditionalCall],
+]) {
+  it(`preserves guarded helper control flow on page ${page}`, () => {
+    const result = checkEquivalence(translator, {
+      source: fixture.source,
+      from: 'javascript',
+      to: 'sql',
+    });
+    assert.ok(result.equivalent, JSON.stringify(result.differences));
+    const back = translator.translate(result.translation, 'sql', 'javascript');
+    if (!translationOnly) {
+      assertBehavior(
+        fixtureObserver(),
+        result.translation,
+        'sql',
+        fixture.runs
+      );
+      assertBehavior(fixtureObserver(), back, 'javascript', fixture.runs);
+    }
+  });
+}
+
+it('keeps a helper inside the branch that protects its divisor', () => {
+  const guarded = guardedLookup.replace(
+    'console.log(pair(Math.trunc(3 / i)));',
+    'if (pair(Math.trunc(3 / i)) === 5) { console.log(i); }'
+  );
+  const sql = translator.translate(guarded, 'javascript', 'sql');
+  if (!translationOnly) {
+    assertBehavior(fixtureObserver(), sql, 'sql', [{ stdout: '2\n3\n22\n' }]);
+  }
+  assert.throws(() =>
+    translator.translate(
+      guarded.replace('i > 0', 'i >= 0'),
+      'javascript',
+      'sql'
+    )
+  );
 });

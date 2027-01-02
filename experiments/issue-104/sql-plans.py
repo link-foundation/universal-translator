@@ -62,7 +62,7 @@ import {lowerSqlOutput} from './js/src/meta/sql-values.js';
 import {planIntegerFlow} from './js/src/meta/sqlite-flow.js';
 const t = createTranslator();
 const flow = process.argv[1] === 'flow';
-for (const id of flow ? [13005] : [961, 9983, 18599, 18691, 20200]) {
+for (const id of flow ? [13005] : [961, 2006, 9910, 9983, 18599, 18691, 20200]) {
   const {source} = JSON.parse(readFileSync('examples/rosetta/' + id + '.json'));
   const tree = t.toMeta(source, 'javascript');
   const result = lowerSqlOutput(tree, 'sql');
@@ -97,7 +97,15 @@ src += module('sqlite_recurrence', part('sqlite_recurrence', stop='pub(crate) fn
 src += module('sqlite_vector') + module('sqlite_fixed')
 src += module('sqlite_flow', part('sqlite_flow', stop='#[derive(Clone, Default)]\nstruct Bindings'))
 src += module('sqlite_helper', 'use super::*;\n' +
-              part('sqlite_helper', 'pub(super) fn declare', 'fn enabled') +
+              'use std::collections::{BTreeMap,BTreeSet};\n' +
+              part('sqlite_helper', 'pub(super) fn declare', 'fn leaf_value') +
+              '''pub fn single(tree: &Node) -> Option<Vec<Node>> {
+                    let main = tree.node("main")?;
+                    let isolated = bindings(tree.nodes("functions")[0], main, false)?;
+                    let mut used = false;
+                    let body = visit(main, &isolated, &mut used, false, 0)?;
+                    used.then_some(body.node_list("statements"))
+                }''' +
               part('sqlite_helper', 'pub(super) fn integer_function', 'fn inert_operand'))
 src += module('sqlite_eager')
 src += 'fn main(){\n'
@@ -111,7 +119,8 @@ for page, tree, _ in cases:
         println!("[{:?},{},{}]",p.names,p.steps.len(),p.grouped);
         '''
         continue
-    src += f'let rows=sqlite_eager::inline(&tree).expect("page {page}");\n'
+    planner = 'sqlite_helper::single' if page == 2006 else 'sqlite_eager::inline'
+    src += f'let rows={planner}(&tree).expect("page {page}");\n'
     src += 'println!("{}",to_json(Some(&Value::from(rows))));\n'
 src += '}\n'
 with tempfile.TemporaryDirectory() as tmp:

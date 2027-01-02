@@ -33,15 +33,54 @@ fn returning(value: &Node, inside: bool) -> Vec<Node> {
     output
 }
 
+fn has_return(item: &Node) -> bool {
+    let mut exits = false;
+    walk(item, |part| exits |= part.is("Return"));
+    exits
+}
+
+// A break only exits the innermost loop. Leave returns in deeper loops
+// intact so flow validation rejects them.
+fn counted_body(body: &Node) -> Option<Node> {
+    let mut items = Vec::new();
+    let statements = if body.is("If") {
+        vec![body]
+    } else {
+        body.nodes("statements")
+    };
+    for item in statements {
+        match item.kind.as_str() {
+            "Return" => {
+                items.extend(returning(item.node("value")?, false));
+                items.push(Node::new("LoopControl").with("action", "break"));
+            }
+            "If" => {
+                let mut arm = item.clone().with("then", counted_body(item.node("then")?)?);
+                if let Some(other) = item.node("otherwise") {
+                    arm.set("otherwise", counted_body(other)?);
+                }
+                items.push(arm);
+            }
+            _ => items.push(item.clone()),
+        }
+    }
+    Some(block(items))
+}
+
 // Guard the entire suffix after a possible return so its declarations
 // remain in scope. Only one loop can exit early.
 fn specialize(items: &[&Node], inside: bool) -> Option<Vec<Node>> {
     let mut result = Vec::new();
     for (index, item) in items.iter().copied().enumerate() {
         match item.kind.as_str() {
-            // The flow compiler checks the counter scope and rejects
-            // any return inside a counted loop.
-            "Declaration" | "Assignment" | "Print" | "Blank" | "Comment" | "CountingLoop" => {
+            "CountingLoop" | "While" if !has_return(item) => {
+                result.push(item.clone());
+                continue;
+            }
+            "CountingLoop" if !inside => {
+                result.push(item.clone().with("body", counted_body(item.node("body")?)?));
+            }
+            "Declaration" | "Assignment" | "Print" | "Blank" | "Comment" => {
                 result.push(item.clone());
                 continue;
             }
@@ -63,13 +102,6 @@ fn specialize(items: &[&Node], inside: bool) -> Option<Vec<Node>> {
                 ));
             }
             "While" if !inside => {
-                // Leave loops with no early exit to the bounded flow compiler.
-                let mut exits = false;
-                walk(item, |part| exits |= part.is("Return"));
-                if !exits {
-                    result.push(item.clone());
-                    continue;
-                }
                 let mut body = vec![set("utrunning", number(1.0))];
                 body.extend(specialize(&item.node("body")?.nodes("statements"), true)?);
                 result.push(declare("utrunning", number(1.0)));

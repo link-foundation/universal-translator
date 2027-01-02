@@ -219,13 +219,26 @@ impl Calls {
     fn statements(&mut self, body: &Node) -> Option<Vec<Node>> {
         let mut out = Vec::new();
         for item in body.nodes("statements") {
-            if !matches!(item.kind.as_str(), "Declaration" | "Assignment" | "Print") {
-                out.push(item.clone());
-                continue;
-            }
+            // The test of an if runs once. A while test must be reevaluated.
+            let field = match item.kind.as_str() {
+                "Declaration" | "Assignment" | "Print" => "value",
+                "If" => "condition",
+                _ => {
+                    out.push(item.clone());
+                    continue;
+                }
+            };
             let mut valid = true;
-            let value = rewrite(item.node("value")?.clone(), |term| {
-                valid &= !matches!(term.str("operator"), Some("and" | "or"));
+            let value = rewrite(item.node(field)?.clone(), |term| {
+                if matches!(term.str("operator"), Some("and" | "or"))
+                    && let Some(right) = term.node("right")
+                {
+                    walk(right, |part| {
+                        valid &= !part
+                            .str("name")
+                            .is_some_and(|id| id.starts_with("utcallresult"));
+                    });
+                }
                 if valid && term.is("Call") {
                     if let Some(replacement) = self.invoke(&term, &mut out) {
                         return replacement;
@@ -237,7 +250,7 @@ impl Calls {
             if !valid {
                 return None;
             }
-            out.push(item.clone().with("value", value));
+            out.push(item.clone().with(field, value));
         }
         Some(out)
     }

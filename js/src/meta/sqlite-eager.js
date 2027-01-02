@@ -176,15 +176,22 @@ class Calls {
       }
       const items = [];
       for (const item of part.statements) {
-        if (!['Declaration', 'Assignment', 'Print'].includes(item.kind)) {
+        if (!['Declaration', 'Assignment', 'Print', 'If'].includes(item.kind)) {
           items.push(item);
           continue;
         }
-        const value = rewrite(item.value, (term) => {
-          check(!['and', 'or'].includes(term.operator));
+        // An if test runs once. Hoisting a while test would skip later
+        // evaluations. Leave short-circuit conditions under their guards.
+        const field = item.kind === 'If' ? 'condition' : 'value';
+        const value = rewrite(item[field], (term) => {
+          if (['and', 'or'].includes(term.operator)) {
+            walk(term.right, (part) =>
+              check(!part.name?.startsWith('utcallresult'))
+            );
+          }
           return term.kind === 'Call' ? this.invoke(term, items) : term;
         });
-        items.push({ ...item, value });
+        items.push({ ...item, [field]: value });
       }
       return block(items);
     });

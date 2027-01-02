@@ -178,3 +178,26 @@ console.log(pair(0));"#;
         );
     }
 }
+
+#[test]
+fn preserves_counted_returns_and_conditional_calls() {
+    let translator = Translator::new();
+    for json in [
+        include_str!("../../examples/rosetta/2006.json"),
+        include_str!("../../examples/rosetta/9910.json"),
+    ] {
+        let task: serde_json::Value = serde_json::from_str(json).unwrap();
+        let source = task["source"].as_str().unwrap();
+        let result = check_equivalence(
+            &translator,
+            (source, "javascript"),
+            (None, "sql"),
+            Options::default(),
+        )
+        .unwrap();
+        assert!(result.equivalent);
+        translator
+            .translate(&result.translation, "sql", "javascript", Mode::default())
+            .unwrap();
+    }
+}

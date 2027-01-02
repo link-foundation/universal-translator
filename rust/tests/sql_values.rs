@@ -1773,8 +1773,17 @@ for (let i = 0; i < 5; i++) {
     )
     .unwrap();
     assert!(result.equivalent, "{:?}", result.differences);
+    let early = source.replace("total += k;", "return k;");
+    let result = check_equivalence(
+        &translator,
+        (early.as_str(), "javascript"),
+        (None, "sql"),
+        Options::default(),
+    )
+    .unwrap();
+    assert!(result.equivalent, "{:?}", result.differences);
     for invalid in [
-        source.replace("total += k;", "return k;"),
+        source.replace("total += k;", "while (k < n) { return k; }"),
         source.replace("return total;", "return k;"),
     ] {
         assert!(

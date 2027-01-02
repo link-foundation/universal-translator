@@ -809,7 +809,21 @@ for (let i = 0; i < 5; i++) {
     translator.toMeta(recovered, 'javascript'),
     '0\n1\n3\n6\n10\n'
   );
-  assert.throws(() => check(source.replace('total += k;', 'return k;')));
+  const early = check(source.replace('total += k;', 'return k;'));
+  assert.ok(early.equivalent, JSON.stringify(early.differences));
+  const back = translator.translate(early.translation, 'sql', 'javascript');
+  assertPortableOutput(
+    translator.toMeta(back, 'javascript'),
+    '0\n1\n1\n1\n1\n'
+  );
+  if (!translationOnly) {
+    assertBehavior(fixtureObserver(), early.translation, 'sql', [
+      { stdout: '0\n1\n1\n1\n1\n' },
+    ]);
+  }
+  assert.throws(() =>
+    check(source.replace('total += k;', 'while (k < n) { return k; }'))
+  );
   assert.throws(() => check(source.replace('return total;', 'return k;')));
 });
 
