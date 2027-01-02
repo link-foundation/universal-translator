@@ -45,7 +45,7 @@ the published table after decoding the integer IDs.
   prime powers, reduces their totients by trial factors and combines
   the resulting orders by least common multiple. Python tries consecutive
   powers. The first exponent yielding one is 100.
-* [Page 13398](https://rosettacode.org/wiki/P-Adic_square_roots)
+* [Page 13398](https://github.com/acmeism/RosettaCodeData/blob/main/Task/P-Adic-square-roots/00-TASK.txt)
   leaves the rational and precision open. For 2/9 the smaller root modulo
   seven lifts to 1, 36, 36 and 722 modulo successive powers through 2401.
   Squaring gives 267 modulo 2401. JavaScript searches for each next digit
@@ -59,7 +59,7 @@ checks and both assertions of the mathematical properties in
 
 ## Binomial primality criterion
 
-[Page 9910](https://rosettacode.org/wiki/AKS_test_for_primes) requests
+[Page 9910](https://github.com/acmeism/RosettaCodeData/blob/main/Task/AKS-test-for-primes/00-TASK.txt) requests
 the elementary binomial criterion used to introduce AKS. Rows of lengths
 one through eight give coefficients of (x − 1) raised to powers zero
 through seven, highest degree first. The remaining eleven rows list
