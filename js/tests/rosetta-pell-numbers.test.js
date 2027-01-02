@@ -1,8 +1,33 @@
 import assert from 'node:assert/strict';
 import { it } from 'test-anywhere';
 import { pellExamples } from '../../examples/rosetta/pell-numbers.mjs';
+import { exampleRows } from './integer-rows.js';
 
 const { pell, lucas, ratios, primes, indices, nsw, triples } = pellExamples();
+
+it('decodes the portable convergents and prime terms without losing precision', () => {
+  const rows = exampleRows(14192);
+  assert.equal(rows.length, 150);
+  assert.ok(rows.every((value) => value === (value | 0) && value >= 0));
+  for (let i = 0; i < 10; i++) {
+    const offset = 10 * i;
+    const [value, companion, p, q, whole, digits, w, ...legs] = rows
+      .slice(offset, offset + 10)
+      .map(BigInt);
+    assert.deepEqual([value, companion, w], [pell[i], lucas[i], nsw[i]]);
+    assert.deepEqual([p, q], ratios[i]);
+    assert.equal(whole * 1000000n + digits, (p * 1000000n) / q);
+    assert.deepEqual(legs, triples[i]);
+    const start = 100 + 5 * i;
+    assert.equal(rows[start], indices[i]);
+    const limbs = rows.slice(start + 1, start + 5);
+    assert.ok(limbs.every((word) => word < 500000000));
+    assert.equal(
+      limbs.reduce((n, word) => n * 500000000n + BigInt(word), 0n),
+      primes[i]
+    );
+  }
+});
 
 it('generates both Pell sequences and alternating convergents to √2', () => {
   assert.deepEqual(pell, [0n, 1n, 2n, 5n, 12n, 29n, 70n, 169n, 408n, 985n]);

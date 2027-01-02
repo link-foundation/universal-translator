@@ -137,6 +137,15 @@ Newman–Shanks–Williams numbers and Pythagorean triples. The [example](pell-n
 uses exact integers through P(89). The prime test screens candidates with
 fixed bases. The tests compare the indices with [OEIS A096650](https://oeis.org/A096650).
 
+The [portable Pell programs](integer-search/pell.mjs) on page 14192 use a
+finite sieve with divisors from [OEIS A364820](https://oeis.org/A364820).
+Each of the first ten groups contains ten rows. Read the Pell and Pell-Lucas
+terms, the numerator and denominator, the whole part and six fractional
+digits truncated toward zero, the NSW number and the three sides. Pad the
+fraction on the left with zeros. The last ten groups each contain an index
+and four base-500,000,000 digits of the corresponding prime, largest place
+first. The sieve covers terms through P(89).
+
 ## Prime triangle
 
 Run `bun examples/rosetta/prime-triangle.mjs` to see one valid row and

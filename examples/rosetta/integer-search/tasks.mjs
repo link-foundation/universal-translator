@@ -1,3 +1,4 @@
+import { pellNumbers } from './pell.mjs';
 import { jacobsthal } from './jacobsthal.mjs';
 import { primeTriangle } from './prime-triangle.mjs';
 import { egyptian } from './egyptian.mjs';
@@ -985,6 +986,7 @@ export const integerGroups = {
     leastSquares,
   ],
   'rosetta-prime-patterns': [
+    pellNumbers,
     jacobsthal,
     primeTriangle,
     ...primePatterns,
