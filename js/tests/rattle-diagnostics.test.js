@@ -9,6 +9,20 @@ function roundTrip(input) {
   return out;
 }
 
+it('distinguishes a function-valued field from a method', () => {
+  for (const call of [
+    '(table.bytes)(value)',
+    '(black_box(table).bytes)(value)',
+    'table.bytes(value)',
+    'black_box(table).bytes(value)',
+  ]) {
+    assert.ok(
+      roundTrip(`fn main() { println!("{}", ${call}); }`).includes(call),
+      call
+    );
+  }
+});
+
 it('keeps observable line and column numbers through macro expansion', () => {
   for (const src of [
     '\uFEFF#!/usr/bin/env run "/*\n\nfn main() { assert_eq!(line!(), 3); }\n',

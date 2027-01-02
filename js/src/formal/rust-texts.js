@@ -439,9 +439,9 @@ function numericCast(emitter, expression) {
   return `(${emitter.expression(expression.operand, 9)} as ${expression.castType})`;
 }
 
-function tupleField(emitter, { object, name: field }) {
+function projectedField(emitter, { object, name: field }) {
   if (!/^(?:0|[1-9]\d*)$/u.test(field)) {
-    throw new Error('Invalid Rattle tuple field');
+    rattleIdentifier({ word: field });
   }
   const value = emitter.expression(object, 10);
   return `${value}.${field}`;
@@ -706,7 +706,7 @@ function rattleCallOrValue(emitter, expression, parent) {
     return rattleMethodCall(emitter, expression);
   }
   if (expression.kind === 'RattleProjection') {
-    return tupleField(emitter, expression);
+    return projectedField(emitter, expression);
   }
   if (expression.kind === 'RattleDeref') {
     const value = `*${emitter.expression(expression.operand, 9)}`;

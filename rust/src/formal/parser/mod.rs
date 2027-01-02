@@ -2103,6 +2103,9 @@ impl Parser {
                 .then(|| self.cpp_string_pointer_argument(&expression))
                 .flatten();
             if self.is("(") {
+                if let Some(target) = self.callable_field(&expression) {
+                    expression = target;
+                }
                 let mut values = self.direct_arguments(&expression)?;
                 if let Some(argument) = pointer_argument {
                     if argument.is("Text") {

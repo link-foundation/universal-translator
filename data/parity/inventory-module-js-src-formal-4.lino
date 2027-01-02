@@ -4,7 +4,7 @@ modules:
     files
       javascript
         js/src/formal/function-parser.js
-          sha256 58ec41dc064d184bccc288dcb4bc8c9b0e240de94d1c6258f349b0a65f70e578
+          sha256 af4b74d462e55be8460dbe7deb069a785e8a970de99598b2cf82f23f1b464235
           reexports
             arrowLanguages
             modifiers
@@ -19,7 +19,7 @@ modules:
           sha256 a33fe1aaf72f223574f7f6f331982e0c420e8c7191d279d5d3de556dbb0ac3af
           reexports
         rust/src/formal/parser/mod.rs
-          sha256 d096057ed88b0dbe44a63a45f8f57cb3d311f3d05840d71fb67c670f3b9c09ae
+          sha256 fe484389f0cbb77b50c77fb4688eecb9d7cec6903a9d2e39fa670bc8a896ec4d
           reexports
     api
       accept
@@ -107,7 +107,7 @@ modules:
       calleename
         implementations
           javascript
-            js/src/formal/function-parser.js function calleeName 310
+            js/src/formal/function-parser.js function calleeName 336
       closekeywordblock
         implementations
           rust
@@ -275,7 +275,7 @@ modules:
       numberliteral
         implementations
           rust
-            rust/src/formal/parser/mod.rs function number_literal 2280
+            rust/src/formal/parser/mod.rs function number_literal 2283
       parameterlist
         implementations
           rust
@@ -306,7 +306,7 @@ modules:
       postfixcall
         implementations
           javascript
-            js/src/formal/function-parser.js function postfixCall 278
+            js/src/formal/function-parser.js function postfixCall 303
       prefixheadlength
         implementations
           javascript
@@ -320,7 +320,7 @@ modules:
       primary
         implementations
           rust
-            rust/src/formal/parser/mod.rs function primary 2174
+            rust/src/formal/parser/mod.rs function primary 2177
       program
         implementations
           rust

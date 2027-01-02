@@ -10,6 +10,19 @@ fn round_trip(input: &str) -> String {
 }
 
 #[test]
+fn distinguishes_a_function_valued_field_from_a_method() {
+    for call in [
+        "(table.bytes)(value)",
+        "(black_box(table).bytes)(value)",
+        "table.bytes(value)",
+        "black_box(table).bytes(value)",
+    ] {
+        let program = format!(r#"fn main() {{ println!("{{}}", {call}); }}"#);
+        assert!(round_trip(&program).contains(call), "{call}");
+    }
+}
+
+#[test]
 fn keeps_observable_line_and_column_numbers_through_macro_expansion() {
     for src in [
         "\u{feff}#!/usr/bin/env run \"/*\n\nfn main() { assert_eq!(line!(), 3); }\n",

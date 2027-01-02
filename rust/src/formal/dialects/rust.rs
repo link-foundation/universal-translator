@@ -738,7 +738,7 @@ impl EmitterDialect for Rust {
         if expression.is("RattleProjection") {
             let name = expression.str("name").unwrap_or_default();
             if !crate::formal::rattle_contracts::tuple_index(name) {
-                return Err(crate::meta::GrammarError::new("Invalid Rattle tuple field"));
+                crate::formal::rattle_contracts::identifier(name)?;
             }
             let object = field(expression, "object")?;
             let value = e.expression_in(object, 10.0)?;

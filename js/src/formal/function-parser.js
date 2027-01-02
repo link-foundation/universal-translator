@@ -2,7 +2,7 @@ import { inheritOrigin } from '../translation/source-origins.js';
 import { cppStringPointerArgument } from './cpp-library.js';
 import { SyntaxError } from './lexer.js';
 import { restArguments } from './variadic.js';
-import { block, node } from '../meta/tree.js';
+import { block, name, node } from '../meta/tree.js';
 import { prototypeLength, typeHeadLength } from './annotations.js';
 import { javaThrowsEnd } from './exception-parser.js';
 
@@ -273,9 +273,35 @@ function nativeIntegerLiteral(id, callee, values) {
   );
 }
 
+// In Rust syntax (value.field)(arg) calls the stored function, while
+// value.field(arg) looks up a method. A simple dotted name is flattened.
+function callTarget(parser, expression) {
+  if (
+    !['rust', 'rattle'].includes(parser.syntax.id) ||
+    parser.tokens[parser.position - 1]?.value !== ')'
+  ) {
+    return expression;
+  }
+  if (expression.kind === 'Method') {
+    return node('RattleProjection', {
+      object: expression.receiver,
+      name: expression.name,
+    });
+  }
+  if (expression.kind === 'Name' && expression.name.includes('.')) {
+    const dot = expression.name.lastIndexOf('.');
+    return node('RattleProjection', {
+      object: name(expression.name.slice(0, dot)),
+      name: expression.name.slice(dot + 1),
+    });
+  }
+  return expression;
+}
+
 // Constructing the node outside the parser leaves the entire postfix
 // expression, including its callee, as the observed concrete production.
-export function postfixCall(parser, expression, typeArguments) {
+export function postfixCall(parser, calleeExpression, typeArguments) {
+  const expression = callTarget(parser, calleeExpression);
   const pointerArgument = typeArguments
     ? undefined
     : cppStringPointerArgument(parser, expression);
