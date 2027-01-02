@@ -2,17 +2,17 @@ import { lookup, pack, select } from './packed.mjs';
 import { indent } from './primes.mjs';
 import { endrow, rows, scalars } from './text-rows.mjs';
 
-const weekdays = 'Su Mo Tu We Th Fr Sa';
-const pairs = weekdays.split(' ').map((word) => pack(scalars(word), 128));
+const header = 'Su Mo Tu We Th Fr Sa';
 const placeholder = '[ART]';
 
 // Build the reference layout with the platform calendar, independently of
-// either arithmetic solution. Three 24-column panels fit the 80×43 terminal.
-function expectedCalendar(year) {
+// either arithmetic solution. Use three panels on screen or six on paper.
+function expectedCalendar(year, width, margin, weekdays) {
+  const pad = ' '.repeat(margin);
   const lines = [placeholder];
-  for (let quarter = 0; quarter < 12; quarter += 3) {
-    const columns = [0, 1, 2].map((n) => {
-      const month = quarter + n;
+  for (let first = 0; first < 12; first += width) {
+    const columns = Array.from({ length: width }, (_, n) => {
+      const month = first + n;
       const title = `${String(month + 1).padStart(2, '0')}/${year}`;
       const weeks = Array(42).fill('  ');
       const start = new Date(Date.UTC(year, month, 1)).getUTCDay();
@@ -29,20 +29,28 @@ function expectedCalendar(year) {
       ];
     });
     for (let i = 0; i < 8; i++) {
-      lines.push(columns.map((column) => `  ${column[i]}  `).join(''));
+      lines.push(columns.map((column) => `${pad}${column[i]}${pad}`).join(''));
     }
     lines.push('');
   }
   return rows(...lines);
 }
 
-export const yearCalendar = {
-  pageid: 7198,
-  revision: 420020,
-  sqlTemporaries: ['century', 'quotient'],
-  expected: expectedCalendar(1969),
+function calendarTask(pageid, revision, width, margin, weekdays) {
+  const pairs = weekdays.split(' ').map((word) => pack(scalars(word), 128));
+  return {
+    pageid,
+    revision,
+    sqlTemporaries: ['century', 'quotient'],
+    expected: expectedCalendar(1969, width, margin, weekdays),
+    js: javascript(width, margin, pairs),
+    python: python(width, margin, pairs),
+  };
+}
+
+function javascript(width, margin, pairs) {
   // Carry each month's ending weekday into the next panel.
-  js: `function days(month, year) {
+  return `function days(month, year) {
   if (month === 2) {
     if (year % 400 === 0) {
       return 29;
@@ -72,21 +80,21 @@ ${rows(placeholder)
   .join('\n')}
   let previous = year - 1;
   let start = (year + Math.trunc(previous / 4) - Math.trunc(previous / 100) + Math.trunc(previous / 400)) % 7;
-  for (let first = 1; first <= 12; first += 3) {
+  for (let first = 1; first <= 12; first += ${width}) {
     let weekday = start;
     for (let line = 0; line < 8; line++) {
       weekday = start;
-      for (let month = first; month < first + 3; month++) {
+      for (let month = first; month < first + ${width}; month++) {
         let length = days(month, year);
         if (line === 0) {
-          spaces(8);
+          spaces(${6 + margin});
           pair(month);
           console.log(47);
           pair(Math.trunc(year / 100));
           pair(year % 100);
-          spaces(9);
+          spaces(${7 + margin});
         } else {
-          spaces(2);
+          spaces(${margin});
           for (let col = 0; col < 7; col++) {
             if (col > 0) {
               console.log(32);
@@ -110,7 +118,7 @@ ${select('col', pairs).replace(/^/gmu, '              ')}
               }
             }
           }
-          spaces(2);
+          spaces(${margin});
         }
         weekday = (weekday + length) % 7;
       }
@@ -120,10 +128,13 @@ ${select('col', pairs).replace(/^/gmu, '              ')}
     console.log(${endrow});
   }
 }
-calendar(1969);`,
+calendar(1969);`;
+}
+
+function python(width, margin, pairs) {
   // Calculate each month's boundaries from March of the previous year.
   // The 153-day blocks account for the alternating 31 and 30 day months.
-  python: `year = 1969
+  return `year = 1969
 ${rows(placeholder)
   .map((n) => `symbol = ${n}\nprint(symbol)`)
   .join('\n')}
@@ -134,11 +145,11 @@ while first <= 12:
     line = 0
     while line < 8:
         month = first
-        stop = first + 3
+        stop = first + ${width}
         while month < stop:
             if line == 0:
                 pad = 0
-                while pad < 8:
+                while pad < ${6 + margin}:
                     print(space)
                     pad = pad + 1
                 title = month * 10000
@@ -154,12 +165,11 @@ while first <= 12:
                     print(digit)
                     place = place // 10
                 pad = 0
-                while pad < 9:
+                while pad < ${7 + margin}:
                     print(space)
                     pad = pad + 1
             if line > 0:
-                print(space)
-                print(space)
+${indent(Array(margin).fill('print(space)').join('\n'), 4)}
                 march = month + 9
                 prior = year - 1
                 if month > 2:
@@ -216,11 +226,21 @@ ${indent(lookup('col', pairs), 6)}
                     print(left)
                     print(right)
                     col = col + 1
-                print(space)
-                print(space)
+${indent(Array(margin).fill('print(space)').join('\n'), 4)}
             month = month + 1
         print(newline)
         line = line + 1
     print(newline)
-    first = first + 3`,
-};
+    first = first + ${width}`;
+}
+
+export const yearCalendar = calendarTask(7198, 420020, 3, 2, header);
+// The uppercase Fortran submission in ../calendar.f90 prints the same grid
+// as these comparison programs after decoding the scalar rows.
+export const linePrinter = calendarTask(
+  7210,
+  416375,
+  6,
+  1,
+  header.toUpperCase()
+);

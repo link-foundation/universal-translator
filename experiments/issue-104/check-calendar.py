@@ -9,7 +9,9 @@ import sys
 from tempfile import TemporaryDirectory
 
 
-def reference(year):
+def layout(year, printer=False):
+    panels = 6 if printer else 3
+    margin = ' ' if printer else '  '
     months = []
     sunday = calendar.Calendar(calendar.SUNDAY)
     for month in range(1, 13):
@@ -17,15 +19,20 @@ def reference(year):
         weeks += [[0] * 7] * (6 - len(weeks))
         months.append([
             f"{month:02d}/{year:04d}".center(20),
-            "Su Mo Tu We Th Fr Sa",
+            "SU MO TU WE TH FR SA" if printer else "Su Mo Tu We Th Fr Sa",
             *(" ".join(f"{d:2}" if d else "  " for d in week) for week in weeks),
         ])
     result = ["[ART]"]
-    for index in range(0, 12, 3):
-        for row in zip(*months[index:index+3]):
-            result.append("".join(f"  {panel}  " for panel in row))
+    for index in range(0, 12, panels):
+        for row in zip(*months[index:index+panels]):
+            result.append("".join(f"{margin}{panel}{margin}" for panel in row))
         result.append("")
-    assert len(result) <= 43 and max(map(len, result)) <= 80
+    assert len(result) <= 43 and max(map(len, result)) == (132 if printer else 72)
+    return result
+
+
+def reference(year, printer=False):
+    result = layout(year, printer)
     return "".join(f"{n}\n" for line in result for n in [*map(ord, line), 0x110000])
 
 
@@ -52,8 +59,21 @@ def check(page, cases, old, expected):
     print(page, "C -ftrapv, SQLite and independent JS/Python cases passed", cases)
 
 
-check(7198, [1969, 1, 1583, 1900, 2000, 2024, 2100, 9999],
-      [("1969", str), ("1969", str)], reference)
+years = [1969, 1, 1583, 1900, 2000, 2024, 2100, 9999]
+check(7198, years, [("1969", str), ("1969", str)], reference)
+check(7210, years, [("1969", str), ("1969", str)], lambda y: reference(y, True))
 check(6688, [8, 1, 3, 9], [("sequence(8)", lambda n: f"sequence({n})"),
                            ("256", lambda n: str(2**n))],
       lambda n: "".join(f"{i}\n" for i in range(1, 2**n)))
+
+source = Path("examples/rosetta/calendar.f90").read_text()
+assert source == source.upper()
+with TemporaryDirectory() as directory:
+    program = Path(directory) / "calendar.f90"
+    binary = program.with_suffix("")
+    program.write_text(source.replace("CALL CALENDAR(1969)", "\n".join(
+        f"CALL CALENDAR({year})" for year in years)))
+    subprocess.run(["gfortran", "-std=f2008", "-fcheck=all", program, "-o", binary], check=True)
+    actual = subprocess.check_output([binary], text=True).splitlines()
+    assert actual == [line for year in years for line in layout(year, True)]
+print("7210 uppercase Fortran output verified at 132 columns for", years)

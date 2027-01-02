@@ -1,5 +1,5 @@
 import { byteSequence } from './sequence.mjs';
-import { yearCalendar } from './year-calendar.mjs';
+import { linePrinter, yearCalendar } from './year-calendar.mjs';
 import { factorialPrimes } from './factorial-primes.mjs';
 import { superPoulet } from './pseudoprimes.mjs';
 import { iccanobif, oneTwo, wieferich } from './wheel-searches.mjs';
@@ -1060,6 +1060,7 @@ export const integerGroups = {
   ],
   'rosetta-representations': [
     yearCalendar,
+    linePrinter,
     punchedCards,
     fixedRecords,
     markov,
