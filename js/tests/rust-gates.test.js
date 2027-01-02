@@ -365,3 +365,26 @@ esac
     expect(audit(reason, []).status).toBe(1);
   }
 );
+
+itUnless(sandboxed, noPosixShell)(
+  'separates Rattle reader rejections from later errors and requires every pinned fixture',
+  () => {
+    const files = {
+      'errors/syntax.rt': 'pub fn broken() {',
+      'errors/later.rt': 'fn valid() {}',
+    };
+    const args = ['--errors'];
+    const subset = runDialect({ files, args });
+    expect(subset.status).toBe(0);
+    expect(subset.stdout).toContain('Expected rejections 1 of 1');
+    expect(subset.stdout).toContain('Stable translations 1 of 1');
+    expect(runDialect({ files, args: [...args, '--pinned'] }).status).toBe(1);
+    expect(
+      runDialect({ files: { 'errors/syntax.rt': 'fn valid() {}' }, args })
+        .status
+    ).toBe(1);
+    expect(
+      runDialect({ files: { 'errors/later.rt': 'fn broken() {' }, args }).status
+    ).toBe(1);
+  }
+);

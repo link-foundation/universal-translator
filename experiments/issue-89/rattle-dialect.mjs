@@ -237,6 +237,48 @@ const rejectedSources = new Map([
   ],
 ]);
 
+// These are reader diagnostics on the pinned errors/ sources. Upstream
+// compiler diagnostics are a separate check. Never turn a generic exception
+// on a type-checking or proof fixture into an expected translation failure.
+const errors = process.argv.includes('--errors');
+const readerErrors = new Map([
+  [
+    'errors/dialect/dialect_attributes.rt',
+    'Rattle contract: crate attributes must precede items',
+  ],
+  [
+    'errors/expansion/format_arguments.rs',
+    'Unexpected "=" in expression (line 6)',
+  ],
+  [
+    'errors/expansion/format_as_pattern.rs',
+    'Unexpected "(" after statement (line 5)',
+  ],
+  ['errors/foreign/blocks.rt', 'Rattle contract: expected fn'],
+  [
+    'errors/linked/blocks.rt',
+    'Rattle contract: expected foreign declaration without a body, receiver or initializer',
+  ],
+  ['errors/linked/marks.rt', 'Rattle contract: expected fn'],
+  ['errors/messages/reasons.rt', 'Invalid Rust text escape (line 18)'],
+  ['errors/missing/unions.rs', 'Rattle contract: expected function'],
+  ['errors/operations/c_literals.rt', 'NUL in Rattle C string (line 7)'],
+  ['errors/syntax.rt', 'Rattle contract: unclosed brace'],
+  ['errors/tests/attributes.rt', 'Rattle contract: expected function'],
+  ['errors/tests/false_clause.rs', 'Rattle contract: expected fn'],
+  ['errors/tests/unread_text.rt', 'Rattle contract: unclosed brace'],
+]);
+function expectedDiagnostic(item) {
+  if (expectsInvalidCast(item)) {
+    return 'Unsupported Rattle conversion (line 49)';
+  }
+  const key = item.path.split(sep).join('/');
+  if (errors) {
+    return readerErrors.get(key);
+  }
+  return language && rejectedSources.get(key);
+}
+
 function checkRejection(source, native, expected) {
   let diagnostic;
   try {
@@ -280,9 +322,7 @@ function auditBatch(items) {
   for (const [i, item] of items.entries()) {
     const { path, source } = item;
     const native = results[i];
-    const invalid = expectsInvalidCast(item)
-      ? 'Unsupported Rattle conversion (line 49)'
-      : language && rejectedSources.get(path.split(sep).join('/'));
+    const invalid = expectedDiagnostic(item);
     if (invalid) {
       negative++;
     } else {
@@ -332,6 +372,13 @@ if (batch.length) {
 }
 if (language && negative !== rejectedSources.size) {
   throw new Error('Missing expected Rattle negative cases');
+}
+if (
+  errors &&
+  process.argv.includes('--pinned') &&
+  (files.length !== 286 || total !== 273 || negative !== readerErrors.size)
+) {
+  throw new Error('Incomplete pinned Rattle error fixtures');
 }
 if (negative) {
   console.log('Expected rejections', rejected, 'of', negative);

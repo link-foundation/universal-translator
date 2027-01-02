@@ -15,8 +15,9 @@ esac
 patterns=()
 if [[ $group != compiler ]]; then
     patterns+=(/rattle/tests/{arrays,alignment,buffer_lists,library,runner,ffi,first_programs,language}/
-        /rattle/tests/{config,deep,expansion,files,generate,main,outside,panic,random,rules,unproved}/
+        /rattle/tests/{config,deep,errors,expansion,files,generate,main,outside,panic,random,rules,unproved}/
         /rattle/third_party/{rust,rust-blog}/tests/language/
+        /rattle/third_party/rust/tests/errors/
         /rattle/third_party/comprehensive-rust/tests/first_programs/
         /rattle/third_party/{http,rust-book}/tests/library/
         /rattle/tests/{dialect,programs,prover}/ /rattle/library/ /rattle/examples/
@@ -67,6 +68,15 @@ if [[ $group != compiler ]]; then
     stage_vendor rust-blog language/families/app/src/main.rt
     test "$(find "$suite" -type f \( -name '*.rt' -o -name '*.rs' \) | wc -l)" -eq 78
     bun experiments/issue-89/rattle-dialect.mjs "$suite" --include-rs
+    # A type or proof error can still be a syntactically valid program.
+    # Stage all five Rust links alongside the other 281 negative fixtures.
+    suite="$source_dir/negative"
+    mkdir "$suite"
+    cp -RP "$tests/errors" "$suite/"
+    for link in bindings/names.rt bodies.rt dialect/reprs.rs guesses.rt patterns.rt; do
+        stage_vendor rust "errors/$link"
+    done
+    bun experiments/issue-89/rattle-dialect.mjs "$suite" --errors --include-rs --pinned
     bun experiments/issue-89/rattle-dialect.mjs "$source_dir/rattle/library" --library --include-rs
     bun experiments/issue-89/rattle-dialect.mjs "$source_dir/rattle/examples" --examples --include-rs
     bun experiments/issue-89/rattle-dialect.mjs "$source_dir/rattle/tests/programs" --programs --include-rs
