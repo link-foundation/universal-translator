@@ -257,7 +257,9 @@ export function sourcePaths(root, extension, directory) {
   return walk(directory).sort();
 }
 
-export function rustPortPaths(path, rustFiles) {
+export function rustPortPaths(source, rustFiles) {
+  // Compare declarations against the same ports as their implementations.
+  const path = source.replace(/\.d\.(m?)ts$/u, '.$1js');
   const derived = derivedModules.get(path);
   if (derived) {
     return [derived];

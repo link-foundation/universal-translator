@@ -5,6 +5,7 @@ import {
   sourceObligations,
 } from './source-obligations.mjs';
 import { translateTextModule } from '../issue-57-session/text-functions.mjs';
+import { translateDeclarations } from '../issue-57-session/declaration-exports.mjs';
 import { translateStaticModule } from './static-module.mjs';
 
 const diagnostic = (error) =>
@@ -56,11 +57,7 @@ export function translateModule(source, file, translator) {
   );
 }
 
-export function translateSource(source, path, translator) {
-  const declaration = isDeclaration(path);
-  const file = parseModule(source, path);
-  const items = file.program.body.length;
-  const language = declaration ? 'typescript' : 'javascript';
+function attemptWholeFile(source, path, file, translator, language) {
   let code;
   let refusal;
   try {
@@ -69,17 +66,33 @@ export function translateSource(source, path, translator) {
     refusal = diagnostic(error);
   }
   let complete;
-  if (!declaration) {
-    try {
-      complete = translateModule(source, file, translator);
-    } catch (error) {
-      refusal = diagnostic(error);
-    }
+  try {
+    complete =
+      language === 'typescript'
+        ? translateDeclarations(source, language, path)?.output
+        : translateModule(source, file, translator);
+  } catch (error) {
+    refusal = diagnostic(error);
   }
+  return { code, complete, refusal };
+}
+
+export function translateSource(source, path, translator) {
+  const declaration = isDeclaration(path);
+  const file = parseModule(source, path);
+  const items = file.program.body.length;
+  const { code, complete, refusal } = attemptWholeFile(
+    source,
+    path,
+    file,
+    translator,
+    declaration ? 'typescript' : 'javascript'
+  );
   if (complete) {
     return {
       path,
-      status: 'module',
+      // Signatures can be checked and compiled without supplying a body.
+      status: declaration ? 'bindings' : 'module',
       code: complete,
       items,
       emitted: items,

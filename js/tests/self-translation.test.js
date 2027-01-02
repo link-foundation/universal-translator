@@ -1,7 +1,10 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { describe, it } from 'test-anywhere';
-import { derivedModules } from '../../experiments/issue-32/module-paths.mjs';
+import {
+  derivedModules,
+  rustPortPaths,
+} from '../../experiments/issue-32/module-paths.mjs';
 import { parseModule } from '../../experiments/issue-32/source-obligations.mjs';
 import { translateStaticModule } from '../../experiments/issue-32/static-module.mjs';
 import {
@@ -14,6 +17,20 @@ import { createGrammarTranslator } from '../src/translator.js';
 const translator = createGrammarTranslator();
 const generate = (source) =>
   translateStaticModule(parseModule(source, 'module.js'), translator);
+
+it('compares compiled declaration signatures separately from executable implementations', () => {
+  const path = 'js/src/questions/lookup.d.ts';
+  const source = readFileSync(
+    new URL(`../../${path}`, import.meta.url),
+    'utf8'
+  );
+  const finding = translateSource(source, path, translator);
+  assert.equal(finding.status, 'bindings');
+  assert.equal(finding.emitted, finding.items);
+  assert.match(finding.code, /fn translate_question\(.+\) -> String;/u);
+  const ports = new Set(['rust/src/questions.rs']);
+  assert.deepEqual(rustPortPaths(path, ports), [...ports]);
+});
 
 describe('engine self-translation', () => {
   it('reproduces the registered Rust modules byte for byte', () => {
