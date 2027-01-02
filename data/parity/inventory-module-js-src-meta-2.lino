@@ -873,7 +873,7 @@ modules:
           reexports
       rust
         rust/src/meta/sqlite_flow.rs
-          sha256 a6332bb30af6ecffb1191592a10d511fde97251db08ce5bba4d3c1c5086db524
+          sha256 4f4a25e8f98a27ab3635ec368037b1f71c19c907eb839a6cc6e76596a50d0f29
           reexports
     api
       evaluateguard
@@ -911,7 +911,7 @@ modules:
       lift
         implementations
           rust
-            rust/src/meta/sqlite_flow.rs function lift 1037
+            rust/src/meta/sqlite_flow.rs function lift 1042
       liftintegerflow
         implementations
           javascript
@@ -923,7 +923,7 @@ modules:
       plan
         implementations
           rust
-            rust/src/meta/sqlite_flow.rs function plan 847
+            rust/src/meta/sqlite_flow.rs function plan 852
       planintegerflow
         implementations
           javascript
@@ -931,7 +931,7 @@ modules:
       readblock
         implementations
           rust
-            rust/src/meta/sqlite_flow.rs function read_block 860
+            rust/src/meta/sqlite_flow.rs function read_block 865
       readflowblock
         implementations
           javascript
@@ -981,21 +981,21 @@ modules:
     files
       javascript
         js/src/meta/sqlite-eager.js
-          sha256 9a393b8afe99f3c52a507485bd6cfaf17edd47ee9a785ffee82189b3f4e1aa6c
+          sha256 a4443c9cd4894a18f122d6c5c6f8740189408a6df27dbe514246e86758ec1ac8
           reexports
       rust
         rust/src/meta/sqlite_eager.rs
-          sha256 d78544c374db61aa89e68816686c6e3e361cdde0c3955a69a5a319d6b030d2b9
+          sha256 6d5e8aa34079828ed7fc8340f990a3a27fd4aa4095d5a207aae8f5af36aee545
           reexports
     api
       eagercalls
         implementations
           javascript
-            js/src/meta/sqlite-eager.js function eagerCalls 194
+            js/src/meta/sqlite-eager.js function eagerCalls 243
       inline
         implementations
           rust
-            rust/src/meta/sqlite_eager.rs function inline 260
+            rust/src/meta/sqlite_eager.rs function inline 326
   'module:js/src/meta/sqlite-files.js'
     kind module
     files
@@ -1083,11 +1083,11 @@ modules:
     files
       javascript
         js/src/meta/sqlite-helper.js
-          sha256 8f2d3ab1fb77674be0b7b65b55f836d511362af3b887a31a0a4b0615a846e7f0
+          sha256 1891d99a77b64c99915674a9d0c225e327c38ba6fa36d89692a193e88199a871
           reexports
       rust
         rust/src/meta/sqlite_helper.rs
-          sha256 091de3f100670ac0e9e1789a99a0c31f8d48aa9fdf2eec6ca64084526ce7ede4
+          sha256 96f6ffedda8bd2a48e6da3b1b56aa02641185b73960d351abb1091becab8c8b5
           reexports
     api
       declare
@@ -1097,25 +1097,41 @@ modules:
       floorterm
         implementations
           javascript
-            js/src/meta/sqlite-helper.js function floorTerm 615
+            js/src/meta/sqlite-helper.js function floorTerm 640
           rust
-            rust/src/meta/sqlite_helper.rs function floor_term 623
+            rust/src/meta/sqlite_helper.rs function floor_term 656
+      guardedreturn
+        implementations
+          javascript
+            js/src/meta/sqlite-helper.js function guardedReturn 32
+      hasreturn
+        implementations
+          javascript
+            js/src/meta/sqlite-helper.js function hasReturn 43
+          rust
+            rust/src/meta/sqlite_helper.rs function has_return 36
       inline
         implementations
           rust
-            rust/src/meta/sqlite_helper.rs function inline 906
+            rust/src/meta/sqlite_helper.rs function inline 974
       inlineintegerhelper
         implementations
           javascript
-            js/src/meta/sqlite-helper.js function inlineIntegerHelper 884
+            js/src/meta/sqlite-helper.js function inlineIntegerHelper 929
+      integerexits
+        implementations
+          javascript
+            js/src/meta/sqlite-helper.js function integerExits 753
+          rust
+            rust/src/meta/sqlite_helper.rs function integer_exits 756
       integerfunction
         implementations
           rust
-            rust/src/meta/sqlite_helper.rs function integer_function 563
+            rust/src/meta/sqlite_helper.rs function integer_function 596
       lowertextexits
         implementations
           rust
-            rust/src/meta/sqlite_helper.rs function lower_text_exits 713
+            rust/src/meta/sqlite_helper.rs function lower_text_exits 746
       set
         implementations
           rust
@@ -1123,7 +1139,7 @@ modules:
       textexits
         implementations
           javascript
-            js/src/meta/sqlite-helper.js function textExits 720
+            js/src/meta/sqlite-helper.js function textExits 745
   'module:js/src/meta/sqlite-indexed-array.js'
     kind module
     files
@@ -1464,23 +1480,3 @@ modules:
         implementations
           rust
             rust/src/meta/sqlite_stream/scanner.rs function line_scan 150
-  'module:js/src/meta/sqlite-specialize.js'
-    kind module
-    files
-      javascript
-        js/src/meta/sqlite-specialize.js
-          sha256 ca4ff2ddce6a2376394087cca5b2a229e526f5a8d9c1ac2937a0285236ee08c5
-          reexports
-      rust
-        rust/src/meta/sqlite_specialize.rs
-          sha256 89662242af07d3ec4309fedcb1f9c399a9ccc2578bd311c7fd32cbdab9ffa3fc
-          reexports
-    api
-      specialize
-        implementations
-          rust
-            rust/src/meta/sqlite_specialize.rs function specialize 300
-      specializecalls
-        implementations
-          javascript
-            js/src/meta/sqlite-specialize.js function specializeCalls 219

@@ -460,11 +460,11 @@ modules:
     files
       javascript
         js/src/formal/function-scope.js
-          sha256 e84d73996f354977459216f7db1ae260fdb1740a1b07c9cdf3c832fe55d4d83d
+          sha256 6c1cbf81a642500e7b01fb6ac281f12bce4f6af9c6865c0c9dd4bcbafeb309f9
           reexports
       rust
         rust/src/formal/function_scope.rs
-          sha256 126c49aa5adca4b7c000ebbcefc3079a6034c5c1f794c173598314b8802ace7b
+          sha256 a7fbab3f5626b807a53ae04800e4e5983eb551ebd45a34a55fb833169902b119
           reexports
     api
       adapt
@@ -474,7 +474,7 @@ modules:
       capturerangebounds
         implementations
           javascript
-            js/src/formal/function-scope.js function captureRangeBounds 269
+            js/src/formal/function-scope.js function captureRangeBounds 273
       counterbindings
         implementations
           javascript
@@ -482,13 +482,13 @@ modules:
       declarebindings
         implementations
           rust
-            rust/src/formal/function_scope.rs function declare_bindings 574
+            rust/src/formal/function_scope.rs function declare_bindings 563
       declareonfirstassignment
         implementations
           javascript
-            js/src/formal/function-scope.js function declareOnFirstAssignment 322
+            js/src/formal/function-scope.js function declareOnFirstAssignment 326
           rust
-            rust/src/formal/function_scope.rs function declare_on_first_assignment 570
+            rust/src/formal/function_scope.rs function declare_on_first_assignment 559
       functionscope
         implementations
           javascript
@@ -498,7 +498,7 @@ modules:
           javascript
             js/src/formal/function-scope.js function lexicalReadBack 242
           rust
-            rust/src/formal/function_scope.rs function lexical_read_back 290
+            rust/src/formal/function_scope.rs function lexical_read_back 286
       lowerbranchlocals
         implementations
           javascript
@@ -509,16 +509,12 @@ modules:
         implementations
           rust
             rust/src/formal/function_scope.rs function new 188
-      separate
-        implementations
-          rust
-            rust/src/formal/function_scope.rs function separate 226
       separatetypedlocals
         implementations
           javascript
-            js/src/formal/function-scope.js function separateTypedLocals 460
+            js/src/formal/function-scope.js function separateTypedLocals 464
           rust
-            rust/src/formal/function_scope.rs function separate_typed_locals 675
+            rust/src/formal/function_scope.rs function separate_typed_locals 665
   'module:js/src/formal/gml-output.js'
     kind module
     files

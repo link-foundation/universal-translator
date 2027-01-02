@@ -1,4 +1,24 @@
 modules:
+  'module:js/src/meta/sqlite-specialize.js'
+    kind module
+    files
+      javascript
+        js/src/meta/sqlite-specialize.js
+          sha256 ca4ff2ddce6a2376394087cca5b2a229e526f5a8d9c1ac2937a0285236ee08c5
+          reexports
+      rust
+        rust/src/meta/sqlite_specialize.rs
+          sha256 89662242af07d3ec4309fedcb1f9c399a9ccc2578bd311c7fd32cbdab9ffa3fc
+          reexports
+    api
+      specialize
+        implementations
+          rust
+            rust/src/meta/sqlite_specialize.rs function specialize 300
+      specializecalls
+        implementations
+          javascript
+            js/src/meta/sqlite-specialize.js function specializeCalls 219
   'module:js/src/meta/sqlite-stream.js'
     kind module
     files
@@ -172,7 +192,7 @@ modules:
           reexports
       rust
         rust/src/meta/sqlite_vector.rs
-          sha256 e0deccc37bbad7fe99805485235dc9c377cbadd73b16dc4e984c51576148b20d
+          sha256 3db593dea518770a64eec4d9860519613fa6b78f8f565c3ea4efc8f8ce372549
           reexports
     api
       arrayarity
@@ -200,21 +220,21 @@ modules:
           javascript
             js/src/meta/sqlite-vector.js function liftEach 386
           rust
-            rust/src/meta/sqlite_vector.rs function lift_each 567
+            rust/src/meta/sqlite_vector.rs function lift_each 572
       lifttypedeach
         implementations
           rust
-            rust/src/meta/sqlite_vector.rs function lift_typed_each 570
+            rust/src/meta/sqlite_vector.rs function lift_typed_each 575
       lowereach
         implementations
           javascript
             js/src/meta/sqlite-vector.js function lowerEach 362
           rust
-            rust/src/meta/sqlite_vector.rs function lower_each 473
+            rust/src/meta/sqlite_vector.rs function lower_each 478
       lowertypedeach
         implementations
           rust
-            rust/src/meta/sqlite_vector.rs function lower_typed_each 502
+            rust/src/meta/sqlite_vector.rs function lower_typed_each 507
       maxintegerbytes
         implementations
           javascript
@@ -222,7 +242,7 @@ modules:
       new
         implementations
           rust
-            rust/src/meta/sqlite_vector.rs function new 332
+            rust/src/meta/sqlite_vector.rs function new 334
       newvector
         implementations
           javascript
@@ -230,7 +250,7 @@ modules:
       resolve
         implementations
           rust
-            rust/src/meta/sqlite_vector.rs function resolve 379
+            rust/src/meta/sqlite_vector.rs function resolve 384
       term
         implementations
           rust
@@ -260,7 +280,7 @@ modules:
       write
         implementations
           rust
-            rust/src/meta/sqlite_vector.rs function write 407
+            rust/src/meta/sqlite_vector.rs function write 412
   'module:js/src/meta/sqlite-word-inputs.js'
     kind module
     files
@@ -336,21 +356,21 @@ modules:
     files
       javascript
         js/src/meta/sqlite-word-order.js
-          sha256 75d0db27f0ceedf7cc422dbdd52a8e009fc5d066bc46307aa4083c534e9ba07c
+          sha256 1a8cb2388a58f0b68be69c4d2e214dda5d4da9fc2a57110ac1b4a8b546ee0806
           reexports
       rust
         rust/src/meta/sqlite_array_inputs/word_order.rs
-          sha256 37017e481eaf48fddb492c5d77061dae70cb06138ad39ad0a156542de2283568
+          sha256 e39cea572a8343202de22536ba92d803e920dd2dd861998a896370083eb321b4
           reexports
     api
       ranked
         implementations
           rust
-            rust/src/meta/sqlite_array_inputs/word_order.rs function ranked 132
+            rust/src/meta/sqlite_array_inputs/word_order.rs function ranked 137
       rankedwords
         implementations
           javascript
-            js/src/meta/sqlite-word-order.js function rankedWords 173
+            js/src/meta/sqlite-word-order.js function rankedWords 185
   'module:js/src/meta/text-repetition.js'
     kind module
     files
