@@ -1486,3 +1486,14 @@ python3 examples/rosetta/exponentiation.py
 python3 examples/rosetta/exponentiation-order.py
 bun --smol experiments/issue-104/probe-modular.mjs 959 10021
 ```
+
+## Engel expansion
+
+Run `python3 examples/rosetta/engel.py` to expand the three decimal
+approximations of π, e and √2 and their high-precision counterparts.
+[The native example](../engel.py) converts each decimal directly to
+a fraction and recovers the exact input from every digit, displaying at
+most thirty. The [portable programs](engel.mjs) print all the digits of
+the three shorter inputs followed by a zero after each list. The second
+algorithm keeps the high and low parts separate so doubling the remainder
+fits signed 32-bit arithmetic.

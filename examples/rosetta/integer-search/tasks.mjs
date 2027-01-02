@@ -1,3 +1,4 @@
+import { engel } from './engel.mjs';
 import { exponentiation, powerOrder } from './exponentiation.mjs';
 import { integerness } from './integerness.mjs';
 import { setBitBounds } from './set-bit-bounds.mjs';
@@ -667,6 +668,7 @@ export const integerGroups = {
     tropical,
     exponentiation,
     powerOrder,
+    engel,
     zeroPower,
     derivative,
     horner,

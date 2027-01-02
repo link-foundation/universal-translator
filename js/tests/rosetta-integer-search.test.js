@@ -88,6 +88,37 @@ for (const [id, example] of [
   });
 }
 
+test('recovers all six rational approximations from their Engel digits', () => {
+  const path = fileURLToPath(
+    new URL('../../examples/rosetta/engel.py', import.meta.url)
+  );
+  const result = spawnSync('python3', [path], {
+    encoding: 'utf8',
+    timeout: 5000,
+  });
+  expect(result.stderr).toBe('');
+  expect(result.status).toBe(0);
+  const lines = result.stdout.trim().split(/\r?\n/u);
+  expect(lines.length).toBe(12);
+  const digits = [];
+  for (const [i, count] of [18, 27, 17, 231, 150, 185].entries()) {
+    const [decimal, ratio] = lines[i * 2].split(' = ');
+    const [num, den] = ratio.split('/').map(BigInt);
+    const [whole, fraction] = decimal.split('.');
+    expect(BigInt(whole + fraction) * den).toBe(
+      num * 10n ** BigInt(fraction.length)
+    );
+    const [size, prefix] = lines[i * 2 + 1].split(' digits ');
+    expect(Number(size)).toBe(count);
+    const terms = JSON.parse(prefix);
+    expect(terms.length).toBe(Math.min(count, 30));
+    if (i < 3) {
+      digits.push(...terms, 0);
+    }
+  }
+  expect(digits).toEqual(exampleRows(14393));
+});
+
 it('continues the native integer sequences past the portable byte counter', () => {
   const numbers = safeIntegers();
   const big = bigIntegers();
