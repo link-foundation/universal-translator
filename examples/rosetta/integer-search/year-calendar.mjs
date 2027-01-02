@@ -50,51 +50,39 @@ function calendarTask(pageid, revision, width, margin, weekdays) {
 
 function javascript(width, margin, pairs) {
   // Carry each month's ending weekday into the next panel.
-  return `function days(month, year) {
-  if (month === 2) {
-    if (year % 400 === 0) {
-      return 29;
-    }
-    if (year % 100 === 0) {
-      return 28;
-    }
-    if (year % 4 === 0) {
-      return 29;
-    }
-    return 28;
-  }
-  return 30 + (month + Math.trunc(month / 8)) % 2;
-}
-function spaces(count) {
-  for (let i = 0; i < count; i++) {
-    console.log(32);
-  }
-}
-function pair(value) {
-  console.log(48 + Math.trunc(value / 10));
-  console.log(48 + value % 10);
-}
-function calendar(year) {
+  const spaces = (size) =>
+    'console.log(32);\n'.repeat(size).trimEnd().replace(/^/gmu, '          ');
+  return `function calendar(year) {
 ${rows(placeholder)
   .map((n) => `  console.log(${n});`)
   .join('\n')}
   let previous = year - 1;
   let start = (year + Math.trunc(previous / 4) - Math.trunc(previous / 100) + Math.trunc(previous / 400)) % 7;
-  for (let first = 1; first <= 12; first += ${width}) {
+  let first = 1;
+  while (first <= 12) {
     let weekday = start;
     for (let line = 0; line < 8; line++) {
       weekday = start;
       for (let month = first; month < first + ${width}; month++) {
-        let length = days(month, year);
+        let length = 30 + (month + Math.trunc(month / 8)) % 2;
+        if (month === 2) {
+          length = 28;
+          if (year % 400 === 0 || (year % 100 !== 0 && year % 4 === 0)) {
+            length = 29;
+          }
+        }
         if (line === 0) {
-          spaces(${6 + margin});
-          pair(month);
+${spaces(6 + margin)}
+          console.log(48 + Math.trunc(month / 10));
+          console.log(48 + month % 10);
           console.log(47);
-          pair(Math.trunc(year / 100));
-          pair(year % 100);
-          spaces(${7 + margin});
+          console.log(48 + Math.trunc(year / 1000));
+          console.log(48 + Math.trunc(year / 100) % 10);
+          console.log(48 + Math.trunc(year / 10) % 10);
+          console.log(48 + year % 10);
+${spaces(7 + margin)}
         } else {
-          spaces(${margin});
+${spaces(margin)}
           for (let col = 0; col < 7; col++) {
             if (col > 0) {
               console.log(32);
@@ -107,24 +95,27 @@ ${select('col', pairs).replace(/^/gmu, '              ')}
             } else {
               let day = 7 * (line - 2) + col - weekday + 1;
               if (day < 1 || day > length) {
-                spaces(2);
+                console.log(32);
+                console.log(32);
               } else {
                 if (day < 10) {
                   console.log(32);
                   console.log(48 + day);
                 } else {
-                  pair(day);
+                  console.log(48 + Math.trunc(day / 10));
+                  console.log(48 + day % 10);
                 }
               }
             }
           }
-          spaces(${margin});
+${spaces(margin)}
         }
         weekday = (weekday + length) % 7;
       }
       console.log(${endrow});
     }
     start = weekday;
+    first += ${width};
     console.log(${endrow});
   }
 }
