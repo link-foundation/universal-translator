@@ -47,5 +47,25 @@ powers produced by the first base change.
 
 ```sh
 python3 examples/rosetta/goodstein.py
-bun --smol test js/tests/rosetta-integer-search.test.js -t 'Goodstein|20290'
+bun --smol test js/tests/rosetta-exact-arithmetic.test.js -t 'Goodstein|20290'
+```
+
+## Greedy Egyptian fractions (10075)
+
+Run `python3 examples/rosetta/egyptian.py` for the three expansions and
+the records through denominators 99 and 999. For each limit the first
+row shows the longest expansion and the second shows the largest final
+denominator. The search keeps the first reduced fraction in denominator
+order on ties. Equivalent unreduced inputs give the same greedy expansion.
+
+The [portable examples](egyptian.mjs) print the whole part of each of the
+three samples followed by seven base-10000 words per unit denominator,
+least significant first. Seven zeros end each row. For these inputs the
+numerator reaches one before the denominator outgrows the working range.
+Both versions multiply the two factors of that final denominator in
+columns, including the 25-digit denominator for 5/121. The native test
+checks each greedy step and the remaining numerator using BigInt.
+
+```sh
+bun --smol test js/tests/rosetta-exact-arithmetic.test.js -t 'Egyptian|10075'
 ```

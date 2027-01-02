@@ -1,3 +1,4 @@
+import { egyptian } from './egyptian.mjs';
 import { goodstein } from './goodstein.mjs';
 import { engel } from './engel.mjs';
 import { exponentiation, powerOrder } from './exponentiation.mjs';
@@ -669,8 +670,6 @@ export const integerGroups = {
     tropical,
     exponentiation,
     powerOrder,
-    engel,
-    goodstein,
     zeroPower,
     derivative,
     horner,
@@ -1011,6 +1010,9 @@ export const integerGroups = {
   ],
   'rosetta-recurrences': [
     byteSequence,
+    engel,
+    goodstein,
+    egyptian,
     paraffins,
     cycleDetection,
     brownianTree,
