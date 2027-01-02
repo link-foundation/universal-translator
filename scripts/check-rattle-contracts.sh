@@ -57,7 +57,7 @@ reject_bad_proof() {
   grep -Fxq '  prove = λ known. omega;' "$bad/proofs/Lib.antt"
   node scripts/rattle-project.mjs verify "$bad" >"$errors" 2>&1 || status=$?
   if [[ $status != 1 ]] ||
-    ! grep -Fq 'error: `omega` does not read the goal: it is a path with its ends in `ℤ`' "$errors" ||
+    ! grep -Fq "error: \`omega\` does not read the goal: it is a path with its ends in \`ℤ\`" "$errors" ||
     ! grep -Fq 'checked-claim-0' "$errors" ||
     ! grep -Fq '/claims/proofs/Lib.antt:' "$errors"; then
     cat "$errors" >&2
