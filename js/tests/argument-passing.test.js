@@ -115,8 +115,10 @@ it('infers the vector from an isolated indexed write and translates every part',
     '6',
   ]) {
     const written = translator.translateFragment(part, 'javascript', 'rust');
-    expect(written.trim().length > 0).toBe(true);
     expect(written).not.toContain('untranslated');
+    expect(translator.translateFragment(written, 'rust', 'javascript')).toBe(
+      translator.translateFragment(part, 'javascript', 'javascript')
+    );
   }
 });
 

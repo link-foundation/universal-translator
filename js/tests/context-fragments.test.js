@@ -27,19 +27,37 @@ describe('context recovery and independent fragments', () => {
     expect(js(`def pritn(x):\n    print(x)\n\n${compare}`)).toContain(
       'pritn("Equal")'
     );
-    for (const text of [
-      'a = 10',
-      'b = 20',
-      'a == b',
-      'print("Not equal")',
-      'main()',
-      'a',
-      'b',
-      '"Equal"',
-      '10',
-      '20',
+  });
+  it('limits spelling recovery to corresponding calls in the damaged branches', () => {
+    const out = js(`pritn("before")\n${compare}\npritn("after")`);
+    expect(out).toContain('pritn("before");');
+    expect(out).toContain('console.log("Equal");');
+    expect(out).toContain('pritn("after");');
+    const unrelated = compare.replace('print(', 'other(');
+    expect(js(`${unrelated}\nprint("outside")`)).toContain('pritn("Equal");');
+    const multiple = compare.replace('\nelse:', '\n    another()\nelse:');
+    expect(js(multiple)).toContain('pritn("Equal");');
+    const compound = compare.replace('\nelse:', ' + another()\nelse:');
+    expect(js(compound)).toContain('pritn("Equal") + another()');
+    const reversed = compare
+      .replace('pritn(', 'print(')
+      .replace('print("Not', 'prnit("Not');
+    expect(js(reversed)).toContain('console.log("Not equal");');
+  });
+  it('preserves independent Python assignments, calls and expression operands', () => {
+    for (const [text, expected] of [
+      ['a = 10', 'const a = 10;'],
+      ['b = 20', 'const b = 20;'],
+      ['a = b', 'const a = b;'],
+      ['a == b', 'a === b;'],
+      ['pritn("Equal")', 'pritn("Equal");'],
+      ['print("Not equal")', 'console.log("Not equal");'],
+      ['main()', 'main();'],
     ]) {
-      expect(js(text).trim().length > 0).toBe(true);
+      expect(js(text).trim()).toBe(expected);
+    }
+    for (const expr of ['a', 'b', '"Equal"', '"Not equal"', '10', '20']) {
+      expect(js(expr).trim()).toBe(`${expr};`);
     }
   });
   it('keeps both a definition and its call when writing a mixed fragment', () => {
