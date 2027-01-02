@@ -280,6 +280,84 @@ describe('native Rattle project checks', () => {
   });
 });
 
+describe('independent Rattle proofs', () => {
+  it('rejects binaries and unchecked projects as sibling proofs', () => {
+    fixture(({ root, file, run }) => {
+      file('src/main.rt');
+      file('other/src/main.rt');
+      file('helper/src/lib.rt');
+      const check = (lib, verify) =>
+        checkRattleProject(root, 'app', verify, run, undefined, {
+          libraries: [join(root, lib)],
+        });
+      expect(() => check('other', true)).toThrow('--verify-library');
+      expect(() => check('helper', false)).toThrow('--verify-library');
+    });
+  });
+
+  it('checks sibling libraries against one provider without importing each other', () => {
+    fixture(({ root, file, run }) => {
+      file('src/main.rt');
+      for (const lib of ['library/core', 'lists', 'limits']) {
+        file(`${lib}/src/lib.rt`);
+      }
+      const output = join(root, 'program');
+      const calls = [];
+      const verify = (reject) =>
+        checkRattleProject(
+          root,
+          'program',
+          true,
+          (step, args) => {
+            const name = args[args.indexOf('--crate-name') + 1];
+            calls.push(`${name}/${step}`);
+            if (args.includes('--codegen-output')) {
+              writeFileSync(
+                args[args.indexOf('--codegen-output') + 1],
+                'layout'
+              );
+            }
+            if (name === reject && step === 'typing') {
+              throw new Error('rejected sibling');
+            }
+            if (name !== 'core') {
+              expect(
+                args.some(
+                  (a) =>
+                    /\/(lists|limits)\.(contracts|typing|rti)$/u.test(a) &&
+                    !a.includes(`/${name}.`)
+                )
+              ).toBe(false);
+            }
+            if (step === 'verdict') {
+              expect(args.some((a) => a.endsWith('/core.theorem'))).toBe(true);
+            }
+            run(step, args);
+          },
+          join(root, 'library'),
+          {
+            crates: [join(root, 'library/core')],
+            libraries: [join(root, 'lists'), join(root, 'limits')],
+            executable: output,
+          }
+        );
+      expect(() => verify('limits')).toThrow('rejected sibling');
+      expect(existsSync(output)).toBe(false);
+      calls.length = 0;
+      verify();
+      expect(calls.filter((call) => call.endsWith('/typing'))).toEqual([
+        'core/typing',
+        'lists/typing',
+        'limits/typing',
+      ]);
+      expect(calls.filter((call) => call.endsWith('/logic'))).toEqual([
+        'core/logic',
+      ]);
+      expect(readFileSync(output, 'utf8')).toBe('verdict');
+    });
+  });
+});
+
 describe('ordered Rattle source dependencies', () => {
   it('proves the pinned core dependency before checking an Fn user', () => {
     fixture(({ root, file, run, steps }) => {

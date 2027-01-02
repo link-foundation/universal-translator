@@ -621,10 +621,17 @@ jobs:
       source-tree: ${{ needs.translation.outputs.source-tree }}
 
   rattle-proof:
-    name: Check translated Rattle libraries and verify claims, identity and limit proofs
+    name: Check translated Rattle libraries and proofs (${{ matrix.suite }})
     if: github.event_name == 'workflow_dispatch' && inputs.release_mode == 'rattle'
     runs-on: ubuntu-24.04
     timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        suite: [contracts, core, dialect]
+    env:
+      RATTLE_SUITE: ${{ matrix.suite }}
+      RATTLE_VERBOSE: '1'
     steps:
       - *read-source
       - *node-cached

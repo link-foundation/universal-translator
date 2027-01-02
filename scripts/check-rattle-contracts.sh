@@ -74,54 +74,79 @@ if [[ ${1:-} == --runtime-only ]]; then
   exit 0
 fi
 
-# Only freestanding crates can be checked without a compiled core library.
-# Translate every source file. Verify the result against the original AnTT proof.
-for crate in block claims counter even limit metrics model pair relay score source status identity; do
-  source_dir="examples/rattle/$crate"
-  node scripts/rattle-project.mjs translate "$source_dir" "$work/$crate"
-  if [[ $crate == claims || $crate == even ]]; then
-    node scripts/rattle-project.mjs verify "$work/$crate"
-  elif [[ $crate != identity && $crate != limit ]]; then
-    node scripts/rattle-project.mjs check "$work/$crate"
-  fi
-done
-run_claims
-reject_bad_proof
-
-# Build and prove both providers before checking their public re-exports.
-node scripts/rattle-project.mjs translate examples/rattle/api "$work/api"
-node scripts/rattle-project.mjs verify "$work/api" --dependency "$work/identity" --dependency "$work/limit"
-
-# A hand-proved block at a higher logic level. Its label links the translated
-# assignment to both Invariants.antt and the original separation proof.
+# The sliced core proof takes longer than the freestanding checks and the
+# dialect suite combined. Run the three suites independently in CI.
+suite=${RATTLE_SUITE:-all}
+case "$suite" in
+  all|contracts|core|dialect) ;;
+  *) echo "Unknown Rattle suite $suite" >&2; exit 2 ;;
+esac
 programs="$RATTLE_LIBRARY/../tests/programs"
-mkdir "$work/levels"
-for name in block lists claim inherits app; do
-  node scripts/rattle-project.mjs translate "$programs/levels/$name" "$work/levels/$name"
-done
-node scripts/rattle-project.mjs verify "$work/levels/block"
 
-# These upstream program_test targets both specify status 7. Run the
-# executable produced by the verdict, including the proved dependency.
-for name in claim app; do
-  deps=()
-  if [[ $name == app ]]; then
-    deps=(--dependency "$work/levels/inherits")
-  fi
-  exe="$work/levels/$name.bin"
-  node scripts/rattle-project.mjs verify "$work/levels/$name" "${deps[@]}" --executable "$exe"
-  status=0
+verify_executable() {
+  local project=$1 name=${1##*/} exe="$1.bin" status=0
+  shift
+  node scripts/rattle-project.mjs verify "$project" "$@" --executable "$exe"
   "${runner[@]}" "$exe" || status=$?
   if [[ $status != 7 ]]; then
     echo "Expected verified $name to exit 7, got $status" >&2
     exit 1
   fi
   echo "Executed verified $name with exit status $status"
-done
+}
 
-# Both the generic and dynamic Fn signatures come from core. The proof
-# needs its contracts and theorem as well as its interface and layout.
-node scripts/rattle-project.mjs verify "$work/levels/lists" --dependency "$RATTLE_LIBRARY/core"
+if [[ $suite == contracts || $suite == all ]]; then
+  # Only freestanding crates can be checked without a compiled core library.
+  # Translate every source file. Verify the result against the original AnTT proof.
+  for crate in block claims counter even limit metrics model pair relay score source status identity; do
+    source_dir="examples/rattle/$crate"
+    node scripts/rattle-project.mjs translate "$source_dir" "$work/$crate"
+    if [[ $crate == claims || $crate == even ]]; then
+      node scripts/rattle-project.mjs verify "$work/$crate"
+    elif [[ $crate != identity && $crate != limit ]]; then
+      node scripts/rattle-project.mjs check "$work/$crate"
+    fi
+  done
+  run_claims
+  reject_bad_proof
+
+  # Build and prove both providers before checking their public re-exports.
+  node scripts/rattle-project.mjs translate examples/rattle/api "$work/api"
+  node scripts/rattle-project.mjs verify "$work/api" --dependency "$work/identity" --dependency "$work/limit"
+
+  # A hand-proved block at a higher logic level. Its label links the translated
+  # assignment to both Invariants.antt and the original separation proof.
+  mkdir "$work/levels"
+  for name in block claim inherits app; do
+    node scripts/rattle-project.mjs translate "$programs/levels/$name" "$work/levels/$name"
+  done
+  node scripts/rattle-project.mjs verify "$work/levels/block"
+
+  # These upstream program_test targets both specify status 7. Run the
+  # executable produced by the verdict, including the proved dependency.
+  for name in claim app; do
+    deps=()
+    if [[ $name == app ]]; then
+      deps=(--dependency "$work/levels/inherits")
+    fi
+    verify_executable "$work/levels/$name" "${deps[@]}"
+  done
+fi
+
+if [[ $suite == core || $suite == all ]]; then
+  # These three targets need core but do not import each other. Share only
+  # the provider's contracts, interfaces, layouts and checked theorem.
+  prover="$RATTLE_LIBRARY/../tests/prover"
+  node scripts/rattle-project.mjs translate "$programs/levels/lists" "$work/lists"
+  node scripts/rattle-project.mjs translate "$prover/scalars/limits" "$work/limits"
+  node scripts/rattle-project.mjs translate "$prover/doubled" "$work/doubled"
+  verify_executable "$work/doubled" --dependency "$RATTLE_LIBRARY/core" \
+    --verify-library "$work/lists" --verify-library "$work/limits"
+fi
+
+if [[ $suite != dialect && $suite != all ]]; then
+  exit 0
+fi
 
 # The Rust dialect relies on core for checked arithmetic. Build the same
 # interface as //library/core once. These panic fixtures must never be run.

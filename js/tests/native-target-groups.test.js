@@ -284,6 +284,11 @@ describe('translation-only CI', () => {
       "github.event_name == 'workflow_dispatch' && inputs.release_mode == 'rattle'"
     );
     expect(jobs['pipeline-status'].needs).toContain('rattle-proof');
+    expect(jobs['rattle-proof'].strategy).toEqual({
+      'fail-fast': false,
+      matrix: { suite: ['contracts', 'core', 'dialect'] },
+    });
+    expect(jobs['rattle-proof'].env.RATTLE_SUITE).toBe('${{ matrix.suite }}');
     expect(
       jobs['rattle-proof'].steps.some((step) =>
         step.run?.includes(

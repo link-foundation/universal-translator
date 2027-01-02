@@ -759,7 +759,13 @@ itUnless(sandboxed, noPosixShell)(
     );
     expect(result.stdout).toContain('Executed verified app with exit status 7');
     expect(result.calls).toContain(
-      `/levels/lists --dependency ${result.root}/library/core`
+      `/doubled --dependency ${result.root}/library/core`
+    );
+    expect(result.calls).toMatch(
+      /--verify-library .*\/lists --verify-library .*\/limits/u
+    );
+    expect(result.stdout).toContain(
+      'Executed verified doubled with exit status 7'
     );
     expect(result.calls).toMatch(
       /verify .*\/app --dependency .*\/inherits --executable .*\/app\.bin/u
@@ -836,6 +842,24 @@ itUnless(sandboxed, noPosixShell)(
       expect(check).toContain(`/${producer}.rti`);
       expect(check).toContain(`/${producer}.rtc`);
     }
+  }
+);
+
+itUnless(sandboxed, noPosixShell)(
+  'partitions the Rattle checks without skipping the core proof or duplicating it',
+  () => {
+    for (const suite of ['contracts', 'core', 'dialect']) {
+      const result = checkRattleContracts({ RATTLE_SUITE: suite });
+      expect(result.status).toBe(0);
+      expect(result.calls.includes('examples/rattle/claims')).toBe(
+        suite === 'contracts'
+      );
+      expect(result.calls.includes('--verify-library')).toBe(suite === 'core');
+      expect(result.calls.includes('/long_arrays')).toBe(suite === 'dialect');
+    }
+    expect(checkRattleContracts({ RATTLE_SUITE: 'unknown' }).status).not.toBe(
+      0
+    );
   }
 );
 

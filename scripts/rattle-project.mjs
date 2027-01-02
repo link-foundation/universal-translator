@@ -94,6 +94,9 @@ function runCompiler(step, args) {
   const compiler = process.env.RATTLE || 'rattle';
   const qemu = process.env.RATTLE_QEMU;
   const prefix = qemu ? ['-s', '67108864', '-cpu', 'max', compiler] : [];
+  if (process.env.RATTLE_VERBOSE === '1') {
+    console.error(`Rattle ${args[args.indexOf('--crate-name') + 1]} ${step}`);
+  }
   execFileSync(qemu || compiler, [...prefix, step, ...args], {
     stdio: 'inherit',
   });
@@ -202,12 +205,16 @@ function checkCrate(project, name, dir, state, dependency = false) {
     layouts.push(layout);
   }
   if (verify) {
-    verifyCrate({ project, source, binary, core, imports }, state, compile);
+    verifyCrate(
+      { project, source, binary, core, imports, dependency },
+      state,
+      compile
+    );
   }
 }
 
 function verifyCrate(
-  { project, source, binary, core, imports },
+  { project, source, binary, core, imports, dependency },
   state,
   compile
 ) {
@@ -257,11 +264,15 @@ function verifyCrate(
       ...(core ? ['--sliced'] : []),
       theorem,
     ]);
-    state.theorems.push(core ? theorem : typed);
-    if (core) {
-      state.hasCore = true;
+    // Sibling checks can share dependency proofs, but their outputs must
+    // never become implicit dependencies of each other or the final binary.
+    if (dependency) {
+      state.theorems.push(core ? theorem : typed);
+      if (core) {
+        state.hasCore = true;
+      }
+      state.contracts.push(contracts);
     }
-    state.contracts.push(contracts);
   }
 }
 
@@ -297,18 +308,28 @@ export function checkRattleProject(
 ) {
   const {
     crates = [],
+    libraries = [],
     interfaces = [],
     layouts = [],
     settings = {},
     executable,
   } = Array.isArray(dependencies) ? { interfaces: dependencies } : dependencies;
-  const names = crateNames(crates, name);
+  const sources = [...crates, ...libraries];
+  const names = crateNames(sources, name);
   const { binary } = crateRoot(resolve(path));
   validateInputs({ binary, executable, verify, interfaces, layouts });
+  if (
+    libraries.length &&
+    (!verify || libraries.some((lib) => crateRoot(resolve(lib)).binary))
+  ) {
+    throw new Error(
+      'Expected library projects in verify mode for --verify-library'
+    );
+  }
   const dir = mkdtempSync(join(tmpdir(), 'ut-rattle-'));
   try {
-    // The ordered source list defines the dependencies of each later
-    // crate. Keep compiler sidecars alive until the final typing or verdict.
+    // Build the ordered dependencies once. Keep their sidecars alive
+    // through each independent library check and the final verdict.
     const state = {
       verify,
       run,
@@ -322,7 +343,7 @@ export function checkRattleProject(
       contracts: [],
       theorems: [],
     };
-    for (const [index, project] of [...crates, path].entries()) {
+    for (const [index, project] of [...sources, path].entries()) {
       const output = join(dir, String(index));
       mkdirSync(output);
       checkCrate(
@@ -345,12 +366,14 @@ if (
   const [, , mode, path, ...extra] = process.argv;
   const name = extra[0]?.startsWith('--') ? undefined : extra.shift();
   const crates = [];
+  const libraries = [];
   const interfaces = [];
   const layouts = [];
   const settings = { features: [] };
   let executable;
   const inputs = new Map([
     ['--dependency', crates],
+    ['--verify-library', libraries],
     ['--feature', settings.features],
     ['--interface', interfaces],
     ['--codegen-interface', layouts],
@@ -396,16 +419,16 @@ if (
       mode === 'verify',
       runCompiler,
       process.env.RATTLE_LIBRARY,
-      { crates, interfaces, layouts, settings, executable }
+      { crates, libraries, interfaces, layouts, settings, executable }
     );
     console.log(
       mode === 'verify'
-        ? `Verified ${crate}`
+        ? `Verified ${[...libraries.map((lib) => basename(resolve(lib))), crate].join(', ')}`
         : `Checked ${crate} interface and MIR. Proofs unchecked.`
     );
   } else {
     throw new Error(
-      'Usage: rattle-project.mjs check CRATE_DIRECTORY [NAME] [--dependency DIRECTORY]... [--interface FILE]... [--codegen-interface FILE]... [--edition YEAR] [--feature NAME]... [--no-debug-assertions] or verify CRATE_DIRECTORY [NAME] [--dependency DIRECTORY]... [--executable FILE] or translate CRATE_DIRECTORY OUTPUT_DIRECTORY or translate-library LIBRARY_CRATE OUTPUT_DIRECTORY'
+      'Usage: rattle-project.mjs check CRATE_DIRECTORY [NAME] [--dependency DIRECTORY]... [--interface FILE]... [--codegen-interface FILE]... [--edition YEAR] [--feature NAME]... [--no-debug-assertions] or verify CRATE_DIRECTORY [NAME] [--dependency DIRECTORY]... [--verify-library DIRECTORY]... [--executable FILE] or translate CRATE_DIRECTORY OUTPUT_DIRECTORY or translate-library LIBRARY_CRATE OUTPUT_DIRECTORY'
     );
   }
 }
