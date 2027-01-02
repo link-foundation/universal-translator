@@ -5,10 +5,12 @@ questions:
         slot model
       field-name:
         slot field
-      model-field: model-name (literal _) field-name
+      name-step: (literal _) model-name
+      agda-step: (literal -) model-name
+      model-field: model-name (repeat name-step) (literal _) field-name
       answer: (literal answer_) model-field
       host-getter: (literal get_) model-field
-      agda-answer: (literal answer-) model-name (literal -) field-name
+      agda-answer: (literal answer-) model-name (repeat agda-step) (literal -) field-name
       ada-answer: (literal Answer_) model-field
       data:
         literal data
@@ -53,7 +55,8 @@ questions:
         literal --format=csv,noheader
       encoding: single-quote (literal utf8) single-quote
     RecordFieldRead
-      selector: model-name (literal .) field-name
+      property-step: (literal .) model-name
+      selector: model-name (repeat property-step) (literal .) field-name
       member: (literal .) selector
       read-property: data member
       api-member: api member
@@ -76,22 +79,35 @@ questions:
         literal ]
       field-index: (literal [) field-key
         literal ]
-      index-path: model-index field-index
+      single-step: (literal [) quoted-model
+        literal ]
+      perl-step: (literal {) quoted-model
+        literal }
+      objc-step: (literal [@) model-key
+        literal ]
+      index-path: model-index (repeat model-index) field-index
       read-index: data index-path
-      single-path: (literal [) quoted-model (literal ][) quoted-field
+      single-path: single-step (repeat single-step) (literal [) quoted-field
         literal ]
       php-index: (literal $) data single-path
-      perl-index: (literal $_[0]->{) quoted-model (literal }{) quoted-field
+      perl-index: (literal $_[0]->) perl-step (repeat perl-step) (literal {) quoted-field
         literal }
-      objc-index: data (literal [@) model-key (literal ][@) field-key
+      objc-index: data objc-step (repeat objc-step) (literal [@) field-key
         literal ]
-      r-index: data (literal [) model-index (literal ][) field-index
+      r-step: (literal [) model-index
+        literal ]
+      r-index: data r-step (repeat r-step) (literal [) field-index
         literal ]
       first-cpu: cpu-list
         literal [0]
     Parameters
-      key-pair: model-key comma field-key
-      quoted-pair: quoted-model comma quoted-field
+      model-path: model-name
+        repeat property-step
+      model-argument: double-quote model-path double-quote
+      key-pair: model-argument comma field-key
+      quoted-pair: single-quote model-path single-quote comma quoted-field
+      key-step: comma model-key
+      key-list: model-key (repeat key-step) comma field-key
       key-arguments: (literal '(') key-pair
         literal ')'
       quoted-arguments: (literal '(') quoted-pair
@@ -108,14 +124,18 @@ questions:
     Call
       lookup-call: (literal get) key-arguments
       quoted-lookup: (literal get) quoted-arguments
-      curried-lookup: (literal 'get ') model-key (literal ' ') field-key
+      curried-lookup: (literal 'get ') model-argument (literal ' ') field-key
       host-call: host-getter empty-arguments
       getter-call: api-member empty-arguments
-      ruby-fetch: data (literal '.fetch(') model-key (literal ').fetch(') field-key
+      ruby-step: (literal '.fetch(') model-key
         literal ')'
-      cpp-fetch: data (literal '.at(') model-key (literal ').at(') field-key
+      ruby-fetch: data ruby-step (repeat ruby-step) (literal '.fetch(') field-key
         literal ')'
-      elixir-fetch: (literal 'get_in(') data comma (literal [) key-pair
+      cpp-step: (literal '.at(') model-key
+        literal ')'
+      cpp-fetch: data cpp-step (repeat cpp-step) (literal '.at(') field-key
+        literal ')'
+      elixir-fetch: (literal 'get_in(') data comma (literal [) key-list
         literal '])'
       java-call: (literal get.apply) key-arguments
       ruby-each: (literal 'File.foreach(') single-quote proc-file single-quote
@@ -175,13 +195,20 @@ questions:
         literal ' $value))'
       jsonpath-queries: (literal $) member
       yq-queries: member
-      xpath-queries: (literal /) model-name (literal /) field-name (literal /text) empty-arguments
-      graphql-queries: (literal 'query { ') model-name (literal ' { ') field-name
+      xpath-step: (literal /) model-name
+      xpath-queries: xpath-step (repeat xpath-step) (literal /) field-name (literal /text) empty-arguments
+      graphql-step: model-name
+        literal ' { '
+      close-object:
+        literal ' }'
+      graphql-queries: (literal 'query { ') graphql-step (repeat graphql-step) field-name
+        repeat close-object
         literal ' } }'
-      linq-queries: (literal 'from item in ') model-name (literal ' select item.') field-name
+      linq-queries: (literal 'from item in ') model-name (literal ' select item') (repeat property-step) (literal .) field-name
       links-queries: (literal '(') link-projection (literal ' ') link-projection
         literal ')'
       sql-queries: (literal 'SELECT ') field-key (literal ' FROM ') model-key end-statement
+      sql-nested: (literal 'SELECT json_extract(') model-key comma single-quote (literal $) (repeat property-step) (literal .) field-name single-quote (literal ') FROM ') double-quote data double-quote end-statement
     Return
       return-prefix:
         literal 'return '
@@ -205,18 +232,26 @@ questions:
       host-body: (literal '{ ') host-call
         literal ' }'
     Parameter
-      typed-record: data (literal ': { ') model-name (literal ': { ') field-name
-        literal ': string } }'
-      typed-api: api (literal ': { ') model-name (literal ': { ') field-name empty-arguments
-        literal ': string } }'
+      typed-step: model-name
+        literal ': { '
+      typed-record: data (literal ': { ') typed-step (repeat typed-step) field-name
+        literal ': string'
+        repeat close-object
+        literal ' } }'
+      typed-api: api (literal ': { ') typed-step (repeat typed-step) field-name empty-arguments
+        literal ': string'
+        repeat close-object
+        literal ' } }'
       c-lookup: (literal 'const char *(*get)(const char *') comma
         literal 'const char *)'
       csharp-lookup: (literal System.Func<string) comma (literal string) comma
         literal 'string> get'
       java-lookup: (literal java.util.function.BiFunction<String) comma (literal String) comma
         literal 'String> get'
-      go-map: data
-        literal ' map[string]map[string]string'
+      go-step:
+        literal map[string]
+      go-map: data (literal ' ') go-step (repeat go-step) go-step
+        literal string
       rust-lookup: (literal 'get: impl Fn(&str') comma
         literal '&str) -> String'
       dart-lookup: (literal 'String Function(String') comma
@@ -1135,6 +1170,8 @@ questions:
         literal 'the program version?'
       selector-question: what-is selector
         literal ?
+  nested-queries
+    sql sql-nested
   queries
     jsonpath jsonpath-queries
     yq yq-queries

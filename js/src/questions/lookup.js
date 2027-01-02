@@ -34,27 +34,30 @@ function englishPath(source) {
   if (context.readings.has(text)) {
     return context.readings.get(text);
   }
-  const selector = /^What is ([a-z0-9]+\.[a-z0-9]+)\?$/iu.exec(source);
+  const selector = /^What is ([a-z0-9.]+)\?$/iu.exec(source);
   if (selector && validPath(selector[1])) {
     return selector[1];
   }
-  const of = /^what is (?:the )?([a-z0-9]+) of (?:the )?([a-z0-9]+)\?$/u.exec(
-    text
-  );
-  if (
-    of &&
-    ![
-      'type',
-      'source',
-      'documentation',
-      'kind',
-      'details',
-      'length',
-      'size',
-    ].includes(of[1]) &&
-    validPath(`${of[2]}.${of[1]}`)
-  ) {
-    return `${of[2]}.${of[1]}`;
+  const of = /^what is (.+)\?$/u.exec(text);
+  if (of) {
+    const parts = of[1].split(' of ').map((word) => word.replace(/^the /u, ''));
+    const [field] = parts;
+    const path = parts.reverse().join('.');
+    if (
+      ![
+        'type',
+        'source',
+        'documentation',
+        'kind',
+        'details',
+        'length',
+        'size',
+      ].includes(field) &&
+      parts.every((part) => !part.includes('.')) &&
+      validPath(path)
+    ) {
+      return path;
+    }
   }
   return undefined;
 }
@@ -210,9 +213,23 @@ export function readLookup(text, from) {
       return lookupProgram(path, api);
     }
   }
+  return readProjection(source, id);
+}
+
+function readProjection(source, id) {
   const query = own(context.queries, id);
-  const path = recognize(query ?? own(context.model, id), source);
+  const path =
+    recognize(query ?? own(context.model, id), source) ??
+    recognize(own(context.nestedQueries, id), source);
+  if (path && query && render(queryRule(path, id), path) !== source) {
+    return undefined;
+  }
   return path ? lookupProgram(path, query ? id : 'model') : undefined;
+}
+
+function queryRule(path, id) {
+  const nested = path.split('.').length > 2 && own(context.nestedQueries, id);
+  return nested || own(context.queries, id);
 }
 
 export function writeLookup({ path, binding }, to, api) {
@@ -235,7 +252,7 @@ export function writeLookup({ path, binding }, to, api) {
   }
   const query = own(context.queries, id);
   if (query) {
-    return `${render(query, path)}\n`;
+    return `${render(queryRule(path, id), path)}\n`;
   }
   const native = context.bindings.find(
     (item) =>

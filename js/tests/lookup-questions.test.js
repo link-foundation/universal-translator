@@ -284,3 +284,97 @@ it('keeps the data source and selector through every natural profile', () => {
     }
   }
 });
+
+it('composes nested field questions, functions and balanced projections', () => {
+  const question = 'What is the name of the owner of the account?';
+  const path = 'account.owner.name';
+  for (const [to, expected] of Object.entries({
+    json: '$.account.owner.name',
+    yaml: '.account.owner.name',
+    xml: '/account/owner/name/text()',
+    graphql: 'query { account { owner { name } } }',
+    linq: 'from item in account select item.owner.name',
+    sql: `SELECT json_extract("account", '$.owner.name') FROM "data";`,
+    rust: 'fn answer_account_owner_name(get: impl Fn(&str, &str) -> String) -> String { get("account.owner", "name") }',
+  })) {
+    const source = translator.translate(question, 'english', to);
+    assert.equal(source.trim(), expected);
+    assert.equal(translator.translate(source, to, 'json'), `$.${path}\n`);
+  }
+  const deep = 'account.a.b.c.d.e.f.userID';
+  const original = `What is ${deep}?`;
+  for (const { id } of [
+    ...translator.languages(),
+    ...translator.naturalLanguages(),
+  ]) {
+    const text = translator.translate(original, 'english', id);
+    assert.equal(translator.translate(text, id, 'json'), `$.${deep}\n`, id);
+  }
+  for (const api of ['model', 'web', 'program']) {
+    const source = translateQuestion(original, 'typescript', { api });
+    for (const { id } of translator.naturalLanguages()) {
+      const explanation = translateQuestion(source, id, { from: 'typescript' });
+      assert.equal(
+        translateQuestion(explanation, 'typescript', { from: id }),
+        source,
+        id
+      );
+    }
+  }
+});
+
+it('rejects inconsistent repeated steps, unsafe intermediate keys and overlong paths', () => {
+  const code = translateQuestion('What is account.owner.name?', 'typescript');
+  for (const [from, text] of [
+    ['typescript', code.replace('owner:', 'other:')],
+    ['typescript', code.replace('owner.name', 'other.name')],
+    ['typescript', code.replace('account_owner', 'account_other')],
+    ['graphql', 'query { account { owner { name } }'],
+    ['json', '$.account.constructor.name'],
+    ['json', '$.account.prototype.name'],
+    ['english', 'What is a.b.c.d.e.f.g.h.i?'],
+    ['english', 'What is account..name?'],
+  ]) {
+    assert.throws(
+      () => translateQuestion(text, 'python', { from }),
+      /Unknown lookup/u
+    );
+  }
+});
+
+it('executes nested model and getter functions on independent fixtures', () => {
+  if (translationOnly) {
+    return;
+  }
+  const question = 'What is account.owner.profile.userID?';
+  const sql = translateQuestion(question, 'sql');
+  execFileSync(
+    'python3',
+    [
+      '-c',
+      `import json, sqlite3, sys
+db = sqlite3.connect(':memory:')
+db.execute('CREATE TABLE data (account TEXT)')
+rows = [{'owner': {'profile': {'userID': i}}} for i in (91, '007', None)]
+db.executemany('INSERT INTO data VALUES (?)', [(json.dumps(row),) for row in rows])
+assert db.execute(sys.stdin.read()).fetchall() == [(91,), ('007',), (None,)]`,
+    ],
+    { input: sql }
+  );
+  const python = translateQuestion(question, 'python');
+  execFileSync('python3', [
+    '-c',
+    [
+      python,
+      "assert answer_account_owner_profile_userID({'account': {'owner': {'profile': {'userID': 91}}}}) == 91",
+    ].join('\n'),
+  ]);
+  const program = translateQuestion(question, 'javascript', { api: 'program' });
+  execFileSync('node', ['--input-type=module', '-'], {
+    input: [
+      program,
+      'const api = { account: { owner: { profile: { userID: () => 19 } } } };',
+      'if (answer_account_owner_profile_userID(api) !== 19) throw Error();',
+    ].join('\n'),
+  });
+});

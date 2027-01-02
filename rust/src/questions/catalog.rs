@@ -1,6 +1,6 @@
 //! Compile the finite lookup graph into reversible terminal streams.
 //! Expansion follows named productions only. Literals carry no references.
-use super::valid;
+use super::{MAX_DEPTH, valid};
 use crate::meta::links::{
     Fields, Link, children, elements, fields, named, read_relations, reference, references, value,
 };
@@ -15,6 +15,7 @@ type Strings = BTreeMap<String, String>;
 enum Terminal {
     Literal(String),
     Slot(String),
+    Repeat(Vec<Terminal>),
 }
 
 #[derive(Clone, Debug)]
@@ -28,15 +29,27 @@ impl Rule {
         self.expand(path, &[])
     }
 
+    // Each repeated model slot refers to one intermediate identifier.
+    // Reusing its index keeps the signature, parameter types and body in sync.
+    fn at_depth(&self, depth: usize) -> impl Iterator<Item = (&Terminal, usize)> {
+        self.parts.iter().flat_map(move |part| {
+            let (items, indices) = match part {
+                Terminal::Repeat(step) => (step.as_slice(), 1..depth.saturating_sub(1)),
+                _ => (std::slice::from_ref(part), 0..1),
+            };
+            indices.flat_map(move |index| items.iter().map(move |item| (item, index)))
+        })
+    }
+
     pub(super) fn expand(&self, path: &str, extra: &[(&str, &str)]) -> String {
-        let (model, field) = path.split_once('.').unwrap_or_default();
+        let names: Vec<_> = path.split('.').collect();
         let mut output = String::new();
-        for part in &self.parts {
+        for (part, index) in self.at_depth(names.len()) {
             output.push_str(match part {
                 Terminal::Literal(text) => text,
                 Terminal::Slot(name) => match name.as_str() {
-                    "model" => model,
-                    "field" => field,
+                    "model" => names[index],
+                    "field" => names[names.len() - 1],
                     _ => {
                         extra
                             .iter()
@@ -45,42 +58,50 @@ impl Rule {
                             .1
                     }
                 },
+                Terminal::Repeat(_) => unreachable!("steps are expanded by at_depth"),
             });
         }
         output
     }
 
     pub(super) fn recognize(&self, source: &str) -> Option<String> {
-        self.recognize_selector(source, false)
+        (2..=MAX_DEPTH).find_map(|depth| self.recognize_depth(source, depth, false))
     }
 
-    pub(super) fn recognize_selector(&self, source: &str, prefix: bool) -> Option<String> {
+    pub(super) fn recognize_prefix(&self, source: &str) -> Option<String> {
+        (2..=MAX_DEPTH)
+            .rev()
+            .find_map(|depth| self.recognize_depth(source, depth, true))
+    }
+
+    fn recognize_depth(&self, source: &str, depth: usize, prefix: bool) -> Option<String> {
         let mut rest = source;
-        let mut model = None;
-        let mut field = None;
-        for part in &self.parts {
+        let mut names = [""; MAX_DEPTH];
+        for (part, index) in self.at_depth(depth) {
             match part {
                 Terminal::Literal(text) => rest = rest.strip_prefix(text.as_str())?,
                 Terminal::Slot(slot) => {
                     let capture = match slot.as_str() {
-                        "model" => &mut model,
-                        "field" => &mut field,
+                        "model" => &mut names[index],
+                        "field" => &mut names[depth - 1],
                         _ => return None,
                     };
                     let length = rest.bytes().take_while(u8::is_ascii_alphanumeric).count();
                     let (identifier, tail) = rest.split_at(length);
-                    if capture
-                        .replace(identifier)
-                        .is_some_and(|prior| prior != identifier)
-                    {
+                    if identifier.is_empty() || (!capture.is_empty() && *capture != identifier) {
                         return None;
                     }
+                    *capture = identifier;
                     rest = tail;
                 }
+                Terminal::Repeat(_) => unreachable!("steps are expanded by at_depth"),
             }
         }
-        let path = format!("{}.{}", model?, field?);
-        ((prefix || rest.is_empty()) && valid(&path)).then_some(path)
+        if !prefix && !rest.is_empty() {
+            return None;
+        }
+        let path = names[..depth].join(".");
+        valid(&path).then_some(path)
     }
 
     fn check(&self, kind: &str, slots: &[&str]) -> Result<(), String> {
@@ -89,7 +110,7 @@ impl Rule {
             .iter()
             .filter_map(|part| match part {
                 Terminal::Slot(name) => Some(name.as_str()),
-                Terminal::Literal(_) => None,
+                Terminal::Literal(_) | Terminal::Repeat(_) => None,
             })
             .collect();
         if self.kind != kind || actual != slots.iter().copied().collect() {
@@ -152,6 +173,18 @@ impl<'a> Graph<'a> {
                 let (tag, values) = named(link)?;
                 let text = reference(values)?;
                 parts.push(match (tag, text.as_str()) {
+                    ("repeat", _) => {
+                        self.resolve(&text)?;
+                        let step = &self.rules[&text].parts;
+                        if step.iter().any(|item| match item {
+                            Terminal::Repeat(_) => true,
+                            Terminal::Slot(slot) => slot != "model",
+                            Terminal::Literal(_) => false,
+                        }) {
+                            return Err(format!("Invalid question path step {text}"));
+                        }
+                        Terminal::Repeat(step.clone())
+                    }
                     ("literal", _) => Terminal::Literal(text),
                     ("break", "line") => Terminal::Literal("\n".to_owned()),
                     ("slot", "model" | "field" | "title" | "details" | "binding") => {
@@ -188,6 +221,7 @@ pub(super) struct Catalog {
     pub natural: Rules,
     pub model: Rules,
     pub queries: Rules,
+    pub nested_queries: Rules,
     pub phrases: Rules,
     pub bindings: Vec<Binding>,
     pub services: BTreeMap<String, Binding>,
@@ -448,6 +482,10 @@ pub(super) fn compile(source: &str) -> Result<Catalog, String> {
     let model = table("model", "Function")?;
     let natural = table("natural", "Sentence")?;
     let queries = table("queries", "Query")?;
+    let nested_queries = table("nested-queries", "Query")?;
+    if nested_queries.len() != 1 || !nested_queries.contains_key("sql") {
+        return Err("Invalid question nested queries".to_owned());
+    }
     let aliases = entries(section("aliases")?, |_, ids| {
         let id = reference(ids)?;
         find(&queries, &id)?;
@@ -552,6 +590,7 @@ pub(super) fn compile(source: &str) -> Result<Catalog, String> {
         model,
         natural,
         queries,
+        nested_queries,
         phrases,
         bindings,
         services,
@@ -651,6 +690,9 @@ mod tests {
         for (before, after) in [
             ("arabic arabic-description", "arbaic arabic-description"),
             ("arabic.web arabic.program", "arabic.program"),
+            ("repeat name-step", "repeat field-name"),
+            ("repeat name-step", "repeat selector"),
+            ("sql sql-nested", "json sql-nested"),
             ("thai.model thai.query", "thai.model hindi.query"),
             (
                 "source.linux-bios-details firmware-file",

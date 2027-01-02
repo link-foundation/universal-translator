@@ -11,11 +11,13 @@ import { ontology, reaches } from '../meta/ontology.js';
 import { validateDocument } from './identities.js';
 import { questionSource } from './source.js';
 
+const maxDepth = 8;
 const identifier = /^[a-zA-Z][a-zA-Z0-9]{0,63}$/u;
 export function validPath(path) {
   const parts = path?.split('.');
   return (
-    parts?.length === 2 &&
+    parts?.length >= 2 &&
+    parts.length <= maxDepth &&
     parts.every(
       (part) =>
         identifier.test(part) && !['constructor', 'prototype'].includes(part)
@@ -45,6 +47,15 @@ function definitions(groups) {
       return resolve(id);
     }
     const value = reference(values);
+    if (id === 'repeat') {
+      const step = [...terminals(resolve(value))];
+      if (
+        step.some((item) => item.step || (item.slot && item.slot !== 'model'))
+      ) {
+        throw new Error(`Invalid question path step ${value}`);
+      }
+      return { step };
+    }
     if (id === 'literal') {
       return { literal: value };
     }
@@ -86,11 +97,28 @@ function* terminals(expression) {
   }
 }
 
+// Expand a named step once per intermediate field. A repeated model
+// slot refers to that step's identifier. The same index must match in
+// the function name, parameter types, and all reads in the body.
+function* atDepth(expression, depth) {
+  for (const part of terminals(expression)) {
+    if (part.step) {
+      for (let index = 1; index < depth - 1; index++) {
+        for (const item of part.step) {
+          yield item.slot ? { slot: index } : item;
+        }
+      }
+    } else {
+      yield part;
+    }
+  }
+}
+
 export function render(expression, path = '', extra = {}) {
-  const [model, field] = path.split('.');
-  const values = { model, field, ...extra };
+  const names = path.split('.');
+  const values = { ...names, model: names[0], field: names.at(-1), ...extra };
   let result = '';
-  for (const { literal, slot } of terminals(expression)) {
+  for (const { literal, slot } of atDepth(expression, names.length)) {
     const value = literal ?? values[slot];
     if (value === undefined) {
       throw new Error(`Missing question slot ${slot}`);
@@ -100,13 +128,10 @@ export function render(expression, path = '', extra = {}) {
   return result;
 }
 
-export function recognize(expression, source, prefix) {
-  if (!expression) {
-    return undefined;
-  }
+function recognizeDepth(expression, source, prefix, depth) {
   const fields = {};
   let offset = 0;
-  for (const { literal, slot } of terminals(expression)) {
+  for (const { literal, slot } of atDepth(expression, depth)) {
     if (literal !== undefined) {
       if (!source.startsWith(literal, offset)) {
         return undefined;
@@ -121,11 +146,30 @@ export function recognize(expression, source, prefix) {
       offset += value.length;
     }
   }
-  if ((!prefix && offset !== source.length) || !fields.model || !fields.field) {
+  if (!prefix && offset !== source.length) {
     return undefined;
   }
-  const path = `${fields.model}.${fields.field}`;
+  const names = [fields.model];
+  for (let index = 1; index < depth - 1; index++) {
+    names.push(fields[index]);
+  }
+  const path = [...names, fields.field].join('.');
   return validPath(path) ? path : undefined;
+}
+
+export function recognize(expression, source, prefix) {
+  if (expression) {
+    // A prefix match must include the entire selector, even in languages
+    // where the summary ends immediately after the last field.
+    for (let index = 2; index <= maxDepth; index++) {
+      const depth = prefix ? maxDepth + 2 - index : index;
+      const path = recognizeDepth(expression, source, prefix, depth);
+      if (path) {
+        return path;
+      }
+    }
+  }
+  return undefined;
 }
 
 function mapFields(values, transform) {
@@ -301,6 +345,10 @@ export function compileQuestions(source) {
     return render(production(ids, 'Question'));
   });
   const queries = table(fields.get('queries'), 'Query');
+  const nestedQueries = table(fields.get('nested-queries'), 'Query');
+  if (Object.keys(nestedQueries).join() !== 'sql') {
+    throw new Error('Invalid question nested queries');
+  }
   const model = table(fields.get('model'), 'Function');
   const aliases = mapFields(fields.get('aliases'), (ids) => {
     const target = reference(ids);
@@ -382,6 +430,7 @@ export function compileQuestions(source) {
   return {
     aliases,
     queries,
+    nestedQueries,
     model,
     names,
     phrases,

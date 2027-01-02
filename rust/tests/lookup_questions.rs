@@ -209,3 +209,80 @@ fn all_natural_profiles_keep_the_source_and_selector() {
         }
     }
 }
+
+#[test]
+fn nested_question_projections_and_profile_explanations() {
+    let question = "What is the name of the owner of the account?";
+    for (id, expected) in [
+        ("json", "$.account.owner.name"),
+        ("yaml", ".account.owner.name"),
+        ("xml", "/account/owner/name/text()"),
+        ("graphql", "query { account { owner { name } } }"),
+        ("linq", "from item in account select item.owner.name"),
+        (
+            "sql",
+            r#"SELECT json_extract("account", '$.owner.name') FROM "data";"#,
+        ),
+        (
+            "rust",
+            r#"fn answer_account_owner_name(get: impl Fn(&str, &str) -> String) -> String { get("account.owner", "name") }"#,
+        ),
+    ] {
+        let source = questions::translate(question, "english", id, None).unwrap();
+        assert_eq!(source.trim(), expected);
+        assert_eq!(
+            questions::translate(&source, id, "json", None).unwrap(),
+            "$.account.owner.name\n"
+        );
+    }
+    let deep = "account.a.b.c.d.e.f.userID";
+    let original = format!("What is {deep}?");
+    for id in languages()
+        .into_iter()
+        .map(|language| language.id)
+        .chain(natural_languages().into_iter().map(|language| language.id))
+    {
+        let text = questions::translate(&original, "english", id, None).unwrap();
+        assert_eq!(
+            questions::translate(&text, id, "json", None).unwrap(),
+            format!("$.{deep}\n"),
+            "{id}"
+        );
+    }
+    for api in ["model", "web", "program"] {
+        let code = questions::translate(&original, "english", "typescript", Some(api)).unwrap();
+        for language in natural_languages() {
+            let id = language.id;
+            let explanation = questions::translate(&code, "typescript", id, None).unwrap();
+            assert_eq!(
+                questions::translate(&explanation, id, "typescript", None).unwrap(),
+                code,
+                "{id}"
+            );
+        }
+    }
+}
+
+#[test]
+fn nested_lookup_rejects_inconsistent_paths_and_invalid_components() {
+    let code =
+        questions::translate("What is account.owner.name?", "english", "typescript", None).unwrap();
+    for (from, to) in [
+        ("owner:", "other:"),
+        ("owner.name", "other.name"),
+        ("account_owner", "account_other"),
+    ] {
+        assert!(
+            questions::translate(&code.replace(from, to), "typescript", "python", None).is_err()
+        );
+    }
+    for (id, source) in [
+        ("graphql", "query { account { owner { name } }"),
+        ("json", "$.account.constructor.name"),
+        ("json", "$.account.prototype.name"),
+        ("english", "What is a.b.c.d.e.f.g.h.i?"),
+        ("english", "What is account..name?"),
+    ] {
+        assert!(questions::translate(source, id, "python", None).is_err());
+    }
+}

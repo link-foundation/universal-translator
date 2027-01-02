@@ -1,7 +1,6 @@
 //! Translate questions about a model, runtime or system API. Lookup paths
-//! consist of two identifiers. No generated function runs during translation.
+//! consist of two to eight identifiers. No generated function runs during translation.
 use crate::meta::{GrammarError, Node, block, name};
-use regex::Regex;
 use std::sync::LazyLock;
 mod catalog;
 mod source;
@@ -41,22 +40,19 @@ fn profile(id: &str) -> &str {
         .unwrap_or(id)
 }
 
+const MAX_DEPTH: usize = 8;
+
 fn valid(path: &str) -> bool {
-    let Some((model, field)) = path.split_once('.') else {
-        return false;
-    };
-    [model, field].iter().all(|part| {
-        part.len() <= 64
-            && part.as_bytes().first().is_some_and(u8::is_ascii_alphabetic)
-            && part.bytes().all(|c| c.is_ascii_alphanumeric())
-            && !matches!(*part, "constructor" | "prototype")
-    })
+    (2..=MAX_DEPTH).contains(&path.split('.').count())
+        && path.split('.').all(|part| {
+            part.len() <= 64
+                && part.as_bytes().first().is_some_and(u8::is_ascii_alphabetic)
+                && part.bytes().all(|c| c.is_ascii_alphanumeric())
+                && !matches!(part, "constructor" | "prototype")
+        })
 }
 
 fn english_path(source: &str) -> Option<String> {
-    static OF: LazyLock<Regex> = LazyLock::new(|| {
-        Regex::new(r"^what is (?:the )?([a-z0-9]+) of (?:the )?([a-z0-9]+)\?$").unwrap()
-    });
     for (path, title) in &CONTEXT.names {
         if title.eq_ignore_ascii_case(source) {
             return Some(path.clone());
@@ -72,14 +68,22 @@ fn english_path(source: &str) -> Option<String> {
     {
         return Some(path.to_owned());
     }
-    let parts = OF.captures(&text)?;
+    let phrase = text.strip_prefix("what is ")?.strip_suffix('?')?;
+    if phrase.contains('.') {
+        return None;
+    }
+    let mut parts: Vec<_> = phrase
+        .split(" of ")
+        .map(|word| word.strip_prefix("the ").unwrap_or(word))
+        .collect();
     if matches!(
-        &parts[1],
+        parts[0],
         "type" | "source" | "documentation" | "kind" | "details" | "length" | "size"
     ) {
         return None;
     }
-    let path = format!("{}.{}", &parts[2], &parts[1]);
+    parts.reverse();
+    let path = parts.join(".");
     valid(&path).then_some(path)
 }
 
@@ -168,7 +172,7 @@ fn read_localized(sentence: &catalog::Rule, natural: &str, source: &str) -> Opti
     {
         return Some(program(&path, "auto"));
     }
-    let path = sentence.recognize_selector(source, true)?;
+    let path = sentence.recognize_prefix(source)?;
     let binding = answer_bindings(&path)
         .find(|candidate| localized_description(sentence, natural, &path, candidate) == source)?;
     Some(program(&path, binding))
@@ -256,8 +260,24 @@ fn read(text: &str, from: &str) -> Option<Node> {
     }
     let query = CONTEXT.queries.get(id);
     let expression = query.or_else(|| CONTEXT.model.get(id))?;
-    let path = expression.recognize(source)?;
+    let path = expression
+        .recognize(source)
+        .or_else(|| CONTEXT.nested_queries.get(id)?.recognize(source))?;
+    if let Some(rule) = query_rule(id, &path)
+        && rule.render(&path) != source
+    {
+        return None;
+    }
     Some(program(&path, if query.is_some() { id } else { "model" }))
+}
+
+fn query_rule(id: &str, path: &str) -> Option<&'static catalog::Rule> {
+    if path.split('.').count() > 2
+        && let Some(rule) = CONTEXT.nested_queries.get(id)
+    {
+        return Some(rule);
+    }
+    CONTEXT.queries.get(id)
 }
 
 pub(crate) fn lookup(meta: &Node) -> Option<(&str, &str)> {
@@ -311,7 +331,7 @@ pub(crate) fn write(
         description(path, binding)
     } else if let Some(sentence) = CONTEXT.natural.get(natural) {
         localized_description(sentence, natural, path, binding)
-    } else if let Some(query) = CONTEXT.queries.get(id) {
+    } else if let Some(query) = query_rule(id, path) {
         query.render(path)
     } else if let Some(code) = CONTEXT
         .bindings

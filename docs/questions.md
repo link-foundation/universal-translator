@@ -59,8 +59,9 @@ fragments and partial translations. In Rust, pass
 
 Explicit API requests fail if the target has no corresponding implementation.
 The default model bindings for static languages may be methods to place
-inside a class or module. A lookup callback receives the model and field
-names in that order. Assembly, bytecode and some scalar languages expect
+inside a class or module. A two-argument lookup callback receives the dotted
+parent path and the final field name. For example, a Rust callback for
+`account.owner.name` receives `"account.owner"` and `"name"`. Assembly, bytecode and some scalar languages expect
 a host getter named `get_machine_cpu` for `machine.cpu`, with the return type
 shown in the generated code. For WebAssembly the host returns an i32 handle.
 Bash expects an associative array called `data` with dotted keys.
@@ -70,10 +71,34 @@ Bash expects an associative array called `data` with dotted keys.
 Use `What is account.name?` or `What is the name of the account?`. Bind
 application-specific wording with
 `translateQuestion('Who owns this?', 'python', { path: 'account.owner' })`.
-The supported projection has exactly two identifiers, each starting with
-an ASCII letter followed by up to 63 ASCII letters or digits. Use field
-aliases for unsupported names and reserved words. The reader rejects
-`constructor` and `prototype`. Choose a compatible target language edition
+A projection has **two to eight identifiers** separated by dots. Each starts
+with an ASCII letter followed by up to 63 ASCII letters or digits. Use
+field aliases for unsupported names and reserved words. The reader rejects
+`constructor` and `prototype` anywhere in the path. A dot always descends
+into another object. Keys containing literal dots, numeric array indices,
+wildcards, filters and escaped keys are outside this grammar.
+
+For example, `What is the name of the owner of the account?` and
+`What is account.owner.name?` produce the same function. Use the dotted
+form to preserve capitalization, as in `What is account.owner.userID?`.
+The English “of” form uses lowercase names.
+
+```python
+def answer_account_owner_name(data):
+    return data["account"]["owner"]["name"]
+```
+
+With `questionApi` set to `program`, the Python function instead calls
+`api.account.owner.name()`. With `web`, it reads successive keys of the JSON
+object retrieved from the supplied URL. The reserved device bindings apply
+only to their exact paths. For example, `account.machine.cpu` still reads
+the supplied model by default.
+
+All natural profiles accept a localized field question. Try
+`¿Cuál es el valor de account.owner.name?` or
+`account.owner.name の値は何ですか？`. Translating generated code back to
+the same profile explains its data source. Translate the full explanation
+to preserve the binding. Choose a compatible target language edition
 for the emitted function.
 
 The ordinary translator and the question API both accept these query
@@ -94,6 +119,22 @@ For Links, the named source link represents the field and the target link
 represents its value. Identical restriction and substitution preserve the
 matched triples. SQL and LINQ return one projection per row. JSONPath and
 XPath use their native match semantics.
+
+For a nested path, JSONPath uses dot notation such as
+`$.account.owner.name`. The query reader expects this exact dot notation.
+GraphQL produces `query { account { owner { name } } }` and LINQ produces
+`from item in account select item.owner.name`. A nested SQL lookup assumes
+a table named `data` with a JSON column named after the first identifier
+and a scalar result. It requires a dialect with `json_extract` and
+double-quoted identifiers.
+
+```sql
+SELECT json_extract("account", '$.owner.name') FROM "data";
+```
+
+Two-part SQL lookups retain the table and column convention in the table
+above. For Links, each intermediate identifier contributes another
+underscore-separated component to the source link name.
 
 ## Discover a missing binding
 
@@ -120,6 +161,14 @@ console.log(result.path, result.code, result.attempts);
 const live = await translateLive({ source, to: 'python' }, { discovery });
 console.log(live.right, live.discovery);
 ```
+
+Set `from` on the discovery options or the CLI request for a known
+non-English question. English is the default. Discovery also recognizes
+property access in supplied evidence, including `device["battery"].level`
+and `device['battery']['level']`. Quoted keys obey the same identifier
+limits as dotted names. This evidence syntax is separate from the
+JSONPath query grammar. Example data must supply nested objects with own
+data properties at each step. Verification skips getters.
 
 The higher-voted proposal fails this example. The second proposal passes.
 The translator records the winning path as a `Question` with aspect
@@ -182,11 +231,14 @@ A reference names another definition. Only literals, line breaks and typed
 slots terminate expansion.
 
 A colon gives a link a document-wide identity. In the following extract
-`model-field:` defines one term. Its three operands point to the model
-name, a literal underscore and the field name.
+`model-field:` defines one term. The reader and writer repeat `name-step`
+once per intermediate key, between zero and six times. Steps cannot contain
+another repeat. The same step index must name the same field throughout a
+function’s signature and body.
 
 ```text
-model-field: model-name (literal _) field-name
+name-step: (literal _) model-name
+model-field: model-name (repeat name-step) (literal _) field-name
 answer: (literal answer_) model-field
 host-getter: (literal get_) model-field
 ```
@@ -202,7 +254,7 @@ on the raw links before interpreting relation heads as local fields.
 For example, the JavaScript and TypeScript web functions share the same
 `web-body` block. Its `web-result` return expression references the JSON
 decoder and `member`. Following `member` reaches `selector`, which reads the
-model name, a dot and the field name. JSONPath reuses that member access.
+model name, any intermediate properties and the final field name. JSONPath reuses that member access.
 A change to the projection therefore reaches both functions and the query.
 The reverse reader follows the same definitions and checks every occurrence
 of an identifier. A changed function goes through ordinary parsing.

@@ -38,6 +38,29 @@ graph as the emitted code. For example, the runtime version comes from
 `platform.python_version()` in Python and `process.version` in Node.js.
 Existing Spanish, German and French explanations keep their full wording.
 
+## Nested answers and H66.2 discovery
+
+The original two-slot grammar could extract `device.battery` from
+`device.battery.level` and lose the field the question asked about.
+Both compilers now expand a named grammar step once per intermediate
+key. The reader checks all occurrences of the same key, including
+function names, repeated Links patterns and TypeScript parameter types.
+A changed intermediate key invalidates the lookup. Each path has two
+to eight identifiers and steps cannot recursively repeat. Two-key
+callbacks receive the dotted parent and final field name. For nested
+SQL, the assumed schema is a JSON column for the first key in a
+table named `data`. See [the conventions](../../../../../../docs/questions.md).
+
+The discovery API and Rust CLI’s Node companion accept a source
+language for known questions and preserve mixed dotted and quoted
+bracket accesses in evidence. The test supplies a French question and
+two examples. A proposal using an accessor is rejected without invoking
+it. A second, high-vote proposal gives the right answer only on the
+first example. The lower-ranked `device["battery"].level` passes both
+examples and round-trips through the generated Python. The same test
+verifies a Japanese question directly against the examples without
+public search. This is an offline verification experiment.
+
 ## Checks
 
 Run the following commands from the checkout.
@@ -48,7 +71,7 @@ bun --smol test js/tests/lookup-questions.test.js js/tests/question-graph.test.j
 node scripts/build-question-sources.mjs --check
 ```
 
-All 27 tests passed under Node and Bun. They include controlled Python
+All 31 tests passed under Node and Bun. They include controlled Python
 and JavaScript execution fixtures.
 
 - The grammar tests read CPU, GPU and mixed-case field questions in
@@ -63,17 +86,29 @@ and JavaScript execution fixtures.
   supplied model, a program getter and a URL, including a mixed-case
   field. Comparing the English explanations catches lost query dialects
   even when both project the same field.
+- An eight-identifier question retains the complete JSONPath through
+  all 47 programming targets and 73 natural profiles. The model, web
+  and program TypeScript functions survive another 219 localized
+  explanation round trips. Independent Python and JavaScript fixtures
+  execute nested model and getter functions and return 91 and 19.
+- The projection checks compare exact JSONPath, yq, XPath, GraphQL,
+  LINQ and SQL text. Malformed braces, inconsistent identifiers, unsafe
+  intermediate keys and a ninth path component are rejected.
 
 The source embedding check, ESLint, Prettier and Rust formatting passed.
-The grammar has 1,385 lines and its generated JavaScript module has three.
+The grammar has 1,422 lines and its generated JavaScript module has three.
 The paired Rust tests await execution.
 
 ## Remaining limits
 
-The questions use fixed wording and a two-identifier selector. Profile
+Questions use controlled wording and a single bounded object path. Profile
 variants share their base language’s phrases. The tests verify exact
 round trips and data sources. They do not measure fluency or coverage of paraphrases.
 No independent native-speaker review was performed. The fixtures do
 not establish availability of device APIs on a given host or prove
-optimality of every implementation. Discovery and evaluation of new
-APIs remain separate work under H66.2.
+optimality of every implementation. Nested SQL initially called
+`JSON_VALUE`, unavailable in SQLite. The generated `json_extract` query
+ran against an in-memory SQLite table and kept the integer 91, the
+string `007` and a null distinct. No live searches or new library
+installations were performed. General API discovery and ranking remain
+open under H66.2.

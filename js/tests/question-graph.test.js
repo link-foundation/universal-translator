@@ -67,6 +67,9 @@ describe('recursive question grammar', () => {
       ['model-field: model-name', 'model-field: answer'],
       ['    Call', '    MissingKind'],
       ['slot model', 'slot binding'],
+      ['repeat name-step', 'repeat field-name'],
+      ['repeat name-step', 'repeat selector'],
+      ['sql sql-nested', 'json sql-nested'],
       ['arabic.web arabic.program', 'arabic.program'],
       ['thai.model thai.query', 'thai.model hindi.query'],
       [
