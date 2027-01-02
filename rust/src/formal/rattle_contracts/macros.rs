@@ -259,6 +259,7 @@ fn local_start(prev: Option<&Lexeme>, item: &Lexeme, next: Option<&Lexeme>) -> b
                     | "mod"
                     | "use"
                     | "struct"
+                    | "union"
                     | "enum"
                     | "trait"
                     | "type"

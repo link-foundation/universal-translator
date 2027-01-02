@@ -1478,3 +1478,22 @@ fn missing_items_after_attributes_or_qualifiers() {
         );
     }
 }
+
+#[test]
+fn keeps_named_union_fields_separate_from_structs() {
+    let t = Translator::new();
+    let translate = |s: &str| t.translate_with(s, "rattle", "rattle", Options::default());
+    let code = "pub union Bits<T> {
+    /// Overlapping fields
+    pub whole: u16,
+    other: T,
+}
+fn main() {}";
+    let out = translate(code).unwrap();
+    assert!(out.contains("pub union Bits<T> {"), "{out}");
+    assert!(out.contains("Overlapping fields\n    pub whole: u16,"));
+    assert_eq!(translate(&out).unwrap(), out);
+    for bad in ["union Byte;", "union Byte(u8);", "union Byte {}"] {
+        assert!(translate(bad).is_err(), "{bad}");
+    }
+}

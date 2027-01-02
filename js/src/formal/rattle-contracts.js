@@ -62,6 +62,8 @@ import {
   importedNames,
   castsImportedName,
   importComments,
+  itemDocs,
+  isRoutine,
   documentedItem,
   localItem,
   externItem,
@@ -103,7 +105,7 @@ export const hasContracts = (source, language) =>
     source.includes('Result') ||
     tupleField.test(source) ||
     typedNumber.test(source) ||
-    /(?:^|\n)\s*\/[/*][!/*]|[=([,{};]\s*\{|(?:->|:)\s*\(|::\s*<|>\s*::|\b[A-Z]\w*\s*\{|\bfn\s+[A-Za-z_]\w*\s*(?:<|\(\s*(?:[[(]|&|(?:ref|pin)\s+\w|\w+\s*(?:[(@]|::)))|\bfn\s+[^{};]+;|!\s*[([{]|\br#[A-Za-z_]|&\s*(?:pin|raw)\s+(?:mut|const)\b|\bmatch\b|\bloop\s*\{|(?:[=([,]|\breturn)\s*if\b|'\w+\s*:\s*(?:(?:loop|while|for)\b|\{)|\blet\s+_\s*[:=]|\b(?:for|let)\b\s*(?:&\s*)?(?:[[(]|\w+\s*(?:[({@]|::))|\]\s*\[|\b[bc](?:r#*)?["']|[(,]\s*mut\s+\w|\bin\s*\.\.|\.\.\s*\{|\bfor\s+["']|#\s*!?\s*\[|\b(?:use|pub|final|safe|asm|async|unsafe|macro_rules|extern|mod|struct|enum|type|static|const|trait|impl|where|prove|ghost|logic\s+\w+|requires|ensures|total_if|always|panics_only_if|canceled|spec)\b/u.test(
+    /(?:^|\n)\s*\/[/*][!/*]|[=([,{};]\s*\{|(?:->|:)\s*\(|::\s*<|>\s*::|\b[A-Z]\w*\s*\{|\bfn\s+[A-Za-z_]\w*\s*(?:<|\(\s*(?:[[(]|&|(?:ref|pin)\s+\w|\w+\s*(?:[(@]|::)))|\bfn\s+[^{};]+;|!\s*[([{]|\br#[A-Za-z_]|&\s*(?:pin|raw)\s+(?:mut|const)\b|\bmatch\b|\bloop\s*\{|(?:[=([,]|\breturn)\s*if\b|'\w+\s*:\s*(?:(?:loop|while|for)\b|\{)|\blet\s+_\s*[:=]|\b(?:for|let)\b\s*(?:&\s*)?(?:[[(]|\w+\s*(?:[({@]|::))|\]\s*\[|\b[bc](?:r#*)?["']|[(,]\s*mut\s+\w|\bin\s*\.\.|\.\.\s*\{|\bfor\s+["']|#\s*!?\s*\[|\b(?:use|pub|final|safe|asm|async|unsafe|macro_rules|extern|mod|struct|union\s+\w+|enum|type|static|const|trait|impl|where|prove|ghost|logic\s+\w+|requires|ensures|total_if|always|panics_only_if|canceled|spec)\b/u.test(
       source
     )) &&
   // The query reader owns collect::<Vec<_>>() in standalone projections.
@@ -580,7 +582,11 @@ function writeStructure(node) {
       items
     }}\n`;
   }
-  const head = `${prefix}struct ${label}`;
+  const union = node.kind === 'RattleUnion';
+  if (union && (shape !== undefined || !fields.length)) {
+    invalid('expected named union fields');
+  }
+  const head = `${prefix}${union ? 'union' : 'struct'} ${label}`;
   if (shape === 'tuple') {
     return `${head}${fieldList(fields, fields.map(writeTupleField), '')}${writeWhere(node, '', true)};\n`;
   }
@@ -688,9 +694,21 @@ function writeVariant(variant) {
   return `${start}${value},\n`;
 }
 
+function readUnion(source, body, index, header) {
+  if (body?.word !== '{') {
+    invalid('expected named union fields');
+  }
+  const code = source.slice(body.start + 1, body.end - 1);
+  const fields = readFields(code, topLevel(code));
+  if (!fields.length) {
+    invalid('expected named union fields');
+  }
+  return { index, node: { kind: 'RattleUnion', ...header, fields } };
+}
+
 function readStruct(source, tokens, pos, start) {
   const keyword = tokens[pos]?.word;
-  if (!['struct', 'enum', 'type'].includes(keyword)) {
+  if (!['struct', 'union', 'enum', 'type'].includes(keyword)) {
     return undefined;
   }
   const cursor = { pos: pos + 2 };
@@ -716,6 +734,9 @@ function readStruct(source, tokens, pos, start) {
       index: cursor.pos - 1,
       node: { kind: 'RattleEnum', ...header, variants: items },
     };
+  }
+  if (keyword === 'union') {
+    return readUnion(source, body, cursor.pos, header);
   }
   if (!['{', '(', ';'].includes(body?.word)) {
     return undefined;
@@ -1170,7 +1191,11 @@ function writeItem(node) {
 ${attrs}${members}${writeClosing(node, '')}}
 `;
   }
-  if (['RattleStruct', 'RattleEnum', 'RattleTypeAlias'].includes(node.kind)) {
+  if (
+    ['RattleStruct', 'RattleUnion', 'RattleEnum', 'RattleTypeAlias'].includes(
+      node.kind
+    )
+  ) {
     return writeStructure(node);
   }
   if (node.kind === 'RattleTrait' || node.kind === 'RattleImpl') {
@@ -1232,33 +1257,6 @@ function needsNativeWriter(tokens, routines, parts, definitions) {
         (word === 'pub' && tokens[i + 1]?.word === 'use')
     )
   );
-}
-
-function itemDocs(declaration, prelude, { leading, start }) {
-  const split = prelude
-    ? leading.findLastIndex(
-        ({ word }) => word.startsWith('//!') || word.startsWith('/*!')
-      ) + 1
-    : 0;
-  if (split) {
-    attachLeading(prelude, { start, leading: leading.slice(0, split) });
-  }
-  attachLeading(declaration, { start, leading: leading.slice(split) });
-  return leading[0]?.start ?? start;
-}
-
-function isRoutine(tokens, pos, start) {
-  const word = tokens[pos]?.word;
-  if (word !== 'fn') {
-    if (
-      start !== tokens[pos]?.start &&
-      !['struct', 'use', 'mod'].includes(word)
-    ) {
-      invalid('expected function');
-    }
-    return false;
-  }
-  return true;
 }
 
 function readRoutine(source, tokens, pos, first, erase, prelude) {

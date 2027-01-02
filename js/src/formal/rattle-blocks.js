@@ -827,9 +827,17 @@ export function orderedImports(tokens) {
     }
     if (
       (i > 0 && token.leading.length) ||
-      ['#', '(', '{', 'struct', 'fn', 'type', 'const', 'static'].includes(
-        token.word
-      )
+      [
+        '#',
+        '(',
+        '{',
+        'struct',
+        'union',
+        'fn',
+        'type',
+        'const',
+        'static',
+      ].includes(token.word)
     ) {
       prelude = false;
     }
@@ -842,6 +850,33 @@ export function orderedImports(tokens) {
     }
   }
   return false;
+}
+
+export function itemDocs(declaration, prelude, { leading, start }) {
+  const split = prelude
+    ? leading.findLastIndex(
+        ({ word }) => word.startsWith('//!') || word.startsWith('/*!')
+      ) + 1
+    : 0;
+  if (split) {
+    attachLeading(prelude, { start, leading: leading.slice(0, split) });
+  }
+  attachLeading(declaration, { start, leading: leading.slice(split) });
+  return leading[0]?.start ?? start;
+}
+
+export function isRoutine(tokens, pos, start) {
+  const word = tokens[pos]?.word;
+  if (word !== 'fn') {
+    if (
+      start !== tokens[pos]?.start &&
+      !['struct', 'union', 'use', 'mod'].includes(word)
+    ) {
+      invalid('expected function');
+    }
+    return false;
+  }
+  return true;
 }
 
 export function importComments(tokens, erase) {

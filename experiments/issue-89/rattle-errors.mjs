@@ -25,7 +25,6 @@ export const readerErrors = new Map([
   ],
   ['errors/linked/marks.rt', 'Rattle contract: expected fn'],
   ['errors/messages/reasons.rt', 'Invalid Rust text escape (line 18)'],
-  ['errors/missing/unions.rs', 'Rattle contract: expected function'],
   ['errors/operations/c_literals.rt', 'NUL in Rattle C string (line 7)'],
   ['errors/syntax.rt', 'Rattle contract: unclosed brace'],
   ['errors/tests/attributes.rt', 'Rattle contract: expected function'],

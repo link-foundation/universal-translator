@@ -559,7 +559,7 @@ modules:
           sha256 4f4b3be53cef7d2ded3684a88ba7a5fcf6c4f6d7405a6498cbf9345f4a504033
           reexports
         js/src/meta/ontology-sources.js
-          sha256 b5789aae068a28d8f34c9025326c6bd8933efe0c78ec2c5bbb8bc2c1cae65e8e
+          sha256 3c3e1da366997777a071aba7d06cc24f3ee687bdb0c62387d1c245d79519ea5f
           reexports
         js/src/meta/ontology.js
           sha256 f4b483fdaee0639a2e6a59e7dec1dc30e7cacbca9d42cc314909d48a5a07f713

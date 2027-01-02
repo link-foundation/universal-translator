@@ -3911,6 +3911,15 @@ ontology:
     predicates nodes
     value node
     leadingComments nodes
+  RattleUnion:
+    is node
+    carries name attributes parameters fields predicates leadingComments
+    name word
+    attributes word
+    parameters nodes
+    fields nodes
+    predicates nodes
+    leadingComments nodes
   RattleStruct:
     is node
     carries name attributes parameters fields shape predicates leadingComments

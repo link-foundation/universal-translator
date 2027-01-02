@@ -333,6 +333,7 @@ const itemKeywords = new Set([
   'mod',
   'use',
   'struct',
+  'union',
   'enum',
   'trait',
   'type',

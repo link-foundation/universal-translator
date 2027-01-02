@@ -378,7 +378,7 @@ if (language && negative !== rejectedSources.size) {
 if (
   errors &&
   process.argv.includes('--pinned') &&
-  (files.length !== 286 || total !== 273 || negative !== readerErrors.size)
+  (files.length !== 286 || total !== 274 || negative !== readerErrors.size)
 ) {
   throw new Error('Incomplete pinned Rattle error fixtures');
 }

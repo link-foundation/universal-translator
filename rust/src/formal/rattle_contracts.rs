@@ -42,7 +42,7 @@ static TYPED_NUMBER: LazyLock<Regex> = LazyLock::new(|| {
 
 pub(crate) fn present(source: &str, language: &str) -> bool {
     static CONTRACT: LazyLock<Regex> = LazyLock::new(|| {
-        Regex::new(r#"(?:^|\n)\s*/[/*][!/*]|[=(\[,{};]\s*\{|(?:->|:)\s*\(|::\s*<|>\s*::|\b[A-Z]\w*\s*\{|\bfn\s+[A-Za-z_]\w*\s*(?:<|\(\s*(?:[\[(]|&|(?:ref|pin)\s+\w|\w+\s*(?:[(@]|::)))|\bfn\s+[^{};]+;|!\s*[(\[{]|\br#[A-Za-z_]|&\s*(?:pin|raw)\s+(?:mut|const)\b|\bmatch\b|\bloop\s*\{|(?:[=(\[,]|\breturn)\s*if\b|'\w+\s*:\s*(?:(?:loop|while|for)\b|\{)|\blet\s+_\s*[:=]|\b(?:for|let)\b\s*(?:&\s*)?(?:[\[(]|\w+\s*(?:[({@]|::))|\]\s*\[|\b[bc](?:r#*)?["']|[(,]\s*mut\s+\w|\bin\s*\.\.|\.\.\s*\{|\bfor\s+["']|#\s*!?\s*\[|\b(?:use|pub|final|safe|asm|async|unsafe|macro_rules|extern|mod|struct|enum|type|static|const|trait|impl|where|prove|ghost|logic\s+\w+|requires|ensures|total_if|always|panics_only_if|canceled|spec)\b"#).unwrap()
+        Regex::new(r#"(?:^|\n)\s*/[/*][!/*]|[=(\[,{};]\s*\{|(?:->|:)\s*\(|::\s*<|>\s*::|\b[A-Z]\w*\s*\{|\bfn\s+[A-Za-z_]\w*\s*(?:<|\(\s*(?:[\[(]|&|(?:ref|pin)\s+\w|\w+\s*(?:[(@]|::)))|\bfn\s+[^{};]+;|!\s*[(\[{]|\br#[A-Za-z_]|&\s*(?:pin|raw)\s+(?:mut|const)\b|\bmatch\b|\bloop\s*\{|(?:[=(\[,]|\breturn)\s*if\b|'\w+\s*:\s*(?:(?:loop|while|for)\b|\{)|\blet\s+_\s*[:=]|\b(?:for|let)\b\s*(?:&\s*)?(?:[\[(]|\w+\s*(?:[({@]|::))|\]\s*\[|\b[bc](?:r#*)?["']|[(,]\s*mut\s+\w|\bin\s*\.\.|\.\.\s*\{|\bfor\s+["']|#\s*!?\s*\[|\b(?:use|pub|final|safe|asm|async|unsafe|macro_rules|extern|mod|struct|union\s+\w+|enum|type|static|const|trait|impl|where|prove|ghost|logic\s+\w+|requires|ensures|total_if|always|panics_only_if|canceled|spec)\b"#).unwrap()
     });
     language == "rattle"
         && (source.trim_start_matches('\u{feff}').starts_with("#!") || source.contains(['|', '?']) || source.contains("Result") || CONTRACT.is_match(source)
@@ -856,6 +856,7 @@ fn structure(
     let parameters = type_parameters(source, tokens, &mut index)?;
     let kind = match token(tokens, pos) {
         "enum" => "RattleEnum",
+        "union" => "RattleUnion",
         "type" => "RattleTypeAlias",
         _ => "RattleStruct",
     };
@@ -875,6 +876,17 @@ fn structure(
         let body = &tokens[index - 1];
         let entries = variants(&source[body.start + 1..body.end - 1])?;
         return Ok(Some((node.with("variants", entries), index - 1)));
+    }
+    if node.is("RattleUnion") {
+        if token(tokens, index) != "{" {
+            return Err(invalid("expected named union fields"));
+        }
+        let body = &tokens[index];
+        let fields = named_fields(&source[body.start + 1..body.end - 1])?;
+        if fields.is_empty() {
+            return Err(invalid("expected named union fields"));
+        }
+        return Ok(Some((node.with("fields", fields), index)));
     }
     let Some(body) = tokens
         .get(index)
@@ -1095,6 +1107,7 @@ fn write_structure(node: &Node, output: &mut String) -> Result<(), GrammarError>
     let keyword = match node.kind.as_str() {
         "RattleTypeAlias" => "type",
         "RattleEnum" => "enum",
+        "RattleUnion" => "union",
         _ => "struct",
     };
     write!(output, "{keyword} {}", node.str("name").unwrap_or_default()).unwrap();
@@ -1121,6 +1134,9 @@ fn write_structure(node: &Node, output: &mut String) -> Result<(), GrammarError>
         return Ok(());
     }
     let fields = node.nodes("fields");
+    if node.is("RattleUnion") && (fields.is_empty() || node.str("shape").is_some()) {
+        return Err(invalid("expected named union fields"));
+    }
     match node.str("shape") {
         Some("unit") if fields.is_empty() => {
             write_where(node, "", true, output)?;
@@ -1546,7 +1562,7 @@ fn read_item(
             item.set("text", format!("{prefix} {text}").trim_start().to_owned());
             Ok(Some((item, cursor - 1)))
         }
-        "struct" | "enum" | "type" => structure(source, tokens, pos, start),
+        "struct" | "union" | "enum" | "type" => structure(source, tokens, pos, start),
         "const" | "static" => {
             let mut cursor = pos;
             let item = associated::read_storage(source, tokens, &mut cursor, start, false)?;
@@ -1696,7 +1712,9 @@ pub(crate) fn read<'a>(
     let scoped = tokens.iter().enumerate().skip(pos).any(|(i, t)| {
         match t.word {
             "macro_rules" | "macro_use" | "extern" => return true,
-            "#" | "(" | "{" | "struct" | "fn" | "type" | "const" | "static" => prelude = false,
+            "#" | "(" | "{" | "struct" | "union" | "fn" | "type" | "const" | "static" => {
+                prelude = false
+            }
             _ => {}
         }
         if i > pos && !t.leading.is_empty() {
@@ -1754,7 +1772,7 @@ pub(crate) fn read<'a>(
             continue;
         }
         if word(pos) != "fn" {
-            if first != pos && !matches!(word(pos), "struct" | "use" | "mod") {
+            if first != pos && !matches!(word(pos), "struct" | "union" | "use" | "mod") {
                 return Err(invalid("expected function"));
             }
             pos += 1;
@@ -1899,7 +1917,9 @@ fn write_attrs(contracts: &Node, output: &mut String) {
 fn write_item(node: &Node, output: &mut String) -> Result<(), GrammarError> {
     write_leading(node, output);
     match node.kind.as_str() {
-        "RattleStruct" | "RattleEnum" | "RattleTypeAlias" => write_structure(node, output),
+        "RattleStruct" | "RattleUnion" | "RattleEnum" | "RattleTypeAlias" => {
+            write_structure(node, output)
+        }
         "RattleMacro" | "RattleMacroItem" => macros::write(node, output),
         "RattleStorage" => associated::write_storage(node, false, output),
         "RattleMethod" | "RattleImport" => associated::write_member(node, false, output),
