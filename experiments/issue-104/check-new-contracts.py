@@ -26,6 +26,67 @@ def check(page):
     with sqlite3.connect(":memory:") as connection:
         result = connection.execute(fixture["sources"]["sql"])
         assert "".join(f"{value}\n" for (value,) in result) == output
+    if page == 7978:
+        triples = []
+        for count in range(1, 30):
+            total = int("012345679" * count) * 81 + 1
+            exponent = 72 - 9 * count
+            places = 0
+            while total % 10 == 0:
+                places += 1
+                total //= 10
+            triples.extend([total, exponent + places, places])
+        assert list(map(int, output.split())) == triples
+        assert run(program.replace("digit * 81", "digit * 80")) != output
+    if page == 21760:
+        card = display(output).splitlines()
+        assert len(card) == 12 and all(len(row) == 80 for row in card)
+        decode = {"": " ", "12,5,8": "(", "11,5,8": ")", "7,8": '"', "12,3,8": "."}
+        for zones, letters in [
+            ("12", "ABCDEFGHI"), ("11", "JKLMNOPQR"), ("0", "STUVWXYZ"),
+            ("12,0", "abcdefghi"), ("12,11", "jklmnopqr"), ("11,0", "stuvwxyz"),
+        ]:
+            for digit, ch in enumerate(letters, 10 - len(letters)):
+                decode[f"{zones},{digit}"] = ch
+        decoded = ""
+        for column in zip(*card):
+            key = ",".join(str(n) for n, ch in zip([12, 11, *range(10)], column) if ch == "#")
+            decoded += decode[key]
+        assert decoded == 'console.log("Hello World")'.ljust(80)
+    if page == 12109:
+        ruler = b"Line 1...1" + b"".join(b"." * 9 + bytes([digit]) for digit in b"2345678")
+        short = [f"Line {i}".encode().ljust(80) if i != 5 else b" " * 80 for i in range(2, 8)]
+        records = [
+            ruler, *short, b"     Indented line 8".ljust(80, b"."),
+            b"Line 9" + b"RT MARGIN".rjust(74), bytes([0, 10, 255]).ljust(79) + bytes([128]),
+        ]
+        result = bytes(map(int, output.split()))
+        assert len(result) == 800
+        for i, record in enumerate(records):
+            assert result[i * 80:(i + 1) * 80][::-1] == record
+    if page == 11308:
+        words = "now he is gone she said he is gone for good".split()
+        lines = display(output).splitlines()
+        assert lines[1] == "gone she said he is gone she said"
+        for seed in (2, 17):
+            modified = program.replace("width <= 5", "width <= 10").replace("seed = 2", f"seed = {seed}")
+            generated = display(run(modified)).splitlines()
+            assert len(generated) == 10
+            for width, line in enumerate(generated, 1):
+                transitions = {}
+                for i in range(len(words) - width):
+                    prefix = tuple(words[i:i + width])
+                    transitions.setdefault(prefix, []).append(words[i + width])
+                state = seed * 48271 % 32749
+                start = state % (len(words) - width)
+                result = words[start:start + width]
+                while len(result) < (8 if width == 2 else 14):
+                    options = transitions.get(tuple(result[-width:]))
+                    if not options:
+                        break
+                    state = state * 48271 % 32749
+                    result.append(options[state % len(options)])
+                assert line.split() == result
     if page == 8178:
         # Published number of 17-node quartic trees.
         assert output == "24894\n"

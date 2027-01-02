@@ -1,3 +1,8 @@
+import { markov } from './markov.mjs';
+import { fixedRecords } from './fixed-records.mjs';
+import { punchedCards } from './punched-cards.mjs';
+import { decimalCarry } from './decimal-carry.mjs';
+import { opticalAnalysis, optics } from './optics.mjs';
 import { paraffins } from './paraffins.mjs';
 import { tropical } from './tropical.mjs';
 import { matrixPower } from './matrix-power.mjs';
@@ -700,6 +705,8 @@ export const integerGroups = {
     gammaValues,
   ],
   'rosetta-text-scalars': [
+    optics,
+    opticalAnalysis,
     perlin,
     hexDump,
     ordinal,
@@ -932,6 +939,7 @@ export const integerGroups = {
     ranges,
   ],
   'rosetta-decimal': [
+    decimalCarry,
     ...decimal,
     ...positions,
     division,
@@ -1040,6 +1048,9 @@ export const integerGroups = {
     boruvka,
   ],
   'rosetta-representations': [
+    punchedCards,
+    fixedRecords,
+    markov,
     rice,
     zeckendorf,
     negativeRadix,

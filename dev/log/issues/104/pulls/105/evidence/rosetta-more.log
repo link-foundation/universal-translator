@@ -1,0 +1,44 @@
+Checking formatting...
+All matched files use Prettier code style!
+Picked up JAVA_TOOL_OPTIONS: -Xmx64m -XX:ActiveProcessorCount=1
+18692 Simulated optics experiment/Simulator 123 textual profiles, 14005 outputs
+Picked up JAVA_TOOL_OPTIONS: -Xmx64m -XX:ActiveProcessorCount=1
+18691 Simulated optics experiment/Data analysis 123 textual profiles, 9 outputs
+Picked up JAVA_TOOL_OPTIONS: -Xmx64m -XX:ActiveProcessorCount=1
+7978 Generalised floating point addition 123 textual profiles, 87 outputs
+Picked up JAVA_TOOL_OPTIONS: -Xmx64m -XX:ActiveProcessorCount=1
+21760 Punched cards 123 textual profiles, 972 outputs
+Picked up JAVA_TOOL_OPTIONS: -Xmx64m -XX:ActiveProcessorCount=1
+12109 Fixed length records 123 textual profiles, 800 outputs
+Picked up JAVA_TOOL_OPTIONS: -Xmx64m -XX:ActiveProcessorCount=1
+11308 Markov chain text generator 123 textual profiles, 202 outputs
+Page 18691 passed native Python, SQLite and output checks
+Page 18692 passed native Python, SQLite and output checks
+Page 7978 passed native Python, SQLite and output checks
+Page 21760 passed native Python, SQLite and output checks
+Page 12109 passed native Python, SQLite and output checks
+Page 11308 passed native Python, SQLite and output checks
+bun test v1.5.0 (9749a871a)
+
+js/tests/rosetta-optics.test.js:
+(pass) recovers the optics estimates directly from the simulator output [1.64ms]
+
+ 1 pass
+ 0 fail
+Ran 1 test across 1 file. [394.00ms]
+bun test v1.5.0 (9749a871a)
+
+js/tests/rosetta-integer-search.test.js:
+(pass) leaves room for slow native runs within the integer job budget [0.24ms]
+(pass) schedules every integer contract exactly once in native CI [1.49ms]
+(pass) pinned integer searches > reproduces the independent sources and rows of page 18692 [365.72ms]
+(pass) pinned integer searches > reproduces the independent sources and rows of page 18691 [429.82ms]
+(pass) pinned integer searches > reproduces the independent sources and rows of page 7978 [234.25ms]
+(pass) pinned integer searches > reproduces the independent sources and rows of page 21760 [295.11ms]
+(pass) pinned integer searches > reproduces the independent sources and rows of page 12109 [415.27ms]
+(pass) pinned integer searches > reproduces the independent sources and rows of page 11308 [643.01ms]
+
+ 8 pass
+ 676 filtered out
+ 0 fail
+Ran 8 tests across 1 file. [3.12s]
