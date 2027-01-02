@@ -1,3 +1,5 @@
+import { byteSequence } from './sequence.mjs';
+import { yearCalendar } from './year-calendar.mjs';
 import { factorialPrimes } from './factorial-primes.mjs';
 import { superPoulet } from './pseudoprimes.mjs';
 import { iccanobif, oneTwo, wieferich } from './wheel-searches.mjs';
@@ -997,6 +999,7 @@ export const integerGroups = {
     duality,
   ],
   'rosetta-recurrences': [
+    byteSequence,
     paraffins,
     cycleDetection,
     brownianTree,
@@ -1056,6 +1059,7 @@ export const integerGroups = {
     boruvka,
   ],
   'rosetta-representations': [
+    yearCalendar,
     punchedCards,
     fixedRecords,
     markov,

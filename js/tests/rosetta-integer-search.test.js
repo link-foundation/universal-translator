@@ -1,5 +1,9 @@
 import { itNative as test } from './translation-only.js';
 import { sortingExamples } from '../../examples/rosetta/integer-search/sorts.mjs';
+import {
+  bigIntegers,
+  safeIntegers,
+} from '../../examples/rosetta/integer-sequence.mjs';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { matrices } from '../../examples/rosetta/integer-search/matrices.mjs';
@@ -20,6 +24,15 @@ import {
 } from '../../scripts/check-rosetta.mjs';
 import { exampleRows } from './integer-rows.js';
 import { fixtureTranslator } from './helpers/fixture-translator.js';
+
+it('continues the native integer sequences past the portable byte counter', () => {
+  const numbers = safeIntegers();
+  const big = bigIntegers();
+  for (let n = 1; n <= 257; n++) {
+    expect(numbers.next().value).toBe(n);
+    expect(big.next().value).toBe(BigInt(n));
+  }
+});
 
 it('keeps an initial comparison of independent Ada locals dynamic for GNAT', () => {
   const guarded = independentSources(
