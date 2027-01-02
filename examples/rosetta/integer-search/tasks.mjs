@@ -1,3 +1,5 @@
+import { factorialPrimes } from './factorial-primes.mjs';
+import { superPoulet } from './pseudoprimes.mjs';
 import { iccanobif, oneTwo, wieferich } from './wheel-searches.mjs';
 import { markov } from './markov.mjs';
 import { fixedRecords } from './fixed-records.mjs';
@@ -970,6 +972,8 @@ export const integerGroups = {
     iccanobif,
     oneTwo,
     wieferich,
+    superPoulet,
+    factorialPrimes,
     mersenne,
     primeSpiral,
     gaussianPrimes,

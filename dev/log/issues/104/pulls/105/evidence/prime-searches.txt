@@ -1,0 +1,28 @@
++ bun --smol experiments/issue-57-session/build-integer-search.mjs --check 14387 14391
+Picked up JAVA_TOOL_OPTIONS: -Xmx96m -XX:ActiveProcessorCount=1
+14391 Super-Poulet numbers 123 textual profiles, 20 outputs
+Picked up JAVA_TOOL_OPTIONS: -Xmx96m -XX:ActiveProcessorCount=1
+14387 Factorial primes 123 textual profiles, 104 outputs
++ bun --smol test js/tests/rosetta-integer-search.test.js -t 'room for slow|schedules every|page (14387|14391)$'
+bun test v1.5.0 (9749a871a)
+
+js/tests/rosetta-integer-search.test.js:
+(pass) leaves room for slow native runs within the integer job budget [0.23ms]
+(pass) schedules every integer contract exactly once in native CI [1.50ms]
+(pass) pinned integer searches > reproduces the independent sources and rows of page 14391 [443.71ms]
+(pass) pinned integer searches > reproduces the independent sources and rows of page 14387 [387.25ms]
+
+ 4 pass
+ 685 filtered out
+ 0 fail
+Ran 4 tests across 1 file. [1.57s]
++ python experiments/issue-104/check-prime-searches.py
+14387 passed C -ftrapv and Python/JS exact checks at 10 and 7
+14391 passed C -ftrapv and Python/JS exact checks at 20 and 17
++ python experiments/issue-104/check-new-contracts.py 14387 14391
+Page 14387 passed native Python, SQLite and output checks
+Page 14391 passed native Python, SQLite and output checks
++ eslint examples/rosetta/integer-search/factorial-primes.mjs examples/rosetta/integer-search/pseudoprimes.mjs examples/rosetta/integer-search/tasks.mjs
++ prettier --check examples/rosetta/integer-search/factorial-primes.mjs examples/rosetta/integer-search/pseudoprimes.mjs examples/rosetta/integer-search/tasks.mjs
+Checking formatting...
+All matched files use Prettier code style!
