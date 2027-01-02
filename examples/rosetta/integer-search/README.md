@@ -1470,3 +1470,19 @@ of the truth table as integers from 0 to 2, one per line.
 python3 examples/rosetta/trit.py
 python3 experiments/issue-104/check-new-contracts.py 7687
 ```
+
+## Exponentiation
+
+[Integer exponents](../exponentiation.py) multiply by successive squares
+and overload `**` for the same integer and floating bases. The independent
+programs for page 959 compute the numerator and denominator of 1.5 raised
+to the fifth power separately. They print 243 and 32 for that case.
+[Exponentiation order](../exponentiation-order.py) labels the default
+and explicit groupings on page 10021. The [portable tests](exponentiation.mjs)
+compare the three values with repeated multiplication.
+
+```sh
+python3 examples/rosetta/exponentiation.py
+python3 examples/rosetta/exponentiation-order.py
+bun --smol experiments/issue-104/probe-modular.mjs 959 10021
+```

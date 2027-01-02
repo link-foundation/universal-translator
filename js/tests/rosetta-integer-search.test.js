@@ -64,6 +64,8 @@ it('finds set bits from either end across the sign bit and uneven widths', () =>
 });
 
 for (const [id, example] of [
+  [959, 'exponentiation'],
+  [10021, 'exponentiation-order'],
   [10218, 'integerness'],
   [7687, 'trit'],
 ]) {
@@ -79,7 +81,9 @@ for (const [id, example] of [
     expect(result.stderr).toBe('');
     expect(result.status).toBe(0);
     expect(result.stdout.replaceAll('\r\n', '\n')).toBe(
-      [...expected, ''].join('\n')
+      id === 10021
+        ? '5**3**2 = 1953125\n(5**3)**2 = 15625\n5**(3**2) = 1953125\n'
+        : [...expected, ''].join('\n')
     );
   });
 }

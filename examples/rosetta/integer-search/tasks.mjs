@@ -1,3 +1,4 @@
+import { exponentiation, powerOrder } from './exponentiation.mjs';
 import { integerness } from './integerness.mjs';
 import { setBitBounds } from './set-bit-bounds.mjs';
 import { byteSequence } from './sequence.mjs';
@@ -664,6 +665,8 @@ export const integerGroups = {
   ],
   'rosetta-algebra': [
     tropical,
+    exponentiation,
+    powerOrder,
     zeroPower,
     derivative,
     horner,
