@@ -92,3 +92,34 @@ from a recovery row of zero could underflow. See the [whitespace](evidence/spans
 and [row](evidence/spans-row-before.log.gz) regressions, the
 [Rust comparison](evidence/spans-rs-before.log.gz) and the
 [18 passing comparisons and six tests](evidence/spans-after.log.gz).
+
+## Keyword tables at a54c33463
+
+The [generated lexer table](../../../../../../js/src/meta/scalar-keywords.js)
+pairs identifier keys with single-quoted strings. The reader only
+recognized template literals after those keys. The [two failing tests](evidence/keywords-before.log.gz)
+use the generated module and an unsorted pair with escaped characters.
+Sorting would change JavaScript enumeration. A vector of owned pairs
+preserves declaration order, with an identifier entry in the text table
+and a distinct Rust initializer for the literal form. The reader still
+refuses duplicates, computed keys, mixed forms and effects.
+
+The [19 tests](evidence/keywords-after.log.gz) compare the two directions,
+including exact recovery of the source and the same Links. The [native
+comparison](evidence/keyword-rust.log.gz) compiles the output, checks every
+key and value in order, then checks a write through the Rust binding.
+The [diff against the maintained module](evidence/keyword-port.patch.gz)
+shows why this file stays out of the [seven exact regenerations](evidence/keyword-derived.log.gz).
+The maintained port includes the external lexer files and also implements
+`is_reserved`. Replacing it with a mutable table would lose that function.
+
+The [forward report](evidence/keyword-forward.md.gz) lists all 413 inputs.
+The [two-way audit](evidence/keyword-self.jsonl.gz) and [summary](evidence/keyword-self.log.gz)
+cover 398 JavaScript sources, 15 declarations and 371 Rust sources.
+The passing counts are 21, 6 and 11 respectively. The gate exits 1 for
+the remaining 746 files.
+
+```sh
+bun --smol test js/tests/{text-exports,source-roundtrip,text-imports}.test.js
+node experiments/issue-57-session/self-translation-rust.mjs
+```

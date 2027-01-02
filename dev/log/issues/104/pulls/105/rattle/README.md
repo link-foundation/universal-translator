@@ -544,3 +544,70 @@ checked core, lists and limits and ran 12 verified programs (lines 303–377).
 The trap in `never` on lines 366–367 is the expected exit status 132.
 These jobs are separate from the proof graph over translated standard
 libraries in the two engine jobs.
+
+### Assignments at the return site
+
+The [JavaScript job](../evidence/165002684629.log.gz) at `bebe3242a`
+reported a different assignment in the translated slice proof. The
+[Rust job](../evidence/165002684577.log.gz) stopped earlier on the
+trait name (line 1584). At `2a100c463` the [JavaScript proof](../evidence/165012142213.log.gz)
+on lines 458–687 and the [Rust proof](../evidence/165012142268.log.gz)
+on lines 2432–2661 both reported 15 errors. The first points to
+`Sequences/Slice/Functions.antt:527`. The proof expected the result
+in a specific place. Introducing an explicit return changed the
+assignment and the local references used by the proof.
+
+The [regression](../evidence/tails-test-before.log.gz) shows the extra
+return on a final record literal in `from_ref` and a call in `from_mut`.
+Both readers now distinguish a tail value from an explicit return.
+The writer also keeps the grouping around a block used as a factor
+so that multiplication cannot be read as a dereference.
+
+Across nine libraries the [original translation](../evidence/tails-before.log.gz)
+added 1,425 returns and changed the counts in 401 of 812 modules.
+The [new translation](../evidence/tails-after.log.gz) matches all 812
+counts. This diagnostic can miss compensating changes in one module.
+The [495 JavaScript tests](../evidence/tails-tests.log.gz) check specific
+expressions and the [staging run](../evidence/tails-stage.log.gz)
+prepares 195 crates including 157 programs. Only the compiler and prover
+can establish the corresponding execution and proof results.
+
+```sh
+# Point RATTLE_LIBRARY at src/rattle/library in the pinned checkout.
+RATTLE_VERBOSE=1 node experiments/issue-104/rattle-tails.mjs
+UT_TRANSLATION_ONLY=1 bun --smol test js/tests/rattle*.test.js
+RATTLE_VERBOSE=1 node experiments/issue-104/rattle-language.mjs --stage
+```
+
+At `080514125`, the [language job](../evidence/165016121938.log.gz)
+staged all nine libraries and matched 152 interpreter outcomes and
+235 native executions (lines 517–1657). These executions used unproved
+builds. The [core job](../evidence/165016121760.log.gz) verified and
+ran twelve programs (lines 383–396). The [dialect](../evidence/165016121553.log.gz)
+and [contract](../evidence/165016121755.log.gz) jobs also passed.
+
+### First programs
+
+[The upstream suite](https://github.com/ever-guild/rattle/tree/b49407d26f132d3c2dc5433d9f2c59a73d01c19c/rattle/tests/first_programs)
+sets exact stdout for 26 programs. Six end in a panic. The prior dialect
+check only tested reading and writing. The [two regressions](../evidence/first-programs-before.log.gz)
+expose the missing vendor path and the distinction between panic
+(`SIGILL`, 132) and overflow (`SIGTRAP`, 133). Both yield an aborted MIR
+outcome. An executable must match the specific shell status and the
+complete output before termination. A passing safety verdict on these
+programs alone says nothing about their output.
+
+The [adapter](../../../../../../../scripts/rattle-language-inputs.py)
+reads those [pinned rules](../evidence/first-programs.json.gz) along with
+`tests/language`. The [staging log](../evidence/first-programs-stage.log.gz)
+covers 221 crates including 183 programs. The [Node](../evidence/first-programs-node.log.gz)
+and [Bun](../evidence/first-programs-after.log.gz) tests cover the new
+outcomes and refuse a substituted vendor link. The [dry run](../evidence/first-programs-proof.log.gz)
+counts 149 theorem requests and 280 executable verdict requests across
+121 proof-enabled binaries and their variants. It uses a mock compiler.
+
+```sh
+node --test js/tests/rattle-project.test.js
+node experiments/issue-104/proof-graph.mjs
+RATTLE_SUITE=language-proofs RATTLE_VERBOSE=1 bash scripts/with-rattle.sh bash scripts/check-rattle-contracts.sh
+```

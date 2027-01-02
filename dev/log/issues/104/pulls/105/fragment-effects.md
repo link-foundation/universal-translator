@@ -99,7 +99,7 @@ at `39657e76e`. The [runner](../../../../../../examples/programs/verify-native.m
 uses the original JavaScript to compute stdout and, for file fixtures,
 written files. Lines 2200–3649 record all 80 default comparisons with
 Python and Rust passing. Lines 5363–6461 record 76 common-library passes
-and four skips. Neither target supplies common-library real printing for
+and four skips. At that revision neither target supplied real printing for
 `real-array.js` or `temperature-conversion.js`. The job subsequently failed
 on the separate Swift 1 regex checks. Isolated expressions can depend on
 undeclared variables and are checked for translation only.
@@ -109,4 +109,32 @@ python3 experiments/issue-104/demo-evidence.py
 bun examples/programs/fragments/write-fragments.mjs --check
 UT_TRANSLATION_ONLY=1 bun --smol test js/tests/{argument-passing,context-fragments,demo-editor,demo-fragments}.test.js
 cargo test -j 1 --test context_fragments every_selectable_demo_fragment
+```
+
+## Real values in the common library
+
+The [initial readback check](evidence/library-real-before.log.gz) refused
+both programs for all 33 targets. The [native check](evidence/library-native-before.log.gz)
+skipped both programs in Python and Rust. The shared API only needs
+`write_text` for this case. Both translators now use the target's numeric
+conversion before that call and recover the numeric expression on input.
+
+An [intermediate version](evidence/library-real-probe2.log.gz) exposed
+the Pascal terminator after `uses`, handling of single interpolations in
+Bash and the Java and C++ conversions. The [native C++ comparison](evidence/library-native-probe3.log.gz)
+also caught a precision problem that a readback cannot detect.
+`std::to_string` printed `99.500000` for `99.5`. The generated call now
+uses the existing real printer.
+
+The [second readback](evidence/library-real-after.log.gz) matched the
+ordinary translation in all 66 cases. The [native rerun](evidence/library-native-after.log.gz)
+ran both programs in ten targets, including the four skipped cases.
+The [164 tests](evidence/library-real-suite2.log.gz) check library calls,
+real printing and the updated ontology. Set `UT_LIBRARY_TRACE=cpp` on
+the first command to inspect the generated program and both readbacks.
+
+```sh
+bun --smol experiments/issue-104/library-real.mjs
+NATIVE_DEBUG=1 bun --smol examples/programs/verify-native.mjs --jobs=1 --common-library --require-all --tasks=temperature-conversion,real-array c cpp bash python rust java javascript perl ruby php
+bun --smol test js/tests/{common-library,ontology,real-printing}.test.js
 ```
