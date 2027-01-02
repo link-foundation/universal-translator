@@ -1,3 +1,4 @@
+import { goodstein } from './goodstein.mjs';
 import { engel } from './engel.mjs';
 import { exponentiation, powerOrder } from './exponentiation.mjs';
 import { integerness } from './integerness.mjs';
@@ -669,6 +670,7 @@ export const integerGroups = {
     exponentiation,
     powerOrder,
     engel,
+    goodstein,
     zeroPower,
     derivative,
     horner,

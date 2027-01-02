@@ -119,6 +119,60 @@ test('recovers all six rational approximations from their Engel digits', () => {
   expect(digits).toEqual(exampleRows(14393));
 });
 
+test('checks both Goodstein offsets and the full diagonal through 16', () => {
+  const path = fileURLToPath(
+    new URL('../../examples/rosetta/goodstein.py', import.meta.url)
+  );
+  const result = spawnSync('python3', [path], {
+    encoding: 'utf8',
+    timeout: 5000,
+  });
+  expect(result.stderr).toBe('');
+  expect(result.status).toBe(0);
+  const lines = result.stdout.trim().split(/\r?\n/u);
+  expect(lines.length).toBe(50);
+  const rows = exampleRows(20290);
+  for (let n = 0; n < 8; n++) {
+    const row = rows.slice(10 * n, 10 * (n + 1));
+    expect(lines[n]).toBe(row.join(' '));
+    expect(lines[25 + n]).toBe([0, ...row.slice(0, 9)].join(' '));
+    expect(Number(lines[8 + n])).toBe(row[n]);
+    expect(Number(lines[33 + n])).toBe(n === 0 ? 0 : row[n - 1]);
+  }
+  for (let n = 8; n <= 10; n++) {
+    const index = 80 + 2 * (n - 8);
+    expect(Number(lines[8 + n])).toBe(1000000 * rows[index] + rows[index + 1]);
+  }
+  // At the first bump 16 becomes 3^27 - 1. At later bases each
+  // of its 27 exponents has three ternary digits. Only the bottom
+  // three coefficients need a borrow when decrementing through step 16.
+  let low = 26n;
+  for (let base = 4n; base <= 18n; base++) {
+    const old = base - 1n;
+    low =
+      (low / old / old) * base * base +
+      ((low / old) % old) * base +
+      (low % old) -
+      1n;
+    if (base >= 17n) {
+      let value = low;
+      for (let i = 3n; i < 27n; i++) {
+        value +=
+          2n *
+          base ** ((i / 9n) * base * base + ((i / 3n) % 3n) * base + (i % 3n));
+      }
+      expect(lines[base === 18n ? 24 : 49]).toBe(String(value));
+    }
+  }
+  expect(lines.slice(19, 24)).toEqual([
+    '2120126221988686',
+    '155568095557812625',
+    '6568408355712901455',
+    '295147905179358418247',
+    '14063084452070776884879',
+  ]);
+});
+
 it('continues the native integer sequences past the portable byte counter', () => {
   const numbers = safeIntegers();
   const big = bigIntegers();
