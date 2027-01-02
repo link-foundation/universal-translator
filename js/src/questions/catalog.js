@@ -100,7 +100,7 @@ export function render(expression, path = '', extra = {}) {
   return result;
 }
 
-export function recognize(expression, source) {
+export function recognize(expression, source, prefix) {
   if (!expression) {
     return undefined;
   }
@@ -121,7 +121,7 @@ export function recognize(expression, source) {
       offset += value.length;
     }
   }
-  if (offset !== source.length || !fields.model || !fields.field) {
+  if ((!prefix && offset !== source.length) || !fields.model || !fields.field) {
     return undefined;
   }
   const path = `${fields.model}.${fields.field}`;
@@ -225,16 +225,59 @@ function checkTargets(fields) {
   }
 }
 
-function checkLocalizedPhrases(phrases) {
-  for (const [key, expression] of Object.entries(phrases)) {
-    const [, role] = key.split('.');
-    if (role === 'question') {
-      checkSlots(expression, 'Question', ['model', 'field']);
-    } else if (role === 'machine') {
-      checkSlots(expression, 'Question', []);
-    } else if (role) {
-      checkSlots(expression, 'Sentence', role === 'query' ? ['binding'] : []);
+function localizedPhrases(fields, resolve, natural, phrases, bindings) {
+  for (const [language, ids] of linkFields(fields.get('localized'))) {
+    if (!Object.hasOwn(natural, language) || language === 'english') {
+      throw new Error(`Unknown question language ${language}`);
     }
+    for (const key of references(ids)) {
+      if (!key.startsWith(`${language}.`) || Object.hasOwn(phrases, key)) {
+        throw new Error(`Invalid localized question ${key}`);
+      }
+      phrases[key] = resolve(key);
+    }
+  }
+  for (const language of Object.keys(natural)) {
+    if (language === 'english') {
+      continue;
+    }
+    const rule = (role) => {
+      const key = `${language}.${role}`;
+      if (!Object.hasOwn(phrases, key)) {
+        throw new Error(`Missing localized question ${key}`);
+      }
+      return phrases[key];
+    };
+    checkSlots(rule('machine.cpu'), 'Question', []);
+    checkSlots(rule('machine.gpu'), 'Question', []);
+    checkSlots(rule('question'), 'Question', ['model', 'field']);
+    checkSlots(rule('query'), 'Sentence', ['binding']);
+    for (const role of ['model', 'web', 'program']) {
+      checkSlots(rule(role), 'Sentence', []);
+    }
+    if (Object.hasOwn(phrases, `${language}.native`)) {
+      checkSlots(rule('native'), 'Sentence', ['binding']);
+    } else {
+      for (const { details } of bindings) {
+        checkSlots(rule(details), 'Sentence', []);
+      }
+    }
+  }
+}
+
+function nativeSources(phrases, bindings) {
+  for (const item of bindings) {
+    const key = `source.${item.details}`;
+    item.sources = Object.fromEntries(
+      Object.keys(item.code).map((id) => {
+        const rule = phrases[`${key}.${id}`] ?? phrases[key];
+        if (!rule) {
+          throw new Error(`Missing question source ${key} for ${id}`);
+        }
+        checkSlots(rule, rule.kind, []);
+        return [id, render(rule)];
+      })
+    );
   }
 }
 
@@ -327,7 +370,10 @@ export function compileQuestions(source) {
   const phrases = mapFields(fields.get('phrases'), (ids) =>
     resolve(reference(ids))
   );
-  checkLocalizedPhrases(phrases);
+  const natural = table(fields.get('natural'), 'Sentence');
+  const nativeBindings = Object.values(bindings('bindings'));
+  nativeSources(phrases, nativeBindings);
+  localizedPhrases(fields, resolve, natural, phrases, nativeBindings);
   checkSlots(phrases.prefix, 'Word', []);
   checkSlots(phrases.summary, 'Sentence', ['title', 'details']);
   checkSlots(phrases.question, 'Question', ['model', 'field']);
@@ -339,8 +385,8 @@ export function compileQuestions(source) {
     model,
     names,
     phrases,
-    natural: table(fields.get('natural'), 'Sentence'),
-    bindings: Object.values(bindings('bindings')),
+    natural,
+    bindings: nativeBindings,
     services: bindings('services'),
     signals: words('signals'),
     readings: readings(fields, resolve, knownPath),

@@ -135,6 +135,10 @@ function localizedDescription(sentence, natural, path, binding) {
   const native = context.bindings.find(
     (item) => item.path === path && Object.hasOwn(item.code, binding)
   );
+  const template = native && own(context.phrases, `${natural}.native`);
+  if (template) {
+    return `${summary} ${render(template, path, { binding: native.sources[binding] })}`;
+  }
   const key =
     native?.details ?? (own(context.queries, binding) ? 'query' : binding);
   const details = own(context.phrases, `${natural}.${key}`);
@@ -154,8 +158,7 @@ function readLocalized(sentence, natural, source) {
     return lookupProgram(direct);
   }
   // Match the complete explanation before trusting its data source.
-  const [summary] = source.split('. ', 1);
-  const path = recognize(sentence, `${summary}.`);
+  const path = recognize(sentence, source, true);
   const binding =
     path &&
     answerBindings(path).find(

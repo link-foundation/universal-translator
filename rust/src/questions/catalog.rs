@@ -51,6 +51,10 @@ impl Rule {
     }
 
     pub(super) fn recognize(&self, source: &str) -> Option<String> {
+        self.recognize_selector(source, false)
+    }
+
+    pub(super) fn recognize_selector(&self, source: &str, prefix: bool) -> Option<String> {
         let mut rest = source;
         let mut model = None;
         let mut field = None;
@@ -76,7 +80,7 @@ impl Rule {
             }
         }
         let path = format!("{}.{}", model?, field?);
-        (rest.is_empty() && valid(&path)).then_some(path)
+        ((prefix || rest.is_empty()) && valid(&path)).then_some(path)
     }
 
     fn check(&self, kind: &str, slots: &[&str]) -> Result<(), String> {
@@ -174,6 +178,7 @@ pub(super) struct Binding {
     pub api: String,
     pub description: String,
     pub details: String,
+    pub sources: Strings,
     pub code: Rules,
 }
 
@@ -226,6 +231,7 @@ fn binding(
         api,
         description: details.render(""),
         details: detail_id,
+        sources: Strings::new(),
         code,
     })
 }
@@ -383,6 +389,44 @@ fn check_targets(sections: &Fields<'_>) -> Result<(), String> {
     Ok(())
 }
 
+fn localized_phrases(
+    section: &[Link],
+    rules: &Rules,
+    natural: &Rules,
+    phrases: &mut Rules,
+    bindings: &[Binding],
+) -> Result<(), String> {
+    for (language, ids) in fields(section)? {
+        if !natural.contains_key(language) || language == "english" {
+            return Err(format!("Unknown question language {language}"));
+        }
+        for key in references(ids)? {
+            if !key.starts_with(&format!("{language}.")) || phrases.contains_key(&key) {
+                return Err(format!("Invalid localized question {key}"));
+            }
+            phrases.insert(key.clone(), find(rules, &key)?.clone());
+        }
+    }
+    for language in natural.keys().filter(|name| name.as_str() != "english") {
+        let rule = |role: &str| find(phrases, &format!("{language}.{role}"));
+        rule("machine.cpu")?.check("Question", &[])?;
+        rule("machine.gpu")?.check("Question", &[])?;
+        rule("question")?.check("Question", &["model", "field"])?;
+        rule("query")?.check("Sentence", &["binding"])?;
+        for role in ["model", "web", "program"] {
+            rule(role)?.check("Sentence", &[])?;
+        }
+        if let Some(template) = phrases.get(&format!("{language}.native")) {
+            template.check("Sentence", &["binding"])?;
+        } else {
+            for item in bindings {
+                rule(&item.details)?.check("Sentence", &[])?;
+            }
+        }
+    }
+    Ok(())
+}
+
 pub(super) fn compile(source: &str) -> Result<Catalog, String> {
     let roots = links_notation::parse_lino_to_links(source).map_err(|error| error.to_string())?;
     let [root] = roots.as_slice() else {
@@ -440,18 +484,9 @@ pub(super) fn compile(source: &str) -> Result<Catalog, String> {
     let readings = readings(&sections, &rules, &names)?;
     // JavaScript uses these during discovery. Check their links here too.
     terms("signals")?;
-    let phrases = entries(section("phrases")?, |_, ids| {
+    let mut phrases = entries(section("phrases")?, |_, ids| {
         Ok(find(&rules, &reference(ids)?)?.clone())
     })?;
-    for (key, expression) in &phrases {
-        match key.split('.').nth(1) {
-            Some("question") => expression.check("Question", &["model", "field"])?,
-            Some("machine") => expression.check("Question", &[])?,
-            Some("query") => expression.check("Sentence", &["binding"])?,
-            Some(_) => expression.check("Sentence", &[])?,
-            None => {}
-        }
-    }
     find(&phrases, "prefix")?.check("Word", &[])?;
     find(&phrases, "summary")?.check("Sentence", &["title", "details"])?;
     find(&phrases, "model")?.check("Sentence", &["model", "field"])?;
@@ -476,8 +511,15 @@ pub(super) fn compile(source: &str) -> Result<Catalog, String> {
         let api = interfaces
             .remove(id)
             .ok_or_else(|| format!("Missing interface for {id}"))?;
-        let item = binding(&rules, &model, values, path, api)?;
+        let mut item = binding(&rules, &model, values, path, api)?;
+        let key = format!("source.{}", item.details);
         for target in item.code.keys() {
+            let source = phrases
+                .get(&format!("{key}.{target}"))
+                .or_else(|| phrases.get(&key))
+                .ok_or_else(|| format!("Missing question source {key} for {target}"))?;
+            source.check(&source.kind, &[])?;
+            item.sources.insert(target.clone(), source.render(""));
             let pair = format!("{}/{target}", item.path);
             if !assigned.insert(pair.clone()) {
                 return Err(format!("Ambiguous question binding {pair}"));
@@ -488,6 +530,13 @@ pub(super) fn compile(source: &str) -> Result<Catalog, String> {
     if !interfaces.is_empty() {
         return Err("Unknown question interface binding".to_owned());
     }
+    localized_phrases(
+        section("localized")?,
+        &rules,
+        &natural,
+        &mut phrases,
+        &bindings,
+    )?;
     let services = entries(section("services")?, |api, values| {
         binding(
             &rules,
@@ -559,9 +608,54 @@ mod tests {
     }
 
     #[test]
+    fn localized_questions_and_explanations() {
+        use crate::questions::{CONTEXT, translate};
+        for language in CONTEXT.natural.keys() {
+            if language != "english" {
+                for (role, path) in [
+                    ("machine.cpu", "machine.cpu"),
+                    ("machine.gpu", "machine.gpu"),
+                    ("question", "user.idNumber"),
+                ] {
+                    let text = CONTEXT.phrases[&format!("{language}.{role}")].render(path);
+                    assert_eq!(
+                        translate(&text, language, "json", None).unwrap(),
+                        format!("$.{path}\n"),
+                        "{language}"
+                    );
+                }
+            }
+            for item in CONTEXT.bindings.iter().chain(CONTEXT.services.values()) {
+                let path = if item.path.is_empty() {
+                    "account.name"
+                } else {
+                    &item.path
+                };
+                for (target, rule) in &item.code {
+                    let original = rule.render(path);
+                    let explanation = translate(&original, target, language, None).unwrap();
+                    assert_eq!(
+                        translate(&explanation, language, target, None)
+                            .unwrap()
+                            .trim(),
+                        original,
+                        "{language}"
+                    );
+                }
+            }
+        }
+    }
+
+    #[test]
     fn question_targets_are_complete_and_unambiguous() {
         for (before, after) in [
             ("arabic arabic-description", "arbaic arabic-description"),
+            ("arabic.web arabic.program", "arabic.program"),
+            ("thai.model thai.query", "thai.model hindi.query"),
+            (
+                "source.linux-bios-details firmware-file",
+                "source.linux-bios-details selector",
+            ),
             ("lino links", "line links"),
             ("os node-cpu", "device node-cpu"),
             ("    blood blood-model\n", ""),

@@ -174,3 +174,38 @@ fn localized_questions_retain_the_answering_interface() {
         }
     }
 }
+
+#[test]
+fn all_natural_profiles_keep_the_source_and_selector() {
+    let mut examples = Vec::new();
+    for api in ["model", "web", "program", "os"] {
+        examples.push(("python", "machine.cpu", Some(api)));
+    }
+    examples.extend([
+        ("javascript", "machine.cpu", None),
+        ("python", "machine.gpu", None),
+        ("python", "account.userID", Some("web")),
+    ]);
+    for id in ["json", "yaml", "xml", "graphql", "sql", "links", "linq"] {
+        examples.push((id, "machine.cpu", None));
+    }
+    for (from, path, api) in examples {
+        let source =
+            questions::translate(&format!("What is {path}?"), "english", from, api).unwrap();
+        let english = questions::translate(&source, from, "english", None).unwrap();
+        for language in natural_languages() {
+            let id = language.id;
+            let explanation = questions::translate(&source, from, id, None).unwrap();
+            assert_eq!(
+                questions::translate(&explanation, id, from, None).unwrap(),
+                source,
+                "{id}"
+            );
+            assert_eq!(
+                questions::translate(&explanation, id, "english", None).unwrap(),
+                english,
+                "{id}"
+            );
+        }
+    }
+}

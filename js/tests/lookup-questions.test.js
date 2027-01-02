@@ -250,3 +250,37 @@ it('retains the answering interface through localized questions and explanations
     }
   }
 });
+
+it('keeps the data source and selector through every natural profile', () => {
+  const examples = [
+    ...['model', 'web', 'program', 'os'].map((api) => [
+      'python',
+      translateQuestion(cpu, 'python', { api }),
+    ]),
+    ['javascript', translateQuestion(cpu, 'javascript')],
+    ['python', translateQuestion(gpu, 'python')],
+    [
+      'python',
+      translateQuestion('What is account.userID?', 'python', { api: 'web' }),
+    ],
+    ...['json', 'yaml', 'xml', 'graphql', 'sql', 'links', 'linq'].map((id) => [
+      id,
+      translateQuestion(cpu, id),
+    ]),
+  ];
+  for (const { id } of translator.naturalLanguages()) {
+    for (const [from, source] of examples) {
+      const explanation = translateQuestion(source, id, { from });
+      assert.equal(
+        translateQuestion(explanation, from, { from: id }),
+        source,
+        id
+      );
+      assert.equal(
+        translateQuestion(explanation, 'english', { from: id }),
+        translateQuestion(source, 'english', { from }),
+        id
+      );
+    }
+  }
+});

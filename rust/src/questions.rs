@@ -133,6 +133,10 @@ fn localized_description(
         .iter()
         .find(|item| item.path == path && item.code.contains_key(binding))
     {
+        if let Some(template) = CONTEXT.phrases.get(&format!("{natural}.native")) {
+            let text = template.expand(path, &[("binding", &native.sources[binding])]);
+            return format!("{summary} {text}");
+        }
         native.details.as_str()
     } else if CONTEXT.queries.contains_key(binding) {
         "query"
@@ -165,8 +169,7 @@ fn read_localized(sentence: &catalog::Rule, natural: &str, source: &str) -> Opti
     {
         return Some(program(&path, "auto"));
     }
-    let (summary, _) = source.split_once(". ")?;
-    let path = sentence.recognize(&format!("{summary}."))?;
+    let path = sentence.recognize_selector(source, true)?;
     let binding = answer_bindings(&path)
         .find(|candidate| localized_description(sentence, natural, &path, candidate) == source)?;
     Some(program(&path, binding))
