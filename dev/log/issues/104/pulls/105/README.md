@@ -53,6 +53,8 @@ Times are UTC. Line numbers refer to the [decompressed logs](evidence/README.md)
 | 03:33–38 | [Three-valued logic and two more games](numbers-and-scans.md#three-valued-logic) | Added all nine pairs of trits and six game sessions. |
 | 03:40 | At `d53a7fdf2`, the [Rust job](evidence/164873742070.log.gz) passed the procedure pointer regression on line 16601. Lines 20627–20634 show four shards. | Both engines checked 10,939 typed inputs across 573 pages. |
 | 03:41 | [Rattle unions](rattle/README.md#union-declarations) | The JavaScript reader retained one more pinned program. The compiler still rejects the feature. |
+| 03:43–58 | [Inventory](evidence/164884516196.log.gz) lines 356–358, 455 and 513. [Parity](evidence/164884516095.log.gz) lines 2328 and 2341. | At `c86c434b4`, 989 of 1,794 tasks had complete inputs. The live API returned 403. Thirteen requirement groups and 745 source files still failed. |
+| 03:46–59 | [Native compiler comparison](rattle/README.md#preserving-compiler-errors) and [SQLite helper replay](numbers-and-scans.md#three-valued-logic) | The new compiler check caught seven changed outcomes. All 54 values matched after scoping repeated conditional calls. |
 
 ## Release policy and reproduction
 

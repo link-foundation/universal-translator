@@ -251,6 +251,29 @@ of 286 sources and matched the other 12 reader errors. The [item tests](../evide
 [grammar conversion](../evidence/rattle-union-grammar-check.log.gz)
 and [parity inventory](../evidence/parity-fourteen.log.gz) passed locally.
 
+## Preserving compiler errors
+
+Running the pinned compiler on both versions revealed [seven discrepancies](../evidence/164884434144.log.gz)
+that a second translation alone missed. Three invalid programs compiled.
+Line 1060 shows a top-level format macro moved into main. Lines 1198
+and 1240 show a trailing comma turned a proof clause into a trait bound.
+The readers now preserve item position and the original boundary before
+an ambiguous body.
+
+Four other programs still failed but gave different errors. Lines 1017,
+1028, 1037 and 1117 cover a comparison chain, discarded branch values,
+an unresolved format capture and a dereference after a block. The
+[regression cases](../../../../../../../js/tests/rattle-diagnostics.test.js)
+exercise these distinctions alongside grouped expressions and statement
+blocks. [The local run](../evidence/rattle-diagnostics-suite.log.gz)
+passed 469 tests. The [reader inventory](../evidence/rattle-diagnostics-corpus.log.gz)
+still counts 274 stable translations and 12 expected reader errors.
+
+In the same run, [core lines 367–380](../evidence/164884434368.log.gz)
+show the proof and execution results for the translated binaries.
+The abort in never produced status 132, unsafe_bounds returned 1 and
+wide returned 7. The harness checks each exit independently.
+
 ## Reproduction
 
 From the repository root, use the pinned checkout and the tested Rust CLI

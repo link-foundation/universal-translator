@@ -122,7 +122,15 @@ for name in ["issue-104.json", "pr-105.json", "issues-104-comments.json",
              "7687-nested.log", "sql-turns-before.log", "sql-turns-after.log",
              "sql-turns-digests.log", "turns-native.log", "rattle-union-before.log",
              "rattle-union-after.log", "rattle-union-grammar-check.log",
-             "rattle-union-errors.log", "parity-fourteen.log", "fixture-fourteen.log"]:
+             "rattle-union-errors.log", "parity-fourteen.log", "fixture-fourteen.log",
+             "164884434144.log", "164884434368.log", "164884434379.log",
+             "164884516095.log", "164884516196.log", "164884515911.log",
+             "conditional-helper-before.log", "conditional-helper-after.log",
+             "conditional-helper-batch.log", "conditional-helper-bun.log",
+             "7687-helper-replay.log", "parity-fifteen.log", "fixture-fifteen.log",
+             "rattle-diagnostics-before.log", "rattle-diagnostics-after.log",
+             "rattle-diagnostics-suite.log", "rattle-diagnostics-corpus.log",
+             "rattle-diagnostics-bun.log", "parity-sixteen.log", "fixture-sixteen.log"]:
     pack(source / name, name)
 (dest / "README.md").write_text("""# Captured Actions evidence
 

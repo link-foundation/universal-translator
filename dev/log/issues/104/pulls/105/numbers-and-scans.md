@@ -56,8 +56,16 @@ six results on each of the nine ordered pairs. The [first implementation](eviden
 used a helper called inside two loops. The SQL planner refused nested
 calls in that context. The portable example now uses direct comparisons.
 The [131 inputs](evidence/7687-probe.log.gz), [native checks](evidence/7687-native.log.gz)
-and [fixture tests](evidence/trit-tests.log.gz) passed. General SQL
-lowering of nested helpers in loops remains open.
+and [fixture tests](evidence/trit-tests.log.gz) passed.
+
+The [small reproducer](evidence/conditional-helper-before.log.gz) isolated
+the failure to repeated calls to one conditional integer helper. Each
+eager call now gets private argument copies and local variables, with a
+shared result slot. The planners allow up to 16 call sites and check the
+existing combined execution budget. [All 54 values](evidence/7687-helper-replay.log.gz)
+matched when replaying the original helper in SQLite and JavaScript.
+The [SQLite tests](evidence/conditional-helper-batch.log.gz) include a
+guard against eager evaluation inside short-circuited expressions.
 
 ## Line input with random choices
 
