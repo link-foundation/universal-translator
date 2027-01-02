@@ -123,3 +123,32 @@ scalar operations each source calls. The expected rows for list order
 compare UTF-8 bytes so supplementary characters sort by scalar value.
 The [sequence programs](priority/sequences.mjs) test both growing arrays
 and indexed writes into preallocated storage.
+
+## Prime triangle
+
+Run `bun examples/rosetta/prime-triangle.mjs` to see one valid row and
+the number of arrangements at each size from 2 through 20. The first
+entry is 1 and the last is the row size. Each adjacent pair sums to a
+prime. The [generator](prime-triangle.mjs) yields a fresh array per row.
+The optional `--all` flag prints every arrangement, including 1,588,162
+rows at size 20 alone.
+
+[Page 14224](14224.json) checks every row and the counts at sizes 2
+through 9. This keeps the decimal representation of each permutation
+within a signed 32-bit integer in the portable examples.
+
+## Sorting with a callback and stable keys
+
+Run `bun examples/rosetta/sorting.mjs` or `python3 examples/rosetta/sorting.py`.
+Both examples use a comparison callback to sort words by decreasing
+code point count and then by the lowercase word. They sort the city
+table twice, each time starting with the original order. For the city
+key, US Birmingham precedes UK Birmingham. For the country key, UK
+London stays first.
+
+The built-in [JavaScript array sort](https://tc39.es/ecma262/multipage/indexed-collections.html#sec-array.prototype.sort)
+and [Python sorted](https://docs.python.org/3/howto/sorting.html#sort-stability-and-complex-sorts)
+both guarantee stability for equal keys. The [JavaScript](sorting.mjs)
+and [Python](sorting.py) files demonstrate tasks 344 and 2208 with their
+native libraries. Cross-language support for custom sorting still needs
+a translator and independent fixtures.
