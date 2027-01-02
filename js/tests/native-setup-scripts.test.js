@@ -927,6 +927,7 @@ itUnless(sandboxed, noPosixShell)(
       'dialect',
       'language',
       'proofs',
+      'language-proofs',
     ]) {
       const result = checkRattleContracts({ RATTLE_SUITE: suite });
       expect(result.status).toBe(0);
@@ -936,10 +937,10 @@ itUnless(sandboxed, noPosixShell)(
       expect(result.calls.includes('--verify-library')).toBe(suite === 'core');
       expect(result.calls.includes('--verify-binary')).toBe(suite === 'core');
       expect(result.calls.includes('scripts/check-rattle-language.mjs')).toBe(
-        suite === 'language'
+        suite === 'language' || suite === 'language-proofs'
       );
       expect(result.calls.includes('scripts/rattle-language-proofs.mjs')).toBe(
-        suite === 'proofs'
+        suite === 'proofs' || suite === 'language-proofs'
       );
       expect(result.calls.includes('/long_arrays')).toBe(suite === 'dialect');
     }

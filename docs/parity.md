@@ -68,7 +68,10 @@ invalid archives and unsupported completion claims. See [open requirements](REQU
 and the [Rosetta inventory](../examples/rosetta/README.md).
 
 Pipeline Status requires the parity and Rosetta jobs independently of
-publication. The dedicated Rattle dispatch checks its requested proof.
+publication. The dedicated Rattle dispatch checks the pinned language
+programs and proof verdicts with both the JavaScript and Rust translators.
+It builds the Rust CLI from the selected revision. The full native dispatch
+reuses its tested Rust binary after checking the source tree.
 Automatic and instant publication require lint, credential preflight, a
 built and exercised Docker image, and the release smoke job. That job
 checks the public library, packed npm installation, CLI pipes, HTTP API,

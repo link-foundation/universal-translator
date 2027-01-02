@@ -27,9 +27,15 @@ env:
 
 jobs:
   rattle-verdicts:
-    name: Prove translated libraries and run each verified executable
+    name: Prove translated libraries and run each verified executable (${{ matrix.engine }})
     runs-on: ubuntu-24.04
     timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix:
+        # Native validation supplies the tested Rust executable. The focused
+        # dispatch skips the full build matrix, so build just the CLI here.
+        engine: ${{ fromJSON(inputs.native && '["rust"]' || '["javascript","rust"]') }}
     env:
       RATTLE_SUITE: proofs
       RATTLE_VERBOSE: '1'
@@ -49,6 +55,20 @@ jobs:
           EXPECTED: ${{ inputs.source-tree }}
         run: test -n "$EXPECTED" && test "$(git rev-parse 'HEAD^{tree}')" = "$EXPECTED"
       - run: npm ci --no-audit --no-fund
+      - uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31
+        if: matrix.engine == 'rust' && !inputs.native
+        with: { toolchain: stable }
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        if: matrix.engine == 'rust' && !inputs.native
+      - name: Build the Rust CLI for the focused language and proof checks
+        if: matrix.engine == 'rust' && !inputs.native
+        env:
+          CARGO_BUILD_JOBS: '1'
+          CARGO_INCREMENTAL: '0'
+          CARGO_PROFILE_DEV_DEBUG: '0'
+        run: |
+          cargo build --locked --bin universal-translator
+          echo "RATTLE_SUITE=language-proofs" >> "$GITHUB_ENV"
       - name: Fetch the tested Rust translator for native validation
         if: inputs.native
         uses: actions/download-artifact@v8
@@ -58,7 +78,7 @@ jobs:
           name: ${{ inputs.artifact-name }}
           path: target/debug
       - name: Select the Rust translator
-        if: inputs.native
+        if: matrix.engine == 'rust'
         run: |
           chmod +x target/debug/universal-translator
           echo "UT_RUST=$PWD/target/debug/universal-translator" >> "$GITHUB_ENV"

@@ -315,9 +315,21 @@ describe('translation-only CI', () => {
       'rattle-verdicts'
     ];
     expect(worker.env.RATTLE_SUITE).toBe('proofs');
+    expect(worker.strategy['fail-fast']).toBe(false);
+    expect(worker.strategy.matrix.engine).toBe(
+      `\${{ fromJSON(inputs.native && '["rust"]' || '["javascript","rust"]') }}`
+    );
+    const build = worker.steps.find((step) =>
+      step.run?.includes('cargo build --locked --bin universal-translator')
+    );
+    expect(build.if).toBe("matrix.engine == 'rust' && !inputs.native");
+    expect(build.env.CARGO_BUILD_JOBS).toBe('1');
+    expect(build.run).toContain('RATTLE_SUITE=language-proofs');
     expect(
       worker.steps.some(
-        (step) => step.if === 'inputs.native' && step.run?.includes('UT_RUST=')
+        (step) =>
+          step.if === "matrix.engine == 'rust'" &&
+          step.run?.includes('UT_RUST=')
       )
     ).toBe(true);
   });
