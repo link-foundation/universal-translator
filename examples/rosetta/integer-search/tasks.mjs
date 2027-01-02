@@ -1,3 +1,4 @@
+import { primeTriangle } from './prime-triangle.mjs';
 import { egyptian } from './egyptian.mjs';
 import { goodstein } from './goodstein.mjs';
 import { permutationCycles, factoradic } from './permutation-indices.mjs';
@@ -983,6 +984,7 @@ export const integerGroups = {
     leastSquares,
   ],
   'rosetta-prime-patterns': [
+    primeTriangle,
     ...primePatterns,
     iccanobif,
     oneTwo,
