@@ -130,3 +130,22 @@ independently. The [portable comparison](evidence/goodstein-probe.log.gz)
 uses one algorithm that reinterprets digits and another that borrows in
 the polynomial before evaluation. It covers the first ten terms for
 seeds 0 to 7 and the remaining required diagonal through 10.
+
+## Egyptian fractions
+
+The [example](../../../../../../examples/rosetta/egyptian.py) for page
+10075 finds the longest expansion and the largest final denominator
+independently. In denominator order, the first record holders through
+99 are 44/53 and 8/97. Through 999 they are 641/796 and 36/457. The
+[full run](evidence/egypt-native.log.gz) prints every term, including
+the 2,847-digit final denominator for 36/457.
+
+The [portable cases](../../../../../../examples/rosetta/integer-search/exact-arithmetic.md#greedy-egyptian-fractions-10075)
+use seven base-10,000 words per denominator for the three sample inputs.
+This lets a fixed-width target retain all 25 digits of the final term of
+5/121. [Input checks](evidence/egypt-probe.log.gz) cover 131 sources and
+twelve translation directions among Python, JavaScript, Rust and Go.
+The longer record search runs independently in Python. The first
+[scheduling check](evidence/egypt-budget.log.gz) exceeded the algebra
+group's estimate. Redistributing the cases kept every example scheduled
+exactly once and [passed the original budget](evidence/egypt-checks.log.gz).

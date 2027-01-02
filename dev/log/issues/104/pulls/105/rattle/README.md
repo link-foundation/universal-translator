@@ -300,6 +300,47 @@ incomplete draw. Compare [before](examples-before.png) and
 [The pinned JavaScript run](../evidence/rattle-fragment-corpus.log.gz)
 retains the same 274 translations and 12 expected errors.
 
+## Checking the language programs
+
+At `39657e76e`, the [contract run](../evidence/164900885581.log.gz)
+rejected an invalid omega proof on line 347 and ran three binaries with
+successful verdicts on lines 383, 395 and 402. The [core run](../evidence/164900885626.log.gz)
+on lines 385–397 includes nine language programs whose own proofs
+passed. Separately the [JavaScript dialect run](../evidence/164900885427.log.gz)
+recorded 274 stable translations and 12 expected rejections at lines
+1293–1294.
+
+Readback alone missed a changed exit status. A freestanding macro using
+`builtin # line` returned [4 before translation and 5 after it](../evidence/position-orig.log.gz).
+Formatting moved the call. Both engines now keep the original layout
+when a position macro can observe it and the typed translation otherwise
+agrees. Run `bash experiments/issue-104/rattle-position.sh` to check
+[both results are 4](../evidence/position-fixed.log.gz).
+
+The [language runner](../../../../../../../scripts/check-rattle-language.mjs)
+reads the upstream [program_test expectations](https://github.com/ever-guild/rattle/blob/b49407d26f132d3c2dc5433d9f2c59a73d01c19c/rattle/tests/defs.bzl#L117-L155).
+The [extracted rules](../evidence/rattle-programs.json.gz) describe 195
+crates. Of the 157 programs, 152 have interpreter checks and five disable
+interpretation. Fifty name a file for byte-for-byte output comparison.
+The rest require empty output. The runner checks every program's executable
+with the upstream 8 MiB stack, a 1 GiB virtual memory ceiling and no core
+dumps. Two cases expect SIGTRAP. The compiler builds these binaries with
+`--unproved`. Only the separate theorem and verdict runs establish proofs.
+
+| Observation | Cause and regression |
+| --- | --- |
+| [Staging](../evidence/164906514817.log.gz) lines 314–321 | A quote and comment opener in a script launcher reached the macro scanner. Both engines now skip the preamble. Set `RATTLE_VERBOSE=1` to see each staged path and compiler step. |
+| [37 programs passed](../evidence/164907446123.log.gz). The first compiler error is on line 493. | Library interface export needs a layout for each direct provider. MIR only needs those layouts for cross-crate constants. The fixture checks both argument lists. |
+| [156 passed](../evidence/164908212388.log.gz). Lines 558–565 show the failure on `generic_statics`. | The reader lost the parentheses around `(black_box(&TABLE).bytes)` and the compiler looked up a method on `&Table`. The paired regressions check simple names and call receivers with and without grouping. [Before](../evidence/field-before.log.gz) and [after](../evidence/field-after.log.gz). |
+| [Four executable regressions](../evidence/rattle-exe-before.log.gz) | An interpreter result could pass while the executable returned a different status, output or signal. [129 runner and workflow tests](../evidence/rattle-exe-ci.log.gz) passed. The [freestanding program](../evidence/rattle-free-exe.log.gz) passed MIR and native execution under emulation. |
+
+The [local tests](../evidence/rattle-field-suite.log.gz) passed 476 cases
+after the field change, including [the pinned dialect comparison](../evidence/rattle-field-corpus.log.gz)
+as a separate run. [Staging](../evidence/stage-field.log.gz) checks source
+availability and translation only. The local emulated compiler
+[could not compile core](../evidence/interpreter-small.log.gz) within the
+memory limit. Use the hosted Linux runs for the full suite.
+
 ## Reproduction
 
 From the repository root, use the pinned checkout and the tested Rust CLI
@@ -311,6 +352,8 @@ x86-64 and needs memory for AnTT and the dependency interfaces.
 node --test --test-concurrency=1 js/tests/rattle-*.test.js
 UT_RUST=/path/to/universal-translator bash scripts/check-rattle-dialect.sh library
 bash scripts/with-rattle.sh bash scripts/check-rattle-contracts.sh
+RATTLE_SUITE=language bash scripts/with-rattle.sh bash scripts/check-rattle-contracts.sh
+UT_RUST=/path/to/universal-translator RATTLE_SUITE=language bash scripts/with-rattle.sh bash scripts/check-rattle-contracts.sh
 ```
 
 To run only the claims executable checks, set `RATTLE` to the absolute
@@ -331,14 +374,16 @@ for name in erased_runs lexical; do
 done
 ```
 
-The local emulator required an extra copy of the executable name before
-its first argument. For the claims run I set `RATTLE_QEMU` to a Bash
-adapter containing the following command. For the standalone checks I
-prefixed each compiler and program invocation with the same adapter and
-`-s 67108864 -cpu max`. Native Linux x86-64 with AVX2 needs no adapter.
+The early claims run needed an extra copy of the executable name.
+QEMU 10.0.13 accepts the normal argument list. For the later local
+position and freestanding runs, use the bounded wrapper below.
+Native Linux x86-64 with AVX2 needs no adapter.
 
 ```bash
-exec /path/to/qemu-x86_64 "${@:1:5}" "$5" "${@:6}"
+export QEMU_X86_64=/path/to/qemu-x86_64
+export RATTLE_QEMU="$PWD/experiments/issue-104/qemu-rattle.sh"
+bash experiments/issue-104/rattle-position.sh
+FREESTANDING=1 node experiments/issue-104/rattle-language.mjs erased_runs
 ```
 
 For the 312-file check, set `tests` to the pinned checkout's `rattle/tests`
