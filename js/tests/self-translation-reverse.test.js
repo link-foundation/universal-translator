@@ -74,12 +74,27 @@ describe('bidirectional engine translation', () => {
         const original = await import(new URL(js, root).href);
         const actual = await load(
           recovered.replace(
-            './question-aspects.js',
-            new URL('js/src/meta/question-aspects.js', root).href
+            /from '(\.\/(?:question-aspects|tree)\.js)'/gu,
+            (_, specifier) =>
+              `from '${new URL(specifier, new URL(js, root)).href}'`
           )
         );
         assert.deepEqual(Object.keys(actual), Object.keys(original));
         for (const name of Object.keys(original)) {
+          if (name === 'markImprecision') {
+            const node = { kind: 'Number', type: 'integer' };
+            const input = {
+              kind: 'ArrayLiteral',
+              items: [
+                { ...node, value: 1.5 },
+                { ...node, value: Number.MAX_SAFE_INTEGER + 1 },
+                { ...node, value: 3 },
+                { ...node, value: 1.5, imprecision: 'ambiguous' },
+              ],
+            };
+            assert.deepEqual(actual[name](input), original[name](input));
+            continue;
+          }
           if (typeof original[name] === 'function') {
             assert.ok(
               ['splitVersion', 'questionKey', 'answerKey'].includes(name)
