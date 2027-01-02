@@ -1,0 +1,28 @@
+Checking formatting...
+All matched files use Prettier code style!
+Picked up JAVA_TOOL_OPTIONS: -Xmx64m -XX:ActiveProcessorCount=1
+18580 Iccanobif primes 123 textual profiles, 10 outputs
+Picked up JAVA_TOOL_OPTIONS: -Xmx64m -XX:ActiveProcessorCount=1
+18638 One-two primes 123 textual profiles, 10 outputs
+Picked up JAVA_TOOL_OPTIONS: -Xmx64m -XX:ActiveProcessorCount=1
+13648 Wieferich primes 123 textual profiles, 2 outputs
+Page 18580 passed native C with signed overflow trapping
+Page 18580 passed native Python, SQLite and output checks
+Page 18638 passed native C with signed overflow trapping
+Page 18638 passed native Python, SQLite and output checks
+Page 13648 passed native C with signed overflow trapping
+Page 13648 checked all 669 prime residues
+Page 13648 passed native Python, SQLite and output checks
+bun test v1.5.0 (9749a871a)
+
+js/tests/rosetta-integer-search.test.js:
+(pass) leaves room for slow native runs within the integer job budget [0.29ms]
+(pass) schedules every integer contract exactly once in native CI [1.21ms]
+(pass) pinned integer searches > reproduces the independent sources and rows of page 18580 [247.73ms]
+(pass) pinned integer searches > reproduces the independent sources and rows of page 18638 [173.58ms]
+(pass) pinned integer searches > reproduces the independent sources and rows of page 13648 [174.26ms]
+
+ 5 pass
+ 682 filtered out
+ 0 fail
+Ran 5 tests across 1 file. [1297.00ms]
