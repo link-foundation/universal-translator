@@ -29,7 +29,7 @@ fits signed 32-bit arithmetic.
 
 ## Goodstein sequence
 
-[The task text](https://rosettacode.org/wiki/Goodstein_Sequence) places
+[The task text](https://rosettacode.org/wiki/Special:PermanentLink/420446) places
 a zero before the seed and would next require base one. The
 [linked sequence](https://oeis.org/A266201) starts with the seed at
 index zero and first changes base two to base three. The
