@@ -377,7 +377,7 @@ impl Emitter {
                     || name.contains('\'')
                     || name
                         .split_whitespace()
-                        .any(|word| matches!(word, "mut" | "pin"))
+                        .any(|word| matches!(word, "mut" | "pin" | "dyn"))
                     || name.matches('&').nth(1).is_some())
                 && let Some(written) = super::rattle_contracts::annotation(name)
             {

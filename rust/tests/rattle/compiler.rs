@@ -26,6 +26,18 @@ fn keeps_multi_element_tuple_return_types_with_a_final_comma() {
 }
 
 #[test]
+fn preserves_trait_object_names_in_array_parameters() {
+    stable(
+        "pub fn each_pass(parents: [&dyn Parent; 2], flag: bool) -> u32 { 0 }",
+        &["parents: [&dyn Parent; 2]"],
+    );
+    stable(
+        "pub fn borrow(parents: &mut [&dyn Parent]) {}",
+        &["parents: &mut [&dyn Parent]"],
+    );
+}
+
+#[test]
 fn preserves_array_arguments_with_wide_separated_extents() {
     stable(
         r##"pub fn as_slice(array: &[(); 5_000_000_000]) -> &[()] ensures { true } { array }"##,
