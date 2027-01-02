@@ -171,6 +171,46 @@ fn machine_strings_unicode_offsets_and_nested_comments_are_preserved() {
 }
 
 #[test]
+fn adjacent_comment_openers_are_separate_from_compound_operators() {
+    for (language, operator, comment) in [
+        ("javascript", "+=", "/* number */"),
+        ("sql", "<=", "-- number"),
+        ("gas", "+", "/* number */"),
+        ("cil", "=", "/* number */"),
+    ] {
+        let syntax = language_syntax(language).unwrap();
+        let source = format!("{operator}{comment}\r\n");
+        let chars: Vec<_> = source.chars().collect();
+        let tokens = layout_tokens(&chars, &Marks::of(&syntax));
+        let boundary = operator.chars().count();
+        assert_eq!(tokens.len(), 2, "{language}");
+        assert_eq!(tokens[0].kind, Kind::Operator);
+        assert_eq!(tokens[1].kind, Kind::Comment);
+        assert_eq!((tokens[0].start, tokens[0].end), (0, boundary));
+        assert_eq!(
+            (tokens[1].start, tokens[1].end),
+            (boundary, chars.len() - 2)
+        );
+    }
+    assert_eq!(
+        translate_comments(
+            ".long 1+/* number */2\r\n",
+            "gas",
+            Some("english"),
+            "russian"
+        )
+        .unwrap(),
+        ".long 1+/* число */2\r\n"
+    );
+    assert!(
+        translate_comments("x =/* number", "cil", Some("english"), "russian")
+            .unwrap_err()
+            .message
+            .contains("Unterminated comment")
+    );
+}
+
+#[test]
 fn sql_query_comments_and_whitespace_are_kept_in_place() {
     let source = "\r\n-- number\r\n\r\nSELECT age FROM people AS person; -- sequence\r\n\r\n";
     let expected = source

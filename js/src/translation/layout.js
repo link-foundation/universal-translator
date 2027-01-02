@@ -164,12 +164,21 @@ const tokenReaders = [
     const end = runWhile(chars, index, isWordChar);
     return ['word', end, `w${wordKey(chars.slice(index, end))}`];
   },
-  // Operators are runs of marks, so += is not read as + and =.
-  (chars, index) => {
+  // Keep compound operators together but leave adjacent comment openers
+  // for the comment readers, even without an intervening space.
+  (chars, index, { lineComment, blockComment }) => {
     if (!isOperatorChar(chars[index])) {
       return undefined;
     }
-    const end = runWhile(chars, index, isOperatorChar);
+    let end = index + 1;
+    while (
+      end < chars.length &&
+      isOperatorChar(chars[end]) &&
+      !(lineComment && startsAt(chars, end, lineComment)) &&
+      !(blockComment && startsAt(chars, end, blockComment[0]))
+    ) {
+      end += 1;
+    }
     return ['operator', end, `p${chars.slice(index, end).join('')}`];
   },
   (chars, index) => [markKind(chars[index]), index + 1, `p${chars[index]}`],
