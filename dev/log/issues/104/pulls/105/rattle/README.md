@@ -470,3 +470,34 @@ These measurements do not establish that proofs fit locally. The
 [upstream memory measurements](https://github.com/ever-guild/rattle/blob/b49407d26f132d3c2dc5433d9f2c59a73d01c19c/rattle/bazel/proofs.bzl#L41-L57)
 give 7,900 MB for a large library theorem alone. The proof job must run
 on a larger runner.
+
+## Standard library inputs
+
+At `a6fe2c19a` the [hosted compiler](../evidence/164975825754.log.gz)
+checked 123 theorems, 28 libraries and 228 executable verdicts. These
+cover 95 default, 95 baseline and 19 each of the two optimized builds.
+The [language run](../evidence/164940603871.log.gz) also checked 152
+interpreter outcomes, 157 default executables and 78 extra unproved
+builds. The [dialect check](../evidence/164940603726.log.gz) reports
+12 expected rejections and 274 stable translations on lines 1303–1304.
+
+Those numbers cover translated test programs. The shared staging
+function returned the original source path for each standard library.
+The separate dialect check translated standard interfaces but did not
+supply them to the executable or theorem checks. The [regression](../evidence/libstage-before.log.gz)
+at lines 189, 203 and 216 caught the original `core/src/lib.rt` path
+in the staged inputs, native compiler and proof runner.
+
+Both runners now pass the selected translator to the crate translator.
+This retains the vendor link checks and copies AnTT files unchanged.
+Every consumer gets interfaces and layouts from the staged library.
+The theorem step reads that same library and its staged proof inputs.
+The upstream logic, expected results, disabled proofs and module
+exclusions remain independent of translation.
+
+Run `node --test js/tests/rattle-project.test.js` for the [41 tests](../evidence/libstage-updated.log.gz).
+With the pinned source path in `RATTLE_LIBRARY`, run
+`RATTLE_VERBOSE=1 node experiments/issue-104/rattle-language.mjs --stage`.
+The [local staging check](../evidence/libstage-corpus.log.gz) records all
+nine standard libraries and 195 crates. The [follow-up run](https://github.com/link-foundation/universal-translator/actions/runs/53277378632)
+uses the pinned native compiler on those inputs.

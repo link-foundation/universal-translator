@@ -68,6 +68,11 @@ Times are UTC. Line numbers refer to the [decompressed logs](evidence/README.md)
 | 05:11 | [Compiler sources](evidence/164909868135.log.gz) lines 5636–5637 | Both engines reproduced all 5,200 stable translations and the expected rejection at `39657e76e`. This check does not execute those programs. |
 | 05:16–18 | [Native regex](evidence/164901614183.log.gz) lines 7557 and 7633 | The JavaScript and Rust jobs both require a Swift 1 compiler. The hosted runner lacks `swiftc-1`. |
 | 05:19–30 | [Permutation examples and SQLite guard checks](array-guards.md) | Verified two additional input sets and preserved conditional array reads. Full inventory and the two large vector programs still fail. |
+| 06:38–07:55 | [PR checks](evidence/53261246925.log.gz) lines 690–691, 4782 and 4796 | 998 complete input sets, 519 absent, 277 partial. The audit blocked 747 files and left 13 requirement groups open. |
+| 06:44–09:11 | [Native rechecks](native-rechecks.md) | Fixed SQLite early returns and loop conditions, truncation on C# and Kotlin and the scope of descending loop variables. Added Jacobsthal and Pell programs. Rechecked the shrinking Fibonacci bound and regenerated parity. |
+| 08:29–09:10 | [First hosted proof run with all variants](rattle/README.md#standard-library-inputs) | Executed 228 verified variants. Review found that the standard library inputs came from the original checkout. |
+| 09:13–17 | [Superseded PR run](evidence/53276717097.log.gz) lines 316–317, 434, 2824 and 2838 | Both inventory jobs failed. There were 1,000 complete inputs out of 1,794, with 169,428 independent sources. Unfinished requirements and self-translation remained red. |
+| 09:14–18 | [Fixed records, Markov and paraffins](native-rechecks.md#sqlite-integer-calls) and [library staging](rattle/README.md#standard-library-inputs) | Guarded indexing and two smaller algorithms restored SQL execution. Both Rattle runners now translate standard dependencies before compilation. |
 
 ## Release policy and reproduction
 
