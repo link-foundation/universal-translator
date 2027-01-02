@@ -65,7 +65,7 @@ modules:
           sha256 65cf2a281ebf0d3cd4302504977b5d6d5092efa998a0b9c6934905ce25d127cd
           reexports
         rust/src/meta/sqlite_text_inputs/columns.rs
-          sha256 b97133e116aad3a8c32620e059fbcbb477d0162d2a0ea9fef0e447247b09282a
+          sha256 aa3b63c51477b90f88e24d1348e21b9b3496ac69def3db1bc1a1d865f4026813
           reexports
         rust/src/meta/sqlite_text_inputs/slices.rs
           sha256 6bc8c3b2fcd46fd614a0ed48a2056b3d78e6ad41730fe00b07b9f10fe9aa0aa8
@@ -91,6 +91,10 @@ modules:
         implementations
           rust
             rust/src/meta/sqlite_text_inputs/slices.rs function dictionary 271
+      packedread
+        implementations
+          rust
+            rust/src/meta/sqlite_text_inputs/columns.rs function packed_read 107
       specialize
         implementations
           rust
