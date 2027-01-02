@@ -911,25 +911,25 @@ modules:
     files
       javascript
         js/src/formal/machine-reader-jvm-typed.js
-          sha256 26b32a609ef721091c5b3a98db3ec6083b6a7b3e50a80c0b7775519dc1727347
+          sha256 51df57141ff7db8f8e8652d0f52ce4946ff6076ca2df7f7a598f6908799ad93d
           reexports
       rust
         rust/src/formal/machine_reader_jvm_typed.rs
-          sha256 580e7dc9ea2fc417d5cba896b8bc5fdd4e598135b10076a05b690368e50082db
+          sha256 fa54a269962c9291f021e13ce3ca50aaaf70172c7d407847d15a0fdd62ab7e5b
           reexports
     api
       read
         implementations
           rust
-            rust/src/formal/machine_reader_jvm_typed.rs function read 467
+            rust/src/formal/machine_reader_jvm_typed.rs function read 498
       readtypedclass
         implementations
           javascript
-            js/src/formal/machine-reader-jvm-typed.js function readTypedClass 392
+            js/src/formal/machine-reader-jvm-typed.js function readTypedClass 418
       typedprefix
         implementations
           javascript
-            js/src/formal/machine-reader-jvm-typed.js VariableDeclarator typedPrefix 7
+            js/src/formal/machine-reader-jvm-typed.js VariableDeclarator typedPrefix 8
   'module:js/src/formal/machine-reader-jvm-verification.js'
     kind module
     files
@@ -1186,7 +1186,7 @@ modules:
     files
       javascript
         js/src/formal/machine-reader-wasm-binary.js
-          sha256 540af7aa95a932736621916e72d7e424582de58bd838b3762fcd5fb8a94acba7
+          sha256 2d2309c3073089f367c9bb4a282fc031472c4dae0bf63d726eb049deb9c0992f
           reexports
         js/src/formal/machine-reader-wasm-imports.js
           sha256 a0f0ea3ac98b631ca20b8c208f34ba93d21b69e38d50c61f5567a2d7ac5fb281
@@ -1204,13 +1204,13 @@ modules:
             narrowPrint
       rust
         rust/src/formal/machine_reader_wasm_binary.rs
-          sha256 ae248b6c45a6b5b4266be9b49b9d780dd4b0e5ec2cdf8cfe114e6d7d7dd8f9a4
+          sha256 47df5f8ef2a5d08e1d0f5e24ad777e49ec25b641f6313af05485f856d93cb341
           reexports
         rust/src/formal/machine_reader_wasm_numeric.rs
           sha256 2a9e6299559b2d31a2d9a08cffd73402ad26969d866ac7f3f8d2dad85dc140fc
           reexports
         rust/src/formal/machine_reader_wasm_signature.rs
-          sha256 f2dee5789a69387af53f62c75089a69c86fd073b46e51b2ea5ce2d86b7dcc5dd
+          sha256 b300c4018cbee07b255fc7fe388ab0b9d9da5d316bf43f198a8dd4d286974866
           reexports
     api
       applyannotation
@@ -1274,9 +1274,9 @@ modules:
       readwasmbinary
         implementations
           javascript
-            js/src/formal/machine-reader-wasm-binary.js function readWasmBinary 1270
+            js/src/formal/machine-reader-wasm-binary.js function readWasmBinary 1312
           rust
-            rust/src/formal/machine_reader_wasm_binary.rs function read_wasm_binary 1144
+            rust/src/formal/machine_reader_wasm_binary.rs function read_wasm_binary 1180
       realvalue
         implementations
           javascript
@@ -1340,11 +1340,11 @@ modules:
     files
       javascript
         js/src/formal/machine-reader-wasm-dispatch.js
-          sha256 342c8edd6b26cd66df2d325f18959ec9228a3721826f06ec7ff118123696a1f7
+          sha256 e55f9ce2e2c5a06e24274cd421a436d713cba42cc81cf399b4f15f5360c220a8
           reexports
       rust
         rust/src/formal/machine_reader_wasm_dispatch.rs
-          sha256 32b909ab7c8d91d46616140e74808968798c639615fa5e66e05971434fc08eeb
+          sha256 32e3d12270b5a22e7ef865ae0dd086652e6b03f28d849d37834007b8a0298c4d
           reexports
     api
       backward
@@ -1354,13 +1354,13 @@ modules:
       checkoperation
         implementations
           javascript
-            js/src/formal/machine-reader-wasm-dispatch.js ClassMethod WasmDispatch.checkOperation 270
+            js/src/formal/machine-reader-wasm-dispatch.js ClassMethod WasmDispatch.checkOperation 272
           rust
-            rust/src/formal/machine_reader_wasm_dispatch.rs function check_operation 341
+            rust/src/formal/machine_reader_wasm_dispatch.rs function check_operation 343
       close
         implementations
           javascript
-            js/src/formal/machine-reader-wasm-dispatch.js ClassMethod WasmDispatch.close 299
+            js/src/formal/machine-reader-wasm-dispatch.js ClassMethod WasmDispatch.close 301
       compare
         implementations
           javascript
@@ -1376,11 +1376,11 @@ modules:
       endreturn
         implementations
           javascript
-            js/src/formal/machine-reader-wasm-dispatch.js ClassMethod WasmDispatch.endReturn 313
+            js/src/formal/machine-reader-wasm-dispatch.js ClassMethod WasmDispatch.endReturn 315
       finishresult
         implementations
           javascript
-            js/src/formal/machine-reader-wasm-dispatch.js ClassMethod WasmDispatch.finishResult 338
+            js/src/formal/machine-reader-wasm-dispatch.js ClassMethod WasmDispatch.finishResult 340
           rust
             rust/src/formal/machine_reader_wasm_dispatch.rs function finish_result 234
       isdeferred
@@ -1396,7 +1396,7 @@ modules:
       jump
         implementations
           javascript
-            js/src/formal/machine-reader-wasm-dispatch.js ClassMethod WasmDispatch.jump 287
+            js/src/formal/machine-reader-wasm-dispatch.js ClassMethod WasmDispatch.jump 289
       loop
         implementations
           javascript
@@ -1410,7 +1410,7 @@ modules:
       read
         implementations
           javascript
-            js/src/formal/machine-reader-wasm-dispatch.js ClassMethod WasmDispatch.read 346
+            js/src/formal/machine-reader-wasm-dispatch.js ClassMethod WasmDispatch.read 348
           rust
             rust/src/formal/machine_reader_wasm_dispatch.rs function read 247
       remaining
@@ -1426,7 +1426,7 @@ modules:
           javascript
             js/src/formal/machine-reader-wasm-dispatch.js ClassMethod WasmDispatch.requiresZero 115
           rust
-            rust/src/formal/machine_reader_wasm_dispatch.rs function requires_zero 368
+            rust/src/formal/machine_reader_wasm_dispatch.rs function requires_zero 370
       requiretable
         implementations
           javascript

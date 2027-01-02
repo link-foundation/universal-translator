@@ -196,7 +196,7 @@ modules:
     files
       shared
         data/runtime/jvm-typed.json
-          sha256 7389fdb90aaf41003783d3c235ec7e967cd563cbbee35d4bf9dfcd77ddeae40c
+          sha256 6e9339011cbb0ebbf005ba46a3b3bed8182ce54345f3396250c3d4f47b2921f7
   'rule-set:data/runtime/managed-real-printing.json'
     kind rule-set
     files
