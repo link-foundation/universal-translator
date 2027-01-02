@@ -1,3 +1,4 @@
+import { jacobsthal } from './jacobsthal.mjs';
 import { primeTriangle } from './prime-triangle.mjs';
 import { egyptian } from './egyptian.mjs';
 import { goodstein } from './goodstein.mjs';
@@ -984,6 +985,7 @@ export const integerGroups = {
     leastSquares,
   ],
   'rosetta-prime-patterns': [
+    jacobsthal,
     primeTriangle,
     ...primePatterns,
     iccanobif,

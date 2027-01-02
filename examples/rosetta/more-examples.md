@@ -124,6 +124,19 @@ compare UTF-8 bytes so supplementary characters sort by scalar value.
 The [sequence programs](priority/sequences.mjs) test both growing arrays
 and indexed writes into preallocated storage.
 
+## Jacobsthal and Pell numbers
+
+Run `bun examples/rosetta/jacobsthal-numbers.mjs` for the first 30 terms of
+each Jacobsthal sequence, 20 oblongs and ten primes. The [portable programs](integer-search/jacobsthal.mjs)
+on page 14186 print each oblong as two rows. Multiply the first by 1,000 and
+add the second to recover the product even when it exceeds 32 bits.
+
+Run `bun examples/rosetta/pell-numbers.mjs` for the Pell and Pell-Lucas
+sequences, rational approximations to √2, probable prime terms and indices,
+Newman–Shanks–Williams numbers and Pythagorean triples. The [example](pell-numbers.mjs)
+uses exact integers through P(89). The prime test screens candidates with
+fixed bases. The tests compare the indices with [OEIS A096650](https://oeis.org/A096650).
+
 ## Prime triangle
 
 Run `bun examples/rosetta/prime-triangle.mjs` to see one valid row and
