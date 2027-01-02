@@ -2,10 +2,15 @@
 // own literal into a fresh vector before the program reads or writes it.
 import { integerCallInputs } from './sql-recurrence.js';
 import { planIntegerFlow } from './sqlite-flow.js';
-import { inlineArrayUpdates, composeArrays } from './sqlite-array-updates.js';
+import {
+  inlineArrayUpdates,
+  composeArrays,
+  vectorResults,
+} from './sqlite-array-updates.js';
 import { textExits } from './sqlite-helper.js';
 import { wordInputs, wordLookup } from './sqlite-word-inputs.js';
-import { textTables } from './sqlite-text-tables.js';
+import { arrayArity } from './sqlite-vector.js';
+import { textTables, scopeTables } from './sqlite-text-tables.js';
 import { block, name, node, number, rewrite, text, walk } from './tree.js';
 
 const scalars = 'utarrayscalars';
@@ -774,13 +779,18 @@ function dispatch(program) {
   return { ...program, functions: [], main: { ...main, statements } };
 }
 
-function literalVector(arg, type) {
+function literalVector(arg, type, body) {
+  // Straight-line lookups keep the compact shared word dictionary.
+  const repeats = body.statements.some((v) =>
+    ['While', 'CountingLoop'].includes(v.kind)
+  );
   return (
     ['array<text>', 'array'].includes(type) &&
     arg.kind === 'ArrayLiteral' &&
     arg.type === type &&
     arg.elements.length > 0 &&
-    arg.elements.length <= 64 &&
+    arg.elements.length <=
+      (type === 'array<text>' && repeats ? arrayArity : 64) &&
     arg.elements.every((v) =>
       type === 'array' ? integer(v) : v.kind === 'Text'
     )
@@ -874,7 +884,7 @@ function bindArrays(main, fn) {
     if (
       !args.every(
         (arg) =>
-          literalVector(arg, p.type) &&
+          literalVector(arg, p.type, fn.body) &&
           arg.elements.length === first.elements.length &&
           arg.elements.every((v, j) => v.value === first.elements[j].value)
       )
@@ -906,8 +916,15 @@ function bindArrays(main, fn) {
   if (!items) {
     return;
   }
+  return bindRows(locals, items, bindings, calls, columns, items === raw);
+}
+
+function bindRows(locals, items, bindings, calls, columns, direct) {
   const statements = [...locals, ...scalarLookups(items, bindings)];
-  return items === raw && calls.length === 1 && !columns.length
+  if (direct && calls.length > 1) {
+    scopeTables(bindings, statements);
+  }
+  return direct && calls.length === 1 && !columns.length
     ? [...bindings, ...statements]
     : [...bindings, loop(row, number(calls.length), statements)];
 }
@@ -1241,7 +1258,7 @@ function specializeHelpers(program, fields, fn, helpers) {
     helpers.size === 2 &&
     [...helpers.values()].some((f) => f.returnType === 'array')
   ) {
-    const composed = composeArrays(fn, helpers);
+    const composed = composeArrays(fn, helpers) ?? vectorResults(fn, helpers);
     return composed && specializeColumns(program, composed, new Map());
   }
   if (

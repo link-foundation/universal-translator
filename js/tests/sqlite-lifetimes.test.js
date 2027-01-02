@@ -42,3 +42,62 @@ it('checks the current text vector width and element type after replacement', ()
     assert.throws(() => translator.translate(source, 'javascript', 'sql'));
   }
 });
+
+it('keeps arithmetic helper evaluation inside the selected branch', () => {
+  const source = `function wrap(x, n) { return (x % n + n) % n; }
+function show(k) {
+  let out = "";
+  for (let i = 0; i < k; i++) {
+    if (i > 0) {
+      const digit = wrap(i - k, i);
+      out = \`\${out}\${digit}\`;
+    }
+  }
+  return out;
+}
+console.log(show(5));`;
+  roundTrip(source);
+  assert.throws(() =>
+    translator.translate(source.replace('i > 0', 'i >= 0'), 'javascript', 'sql')
+  );
+});
+
+it('copies each scalar argument before expanding nested vector results', () => {
+  const source = `function next(seed) { return [seed + 1, seed]; }
+function twice(seed) {
+  const a = next(seed);
+  const b = next(a[0]);
+  return [b[0], a[1]];
+}
+function show(data) {
+  const pair = twice(data[0]);
+  return \`\${pair[1]} \${pair[0]}\`;
+}
+console.log(show([5]));
+console.log(show([8]));`;
+  roundTrip(source);
+  assert.throws(() =>
+    translator.translate(
+      source.replace('next(a[0])', 'next(a[2])'),
+      'javascript',
+      'sql'
+    )
+  );
+});
+
+it('checks the original length of a large shared table on every call', () => {
+  const table = JSON.stringify(
+    Array.from({ length: 81 }, (_, i) => `item${i}`)
+  );
+  const source = `function lookup(words, k) {
+  let out = "";
+  for (let i = 0; i < k; i++) out += words[i];
+  return out;
+}
+console.log(lookup(${table}, 2));
+console.log(lookup(${table}, 81));`;
+  roundTrip(source);
+  assert.throws(() =>
+    translator.translate(source.replace(', 81)', ', 82)'), 'javascript', 'sql')
+  );
+});

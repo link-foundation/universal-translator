@@ -111,10 +111,6 @@
     "reason": "non-query-program",
     "source": "8b09fac6f7aebdabf40b5aee557c09eb1a8fa7ed487176dd48d8e084b5152829"
   },
-  "2502": {
-    "reason": "non-query-program",
-    "source": "1be5530501b5e0c981030826463f92e9b0932681b021668707fe8c46ceeed603"
-  },
   "2635": {
     "reason": "array-growth",
     "source": "574d83748e395ed4f4bb746f032948335f7106b680091f657b45c9a016d260a3"
@@ -322,10 +318,6 @@
   "9167": {
     "reason": "non-query-program",
     "source": "8ec912c288a0eb02006777bee4a1b9f066208fb04823f55fedf48abec5d8d932"
-  },
-  "9242": {
-    "reason": "non-query-program",
-    "source": "956a95ba3baf69ae4592f00af5acf20ab96b7e0d9139087ffb8d6b46b822ee46"
   },
   "9508": {
     "reason": "non-query-program",
@@ -778,10 +770,6 @@
   "12999": {
     "reason": "non-query-program",
     "source": "02bea40db467480e20b968c314420f761914fca9edd9a51a720bab8138d55783"
-  },
-  "13005": {
-    "reason": "non-query-program",
-    "source": "1b28cbc1536b3ad69a7207d20255c39c91c656ae534d27689036f093ff71e7b8"
   },
   "13007": {
     "reason": "non-query-program",

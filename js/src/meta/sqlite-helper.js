@@ -845,9 +845,25 @@ function pairedCalls(program, helper, fields) {
   ) {
     return undefined;
   }
-  return helper.returnType === 'text'
-    ? literalCalls(program, guardedResults(helper, numeric))
-    : literalCalls(program, numeric, helper);
+  if (helper.returnType !== 'text') {
+    return literalCalls(program, numeric, helper);
+  }
+  // A pure arithmetic leaf can also occur inside the loop producing text.
+  // Substitute in place so guarded calls stay under their original guards.
+  let wrapper;
+  try {
+    wrapper = guardedResults(helper, numeric);
+  } catch (error) {
+    if (!(error instanceof RangeError)) {
+      throw error;
+    }
+    const body = directHelpers({
+      functions: [numeric],
+      main: helper.body,
+    }).main;
+    wrapper = { ...helper, body };
+  }
+  return literalCalls(program, wrapper);
 }
 
 export function inlineIntegerHelper(program, functionFields) {

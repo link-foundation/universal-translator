@@ -44,3 +44,58 @@ fn replacement_checks_current_text_vector_width_and_element_type() {
     rejected(&source.replace("[i]", "[i + 1]"));
     rejected(&source.replace(r#"["a","b"]"#, "[1,2]"));
 }
+
+#[test]
+fn arithmetic_helper_stays_in_the_selected_branch() {
+    let source = r#"function wrap(x, n) { return (x % n + n) % n; }
+function show(k) {
+  let out = "";
+  for (let i = 0; i < k; i++) {
+    if (i > 0) {
+      const digit = wrap(i - k, i);
+      out = `${out}${digit}`;
+    }
+  }
+  return out;
+}
+console.log(show(5));"#;
+    round_trip(source);
+    rejected(&source.replace("i > 0", "i >= 0"));
+}
+
+#[test]
+fn nested_vector_results_copy_scalar_arguments_at_each_call() {
+    let source = r#"function next(seed) { return [seed + 1, seed]; }
+function twice(seed) {
+  const a = next(seed);
+  const b = next(a[0]);
+  return [b[0], a[1]];
+}
+function show(data) {
+  const pair = twice(data[0]);
+  return `${pair[1]} ${pair[0]}`;
+}
+console.log(show([5]));
+console.log(show([8]));"#;
+    round_trip(source);
+    rejected(&source.replace("next(a[0])", "next(a[2])"));
+}
+
+#[test]
+fn large_table_checks_the_original_length_on_each_call() {
+    let table = (0..81)
+        .map(|i| format!(r#""item{i}""#))
+        .collect::<Vec<_>>()
+        .join(",");
+    let source = format!(
+        r#"function lookup(words, k) {{
+  let out = "";
+  for (let i = 0; i < k; i++) out += words[i];
+  return out;
+}}
+console.log(lookup([{table}], 2));
+console.log(lookup([{table}], 81));"#
+    );
+    round_trip(&source);
+    rejected(&source.replace(", 81)", ", 82)"));
+}

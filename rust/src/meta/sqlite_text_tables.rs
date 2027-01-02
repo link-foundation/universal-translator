@@ -228,3 +228,47 @@ pub(super) fn text_tables(mut body: Node) -> (Node, BTreeSet<String>) {
     }
     (block(items), nonempty)
 }
+
+// Delay large read-only tables until first use, then release the table
+// and the call's local text buffers before the next recursive iteration.
+pub(super) fn scope_tables(bindings: &mut Vec<Node>, statements: &mut Vec<Node>) {
+    use super::sqlite_helper::set;
+    let mut releases = Vec::new();
+    bindings.retain(|binding| {
+        if binding.str("type") != Some("array<text>")
+            || binding
+                .node("value")
+                .is_none_or(|v| v.nodes("elements").len() <= 64)
+        {
+            return true;
+        }
+        let Some(key) = binding.str("name") else {
+            return true;
+        };
+        let Some(index) = statements.iter().position(|item| {
+            let mut used = false;
+            walk(item, |v| used |= v.str("name") == Some(key));
+            used
+        }) else {
+            return true;
+        };
+        statements.insert(index, binding.clone().with("mutable", true));
+        releases.push(set(
+            key,
+            Node::new("ArrayLiteral").with("elements", vec![text("")]),
+        ));
+        false
+    });
+    if !releases.is_empty() {
+        for item in statements.iter() {
+            if item.is("Declaration")
+                && item.str("type") == Some("text")
+                && item.flag("mutable") == Some(true)
+                && let Some(key) = item.str("name")
+            {
+                releases.push(set(key, text("")));
+            }
+        }
+        statements.extend(releases);
+    }
+}

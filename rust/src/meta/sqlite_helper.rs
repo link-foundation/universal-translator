@@ -911,7 +911,15 @@ pub(super) fn inline(program: &Node) -> Option<Vec<Node>> {
         let leaf = functions[1 - i];
         integer_function(wrapper, true)?;
         integer_function(leaf, false)?;
-        return literal_calls(&guarded_results(wrapper, leaf)?, main, None);
+        if wrapper.str("name")? == leaf.str("name")? {
+            return None;
+        }
+        // Pure arithmetic calls inside loops stay under their original guards.
+        let expanded = guarded_results(wrapper, leaf).or_else(|| {
+            let body = direct_helpers(&[leaf], wrapper.node("body")?)?;
+            Some(wrapper.clone().with("body", block(body)))
+        })?;
+        return literal_calls(&expanded, main, None);
     }
     if functions.len() == 2
         && let Some(predicate) = functions

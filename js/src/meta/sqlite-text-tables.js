@@ -225,3 +225,47 @@ export function textTables(items) {
     nonempty,
   };
 }
+
+// SQLite carries all previous column values into the next recursive row.
+// Materialize large read-only tables at first use, and clear their columns
+// and the current call's text buffers before the next outer iteration.
+export function scopeTables(bindings, statements) {
+  const releases = [];
+  for (const binding of [...bindings]) {
+    if (binding.type !== 'array<text>' || binding.value.elements.length <= 64) {
+      continue;
+    }
+    const index = statements.findIndex((item) => {
+      let used = false;
+      walk(item, (v) => {
+        used ||= v.name === binding.name;
+      });
+      return used;
+    });
+    if (index >= 0) {
+      bindings.splice(bindings.indexOf(binding), 1);
+      statements.splice(index, 0, { ...binding, mutable: true });
+      releases.push(
+        node('Assignment', {
+          name: binding.name,
+          operator: '=',
+          value: node('ArrayLiteral', { elements: [text('')] }),
+        })
+      );
+    }
+  }
+  if (releases.length) {
+    for (const item of statements) {
+      if (item.kind === 'Declaration' && item.type === 'text' && item.mutable) {
+        releases.push(
+          node('Assignment', {
+            name: item.name,
+            operator: '=',
+            value: text(''),
+          })
+        );
+      }
+    }
+    statements.push(...releases);
+  }
+}
