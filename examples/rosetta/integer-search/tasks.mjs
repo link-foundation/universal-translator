@@ -1,5 +1,6 @@
 import { egyptian } from './egyptian.mjs';
 import { goodstein } from './goodstein.mjs';
+import { permutationCycles, factoradic } from './permutation-indices.mjs';
 import { engel } from './engel.mjs';
 import { exponentiation, powerOrder } from './exponentiation.mjs';
 import { integerness } from './integerness.mjs';
@@ -848,6 +849,8 @@ export const integerGroups = {
     recursive.has(pageid)
   ),
   'rosetta-sorting': [
+    permutationCycles,
+    factoradic,
     ...sorts.filter(({ pageid }) => !recursive.has(pageid)),
     triples,
     disjoint,

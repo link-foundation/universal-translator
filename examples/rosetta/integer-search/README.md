@@ -774,6 +774,8 @@ Four distinct digits give 24 permutations and multiplicities [2,3,1]
 give 60. Page 8857 prints a permutation of three digits followed by its
 sign. The two searches use adjacent swaps and cyclic rotations. Inversion
 parity supplies the expected signs independently.
+Pages 14235 and 12168 cover [cycle lengths, composition and factorial
+indices](permutations.md), including the seven daily rearrangements.
 
 Page 1228 lists the sixteen subsets of {1,2,3,4}. A zero denotes the
 empty set and all other lines give concatenated member digits. Page
