@@ -50,7 +50,11 @@ try {
     log: (...args) => console.log('Mock compiler', ...args),
     invoke(step, args) {
       counts[step] = (counts[step] ?? 0) + 1;
-      for (const flag of ['--output', '--codegen-output']) {
+      if (step === 'verdict') {
+        assert(args.includes('--no-fallback'));
+        assert(args.includes('--bodies'));
+      }
+      for (const flag of ['--output', '--codegen-output', '--export-output']) {
         if (args.includes(flag)) {
           writeFileSync(args[args.indexOf(flag) + 1], step, { flag: 'wx' });
         }
@@ -62,6 +66,7 @@ try {
             '--interface',
             '--codegen-interface',
             '--checked-logic',
+            '--bodies',
           ].includes(arg)
         ) {
           assert(readFileSync(args[index + 1]).length);
@@ -83,6 +88,7 @@ try {
   assert.equal(results.size, 0);
   assert.deepEqual(counts, {
     logic: 1,
+    bodies: 123,
     interface: 28,
     contracts: 28,
     theorem: 123,

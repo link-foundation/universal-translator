@@ -807,7 +807,11 @@ describe('Rattle language proofs', () => {
         if (key === fail) {
           throw new Error('Proof failed');
         }
-        for (const flag of ['--output', '--codegen-output']) {
+        for (const flag of [
+          '--output',
+          '--codegen-output',
+          '--export-output',
+        ]) {
           if (args.includes(flag)) {
             writeFileSync(args[args.indexOf(flag) + 1], step);
           }
@@ -824,7 +828,8 @@ describe('Rattle language proofs', () => {
   it('proves every eligible target once and executes only the linked verdict', () => {
     fixture((temp) => {
       const { steps, executed } = exercise(temp);
-      expect(steps.size).toBe(15);
+      expect(steps.get('app/verdict')).toContain('--no-fallback');
+      expect(steps.size).toBe(19);
       expect(steps.get('core/contracts')).toContain('--max-type-depth');
       expect(steps.get('core/contracts')).toContain('0');
       expect(steps.get('core/theorem')).toContain('raw');
@@ -850,6 +855,13 @@ describe('Rattle language proofs', () => {
         'core.contracts',
         'base.contracts',
       ]);
+      expect(files('app/bodies', '.rtc')).toEqual(['core.rtc', 'middle.rtc']);
+      expect(files('app/verdict', '.rtb')).toEqual([
+        'core.rtb',
+        'base.rtb',
+        'middle.rtb',
+        'app.rtb',
+      ]);
       expect(
         steps
           .get('app/verdict')
@@ -868,6 +880,7 @@ describe('Rattle language proofs', () => {
   });
 
   for (const failure of [
+    { fail: 'middle/bodies' },
     { fail: 'middle/typing' },
     { fail: 'app/verdict' },
     { status: 0 },

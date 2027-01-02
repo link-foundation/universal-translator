@@ -20,7 +20,7 @@ const standard = ({ rule }) => rule.package.startsWith('library/');
 function compiler(crate, invoke) {
   const { rule, prefix, below } = crate;
   return (step, args) => {
-    const output = `${prefix}.${step}`;
+    const output = `${prefix}.${step === 'bodies' ? 'rtb' : step}`;
     const libraries = step === 'contracts' ? below.filter(standard) : [];
     if (standard(crate)) {
       libraries.push(crate);
@@ -40,6 +40,14 @@ function compiler(crate, invoke) {
         : []),
       ...environment(rule),
       ...depth,
+      // program_test requires the first optimization attempt to succeed.
+      // As in bazel/proofs.bzl, supply each crate's optimizer input once.
+      ...(step === 'verdict'
+        ? [
+            '--no-fallback',
+            ...[...below, crate].flatMap((dep) => ['--bodies', dep.bodies]),
+          ]
+        : []),
       '--output',
       output,
       ...args,
@@ -93,6 +101,14 @@ export function checkLanguageProofs(
     const crate = { rule, below, prefix };
     const source = sources.get(id);
     const compile = compiler(crate, invoke);
+    const exports = `${prefix}.rtg`;
+    crate.bodies = compile('bodies', [
+      '--export-output',
+      exports,
+      ...importsFor(providers, true),
+      source,
+    ]);
+    assert(statSync(exports).size > 0, `Empty exports for ${id}`);
     if (!rule.binary) {
       crate.layout = `${prefix}.rtc`;
       crate.api = compile('interface', [
