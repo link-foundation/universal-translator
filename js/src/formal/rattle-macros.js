@@ -91,7 +91,9 @@ export function readsPosition(source) {
   }
   let name = false;
   let bang = false;
-  for (const [word] of sourceTokens(source)) {
+  for (const [word] of sourceTokens(
+    source.slice(readPreamble(source).length)
+  )) {
     if (word.startsWith('//') || word.startsWith('/*')) {
       continue;
     }

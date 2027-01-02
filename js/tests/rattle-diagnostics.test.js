@@ -11,6 +11,7 @@ function roundTrip(input) {
 
 it('keeps observable line and column numbers through macro expansion', () => {
   for (const src of [
+    '\uFEFF#!/usr/bin/env run "/*\n\nfn main() { assert_eq!(line!(), 3); }\n',
     'fn main() {\n\n        assert_eq!(line!(), 3);\n}\n',
     'macro_rules! here { () => { column!() }; }\n\nfn main() {        assert_eq!(here!(), 31); }\n',
     'macro_rules! line { () => { builtin # line }; }\nfn main() -> u8 {\n\n  line!() as u8\n}\n',
@@ -19,6 +20,13 @@ it('keeps observable line and column numbers through macro expansion', () => {
   }
   const literal = 'fn main() {println!("line!()");}';
   assert.notEqual(roundTrip(literal), literal);
+  const output = createTranslator({
+    rules: { output: [{ find: 'line!', replace: 'column!' }] },
+  });
+  assert.match(
+    output.translate('fn main() { line!(); }', 'rattle', 'rattle'),
+    /column!/u
+  );
 });
 
 it('leaves expression macros in item position outside main', () => {

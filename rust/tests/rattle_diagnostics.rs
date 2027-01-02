@@ -12,6 +12,7 @@ fn round_trip(input: &str) -> String {
 #[test]
 fn keeps_observable_line_and_column_numbers_through_macro_expansion() {
     for src in [
+        "\u{feff}#!/usr/bin/env run \"/*\n\nfn main() { assert_eq!(line!(), 3); }\n",
         "fn main() {\n\n        assert_eq!(line!(), 3);\n}\n",
         "macro_rules! here { () => { column!() }; }\n\nfn main() {        assert_eq!(here!(), 31); }\n",
         "macro_rules! line { () => { builtin # line }; }\nfn main() -> u8 {\n\n  line!() as u8\n}\n",

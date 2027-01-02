@@ -64,6 +64,9 @@ function prepare(rule, root, work, translator) {
       continue;
     }
     const input = moduleInput(root, path);
+    if (process.env.RATTLE_VERBOSE === '1') {
+      console.error('Staging', path, 'for', label(rule));
+    }
     mkdirSync(dirname(output), { recursive: true });
     // The macro discards the branch that declares this deliberately invalid
     // file. Retain it so an accidental module load still fails compilation.
@@ -241,6 +244,9 @@ export function checkPrograms(root, work, rules, compile = runCompiler) {
       );
     } catch (error) {
       console.error(id, error.message);
+      if (error.code === 'ERR_ASSERTION') {
+        console.error('Expected', error.expected, 'received', error.actual);
+      }
       failures.push(id);
     }
   }

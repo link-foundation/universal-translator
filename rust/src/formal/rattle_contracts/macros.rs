@@ -499,7 +499,7 @@ fn reads_position(source: &str) -> bool {
         return false;
     }
     let (mut name, mut bang) = (false, false);
-    for part in source_tokens(source, false) {
+    for part in source_tokens(super::split_preamble(source).1, false) {
         let word = part.word;
         if word.starts_with("//") || word.starts_with("/*") {
             continue;
