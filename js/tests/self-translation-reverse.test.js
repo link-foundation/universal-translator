@@ -66,55 +66,70 @@ it('preserves embedded graph bytes and checks the include path before deriving a
   );
 });
 
+async function compareRecoveredExports(js, recovered) {
+  const original = await import(new URL(js, root).href);
+  const actual = await load(
+    recovered.replace(
+      /^((?:import|export) .+) from '(\.{1,2}\/[^']+)'/gmu,
+      (_, bindings, specifier) =>
+        `${bindings} from '${new URL(specifier, new URL(js, root)).href}'`
+    )
+  );
+  assert.deepEqual(Object.keys(actual), Object.keys(original));
+  for (const name of Object.keys(original)) {
+    if (name === 'codeTaskFrequency' || name === 'readingCounts') {
+      const inputs =
+        name === 'codeTaskFrequency'
+          ? [['javascript'], ['constructor']]
+          : [
+              ['russian', 'мира', ['concept:peace', 'concept:world']],
+              ['russian', 'мир', ['unknown']],
+            ];
+      for (const args of inputs) {
+        assert.deepEqual(actual[name](...args), original[name](...args));
+      }
+      continue;
+    }
+    if (name === 'markImprecision') {
+      const node = { kind: 'Number', type: 'integer' };
+      const input = {
+        kind: 'ArrayLiteral',
+        items: [
+          { ...node, value: 1.5 },
+          { ...node, value: Number.MAX_SAFE_INTEGER + 1 },
+          { ...node, value: 3 },
+          { ...node, value: 1.5, imprecision: 'ambiguous' },
+        ],
+      };
+      assert.deepEqual(actual[name](input), original[name](input));
+      continue;
+    }
+    if (typeof original[name] === 'function') {
+      assert.ok(['splitVersion', 'questionKey', 'answerKey'].includes(name));
+      for (const text of [
+        '',
+        'python',
+        '@',
+        '@2',
+        'python@',
+        'a@@b',
+        '語🌿@Д@5',
+      ]) {
+        assert.deepEqual(actual[name](text), original[name](text));
+      }
+      continue;
+    }
+    assert.deepEqual(actual[name], original[name]);
+    assert.ok(Object.isFrozen(actual[name]));
+  }
+}
+
 describe('bidirectional engine translation', () => {
   it('runs the JS recovered from each independent Rust module and regenerates both ways', async () => {
     for (const [js, rs] of derivedModules) {
       const recovered = reverse(read(rs), rs);
       if (!translationOnly) {
-        const original = await import(new URL(js, root).href);
-        const actual = await load(
-          recovered.replace(
-            /from '(\.\/(?:question-aspects|tree)\.js)'/gu,
-            (_, specifier) =>
-              `from '${new URL(specifier, new URL(js, root)).href}'`
-          )
-        );
-        assert.deepEqual(Object.keys(actual), Object.keys(original));
-        for (const name of Object.keys(original)) {
-          if (name === 'markImprecision') {
-            const node = { kind: 'Number', type: 'integer' };
-            const input = {
-              kind: 'ArrayLiteral',
-              items: [
-                { ...node, value: 1.5 },
-                { ...node, value: Number.MAX_SAFE_INTEGER + 1 },
-                { ...node, value: 3 },
-                { ...node, value: 1.5, imprecision: 'ambiguous' },
-              ],
-            };
-            assert.deepEqual(actual[name](input), original[name](input));
-            continue;
-          }
-          if (typeof original[name] === 'function') {
-            assert.ok(
-              ['splitVersion', 'questionKey', 'answerKey'].includes(name)
-            );
-            for (const text of [
-              '',
-              'python',
-              '@',
-              '@2',
-              'python@',
-              'a@@b',
-              '語🌿@Д@5',
-            ]) {
-              assert.deepEqual(actual[name](text), original[name](text));
-            }
-            continue;
-          }
-          assert.deepEqual(actual[name], original[name]);
-          assert.ok(Object.isFrozen(actual[name]));
-        }
+        await compareRecoveredExports(js, recovered);
       }
       assert.equal(forward(recovered, js), read(rs));
       assert.equal(reverse(forward(read(js), js), rs), recovered);

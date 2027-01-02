@@ -8,7 +8,7 @@ const escape = (text) =>
     .replaceAll('|', '&#124;')
     .replaceAll('`', '&#96;');
 
-const rustName = (path) => path.slice('rust/src/'.length);
+const rustName = (path) => path.replace(/^rust\/src\//u, '');
 
 function comparison(candidates) {
   if (!candidates.length) {
