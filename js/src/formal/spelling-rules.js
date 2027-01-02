@@ -257,9 +257,12 @@ function encodedEntryName(syntax, role, spelled) {
   );
 }
 
-function preserveIdentifier(identifier, to, nativeRattle) {
+function preserveIdentifier(identifier, to, nativeRattle, wildcard) {
   // Reuse native names referenced from separately parsed contracts.
-  if (nativeRattle && !identifier.includes('-')) {
+  if (
+    (wildcard && identifier === '_') ||
+    (nativeRattle && !identifier.includes('-'))
+  ) {
     return true;
   }
   // Transliterating a mathematical letter could merge Δ with D or δ with d.
@@ -291,8 +294,10 @@ export function spellNames(
     });
   }
   const nativeRattle = to === 'rattle' && program.rattle;
+  const wildcard =
+    to === 'rattle' && from && splitVersion(from).id === 'rattle';
   const spell = (identifier, role) => {
-    if (preserveIdentifier(identifier, to, nativeRattle)) {
+    if (preserveIdentifier(identifier, to, nativeRattle, wildcard)) {
       return identifier;
     }
     const spelled = spellName(identifier, namingConvention(syntax, role));

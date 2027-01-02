@@ -1224,12 +1224,36 @@ fn native_for(p: &mut Parser) -> Parsed {
     let mut result = Node::new("RattleFor")
         .with("bindings", bindings)
         .with("byRef", reference)
-        .with("tuple", tuple)
-        .with("source", p.block_operand(true)?);
+        .with("tuple", tuple);
+    let lower = if p.is("..") || p.is("..=") {
+        None
+    } else {
+        Some(p.block_operand(true)?)
+    };
     let inclusive = p.accept("..=");
     if inclusive || p.accept("..") {
-        result.set("inclusive", inclusive);
-        result.set("limit", p.block_operand(false)?);
+        // Preserve open ranges without swallowing the loop body as an endpoint.
+        let limit = if !inclusive && p.is("{") {
+            None
+        } else {
+            Some(p.block_operand(false)?)
+        };
+        match (lower, limit) {
+            (Some(source), Some(end)) => {
+                result.set("source", source);
+                result.set("inclusive", inclusive);
+                result.set("limit", end);
+            }
+            (start, end) => result.set(
+                "source",
+                Node::new("RattleRange")
+                    .with_opt("start", start)
+                    .with("inclusive", inclusive)
+                    .with_opt("end", end),
+            ),
+        }
+    } else {
+        result.set_opt("source", lower);
     }
     Ok(result.with("body", p.block()?))
 }

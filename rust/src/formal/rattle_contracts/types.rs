@@ -1011,6 +1011,15 @@ pub(super) fn read_where(
     pos: &mut usize,
     node: &mut Node,
 ) -> Result<(), GrammarError> {
+    member_where(tokens, pos, node, None)
+}
+
+pub(super) fn member_where(
+    tokens: &[Token<'_>],
+    pos: &mut usize,
+    node: &mut Node,
+    owner: Option<&Node>,
+) -> Result<(), GrammarError> {
     if token(tokens, *pos) == "where" {
         *pos += 1;
     } else if !word_pair(tokens, *pos, "logic") {
@@ -1028,6 +1037,11 @@ pub(super) fn read_where(
                 .nodes("parameters")
                 .into_iter()
                 .chain(node.nodes("typeParameters"))
+                .chain(
+                    owner
+                        .into_iter()
+                        .flat_map(|outer| outer.nodes("parameters")),
+                )
                 .filter(|p| p.is("RattleLevelParameter"))
                 .filter_map(|p| p.str("name"))
                 .collect();

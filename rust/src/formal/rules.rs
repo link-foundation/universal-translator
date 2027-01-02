@@ -2013,9 +2013,10 @@ pub fn spell_names(program: Node, settings: &Settings) -> Node {
         });
     }
     let native_rattle = syntax.id == "rattle" && program.node("rattle").is_some();
+    let wildcard = syntax.id == "rattle" && split_version(&settings.from).0 == "rattle";
     let spell = |identifier: &str, role| {
         // Preserve native spellings shared with separately parsed contracts.
-        if native_rattle && !identifier.contains('-') {
+        if (wildcard && identifier == "_") || (native_rattle && !identifier.contains('-')) {
             return identifier.to_owned();
         }
         // Transliterating a mathematical letter could merge Δ with D or δ with d.

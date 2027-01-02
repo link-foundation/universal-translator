@@ -905,7 +905,7 @@ fn native_initializer(
         return Ok(None);
     }
     let mut depth = 0;
-    let mut native = matches!(first, "|" | "move" | "match" | "if" | "<");
+    let mut native = matches!(first, "|" | "move" | "match" | "if" | "<" | "'");
     for (i, t) in tokens.iter().enumerate().skip(start) {
         match t.word {
             "[" | "(" => depth += 1,
@@ -1130,62 +1130,60 @@ fn method_body(
             tokens.iter().take(24).map(|t| t.word).collect::<Vec<_>>()
         );
     }
-    if tokens
-        .iter()
-        .any(|token| matches!(token.word, "for" | "match" | "fn" | "continue" | "break"))
-        || tokens.iter().enumerate().any(|(i, t)| {
-            (t.word == "static" && (token(&tokens, i + 1) == "mut" || token(&tokens, i + 2) == ":"))
-                || (t.word == "const" && token(&tokens, i + 2) == ":")
-                || (t.word == "_"
-                    && token(&tokens, i + 1) == "="
-                    && (i == 0 || tokens[i - 1].word != "let"))
-                || (super::macros::native(&tokens, i)
-                    && t.word != "cfg"
-                    && (t.word == "matches"
-                        || (token(&tokens, i + 3) != ")" && token(&tokens, i + 4) != ")")))
-                || t.word == "'"
-                    && token(&tokens, i + 2) == ":"
-                    && matches!(token(&tokens, i + 3), "while" | "loop" | "{")
-                || t.word == "let"
-                    && (token(&tokens, i + 1).starts_with(|c: char| c.is_ascii_uppercase())
-                        && token(&tokens, i + 2) == "="
-                        || matches!(token(&tokens, i + 1), "(" | "[" | "&" | "ref")
-                        || (token(&tokens, i + 1) == "pin" && token(&tokens, i + 2) == "mut")
-                        || matches!(token(&tokens, i + 2), "(" | "{" | "@")
-                        || (token(&tokens, i + 2) == ":" && token(&tokens, i + 3) == ":"))
-        })
-        || tokens.windows(2).any(|p| {
-            matches!(
-                (p[0].word, p[1].word),
-                ("|" | "=" | "+" | "-" | "*" | "/" | "%" | "&" | "^", "{")
-                    | ("?", ";")
-                    | ("const", "{")
-                    | ("<", "dyn")
-                    | ("(", "if")
-                    | ("&", "raw" | "|")
-                    | ("async", "move" | "{")
-                    | ("move", "|")
-            ) || (matches!(p[0].word, "|" | "async") && super::CLAUSES.contains(&p[1].word))
-        })
-        || tokens.windows(3).enumerate().any(|(i, p)| {
-            (matches!(p[0].word, "(" | "=" | "," | "&" | "|")
-                || (p[0].word == "mut" && i > 0 && tokens[i - 1].word == "&")
-                || (p[0].word == ":" && i > 0 && tokens[i - 1].word == ":"))
-                && p[1].word.starts_with(|c: char| c.is_ascii_uppercase())
-                && p[2].word == "{"
-        })
-        || tokens.windows(3).any(|p| {
-            matches!(
-                (p[0].word, p[1].word, p[2].word),
-                ("|", "-", ">")
-                    | (">", ":", ":")
-                    | ("&", "mut", "|")
-                    | ("}", "}", "else")
-                    | ("&", "&", "if")
-                    | ("|", "|", "if")
-            )
-        })
-        || tokens.windows(2).any(|pair| nested_record(code, pair))
+    if tokens.iter().any(|token| {
+        matches!(
+            token.word,
+            "for" | "match" | "fn" | "continue" | "break" | "use"
+        )
+    }) || tokens.iter().enumerate().any(|(i, t)| {
+        (t.word == "static" && (token(&tokens, i + 1) == "mut" || token(&tokens, i + 2) == ":"))
+            || (t.word == "const" && token(&tokens, i + 2) == ":")
+            || (t.word == "_"
+                && token(&tokens, i + 1) == "="
+                && (i == 0 || tokens[i - 1].word != "let"))
+            || (super::macros::native(&tokens, i)
+                && t.word != "cfg"
+                && (t.word == "matches"
+                    || (token(&tokens, i + 3) != ")" && token(&tokens, i + 4) != ")")))
+            || t.word == "'"
+                && token(&tokens, i + 2) == ":"
+                && matches!(token(&tokens, i + 3), "while" | "loop" | "{")
+            || t.word == "let"
+                && (token(&tokens, i + 1).starts_with(|c: char| c.is_ascii_uppercase())
+                    && token(&tokens, i + 2) == "="
+                    || matches!(token(&tokens, i + 1), "(" | "[" | "&" | "ref")
+                    || (token(&tokens, i + 1) == "pin" && token(&tokens, i + 2) == "mut")
+                    || matches!(token(&tokens, i + 2), "(" | "{" | "@")
+                    || (token(&tokens, i + 2) == ":" && token(&tokens, i + 3) == ":"))
+    }) || tokens.windows(2).any(|p| {
+        matches!(
+            (p[0].word, p[1].word),
+            ("|" | "=" | "+" | "-" | "*" | "/" | "%" | "&" | "^", "{")
+                | ("?", ";")
+                | ("const", "{")
+                | ("<", "dyn")
+                | ("(", "if")
+                | ("&", "raw" | "|")
+                | ("async", "move" | "{")
+                | ("move", "|")
+        ) || (matches!(p[0].word, "|" | "async") && super::CLAUSES.contains(&p[1].word))
+    }) || tokens.windows(3).enumerate().any(|(i, p)| {
+        (matches!(p[0].word, "(" | "=" | "," | "&" | "|")
+            || (p[0].word == "mut" && i > 0 && tokens[i - 1].word == "&")
+            || (p[0].word == ":" && i > 0 && tokens[i - 1].word == ":"))
+            && p[1].word.starts_with(|c: char| c.is_ascii_uppercase())
+            && p[2].word == "{"
+    }) || tokens.windows(3).any(|p| {
+        matches!(
+            (p[0].word, p[1].word, p[2].word),
+            ("|", "-", ">")
+                | (">", ":", ":")
+                | ("&", "mut", "|")
+                | ("}", "}", "else")
+                | ("&", "&", "if")
+                | ("|", "|", "if")
+        )
+    }) || tokens.windows(2).any(|pair| nested_record(code, pair))
         || unsafe_statements(&tokens)
         || branch_statements(&tokens)
         || super::native_sequence(code, &tokens)
@@ -1301,10 +1299,16 @@ pub(super) fn method(
         expect(tokens, pos, ">")?;
         node.set("result", read_type(tokens, pos, 0)?);
     }
-    read_where(tokens, pos, &mut node)?;
+    super::types::member_where(tokens, pos, &mut node, owner)?;
     node.set("conditions", conditions(code, tokens, pos)?);
     if token(tokens, *pos) != ";" {
-        method_body(code, tokens.get(*pos), &mut node, module_tokens, owner)?;
+        method_body(
+            code,
+            tokens.get(*pos),
+            &mut node,
+            module_tokens,
+            owner.and_then(|item| item.node("owner")),
+        )?;
     } else if !is_trait {
         node.set("declared", true);
     }
@@ -1343,7 +1347,7 @@ fn members(
                 expect(&tokens, &mut pos, "=")?;
                 item.set("value", read_type(&tokens, &mut pos, 0)?);
             }
-            read_where(&tokens, &mut pos, &mut item)?;
+            super::types::member_where(&tokens, &mut pos, &mut item, Some(owner))?;
             expect(&tokens, &mut pos, ";")?;
             item
         } else if first.word == "ghost" && token(&tokens, pos + 1) == "{" {
@@ -1386,7 +1390,7 @@ fn members(
                 &mut pos,
                 is_trait,
                 module_tokens,
-                owner.node("owner"),
+                Some(owner),
             )?
         };
         attach_leading(&mut node, first);

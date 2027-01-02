@@ -103,7 +103,7 @@ export const hasContracts = (source, language) =>
     source.includes('Result') ||
     tupleField.test(source) ||
     typedNumber.test(source) ||
-    /(?:^|\n)\s*\/[/*][!/*]|[=([,{};]\s*\{|(?:->|:)\s*\(|::\s*<|>\s*::|\b[A-Z]\w*\s*\{|\bfn\s+[A-Za-z_]\w*\s*(?:<|\(\s*(?:[[(]|&|(?:ref|pin)\s+\w|\w+\s*(?:[(@]|::)))|\bfn\s+[^{};]+;|!\s*[([{]|\br#[A-Za-z_]|&\s*(?:pin|raw)\s+(?:mut|const)\b|\bmatch\b|\bloop\s*\{|(?:[=([,]|\breturn)\s*if\b|'\w+\s*:\s*(?:(?:loop|while|for)\b|\{)|\blet\s+_\s*[:=]|\b(?:for|let)\b\s*(?:&\s*)?(?:[[(]|\w+\s*(?:[({@]|::))|\]\s*\[|\b[bc](?:r#*)?["']|\bfor\s+["']|#\s*!?\s*\[|\b(?:use|pub|final|safe|asm|async|unsafe|macro_rules|extern|mod|struct|enum|type|static|const|trait|impl|where|prove|ghost|logic\s+\w+|requires|ensures|total_if|always|panics_only_if|canceled|spec)\b/u.test(
+    /(?:^|\n)\s*\/[/*][!/*]|[=([,{};]\s*\{|(?:->|:)\s*\(|::\s*<|>\s*::|\b[A-Z]\w*\s*\{|\bfn\s+[A-Za-z_]\w*\s*(?:<|\(\s*(?:[[(]|&|(?:ref|pin)\s+\w|\w+\s*(?:[(@]|::)))|\bfn\s+[^{};]+;|!\s*[([{]|\br#[A-Za-z_]|&\s*(?:pin|raw)\s+(?:mut|const)\b|\bmatch\b|\bloop\s*\{|(?:[=([,]|\breturn)\s*if\b|'\w+\s*:\s*(?:(?:loop|while|for)\b|\{)|\blet\s+_\s*[:=]|\b(?:for|let)\b\s*(?:&\s*)?(?:[[(]|\w+\s*(?:[({@]|::))|\]\s*\[|\b[bc](?:r#*)?["']|[(,]\s*mut\s+\w|\bin\s*\.\.|\.\.\s*\{|\bfor\s+["']|#\s*!?\s*\[|\b(?:use|pub|final|safe|asm|async|unsafe|macro_rules|extern|mod|struct|enum|type|static|const|trait|impl|where|prove|ghost|logic\s+\w+|requires|ensures|total_if|always|panics_only_if|canceled|spec)\b/u.test(
       source
     )) &&
   // The query reader owns collect::<Vec<_>>() in standalone projections.
@@ -763,7 +763,8 @@ function readMethod(code, tokens, cursor, trait, moduleTokens = tokens, owner) {
     expectToken(tokens, cursor, '>');
     result = readType(tokens, cursor);
   }
-  const constraints = readWhere(tokens, cursor, isClause, generics);
+  const scope = generics.concat(owner?.parameters ?? []);
+  const constraints = readWhere(tokens, cursor, isClause, scope);
   const conditions = [];
   while (isClause(tokens, cursor.pos)) {
     const item = readClause(code, tokens, cursor.pos);
@@ -792,7 +793,7 @@ function readMethod(code, tokens, cursor, trait, moduleTokens = tokens, owner) {
       node,
       topLevel,
       constructorFields,
-      { moduleTokens, owner }
+      { moduleTokens, owner: owner?.owner }
     );
   }
   return node;
@@ -871,12 +872,13 @@ function readMembers(code, trait, moduleTokens, owner) {
         expectToken(tokens, cursor, '=');
         item.value = readType(tokens, cursor);
       }
-      Object.assign(item, readWhere(tokens, cursor, isClause, parameters));
+      const scope = parameters.concat(owner.parameters);
+      Object.assign(item, readWhere(tokens, cursor, isClause, scope));
       expectToken(tokens, cursor, ';');
     } else if (first.word === 'ghost') {
       item = readGhost(code, tokens, cursor, trait);
     } else {
-      item = readMethod(code, tokens, cursor, trait, moduleTokens, owner.owner);
+      item = readMethod(code, tokens, cursor, trait, moduleTokens, owner);
     }
     const key =
       item.kind === 'RattleAssociatedGhost' ? `ghost ${item.name}` : item.name;

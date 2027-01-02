@@ -257,6 +257,7 @@ fn local_start(prev: Option<&Lexeme>, item: &Lexeme, next: Option<&Lexeme>) -> b
                     | "fn"
                     | "impl"
                     | "mod"
+                    | "use"
                     | "struct"
                     | "enum"
                     | "trait"
@@ -315,7 +316,7 @@ fn local_items(
     while let Some(mut item) = it.next() {
         if depth > 0 && local_start(result.last(), &item, it.peek()) {
             let start = item.raw_span.ok_or_else(malformed)?.0;
-            let storage = matches!(item.value.as_str(), "const" | "static" | "type")
+            let storage = matches!(item.value.as_str(), "const" | "static" | "type" | "use")
                 && it.peek().is_none_or(|t| t.value != "fn");
             let end = local_end(&mut it, storage)?;
             let source = chars.get_or_init(|| source.chars().collect());

@@ -671,3 +671,37 @@ fn preserves_native_closure_types_names_and_pointer_parameters() {
         &["fn keepID_5(inputID: u8)", "keepID_5(1)", "return inputID;"],
     );
 }
+
+#[test]
+fn preserves_local_use_mutable_parameters_and_labeled_constants() {
+    stable(
+        r#"const CODE: u8 = 'done: { break 'done 7 };
+mod demo { fn go() { use m::{foo, bar}; foo(); } }
+fn show(name: String, mut text: String) -> String {
+    let lent = &mut text;
+    format!("{} {}", name, lent)
+}"#,
+        &[
+            "break 'done 7;",
+            "fn go() {\n        use m::{foo, bar};",
+            "name: String, mut text: String",
+            "let lent = &mut text;",
+        ],
+    );
+}
+
+#[test]
+fn reads_open_iterator_bounds_and_impl_levels() {
+    for range in ["..3", "..=3", "2..", "..", "2..5"] {
+        let header = format!("for _ in {range} {{");
+        stable(&format!("fn go() {{ {header} break; }} }}"), &[&header]);
+    }
+    let t = super::Translator::new();
+    assert!(t.to_meta("fn go() { for _ in ..= {} }", "rattle").is_err());
+    let src = "impl<level m> Held<m> { fn check<level n>() where n >= m {} }";
+    stable(src, &["n >= m,"]);
+    assert!(
+        t.to_meta(&src.replace("impl<level m> Held<m>", "impl Held"), "rattle")
+            .is_err()
+    );
+}

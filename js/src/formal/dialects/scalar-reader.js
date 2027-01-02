@@ -2,6 +2,7 @@ import { rustComments } from '../array-parser.js';
 import { patternDeclaration } from '../rattle-patterns.js';
 import { closureConditions, readLocalItem } from '../rattle-contracts.js';
 import {
+  iteratorSource,
   blockOperand,
   blockQualifier,
   qualifiedBlock,
@@ -1457,17 +1458,12 @@ function nativeFor(parser, label) {
   const tuple = pattern.mode === 'tuple';
   const bindings = (tuple ? pattern.patterns : [pattern]).map(loopBinding);
   parser.expect('in');
-  const source = blockOperand(parser, true);
-  const inclusive = Boolean(parser.accept('..='));
-  const range = inclusive || parser.accept('..');
-  const limit = range ? blockOperand(parser) : undefined;
   return node('RattleFor', {
     ...(label && { label }),
     bindings,
     byRef,
     tuple,
-    source,
-    ...(range && { inclusive, limit }),
+    ...iteratorSource(parser),
     body: parser.block(),
   });
 }

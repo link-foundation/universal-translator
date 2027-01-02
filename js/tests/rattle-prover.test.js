@@ -356,3 +356,44 @@ it('preserves case and underscores shared by Rattle proofs and executable names'
   assert.ok(out.includes('keepID_5(1)'));
   assert.ok(out.includes('return inputID;'));
 });
+
+it('preserves local imports, mutable parameters and labeled constant blocks', () => {
+  const code = `const CODE: u8 = 'done: { break 'done 7 };
+mod demo { fn go() { use m::{foo, bar}; foo(); } }
+fn show(name: String, mut text: String) -> String {
+    let lent = &mut text;
+    format!("{} {}", name, lent)
+}`;
+  const out = stable(code);
+  for (const part of [
+    "break 'done 7;",
+    'fn go() {\n        use m::{foo, bar};',
+    'name: String, mut text: String',
+    'let lent = &mut text;',
+  ]) {
+    assert.ok(out.includes(part), out);
+  }
+});
+
+it('keeps open Rattle iterator bounds distinct from the loop body', () => {
+  for (const range of ['..3', '..=3', '2..', '..', '2..5']) {
+    const code = `fn go() { for _ in ${range} { break; } }`;
+    assert.ok(stable(code).includes(`for _ in ${range} {`));
+  }
+  assert.throws(() =>
+    translator.toMeta('fn go() { for _ in ..= {} }', 'rattle')
+  );
+});
+
+it('uses only levels in scope when reading a method bound', () => {
+  const code = 'impl<level m> Held<m> { fn check<level n>() where n >= m {} }';
+  assert.ok(stable(code).includes('n >= m,'));
+  assert.throws(
+    () =>
+      translator.toMeta(
+        code.replace('impl<level m> Held<m>', 'impl Held'),
+        'rattle'
+      ),
+    /unknown method value/u
+  );
+});

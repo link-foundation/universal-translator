@@ -70,6 +70,12 @@ function parameterPattern(tokens, i) {
 }
 
 function nativeFunction(tokens, i, word, next) {
+  if (word === '.' && next === '.') {
+    return tokens[i - 1]?.word === 'in' || tokens[i + 2]?.word === '{';
+  }
+  if (next === 'mut' && ['(', ','].includes(word)) {
+    return true;
+  }
   return (
     (word === 'fn' && parameterPattern(tokens, i)) ||
     (['async', 'unsafe', 'const'].includes(word) && next === 'fn')
@@ -191,7 +197,7 @@ function methodMacro(tokens, i) {
 function nativeStatementStart(tokens, i, next, after) {
   const { word } = tokens[i];
   return (
-    ['for', 'match', 'fn', 'continue', 'break'].includes(word) ||
+    ['for', 'match', 'fn', 'continue', 'break', 'use'].includes(word) ||
     (word === 'const' && (next === '{' || after === ':')) ||
     (word === 'static' && (next === 'mut' || after === ':')) ||
     (word === '_' && next === '=' && tokens[i - 1]?.word !== 'let')
@@ -502,7 +508,7 @@ function nativeInitializer(source, tokens, start, storage) {
     return undefined;
   }
   let depth = 0;
-  let native = ['|', 'move', 'match', 'if', '<'].includes(first);
+  let native = ['|', 'move', 'match', 'if', '<', "'"].includes(first);
   for (let i = start; i < tokens.length; i++) {
     const { word } = tokens[i];
     if (['(', '['].includes(word)) {

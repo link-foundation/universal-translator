@@ -233,6 +233,30 @@ export function blockOperand(parser, rangeStart = false) {
   }
 }
 
+// A missing iterator bound is part of the range type. The following
+// brace starts the loop body, never an implicit endpoint.
+export function iteratorSource(parser) {
+  const lower =
+    parser.is('..') || parser.is('..=')
+      ? undefined
+      : blockOperand(parser, true);
+  const inclusive = Boolean(parser.accept('..='));
+  if (!inclusive && !parser.accept('..')) {
+    return { source: lower };
+  }
+  const limit = !inclusive && parser.is('{') ? undefined : blockOperand(parser);
+  if (lower && limit) {
+    return { source: lower, inclusive, limit };
+  }
+  return {
+    source: node('RattleRange', {
+      ...(lower && { start: lower }),
+      inclusive,
+      ...(limit && { end: limit }),
+    }),
+  };
+}
+
 function atBlockBoundary(parser) {
   if (parser.blockOperandStart === undefined) {
     return false;

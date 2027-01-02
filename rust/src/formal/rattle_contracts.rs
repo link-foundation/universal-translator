@@ -42,7 +42,7 @@ static TYPED_NUMBER: LazyLock<Regex> = LazyLock::new(|| {
 
 pub(crate) fn present(source: &str, language: &str) -> bool {
     static CONTRACT: LazyLock<Regex> = LazyLock::new(|| {
-        Regex::new(r#"(?:^|\n)\s*/[/*][!/*]|[=(\[,{};]\s*\{|(?:->|:)\s*\(|::\s*<|>\s*::|\b[A-Z]\w*\s*\{|\bfn\s+[A-Za-z_]\w*\s*(?:<|\(\s*(?:[\[(]|&|(?:ref|pin)\s+\w|\w+\s*(?:[(@]|::)))|\bfn\s+[^{};]+;|!\s*[(\[{]|\br#[A-Za-z_]|&\s*(?:pin|raw)\s+(?:mut|const)\b|\bmatch\b|\bloop\s*\{|(?:[=(\[,]|\breturn)\s*if\b|'\w+\s*:\s*(?:(?:loop|while|for)\b|\{)|\blet\s+_\s*[:=]|\b(?:for|let)\b\s*(?:&\s*)?(?:[\[(]|\w+\s*(?:[({@]|::))|\]\s*\[|\b[bc](?:r#*)?["']|\bfor\s+["']|#\s*!?\s*\[|\b(?:use|pub|final|safe|asm|async|unsafe|macro_rules|extern|mod|struct|enum|type|static|const|trait|impl|where|prove|ghost|logic\s+\w+|requires|ensures|total_if|always|panics_only_if|canceled|spec)\b"#).unwrap()
+        Regex::new(r#"(?:^|\n)\s*/[/*][!/*]|[=(\[,{};]\s*\{|(?:->|:)\s*\(|::\s*<|>\s*::|\b[A-Z]\w*\s*\{|\bfn\s+[A-Za-z_]\w*\s*(?:<|\(\s*(?:[\[(]|&|(?:ref|pin)\s+\w|\w+\s*(?:[(@]|::)))|\bfn\s+[^{};]+;|!\s*[(\[{]|\br#[A-Za-z_]|&\s*(?:pin|raw)\s+(?:mut|const)\b|\bmatch\b|\bloop\s*\{|(?:[=(\[,]|\breturn)\s*if\b|'\w+\s*:\s*(?:(?:loop|while|for)\b|\{)|\blet\s+_\s*[:=]|\b(?:for|let)\b\s*(?:&\s*)?(?:[\[(]|\w+\s*(?:[({@]|::))|\]\s*\[|\b[bc](?:r#*)?["']|[(,]\s*mut\s+\w|\bin\s*\.\.|\.\.\s*\{|\bfor\s+["']|#\s*!?\s*\[|\b(?:use|pub|final|safe|asm|async|unsafe|macro_rules|extern|mod|struct|enum|type|static|const|trait|impl|where|prove|ghost|logic\s+\w+|requires|ensures|total_if|always|panics_only_if|canceled|spec)\b"#).unwrap()
     });
     language == "rattle"
         && (source.trim_start_matches('\u{feff}').starts_with("#!") || source.contains(['|', '?']) || source.contains("Result") || CONTRACT.is_match(source)
@@ -1345,13 +1345,19 @@ fn native_sequence(source: &str, tokens: &[Token<'_>]) -> bool {
         "br" | "cr" => source[t.end..].starts_with(['"', '#']),
         _ => false,
     }) || tokens.windows(2).any(|p| {
-        (p[0].word == "break" && !matches!(p[1].word, ";" | "}" | ","))
+        (matches!(p[0].word, "(" | ",") && p[1].word == "mut")
+            || (p[0].word == "break" && !matches!(p[1].word, ";" | "}" | ","))
             || (p[0].word == "let" && p[1].word == "_")
             || (p[0].word == "do" && p[1].word == "{")
             || (matches!(p[0].word, "async" | "unsafe" | "const") && p[1].word == "fn")
             || (matches!(p[0].word, "]" | "#") && p[1].word == "[")
             || (matches!(p[0].word, "{" | ";" | "}") && p[1].word == "{")
             || (matches!(p[0].word, "[" | ",") && !p[1].leading.is_empty())
+    }) || tokens.windows(3).any(|p| {
+        matches!(
+            (p[0].word, p[1].word, p[2].word),
+            ("in", ".", ".") | (".", ".", "{")
+        )
     }) || tokens.windows(4).any(|p| {
         (p[0].word == "fn" && p[2].word == "(" && matches!(p[3].word, "[" | "(" | "&" | "ref"))
             || (p[1].word == "{"

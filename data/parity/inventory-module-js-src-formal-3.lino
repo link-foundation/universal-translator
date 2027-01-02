@@ -130,7 +130,7 @@ modules:
     files
       javascript
         js/src/formal/dialects/scalar-reader.js
-          sha256 0f53a1f1a8da9d6fd10cac51b33736c33a7d2bf2836489d23abc40fd9dedc3dd
+          sha256 c25eff9569fa3911dc20fadd60ad0617f8aa32995b9c93598223d13e5fef631b
           reexports
       rust
         rust/src/formal/scalar/reader.rs
@@ -164,7 +164,7 @@ modules:
       scalarreader
         implementations
           javascript
-            js/src/formal/dialects/scalar-reader.js function scalarReader 964
+            js/src/formal/dialects/scalar-reader.js function scalarReader 965
       symbol
         implementations
           rust
@@ -182,7 +182,7 @@ modules:
           reexports
       rust
         rust/src/formal/dialects/scalar.rs
-          sha256 e7f711c440651a294a37c8e7be4e6f2c3e8fa351c26ef4fcfabd3fc03df07a1a
+          sha256 6aa4a7b2a70553a95bc1f55c196d6a6e128289fc8f2a5dd558f9a3b8bb369dc6
           reexports
     api
       binary
@@ -234,11 +234,11 @@ modules:
       rattlevaluebranch
         implementations
           rust
-            rust/src/formal/dialects/scalar.rs function rattle_value_branch 1307
+            rust/src/formal/dialects/scalar.rs function rattle_value_branch 1331
       recordfields
         implementations
           rust
-            rust/src/formal/dialects/scalar.rs function record_fields 1311
+            rust/src/formal/dialects/scalar.rs function record_fields 1335
       scalarrange
         implementations
           javascript

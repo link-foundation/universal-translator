@@ -331,6 +331,7 @@ const itemKeywords = new Set([
   'fn',
   'impl',
   'mod',
+  'use',
   'struct',
   'enum',
   'trait',
@@ -369,7 +370,7 @@ function localStart(tokens, i) {
 // semicolons inside array types. Keep each declaration in its lexical block.
 function localEnd(tokens, i) {
   const storage =
-    ['const', 'static', 'type'].includes(tokens[i].value) &&
+    ['const', 'static', 'type', 'use'].includes(tokens[i].value) &&
     tokens[i + 1]?.value !== 'fn';
   for (let j = i + 1; j < tokens.length; j++) {
     const token = tokens[j];

@@ -341,7 +341,7 @@ modules:
     files
       javascript
         js/src/formal/rust-power-parser.js
-          sha256 c183ef37f4c5d56adebc4ac5378c86203df95847dc308612096cf695b9d91643
+          sha256 918155d37dbeaefc5261130dfaba63233464ada95923f30dc1092353c5f0bcaa
           reexports
       rust
         rust/src/formal/parser/rust_power.rs
@@ -355,11 +355,15 @@ modules:
       blockqualifier
         implementations
           javascript
-            js/src/formal/rust-power-parser.js function blockQualifier 311
+            js/src/formal/rust-power-parser.js function blockQualifier 335
       castexpression
         implementations
           javascript
             js/src/formal/rust-power-parser.js function castExpression 25
+      iteratorsource
+        implementations
+          javascript
+            js/src/formal/rust-power-parser.js function iteratorSource 238
       matchesvalue
         implementations
           javascript
@@ -367,11 +371,11 @@ modules:
       matchoperand
         implementations
           javascript
-            js/src/formal/rust-power-parser.js function matchOperand 288
+            js/src/formal/rust-power-parser.js function matchOperand 312
       numberedfield
         implementations
           javascript
-            js/src/formal/rust-power-parser.js function numberedField 357
+            js/src/formal/rust-power-parser.js function numberedField 381
       operatoroffset
         implementations
           javascript
@@ -379,7 +383,7 @@ modules:
       qualifiedblock
         implementations
           javascript
-            js/src/formal/rust-power-parser.js function qualifiedBlock 342
+            js/src/formal/rust-power-parser.js function qualifiedBlock 366
       rattlepostfix
         implementations
           javascript
@@ -387,11 +391,11 @@ modules:
       recordstart
         implementations
           javascript
-            js/src/formal/rust-power-parser.js function recordStart 253
+            js/src/formal/rust-power-parser.js function recordStart 277
       rustindexable
         implementations
           javascript
-            js/src/formal/rust-power-parser.js function rustIndexable 368
+            js/src/formal/rust-power-parser.js function rustIndexable 392
       rustpower
         implementations
           javascript
