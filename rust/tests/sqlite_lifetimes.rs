@@ -108,3 +108,10 @@ fn packs_graph_adjacency_lists_across_calls_and_bounds_the_empty_graph() {
     round_trip(source);
     rejected(&source.replace("0, 3));", "0, 13));"));
 }
+
+#[test]
+fn reuses_immutable_word_storage_with_separate_traversal_buffers() {
+    let task: serde_json::Value =
+        serde_json::from_str(include_str!("../../examples/rosetta/10508.json")).unwrap();
+    round_trip(task["source"].as_str().unwrap());
+}

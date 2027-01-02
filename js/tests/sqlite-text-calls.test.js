@@ -349,3 +349,29 @@ it('preserves interleaved text predicates and scalar lengths in SQLite', () => {
     /non-query-program/u
   );
 });
+
+it('keeps separate word buffers and one packed dictionary across traversals', () => {
+  const { source } = JSON.parse(
+    readFileSync(
+      new URL('../../examples/rosetta/10508.json', import.meta.url),
+      'utf8'
+    )
+  );
+  const checked = checkEquivalence(translator, {
+    source,
+    from: 'javascript',
+    to: 'sql',
+  });
+  assert.ok(checked.equivalent);
+  assert.match(checked.translation, /v_utinput0slot/u);
+  assert.match(checked.translation, /v_utinput3slot/u);
+  assert.match(checked.translation, /v_utinput0powers/u);
+  assert.doesNotMatch(checked.translation, /v_utinput3powers/u);
+  assert.ok(
+    checkEquivalence(translator, {
+      source: checked.translation,
+      from: 'sql',
+      to: 'javascript',
+    }).equivalent
+  );
+});

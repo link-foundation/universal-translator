@@ -1,6 +1,7 @@
 //! Specialize closed text calls using checked SQLite vector operations.
 //! Scalar ranks preserve Unicode order. Rank zero is the empty character
 //! returned by indexing at the end of an input.
+mod columns;
 mod slices;
 
 use super::sql_values::{text_value, writes_unescaped};
@@ -372,7 +373,8 @@ impl Tables {
                     let &variable = w.variables.get(&i)?;
                     let position = binary("add", at("utinputstarts", name(CURSOR)), name(variable));
                     let from = tables.inner.len();
-                    tables.column(&key, param, &w.values, position)?;
+                    let storage = format!("utinput{}", w.index);
+                    tables.column(&key, &storage, param, &w.values, position)?;
                     tables
                         .word_setup
                         .insert(variable.to_owned(), tables.inner.split_off(from));
@@ -399,7 +401,7 @@ impl Tables {
                             },
                         );
                     } else {
-                        tables.column(&key, param, &values, name(CURSOR))?;
+                        tables.column(&key, &key, param, &values, name(CURSOR))?;
                     }
                 }
             } else {
@@ -489,126 +491,6 @@ impl Tables {
 
     fn rank(&self, s: &str) -> Option<Node> {
         Some(number(self.chars.iter().position(|c| c == s)? as f64))
-    }
-
-    // Copy only this row's characters. Even the end sentinel must not
-    // expose the next call's input through the shared backing vector.
-    fn column(&mut self, key: &str, param: &str, values: &[&Node], position: Node) -> Option<()> {
-        let mut starts = vec![number(0.0)];
-        let mut data = Vec::new();
-        for value in values {
-            data.extend(self.codes(text_value(value)?)?);
-            if data.len() > 1024 {
-                return None;
-            }
-            starts.push(number(data.len() as f64));
-        }
-        let pos = format!("{key}pos");
-        let off = format!("{key}off");
-        let size = format!("{key}size");
-        let j = format!("{key}j");
-        let slot = format!("{key}slot");
-        // Pack four base-100 ranks into each signed 32-bit cell. Offsets
-        // still count scalars so two calls may share a cell at the boundary.
-        let compact = data.len() > 64;
-        if compact {
-            data = data
-                .chunks(4)
-                .map(|chunk| {
-                    chunk
-                        .iter()
-                        .rev()
-                        .try_fold(0.0, |v, rank| Some(v * 100.0 + rank.number("value")?))
-                        .map(number)
-                })
-                .collect::<Option<Vec<_>>>()?;
-        }
-        let mut chunks = data.chunks(64);
-        self.outer.push(vector(
-            key,
-            "array",
-            chunks.next().unwrap_or_default().to_vec(),
-        ));
-        self.outer.push(vector(&pos, "array", starts));
-        self.inner
-            .push(declare(&off, "integer", at(&pos, position.clone())));
-        let end = at(&pos, binary("add", position, number(1.0)));
-        self.inner.push(declare(
-            &size,
-            "integer",
-            binary("subtract", end, name(&off)),
-        ));
-        let array = Node::new("NewArray")
-            .with("length", binary("add", name(&size), number(1.0)))
-            .with("fill", number(0.0));
-        self.inner
-            .push(declare(&slot, "array", array).with("elementsAssigned", true));
-        let index = binary("add", name(&off), name(&j));
-        let read = if compact {
-            let powers = format!("{key}powers");
-            self.outer.push(vector(
-                &powers,
-                "array",
-                [1.0, 100.0, 10000.0, 1000000.0]
-                    .into_iter()
-                    .map(number)
-                    .collect(),
-            ));
-            let divisor = at(&powers, binary("remainder", index.clone(), number(4.0)));
-            let position = binary("divide", index, number(4.0));
-            self.packed_read(key, &data, &slot, &j, position, |cell| {
-                binary(
-                    "remainder",
-                    binary("divide", cell, divisor.clone()),
-                    number(100.0),
-                )
-            })
-        } else {
-            self.packed_read(key, &data, &slot, &j, index, std::convert::identity)
-        };
-        self.inner
-            .push(counted(&j, number(0.0), name(&size), vec![read]));
-        self.inputs.insert(
-            param.to_owned(),
-            Source {
-                bounds: None,
-                slot,
-                size: name(size),
-            },
-        );
-        Some(())
-    }
-
-    fn packed_read(
-        &mut self,
-        key: &str,
-        data: &[Node],
-        slot: &str,
-        j: &str,
-        index: Node,
-        unpack: impl Fn(Node) -> Node,
-    ) -> Node {
-        let copy = |value: Node| {
-            Node::new("IndexAssignment")
-                .with("name", slot)
-                .with("index", name(j))
-                .with("value", unpack(value))
-        };
-        let mut read = copy(at(key, index.clone()));
-        for (part, chunk) in data.chunks(64).skip(1).enumerate() {
-            let start = (part + 1) * 64;
-            let tail = format!("{key}tail{start}");
-            self.outer.push(vector(&tail, "array", chunk.to_vec()));
-            read = branch(
-                binary("less", index.clone(), number(start as f64)),
-                vec![read],
-                Some(vec![copy(at(
-                    &tail,
-                    binary("subtract", index.clone(), number(start as f64)),
-                ))]),
-            );
-        }
-        read
     }
 
     fn source(&self, v: &Node) -> Option<&Source> {
