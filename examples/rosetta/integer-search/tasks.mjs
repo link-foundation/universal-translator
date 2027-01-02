@@ -1,3 +1,4 @@
+import { setBitBounds } from './set-bit-bounds.mjs';
 import { byteSequence } from './sequence.mjs';
 import { linePrinter, yearCalendar } from './year-calendar.mjs';
 import { factorialPrimes } from './factorial-primes.mjs';
@@ -1059,6 +1060,7 @@ export const integerGroups = {
     boruvka,
   ],
   'rosetta-representations': [
+    setBitBounds,
     yearCalendar,
     linePrinter,
     punchedCards,
