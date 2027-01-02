@@ -1,3 +1,4 @@
+import { integerness } from './integerness.mjs';
 import { setBitBounds } from './set-bit-bounds.mjs';
 import { byteSequence } from './sequence.mjs';
 import { linePrinter, yearCalendar } from './year-calendar.mjs';
@@ -945,6 +946,7 @@ export const integerGroups = {
     ranges,
   ],
   'rosetta-decimal': [
+    integerness,
     decimalCarry,
     ...decimal,
     ...positions,

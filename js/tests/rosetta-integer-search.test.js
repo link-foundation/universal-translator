@@ -63,6 +63,22 @@ it('finds set bits from either end across the sign bit and uneven widths', () =>
   expect(result).toEqual(tasks.find(({ pageid }) => pageid === 8217).expected);
 });
 
+test('checks exact and approximate integerness with native Python numeric types', () => {
+  const path = fileURLToPath(
+    new URL('../../examples/rosetta/integerness.py', import.meta.url)
+  );
+  const result = spawnSync('python3', [path], {
+    encoding: 'utf8',
+    timeout: 5000,
+  });
+  const { expected } = tasks.find(({ pageid }) => pageid === 10218);
+  expect(result.stderr).toBe('');
+  expect(result.status).toBe(0);
+  expect(result.stdout.replaceAll('\r\n', '\n')).toBe(
+    [...expected, ''].join('\n')
+  );
+});
+
 it('continues the native integer sequences past the portable byte counter', () => {
   const numbers = safeIntegers();
   const big = bigIntegers();

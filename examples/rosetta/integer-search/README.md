@@ -1427,3 +1427,32 @@ covers 50 times daily, five times daily, daily, weekly, monthly and yearly,
 with each cell printed in seconds on its own line. The savings per use
 are 1, 5 and 30 seconds, 1, 5 and 30 minutes, 1 and 6 hours, then 1 day.
 Zero marks a saving that exceeds the interval between uses.
+
+## Bit positions and integerness
+
+[Page 8217](../8217.json) prints the least and greatest set bit in each
+power of 42 that fits in 32 bits and each power of 1302 that fits in 64
+bits. Both start at exponent zero. [The JavaScript example](../set-bit-bounds.mjs)
+uses an unrolled binary search for unsigned 32-bit words and a binary
+search over the specified width for positive BigInts. The right indices
+start at zero at the least significant bit. The left indices count from
+the opposite end. Zero and out-of-range inputs have no valid answer.
+`Math.clz32` is a built-in alternative for locating the highest bit of a
+nonzero 32-bit value. The [portable inputs](set-bit-bounds.mjs) split words
+into 16-bit parts for targets with only signed 32-bit arithmetic.
+
+[Page 10218](../10218.json) prints an exact test and a test with tolerance
+0.00001 for each sample. [The Python example](../integerness.py) accepts
+integers, fractions, decimals, floats and complex values. It compares the
+stored value with the nearest integer, so earlier rounding is irreversible.
+NaN and infinity fail both tests. The [portable inputs](integerness.mjs)
+use integer magnitudes, a denominator and a decimal exponent. The imaginary
+component is integral. A zero denominator marks a nonfinite value. The
+algorithms reduce the coefficient before multiplying by ten, so even
+−2.1 × 10¹²⁰ needs no large integer conversion.
+
+```sh
+node examples/rosetta/set-bit-bounds.mjs
+python3 examples/rosetta/integerness.py
+bun experiments/issue-57-session/build-integer-search.mjs --check 8217 10218
+```
