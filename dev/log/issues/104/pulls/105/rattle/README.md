@@ -501,3 +501,38 @@ With the pinned source path in `RATTLE_LIBRARY`, run
 The [local staging check](../evidence/libstage-corpus.log.gz) records all
 nine standard libraries and 195 crates. The [follow-up run](https://github.com/link-foundation/universal-translator/actions/runs/53277378632)
 uses the pinned native compiler on those inputs.
+
+### Proof goals and trait objects
+
+With all nine standard libraries translated, the [JavaScript language run](../evidence/164991923388.log.gz)
+still matched 152 interpreter results, 157 default executables and 78
+additional builds. The [proof job](../evidence/164992715753.log.gz)
+reported 112 errors on line 2308. Line 456 names the missing
+`row_of` return goal. Line 734 points into `Stepping.antt`, where a
+local reference no longer denoted the expected value.
+
+Both readers inserted explicit returns into the arms of a final
+conditional. This split a single return goal. Wrapping a final unsafe
+block in a return also introduced a temporary and shifted local slots.
+Both readers now keep the tail value of the arm or block and retain any
+explicit early return. Run `node --test js/tests/rattle-prover.test.js`
+to reproduce the [two failures](../evidence/proof-tail-before.log.gz)
+on the old reader. The [staging check](../evidence/proof-tail-corpus.log.gz)
+covers the changed syntax in 195 crates.
+
+The focused workflow now checks both translators. Its [first Rust
+failure](../evidence/53278717449.log.gz) on lines 15309–15316 was in
+`tests/language/hidden/app/src/branches.rt`. The generic Rust formatter
+removed every space from a fixed array element. The compiler looked up
+`dynParent` instead of the trait `Parent`. The [isolated regression](../evidence/dyn-rust-BEFORE.log.gz)
+reproduces that exact output. The [fixed formatter](../evidence/dyn-rust-after.log.gz)
+keeps adjacent words separate for fixed arrays and mutable slices.
+Both Rattle emitters use the structured type writer for trait objects.
+The JavaScript output previously had an additional space after `&`,
+which the [compiler accepted](../evidence/165000384834.log.gz) on line
+951. Both tests now require `[&dyn Parent; 2]` on a second translation.
+Run `bun --smol test js/tests/rattle-examples.test.js` and
+`cargo test -j 1 --test rattle_library preserves_trait_object_names`.
+The [494 passing JavaScript tests](../evidence/dyn-suite.log.gz) and
+[parity inventory](../evidence/dyn-inventory.log.gz) cover translation.
+The native workflow checks the compiled programs and proof verdicts.
