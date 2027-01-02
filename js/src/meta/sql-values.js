@@ -657,6 +657,14 @@ function procedureKind(functions) {
   return fn.parameters.every((p) => p.type === kind) ? kind : undefined;
 }
 
+function procedureArguments(item) {
+  return (
+    item.kind === 'Declaration' &&
+    item.value.kind === 'ProcessArguments' &&
+    !item.name.startsWith('utpath')
+  );
+}
+
 function inlineProcedures(program, onRejection) {
   const { functions, main } = program;
   const kind = procedureKind(functions);
@@ -669,13 +677,7 @@ function inlineProcedures(program, onRejection) {
   let calls = 0;
   let argv;
   for (const item of main.statements) {
-    if (
-      !integer &&
-      !statements.length &&
-      item.kind === 'Declaration' &&
-      item.value.kind === 'ProcessArguments' &&
-      !item.name.startsWith('utpath')
-    ) {
+    if (!integer && !statements.length && procedureArguments(item)) {
       argv = item.name;
       statements.push(item);
       continue;
