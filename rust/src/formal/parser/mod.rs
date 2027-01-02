@@ -100,7 +100,6 @@ pub(crate) struct Parser {
     pub(crate) position: usize,
     /// Native method expressions can name aliases outside the scalar program.
     pub(crate) rattle_native: bool,
-    pub(crate) rattle_value: bool,
     pub(crate) syntax: Syntax,
     /// The binary levels with the language's own remainder and integer
     /// division spellings added.
@@ -194,7 +193,6 @@ impl Parser {
             tokens: dialect.tokens(tokens),
             position: 0,
             rattle_native: false,
-            rattle_value: false,
             syntax,
             levels,
             dialect,

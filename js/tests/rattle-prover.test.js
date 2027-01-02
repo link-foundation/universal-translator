@@ -59,7 +59,20 @@ fn row(item: u8) -> row ensures { result.item ≡ item } { row { item } }
 fn choose(ok: bool) -> u8 { if ok { 1 } else { 0 } }`;
   const output = stable(code);
   assert.match(output, /return row \{ item \};/u);
-  assert.match(output, /if ok \{\s*return 1;/u);
+  assert.match(output, /if ok \{\s*1\s*\} else \{\s*0\s*\}/u);
+});
+
+it('preserves the single return goal and local slots of proved tail blocks', () => {
+  const output = stable(`fn select(ok: bool) -> u8 ensures { result ≤ 2 } {
+    if ok { 1 } else if ready() { return 2; } else { 0 }
+}
+fn read(p: *const u8) -> u8 ensures { result ≤ 255 } {
+    unsafe { let x = *p; x }
+}`);
+  assert.match(output, /if ok \{\s*1\s*\} else if ready\(\) \{\s*return 2;/u);
+  assert.match(output, /else \{\s*0\s*\}/u);
+  assert.match(output, /\{\s*unsafe \{\s*let x = \*p;\s*x\s*\}\s*\}/u);
+  assert.equal(output.match(/\breturn\b/gu)?.length, 1);
 });
 
 it('preserves defaults and shift operators in generic array types', () => {

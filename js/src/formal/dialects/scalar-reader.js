@@ -1096,8 +1096,9 @@ export const scalarReader = (Base) =>
         walk(method.body, (item) => {
           procedure ||= item.kind === 'Return' && !item.value;
         });
-        if (!procedure) {
-          implicitResult(method.body);
+        const native = this.syntax.preserveBorrows;
+        if (!procedure && (!native || unterminated(this, this.position - 2))) {
+          implicitResult(method.body, native);
         }
       }
       if (['kova', 'blood'].includes(this.syntax.id)) {
@@ -1108,7 +1109,7 @@ export const scalarReader = (Base) =>
   };
 
 // A final two-arm conditional yields the result of the selected branch.
-function implicitResult(body) {
+function implicitResult(body, native = false) {
   if (body.kind === 'If') {
     if (body.otherwise) {
       implicitResult(body.then);
@@ -1121,8 +1122,16 @@ function implicitResult(body) {
     (s) => !['Comment', 'Blank'].includes(s.kind)
   );
   const tail = statements[i];
-  if (tail?.kind === 'If' && tail.otherwise) {
+  if (!native && tail?.kind === 'If' && tail.otherwise) {
     implicitResult(tail);
+  }
+  // An extra return temporary shifts the local slots used by AnTT proofs.
+  if (
+    native &&
+    tail?.kind === 'Evaluate' &&
+    tail.expression.kind === 'RattleBlock'
+  ) {
+    tail.kind = 'RattleYield';
   }
   if (
     tail?.kind === 'Evaluate' &&
@@ -1146,26 +1155,22 @@ function implicitResult(body) {
   }
 }
 
-// A cfg attribute can leave any one of several expressions in tail position.
-function retainYield(parser, tail, end) {
+function unterminated(parser, end) {
   while (['newline', 'comment'].includes(parser.tokens[end]?.type)) {
     end--;
   }
-  if (parser.tokens[end]?.value !== ';' && tail?.kind === 'Evaluate') {
+  return parser.tokens[end]?.value !== ';';
+}
+
+// A cfg attribute can leave any one of several expressions in tail position.
+function retainYield(parser, tail, end) {
+  if (tail?.kind === 'Evaluate' && unterminated(parser, end)) {
     tail.kind = 'RattleYield';
   }
 }
 
 function valueBranch(parser) {
-  // An inner conditional can itself be the block's value.
-  const outer = parser.rattleValue;
-  parser.rattleValue = true;
-  let body;
-  try {
-    body = parser.block();
-  } finally {
-    parser.rattleValue = outer;
-  }
+  const body = parser.block();
   const tail = body.statements.findLast(
     (item) => !['Comment', 'Blank'].includes(item.kind)
   );
@@ -1311,12 +1316,8 @@ function ifValue(parser) {
 function closureBody(parser) {
   if (parser.is('{')) {
     const body = parser.block();
-    let end = parser.position - 2;
-    while (parser.tokens[end]?.type === 'newline') {
-      end--;
-    }
-    if (parser.tokens[end]?.value !== ';') {
-      implicitResult(body);
+    if (unterminated(parser, parser.position - 2)) {
+      implicitResult(body, parser.syntax.preserveBorrows);
     }
     return body;
   }

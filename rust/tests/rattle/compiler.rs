@@ -341,7 +341,27 @@ fn prover_lowercase_record_shorthand() {
         "struct row { item: u8 }
 fn row(item: u8) -> row ensures { result.item ≡ item } { row { item } }
 fn choose(ok: bool) -> u8 { if ok { 1 } else { 0 } }",
-        &["return row { item };", "if ok {", "return 1;"],
+        &[
+            "return row { item };",
+            "if ok {\n        1\n    } else {\n        0\n    }",
+        ],
+    );
+}
+
+#[test]
+fn native_tail_blocks_preserve_return_goals_and_local_slots() {
+    stable(
+        "fn select(ok: bool) -> u8 ensures { result ≤ 2 } {
+    if ok { 1 } else if ready() { return 2; } else { 0 }
+}
+fn read(p: *const u8) -> u8 ensures { result ≤ 255 } {
+    unsafe { let x = *p; x }
+}",
+        &[
+            "if ok {\n        1\n    } else if ready() {\n        return 2;",
+            "else {\n        0\n    }",
+            "{\n    unsafe {\n        let x = *p;\n        x\n    }\n}",
+        ],
     );
 }
 

@@ -315,8 +315,8 @@ impl ParserDialect for Scalar {
             crate::meta::walk(body, |item| {
                 procedure |= item.is("Return") && item.node("value").is_none()
             });
-            if !procedure {
-                implicit_result(body);
+            if !procedure && (!p.syntax.preserve_borrows || unterminated(p, p.position - 1)) {
+                implicit_result(body, p.syntax.preserve_borrows);
             }
         }
         if matches!(p.syntax.id, "blood" | "kova")
@@ -328,12 +328,12 @@ impl ParserDialect for Scalar {
     }
 }
 
-fn implicit_result(body: &mut Node) {
+fn implicit_result(body: &mut Node, native: bool) {
     if body.is("If") {
         if body.node("otherwise").is_some() {
             for arm in ["then", "otherwise"] {
                 if let Some(Value::Node(branch)) = body.fields.get_mut(arm) {
-                    implicit_result(branch);
+                    implicit_result(branch, false);
                 }
             }
         }
@@ -345,8 +345,14 @@ fn implicit_result(body: &mut Node) {
                 .is_some_and(|s| !matches!(s.kind.as_str(), "Comment" | "Blank"))
         })
     {
-        if tail.is("If") {
-            implicit_result(tail);
+        if !native && tail.is("If") {
+            implicit_result(tail, false);
+        } else if native
+            && tail.is("Evaluate")
+            && tail.node("expression").is_some_and(|e| e.is("RattleBlock"))
+        {
+            // An extra return temporary shifts local slots used by AnTT proofs.
+            tail.kind = "RattleYield".to_owned();
         } else if tail.is("Evaluate")
             && !matches!(
                 tail.node("expression").and_then(|x| x.str("callee")),
@@ -1269,11 +1275,7 @@ fn unterminated(p: &Parser, end: usize) -> bool {
 }
 
 fn value_branch(p: &mut Parser) -> Parsed {
-    // An inner conditional can itself be the block's value.
-    let outer = std::mem::replace(&mut p.rattle_value, true);
-    let block = p.block();
-    p.rattle_value = outer;
-    let mut body = block?;
+    let mut body = p.block()?;
     if unterminated(p, p.position - 1)
         && let Some(Value::List(statements)) = body.fields.get_mut("statements")
         && let Some(Value::Node(tail)) = statements.iter_mut().rfind(|item| {
@@ -1535,12 +1537,8 @@ fn read_closure(p: &mut Parser) -> Parsed {
     let conditions = crate::formal::rattle_contracts::closure_conditions(p)?;
     let body = if p.is("{") {
         let mut body = p.block()?;
-        let last = p.tokens[..p.position - 1]
-            .iter()
-            .rev()
-            .find(|t| t.kind != crate::formal::lexer::TokenType::Newline);
-        if last.is_none_or(|t| t.value != ";") {
-            implicit_result(&mut body);
+        if unterminated(p, p.position - 1) {
+            implicit_result(&mut body, p.syntax.preserve_borrows);
         }
         body
     } else {
