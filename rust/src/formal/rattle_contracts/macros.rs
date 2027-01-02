@@ -3,6 +3,13 @@ use super::{GrammarError, Node, TOKEN, Token, identifier, invalid, qualified_nam
 use crate::formal::lexer::{Token as Lexeme, TokenType};
 use std::fmt::Write;
 
+pub(super) fn comment_file(source: &str) -> bool {
+    source.trim_start().starts_with('/')
+        && TOKEN
+            .find_iter(source)
+            .all(|m| m.as_str().starts_with("//") || m.as_str().starts_with("/*"))
+}
+
 // The parser handles the built-in calls as expressions. User macros match
 // token trees instead. Keep joint punctuation and the spelling of literals.
 fn expression_macro(name: &str) -> bool {

@@ -48,9 +48,7 @@ pub(crate) fn present(source: &str, language: &str) -> bool {
         && (source.trim_start_matches('\u{feff}').starts_with("#!") || source.contains(['|', '?']) || source.contains("Result") || CONTRACT.is_match(source)
             || TUPLE_FIELD.is_match(source)
             || TYPED_NUMBER.is_match(source)
-            || (source.trim_start().starts_with('/') && TOKEN.find_iter(source).all(|m| {
-                m.as_str().starts_with("//") || m.as_str().starts_with("/*")
-            })))
+            || macros::comment_file(source))
         // The query reader owns collect::<Vec<_>>() in standalone projections.
         && crate::meta::scalar_selections::read(source, language, None).is_none()
 }
@@ -151,7 +149,7 @@ fn proposition<'a>(source: &'a str, token: Option<&Token<'_>>) -> Result<&'a str
         .filter(|t| t.word == "{")
         .ok_or_else(|| invalid("expected a braced AnTT proposition"))?;
     let term = &source[token.start + 1..token.end - 1];
-    if term.trim().is_empty() {
+    if term.trim().is_empty() || macros::comment_file(term) {
         return Err(invalid("empty AnTT proposition"));
     }
     Ok(if term.contains('\n') {

@@ -6,6 +6,7 @@ import {
   clauses,
   writeClauses,
   bracedTerm,
+  proofTerm,
   readMacro,
   sourceTokens,
   commentFile,
@@ -159,11 +160,7 @@ function proposition(source, token) {
   if (token?.word !== '{') {
     invalid('expected a braced AnTT proposition');
   }
-  const term = source.slice(token.start + 1, token.end - 1);
-  if (!term.trim()) {
-    invalid('empty AnTT proposition');
-  }
-  return term.includes('\n') ? term : term.trim();
+  return proofTerm(source.slice(token.start + 1, token.end - 1));
 }
 
 const quoted = (word) => /^(?:"[\s\S]*"|'[\s\S]*')$/u.test(word);

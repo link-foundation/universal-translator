@@ -745,15 +745,18 @@ function headerClause(source) {
   return undefined;
 }
 
-export function readProofStatement(parser) {
-  const code = parser.next().value;
-  const text = code.slice(code.indexOf('{') + 1, -1);
-  if (!text.trim()) {
+export function proofTerm(text) {
+  if (!text.trim() || commentFile(text)) {
     throw new Error('Rattle contract: empty AnTT proposition');
   }
+  return text.includes('\n') ? text : text.trim();
+}
+
+export function readProofStatement(parser) {
+  const code = parser.next().value;
+  const term = proofTerm(code.slice(code.indexOf('{') + 1, -1));
   parser.skipNewlines();
   parser.expect(';');
-  const term = text.includes('\n') ? text : text.trim();
   return { kind: 'RattleProof', after: '', term };
 }
 

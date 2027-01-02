@@ -188,3 +188,20 @@ it('checks direct writes through shared receivers in methods with inline proofs'
   );
   assert.ok(output.includes('*out = self.value;'));
 });
+
+it('rejects comments alone in clauses, invariants and inline proof goals', () => {
+  for (const code of [
+    'fn f(x: i64) -> i64 ensures { /* no claim */ } { x }',
+    'struct Data { x: u8, ghost proof: { /* } */ // missing\n } }',
+    'fn f(x: i64) -> i64 { prove! { // missing\n }; x }',
+    'impl Data { fn check(&self) { prove! { /* missing */ }; } }',
+  ]) {
+    assert.throws(
+      () => translator.toMeta(code, 'rattle'),
+      /empty AnTT proposition/u,
+      code
+    );
+  }
+  const clause = 'ensures { /* } */ result ≡ x }';
+  assert.ok(stable(`fn f(x: i64) -> i64 ${clause} { x }`).includes(clause));
+});

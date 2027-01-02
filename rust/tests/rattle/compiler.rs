@@ -520,3 +520,19 @@ fn checks_direct_writes_through_shared_receivers_with_inline_proofs() {
         &["*out = self.value;"],
     );
 }
+
+#[test]
+fn rejects_comments_alone_in_clauses_invariants_and_inline_proof_goals() {
+    let translator = super::Translator::new();
+    for code in [
+        "fn f(x: i64) -> i64 ensures { /* no claim */ } { x }",
+        "struct Data { x: u8, ghost proof: { /* } */ // missing\n } }",
+        "fn f(x: i64) -> i64 { prove! { // missing\n }; x }",
+        "impl Data { fn check(&self) { prove! { /* missing */ }; } }",
+    ] {
+        let error = translator.to_meta(code, "rattle").unwrap_err().to_string();
+        assert!(error.contains("empty AnTT proposition"), "{code}: {error}");
+    }
+    let clause = "ensures { /* } */ result ≡ x }";
+    stable(&format!("fn f(x: i64) -> i64 {clause} {{ x }}"), &[clause]);
+}
