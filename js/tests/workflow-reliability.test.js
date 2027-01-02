@@ -584,6 +584,24 @@ describe('translation checks', () => {
     }
   });
 
+  it('routes archived test inputs through both release event filters', () => {
+    expectOrdered(readWorkflow('.github/workflows/release.yml'), [
+      'paths: &release-paths',
+      "'!dev/log/**'",
+      "'!docs/**'",
+      'dev/log/issues/56/pulls/68/main.rs',
+      'dev/log/issues/89/pulls/91/issues*.jsonl.gz',
+      'dev/log/issues/89/pulls/91/issue-*.json',
+      'dev/log/issues/89/pulls/91/issues-*-comments.json',
+      'dev/log/issues/99/pulls/102/history/merges.jsonl',
+      'dev/log/issues/104/pulls/105/history/threads.jsonl.gz',
+      'docs/case-studies/issue-57/data/task-catalog.jsonl',
+      'docs/case-studies/issue-57/data/*/published.jsonl.gz',
+      'docs/case-studies/issue-57/data/*/unpaired.jsonl.gz',
+      'paths: *release-paths',
+    ]);
+  });
+
   it('keeps both merge parents and Rosetta audits while skipping diagnostic archives', () => {
     const workflow = readWorkflow('.github/workflows/release.yml');
     expectOrdered(getJobBlock(workflow, 'check-file-line-limits'), [

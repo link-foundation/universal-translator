@@ -49,12 +49,15 @@ gzip -dc inventory.json.gz | jq -r 'to_entries[] | .key as $repo | .value | keys
   `!dev/log/**` also covered `dev/log/issues/56/pulls/68/main.rs`,
   read directly at `js/tests/rust-python.test.js:15`, and the required
   compressed discussion fixture explicitly included in sparse checkout.
-  Test each as a single-file PR alongside a prose-only control. Add exact
-  exceptions at both workflow and suite-selection layers or move test
-  inputs into a fixture directory. Also exercise a PR opened ready with
-  no subsequent synchronization. App, security, workflow lint and links
-  subscribe to synchronize and ready_for_review only. Check whether their
-  coverage is required on first open and reopen before copying those events.
+  Single-file PR tests reproduced 12 missed inputs, including the
+  issue snapshots, historical merge inventory, task catalog, published
+  examples and requirements. Both the release trigger and suite selector
+  now recognize these files while the neighboring notes stay inert.
+  The app, security, workflow lint and links jobs also listen on initial
+  opening and reopening so a ready PR can receive checks without a push.
+  Before the change, 14 tests failed. Afterward, 150 tests passed in
+  `detect-code-changes`, `workflow-reliability` and `workflows-lint`.
+  ShellCheck was unavailable locally and runs in the hosted workflow.
 - **Platform and coverage.** All 57 local runner declarations resolve to
   Ubuntu 24.04 including the Arm entries in Nix and Docker. Retain the
   Safari driver in `experiments/issue-16-gutter-safari.mjs` and Windows

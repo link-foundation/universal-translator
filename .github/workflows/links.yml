@@ -25,7 +25,7 @@ on:
       - 'js/tests/links-workflow.test.js'
       - 'js/tests/recheck-broken-links.test.js'
   pull_request:
-    types: [synchronize, ready_for_review]
+    types: [opened, reopened, synchronize, ready_for_review]
     paths: *links-paths
   workflow_dispatch:
 

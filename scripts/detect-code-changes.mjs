@@ -9,13 +9,25 @@ import { appendFileSync } from 'fs';
 import { getJsRoot, parseJsRootConfig } from './js-paths.mjs';
 
 const workflowPathPrefix = '.github/workflows/';
+const mergeHistory = 'dev/log/issues/99/pulls/102/history/merges.jsonl';
+const bunFixtures = new Set([
+  'js/tests/fixtures/lychee-report.md',
+  'dev/log/issues/56/pulls/68/main.rs',
+  'dev/log/issues/104/pulls/105/history/threads.jsonl.gz',
+  'docs/case-studies/issue-57/data/task-catalog.jsonl',
+]);
 const docFixtures = new Set([
+  'docs/REQUIREMENTS.md',
   'docs/case-studies/issue-1/data/corpus-coverage.lino',
   'docs/case-studies/issue-14/data/hello-world-collection/programs.json',
   'docs/case-studies/issue-14/hello-world-coverage.lino',
 ]);
 const isDocFixture = (file) =>
   docFixtures.has(file) ||
+  /^docs\/requirements-archive\/[^/]+\.md$/.test(file) ||
+  /^dev\/log\/issues\/89\/pulls\/91\/(?:issues(?:-comments)?\.jsonl\.gz|issue-(?:89|97|98)\.json|issues-(?:89|97|98)-comments\.json)$/.test(
+    file
+  ) ||
   /^docs\/case-studies\/issue-(1|6|8|14)\/requirements\.lino$/.test(file);
 
 /**
@@ -166,8 +178,23 @@ async function successfulRuns(query) {
     : [];
 }
 
+function fixtureSuites(file) {
+  if (file === mergeHistory) {
+    return ['bun', 'rust'];
+  }
+  if (
+    bunFixtures.has(file) ||
+    /^docs\/case-studies\/issue-57\/data\/[^/]+\/(?:published|unpaired)\.jsonl\.gz$/.test(
+      file
+    )
+  ) {
+    return ['bun'];
+  }
+  return isDocFixture(file) ? ['rust'] : undefined;
+}
+
 function inertForEveryWorkflow(file) {
-  if (isDocFixture(file) || file === 'js/tests/fixtures/lychee-report.md') {
+  if (fixtureSuites(file)) {
     return false;
   }
   if (file.startsWith('.changeset/')) {
@@ -337,11 +364,9 @@ const coveragePolicy =
   /^\.(jscpd\.json|prettier(?:rc|ignore)|secretlintrc\.json)$/;
 
 function suitesFor(file) {
-  if (isDocFixture(file)) {
-    return ['rust'];
-  }
-  if (file === 'js/tests/fixtures/lychee-report.md') {
-    return ['bun'];
+  const fixture = fixtureSuites(file);
+  if (fixture) {
+    return fixture;
   }
   if (
     file.endsWith('.md') ||

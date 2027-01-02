@@ -27,12 +27,10 @@ const exampleAppWorkflow = readWorkflow('.github/workflows/example-app.yml');
 const zizmorConfig = readFileSync('.github/zizmor.yml', 'utf8');
 
 describe('workflow linting job', () => {
-  it('runs PR workflows on synchronization and on entry to the ready tier', () => {
+  it('checks initial PRs, reopened PRs, synchronization and entry to the ready tier', () => {
     for (const file of activeWorkflows) {
       expect(readWorkflow(file)).toMatch(
-        file.endsWith('/release.yml')
-          ? /^ {2}pull_request:\n {4}types: \[opened, reopened, synchronize, ready_for_review\]$/m
-          : /^ {2}pull_request:\n {4}types: \[synchronize, ready_for_review\]$/m
+        /^ {2}pull_request:\n {4}types: \[opened, reopened, synchronize, ready_for_review\]$/m
       );
     }
   });
