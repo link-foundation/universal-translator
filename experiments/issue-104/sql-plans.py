@@ -62,7 +62,7 @@ import {lowerSqlOutput} from './js/src/meta/sql-values.js';
 import {planIntegerFlow} from './js/src/meta/sqlite-flow.js';
 const t = createTranslator();
 const flow = process.argv[1] === 'flow';
-for (const id of flow ? [13005] : [961, 2006, 9910, 9983, 13784, 18599, 18691, 20200]) {
+for (const id of flow ? [13005] : [961, 2006, 9910, 9983, 13648, 13784, 18580, 18599, 18691, 20200]) {
   const {source} = JSON.parse(readFileSync('examples/rosetta/' + id + '.json'));
   const tree = t.toMeta(source, 'javascript');
   const result = lowerSqlOutput(tree, 'sql');
@@ -106,7 +106,8 @@ src += module('sqlite_helper', 'use super::*;\n' +
                     let body = visit(main, &isolated, &mut used, false, 0)?;
                     used.then_some(body.node_list("statements"))
                 }''' +
-              part('sqlite_helper', 'pub(super) fn integer_function', 'fn inert_operand'))
+              part('sqlite_helper', 'pub(super) fn integer_function', 'fn inert_operand') +
+              part('sqlite_helper', 'pub(super) fn lower_text_exits', 'fn branch_body'))
 src += module('sqlite_eager')
 src += 'fn main(){\n'
 for page, tree, _ in cases:

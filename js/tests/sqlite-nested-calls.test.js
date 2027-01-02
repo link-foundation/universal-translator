@@ -5,6 +5,7 @@ import task from '../../examples/rosetta/1390.json' with { type: 'json' };
 import countedReturn from '../../examples/rosetta/2006.json' with { type: 'json' };
 import conditionalCall from '../../examples/rosetta/9910.json' with { type: 'json' };
 import tropical from '../../examples/rosetta/13784.json' with { type: 'json' };
+import reversedPrimes from '../../examples/rosetta/18580.json' with { type: 'json' };
 import {
   assertBehavior,
   fixtureObserver,
@@ -217,6 +218,7 @@ for (const [page, fixture] of [
   [2006, countedReturn],
   [9910, conditionalCall],
   [13784, tropical],
+  [18580, reversedPrimes],
 ]) {
   it(`preserves guarded helper control flow on page ${page}`, () => {
     const result = checkEquivalence(translator, {
@@ -271,4 +273,38 @@ it('evaluates only the selected return and its helper calls', () => {
   }
   const unsafe = source.replace('i === 0', 'i < 0');
   assert.throws(() => translator.translate(unsafe, 'javascript', 'sql'));
+});
+
+it('exits only the returning helper and resets its state on reentry', () => {
+  const source = `function find(value) {
+  let n = 3;
+  while (n > 0) {
+    for (let i = 0; i < 3; i++) {
+      if (i + n === value) {
+        return n * 10 + i;
+      }
+    }
+    n--;
+  }
+  return 0;
+}
+function next(value) {
+  return find(value) + 1;
+}
+for (let k = 0; k < 7; k++) {
+  console.log(next(k));
+}`;
+  const result = checkEquivalence(translator, {
+    source,
+    from: 'javascript',
+    to: 'sql',
+  });
+  assert.ok(result.equivalent, JSON.stringify(result.differences));
+  const back = translator.translate(result.translation, 'sql', 'javascript');
+  if (!translationOnly) {
+    const runs = [{ stdout: '1\n11\n21\n31\n32\n33\n1\n' }];
+    assertBehavior(fixtureObserver(), source, 'javascript', runs);
+    assertBehavior(fixtureObserver(), result.translation, 'sql', runs);
+    assertBehavior(fixtureObserver(), back, 'javascript', runs);
+  }
 });

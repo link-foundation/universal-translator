@@ -40,7 +40,7 @@ export function guardedReturn(item) {
   );
 }
 
-function hasReturn(item) {
+export function hasReturn(item) {
   let exits = false;
   walk(item, (part) => {
     exits ||= part.kind === 'Return';
@@ -740,8 +740,25 @@ function textBody(fn) {
 }
 
 export function textExits(items) {
-  const flag = 'utreturned';
-  const print = (value) => node('Print', { newline: true, value });
+  return loopExits(items, 'utreturned', (value) =>
+    node('Print', { newline: true, value })
+  );
+}
+
+// A text batch continues at the next input. An integer call owns a
+// single-iteration loop, so a return must never jump to the caller's loop.
+export function integerExits(items, key) {
+  const flag = `${key}done`;
+  const body = loopExits(items, flag, (value) => set(key, value), 1);
+  return [
+    node('While', {
+      condition: node('Boolean', { value: true }),
+      body: block([...body, node('LoopControl', { action: 'break' })]),
+    }),
+  ];
+}
+
+function loopExits(items, flag, emit, initialDepth = 0) {
   const jump = (depth) =>
     node('LoopControl', { action: depth ? 'break' : 'continue' });
   let exits = 0;
@@ -749,7 +766,10 @@ export function textExits(items) {
     const result = [];
     for (const item of rows) {
       if (item.kind === 'Return') {
-        result.push(print(item.value), set(flag, number(1)), jump(depth));
+        if (!item.value) {
+          unsupported();
+        }
+        result.push(emit(item.value), set(flag, number(1)), jump(depth));
         exits++;
       } else if (item.kind === 'If') {
         const arm = item.otherwise;
@@ -777,7 +797,7 @@ export function textExits(items) {
     }
     return result;
   }
-  return [declare(flag, number(0)), ...lower(items, 0)];
+  return [declare(flag, number(0)), ...lower(items, initialDepth)];
 }
 
 // Transpose closed literal calls into argument vectors. Each iteration

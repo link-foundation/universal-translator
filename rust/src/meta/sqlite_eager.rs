@@ -1,6 +1,6 @@
 //! Scoped calls to pure integer helpers with branches or loops. Expand
 //! eager expressions at the original statement, inside any enclosing guard.
-use super::sqlite_helper::{declare, integer_function, set};
+use super::sqlite_helper::{declare, has_return, integer_exits, integer_function, set};
 use super::sqlite_recurrence::integer_literal;
 use super::sqlite_vector::ARRAY_ARITY;
 use super::{Node, binary, block, name, number, rewrite, walk};
@@ -118,7 +118,7 @@ struct Helper {
 
 impl Helper {
     // Guard all statements after an early return, including the final value.
-    fn returning(&self, key: &str) -> Vec<Node> {
+    fn returning(&self, key: &str) -> Option<Vec<Node>> {
         let mut suffix = vec![set(key, self.result.clone())];
         for item in self.body.iter().rev() {
             if item.is("If")
@@ -139,7 +139,11 @@ impl Helper {
             }
         }
         suffix.reverse();
-        suffix
+        if suffix.iter().any(has_return) {
+            integer_exits(suffix, key)
+        } else {
+            Some(suffix)
+        }
     }
 }
 
@@ -231,7 +235,7 @@ impl Calls {
             .zip(args)
             .map(|(p, arg)| declare(p, arg.clone()))
             .collect();
-        frame.extend(helper.returning(&key));
+        frame.extend(helper.returning(&key)?);
         let body = self.expand(block(frame))?;
         self.active.remove(id);
         out.push(

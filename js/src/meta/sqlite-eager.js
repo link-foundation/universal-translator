@@ -1,6 +1,6 @@
 // Closed, pure integer helpers used in eager expressions. Keep each
 // invocation inside the caller's branch or loop, with fresh result storage.
-import { guardedReturn } from './sqlite-helper.js';
+import { guardedReturn, hasReturn, integerExits } from './sqlite-helper.js';
 import { planSqliteRecurrences } from './sql-recurrence.js';
 import { planIntegerFlow } from './sqlite-flow.js';
 import { arrayArity } from './sqlite-vector.js';
@@ -155,7 +155,8 @@ function returning(fn, key) {
       suffix.push(item);
     }
   }
-  return suffix.reverse();
+  suffix.reverse();
+  return suffix.some(hasReturn) ? integerExits(suffix, key) : suffix;
 }
 
 class Calls {

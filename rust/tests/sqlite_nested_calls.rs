@@ -186,6 +186,7 @@ fn preserves_counted_returns_and_conditional_calls() {
         include_str!("../../examples/rosetta/2006.json"),
         include_str!("../../examples/rosetta/9910.json"),
         include_str!("../../examples/rosetta/13784.json"),
+        include_str!("../../examples/rosetta/18580.json"),
     ] {
         let task: serde_json::Value = serde_json::from_str(json).unwrap();
         let source = task["source"].as_str().unwrap();

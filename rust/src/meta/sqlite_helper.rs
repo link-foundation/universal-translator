@@ -33,7 +33,7 @@ fn returning(value: &Node, inside: bool) -> Vec<Node> {
     output
 }
 
-fn has_return(item: &Node) -> bool {
+pub(super) fn has_return(item: &Node) -> bool {
     let mut exits = false;
     walk(item, |part| exits |= part.is("Return"));
     exits
@@ -745,32 +745,58 @@ fn text_body(function: &Node) -> Option<Vec<Node>> {
 pub(super) fn lower_text_exits(items: Vec<Node>) -> Option<Vec<Node>> {
     let mut result = vec![declare(RETURNED, number(0.0))];
     let mut exits = 0;
-    result.extend(text_exits(items, false, &mut exits)?);
+    result.extend(loop_exits(items, false, &mut exits, RETURNED, None)?);
     Some(result)
 }
 
 pub(super) const RETURNED: &str = "utreturned";
 
+// A local loop catches the outermost break before it reaches the caller.
+pub(super) fn integer_exits(items: Vec<Node>, key: &str) -> Option<Vec<Node>> {
+    let flag = format!("{key}done");
+    let mut body = vec![declare(&flag, number(0.0))];
+    body.extend(loop_exits(items, true, &mut 0, &flag, Some(key))?);
+    body.push(Node::new("LoopControl").with("action", "break"));
+    Some(vec![
+        Node::new("While")
+            .with("condition", Node::new("Boolean").with("value", true))
+            .with("body", block(body)),
+    ])
+}
+
 // Emit a result once and propagate the exit across each enclosing loop.
 // At the call loop, continue advances its counter and resets the flag.
-fn text_exits(items: Vec<Node>, nested: bool, exits: &mut usize) -> Option<Vec<Node>> {
+fn loop_exits(
+    items: Vec<Node>,
+    nested: bool,
+    exits: &mut usize,
+    flag: &str,
+    target: Option<&str>,
+) -> Option<Vec<Node>> {
     let jump =
         || Node::new("LoopControl").with("action", if nested { "break" } else { "continue" });
     let mut result = vec![];
     for mut item in items {
         match item.kind.as_str() {
             "Return" => {
-                result.extend([
-                    Node::new("Print")
+                let value = item.node("value")?.clone();
+                let emit = match target {
+                    Some(key) => set(key, value),
+                    None => Node::new("Print")
                         .with("newline", true)
-                        .with("value", item.node("value")?.clone()),
-                    set(RETURNED, number(1.0)),
-                    jump(),
-                ]);
+                        .with("value", value),
+                };
+                result.extend([emit, set(flag, number(1.0)), jump()]);
                 *exits += 1;
             }
             "If" => {
-                let yes = text_exits(item.node("then")?.node_list("statements"), nested, exits)?;
+                let yes = loop_exits(
+                    item.node("then")?.node_list("statements"),
+                    nested,
+                    exits,
+                    flag,
+                    target,
+                )?;
                 item = item.with("then", block(yes));
                 if let Some(arm) = item.node("otherwise") {
                     let items = if arm.is("If") {
@@ -778,16 +804,25 @@ fn text_exits(items: Vec<Node>, nested: bool, exits: &mut usize) -> Option<Vec<N
                     } else {
                         arm.node_list("statements")
                     };
-                    item = item.with("otherwise", block(text_exits(items, nested, exits)?));
+                    item = item.with(
+                        "otherwise",
+                        block(loop_exits(items, nested, exits, flag, target)?),
+                    );
                 }
                 result.push(item);
             }
             "While" | "CountingLoop" => {
                 let before = *exits;
-                let body = text_exits(item.node("body")?.node_list("statements"), true, exits)?;
+                let body = loop_exits(
+                    item.node("body")?.node_list("statements"),
+                    true,
+                    exits,
+                    flag,
+                    target,
+                )?;
                 result.push(item.with("body", block(body)));
                 if *exits != before {
-                    result.push(when(enabled(RETURNED), vec![jump()]));
+                    result.push(when(enabled(flag), vec![jump()]));
                 }
             }
             _ => result.push(item),

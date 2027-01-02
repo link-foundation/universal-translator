@@ -286,7 +286,7 @@ for (let base = 2; base < 7; base++) {
       '2\n3\n2\n5\n2\n'
     );
   });
-  it('inlines nested loops with one terminal return', () => {
+  it('inlines nested loops with terminal and early returns', () => {
     const source = `function powers(n) {
   let total = 0;
   let divisor = 2;
@@ -309,7 +309,14 @@ for (let base = 2; base < 10; base++) {
       translator.toMeta(js, 'javascript'),
       '1\n1\n2\n1\n2\n1\n3\n2\n'
     );
-    assert.throws(() => check(source.replace('total++;', 'return total;')));
+    const early = check(source.replace('total++;', 'return total;'));
+    assert.ok(early.equivalent, JSON.stringify(early.differences));
+    if (!translationOnly) {
+      assertBehavior(fixtureObserver(), early.translation, 'sql', [
+        { stdout: '0\n'.repeat(8) },
+      ]);
+    }
+    assert.throws(() => check(source.replace('total++;', 'return base;')));
   });
   it('keeps calls inside their enclosing loop and guard', () => {
     const source = `function divide(n) { return Math.trunc(12 / n); }
@@ -332,11 +339,25 @@ for (let outer = 1; outer <= 2; outer++) {
         .equivalent
     );
   });
-  it('declines capture, side effects, repeated calls and recursion', () => {
+  it('keeps the results of two calls to the same helper separate', () => {
+    const source = helper.replace('first(base)', 'first(base) + first(base)');
+    for (const [input, stdout] of [
+      [source, '4\n6\n4\n10\n4\n'],
+      [source.replace('+ first(base)', '+ first(base + 1)'), '5\n5\n7\n7\n9\n'],
+    ]) {
+      const result = check(input);
+      assert.ok(result.equivalent, JSON.stringify(result.differences));
+      if (!translationOnly) {
+        assertBehavior(fixtureObserver(), result.translation, 'sql', [
+          { stdout },
+        ]);
+      }
+    }
+  });
+  it('declines capture, side effects and recursion', () => {
     for (const source of [
       helper.replace('let x = 2;', 'let x = base;'),
       helper.replace('return x;', 'console.log(x); return x;'),
-      helper.replace('first(base)', 'first(base) + first(base)'),
       helper.replace('return n;', 'return first(n);'),
     ]) {
       assert.throws(

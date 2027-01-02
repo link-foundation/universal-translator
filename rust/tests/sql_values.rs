@@ -1383,7 +1383,16 @@ for (let base = 2; base < 10; base++) {
     .unwrap();
     assert!(result.equivalent, "{:?}", result.differences);
     assert!(result.translation.contains("WITH RECURSIVE ut_run"));
-    let invalid = source.replace("total++;", "return total;");
+    let early = source.replace("total++;", "return total;");
+    let result = check_equivalence(
+        &translator,
+        (&early, "javascript"),
+        (None, "sql"),
+        Options::default(),
+    )
+    .unwrap();
+    assert!(result.equivalent);
+    let invalid = source.replace("total++;", "return base;");
     assert!(
         translator
             .translate(&invalid, "javascript", "sql", Mode::default())
@@ -1414,10 +1423,20 @@ for (let base = 2; base < 7; base++) {
     .unwrap();
     assert!(result.equivalent, "{:?}", result.differences);
     assert!(result.translation.contains("WITH RECURSIVE ut_run"));
+    for pair in ["first(base) + first(base)", "first(base) + first(base + 1)"] {
+        let repeated = source.replace("first(base)", pair);
+        let result = check_equivalence(
+            &translator,
+            (&repeated, "javascript"),
+            (None, "sql"),
+            Options::default(),
+        )
+        .unwrap();
+        assert!(result.equivalent);
+    }
     for invalid in [
         source.replace("let x = 2;", "let x = base;"),
         source.replace("return x;", "console.log(x); return x;"),
-        source.replace("first(base)", "first(base) + first(base)"),
         source.replace("return n;", "return first(n);"),
     ] {
         assert!(
