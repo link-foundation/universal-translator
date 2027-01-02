@@ -313,6 +313,36 @@ pub(crate) fn lookup(meta: &Node) -> Option<(&str, &str)> {
     valid(path).then_some((path, expression.str("sourceMember").unwrap_or("auto")))
 }
 
+// A question can be explained before a code destination has been chosen.
+// Retain a matching concrete implementation, then follow catalog order.
+fn explanation_binding<'a>(
+    path: &str,
+    binding: &'a str,
+    api: Option<&'a str>,
+) -> Result<&'a str, GrammarError> {
+    let Some(api) = api.filter(|api| *api != "auto") else {
+        return Ok(binding);
+    };
+    let mut first = None;
+    for item in CONTEXT
+        .bindings
+        .iter()
+        .filter(|item| item.path == path && item.api == api)
+    {
+        if item.code.contains_key(binding) {
+            return Ok(binding);
+        }
+        first = first.or_else(|| item.code.keys().next().map(String::as_str));
+    }
+    if let Some(target) = first {
+        return Ok(target);
+    }
+    if api == "model" || CONTEXT.services.contains_key(api) {
+        return Ok(api);
+    }
+    Err(GrammarError::new(format!("No {api} binding for {path}")))
+}
+
 pub(crate) fn write(
     (path, binding): (&str, &str),
     to: &str,
@@ -320,6 +350,23 @@ pub(crate) fn write(
 ) -> Result<String, GrammarError> {
     let id = language(to);
     let natural = profile(id);
+    if let Some(sentence) = CONTEXT.natural.get(natural) {
+        let binding = explanation_binding(path, binding, api)?;
+        let text = if natural == "english" {
+            description(path, binding)
+        } else {
+            localized_description(sentence, natural, path, binding)
+        };
+        return Ok(format!("{text}\n"));
+    }
+    if let Some(query) = query_rule(id, path) {
+        if let Some(api) = api.filter(|api| !matches!(*api, "auto" | "model")) {
+            return Err(GrammarError::new(format!(
+                "No {api} binding for {path} in {to}"
+            )));
+        }
+        return Ok(format!("{}\n", query.render(path)));
+    }
     let api = api.unwrap_or(if CONTEXT.queries.contains_key(binding) {
         "model"
     } else if binding == "model" || CONTEXT.services.contains_key(binding) {
@@ -327,13 +374,7 @@ pub(crate) fn write(
     } else {
         "auto"
     });
-    let text = if natural == "english" {
-        description(path, binding)
-    } else if let Some(sentence) = CONTEXT.natural.get(natural) {
-        localized_description(sentence, natural, path, binding)
-    } else if let Some(query) = query_rule(id, path) {
-        query.render(path)
-    } else if let Some(code) = CONTEXT
+    let text = if let Some(code) = CONTEXT
         .bindings
         .iter()
         .filter(|item| item.path == path && (api == "auto" || item.api == api))

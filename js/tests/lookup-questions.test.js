@@ -378,3 +378,118 @@ assert db.execute(sys.stdin.read()).fetchall() == [(91,), ('007',), (None,)]`,
     ].join('\n'),
   });
 });
+
+it('retains an explicit argument when the first translation is an explanation', () => {
+  for (const source of [cpu, 'What is account.owner.userID?']) {
+    for (const api of ['model', 'program', 'web']) {
+      const python = translateQuestion(source, 'python', { api });
+      for (const { id } of translator.naturalLanguages()) {
+        const text = translateQuestion(source, id, { api });
+        assert.equal(
+          text,
+          translateQuestion(python, id, { from: 'python' }),
+          id
+        );
+        for (const target of ['javascript', 'python', 'typescript']) {
+          assert.equal(
+            translateQuestion(text, target, { from: id }),
+            translateQuestion(source, target, { api }),
+            `${id} to ${target} via ${api}`
+          );
+        }
+      }
+    }
+  }
+});
+
+it('honors selected inputs on natural return and rejects incompatible interfaces', () => {
+  const code = translateQuestion(cpu, 'python');
+  const describe = (questionApi) =>
+    translator.translate(code, 'python', 'french', { questionApi });
+  assert.equal(
+    describe('os'),
+    translateQuestion(code, 'french', { from: 'python' })
+  );
+  assert.match(describe('os'), /Linux/u);
+  assert.match(describe('web'), /HTTP/u);
+  assert.throws(() => describe('driver'), /No driver binding/u);
+  assert.throws(
+    () => translateQuestion(cpu, 'jsonpath', { api: 'web' }),
+    /No web binding/u
+  );
+  assert.equal(
+    translateQuestion(cpu, 'jsonpath', { api: 'model' }),
+    '$.machine.cpu\n'
+  );
+});
+
+it('executes the three reconstructed argument kinds without network access', () => {
+  const fixture = [];
+  for (const [api, argument, value] of [
+    ['model', '{account:{owner:{userID:11}}}', 11],
+    ['program', '{account:{owner:{userID:()=>17}}}', 17],
+    ['web', '"fixture"', 23],
+  ]) {
+    const description = translateQuestion(
+      'What is account.owner.userID?',
+      'japanese',
+      { api }
+    );
+    const code = translateQuestion(description, 'javascript', {
+      from: 'japanese',
+    });
+    fixture.push(`{
+      ${code}
+      if (await answer_account_owner_userID(${argument}) !== ${value}) throw Error('${api}');
+    }`);
+  }
+  if (!translationOnly) {
+    execFileSync(
+      'node',
+      ['--max-old-space-size=192', '--input-type=module', '-'],
+      {
+        input: [
+          'const fetch = async url => ({ok:url==="fixture",json:async()=>({account:{owner:{userID:23}}})});',
+          ...fixture,
+        ].join('\n'),
+      }
+    );
+  }
+});
+
+it('rebinds query projections and explains native APIs before a code target is known', () => {
+  const field = 'What is account.owner.userID?';
+  for (const dialect of [
+    'json',
+    'yaml',
+    'xml',
+    'graphql',
+    'sql',
+    'links',
+    'linq',
+  ]) {
+    const projection = translateQuestion(field, dialect);
+    const text = translateQuestion(projection, 'spanish', {
+      from: dialect,
+      api: 'web',
+    });
+    assert.equal(
+      translateQuestion(text, 'python', { from: 'spanish' }),
+      translateQuestion(field, 'python', { api: 'web' }),
+      dialect
+    );
+  }
+  for (const [path, api] of [
+    ['machine.cpu', 'os'],
+    ['machine.gpu', 'driver'],
+    ['machine.bios', 'bios'],
+    ['program.version', 'program'],
+  ]) {
+    const question = `What is ${path}?`;
+    const code = translateQuestion(question, 'javascript', { api });
+    assert.equal(
+      translateQuestion(question, 'english', { api }),
+      translateQuestion(code, 'english', { from: 'javascript' })
+    );
+  }
+});

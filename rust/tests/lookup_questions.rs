@@ -286,3 +286,91 @@ fn nested_lookup_rejects_inconsistent_paths_and_invalid_components() {
         assert!(questions::translate(source, id, "python", None).is_err());
     }
 }
+
+#[test]
+fn explicit_argument_survives_an_explanation_as_first_target() {
+    for source in [
+        "Which CPU your machine has?",
+        "What is account.owner.userID?",
+    ] {
+        for api in ["model", "program", "web"] {
+            let python = questions::translate(source, "english", "python", Some(api)).unwrap();
+            for language in natural_languages() {
+                let id = language.id;
+                let text = questions::translate(source, "english", id, Some(api)).unwrap();
+                assert_eq!(
+                    text,
+                    questions::translate(&python, "python", id, None).unwrap(),
+                    "{id}"
+                );
+                for target in ["javascript", "python", "typescript"] {
+                    assert_eq!(
+                        questions::translate(&text, id, target, None).unwrap(),
+                        questions::translate(source, "english", target, Some(api)).unwrap(),
+                        "{id} to {target} via {api}"
+                    );
+                }
+            }
+        }
+    }
+}
+
+#[test]
+fn selected_inputs_on_natural_return_and_incompatible_interfaces() {
+    let cpu = "Which CPU your machine has?";
+    let code = questions::translate(cpu, "english", "python", None).unwrap();
+    let translator = Translator::new();
+    let describe = |api: &str| {
+        let options = Options::default().with_question_api(api).unwrap();
+        translator.translate_with(&code, "python", "french", options)
+    };
+    assert_eq!(
+        describe("os").unwrap(),
+        questions::translate(&code, "python", "french", None).unwrap()
+    );
+    assert!(describe("os").unwrap().contains("Linux"));
+    assert!(describe("web").unwrap().contains("HTTP"));
+    assert!(
+        describe("driver")
+            .unwrap_err()
+            .to_string()
+            .contains("No driver binding")
+    );
+    assert!(
+        questions::translate(cpu, "english", "jsonpath", Some("web"))
+            .unwrap_err()
+            .to_string()
+            .contains("No web binding")
+    );
+    assert_eq!(
+        questions::translate(cpu, "english", "jsonpath", Some("model")).unwrap(),
+        "$.machine.cpu\n"
+    );
+}
+
+#[test]
+fn rebinding_projections_and_explaining_native_apis_before_code_generation() {
+    let field = "What is account.owner.userID?";
+    for dialect in ["json", "yaml", "xml", "graphql", "sql", "links", "linq"] {
+        let projection = questions::translate(field, "english", dialect, None).unwrap();
+        let text = questions::translate(&projection, dialect, "spanish", Some("web")).unwrap();
+        assert_eq!(
+            questions::translate(&text, "spanish", "python", None).unwrap(),
+            questions::translate(field, "english", "python", Some("web")).unwrap(),
+            "{dialect}"
+        );
+    }
+    for (path, api) in [
+        ("machine.cpu", "os"),
+        ("machine.gpu", "driver"),
+        ("machine.bios", "bios"),
+        ("program.version", "program"),
+    ] {
+        let question = format!("What is {path}?");
+        let code = questions::translate(&question, "english", "javascript", Some(api)).unwrap();
+        assert_eq!(
+            questions::translate(&question, "english", "english", Some(api)).unwrap(),
+            questions::translate(&code, "javascript", "english", None).unwrap()
+        );
+    }
+}

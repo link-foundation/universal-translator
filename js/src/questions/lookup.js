@@ -232,18 +232,35 @@ function queryRule(path, id) {
   return nested || own(context.queries, id);
 }
 
+// A natural description can be the first destination, before the caller
+// picks a programming language. Prefer the known implementation, then
+// the first matching catalog binding, just as for a code destination.
+function explanationBinding(path, binding, api) {
+  if (api === undefined || api === 'auto') {
+    return binding;
+  }
+  const candidates = context.bindings.filter(
+    (item) => item.path === path && item.api === api
+  );
+  if (candidates.some((item) => Object.hasOwn(item.code, binding))) {
+    return binding;
+  }
+  if (candidates.length) {
+    // Match the ordered keys of the Rust catalog.
+    return Object.keys(candidates[0].code).sort()[0];
+  }
+  if (api === 'model' || Object.hasOwn(context.services, api)) {
+    return api;
+  }
+  throw new Error(`No ${api} binding for ${path}`);
+}
+
 export function writeLookup({ path, binding }, to, api) {
-  // A projection over a supplied model must keep reading that model even
-  // when the destination also offers a local system implementation.
-  api ??= own(context.queries, binding)
-    ? 'model'
-    : binding === 'model' || Object.hasOwn(context.services, binding)
-      ? binding
-      : 'auto';
   const id = language(to);
   const natural = profile(id);
   const sentence = own(context.natural, natural);
   if (sentence) {
+    binding = explanationBinding(path, binding, api);
     return `${
       natural === 'english'
         ? description(path, binding)
@@ -252,8 +269,18 @@ export function writeLookup({ path, binding }, to, api) {
   }
   const query = own(context.queries, id);
   if (query) {
+    if (![undefined, 'model', 'auto'].includes(api)) {
+      throw new Error(`No ${api} binding for ${path} in ${to}`);
+    }
     return `${render(queryRule(path, id), path)}\n`;
   }
+  // A projection over a supplied model must keep reading that model even
+  // when the destination also offers a local system implementation.
+  api ??= own(context.queries, binding)
+    ? 'model'
+    : binding === 'model' || Object.hasOwn(context.services, binding)
+      ? binding
+      : 'auto';
   const native = context.bindings.find(
     (item) =>
       item.path === path &&
