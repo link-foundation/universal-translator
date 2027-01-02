@@ -16,17 +16,33 @@ list_priority_profiles() {
     const group = process.env.UT_PRIORITY_GROUP;
     if (group !== "readback") {
       if (!Object.keys(profiles).length) throw new Error("No native profiles");
-      for (const id of Object.keys(profiles)) console.log(id);
+      for (const id of Object.keys(profiles)) {
+        // Native Bash loops can take over a minute per input. Queue one
+        // readback batch per worker task so the last profile can run in
+        // parallel after the assemblers finish.
+        if (id === "bash" && process.argv[1] === "--list-tasks" &&
+            process.env.UT_TRANSLATION_ONLY !== "1") {
+          const pages = profiles[id].reviewed;
+          if (!pages.length || new Set(pages).size !== pages.length) {
+            throw new Error("Expected distinct reviewed Bash inputs");
+          }
+          for (let i = 0; i < pages.length; i += 16) {
+            console.log(id, ...pages.slice(i, i + 16));
+          }
+        } else {
+          console.log(id);
+        }
+      }
     }
     if (group !== "native") {
       if (!Object.keys(readbackProfiles).length) throw new Error("No readback profiles");
       for (const id of Object.keys(readbackProfiles)) console.log(id);
     }
-  '
+  ' -- "$1"
 }
 
-if [[ ${1:-} == --list ]]; then
-  list_priority_profiles
+if [[ ${1:-} == --list || ${1:-} == --list-tasks ]]; then
+  list_priority_profiles "$1"
   exit
 fi
 : "${UT_RUST:?Expected the tested Rust executable}"
@@ -88,4 +104,4 @@ workers=$(node --input-type=module -e '
 ')
 echo "Priority worker limit is $workers"
 
-list_priority_profiles | xargs -n 1 -P "$workers" node experiments/issue-89/priority-inputs.mjs
+list_priority_profiles --list-tasks | xargs -L 1 -P "$workers" node experiments/issue-89/priority-inputs.mjs

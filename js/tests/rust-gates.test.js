@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { profiles } from '../../examples/rosetta/priority/verified-recipes.mjs';
 import {
   checkNativeErrors,
   checkErrorLink,
@@ -218,6 +219,46 @@ itUnless(sandboxed, noPosixShell)(
     expect(readback).toContain('elixir');
     expect([...native, ...readback]).toEqual(all);
     expect(new Set(all).size).toBe(all.length);
+  }
+);
+
+itUnless(sandboxed, noPosixShell)(
+  'shares every reviewed Bash page across native workers exactly once',
+  () => {
+    function tasks(translationOnly) {
+      const result = spawnSync(
+        'bash',
+        ['scripts/check-priority-inputs.sh', '--list-tasks'],
+        {
+          env: {
+            ...process.env,
+            UT_PRIORITY_GROUP: 'native',
+            UT_TRANSLATION_ONLY: translationOnly,
+            UT_RUST: '',
+          },
+          encoding: 'utf8',
+          timeout: 10000,
+        }
+      );
+      assert.equal(result.status, 0, result.stderr);
+      return result.stdout.trim().split('\n');
+    }
+    const native = tasks('');
+    const pages = native.filter((row) => row.startsWith('bash '));
+    assert.ok(pages.length >= 4);
+    assert.deepEqual(
+      pages.flatMap((row) => row.split(' ').slice(1).map(Number)),
+      profiles.bash.reviewed
+    );
+    assert.deepEqual(
+      native.filter((row) => !pages.includes(row)),
+      Object.keys(profiles).filter((key) => key !== 'bash')
+    );
+    assert.deepEqual(tasks('1'), Object.keys(profiles));
+    assert.match(
+      readFileSync('scripts/check-priority-inputs.sh', 'utf8'),
+      /xargs -L 1 -P/u
+    );
   }
 );
 
