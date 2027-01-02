@@ -1115,6 +1115,36 @@ it('uses two passes per task and keeps errors on independent, generated and dire
   }
 });
 
+it('keeps a timed-out SQLite plan from failing unrelated translations', () => {
+  const failures = [];
+  const calls = [];
+  const reader = prepareChecked(
+    {
+      translateBatch(rows) {
+        calls.push(rows.map(({ to }) => to));
+        if (rows.some(({ to }) => to === 'sql')) {
+          failures.push(rows.length);
+          throw new Error('ETIMEDOUT');
+        }
+        return rows.map(({ source }) => ({ translation: source }));
+      },
+    },
+    contract,
+    ['rattle', 'sql', 'nasm'],
+    false,
+    []
+  );
+  expect(failures).toEqual([1]);
+  expect(() => reader.translateChecked('js', 'javascript', 'sql')).toThrow(
+    'ETIMEDOUT'
+  );
+  for (const target of ['rattle', 'nasm']) {
+    expect(reader.translateChecked('js', 'javascript', target)).toBe('js');
+    expect(reader.translateChecked('js', target, 'javascript')).toBe('js');
+  }
+  expect(calls.flat().length).toBe(5);
+});
+
 it('reports a failed CLI process for its entire chunk and still checks later translations', () => {
   let batch = 0;
   const targets = Array.from({ length: 17 }, (_, i) => String(i));

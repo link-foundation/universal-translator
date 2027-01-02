@@ -420,12 +420,25 @@ export function prepareChecked(
     return engine;
   }
   const { batch, results, key, reader } = checkedBatches(engine);
+  // A single SQLite preflight can simulate millions of rows regardless
+  // of source size. Keep its process budget separate from other languages.
+  function checkTargets(requests) {
+    const others = [];
+    for (const request of requests) {
+      if (request.to === 'sql' || request.from === 'sql') {
+        batch([request]);
+      } else {
+        others.push(request);
+      }
+    }
+    batch(others);
+  }
   const forward = targets.map((to) => ({
     source: test.source,
     from: 'javascript',
     to,
   }));
-  batch(forward);
+  checkTargets(forward);
   const reverse = [];
   for (const request of forward) {
     const { translation } = results.get(key(request));
@@ -447,7 +460,7 @@ export function prepareChecked(
       }
     }
   }
-  batch(reverse);
+  checkTargets(reverse);
   return reader;
 }
 
