@@ -101,7 +101,22 @@ def check(page):
         assert subprocess.check_output(
             [sys.executable, "examples/rosetta/integerness.py"], text=True
         ) == output
-    if page in (18580, 18638, 13648, 8217, 10218):
+    if page == 7687:
+        assert subprocess.check_output(
+            [sys.executable, "examples/rosetta/trit.py"], text=True
+        ) == output
+        sys.path.insert(0, "examples/rosetta")
+        from trit import Trit, all_conditions
+        assert all_conditions([lambda: Trit.TRUE, lambda: Trit.MAYBE]) is Trit.MAYBE
+        assert all_conditions([lambda: Trit.MAYBE, lambda: Trit.FALSE, lambda: 1 / 0]) is Trit.FALSE
+        assert all_conditions([lambda: Trit.TRUE]) is Trit.TRUE
+        try:
+            bool(Trit.MAYBE)
+        except ValueError:
+            pass
+        else:
+            raise AssertionError("an uncertain check became definitive")
+    if page in (18580, 18638, 13648, 8217, 10218, 7687):
         with TemporaryDirectory() as work:
             binary = str(Path(work) / "search")
             subprocess.run(

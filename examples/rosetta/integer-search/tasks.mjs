@@ -181,7 +181,7 @@ import { cubicEigenvalues } from './cubic-roots.mjs';
 import { baselSum } from './finite-sum.mjs';
 import { christofides } from './christofides.mjs';
 import { johnson } from './johnson.mjs';
-import { logicalOperations } from './logic.mjs';
+import { logicalOperations, ternaryLogic } from './logic.mjs';
 import { byteOperations } from './byte-operations.mjs';
 import { awakening } from './awakening.mjs';
 import { eulerCircuit } from './euler-circuit.mjs';
@@ -952,6 +952,7 @@ export const integerGroups = {
     ...positions,
     division,
     byteOperations,
+    ternaryLogic,
     logicalOperations,
     transform,
     convergents,

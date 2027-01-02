@@ -1456,3 +1456,17 @@ node examples/rosetta/set-bit-bounds.mjs
 python3 examples/rosetta/integerness.py
 bun experiments/issue-57-session/build-integer-search.mjs --check 8217 10218
 ```
+
+[Page 7687](../7687.json) exercises all nine pairs of false, maybe and true.
+[The Python type](../trit.py) overloads `~`, `&`, `|`, `>>` (implication)
+and `^` and supplies `equivalent`. Python reserves `and`, `or` and `not`
+for truth testing. Converting maybe to a boolean raises an error. A chain
+of conditions can stop at the first failure and still distinguish pending
+checks from a definitive pass. The [portable programs](logic.mjs) use
+ordered trits and balanced trits respectively. They print the six columns
+of the truth table as integers from 0 to 2, one per line.
+
+```sh
+python3 examples/rosetta/trit.py
+python3 experiments/issue-104/check-new-contracts.py 7687
+```
