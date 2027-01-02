@@ -778,6 +778,23 @@ it('keeps effectful Lean operands inside the short-circuit actions', () => {
   checkInput('lean', 5351);
 });
 
+it('reads Bash percolation, expression searches and consecutive divisor counts', () => {
+  for (const pageid of [9677, 11549, 14182]) {
+    checkInput('bash', pageid);
+  }
+});
+
+it('calls standalone Bash predicates directly inside loop bodies', () => {
+  for (const [pageid, condition] of [
+    [11682, '(!REPLY)'],
+    [14176, 'REPLY'],
+  ]) {
+    const source = profiles.bash.render(recipe(pageid));
+    assert.ok(source.includes(`if (( ${condition} )); then`));
+    checkedTranslation(javascriptEngine(), source, 'bash', 'javascript');
+  }
+});
+
 it('reads real Bash callback dispatch and recursive predicates before native review', () => {
   for (const pageid of [796, 11682]) {
     const source = profiles.bash.render(recipe(pageid));

@@ -196,7 +196,7 @@ function commands(helpers, argument, numeric) {
 
 // Calling a predicate directly avoids forking a shell for each iteration.
 // Restrict this to standalone tests so the next call cannot clobber REPLY.
-function loopCondition(term, { test, command, type }, emit) {
+function repeatedCondition(term, { test, command, type }, emit) {
   const negate = term[0] === 'not';
   const predicate = negate ? term[1].operand : term;
   const [key, a] = predicate;
@@ -250,6 +250,17 @@ function indexedTest(condition, { type, test, word }) {
   return body && indexed ? `{\n${body}\n}` : undefined;
 }
 
+function branchCondition(condition, values, { blocks, emit }) {
+  const group = indexedTest(condition, values);
+  if (group) {
+    return group;
+  }
+  const test = blocks.includes('done')
+    ? repeatedCondition(condition, values, emit)
+    : values.test(condition);
+  return `(( ${test} ))`;
+}
+
 function openLoop(condition, depth, values, { lines, open, emit, close }) {
   const group = indexedTest(condition, values);
   if (group) {
@@ -258,7 +269,7 @@ function openLoop(condition, depth, values, { lines, open, emit, close }) {
   }
   // Re-evaluate any commands in the test on every iteration.
   const start = lines.length;
-  const test = loopCondition(condition, values, emit);
+  const test = repeatedCondition(condition, values, emit);
   if (lines.length === start) {
     open(`while (( ${test} )); do`, 'done');
   } else {
@@ -726,13 +737,9 @@ export function bashSource(recipe) {
         }
         break;
       }
-      case 'if': {
-        const test =
-          indexedTest(a.condition, values) ??
-          `(( ${values.test(a.condition)} ))`;
-        open(`if ${test}; then`, 'fi');
+      case 'if':
+        open(`if ${branchCondition(a.condition, values, output)}; then`, 'fi');
         break;
-      }
       case 'else':
         if (blocks.pop() !== 'fi') {
           throw new Error('Misplaced Bash else');
