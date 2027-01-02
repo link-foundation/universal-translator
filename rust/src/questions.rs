@@ -4,11 +4,10 @@ use crate::meta::{GrammarError, Node, block, name};
 use regex::Regex;
 use std::sync::LazyLock;
 mod catalog;
+mod source;
 
-static CONTEXT: LazyLock<catalog::Catalog> = LazyLock::new(|| {
-    catalog::compile(include_str!("../../data/translation/questions.lino"))
-        .expect("validated question graph")
-});
+static CONTEXT: LazyLock<catalog::Catalog> =
+    LazyLock::new(|| catalog::compile(source::QUESTION_SOURCE).expect("validated question graph"));
 
 impl crate::translator::Options {
     /// Require a binding from the question graph, or choose "auto" or "model".

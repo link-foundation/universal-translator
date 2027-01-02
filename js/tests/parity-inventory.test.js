@@ -103,11 +103,8 @@ const pairedModules = [
     'js/src/questions/search.js',
     'rust/src/live.rs',
   ],
-  [
-    'js/src/questions/source.js',
-    'js/src/questions/lookup.js',
-    'rust/src/questions.rs',
-  ],
+  ['js/src/questions/source.js', 'rust/src/questions/source.rs'],
+  ['js/src/questions/lookup.js', 'rust/src/questions.rs'],
   [
     'js/src/formal/argument-passing.js',
     'rust/src/formal/rules/argument_passing.rs',

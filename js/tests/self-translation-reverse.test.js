@@ -39,6 +39,33 @@ const load = (source) =>
     `data:text/javascript;base64,${Buffer.from(source).toString('base64')}`
   );
 
+it('preserves embedded graph bytes and checks the include path before deriving a module', () => {
+  const js = 'js/src/questions/source.js';
+  const rust = derivedModules.get(js);
+  const source = read(js);
+  const asset = read('data/translation/questions.lino');
+  const derived = translateTextModule(source, 'javascript', js);
+  const restored = translateTextModule(derived.output, 'rust', rust);
+  assert.equal(derived.meta, restored.meta);
+  assert.equal(restored.output, source);
+  assert.equal(
+    translateTextModule(source, 'javascript', js, () => asset.trimEnd()),
+    undefined
+  );
+  assert.equal(
+    translateTextModule(
+      derived.output.replace('include_str!("../../../', 'include_str!("../../'),
+      'rust',
+      rust
+    ),
+    undefined
+  );
+  assert.equal(
+    translateTextModule(`${source}anotherCall();\n`, 'javascript', js),
+    undefined
+  );
+});
+
 describe('bidirectional engine translation', () => {
   it('runs the JS recovered from each independent Rust module and regenerates both ways', async () => {
     for (const [js, rs] of derivedModules) {
