@@ -84,12 +84,12 @@ esac
 programs="$RATTLE_LIBRARY/../tests/programs"
 
 verify_executable() {
-  local project=$1 name=${1##*/} exe="$1.bin" status=0
-  shift
+  local project=$1 name=${1##*/} expected=$2 exe="$1.bin" status=0
+  shift 2
   node scripts/rattle-project.mjs verify "$project" "$@" --executable "$exe"
   "${runner[@]}" "$exe" || status=$?
-  if [[ $status != 7 ]]; then
-    echo "Expected verified $name to exit 7, got $status" >&2
+  if [[ $status != "$expected" ]]; then
+    echo "Expected verified $name to exit $expected, got $status" >&2
     exit 1
   fi
   echo "Executed verified $name with exit status $status"
@@ -129,8 +129,19 @@ if [[ $suite == contracts || $suite == all ]]; then
     if [[ $name == app ]]; then
       deps=(--dependency "$work/levels/inherits")
     fi
-    verify_executable "$work/levels/$name" "${deps[@]}"
+    verify_executable "$work/levels/$name" 7 "${deps[@]}"
   done
+
+  # Upstream tests/main specifies 7 for the u8 alias and 0 for unit.
+  # Check the diverging main through the verifier, without executing abort().
+  for name in alias unit never; do
+    mkdir -p "$work/$name/src"
+    node bin/universal-translator.js translate rattle rattle \
+      "$RATTLE_LIBRARY/../tests/main/$name.rt" --all-or-nothing >"$work/$name/src/main.rt"
+  done
+  verify_executable "$work/alias" 7
+  verify_executable "$work/unit" 0
+  node scripts/rattle-project.mjs verify "$work/never"
 fi
 
 if [[ $suite == core || $suite == all ]]; then
@@ -140,7 +151,7 @@ if [[ $suite == core || $suite == all ]]; then
   node scripts/rattle-project.mjs translate "$programs/levels/lists" "$work/lists"
   node scripts/rattle-project.mjs translate "$prover/scalars/limits" "$work/limits"
   node scripts/rattle-project.mjs translate "$prover/doubled" "$work/doubled"
-  verify_executable "$work/doubled" --dependency "$RATTLE_LIBRARY/core" \
+  verify_executable "$work/doubled" 7 --dependency "$RATTLE_LIBRARY/core" \
     --verify-library "$work/lists" --verify-library "$work/limits"
 fi
 

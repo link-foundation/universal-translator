@@ -292,6 +292,17 @@ it('includes the pinned Rattle library and linked dialect Rust sources in paired
   );
   expect(script).toContain('"$source_dir/rattle/tests/dialect" --include-rs');
   expect(script).toContain(
+    'stage_vendor comprehensive-rust first_programs/generic_search_tree/src/main.rt'
+  );
+  expect(script).toContain(
+    'stage_vendor rust language/families/lending/src/lib.rt'
+  );
+  expect(script).toContain(
+    'stage_vendor rust-blog language/families/app/src/main.rt'
+  );
+  expect(script).toContain(' -eq 78');
+  expect(script).toContain('"$suite" --include-rs');
+  expect(script).toContain(
     '"$source_dir/rattle/library" --library --include-rs'
   );
 });

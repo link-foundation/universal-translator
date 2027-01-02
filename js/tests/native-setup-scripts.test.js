@@ -682,6 +682,7 @@ function checkRattleContracts(env = {}) {
 if [[ "$2" == translate && "$3" == examples/rattle/claims ]]; then
   cp -R "$3" "$4"
 elif [[ "$2" == verify && "\${*: -2:1}" == --executable ]]; then
+  if [[ "$3" == */unit ]]; then VERDICT_STATUS=0; fi
   printf '#!/usr/bin/env bash\\nexit %s\\n' "$VERDICT_STATUS" >"\${!#}"
   chmod +x "\${!#}"
 elif [[ "$2" == verify && "$3" == */invalid/claims ]]; then
@@ -758,6 +759,14 @@ itUnless(sandboxed, noPosixShell)(
       'Executed verified claim with exit status 7'
     );
     expect(result.stdout).toContain('Executed verified app with exit status 7');
+    expect(result.stdout).toContain(
+      'Executed verified alias with exit status 7'
+    );
+    expect(result.stdout).toContain(
+      'Executed verified unit with exit status 0'
+    );
+    expect(result.calls).toMatch(/verify .*\/never\n/u);
+    expect(result.calls).not.toContain('never.bin');
     expect(result.calls).toContain(
       `/doubled --dependency ${result.root}/library/core`
     );
@@ -880,6 +889,7 @@ fi`,
     );
     expect(setup.status).toBe(0);
     expect(setup.calls).toContain('rattle/third_party/rust/tests/dialect');
+    expect(setup.calls).toContain('rattle/tests/main');
     expect(setup.calls).toContain(
       'rattle/third_party/downcast-rs/tests/dialect'
     );

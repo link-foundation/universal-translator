@@ -24,7 +24,7 @@ if [[ -z ${RATTLE_LIBRARY:-} ]]; then
   source_dir="$root/rattle-source"
   git init -q "$source_dir"
   git -C "$source_dir" sparse-checkout set rattle/library rattle/bazel rattle/logic rattle/antt \
-    rattle/tests/arrays/parameters \
+    rattle/tests/arrays/parameters rattle/tests/main \
     rattle/tests/prover/{doubled,imports,scalars/limits} \
     rattle/tests/programs/by_hand/slots rattle/tests/programs/levels/{app,block,claim,inherits,lists} \
     rattle/tests/dialect rattle/third_party/{rust,downcast-rs}/tests/dialect \
