@@ -104,7 +104,7 @@ impl Tables {
         Some(())
     }
 
-    fn packed_read(
+    pub(super) fn packed_read(
         &mut self,
         key: &str,
         data: &[Node],
