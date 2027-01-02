@@ -1,3 +1,4 @@
+import greeting from '../../examples/rosetta/19.json' with { type: 'json' };
 import assert from 'node:assert/strict';
 import { it } from 'test-anywhere';
 import {
@@ -41,12 +42,12 @@ it('tracks each independent input even if another profile gains coverage', () =>
   const base = pages({
     ...draft,
     sources: { ...draft.sources, ruby: 'puts 1' },
-    binaries: { wasm: ['YQ=='] },
+    binaries: { wasm: greeting.binaries.wasm },
   });
   const changed = pages({
     ...draft,
     sources: { ...draft.sources, lua: 'print(1)' },
-    binaries: { 'jvm-class': ['YQ=='] },
+    binaries: { 'jvm-class': greeting.binaries['jvm-class'] },
   });
   assert.deepEqual(regressions(base, changed), [
     '7 (Example) lost inputs: ruby, wasm',

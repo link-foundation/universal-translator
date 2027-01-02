@@ -295,6 +295,9 @@ describe('Rosetta Code shard reporting', () => {
         { sources: { ...draft.sources, go: null } },
         { binaries: { wasmm: ['YQ=='] } },
         { binaries: { wasm: ['?'] } },
+        { binaries: { wasm: ['YQ=='] } },
+        { sources: { ...draft.sources, ruby: '   ' } },
+        { source: ' ' },
         { binaries: [] },
         { binaries: null },
       ]) {

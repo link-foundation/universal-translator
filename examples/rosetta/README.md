@@ -75,6 +75,11 @@ bun scripts/check-rosetta.mjs probe-text 1541 sql
 
 Run `node scripts/check-rosetta.mjs inventory` to see one progress bar for the pinned catalog. Only contracts with current revisions and all required fixtures fill the bar. The counts separate missing files, stale revisions and incomplete current contracts. Use `ROSETTA_VERBOSE=1` to list each page ID, title, status and reason. The GitHub Actions inventory summary includes the same list even when the gate fails.
 
+The inventory rejects blank textual inputs except on page 96 (Empty program).
+It checks that each binary observation is canonical Base64 with the expected
+Wasm or JVM class header. The conformance shards separately decode, translate
+and test the executable behavior.
+
 On pull requests, default-branch pushes and manual checks, both direction shards check
 the full pinned inventory. Every absent, partial, stale or invalid contract
 fails the check. Direct translation checks still run after inventory failure.

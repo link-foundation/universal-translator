@@ -21,6 +21,7 @@ import {
   skipObservation,
   inputProblems,
   validBinary,
+  validSource,
   sourceFor,
   isString,
 } from './rosetta-contract.mjs';
@@ -130,7 +131,7 @@ function fixtureCounts(tasks, contracts) {
     for (const id of profiles) {
       const present = binaryFormats.includes(id)
         ? validBinary(fixture, id)
-        : verifiedInput(fixture, id) || isString(sourceFor(fixture, id));
+        : verifiedInput(fixture, id) || validSource(fixture, id, pageid);
       if (present) {
         counts.set(id, counts.get(id) + 1);
       }
@@ -937,7 +938,7 @@ export function coverageOnly(gaps, contracts) {
       Boolean(test) &&
       !fixtureKeyProblems(test).length &&
       Object.keys(test.sources ?? {}).every(
-        (id) => verifiedInput(test, id) || isString(test.sources[id])
+        (id) => verifiedInput(test, id) || validSource(test, id, task.pageid)
       ) &&
       !inputProblems(
         test,

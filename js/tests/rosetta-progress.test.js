@@ -1,3 +1,4 @@
+import greeting from '../../examples/rosetta/19.json' with { type: 'json' };
 import controlledProfiles from '../../examples/rosetta/priority/controlled-profiles.mjs';
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
@@ -61,7 +62,7 @@ const contract = {
   sources: { go: 'go', rust: 'rust', python: 'py' },
   revision: 42,
   runs: [{ stdout: 'ok' }],
-  binaries: { wasm: ['YQ=='] },
+  binaries: { wasm: greeting.binaries.wasm },
 };
 
 function priorityFixture() {
