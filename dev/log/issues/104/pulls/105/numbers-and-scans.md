@@ -1,0 +1,48 @@
+# Bit positions, numeric types and character input
+
+## New independent programs
+
+[Page 8217](evidence/8217-probe.log.gz) exercises both ends of powers
+of 42 and 1302. Multiplication over four 16-bit limbs keeps the carry
+and product within signed 32-bit bounds. The separate JavaScript
+implementation uses unsigned shifts and BigInt. The Python reference
+isolates the low bit and measures the bit lengths directly.
+
+[Page 10218](evidence/10218-probe.log.gz) compares exact integerness
+with distance at most 0.00001 from the nearest integer. A portable
+fraction and decimal exponent permit very large values. The [Python
+example](../../../../../../examples/rosetta/integerness.py) checks native
+integers, floats, complex values, fractions and decimals. The portable
+samples use integral imaginary components. Native floating-point checks
+can examine only the value stored after rounding.
+
+Both logs record 131 independent source checks and twelve directed
+comparisons. The [native replay](evidence/bits-integers-native.log.gz)
+checks C with signed overflow trapping, Python and SQLite. The
+[rebuild](evidence/bits-integers-build.log.gz) and focused
+[Node](evidence/bits-integers.log.gz) and [Bun](evidence/bits-integers-bun.log.gz)
+tests cover the fixtures. Other language runtimes need separate execution.
+
+## Guessing games
+
+[The failing test](evidence/scanner-before.log.gz) reports an unsupported
+call at line 11. The independent recipe compiler could neither draw a
+random target nor call a helper that consumes characters. A scalar
+subquery with no outer references can reuse an earlier answer. Instead
+each read site now uses its own columns in the outer recursive query.
+An empty first read selects the EOF return. The descending search stops
+at the first match and preserves the fallback for a miss. The SQL reader
+checks termination separately.
+
+[All eight sessions](evidence/scanner-native.log.gz) matched in SQLite
+and after translation to JavaScript. The [Node](evidence/scanner-node.log.gz)
+and [Bun](evidence/scanner-after.log.gz) checks also count the random
+draws. The Bun run rejects both a changed EOF test and a reversed step.
+
+```sh
+python3 experiments/issue-104/check-new-contracts.py 8217 10218
+bun --smol experiments/issue-57-session/build-integer-search.mjs --check 8217 10218
+bun --smol experiments/issue-89/sql-recipes.mjs 6102 6114
+node experiments/issue-99/sql-input-digests.mjs 6102 6114
+bun --smol test js/tests/rosetta-priority-inputs.test.js -t 'SQLite random draws'
+```

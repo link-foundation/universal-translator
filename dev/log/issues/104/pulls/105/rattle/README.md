@@ -194,10 +194,19 @@ return type and ran the result with exit status 7. Line 405 then reported
 an unknown `abort` in unit. Both unit and never rely on the
 [core prelude](https://github.com/ever-guild/rattle/blob/b49407d26f132d3c2dc5433d9f2c59a73d01c19c/rattle/library/core/src/prelude.rt#L21).
 They now share the core provider with doubled. Each binary receives its
-own theorem and verdict. The harness asks for an executable for unit and
-checks exit status 0. Never is checked through the verdict only. The
+own theorem and verdict. In the [core run](../evidence/164871834118.log.gz)
+at `d53a7fdf2`, lines 312 and 316 record both verdicts. Lines 321–323
+confirm five checks, doubled returning 7 and unit returning 0. That run
+stopped at the verdict for never. The [contract run](../evidence/164871834058.log.gz)
+also verified claim, app and alias, each returning 7. The
 [project tests](../evidence/rattle-siblings-after.log.gz) verify that a
 failed sibling prevents export of earlier executables.
+
+The expanded harness checks the immediate abort in never against the
+SIGILL exit status in the upstream test definitions. It also requests
+binaries for [nine translated programs](../evidence/language-translations.log.gz)
+which need only core. See the [failing harness test](../evidence/rattle-language-before.log.gz)
+and [updated checks](../evidence/rattle-language-after.log.gz).
 
 The [first scan of errors](../evidence/rattle-errors-before.log.gz)
 used 281 regular files. The [pinned run](../evidence/rattle-errors-pinned.log.gz)
@@ -218,6 +227,14 @@ unimplemented syntax, including unions. Keep these separate from
 upstream negative compiler checks. A source with a type error or failed
 proof can survive a parse and write cycle. Set `UT_RATTLE_TRACE=1` to
 trace the reader on a failing source.
+
+The [pinned reader check](../evidence/pinned-errors-next.log.gz) requires
+the exact five vendor link destinations. The compiler check runs in
+each source directory, checks status 1 and compares the complete stderr
+with the upstream snapshot. For translations it compares the ordered
+error messages separately because formatting changes source positions.
+The [local tests](../evidence/rattle-error-tests.log.gz) include a change
+to a diagnostic and an unexpected success.
 
 ## Reproduction
 

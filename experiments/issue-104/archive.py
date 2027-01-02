@@ -109,7 +109,15 @@ for name in ["issue-104.json", "pr-105.json", "issues-104-comments.json",
              "rattle-errors-native.log", "neg-trace.log", "neg-trace-after.log",
              "rattle-errors-pinned.log", "negative-checked.log", "core-deps-before.log",
              "rattle-siblings-after.log", "portable-closure-before.log", "portable-closure-after.log",
-             "portable-1917-after.log", "parity-thirteen.log", "fixture-thirteen.log"]:
+             "portable-1917-after.log", "parity-thirteen.log", "fixture-thirteen.log",
+             "164871825406.log", "164871825557.log", "164871825565.log",
+             "164871826072.log", "164871826312.log", "164871992513.log", "164871992563.log",
+             "164871833717.log", "164871834058.log", "164871834118.log",
+             "pinned-errors-next.log", "rattle-error-tests.log", "rattle-error-bun.log",
+             "rattle-language-before.log", "rattle-language-after.log", "language-translations.log",
+             "8217-probe.log", "10218-probe.log", "bits-integers.log", "bits-integers-build.log",
+             "bits-integers-bun.log", "bits-integers-native.log", "scanner-before.log",
+             "scanner-after.log", "scanner-node.log", "scanner-native.log"]:
     pack(source / name, name)
 (dest / "README.md").write_text("""# Captured Actions evidence
 

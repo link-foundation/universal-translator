@@ -53,9 +53,12 @@ and shrink-only truncation. Omit `--native` to check both readbacks alone.
 
 ## SQLite scripts
 
-Run `bun experiments/issue-89/priority-inputs.mjs sql` for the 281 reviewed
-SQLite recipes and 398 runs. They include argument handling, early returns,
+Run `bun experiments/issue-89/priority-inputs.mjs sql` for the 293 reviewed
+SQLite recipes and 416 runs. They include argument handling, early returns,
 recursive queries, Unicode line scanners, indexed text arrays and appends.
+Run `bun experiments/issue-89/sql-recipes.mjs 6102 6114` to replay eight
+sessions of [Guess the number](6102.json) and [Guess the number with feedback](6114.json).
+Each session draws one target and scans characters up to a newline or EOF.
 Run `bun experiments/issue-89/sql-recipes.mjs 6683 7117 14165 20589`
 to check 16 file scans. The independent recipes [parse settings](6683.json),
 [append missing keys](7117.json), [flush the final paragraph](14165.json)
@@ -242,7 +245,7 @@ node experiments/issue-99/independent.mjs 326
 Page [9984](9984.json) reads the original argument vector inside its sole
 entry call. This keeps empty arguments and whitespace intact in Bash.
 
-The 497 reviewed Bash inputs include file operations, numeric array results and
+The 500 reviewed Bash inputs include file operations, numeric array results and
 functions that return more than one value. Run
 `bun experiments/issue-89/bash-recipes.mjs` to check appends of binary
 data, numbers and text containing spaces and shell metacharacters.
