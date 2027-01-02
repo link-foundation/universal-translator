@@ -123,7 +123,7 @@ describe('engine self-translation', () => {
 
   it('inventories TypeScript declaration surfaces without emitting Rust fragments', () => {
     const finding = translateSource(
-      'export interface Store<T> { value: T | undefined; }',
+      'export interface Store<T> extends Parent<T> { value: T | undefined; }',
       'store.d.mts',
       translator
     );

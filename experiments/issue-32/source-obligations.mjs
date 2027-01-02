@@ -86,7 +86,7 @@ const syntaxGaps = new Map(
     'typescript-declaration':
       'TSArrayType TSBooleanKeyword TSDeclareFunction TSLiteralType TSNullKeyword TSNumberKeyword TSObjectKeyword TSParenthesizedType TSStringKeyword TSTupleType TSTypeAliasDeclaration TSTypeAnnotation TSTypeReference TSUndefinedKeyword TSUnknownKeyword TSVoidKeyword',
     'typescript-generic':
-      'TSExpressionWithTypeArguments TSTypeParameter TSTypeParameterDeclaration TSTypeParameterInstantiation',
+      'TSExpressionWithTypeArguments TSInterfaceHeritage TSTypeParameter TSTypeParameterDeclaration TSTypeParameterInstantiation',
     'typescript-structural-type':
       'TSDeclareMethod TSFunctionType TSIndexSignature TSInterfaceBody TSInterfaceDeclaration TSMethodSignature TSPropertySignature TSTypeLiteral',
     'typescript-composed-type': 'TSIntersectionType TSUnionType',
