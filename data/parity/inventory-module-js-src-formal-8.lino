@@ -1,4 +1,24 @@
 modules:
+  'module:js/src/formal/record-scalars.js'
+    kind module
+    files
+      javascript
+        js/src/formal/record-scalars.js
+          sha256 13b70bdff1e451f681d3e6f7b59e613d29beab40257247fbf9a0331e3e74e9dc
+          reexports
+      rust
+        rust/src/formal/record_scalars.rs
+          sha256 39e260f571cb5ab2c129ece446cd60ebe90dcdff698110259993f06bd8f587e2
+          reexports
+    api
+      lower
+        implementations
+          rust
+            rust/src/formal/record_scalars.rs function lower 216
+      lowerlocalrecords
+        implementations
+          javascript
+            js/src/formal/record-scalars.js function lowerLocalRecords 209
   'module:js/src/formal/rectangular-arrays.js'
     kind module
     files

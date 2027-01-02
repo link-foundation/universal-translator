@@ -325,19 +325,19 @@ modules:
     files
       javascript
         js/src/formal/machine-power.js
-          sha256 eda2b02be2993e1556dd82239f21926c57e699bd5563554ae872b4b5f2998fa4
+          sha256 8a0669787ad589b9d845afa737f9edbfd35f729852321bfb6a859641aec1804b
           reexports
       rust
         rust/src/formal/machine_power.rs
-          sha256 aee8f91d4408023b794af96dfbd0bd8377b15795c6cb65a3052c33e0cc50ca53
+          sha256 064b2e3a1919e7613f5cd215227020c480f67684549a1419eb89b6268886541c
           reexports
     api
       foldpowers
         implementations
           javascript
-            js/src/formal/machine-power.js function foldPowers 91
+            js/src/formal/machine-power.js function foldPowers 109
           rust
-            rust/src/formal/machine_power.rs function fold_powers 69
+            rust/src/formal/machine_power.rs function fold_powers 80
       powercode
         implementations
           javascript

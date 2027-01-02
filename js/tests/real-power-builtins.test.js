@@ -58,3 +58,45 @@ it('imports Kova math for standalone real power functions', () => {
   assert.ok(result.equivalent, JSON.stringify(result.differences));
   assert.ok(result.translation.includes('import std::math\n'));
 });
+
+for (const to of ['python@2', 'bash', 'llvm', 'sql']) {
+  it(`preserves both groupings of nested powers in ${to}`, () => {
+    const source = [
+      'console.log(5 ** 3 ** 2);',
+      'console.log((5 ** 3) ** 2);',
+      'console.log(5 ** (3 ** 2));',
+    ].join('\n');
+    const report = checkEquivalence(translator, {
+      source,
+      from: 'javascript',
+      to,
+    });
+    assert.ok(report.equivalent, JSON.stringify(report.differences));
+    const recovered = translator.translate(
+      report.translation,
+      to,
+      'javascript'
+    );
+    assert.equal(
+      recovered.trim(),
+      source.replace('5 ** (3 ** 2)', '5 ** 3 ** 2')
+    );
+  });
+}
+
+it('rejects an unsafe inner or outer exponent in a closed expression', () => {
+  for (const target of ['bash', 'sql']) {
+    for (const expr of ['2 ** 8 ** 2', '0 ** 2 ** 54']) {
+      assert.throws(() =>
+        translator.translate(`console.log(${expr});`, 'javascript', target)
+      );
+    }
+  }
+  for (const expr of [
+    'pow(2, 3)',
+    'CAST(pow(2, -1) AS INTEGER)',
+    'CAST(pow(2, 54) AS INTEGER)',
+  ]) {
+    assert.throws(() => translator.toMeta(`SELECT ${expr};`, 'sql'));
+  }
+});

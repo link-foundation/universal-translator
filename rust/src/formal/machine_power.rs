@@ -11,6 +11,7 @@ struct Power {
     end: usize,
     exponent: i64,
     real: bool,
+    delayed: bool,
 }
 
 fn private_name(name: &str, prefix: &str) -> bool {
@@ -36,9 +37,14 @@ fn match_power(item: &Procedure, spans: &HashMap<usize, SlotSpan>, base: usize) 
     {
         return None;
     }
+    // LLVM can defer an enclosing literal until the final load.
+    // Only literal pushes can move across the literal base.
+    let literal = |i| matches!(code[i], Instruction::Push(_) | Instruction::PushReal(_));
+    let delayed = start > 0 && literal(start - 1) && literal(span.last - 1);
+    let last = span.last - usize::from(delayed);
     let mut exponent = i64::from(original.last != start);
     let mut i = span.first + 1;
-    while i < span.last {
+    while i < last {
         exponent *= 2;
         if matches!(code.get(i + 3), Some(Instruction::Load(_))) {
             exponent += 1;
@@ -51,15 +57,20 @@ fn match_power(item: &Procedure, spans: &HashMap<usize, SlotSpan>, base: usize) 
     }
     // CIL's mul opcode is shared by integer and floating operands.
     let floating = matches!(
-        code[span.last - 2],
+        code[last - 2],
         Instruction::RealArithmetic(_) | Instruction::PushReal(_)
     );
     let end = span.last + 1;
-    if code[start..end] != power_code(base, result, exponent, floating) {
+    let mut expected = power_code(base, result, exponent, floating);
+    if delayed {
+        expected.insert(expected.len() - 1, code[last].clone());
+    }
+    if code[start..end] != expected {
         return None;
     }
     Some(Power {
         start,
+        delayed,
         end,
         exponent,
         real: floating || item.slot_types.get(base).is_some_and(|kind| kind == "real"),
@@ -93,6 +104,14 @@ pub(super) fn fold_powers(item: &Procedure) -> Cow<'_, Procedure> {
     let mut origins = vec![];
     let mut index = 0;
     while index < item.code.len() {
+        if let Some(power) = powers.get(&(index + 1)).filter(|power| power.delayed) {
+            let literal = &item.code[power.end - 2];
+            let origin = instruction_origins(literal);
+            if !origin.is_empty() {
+                origins.push((folded.code.len(), origin));
+            }
+            folded.code.push(literal.clone());
+        }
         let instruction = &item.code[index];
         let origin = instruction_origins(instruction);
         if !origin.is_empty() {

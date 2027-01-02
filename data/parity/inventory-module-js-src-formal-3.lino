@@ -431,46 +431,46 @@ modules:
     files
       javascript
         js/src/formal/dialects/sql.js
-          sha256 7c2fbd9b1d81cd64853099aed2ec6722e9b1b36840c23c06cfcb699613927010
+          sha256 c25b4d49fc6ee91a1913765c869d7effd2f4585813f3ffdfe1efef82e6dcc404
           reexports
       rust
         rust/src/formal/dialects/sql.rs
-          sha256 616ec36ba8e8d0e62f617e68be5a9af5095f930f5d940b69829ea099ac5d2bb5
+          sha256 ecefc0dd87c4d5e1c49a4dc55a64812072acbbae2010fbfe9b264f6a522c7840
           reexports
     api
       expression
         implementations
           rust
-            rust/src/formal/dialects/sql.rs trait-method expression 553
+            rust/src/formal/dialects/sql.rs trait-method expression 561
       expressionin
         implementations
           rust
-            rust/src/formal/dialects/sql.rs trait-method expression_in 1261
+            rust/src/formal/dialects/sql.rs trait-method expression_in 1269
       item
         implementations
           rust
-            rust/src/formal/dialects/sql.rs trait-method item 557
+            rust/src/formal/dialects/sql.rs trait-method item 565
       primary
         implementations
           rust
-            rust/src/formal/dialects/sql.rs trait-method primary 711
+            rust/src/formal/dialects/sql.rs trait-method primary 719
       print
         implementations
           rust
-            rust/src/formal/dialects/sql.rs trait-method print 1217
+            rust/src/formal/dialects/sql.rs trait-method print 1225
       printerror
         implementations
           rust
-            rust/src/formal/dialects/sql.rs trait-method print_error 1237
+            rust/src/formal/dialects/sql.rs trait-method print_error 1245
       program
         implementations
           rust
-            rust/src/formal/dialects/sql.rs trait-method program 462
-            rust/src/formal/dialects/sql.rs trait-method program 1398
+            rust/src/formal/dialects/sql.rs trait-method program 470
+            rust/src/formal/dialects/sql.rs trait-method program 1413
       quote
         implementations
           rust
-            rust/src/formal/dialects/sql.rs trait-method quote 1257
+            rust/src/formal/dialects/sql.rs trait-method quote 1265
       readsqlfragment
         implementations
           rust
@@ -478,27 +478,27 @@ modules:
       readsqlscalar
         implementations
           javascript
-            js/src/formal/dialects/sql.js function readSqlScalar 958
+            js/src/formal/dialects/sql.js function readSqlScalar 973
       scalarwriter
         implementations
           javascript
-            js/src/formal/dialects/sql.js function scalarWriter 973
+            js/src/formal/dialects/sql.js function scalarWriter 988
       sql
         implementations
           javascript
-            js/src/formal/dialects/sql.js VariableDeclarator sql 1353
+            js/src/formal/dialects/sql.js VariableDeclarator sql 1368
       unary
         implementations
           rust
-            rust/src/formal/dialects/sql.rs trait-method unary 1246
+            rust/src/formal/dialects/sql.rs trait-method unary 1254
       writesqlfragment
         implementations
           rust
-            rust/src/formal/dialects/sql.rs function write_sql_fragment 1188
+            rust/src/formal/dialects/sql.rs function write_sql_fragment 1196
       writesqlscalar
         implementations
           javascript
-            js/src/formal/dialects/sql.js function writeSqlScalar 983
+            js/src/formal/dialects/sql.js function writeSqlScalar 998
   'module:js/src/formal/dialects/vb.js'
     kind module
     files
@@ -1143,7 +1143,7 @@ modules:
     files
       javascript
         js/src/formal/evaluation-parser.js
-          sha256 2c56c469370faaa8886a06296d034c528e0ed90a1ae4356ef2a27084ee79bbfb
+          sha256 52e7ae7d27108737a845237ca5d11b00cc01a5b94ef474fffc77a65889727282
           reexports
       rust
         rust/src/formal/parser/evaluation.rs
@@ -1161,7 +1161,7 @@ modules:
       withevaluationparser
         implementations
           javascript
-            js/src/formal/evaluation-parser.js function withEvaluationParser 4
+            js/src/formal/evaluation-parser.js function withEvaluationParser 5
   'module:js/src/formal/exception-handlers.js'
     kind module
     files

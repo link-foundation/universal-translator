@@ -380,6 +380,25 @@ fn remember_literal(constants: &mut HashMap<String, f64>, statement: &Node) {
 // negative exponent. Reject singular, overflowing and underflowing powers.
 fn bounded_powers(program: &Node) -> bool {
     const MAX: f64 = 9_007_199_254_740_991.0;
+    fn read(operand: &Node, constants: &HashMap<String, f64>) -> Option<f64> {
+        let value = match operand.kind.as_str() {
+            "Number" => operand.number("value")?,
+            "Name" => *constants.get(operand.str("name")?)?,
+            "Binary"
+                if operand.str("operator") == Some("power")
+                    && operand.str("type") == Some("integer") =>
+            {
+                let base = read(operand.node("left")?, constants)?;
+                let degree = read(operand.node("right")?, constants)?;
+                if degree < 0.0 {
+                    return None;
+                }
+                base.powf(degree)
+            }
+            _ => return None,
+        };
+        (value.abs() <= MAX && value.fract() == 0.0).then_some(value)
+    }
     if !program.nodes("functions").is_empty() {
         return false;
     }
@@ -391,16 +410,7 @@ fn bounded_powers(program: &Node) -> bool {
         if !matches!(statement.kind.as_str(), "Declaration" | "Print") {
             return false;
         }
-        let read = |operand: &Node| {
-            let value = if operand.is("Number") {
-                operand.number("value")?
-            } else if operand.is("Name") {
-                *constants.get(operand.str("name")?)?
-            } else {
-                return None;
-            };
-            (value.abs() <= MAX && value.fract() == 0.0).then_some(value)
-        };
+        let read = |operand: &Node| read(operand, &constants);
         let mut safe = true;
         super::walk(statement, |item| {
             if integer_power(item) {

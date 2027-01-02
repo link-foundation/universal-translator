@@ -132,13 +132,19 @@ function portableIntegerResult(expression) {
   if (left === undefined || right === undefined) {
     return undefined;
   }
-  switch (expression.operator) {
+  return integerOperation(expression.operator, left, right);
+}
+
+function integerOperation(operator, left, right) {
+  switch (operator) {
     case 'add':
       return safeInteger(left + right);
     case 'subtract':
       return safeInteger(left - right);
     case 'multiply':
       return safeInteger(left * right);
+    case 'power':
+      return right >= 0 && right <= 32 ? safeInteger(left ** right) : undefined;
     case 'remainder':
       return safeInteger(left % right);
     default:

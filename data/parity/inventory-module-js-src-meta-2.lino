@@ -65,19 +65,19 @@ modules:
     files
       javascript
         js/src/meta/real-reductions.js
-          sha256 40062c41509890b0c49eccb4eeacb753e2776ad2d5236c68af07712102662a1d
+          sha256 184eaf9dfd9c8a1eb6027c4e0ab26afb7c9d2fab17b93b6c01d8625e43a1ad8b
           reexports
       rust
         rust/src/meta/real_reductions.rs
-          sha256 cf3cce4e9914e9f09d2398c980b48bbabeafd0c02ee640d009c0eeb71df1607b
+          sha256 9868373fbfb36c740c4b0cd8f650a9ecbc0d9d881a43b47f0fb4061b386861d9
           reexports
     api
       basharithmetic
         implementations
           javascript
-            js/src/meta/real-reductions.js function bashArithmetic 710
+            js/src/meta/real-reductions.js function bashArithmetic 729
           rust
-            rust/src/meta/real_reductions.rs function bash_arithmetic 758
+            rust/src/meta/real_reductions.rs function bash_arithmetic 768
       bashoperators
         implementations
           javascript
@@ -599,11 +599,11 @@ modules:
     files
       javascript
         js/src/meta/sql-values.js
-          sha256 04c86e0eb134f52b082267ae360d993b9da4fe3308b786a97d7c38bdbb055e09
+          sha256 a869957197c965a4b5fd513729e39bfd413cd5f703f813952cda8b450f51895c
           reexports
       rust
         rust/src/meta/sql_values.rs
-          sha256 abc3965b63f8d81f604f9c911eac61b55be21631e6fde85fc302ef0139c843f6
+          sha256 25538d93f0000533daf7f72a7f083db3a0bfe73f6af058c2f45ed177131f5d8f
           reexports
     api
       binary
@@ -613,7 +613,7 @@ modules:
       isoutput
         implementations
           rust
-            rust/src/meta/sql_values.rs function is_output 168
+            rust/src/meta/sql_values.rs function is_output 169
       isselection
         implementations
           rust
@@ -621,7 +621,7 @@ modules:
       issqloutput
         implementations
           javascript
-            js/src/meta/sql-values.js function isSqlOutput 208
+            js/src/meta/sql-values.js function isSqlOutput 214
       issqlselection
         implementations
           javascript
@@ -633,19 +633,19 @@ modules:
       loweroutput
         implementations
           rust
-            rust/src/meta/sql_values.rs function lower_output 469
+            rust/src/meta/sql_values.rs function lower_output 470
       lowersqloutput
         implementations
           javascript
-            js/src/meta/sql-values.js function lowerSqlOutput 545
+            js/src/meta/sql-values.js function lowerSqlOutput 551
       printedboolean
         implementations
           rust
-            rust/src/meta/sql_values.rs function printed_boolean 159
+            rust/src/meta/sql_values.rs function printed_boolean 160
       printedinteger
         implementations
           rust
-            rust/src/meta/sql_values.rs function printed_integer 124
+            rust/src/meta/sql_values.rs function printed_integer 125
       printedlength
         implementations
           rust
@@ -665,11 +665,11 @@ modules:
       sqlprintedboolean
         implementations
           javascript
-            js/src/meta/sql-values.js function sqlPrintedBoolean 200
+            js/src/meta/sql-values.js function sqlPrintedBoolean 206
       sqlprintedinteger
         implementations
           javascript
-            js/src/meta/sql-values.js function sqlPrintedInteger 149
+            js/src/meta/sql-values.js function sqlPrintedInteger 155
       sqlprintedlength
         implementations
           javascript

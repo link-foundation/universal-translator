@@ -605,12 +605,31 @@ function rememberLiteral(constants, item) {
 // order. Reject singular, overflowing and underflowing results before awk.
 function boundedPowers(program) {
   const constants = new Map();
-  const read = (operand) =>
-    operand.kind === 'Number'
-      ? operand.value
-      : operand.kind === 'Name'
-        ? constants.get(operand.name)
-        : undefined;
+  function read(operand) {
+    if (operand.kind === 'Number') {
+      return operand.value;
+    }
+    if (operand.kind === 'Name') {
+      return constants.get(operand.name);
+    }
+    // An exponent can itself be an integer power evaluated by Bash.
+    // Check every intermediate before allowing the outer awk call.
+    if (
+      operand.kind === 'Binary' &&
+      operand.operator === 'power' &&
+      operand.type === 'integer'
+    ) {
+      const base = read(operand.left);
+      const degree = read(operand.right);
+      if (
+        Number.isSafeInteger(base) &&
+        Number.isSafeInteger(degree) &&
+        degree >= 0
+      ) {
+        return base ** degree;
+      }
+    }
+  }
   if (!program.main || program.functions?.length) {
     return false;
   }

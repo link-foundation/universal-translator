@@ -1579,11 +1579,12 @@ impl Parser {
             let after = self.after_parentheses(offset + 1);
             return self.kind(after - 1) != TokenType::Newline
                 && matches!(self.kind(after), TokenType::Symbol | TokenType::Name)
-                && self
-                    .levels
-                    .iter()
-                    .flatten()
-                    .any(|(_, surfaces)| surfaces.contains(&self.value(after)));
+                && (power_symbol(self.syntax.id) == Some(self.value(after))
+                    || self
+                        .levels
+                        .iter()
+                        .flatten()
+                        .any(|(_, surfaces)| surfaces.contains(&self.value(after))));
         }
         (matches!(
             following.kind,

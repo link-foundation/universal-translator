@@ -116,6 +116,7 @@ fn portable_integer_result(expression: &Node) -> Option<f64> {
         "add" => left + right,
         "subtract" => left - right,
         "multiply" => left * right,
+        "power" if (0.0..=32.0).contains(&right) => left.powf(right),
         "remainder" => left % right,
         _ => return None,
     })
