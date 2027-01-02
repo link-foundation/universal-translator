@@ -3,7 +3,7 @@
 The [previous audit](../../../../99/pulls/102/rattle-audit.md) covered Rattle's compiler,
 libraries, dialect, programs and examples. This pass tests additional source trees
 from the [same upstream revision](https://github.com/ever-guild/rattle/tree/b49407d26f132d3c2dc5433d9f2c59a73d01c19c/rattle/tests).
-All counts below are local JavaScript results. A stable translation means the
+All counts in the table are local JavaScript results. A stable translation means the
 reader accepts the emitted file and emits the same result again.
 
 | Corpus | Earlier run | After changes |
@@ -29,6 +29,17 @@ survive readback, including in `language/families/errors/uses.rt`.
 Readback does not establish type correctness. The new results cover
 JavaScript only. The automated library check exercises both readers.
 
+## Grammar and compiler inputs
+
+The [dependency manifest](../../../../../../data/grammars/scalar/keyword-sources.json)
+pins the compiler release, lexer and parser to the same revision. I downloaded
+`keyword.rt` and `parser/types.rt` again and checked both SHA-256 values.
+Running [the importer](../../../../../../scripts/scalar-keywords.mjs) on
+those inputs reproduced `rattle.keywords` (310 bytes) and
+`rattle-clauses.ebnf` (167 bytes) byte for byte. This imports the reserved
+words and contract clause heads. The remaining grammar and bindings are
+maintained in this repository.
+
 ## What changed
 
 1. Four prover sources exposed assumptions about declaration scope and names.
@@ -52,8 +63,33 @@ JavaScript only. The automated library check exercises both readers.
 The [hosted compiler run](https://github.com/link-foundation/universal-translator/actions/runs/53215886983/job/164795106396)
 verified Even and the upstream labeled block against their AnTT proofs.
 The other five additions passed interface and MIR checks only. See the
-[relevant job lines](hosted.txt). No example program ran. The local check
-used no Rust build or compiled dependencies.
+[relevant job lines](hosted.txt). That job did not run an example program.
+
+## Runtime and proof controls
+
+The [local execution log](runtime.txt) records the archive digests, revision,
+compiler results and program exit codes. Rattle built two executables,
+one from the original claims library and driver and one from their translations.
+Both exited 42. The driver requires `checked` to preserve −7, 0 and 42.
+These builds use `--unproved`. They test behavior independently of the
+proofs. The local run used no Cargo build.
+
+I also tried standalone builds of two files from the pinned language tests.
+Both versions of [erased_runs](https://github.com/ever-guild/rattle/blob/b49407d26f132d3c2dc5433d9f2c59a73d01c19c/rattle/tests/language/erased_runs/src/main.rt)
+exited 0. Both versions of [lexical](https://github.com/ever-guild/rattle/blob/b49407d26f132d3c2dc5433d9f2c59a73d01c19c/rattle/tests/language/lexical/src/main.rt)
+failed to compile at `&str` without the library dependencies.
+
+The [compiler workflow script](../../../../../../scripts/check-rattle-contracts.sh)
+verifies the translated `claims` library with the original AnTT proof.
+It also copies the translated project and replaces the proof of the first
+signed equality with `omega`. The checker must reject that goal in
+`claims/proofs/Lib.antt`. The expected diagnostic comes from
+[an earlier native failure](../../../../99/pulls/102/README.md#signed-rattle-proofs).
+The [setup tests](../../../../../../js/tests/native-setup-scripts.test.js)
+simulate the command results and require the script to fail for an
+unexpectedly accepted proof, an unrelated failure or a wrong exit status.
+The local run did not load the AnTT libraries. The new proof control
+requires a hosted run for confirmation.
 
 ## Reproduction
 
@@ -66,6 +102,34 @@ x86-64 and needs memory for AnTT and the dependency interfaces.
 node --test --test-concurrency=1 js/tests/rattle-*.test.js
 UT_RUST=/path/to/universal-translator bash scripts/check-rattle-dialect.sh library
 bash scripts/with-rattle.sh bash scripts/check-rattle-contracts.sh
+```
+
+To run only the claims executable checks, set `RATTLE` to the absolute
+path of the pinned binary. The upstream standalone checks below use
+`tests` for the pinned checkout's `rattle/tests` directory. The last pair
+of builds should report the same failure at `&str`.
+
+```bash
+bash scripts/check-rattle-contracts.sh --runtime-only
+work=$(mktemp -d)
+for name in erased_runs lexical; do
+  src="$tests/language/$name/src/main.rt"
+  node bin/universal-translator.js translate rattle rattle "$src" --all-or-nothing >"$work/$name.rt"
+  for file in "$src" "$work/$name.rt"; do
+    "$RATTLE" build --unproved --threads 1 --crate-name "$name" --output "$work/probe" "$name=$file" && "$work/probe"
+    echo "$name returned $?"
+  done
+done
+```
+
+The local emulator required an extra copy of the executable name before
+its first argument. For the claims run I set `RATTLE_QEMU` to a Bash
+adapter containing the following command. For the standalone checks I
+prefixed each compiler and program invocation with the same adapter and
+`-s 67108864 -cpu max`. Native Linux x86-64 with AVX2 needs no adapter.
+
+```bash
+exec /path/to/qemu-x86_64 "${@:1:5}" "$5" "${@:6}"
 ```
 
 For the 312-file check, set `tests` to the pinned checkout's `rattle/tests`
