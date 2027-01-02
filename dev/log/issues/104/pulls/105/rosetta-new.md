@@ -72,3 +72,20 @@ nondivisible coefficient keeps row 34 within signed 32-bit arithmetic.
 Native Python, the page check and both scheduling checks passed.
 The independent test evaluates each polynomial of degree d at d + 1
 distinct integers and compares the prime list against trial division.
+
+## Text rendered from Unicode scalars
+
+* [Page 10011](https://github.com/acmeism/RosettaCodeData/blob/main/Task/Nth/00-TASK.txt)
+  prints 68 English ordinals with apostrophes in the ranges 0–25, 250–265
+  and 1000–1025. JavaScript inspects the tens digit and emits digits from
+  the left. Python handles 11 through 13 modulo 100 and reverses decimal
+  digits. The reference uses English ordinal plural rules.
+* [Page 18902](https://github.com/acmeism/RosettaCodeData/blob/main/Task/Rainbow/00-TASK.txt)
+  prints RAINBOW in seven distinct xterm foreground colors. JavaScript
+  computes palette indices from RGB coordinates in the six-level cube.
+  Python formats indexed colors. Both reset the terminal before the newline.
+
+Both native Python outputs passed through `examples/rosetta/display-text.mjs`
+and the focused tests passed for both page readbacks, both scheduling checks
+and the two rendered text checks in `js/tests/rosetta-text-output.test.js`.
+The rainbow requires a terminal that supports 256-color SGR sequences.

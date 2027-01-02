@@ -1,3 +1,4 @@
+import { ordinal, rainbow } from './ordinal-rainbow.mjs';
 import { binomialPrimes } from './binomial-primes.mjs';
 import { adicRoot, multiplicativeOrder } from './order-and-roots.mjs';
 import { hashJoin } from './hash-join.mjs';
@@ -691,6 +692,8 @@ export const integerGroups = {
     gammaValues,
   ],
   'rosetta-text-scalars': [
+    ordinal,
+    rainbow,
     ...textScalars,
     phraseCodes,
     ...lettering,
