@@ -35,7 +35,7 @@ node --test --test-concurrency=1 js/tests/{demo-editor,demo-fragments,fragments,
 cargo test --test fragments fragment_
 ```
 
-The Node run passed 171 tests. The [fragment suite](../../../../../../js/tests/demo-fragments.test.js)
+The initial Node run passed 171 tests. The [fragment suite](../../../../../../js/tests/demo-fragments.test.js)
 enumerates every selectable part without random retries. All 18 functions, 263 statements and
 791 expressions preserve their emitted Python and Rust on readback through
 the JavaScript implementation. Both routes also recover normalized
@@ -47,3 +47,37 @@ execution equivalence or coverage of other target languages.
 
 The [Rust regressions](../../../../../../rust/tests/fragments.rs) passed
 `rustfmt --edition 2024 --check`. Their execution remains for CI.
+
+## Argument effects and the original report
+
+The [replay](../../../../../../experiments/issue-81/reproduce.mjs) reads the
+[archived report](../../../79/pulls/82/issue-79.json) directly. On this
+branch the original Python definition and call both survive. The malformed
+example yields an equality test and two console calls, a best-effort
+interpretation. The Rust example produces separate maps and a call to
+`map.set("key", "value")`. The original JavaScript example yields
+`zero_first(&mut values)` and reads `values[0]` afterwards.
+
+Three variations exposed further problems. Reading generated Rust back
+into JavaScript alone missed invalid Rust types and use after a move.
+
+| Variation | Diagnostic before the change | Result from the JS translator |
+| --- | --- | --- |
+| Select an indexed writer and two forwarding functions without a top-level call | All three Meta parameters defaulted to integer. The writer emitted `items[0] = 0` on an `i64`. | Inferred array constraints travel back through direct calls. The three parameters become mutable references and Rust forwards them without cloning. |
+| Pass both a named array and a literal to the same writer | The second argument was `&mut [8]` where the parameter required `&mut Vec<i64>`. | The second call borrows `&mut vec![8]`. |
+| Give the array a second name and call the writer through that alias | `let mut alias: Vec<i64> = numbers;` moved the vector before a later read of `numbers[0]`. | For a direct single-array call in JavaScript or TypeScript the analysis follows local aliases back to the owner and emits `reset(&mut numbers)`. |
+
+The [JS tests](../../../../../../js/tests/argument-passing.test.js) and
+[Rust tests](../../../../../../rust/tests/argument_passing.rs) also check
+that captured and reassigned bindings remain in Meta. Those checks do not
+establish a Rust ownership strategy for arbitrary escaping aliases or two
+arguments borrowing the same array in one call.
+
+```sh
+node experiments/issue-81/reproduce.mjs
+node --test --test-concurrency=1 js/tests/{argument-passing,context-fragments,pointer-examples,array-growth,array-results,rosetta-array-bindings,demo-fragments}.test.js
+```
+
+The expanded argument and fragment run passed 223 Node tests. ESLint and
+rustfmt passed for the changed implementation and test files. Rust builds
+and execution of the new generated Rust cases remain unverified.
