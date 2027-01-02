@@ -70,6 +70,47 @@ describe('context recovery and independent fragments', () => {
     expect(written).toBe(js(source));
     expect(written).toContain('main();');
   });
+  it('reads a local module and two independent native maps back into Rust', () => {
+    const source = js([create, module, rustFn].join('\n'), 'rust');
+    const rust = t.translateFragment(source, 'javascript', 'rust');
+    expect(rust).toContain(module);
+    expect(rust).toContain(
+      'let mut items = std::collections::BTreeMap::new();'
+    );
+    expect(rust).toContain(
+      'let items: std::collections::BTreeMap<String, i64>'
+    );
+    expect(rust).toContain(`${insert};`);
+    expect(js(rust, 'rust')).toBe(source);
+    const empty = t.translateFragment(
+      'const unused = new Map();',
+      'javascript',
+      'rust'
+    );
+    expect(empty).toContain(
+      'let unused: std::collections::BTreeMap<String, i64>'
+    );
+    expect(js(empty, 'rust')).toContain('const unused = new Map();');
+  });
+
+  it('requires a native receiver and a discarded result for Map updates', () => {
+    const read = (text) => t.toMeta(text, 'javascript');
+    const local = read('function Map() {} const m = new Map();');
+    expect(local.main.statements[0].value.callee).toBe('new Map');
+    const other = read(
+      'function call(m) { m.set("k", 1); } const m = new Map();'
+    );
+    expect(other.functions[0].body.statements[0].expression.callee).toBe(
+      'm.set'
+    );
+    const reassigned = read(
+      'let m = new Map(); m = replacement; m.set("k", 1);'
+    );
+    expect(reassigned.main.statements[2].expression.callee).toBe('m.set');
+    const used = read('const m = new Map(); const result = m.set("k", 1);');
+    expect(used.main.statements[1].value.callee).toBe('m.set');
+  });
+
   it('separates script and function map bindings and translates module items', () => {
     const code = [create, module, rustFn].join('\n');
     const result = js(code, 'rust');

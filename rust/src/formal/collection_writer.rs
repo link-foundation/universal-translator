@@ -123,14 +123,17 @@ pub(super) fn write(emitter: &mut Emitter, expression: &Node) -> Result<String, 
     let operation = expression.str("operation").unwrap_or_default();
     let arguments = expression.nodes("arguments");
     if expression.flag("native") == Some(true)
-        && matches!(emitter.id(), "javascript" | "typescript")
+        && matches!(emitter.id(), "javascript" | "typescript" | "rust")
     {
+        let rust = emitter.id() == "rust";
         match (operation, arguments.as_slice()) {
+            ("map-create", []) if rust => return Ok("std::collections::BTreeMap::new()".to_owned()),
             ("map-create", []) => return Ok("new Map()".to_owned()),
             ("map-set", [receiver, key, value]) => {
                 return Ok(format!(
-                    "{}.set({}, {})",
+                    "{}.{}({}, {})",
                     emitter.expression_in(receiver, 9.0)?,
+                    if rust { "insert" } else { "set" },
                     emitter.expression_in(key, 9.0)?,
                     emitter.expression_in(value, 9.0)?
                 ));

@@ -21,23 +21,47 @@ keep their names. An isolated `pritn("Equal")` remains a possible user
 call and `a = b` remains assignment. The invalid expression `(a = b)`
 alone still fails without a test to establish intent.
 
+## Reading the module back
+
+Before the change the JavaScript reader typed `new Map()` as an integer
+call, lost the association with `map.set` and dropped both module imports
+when writing Rust. The [JavaScript](../../../../../../js/src/formal/rust-maps.js)
+and [Rust](../../../../../../rust/src/formal/common_library/rust_maps.rs)
+readers now identify a native constructor and a standalone update to its
+binding in the same block. They invert the local namespace and named
+imports emitted for `mod helper;` and `use crate::helper::greet;`.
+They leave other receivers and calls with a used result alone. JavaScript
+`set` returns the map and Rust `insert` returns the previous value.
+
+The script and function each declare a map. Only the function inserts
+a value, so Rust infers the types there. The unused script binding takes
+the existing empty-map default `BTreeMap<String, i64>`. Both constructors
+write native BTreeMaps. This supports the observed insertion. JavaScript
+does not retain the original Rust container name or explicit generic
+arguments, and an ordered map would iterate differently from a JavaScript
+Map. The checks cover neither iteration nor general module resolution.
+
+The JavaScript translator recovered identical JavaScript after the second
+Rust translation. I compiled the returned program with standalone rustc,
+supplying `pub fn greet() {}` in a temporary `helper.rs` because the report
+did not include that file. The binary exited successfully with no output.
+The compiler warned about the unused import, outer map and helper function.
+
 ## Evidence and limits
 
 - The original Python definition and one explicit call survive. The Rust
   module example produces two maps, an import and a map update. The
   [JS](../../../../../../js/tests/context-fragments.test.js) and
   [Rust](../../../../../../rust/tests/context_fragments.rs) tests also cover
-  separate imports, constructors, calls and operands. These checks cover the
-  reported direction. JavaScript import and native Map syntax still lose
-  information on reverse translation to Rust.
+  separate imports, constructors, calls and operands.
 - [Mutation selections](../../../../../../js/tests/argument-passing.test.js)
   now have to recover normalized JavaScript from Rust. A call selected alone
   has no function signature from which to infer a borrow. In the complete
   program the generated Rust borrows the vector mutably. I compiled the
   generated program with standalone rustc in both context-dependent and
   same-effect modes. Both runs printed `first = 0`.
-- Node passed 64 tests including the 40 demo programs. Bun passed 24 focused
-  tests and 56 demo tests including all selectable functions, statements
+- Node passed 66 tests including the 40 demo programs. Bun passed 123
+  tests including all selectable functions, statements
   and expressions through Python and Rust. These runs exercised the
   JavaScript translator. They do not establish native execution equivalence
   for every demo. Rust translator tests were formatted but remain unexecuted.
@@ -45,6 +69,5 @@ alone still fails without a test to establish intent.
 ```sh
 node --max-old-space-size=192 experiments/issue-104/effects79.mjs
 node --max-old-space-size=192 --test --test-concurrency=1 js/tests/{context-fragments,argument-passing,demo-editor}.test.js
-bun --smol test js/tests/{context-fragments,argument-passing}.test.js
-bun --smol test js/tests/demo-fragments.test.js
+bun --smol test js/tests/{context-fragments,collection-targets,demo-fragments,source-layout}.test.js
 ```

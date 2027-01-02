@@ -112,3 +112,38 @@ fn isolated_mutation_parts_survive_rust_readback() {
         );
     }
 }
+
+#[test]
+fn local_imports_and_distinct_map_bindings_survive_rust_readback() {
+    let code = "let mut map = HashMap::new();\nmod helper;\nuse crate::helper::greet;\nfn main () { let mut map = HashMap::new(); map.insert(\"key\", \"value\"); }";
+    let script = fragment(code, "rust", "javascript");
+    let rust = fragment(&script, "javascript", "rust");
+    assert!(rust.contains("mod helper;\nuse crate::helper::greet;"));
+    assert!(rust.contains("let mut map = std::collections::BTreeMap::new();"));
+    assert!(rust.contains("let map: std::collections::BTreeMap<String, i64>"));
+    assert!(rust.contains("map.insert(\"key\", \"value\");"));
+    assert_eq!(fragment(&rust, "rust", "javascript"), script);
+    let empty = fragment("const unused = new Map();", "javascript", "rust");
+    assert!(empty.contains("let unused: std::collections::BTreeMap<String, i64>"));
+    assert!(fragment(&empty, "rust", "javascript").contains("const unused = new Map();"));
+}
+
+#[test]
+fn only_discarded_calls_on_a_known_native_map_become_inserts() {
+    let t = Translator::new();
+    for source in [
+        "function Map() {} const m = new Map(); m.set(\"k\", 1);",
+        "function call(m) { m.set(\"k\", 1); } const m = new Map();",
+        "let m = new Map(); m = replacement; m.set(\"k\", 1);",
+        "const m = new Map(); const result = m.set(\"k\", 1);",
+    ] {
+        let program = t.to_meta(source, "javascript").unwrap();
+        let mut found = false;
+        universal_translator::meta::walk(&program, |item| {
+            if item.is("Call") && item.str("callee") == Some("m.set") {
+                found = true;
+            }
+        });
+        assert!(found, "{source}");
+    }
+}

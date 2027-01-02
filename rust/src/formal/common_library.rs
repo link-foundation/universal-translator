@@ -373,7 +373,12 @@ pub fn recognize_common_library(program: Node, language: &str) -> Node {
                 .node("main")
                 .is_some_and(|main| main.nodes("statements").into_iter().any(is_library_load)));
     let native_map = (id == "rust").then(|| rust_maps::reader(&program));
-    let recognized = rewrite(program, |current| {
+    let js_maps =
+        matches!(id, "javascript" | "typescript") && rust_maps::javascript_builtin(&program);
+    let recognized = rewrite(program, |mut current| {
+        if js_maps {
+            rust_maps::javascript_map(&mut current);
+        }
         if let Some(collection) = native_map.as_ref().and_then(|read| read(&current)) {
             return collection;
         }
@@ -563,6 +568,9 @@ pub fn spell_common_library(program: Node, settings: &Settings) -> Node {
     let js = matches!(settings.to.as_str(), "javascript" | "typescript");
     let mut modules = if js && settings.from == "rust" {
         rust_maps::module_imports(&program)
+    } else if settings.to == "rust" && matches!(settings.from.as_str(), "javascript" | "typescript")
+    {
+        rust_maps::rust_imports(&program)
     } else {
         Vec::new()
     };
@@ -583,7 +591,10 @@ pub fn spell_common_library(program: Node, settings: &Settings) -> Node {
         {
             return None;
         }
-        if js && node.flag("native") == Some(true) && node.is("CollectionCall") {
+        if (js || settings.to == "rust")
+            && node.flag("native") == Some(true)
+            && node.is("CollectionCall")
+        {
             return None;
         }
         if settings.to == "objc"
@@ -617,7 +628,11 @@ pub fn spell_common_library(program: Node, settings: &Settings) -> Node {
         Some(spell_name(neutral, convention))
     };
     let mut used: Vec<String> = Vec::new();
+    let mut native_maps = false;
     in_source_order(&program, &mut |node| {
+        if settings.to == "rust" && node.is("CollectionCall") && node.flag("native") == Some(true) {
+            native_maps = true;
+        }
         if let Some(import) = exit_import
             && node.is("Call")
             && node.str("callee") == Some("exit")
@@ -632,7 +647,7 @@ pub fn spell_common_library(program: Node, settings: &Settings) -> Node {
             used.push(spelling);
         }
     });
-    if used.is_empty() && !uses_library {
+    if used.is_empty() && !uses_library && !native_maps {
         return if modules.is_empty() {
             program
         } else {
@@ -657,13 +672,15 @@ pub fn spell_common_library(program: Node, settings: &Settings) -> Node {
     let spelled = rewrite(program, |current| {
         if settings.to == "rust"
             && current.is("Declaration")
-            && current.node("value").is_some_and(|value| {
-                value.is("CollectionCall")
-                    && value
-                        .str("operation")
-                        .is_some_and(|name| name.ends_with("-create"))
+            && let Some(value) = current.node("value")
+            && value.is("CollectionCall")
+            && value.str("operation").is_some_and(|name| name.ends_with("-create"))
+            // A same-named map in another procedure is a separate binding.
+            && (if value.flag("native") == Some(true) {
+                current.flag("elementsAssigned") != Some(true)
+            } else {
+                !initialized.contains(current.str("name").unwrap_or_default())
             })
-            && !initialized.contains(current.str("name").unwrap_or_default())
         {
             return current.with("emptyCollection", true);
         }
@@ -676,7 +693,9 @@ pub fn spell_common_library(program: Node, settings: &Settings) -> Node {
             None => current,
         }
     });
-    let imports = if es5 {
+    let imports = if used.is_empty() && !uses_library {
+        Vec::new()
+    } else if es5 {
         vec!["var utCommon = require('./common-library.cjs');".to_owned()]
     } else {
         library_imports(&settings.to, &used)
