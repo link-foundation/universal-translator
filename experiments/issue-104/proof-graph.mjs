@@ -33,10 +33,12 @@ try {
       );
     }
   }
-  cpSync(join(root, 'tests/language'), join(temp, 'tests/language'), {
-    recursive: true,
-    dereference: true,
-  });
+  for (const suite of ['tests/language', 'tests/first_programs']) {
+    cpSync(join(root, suite), join(temp, suite), {
+      recursive: true,
+      dereference: true,
+    });
+  }
   symlinkSync(join(root, 'library'), join(temp, 'library'));
   for (const [file, body] of [
     ['antt/BUILD.bazel', ''],
@@ -95,12 +97,12 @@ try {
   assert.equal(results.size, 0);
   assert.deepEqual(counts, {
     logic: 1,
-    bodies: 123,
+    bodies: 149,
     interface: 28,
     contracts: 28,
-    theorem: 123,
+    theorem: 149,
     typing: 28,
-    verdict: 228,
+    verdict: 280,
   });
   console.log('Dry run only. Mock compiler calls', counts);
 } finally {

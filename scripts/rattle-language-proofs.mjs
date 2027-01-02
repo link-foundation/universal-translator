@@ -193,7 +193,7 @@ if (
 ) {
   const { root, rules, translator } = await languageInputs();
   const proved = rules.filter((rule) => rule.proved !== false);
-  assert.equal(proved.filter((rule) => rule.binary).length, 95);
+  assert.equal(proved.filter((rule) => rule.binary).length, 121);
   assert.equal(proved.filter((rule) => !rule.binary).length, 28);
   checkLanguageProofs(root, resolve(process.argv[2]), rules, { translator });
 }

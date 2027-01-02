@@ -673,6 +673,65 @@ function exercisePrograms(
   return steps;
 }
 
+describe('Rattle first programs', () => {
+  it('checks a first program panic against its prior stdout and the correct signal', () => {
+    for (const signal of ['SIGILL', 'SIGTRAP']) {
+      fixture((temp) => {
+        const run = () =>
+          exercisePrograms(
+            temp,
+            'aborted at panic',
+            'hello\n',
+            { signal, status: null },
+            { status: 132 }
+          );
+        if (signal === 'SIGILL') {
+          expect(run().at(-1)[0]).toBe('build');
+        } else {
+          expect(run).toThrow(/Failed Rattle programs/u);
+        }
+      });
+    }
+    fixture((temp) =>
+      expect(() =>
+        exercisePrograms(
+          temp,
+          'aborted',
+          'hello\n',
+          { signal: 'SIGILL', status: null, stdout: Buffer.from('') },
+          { status: 132 }
+        )
+      ).toThrow(/Failed Rattle programs/u)
+    );
+  });
+  it('follows only the pinned vendor path for the generic search tree', () => {
+    fixture(({ file, root }) => {
+      const name = 'generic_search_tree';
+      const dir = `tests/first_programs/${name}`;
+      const path = `${dir}/src/main.rt`;
+      const vendor = file(
+        `third_party/comprehensive-rust/${path}`,
+        'fn main() {}'
+      );
+      const link = file(path);
+      const rule = { package: dir, name, binary: true, uses_core: false };
+      const stage = (target, output) => {
+        rmSync(link);
+        symlinkSync(target, link);
+        const work = join(root, output);
+        stagePrograms(root, work, [rule], {
+          translate: (input) => `// translated\n${input}`,
+        });
+        return readFileSync(join(work, path), 'utf8');
+      };
+      expect(stage(vendor, 'valid')).toBe('// translated\nfn main() {}');
+      expect(() => stage(file('other.rt'), 'invalid')).toThrow(
+        /generic_search_tree/u
+      );
+    });
+  });
+});
+
 describe('Rattle language programs', () => {
   it('translates standard library modules with the selected engine and retains proof inputs', () => {
     fixture(({ file, root }) => {

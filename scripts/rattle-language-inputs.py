@@ -4,7 +4,7 @@ import json
 import sys
 from pathlib import Path
 
-LANGUAGE = Path("tests/language")
+SUITES = ("tests/language", "tests/first_programs")
 RULES = {"program_test", "rattle_library"}
 # See tests/defs.bzl and bazel/rules.bzl. Keep proof settings separate from execution.
 FIELDS = {"name", "root", "output", "const_eval", "status", "interpret",
@@ -44,7 +44,7 @@ def targets(node, directory, bindings):
 
 def rules(file, root):
     package = str(file.parent.relative_to(root))
-    bindings = {"OVERFLOWED": 133}
+    bindings = {"PANICKED": 132, "OVERFLOWED": 133}
     for stmt in ast.parse(file.read_text()).body:
         if isinstance(stmt, ast.Assign):
             key, = stmt.targets
@@ -64,8 +64,9 @@ def rules(file, root):
 def inventory(root):
     for file in sorted((root / "library").glob("*/BUILD.bazel")):
         yield from rules(file, root)
-    for file in sorted((root / LANGUAGE).rglob("BUILD.bazel")):
-        yield from rules(file, root)
+    for suite in SUITES:
+        for file in sorted((root / suite).rglob("BUILD.bazel")):
+            yield from rules(file, root)
 
 
 if __name__ == "__main__":

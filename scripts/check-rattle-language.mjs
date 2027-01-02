@@ -35,12 +35,14 @@ function sourcePath(rule, dir) {
   return roots[0];
 }
 
-// The only two symlinks in this suite are links into pinned vendor trees.
+// Only follow these three links into pinned vendor trees.
 function moduleInput(root, path) {
   const source = join(root, path);
   const target = realpathSync(source);
   if (target !== source) {
     const vendor = {
+      'tests/first_programs/generic_search_tree/src/main.rt':
+        'comprehensive-rust',
       'tests/language/families/app/src/main.rt': 'rust-blog',
       'tests/language/families/lending/src/lib.rt': 'rust',
     }[path];
@@ -146,7 +148,7 @@ function interpret(crate, compile) {
     'pipe'
   );
   const first = readFileSync(outcome, 'utf8').split('\n')[0];
-  if (rule.status === 133) {
+  if (rule.status === 132 || rule.status === 133) {
     assert.match(first, /^aborted/u);
   } else {
     assert.equal(first, `returned ${rule.status ?? 0}`, label(rule));
@@ -222,8 +224,8 @@ export function executableOutput(rule, result) {
   if (result.error) {
     throw result.error;
   }
-  // tests/defs.bzl specifies the shell status for a stack overflow.
-  const status = result.signal === 'SIGTRAP' ? 133 : result.status;
+  // tests/defs.bzl uses distinct shell statuses for panic and overflow.
+  const status = { SIGILL: 132, SIGTRAP: 133 }[result.signal] ?? result.status;
   assert.equal(status, rule.status ?? 0, `Executable status in ${label(rule)}`);
   return result.stdout;
 }
@@ -350,7 +352,13 @@ export async function languageInputs() {
     new URL('./rattle-language-inputs.py', import.meta.url)
   );
   const rules = JSON.parse(execFileSync('python3', [adapter, root]));
-  assert.equal(rules.filter((rule) => rule.binary).length, 157);
+  const programs = rules.filter((rule) => rule.binary);
+  const first = programs.filter((rule) =>
+    rule.package.startsWith('tests/first_programs/')
+  );
+  assert.equal(programs.length, 183);
+  assert.equal(first.length, 26);
+  assert.equal(first.filter((rule) => rule.status === 132).length, 6);
   assert.equal(rules.filter((rule) => rule.interpret === false).length, 5);
   assert.equal(
     rules.filter((rule) => rule.binary && rule.optimize_too).length,
