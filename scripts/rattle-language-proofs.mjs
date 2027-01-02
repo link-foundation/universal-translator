@@ -123,7 +123,7 @@ export function checkLanguageProofs(
       compile
     );
     const proof = proveCrate({
-      project: join(root, rule.package),
+      project: join(standard(crate) ? work : root, rule.package),
       source,
       compile,
       context,

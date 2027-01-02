@@ -70,7 +70,7 @@ function crateInputs(root, library) {
 export function translateRattleProject(
   source,
   destination,
-  { library = false } = {}
+  { library = false, translator = createTranslator() } = {}
 ) {
   const root = realpathSync(source);
   const output = join(
@@ -82,7 +82,6 @@ export function translateRattleProject(
     throw new Error('Choose a new output directory outside the source crate');
   }
   const inputs = crateInputs(root, library);
-  const translator = createTranslator();
   // Exclusive creation keeps an existing output safe on failure.
   mkdirSync(output);
   try {

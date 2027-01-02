@@ -16,6 +16,7 @@ import { basename, dirname, join, relative, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { createTranslator } from '../js/src/index.js';
 import { runCompiler } from './rattle-project.mjs';
+import { translateRattleProject } from './translate-rattle-project.mjs';
 
 export function label(rule) {
   return (
@@ -51,7 +52,19 @@ function moduleInput(root, path) {
 function prepare(rule, root, work, translator) {
   const source = sourcePath(rule, join(root, rule.package));
   if (rule.package.startsWith('library/')) {
-    return source;
+    // Compile every consumer against the translated dependency, including
+    // its nested modules. Stage the library's checked vendor links and AnTT
+    // inputs together, using the same engine as the program.
+    const destination = join(work, rule.package);
+    mkdirSync(dirname(destination), { recursive: true });
+    translateRattleProject(join(root, rule.package), destination, {
+      library: true,
+      translator,
+    });
+    if (process.env.RATTLE_VERBOSE === '1') {
+      console.error('Staged translated library', rule.package);
+    }
+    return sourcePath(rule, destination);
   }
   const files = rule.root
     ? [source]

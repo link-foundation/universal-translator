@@ -11,7 +11,10 @@ import {
 } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { tmpdir } from 'node:os';
-import { checkPrograms } from '../../scripts/check-rattle-language.mjs';
+import {
+  checkPrograms,
+  stagePrograms,
+} from '../../scripts/check-rattle-language.mjs';
 import { checkLanguageProofs } from '../../scripts/rattle-language-proofs.mjs';
 import { callTable } from '../../scripts/rattle-call-table.mjs';
 import { translateRattleProject } from '../../scripts/translate-rattle-project.mjs';
@@ -624,50 +627,84 @@ describe('Rattle verdict and logic dependencies', () => {
   });
 });
 
+const programRules = [
+  { package: 'library/core', name: 'core', uses_core: false },
+  { package: 'tests/language/probe', name: 'levels', root: 'levels.rs' },
+  {
+    package: 'tests/language/probe',
+    name: 'probe',
+    binary: true,
+    deps: [':levels'],
+    output: 'expected.stdout',
+    status: 7,
+    const_eval: true,
+    crate_env: { GREETING: 'a "b" = c' },
+  },
+];
+function exercisePrograms(
+  { file, root },
+  verdict,
+  stdout,
+  native = {},
+  options = {}
+) {
+  file('library/core/src/lib.rt', 'pub fn zero() -> u8 { 0 }');
+  file('tests/language/probe/levels.rs', 'pub fn value() -> u8 { 7 }');
+  file(
+    'tests/language/probe/src/main.rt',
+    'fn main() -> u8 { levels::value() }'
+  );
+  file('tests/language/probe/expected.stdout', 'hello\n');
+  const steps = [];
+  const compile = (step, args, stream) => {
+    steps.push([step, args]);
+    if (step === 'interpret') {
+      expect(stream).toBe('pipe');
+      writeFileSync(args[args.indexOf('--output') + 1], verdict);
+      return Buffer.from(stdout);
+    }
+  };
+  const inputs = programRules.map((rule) =>
+    rule.binary ? { ...rule, ...options } : rule
+  );
+  checkPrograms(root, join(root, 'work'), inputs, compile, {
+    run: () => ({ status: 7, stdout: Buffer.from('hello\n'), ...native }),
+  });
+  return steps;
+}
+
 describe('Rattle language programs', () => {
-  const rules = [
-    { package: 'library/core', name: 'core', uses_core: false },
-    { package: 'tests/language/probe', name: 'levels', root: 'levels.rs' },
-    {
-      package: 'tests/language/probe',
-      name: 'probe',
-      binary: true,
-      deps: [':levels'],
-      output: 'expected.stdout',
-      status: 7,
-      const_eval: true,
-      crate_env: { GREETING: 'a "b" = c' },
-    },
-  ];
-  function check({ file, root }, verdict, stdout, native = {}, options = {}) {
-    file('library/core/src/lib.rt');
-    file('tests/language/probe/levels.rs', 'pub fn value() -> u8 { 7 }');
-    file(
-      'tests/language/probe/src/main.rt',
-      'fn main() -> u8 { levels::value() }'
-    );
-    file('tests/language/probe/expected.stdout', 'hello\n');
-    const steps = [];
-    const compile = (step, args, stream) => {
-      steps.push([step, args]);
-      if (step === 'interpret') {
-        expect(stream).toBe('pipe');
-        writeFileSync(args[args.indexOf('--output') + 1], verdict);
-        return Buffer.from(stdout);
-      }
-    };
-    const inputs = rules.map((rule) =>
-      rule.binary ? { ...rule, ...options } : rule
-    );
-    checkPrograms(root, join(root, 'work'), inputs, compile, {
-      run: () => ({ status: 7, stdout: Buffer.from('hello\n'), ...native }),
+  it('translates standard library modules with the selected engine and retains proof inputs', () => {
+    fixture(({ file, root }) => {
+      const library = 'library/core';
+      const main = file(`${library}/src/lib.rt`, 'mod numbers;');
+      file(`${library}/src/numbers.rt`, 'pub fn zero() -> u8 { 0 }');
+      file(`${library}/proofs/Lib.antt`, 'proof input');
+      const work = join(root, 'work');
+      const { sources } = stagePrograms(root, work, [programRules[0]], {
+        translate: (input, from, to) => `// ${from} to ${to}\n${input}`,
+      });
+      const output = join(work, library, 'src/lib.rt');
+      expect(sources.get(library)).toBe(output);
+      expect(readFileSync(output, 'utf8')).toBe(
+        '// rattle to rattle\nmod numbers;'
+      );
+      expect(readFileSync(join(work, library, 'src/numbers.rt'), 'utf8')).toBe(
+        '// rattle to rattle\npub fn zero() -> u8 { 0 }'
+      );
+      expect(readFileSync(join(work, library, 'proofs/Lib.antt'), 'utf8')).toBe(
+        'proof input'
+      );
+      expect(readFileSync(main, 'utf8')).toBe('mod numbers;');
     });
-    return steps;
-  }
+  });
 
   it('runs translated MIR with direct layouts and a transitive provider only once', () => {
     fixture((temp) => {
-      const steps = check(temp, 'returned 7\n', 'hello\n');
+      const steps = exercisePrograms(temp, 'returned 7\n', 'hello\n');
+      const core = join(temp.root, 'work/library/core/src/lib.rt');
+      expect(steps[0][1].at(-1)).toBe(core);
+      expect(steps[1][1].at(-1)).toBe(core);
       expect(steps.map(([step]) => step)).toEqual([
         'interface',
         'mir',
@@ -694,6 +731,7 @@ describe('Rattle language programs', () => {
           .map((arg) => arg.split('/').at(-1))
       ).toEqual(['core.rtm', 'levels.rtm', 'probe.rtm']);
       const build = steps[6][1];
+      expect(build).toContain(`core=${core}`);
       expect(build[build.indexOf('--library-crates') + 1]).toBe('core');
       expect(build).toContain('probe/GREETING=a "b" = c');
       expect(build.at(-1)).toMatch(/^probe=.*main\.rt,core,levels$/u);
@@ -702,7 +740,7 @@ describe('Rattle language programs', () => {
   });
   it('checks expected overflow in MIR and the native process', () => {
     fixture((temp) => {
-      check(
+      exercisePrograms(
         temp,
         'aborted',
         'hello\n',
@@ -713,7 +751,7 @@ describe('Rattle language programs', () => {
   });
   it('still builds programs with interpretation disabled upstream', () => {
     fixture((temp) => {
-      const steps = check(temp, '', '', {}, { interpret: false });
+      const steps = exercisePrograms(temp, '', '', {}, { interpret: false });
       expect(steps.map(([step]) => step)).toEqual([
         'interface',
         'mir',
@@ -725,7 +763,7 @@ describe('Rattle language programs', () => {
   });
   it('runs the baseline and both requested O3 builds without a proof', () => {
     fixture((temp) => {
-      const steps = check(
+      const steps = exercisePrograms(
         temp,
         'returned 7',
         'hello\n',
@@ -756,9 +794,9 @@ describe('Rattle language programs', () => {
   ]) {
     it(`rejects an incorrect executable result even if MIR matches (${Object.keys(native)[0]})`, () => {
       fixture((temp) =>
-        expect(() => check(temp, 'returned 7', 'hello\n', native)).toThrow(
-          /Failed Rattle programs/u
-        )
+        expect(() =>
+          exercisePrograms(temp, 'returned 7', 'hello\n', native)
+        ).toThrow(/Failed Rattle programs/u)
       );
     });
   }
@@ -769,7 +807,7 @@ describe('Rattle language programs', () => {
   ]) {
     it(`rejects an incorrect Rattle outcome or stdout for ${verdict} and ${output.length} bytes`, () => {
       fixture((temp) =>
-        expect(() => check(temp, verdict, output)).toThrow(
+        expect(() => exercisePrograms(temp, verdict, output)).toThrow(
           /Failed Rattle programs/u
         )
       );
@@ -784,6 +822,7 @@ function exerciseProofs(
   const steps = new Map();
   const executed = [];
   file('library/core/src/lib.rt', 'pub fn zero() -> u8 { 0 }');
+  file('library/core/proofs/Lib.antt', 'core proof');
   const dir = 'tests/language/packages';
   file(`${dir}/base.rt`, 'pub fn value() -> u8 { 7 }');
   file(`${dir}/middle.rt`, 'pub fn value() -> u8 { base::value() }');
@@ -852,6 +891,13 @@ describe('Rattle language proofs', () => {
   it('proves every eligible target once and executes only the linked verdict', () => {
     fixture((temp) => {
       const { steps, executed } = exerciseProofs(temp);
+      const core = join(temp.root, 'stage/library/core');
+      for (const step of ['bodies', 'interface', 'contracts', 'theorem']) {
+        expect(steps.get(`core/${step}`).at(-1)).toBe(join(core, 'src/lib.rt'));
+      }
+      expect(steps.get('core/theorem')).toContain(
+        `Lib.antt=${join(core, 'proofs/Lib.antt')}`
+      );
       expect(steps.get('app/verdict')).toContain('--no-fallback');
       expect(steps.size).toBe(20);
       const baseline = steps.get('app/verdict.baseline');
