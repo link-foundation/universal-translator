@@ -85,3 +85,48 @@ bun --smol experiments/issue-104/probe-modular.mjs 7687
 bun --smol experiments/issue-89/sql-recipes.mjs 6102 6114 11500 11933
 node experiments/issue-99/sql-input-digests.mjs 11500 11933
 ```
+
+## Grouped powers
+
+[The first probe](evidence/powers-probe.log.gz) failed on lines 153, 181,
+199 and 206 of the two-page run. Translating the three groupings on
+page 10021 into each target in isolation reproduces [all four failures](evidence/power-order-before.log.gz).
+
+* The Python 2 reader consumed the first parenthesis as a print call.
+  The power operator has its own precedence rule, outside the ordinary
+  binary levels that the reader searched.
+* The Bash safety check could only establish constant operands one level
+  deep. It now checks nested integer powers and rejects unsafe intermediates.
+* LLVM materialized the outer literal just before the final load of the
+  inner result. The reader now accepts that ordering for two literal
+  pushes after checking the instruction sequence and private slot spans.
+* SQLite had no portable projection for a power. An integer cast around
+  `pow` now retains an exact, bounded integer result. Reading this form
+  back checks all intermediate values and the exponent range 0 through 32.
+  Bare real calls and truncating casts remain unsupported.
+
+[The two contracts](evidence/powers-after.log.gz) pass independent input
+and readback checks. The [focused suite](evidence/powers-suite.log.gz)
+includes 200 Node tests, four native Python examples and SQLite comparisons.
+Run `UT_VERBOSE=1 node experiments/issue-104/power-readback.mjs` to inspect
+instructions if LLVM readback differs again.
+
+## Exact sequences
+
+The [Engel solver](../../../../../../examples/rosetta/engel.py) reads
+each input as a decimal fraction. A binary64 conversion changes later
+digits. [All six expansions](evidence/engel-native.log.gz) invert to the
+original inputs, including the 231, 150 and 185 digits in the longer
+cases. [The portable cases](evidence/engel-probe.log.gz) use two limbs
+to avoid overflowing 32-bit sums. See [native checks](evidence/engel-suite.log.gz).
+
+Page 20290 gives a leading zero while its reference
+[OEIS A266201](https://oeis.org/A266201) starts at the seed. The
+[example](../../../../../../examples/rosetta/goodstein.py) demonstrates
+both. The first diagonal in [the local run](evidence/goodstein-native.log.gz)
+matches all 17 entries of the [published table](https://oeis.org/A266201/b266201.txt).
+The [native tests](evidence/goodstein-suite.log.gz) check the large term
+independently. The [portable comparison](evidence/goodstein-probe.log.gz)
+uses one algorithm that reinterprets digits and another that borrows in
+the polynomial before evaluation. It covers the first ten terms for
+seeds 0 to 7 and the remaining required diagonal through 10.

@@ -130,7 +130,18 @@ for name in ["issue-104.json", "pr-105.json", "issues-104-comments.json",
              "7687-helper-replay.log", "parity-fifteen.log", "fixture-fifteen.log",
              "rattle-diagnostics-before.log", "rattle-diagnostics-after.log",
              "rattle-diagnostics-suite.log", "rattle-diagnostics-corpus.log",
-             "rattle-diagnostics-bun.log", "parity-sixteen.log", "fixture-sixteen.log"]:
+             "rattle-diagnostics-bun.log", "parity-sixteen.log", "fixture-sixteen.log",
+             "164890101957.log", "164890102213.log", "164890102273.log",
+             "164890192848.log", "164890192862.log", "164890193137.log",
+             "164890961596.log", "164890961703.log", "macro-before.log",
+             "macro-after.log", "rattle-fragment-suite.log", "rattle-fragment-corpus.log",
+             "power-order-before.log", "power-order-after.log", "powers-probe.log",
+             "powers-build.log", "powers-digests.log", "powers-suite.log",
+             "powers-after.log", "powers-final.log", "parity-seventeen.log",
+             "fixture-seventeen.log", "engel-native.log", "engel-build.log",
+             "engel-digests.log", "engel-probe.log", "engel-suite.log",
+             "goodstein-native.log", "goodstein-build.log", "goodstein-digests.log",
+             "goodstein-probe.log", "goodstein-suite.log", "exact-suite.log"]:
     pack(source / name, name)
 (dest / "README.md").write_text("""# Captured Actions evidence
 

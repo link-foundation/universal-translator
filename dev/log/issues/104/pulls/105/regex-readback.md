@@ -46,8 +46,11 @@ across 66 profiles. All 66 reported the invalid literal on line 2, and
 the 62 profiles that lower regex operations rejected the computed member,
 numeric subject and unsupported method on line 4. These matrix results
 use JavaScript readback. No native execution for every target is claimed.
-ESLint and Prettier passed. Rust changes and paired tests were formatted
-only. No Rust build was run.
+ESLint and Prettier passed. The later [Rust run](evidence/164873742070.log.gz)
+at `d53a7fdf2` confirms the string annotation on line 18688 and the
+computed property and subject diagnostics on line 18706. All 22 tests
+in that suite passed on line 18708. A native Swift 1 compiler remains
+unavailable for that edition.
 
 ## Reproduction
 

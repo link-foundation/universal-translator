@@ -274,6 +274,32 @@ show the proof and execution results for the translated binaries.
 The abort in never produced status 132, unsafe_bounds returned 1 and
 wide returned 7. The harness checks each exit independently.
 
+[The next compiler comparison](../evidence/164890102213.log.gz) matched
+all seven cases on lines 1016, 1027, 1036, 1059, 1116, 1197 and 1239.
+Lines 1284–1285 record the totals. The [contract binaries](../evidence/164890102273.log.gz)
+returned 7 for claim, app and alias. The [core binaries](../evidence/164890101957.log.gz)
+produced the expected exit codes on lines 367–378.
+
+## Standalone statements
+
+Keeping top-level macros in item position caused a second failure.
+The [scalar test](../evidence/164890961596.log.gz) on line 13766 could
+no longer read back a standalone `println!("{}", 47);` as Python.
+The [picker test](../evidence/164890961703.log.gz) on line 3197 found
+no Statement example on the locked Rattle page. The fragment reader had
+accepted a crate made entirely of macro items before trying a function
+body. Both readers now retry bare portable invocations in statement
+position. Crate attributes, other declarations, qualified macro names
+and whole-file translation retain the item reading.
+
+The [browser reproduction](../../../../../../../experiments/issue-104/demo-rattle.mjs)
+uses the app's picker, translator and language list with one forced
+incomplete draw. Compare [before](examples-before.png) and
+[after](examples-after.png). All [three failures](../evidence/macro-before.log.gz)
+[passed](../evidence/macro-after.log.gz) alongside the [470 Rattle tests](../evidence/rattle-fragment-suite.log.gz).
+[The pinned JavaScript run](../evidence/rattle-fragment-corpus.log.gz)
+retains the same 274 translations and 12 expected errors.
+
 ## Reproduction
 
 From the repository root, use the pinned checkout and the tested Rust CLI

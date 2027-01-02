@@ -64,7 +64,9 @@ The compiler warned about the unused import, outer map and helper function.
   tests including all selectable functions, statements
   and expressions through Python and Rust. These runs exercised the
   JavaScript translator. They do not establish native execution equivalence
-  for every demo. Rust translator tests were formatted but remain unexecuted.
+  for every demo. The [Rust job](evidence/164873742070.log.gz)
+  later passed mutable arguments on line 16459, import and binding
+  recovery on line 16695 and the fragment cases on lines 16945–16955.
 
 ```sh
 node --max-old-space-size=192 experiments/issue-104/effects79.mjs

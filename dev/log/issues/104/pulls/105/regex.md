@@ -24,6 +24,6 @@ call on line 4. JavaScript and TypeScript bypass that validation.
 
 The [prior audit](../../../99/pulls/102/regex-audit.md) links native Elixir
 results for all five examples in nine forms. The fresh checks exercised
-JavaScript readbacks and SQLite. The new Rust test passed formatting
-checks and awaits execution. Native Swift 1.x remains unverified because
+JavaScript readbacks and SQLite. [Rust test results](regex-readback.md#results)
+include the typed readback and invalid subject checks. Native Swift 1.x remains unverified because
 the required compiler was unavailable. The Swift 1 readback passed.

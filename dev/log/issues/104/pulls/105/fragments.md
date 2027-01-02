@@ -46,7 +46,8 @@ JavaScript after translation back from Python. These checks do not establish
 execution equivalence or coverage of other target languages.
 
 The [Rust regressions](../../../../../../rust/tests/fragments.rs) passed
-`rustfmt --edition 2024 --check`. Their execution remains for CI.
+`rustfmt --edition 2024 --check` and [ran successfully](evidence/164873742070.log.gz)
+on lines 16945–16948 and 16954–16955 at `d53a7fdf2`.
 
 ## Argument effects and the original report
 
