@@ -5,7 +5,10 @@ import { lstatSync, realpathSync, readFileSync, readdirSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import { join, relative, sep } from 'node:path';
 import { createTranslator } from '../../js/src/index.js';
-import { sourceTokens } from '../../js/src/formal/rattle-macros.js';
+import {
+  readPreamble,
+  sourceTokens,
+} from '../../js/src/formal/rattle-macros.js';
 
 const declarations = new Set([
   'fn',
@@ -19,9 +22,10 @@ const declarations = new Set([
 ]);
 
 function landmarks(source) {
-  const list = [];
+  const preamble = readPreamble(source);
+  const list = [preamble];
   let after = false;
-  for (const [word] of sourceTokens(source)) {
+  for (const [word] of sourceTokens(source.slice(preamble.length))) {
     if (word.startsWith('//') || word.startsWith('/*')) {
       list.push(word);
       continue;

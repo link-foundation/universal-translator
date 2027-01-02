@@ -273,6 +273,16 @@ exit 1
   }
 );
 
+itUnless(sandboxed, noPosixShell)(
+  'checks the Rattle script preamble separately from block comments',
+  () => {
+    const source = '\uFEFF#!/usr/bin/env run "/*\n// header\n\nfn main() {}\n';
+    const result = runDialect({ files: { 'input.rt': source } });
+    expect(result.stdout).toContain('input.rt ok');
+    expect(result.status).toBe(0);
+  }
+);
+
 it('includes the pinned Rattle library and linked dialect Rust sources in paired readback', () => {
   const script = readFileSync('scripts/check-rattle-dialect.sh', 'utf8');
   expect(script).toContain('/rattle/library/');
