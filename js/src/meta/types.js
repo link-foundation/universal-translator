@@ -752,21 +752,49 @@ function returnType(signature, returns) {
 function inferIndexedParameters(functions, signatures) {
   for (const fn of functions) {
     const signature = signatures.get(fn.name);
-    if (!signature.parameters.includes(undefined)) {
+    const inferred = new Map();
+    if (
+      !signature.parameters.some(
+        (type, i) =>
+          !signature.declaredParameters[i] && (!type || type === 'integer')
+      )
+    ) {
       continue;
     }
+    // An untyped forwarding call supplies a provisional integer, even if
+    // the called function writes through the parameter as an array.
     walk(fn.body, (item) => {
-      if (item.kind !== 'IndexAssignment') {
-        return;
+      if (item.kind === 'IndexAssignment') {
+        const type = item.value.type;
+        inferred.set(
+          item.name,
+          ['real', 'text'].includes(type) ? `array<${type}>` : 'array'
+        );
+      } else if (item.kind === 'Call') {
+        const types = signatures.get(item.callee)?.parameters;
+        item.arguments.forEach((arg, i) => {
+          const type = types?.[i];
+          if (arg.kind === 'Name' && type?.startsWith('array')) {
+            inferred.set(arg.name, type);
+          }
+        });
       }
-      const i = fn.parameters.findIndex((p) => p.name === item.name);
-      if (i < 0 || signature.parameters[i] !== undefined) {
-        return;
+    });
+    if (!inferred.size) {
+      continue;
+    }
+    const locals = declaredNames(fn.body);
+    fn.parameters.forEach(({ name }, i) => {
+      if (
+        !signature.declaredParameters[i] &&
+        !locals.has(name) &&
+        inferred.has(name)
+      ) {
+        signature.parameters[i] = mergeArgumentType(
+          signature.parameters[i],
+          inferred.get(name)
+        );
       }
-      const type = item.value.type;
-      signature.parameters[i] = ['real', 'text'].includes(type)
-        ? `array<${type}>`
-        : 'array';
     });
   }
 }

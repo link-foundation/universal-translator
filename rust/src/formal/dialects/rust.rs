@@ -332,6 +332,10 @@ fn array_element(e: &mut Emitter, item: &Node) -> Result<String> {
 
 // Borrowing preserves the storage and the type passed to the callee.
 fn borrow_operand(e: &mut Emitter, value: &Node) -> Result<String> {
+    // An inferred &mut Vec parameter needs the ordinary vector constructor.
+    if e.syntax.id == "rust" && value.str("passing") == Some("mutable-reference") {
+        return e.expression_in(value, 9.0);
+    }
     // Growth normalization consumes growable. Fixed storage remains explicit.
     let vector = e.syntax.id == "rattle"
         && value.flag("rattleFixed") != Some(true)

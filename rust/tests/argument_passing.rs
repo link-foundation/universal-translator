@@ -142,3 +142,80 @@ fn shared_and_explicit_reference_arrays_survive_round_trips() {
         }
     }
 }
+
+#[test]
+fn indexed_writes_constrain_forwarders_without_an_outer_caller() {
+    let functions = "function forward(values) { relay(values); }
+function relay(batch) { reset(batch); }
+function reset(items) { items[0] = 0; }";
+    for mode in [Mode::default(), Mode::SameEffect] {
+        let rust = Translator::new()
+            .translate_fragment(
+                functions,
+                "javascript",
+                "rust",
+                Options {
+                    mode,
+                    ..Options::default()
+                },
+            )
+            .unwrap();
+        assert_eq!(rust.matches("&mut Vec<i64>").count(), 3);
+        assert!(rust.contains("relay(values);"));
+        assert!(rust.contains("reset(batch);"));
+        assert!(!rust.contains(".clone()"));
+    }
+}
+
+#[test]
+fn mutable_vector_parameters_accept_named_and_fresh_inputs() {
+    let source = "function zeroFirst(list) { list[0] = 0; } const values = [5, 6]; zeroFirst(values); zeroFirst([8]);";
+    let t = Translator::new();
+    let rust = t
+        .translate(source, "javascript", "rust", Mode::default())
+        .unwrap();
+    assert!(rust.contains("zero_first(&mut values);"));
+    assert!(rust.contains("zero_first(&mut vec![8]);"));
+    let js = t
+        .translate(&rust, "rust", "javascript", Mode::default())
+        .unwrap();
+    assert!(js.contains("zeroFirst([8]);"));
+}
+
+#[test]
+fn local_aliases_borrow_the_original_vector() {
+    let source = "function reset(items) { items[0] = 0; }
+const numbers = [5, 6];
+const second = numbers;
+const third = second;
+reset(third);
+console.log(numbers[0]);";
+    for mode in [Mode::default(), Mode::SameEffect] {
+        let rust = Translator::new()
+            .translate(source, "javascript", "rust", mode)
+            .unwrap();
+        assert!(rust.contains("let mut numbers: Vec<i64>"));
+        assert!(rust.contains("reset(&mut numbers);"));
+        assert!(rust.contains("println!(\"{}\", numbers[0]);"));
+        assert!(!rust.contains("= numbers;"));
+    }
+}
+
+#[test]
+fn captured_and_reassigned_bindings_stay_in_meta() {
+    for body in [
+        "function read() { return alias[0]; } const alias = numbers; reset(alias); console.log(read());",
+        "let alias = numbers; alias = [2]; reset(alias); console.log(numbers[0]);",
+    ] {
+        let script =
+            format!("function reset(items) {{ items[0] = 0; }} const numbers = [1]; {body}");
+        let meta = Translator::new().to_meta(&script, "javascript").unwrap();
+        assert!(
+            meta.node("main")
+                .unwrap()
+                .nodes("statements")
+                .iter()
+                .any(|s| s.kind == "Declaration" && s.str("name") == Some("alias"))
+        );
+    }
+}

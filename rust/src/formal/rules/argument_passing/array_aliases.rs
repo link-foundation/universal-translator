@@ -47,9 +47,25 @@ impl Storage {
         safe
     }
 
-    fn analyze(lines: &[&Node], copy: bool) -> Option<Self> {
+    fn analyze(lines: &[&Node], copy: bool, functions: &[&Node]) -> Option<Self> {
         let mut data = Self::default();
+        let mut passed = false;
         for line in lines {
+            // Calls can change elements but cannot reassign an outer binding.
+            if line.is("Evaluate")
+                && let Some(call) = line.node("expression").filter(|expr| expr.is("Call"))
+                && functions
+                    .iter()
+                    .any(|f| f.str("name") == call.str("callee"))
+                && let [arg] = call.nodes("arguments").as_slice()
+                && arg.is("Name")
+                && arg
+                    .str("name")
+                    .is_some_and(|name| data.owners.contains_key(name))
+            {
+                passed = true;
+                continue;
+            }
             if !data.local_statement(line, copy) {
                 return None;
             }
@@ -101,7 +117,19 @@ impl Storage {
         }
         data.owners
             .retain(|name, owner| name.as_str() != owner.as_str());
-        (!data.stores.is_empty() && !data.owners.is_empty()).then_some(data)
+        if data.owners.is_empty() || (data.stores.is_empty() && !passed) {
+            return None;
+        }
+        // An alias captured by a function must stay in the outer scope.
+        let mut captured = false;
+        for function in functions {
+            walk(function, |item| {
+                captured |= item
+                    .str("name")
+                    .is_some_and(|name| data.owners.contains_key(name));
+            });
+        }
+        (!captured).then_some(data)
     }
 
     fn apply(&self, mut item: Node, copy: bool) -> Option<Node> {
@@ -692,7 +720,8 @@ pub(super) fn resolve_array_aliases(program: Node, language: &str) -> Node {
             | "go"
             | "d"
             | "vb"
-    ) || !program.nodes("functions").is_empty()
+    ) || (!program.nodes("functions").is_empty()
+        && !matches!(language, "javascript" | "typescript"))
     {
         return program;
     }
@@ -713,7 +742,8 @@ pub(super) fn resolve_array_aliases(program: Node, language: &str) -> Node {
     if existing_append {
         return program;
     }
-    let bindings = if copy {
+    let functions = program.nodes("functions");
+    let bindings = if copy || !functions.is_empty() {
         main.clone()
     } else {
         let typed = typed_bindings(main, language);
@@ -726,7 +756,7 @@ pub(super) fn resolve_array_aliases(program: Node, language: &str) -> Node {
         }
         separate_bindings(&path_bindings(&typed, splits).unwrap_or(typed))
     };
-    if let Some(storage) = Storage::analyze(&bindings.nodes("statements"), copy)
+    if let Some(storage) = Storage::analyze(&bindings.nodes("statements"), copy, &functions)
         && let Some(changed) = rewrite_opt(bindings, |item| storage.apply(item, copy))
     {
         return program.with("main", changed);

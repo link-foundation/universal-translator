@@ -191,6 +191,10 @@ function arrayElement(emitter, item) {
 
 // Borrowing preserves the storage and the type passed to the callee.
 function borrowOperand(emitter, value) {
+  // An inferred &mut Vec parameter needs the ordinary vector constructor.
+  if (emitter.syntax.id === 'rust' && value.passing === 'mutable-reference') {
+    return emitter.expression(value, 9);
+  }
   // Array growth normalization consumes growable. Fixed storage remains explicit.
   const vector =
     emitter.syntax.id === 'rattle' &&
