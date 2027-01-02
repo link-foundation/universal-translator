@@ -413,6 +413,17 @@ jobs:
         run: |
           node scripts/check-merged-discussions.mjs
           node scripts/check-active-requirements.mjs --parity
+      - name: Check every engine source in both directions
+        if: ${{ !cancelled() && matrix.shard == 'programs' }}
+        run: node experiments/issue-57-session/audit-self-translation.mjs > "$RUNNER_TEMP/self-translation.jsonl"
+      - name: Preserve per-file translation results and refusals
+        if: ${{ !cancelled() && matrix.shard == 'programs' }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: self-translation
+          path: ${{ runner.temp }}/self-translation.jsonl
+          if-no-files-found: error
+          retention-days: 7
 
   rosetta-inventory:
     if: github.event_name != 'workflow_dispatch' || inputs.release_mode != 'rattle'
