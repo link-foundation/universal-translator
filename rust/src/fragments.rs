@@ -705,6 +705,8 @@ pub fn parse_fragment(
         .map_or(0, |index| index + 1);
     let mut failures = Vec::new();
     match translator.to_meta(source, from) {
+        Ok(meta)
+            if from == "rattle" && crate::formal::rattle_contracts::standalone_macros(&meta) => {}
         Ok(meta) => {
             if let Some(kind) = program_kind(&meta) {
                 return Ok(Fragment {

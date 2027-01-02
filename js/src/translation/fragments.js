@@ -1,3 +1,4 @@
+import { standaloneMacros } from '../formal/rattle-macros.js';
 import { retainLayout } from '../meta/source-layout.js';
 // Fragments: a whole program, one or more function definitions, or one or
 // more statements, read and written on their own.
@@ -768,6 +769,9 @@ function readDirect(source, from, count, failures, toMeta, understand) {
   }
   try {
     const meta = toMeta(source, from);
+    if (from === 'rattle' && standaloneMacros(meta)) {
+      return undefined;
+    }
     const kind = programKind(meta);
     if (kind) {
       return { kind, program: meta };

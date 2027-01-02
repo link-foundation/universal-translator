@@ -58,3 +58,20 @@ it('keeps unresolved print captures in the original format field', () => {
   );
   assert.ok(out.includes('"{} {} {missing}", n, Some(n)'), out);
 });
+
+it('reads standalone macro fragments as statements while preserving crate items', () => {
+  const statement = 'println!("{}", 47);';
+  const fragment = translator.translateFragment(statement, 'rattle', 'python');
+  assert.equal(fragment, 'print(47)\n');
+  assert.equal(
+    translator.parseFragment(`${statement}\n${statement}`, 'rattle').kind,
+    'statements'
+  );
+  for (const source of [
+    `${statement} fn main() {}`,
+    `#[cfg(test)] ${statement}`,
+    `crate::${statement}`,
+  ]) {
+    assert.equal(translator.parseFragment(source, 'rattle').kind, 'program');
+  }
+});

@@ -487,6 +487,33 @@ pub(super) fn native(tokens: &[Token<'_>], i: usize) -> bool {
     invocation(tokens, i, false)
 }
 
+fn portable(name: &str) -> bool {
+    matches!(
+        name,
+        "print" | "println" | "eprint" | "eprintln" | "vec" | "format"
+    )
+}
+
+// In fragment mode a bare print can be a statement. Keep any surrounding
+// declarations and attributed or qualified items in their crate instead.
+pub(crate) fn standalone_macros(meta: &Node) -> bool {
+    let Some(unit) = meta.node("rattle") else {
+        return false;
+    };
+    let items = unit.nodes("structures");
+    meta.flag("rattleLibrary") == Some(true)
+        && meta.texts("imports").is_empty()
+        && unit.nodes("crateAttributes").is_empty()
+        && unit.nodes("ghosts").is_empty()
+        && unit.nodes("routines").is_empty()
+        && !items.is_empty()
+        && items.iter().all(|item| {
+            item.is("RattleMacroItem")
+                && item.str("attributes") == Some("")
+                && item.str("name").is_some_and(portable)
+        })
+}
+
 fn invocation(tokens: &[Token<'_>], i: usize, item: bool) -> bool {
     let name = token(tokens, i);
     token(tokens, i + 1) == "!"
@@ -496,12 +523,7 @@ fn invocation(tokens: &[Token<'_>], i: usize, item: bool) -> bool {
             name,
             "return" | "if" | "while" | "else" | "break" | "match" | "for" | "in"
         )
-        && (item
-            || (i > 0 && token(tokens, i - 1) == ":")
-            || !matches!(
-                name,
-                "print" | "println" | "eprint" | "eprintln" | "vec" | "format"
-            ))
+        && (item || (i > 0 && token(tokens, i - 1) == ":") || !portable(name))
 }
 
 pub(super) fn read(

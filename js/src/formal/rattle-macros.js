@@ -582,6 +582,27 @@ const portable = new Set([
   'vec',
   'format',
 ]);
+// In fragment mode a bare print can be a statement. Keep any surrounding
+// declarations and attributed or qualified items in their crate instead.
+export function standaloneMacros(meta) {
+  const unit = meta.rattle;
+  return Boolean(
+    unit &&
+    meta.rattleLibrary &&
+    !meta.imports.length &&
+    !unit.crateAttributes.length &&
+    !unit.ghosts.length &&
+    !unit.routines.length &&
+    unit.structures.length &&
+    unit.structures.every(
+      (item) =>
+        item.kind === 'RattleMacroItem' &&
+        !item.attributes &&
+        portable.has(item.name)
+    )
+  );
+}
+
 const operators = new Set([
   'return',
   'if',

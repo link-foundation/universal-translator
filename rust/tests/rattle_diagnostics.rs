@@ -61,3 +61,22 @@ fn retains_unresolved_captures_in_print_fields() {
     let out = round_trip(r#"fn show(n: u8) { println!("{} {} {missing}", n, Some(n)); }"#);
     assert!(out.contains(r#""{} {} {missing}", n, Some(n)"#), "{out}");
 }
+
+#[test]
+fn reads_standalone_macro_fragments_as_statements_while_preserving_crate_items() {
+    let t = Translator::new();
+    let read = |source: &str| t.translate_fragment(source, "rattle", "python", Options::default());
+    let statement = r#"println!("{}", 47);"#;
+    assert_eq!(read(statement).unwrap(), "print(47)\n");
+    assert_eq!(
+        read(&format!("{statement}\n{statement}")).unwrap(),
+        "print(47)\nprint(47)\n"
+    );
+    for source in [
+        format!("{statement} fn main() {{}}"),
+        format!("#[cfg(test)] {statement}"),
+        format!("crate::{statement}"),
+    ] {
+        assert!(read(&source).is_err(), "{source}");
+    }
+}
