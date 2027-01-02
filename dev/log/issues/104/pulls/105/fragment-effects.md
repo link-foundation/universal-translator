@@ -73,3 +73,40 @@ node --max-old-space-size=192 experiments/issue-104/effects79.mjs
 node --max-old-space-size=192 --test --test-concurrency=1 js/tests/{context-fragments,argument-passing,demo-editor}.test.js
 bun --smol test js/tests/{context-fragments,collection-targets,demo-fragments,source-layout}.test.js
 ```
+
+## Every demo selection
+
+The [picker](../../../../../../examples/universal-app/src/examples.js)
+walks nested expressions as well as top-level statements. Its
+[generated inputs](../../../../../../examples/programs/fragments/demo-inputs.jsonl)
+include all 40 programs, even the ones without functions.
+The [JavaScript test](../../../../../../js/tests/demo-fragments.test.js)
+uses the picker directly. The [Rust test](../../../../../../rust/tests/context_fragments.rs)
+reads the same inputs without a browser. Both check a nonempty translation,
+a stable second translation in each target and recovery of normalized
+JavaScript. A free reference in bubble sort uses `pass_` in Python.
+The enclosing declaration that would restore the spelling `pass` is
+absent from the selection. Both tests allow this escape only in that demo.
+
+| Kind | Selections | Distinct inputs |
+| --- | ---: | ---: |
+| Function | 18 | 18 |
+| Statement | 263 | 244 |
+| Expression | 791 | 378 |
+
+The [native job](evidence/164901614183.log.gz) ran the complete programs
+at `39657e76e`. The [runner](../../../../../../examples/programs/verify-native.mjs)
+uses the original JavaScript to compute stdout and, for file fixtures,
+written files. Lines 2200–3649 record all 80 default comparisons with
+Python and Rust passing. Lines 5363–6461 record 76 common-library passes
+and four skips. Neither target supplies common-library real printing for
+`real-array.js` or `temperature-conversion.js`. The job subsequently failed
+on the separate Swift 1 regex checks. Isolated expressions can depend on
+undeclared variables and are checked for translation only.
+
+```sh
+python3 experiments/issue-104/demo-evidence.py
+bun examples/programs/fragments/write-fragments.mjs --check
+UT_TRANSLATION_ONLY=1 bun --smol test js/tests/{argument-passing,context-fragments,demo-editor,demo-fragments}.test.js
+cargo test -j 1 --test context_fragments every_selectable_demo_fragment
+```
