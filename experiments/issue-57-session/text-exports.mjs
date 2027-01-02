@@ -51,32 +51,45 @@ function readJsTable(item, first) {
     return undefined;
   }
   const entries = [];
-  const ordered = first.init.properties[0]?.key?.type === 'Identifier';
+  const [example] = first.init.properties;
+  const ordered = example?.key?.type === 'Identifier';
+  const quoted = ordered && example.value?.type === 'StringLiteral';
   for (const prop of first.init.properties) {
     if (prop.type !== 'ObjectProperty' || prop.computed) {
       return undefined;
     }
-    const { key, value } = prop;
-    if (ordered) {
-      if (
-        key.type !== 'Identifier' ||
-        value.type !== 'TemplateLiteral' ||
-        value.expressions.length
-      ) {
-        return undefined;
-      }
-      entries.push([key.name, value.quasis[0].value.cooked]);
-    } else if (key.type !== 'StringLiteral') {
-      return undefined;
-    } else if (value.type === 'StringLiteral') {
-      entries.push([key.value, value.value]);
-    } else if (value.type === 'Identifier') {
-      entries.push([key.value, { binding: neutralName(value.name) }]);
-    } else {
+    const pair = tableEntry(prop, ordered, quoted);
+    if (!pair) {
       return undefined;
     }
+    entries.push(pair);
   }
-  return { name: neutralName(first.id.name), entries, ordered };
+  return { name: neutralName(first.id.name), entries, ordered, quoted };
+}
+
+function tableEntry({ key, value }, ordered, quoted) {
+  if (ordered) {
+    if (key.type !== 'Identifier') {
+      return undefined;
+    }
+    if (quoted) {
+      return value.type === 'StringLiteral'
+        ? [key.name, value.value]
+        : undefined;
+    }
+    return value.type === 'TemplateLiteral' && !value.expressions.length
+      ? [key.name, value.quasis[0].value.cooked]
+      : undefined;
+  }
+  if (key.type !== 'StringLiteral') {
+    return undefined;
+  }
+  if (value.type === 'StringLiteral') {
+    return [key.value, value.value];
+  }
+  return value.type === 'Identifier'
+    ? [key.value, { binding: neutralName(value.name) }]
+    : undefined;
 }
 
 function readJsConstants(body) {
@@ -140,8 +153,8 @@ function readRust(source, start) {
 // Restrict table inputs to the writer's exact syntax. In particular a raw
 // string may span lines and contain the apparent start of another entry.
 const tableStart =
-  /^pub\(crate\) static ([A-Z][A-Z_0-9]*): std::sync::LazyLock<[^\n]+\n {4}std::sync::RwLock::new\((std::collections::BTreeMap::from\(|vec!)\[\n/u;
-const tableEnd = (ordered) => (ordered ? '    ])\n});\n' : '    ]))\n});\n');
+  /^pub\(crate\) static ([A-Z][A-Z_0-9]*): std::sync::LazyLock<[^\n]+\n {4}std::sync::RwLock::new\((std::collections::BTreeMap::from\(|Vec::from\(|vec!)\[\n/u;
+const tableEnd = (template) => (template ? '    ])\n});\n' : '    ]))\n});\n');
 function readTable(source) {
   const header = tableStart.exec(source);
   if (!header) {
@@ -151,8 +164,10 @@ function readTable(source) {
     / {8}\("([a-zA-Z][.a-zA-Z_0-9-]*)"\.to_owned\(\), r(#{2,255})"/uy;
   const imported =
     / {8}\("([a-zA-Z][.a-zA-Z_0-9-]*)"\.to_owned\(\), ut_([a-z][a-z0-9_]*)::DEFAULT\.to_owned\(\)\),\n/uy;
-  const ordered = header[2] === 'vec!';
-  const ending = tableEnd(ordered);
+  const quoted = header[2] === 'Vec::from(';
+  const template = header[2] === 'vec!';
+  const ordered = quoted || template;
+  const ending = tableEnd(template);
   let start = header[0].length;
   const entries = [];
   while (start < source.length && !source.startsWith(ending, start)) {
@@ -178,15 +193,21 @@ function readTable(source) {
     entries.push([key, source.slice(entry.lastIndex, end)]);
     start = end + close.length + suffix.length;
   }
-  return { name: neutralName(header[1]), entries, ordered };
+  return { name: neutralName(header[1]), entries, ordered, quoted };
+}
+
+function tableKind(bindings) {
+  return bindings.ordered && !bindings.quoted ? templates : table;
 }
 
 function supportedBindings(bindings, imports) {
-  const kind = bindings.ordered ? templates : bindings.name ? table : profile;
+  const kind = bindings.name ? tableKind(bindings) : profile;
   return (
     reaches(kind, 'module-export') &&
     (!imports.size ||
-      (kind === table && reaches('module-import', 'source-capability')))
+      (kind === table &&
+        !bindings.ordered &&
+        reaches('module-import', 'source-capability')))
   );
 }
 
@@ -235,7 +256,7 @@ function describeTable(bindings, imports) {
   let previous = '';
   for (const [key, value] of bindings.entries) {
     // BTreeMap sorts its keys. An association list preserves declaration
-    // order for identifier-keyed template tables.
+    // order for identifier keys, including unsorted ones.
     if (
       !/^[a-zA-Z][.a-zA-Z_0-9-]*$/u.test(key) ||
       seen.has(key) ||
@@ -259,12 +280,17 @@ function describeTable(bindings, imports) {
     } else {
       return undefined;
     }
-    fields.push(new Link('entry', [new Link(key), text]));
+    fields.push(
+      new Link(bindings.quoted ? 'identifier-entry' : 'entry', [
+        new Link(key),
+        text,
+      ])
+    );
   }
   if (fields.length === 1 || unused.size) {
     return undefined;
   }
-  return new Link(bindings.ordered ? templates : table, fields);
+  return new Link(tableKind(bindings), fields);
 }
 
 function describe(docs, bindings, header) {
@@ -294,20 +320,36 @@ function describe(docs, bindings, header) {
   return formatModules([new Link('module', items)]);
 }
 
-function emitTemplate(key, value) {
+function emitField(key, value, template, quoted) {
+  if (!template && !quoted) {
+    return `  "${key}": ${JSON.stringify(value)},`;
+  }
+  if (quoted) {
+    const escaped = JSON.stringify(value)
+      .slice(1, -1)
+      .replaceAll('\\"', '"')
+      .replaceAll("'", "\\'");
+    return `  ${key}: '${escaped}',`;
+  }
   const escaped = value.replace(/\\|`|\$\{/gu, (token) => `\\${token}`);
   return `  ${key}: \`${escaped}\`,`;
 }
 
-function emitTable(lines, [name, ...pairs], js, ordered) {
+function emitTable(lines, [name, ...pairs], js, template) {
   const id = spellName(name.id, js ? 'camel' : 'snake');
+  const quoted = pairs[0].id === 'identifier-entry';
   if (js) {
     lines.push(`export const ${id} = {`);
   } else {
-    const type = ordered
-      ? 'Vec<(String, String)>'
-      : 'std::collections::BTreeMap<String, String>';
-    const initializer = ordered ? 'vec!' : 'std::collections::BTreeMap::from(';
+    const type =
+      template || quoted
+        ? 'Vec<(String, String)>'
+        : 'std::collections::BTreeMap<String, String>';
+    const initializer = template
+      ? 'vec!'
+      : quoted
+        ? 'Vec::from('
+        : 'std::collections::BTreeMap::from(';
     lines.push(
       `pub(crate) static ${id.toUpperCase()}: std::sync::LazyLock<std::sync::RwLock<${type}>> = std::sync::LazyLock::new(|| {`,
       `    std::sync::RwLock::new(${initializer}[`
@@ -325,16 +367,16 @@ function emitTable(lines, [name, ...pairs], js, ordered) {
       continue;
     }
     const [key, value] = references(pair.values);
-    const hashes = delimiter(value);
-    lines.push(
-      js
-        ? ordered
-          ? emitTemplate(key, value)
-          : `  "${key}": ${JSON.stringify(value)},`
-        : `        ("${key}".to_owned(), r${hashes}"${value}"${hashes}.to_owned()),`
-    );
+    if (js) {
+      lines.push(emitField(key, value, template, quoted));
+    } else {
+      const hashes = delimiter(value);
+      lines.push(
+        `        ("${key}".to_owned(), r${hashes}"${value}"${hashes}.to_owned()),`
+      );
+    }
   }
-  return [...lines, js ? '};\n' : tableEnd(ordered)].join('\n');
+  return [...lines, js ? '};\n' : tableEnd(template)].join('\n');
 }
 
 function emit(meta, language) {

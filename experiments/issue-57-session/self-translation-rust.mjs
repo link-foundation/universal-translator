@@ -15,6 +15,7 @@ import { createGrammarTranslator } from '../../js/src/translator.js';
 import vocabulary from '../../js/src/natural/sources-vocabulary.js';
 import { objpakRuntime } from '../../js/src/formal/objpak-runtime.js';
 import { ontologySources } from '../../js/src/meta/ontology-sources.js';
+import { scalarKeywords } from '../../js/src/meta/scalar-keywords.js';
 import { splitVersion } from '../../js/src/meta/language-id.js';
 import { translateTextModule } from './text-functions.mjs';
 import { questionKey, answerKey } from '../../js/src/meta/questions.js';
@@ -71,6 +72,13 @@ const runtimes = translateTextModule(
 const documents = translateTextModule(
   readFileSync(
     new URL('../../js/src/meta/ontology-sources.js', import.meta.url),
+    'utf8'
+  ),
+  'javascript'
+);
+const keywords = translateTextModule(
+  readFileSync(
+    new URL('../../js/src/meta/scalar-keywords.js', import.meta.url),
     'utf8'
   ),
   'javascript'
@@ -168,6 +176,8 @@ use records::Value;`,
 ${runtimes.output}}`,
   `mod documents {
 ${documents.output}}`,
+  `mod keywords {
+${keywords.output}}`,
   `mod vocabulary {
 ${vocabularyModule.output}}`,
   `mod search {
@@ -216,7 +226,13 @@ use question_keys::{QUESTION_ASPECTS, question_key, answer_key};`,
       print!("{}\\0{}\\0", key, value);
   }
   documents.write().unwrap().insert("test".into(), "value".into());
-  assert_eq!(documents.read().unwrap()["test"], "value");`,
+  assert_eq!(documents.read().unwrap()["test"], "value");
+  let keywords = &keywords::SCALAR_KEYWORDS;
+  for (key, value) in keywords.read().unwrap().iter() {
+      print!("{}\\0{}\\0", key, value);
+  }
+  keywords.write().unwrap()[0].1 = "changed".into();
+  assert_eq!(keywords.read().unwrap()[0].1, "changed");`,
   ...searchCases.map(searchAssertion),
   ...scanInputs.map(([prefix, input, open, close, nested, strings]) => {
     const text = prefix + input;
@@ -256,7 +272,7 @@ if (process.env.UT_TRANSLATION_ONLY !== '1') {
     execFileSync('rustc', ['--edition=2021', '-', '-o', executable], {
       input: program,
     });
-    const contents = [objpakRuntime, ontologySources]
+    const contents = [objpakRuntime, ontologySources, scalarKeywords]
       .map((entries) => `${Object.entries(entries).flat().join('\0')}\0`)
       .join('');
     assert.deepEqual(
@@ -264,7 +280,7 @@ if (process.env.UT_TRANSLATION_ONLY !== '1') {
       Buffer.from(vocabulary + contents)
     );
     console.log(
-      'Rust matches machine target key snapshots, membership, the JavaScript JVM array-index procedure, runtime templates, ontology tables, vocabulary, suffix searches, delimiter scans, version splits, introspection aspects, keys and arithmetic examples.'
+      'Rust matches machine target key snapshots, membership, the JavaScript JVM array-index procedure, runtime templates, ontology tables, scalar keywords, vocabulary, suffix searches, delimiter scans, version splits, introspection aspects, keys and arithmetic examples.'
     );
   } finally {
     rmSync(directory, { recursive: true, force: true });
