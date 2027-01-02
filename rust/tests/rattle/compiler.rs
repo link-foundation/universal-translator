@@ -526,13 +526,71 @@ fn rejects_comments_alone_in_clauses_invariants_and_inline_proof_goals() {
     let translator = super::Translator::new();
     for code in [
         "fn f(x: i64) -> i64 ensures { /* no claim */ } { x }",
-        "struct Data { x: u8, ghost proof: { /* } */ // missing\n } }",
-        "fn f(x: i64) -> i64 { prove! { // missing\n }; x }",
-        "impl Data { fn check(&self) { prove! { /* missing */ }; } }",
+        "struct Data { x: u8, ghost proof: { {- } -} -- missing\n } }",
+        "fn f(x: i64) -> i64 { prove! { -- missing\n }; x }",
+        "impl Data { fn check(&self) { prove! { {- missing -} }; } }",
     ] {
         let error = translator.to_meta(code, "rattle").unwrap_err().to_string();
         assert!(error.contains("empty AnTT proposition"), "{code}: {error}");
     }
-    let clause = "ensures { /* } */ result ≡ x }";
+    let clause = "ensures { {- } -} result ≡ x }";
     stable(&format!("fn f(x: i64) -> i64 {clause} {{ x }}"), &[clause]);
+}
+
+#[test]
+fn nested_rattle_comments_around_declarations_and_executable_bodies() {
+    let note = "/* outer /* λ */ } /* inner */ end */";
+    let translator = super::Translator::new();
+    let out = translator
+        .translate_with(note, "rattle", "rattle", super::Options::default())
+        .unwrap();
+    assert_eq!(out.trim(), note);
+    for code in [
+        format!("{note} pub struct Data {{ x: u8 }}"),
+        format!("pub struct Data {{ x: u8 }} {note}"),
+        format!("fn f(x: i64) -> i64 ensures {{ result ≡ x }} {{ {note} x }}"),
+    ] {
+        stable(&code, &[note]);
+    }
+    let error = translator
+        .to_meta("/* open /* inner */ pub struct Data { x: u8 }", "rattle")
+        .unwrap_err();
+    assert!(error.to_string().contains("unclosed block comment"));
+}
+
+#[test]
+fn nested_antt_comments_and_quoted_delimiters() {
+    let note = "{- λ {- nested -} } -}";
+    let clause = format!("ensures {{\n    -- }}\n    {note} result ≡ x\n}}");
+    stable(&format!("fn f(x: i64) -> i64 {clause} {{ x }}"), &[&clause]);
+    for code in [
+        format!("impl Data {{ ghost value = {{ {note} x }}; }}"),
+        format!("trait A {{ ghost value: {{ Nat }} = {{ {note} x }}; }}"),
+    ] {
+        stable(&code, &[note]);
+    }
+    for term in [
+        format!("{note} x"),
+        "\"{-\" ≡ «}»".to_owned(),
+        "x--y ≡ x".to_owned(),
+    ] {
+        let proof = format!("prove! {{ {term} }};");
+        stable(
+            &format!("impl Data {{ fn f(&self) {{ {proof} }} }}"),
+            &[&proof],
+        );
+    }
+    let translator = super::Translator::new();
+    for code in [
+        format!("fn f(x: i64) -> i64 ensures {{ {note} }} {{ x }}"),
+        format!("fn f(x: i64) -> i64 {{ prove! {{ {note} }}; x }}"),
+        format!("struct Data {{ x: u8, ghost proof: {{ {note} }} }}"),
+    ] {
+        let error = translator.to_meta(&code, "rattle").unwrap_err();
+        assert!(error.to_string().contains("empty AnTT proposition"));
+    }
+    let error = translator
+        .to_meta("fn f() requires { {- open {- closed -} } {}", "rattle")
+        .unwrap_err();
+    assert!(error.to_string().contains("unclosed block comment"));
 }

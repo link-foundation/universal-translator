@@ -192,9 +192,9 @@ it('checks direct writes through shared receivers in methods with inline proofs'
 it('rejects comments alone in clauses, invariants and inline proof goals', () => {
   for (const code of [
     'fn f(x: i64) -> i64 ensures { /* no claim */ } { x }',
-    'struct Data { x: u8, ghost proof: { /* } */ // missing\n } }',
-    'fn f(x: i64) -> i64 { prove! { // missing\n }; x }',
-    'impl Data { fn check(&self) { prove! { /* missing */ }; } }',
+    'struct Data { x: u8, ghost proof: { {- } -} -- missing\n } }',
+    'fn f(x: i64) -> i64 { prove! { -- missing\n }; x }',
+    'impl Data { fn check(&self) { prove! { {- missing -} }; } }',
   ]) {
     assert.throws(
       () => translator.toMeta(code, 'rattle'),
@@ -202,6 +202,60 @@ it('rejects comments alone in clauses, invariants and inline proof goals', () =>
       code
     );
   }
-  const clause = 'ensures { /* } */ result ≡ x }';
+  const clause = 'ensures { {- } -} result ≡ x }';
   assert.ok(stable(`fn f(x: i64) -> i64 ${clause} { x }`).includes(clause));
+});
+
+it('preserves nested Rattle comments around declarations and executable bodies', () => {
+  const note = '/* outer /* λ */ } /* inner */ end */';
+  assert.equal(stable(note).trim(), note);
+  for (const code of [
+    `${note} pub struct Data { x: u8 }`,
+    `pub struct Data { x: u8 } ${note}`,
+    `fn f(x: i64) -> i64 ensures { result ≡ x } { ${note} x }`,
+  ]) {
+    assert.ok(stable(code).includes(note));
+  }
+  assert.throws(
+    () =>
+      translator.toMeta(
+        '/* open /* inner */ pub struct Data { x: u8 }',
+        'rattle'
+      ),
+    /unclosed block comment/u
+  );
+});
+
+it('distinguishes nested AnTT comments and quoted delimiters from executable tokens', () => {
+  const note = '{- λ {- nested -} } -}';
+  const clause = `ensures {\n    -- }\n    ${note} result ≡ x\n}`;
+  assert.ok(stable(`fn f(x: i64) -> i64 ${clause} { x }`).includes(clause));
+  for (const code of [
+    `impl Data { ghost value = { ${note} x }; }`,
+    `trait A { ghost value: { Nat } = { ${note} x }; }`,
+  ]) {
+    assert.ok(stable(code).includes(note));
+  }
+  for (const term of [`${note} x`, '"{-" ≡ «}»', 'x--y ≡ x']) {
+    const proof = `prove! { ${term} };`;
+    assert.ok(stable(`impl Data { fn f(&self) { ${proof} } }`).includes(proof));
+  }
+  for (const code of [
+    `fn f(x: i64) -> i64 ensures { ${note} } { x }`,
+    `fn f(x: i64) -> i64 { prove! { ${note} }; x }`,
+    `struct Data { x: u8, ghost proof: { ${note} } }`,
+  ]) {
+    assert.throws(
+      () => translator.toMeta(code, 'rattle'),
+      /empty AnTT proposition/u
+    );
+  }
+  assert.throws(
+    () =>
+      translator.toMeta(
+        'fn f() requires { {- open {- closed -} } {}',
+        'rattle'
+      ),
+    /unclosed block comment/u
+  );
 });

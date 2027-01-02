@@ -1,13 +1,123 @@
 //! Macro arms retain token spacing. Their dialect is chosen by the caller.
-use super::{GrammarError, Node, TOKEN, Token, identifier, invalid, qualified_name, token};
+use super::{GrammarError, Node, Token, identifier, invalid, qualified_name, token};
 use crate::formal::lexer::{Token as Lexeme, TokenType};
+use regex::Regex;
 use std::fmt::Write;
+use std::sync::LazyLock;
+
+static TOKEN: LazyLock<Regex> = LazyLock::new(|| {
+    Regex::new(
+        r#""(?:\\[\s\S]|[^"\\])*"|'(?:\\(?:x[0-9a-fA-F]{2}|u\{[0-9a-fA-F_]+\}|.)|[^'\\])'|//[^\n]*|/\*|(?:r#)?[A-Za-z_]\w*|[0-9][0-9A-Za-z_]*|\S"#,
+    )
+    .unwrap()
+});
+
+static ANTT: LazyLock<Regex> = LazyLock::new(|| {
+    Regex::new(r#""(?:\\[^\n]|[^"\\\n])*"|«[^»\n]*»|b'(?:\\.|[^'\\])'|\{-|--|\S"#).unwrap()
+});
+
+pub(super) struct SourceToken<'a> {
+    pub(super) start: usize,
+    pub(super) end: usize,
+    pub(super) word: &'a str,
+    pub(super) unclosed: bool,
+}
+
+// All four comment delimiters have two ASCII bytes. Only slice the
+// source at a delimiter boundary, even when comments contain UTF-8.
+fn block_end(text: &[u8], mut pos: usize, open: &[u8], close: &[u8]) -> Option<usize> {
+    let mut depth = 1;
+    while let Some(pair) = text.get(pos..pos + 2) {
+        if pair == open {
+            depth += 1;
+            pos += 2;
+        } else if pair == close {
+            depth -= 1;
+            pos += 2;
+            if depth == 0 {
+                return Some(pos);
+            }
+        } else {
+            pos += 1;
+        }
+    }
+    None
+}
+
+// Track the braced proposition separately. In AnTT a double dash
+// starts a comment only at a word boundary.
+pub(super) fn source_tokens(source: &str, proof: bool) -> impl Iterator<Item = SourceToken<'_>> {
+    let mut depth = usize::from(proof);
+    let mut pending = false;
+    let mut after_term = false;
+    let mut offset = 0;
+    std::iter::from_fn(move || {
+        let pattern = if depth > 0 { &ANTT } else { &TOKEN };
+        let m = pattern.find_at(source, offset)?;
+        let word = m.as_str();
+        let start = m.start();
+        offset = m.end();
+        let mut unclosed = false;
+        if matches!(word, "/*" | "{-") {
+            let close = if word == "/*" { b"*/" } else { b"-}" };
+            let end = block_end(source.as_bytes(), offset, word.as_bytes(), close);
+            unclosed = end.is_none();
+            offset = end.unwrap_or(source.len());
+        } else if word == "--"
+            && source[..start]
+                .chars()
+                .next_back()
+                .is_none_or(|ch| " \n(){}.;,@\"«»⦃⦄".contains(ch))
+        {
+            offset += source[offset..].find('\n').unwrap_or(source.len() - offset);
+        } else if depth > 0 {
+            match word {
+                "{" => depth += 1,
+                "}" => {
+                    depth -= 1;
+                    after_term = depth == 0;
+                }
+                _ => {}
+            }
+        } else if !word.starts_with("//") {
+            if word == "{" {
+                depth = usize::from(pending);
+                pending = false;
+            } else if word == "=" {
+                // Associated ghosts have direct values or typed defaults.
+                pending |= after_term;
+            } else if super::CLAUSES.contains(&word)
+                || word == "prove"
+                || (word == "for" && source[offset..].trim_start().starts_with('"'))
+            {
+                pending = true;
+            } else if !matches!(word, "!" | "*" | ":")
+                && !word.starts_with('"')
+                && !word
+                    .chars()
+                    .all(|ch| ch.is_ascii_alphanumeric() || ch == '_')
+            {
+                pending = false;
+            }
+            after_term = false;
+        }
+        Some(SourceToken {
+            start,
+            end: offset,
+            word: &source[start..offset],
+            unclosed,
+        })
+    })
+}
 
 pub(super) fn comment_file(source: &str) -> bool {
     source.trim_start().starts_with('/')
-        && TOKEN
-            .find_iter(source)
-            .all(|m| m.as_str().starts_with("//") || m.as_str().starts_with("/*"))
+        && source_tokens(source, false)
+            .all(|m| m.word.starts_with("//") || m.word.starts_with("/*"))
+}
+
+pub(super) fn empty_proof(text: &str) -> bool {
+    source_tokens(text, true).all(|m| m.word.starts_with("{-") || m.word.starts_with("--"))
 }
 
 // The parser handles the built-in calls as expressions. User macros match
@@ -271,12 +381,12 @@ fn malformed() -> GrammarError {
 fn lex(source: &str) -> Vec<String> {
     let mut offset = 0;
     let mut words = Vec::new();
-    for m in TOKEN.find_iter(source) {
-        if m.start() > offset {
-            words.push(source[offset..m.start()].to_owned());
+    for m in source_tokens(source, false) {
+        if m.start > offset {
+            words.push(source[offset..m.start].to_owned());
         }
-        words.push(m.as_str().to_owned());
-        offset = m.end();
+        words.push(m.word.to_owned());
+        offset = m.end;
     }
     words
 }
@@ -553,10 +663,10 @@ pub(crate) fn closure_clause(word: &str, tokens: &[Lexeme], rest: &[char]) -> Op
     if word == "prove!" && rest[6..].iter().find(|c| !c.is_whitespace()) == Some(&'{') {
         let code: String = rest.iter().collect();
         let mut depth = 0usize;
-        for token in TOKEN.find_iter(&code) {
-            match token.as_str() {
+        for token in source_tokens(&code, false) {
+            match token.word {
                 "{" => depth += 1,
-                "}" if depth == 1 => return Some(code[..token.end()].to_owned()),
+                "}" if depth == 1 => return Some(code[..token.end].to_owned()),
                 "}" => depth -= 1,
                 _ => {}
             }
@@ -590,8 +700,8 @@ pub(crate) fn closure_clause(word: &str, tokens: &[Lexeme], rest: &[char]) -> Op
     }
     let mut depth = 0;
     let mut end = None;
-    for token in TOKEN.find_iter(&code) {
-        let part = token.as_str();
+    for token in source_tokens(&code, false) {
+        let part = token.word;
         if part.starts_with("//") || part.starts_with("/*") {
             continue;
         }
@@ -612,7 +722,7 @@ pub(crate) fn closure_clause(word: &str, tokens: &[Lexeme], rest: &[char]) -> Op
         } else if part == "}" {
             depth -= 1;
             if depth == 0 {
-                end = Some(token.end());
+                end = Some(token.end);
             }
         }
     }

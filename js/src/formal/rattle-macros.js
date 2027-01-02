@@ -1,9 +1,96 @@
 // Macro matchers and expansions are token trees. Whitespace between
 // punctuation matters, and the caller can supply a different dialect.
-const tokenPattern =
-  /"(?:\\[\s\S]|[^"\\])*"|'(?:\\(?:x[0-9a-fA-F]{2}|u\{[0-9a-fA-F_]+\}|.)|[^'\\])'|\/\/[^\n]*|\/\*[\s\S]*?\*\/|(?:r#)?[A-Za-z_]\w*|[0-9][0-9A-Za-z_]*|[^\s]/gu;
+import { blockCommentEnd } from '../translation/comment-syntax.js';
 
-export const sourceTokens = (source) => source.matchAll(tokenPattern);
+const tokenPattern =
+  /"(?:\\[\s\S]|[^"\\])*"|'(?:\\(?:x[0-9a-fA-F]{2}|u\{[0-9a-fA-F_]+\}|.)|[^'\\])'|\/\/[^\n]*|\/\*|(?:r#)?[A-Za-z_]\w*|[0-9][0-9A-Za-z_]*|[^\s]/gu;
+
+// AnTT uses its own delimiters within a braced proposition. A double
+// dash inside a word belongs to that word. The outer Rattle reader
+// still needs the positions of both braces to preserve the term verbatim.
+const anttPattern =
+  /"(?:\\[^\n]|[^"\\\n])*"|«[^»\n]*»|b'(?:\\.|[^'\\])'|\{-|--|[^\s]/gu;
+const gap = /[ \n(){}.;,@"«»⦃⦄]/u;
+
+function commentEnd(source, index, word) {
+  if (word === '/*' || word === '{-') {
+    const close = word === '/*' ? '*/' : '-}';
+    const block = blockCommentEnd(source, index, [word, close], true);
+    if (!block.closed) {
+      throw new Error('Rattle contract: unclosed block comment');
+    }
+    return block.end;
+  }
+  if (word === '--' && (!index || gap.test(source[index - 1]))) {
+    const newline = source.indexOf('\n', index + 2);
+    return newline < 0 ? source.length : newline;
+  }
+  return undefined;
+}
+
+function proofHeader(source, offset, word, pending, afterTerm) {
+  // An associated ghost can have a direct value or a typed default.
+  if (word === '=') {
+    return pending || afterTerm;
+  }
+  if (
+    clauses.has(word) ||
+    word === 'prove' ||
+    (word === 'for' && source.slice(offset).trimStart().startsWith('"'))
+  ) {
+    return true;
+  }
+  return pending && /^(?:\w+|[!*:]|".*")$/u.test(word);
+}
+
+export function* sourceTokens(source, proof = false) {
+  const rattle = new RegExp(tokenPattern);
+  const antt = new RegExp(anttPattern);
+  let depth = proof ? 1 : 0;
+  let pending = false;
+  let afterTerm = false;
+  let offset = 0;
+  while (offset < source.length) {
+    const pattern = depth ? antt : rattle;
+    pattern.lastIndex = offset;
+    const match = pattern.exec(source);
+    if (!match) {
+      return;
+    }
+    const { index, 0: word } = match;
+    offset = pattern.lastIndex;
+    const end = commentEnd(source, index, word);
+    if (end !== undefined) {
+      offset = end;
+      match[0] = source.slice(index, end);
+    } else if (depth) {
+      if (word === '{') {
+        depth++;
+      } else if (word === '}') {
+        depth--;
+        afterTerm = depth === 0;
+      }
+    } else if (!word.startsWith('//')) {
+      if (word === '{') {
+        depth = pending ? 1 : 0;
+        pending = false;
+      } else {
+        pending = proofHeader(source, offset, word, pending, afterTerm);
+      }
+      afterTerm = false;
+    }
+    yield match;
+  }
+}
+
+function emptyProof(text) {
+  for (const [word] of sourceTokens(text, true)) {
+    if (!word.startsWith('{-') && !word.startsWith('--')) {
+      return false;
+    }
+  }
+  return true;
+}
 
 export function commentFile(source) {
   if (!source.trimStart().startsWith('/')) {
@@ -746,7 +833,7 @@ function headerClause(source) {
 }
 
 export function proofTerm(text) {
-  if (!text.trim() || commentFile(text)) {
+  if (commentFile(text) || emptyProof(text)) {
     throw new Error('Rattle contract: empty AnTT proposition');
   }
   return text.includes('\n') ? text : text.trim();

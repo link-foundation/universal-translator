@@ -83,23 +83,19 @@ struct Token<'a> {
     leading: Vec<(usize, &'a str)>,
 }
 
-static TOKEN: LazyLock<Regex> = LazyLock::new(|| {
-    Regex::new(
-        r#""(?:\\[\s\S]|[^"\\])*"|'(?:\\(?:x[0-9a-fA-F]{2}|u\{[0-9a-fA-F_]+\}|.)|[^'\\])'|//[^\n]*|/\*[\s\S]*?\*/|(?:r#)?[A-Za-z_]\w*|[0-9][0-9A-Za-z_]*|\S"#,
-    )
-    .unwrap()
-});
-
 // Treat each balanced group as one token, preserving the original AnTT text.
 fn top_level(source: &str, body: bool) -> Result<Vec<Token<'_>>, GrammarError> {
     let mut tokens: Vec<Token<'_>> = Vec::new();
     let mut leading = Vec::new();
     let mut depth = 0;
-    for m in TOKEN.find_iter(source) {
-        let word = m.as_str();
+    for m in macros::source_tokens(source, false) {
+        if m.unclosed {
+            return Err(invalid("unclosed block comment"));
+        }
+        let word = m.word;
         if word.starts_with("//") || word.starts_with("/*") {
             if depth == 0 {
-                leading.push((m.start(), word));
+                leading.push((m.start, word));
             }
             continue;
         }
@@ -115,8 +111,8 @@ fn top_level(source: &str, body: bool) -> Result<Vec<Token<'_>>, GrammarError> {
                 word,
                 integer_suffix: None,
                 character: None,
-                start: m.start(),
-                end: m.end(),
+                start: m.start,
+                end: m.end,
                 leading: std::mem::take(&mut leading),
             });
             if body && !claim {
@@ -133,7 +129,7 @@ fn top_level(source: &str, body: bool) -> Result<Vec<Token<'_>>, GrammarError> {
             depth -= 1;
             if depth == 0 {
                 let block = tokens.last_mut().unwrap();
-                block.end = m.end();
+                block.end = m.end;
                 block.group = Some(&source[block.start..block.end]);
             }
         }
@@ -149,7 +145,7 @@ fn proposition<'a>(source: &'a str, token: Option<&Token<'_>>) -> Result<&'a str
         .filter(|t| t.word == "{")
         .ok_or_else(|| invalid("expected a braced AnTT proposition"))?;
     let term = &source[token.start + 1..token.end - 1];
-    if term.trim().is_empty() || macros::comment_file(term) {
+    if macros::comment_file(term) || macros::empty_proof(term) {
         return Err(invalid("empty AnTT proposition"));
     }
     Ok(if term.contains('\n') {
@@ -346,8 +342,8 @@ fn checked_header(text: &str, tokens: &[Token<'_>], node: &Node) -> Result<Strin
 fn signature_key(signature: &str) -> String {
     let mut key = String::new();
     let mut commas = Vec::new();
-    for part in TOKEN.find_iter(signature) {
-        let word = part.as_str();
+    for part in macros::source_tokens(signature, false) {
+        let word = part.word;
         match word {
             "(" | "[" | "<" => commas.push(0),
             "," => {
@@ -1212,9 +1208,8 @@ fn attach_comments(node: &mut Node, leading: &[(usize, &str)], fallback: usize) 
 // Comments after the final item have no following token to carry them.
 fn closing_comments(source: &str, tokens: &[Token<'_>], node: &mut Node) -> Option<usize> {
     let start = tokens.last().map_or(0, |last| last.end);
-    let tail: Vec<_> = TOKEN
-        .find_iter(&source[start..])
-        .map(|m| (m.start(), m.as_str()))
+    let tail: Vec<_> = macros::source_tokens(&source[start..], false)
+        .map(|m| (m.start, m.word))
         .collect();
     if tail.is_empty() {
         return None;
