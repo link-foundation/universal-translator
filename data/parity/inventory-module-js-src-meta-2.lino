@@ -1063,11 +1063,11 @@ modules:
     files
       javascript
         js/src/meta/sqlite-helper.js
-          sha256 53d9617a77d02144ac9f8053ead243c6ddca6db274965ae5ac3cbfab22db47dd
+          sha256 8f2d3ab1fb77674be0b7b65b55f836d511362af3b887a31a0a4b0615a846e7f0
           reexports
       rust
         rust/src/meta/sqlite_helper.rs
-          sha256 9f82c0e4134f5a65cc2df58f601abf6aae47fd9bce9b7d29683595df57da9710
+          sha256 de9430c668ce43ace31c4467a44f17cd2ed6d1b2bef4d5cdd1f6498fb4c2b000
           reexports
     api
       declare
@@ -1077,21 +1077,21 @@ modules:
       floorterm
         implementations
           javascript
-            js/src/meta/sqlite-helper.js function floorTerm 607
+            js/src/meta/sqlite-helper.js function floorTerm 615
           rust
-            rust/src/meta/sqlite_helper.rs function floor_term 610
+            rust/src/meta/sqlite_helper.rs function floor_term 623
       inline
         implementations
           rust
-            rust/src/meta/sqlite_helper.rs function inline 893
+            rust/src/meta/sqlite_helper.rs function inline 906
       inlineintegerhelper
         implementations
           javascript
-            js/src/meta/sqlite-helper.js function inlineIntegerHelper 869
+            js/src/meta/sqlite-helper.js function inlineIntegerHelper 884
       lowertextexits
         implementations
           rust
-            rust/src/meta/sqlite_helper.rs function lower_text_exits 700
+            rust/src/meta/sqlite_helper.rs function lower_text_exits 713
       set
         implementations
           rust
@@ -1099,7 +1099,7 @@ modules:
       textexits
         implementations
           javascript
-            js/src/meta/sqlite-helper.js function textExits 712
+            js/src/meta/sqlite-helper.js function textExits 720
   'module:js/src/meta/sqlite-indexed-array.js'
     kind module
     files

@@ -83,3 +83,52 @@ sequence(1);
         );
     }
 }
+
+#[test]
+fn sqlite_resets_conditional_helper_locals_at_every_call_site() {
+    let translator = Translator::new();
+    let source = r#"function either(a, b) {
+  let greatest = a;
+  if (b > a) {
+    greatest = b;
+  }
+  return greatest;
+}
+for (let a = 0; a < 3; a++) {
+  for (let b = 0; b < 3; b++) {
+    let forward = either(2 - a, b);
+    let backward = either(2 - b, a);
+    console.log(2 - either(2 - forward, 2 - backward));
+    if (a > 0) {
+      console.log(either(a, Math.trunc(b / a)));
+    }
+  }
+}"#;
+    let result = check_equivalence(
+        &translator,
+        (source, "javascript"),
+        (None, "sql"),
+        Options::default(),
+    )
+    .unwrap();
+    assert!(result.equivalent);
+    let back = check_equivalence(
+        &translator,
+        (result.translation.as_str(), "sql"),
+        (None, "javascript"),
+        Options::default(),
+    )
+    .unwrap();
+    assert!(back.equivalent);
+    for invalid in [
+        source.replace("a > 0", "a >= 0"),
+        source.replace("a > 0", "a > 0 && either(a, b) > 1"),
+        source.replace("greatest = b;", "greatest = forward;"),
+    ] {
+        assert!(
+            translator
+                .translate(&invalid, "javascript", "sql", Mode::default())
+                .is_err()
+        );
+    }
+}

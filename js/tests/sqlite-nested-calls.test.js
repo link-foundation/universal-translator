@@ -105,3 +105,51 @@ it('checks each procedure invocation for overflow or recursive calls', () => {
     assert.throws(() => translator.translate(invalid, 'javascript', 'sql'));
   }
 });
+
+it('resets conditional helper locals at every SQLite call site', () => {
+  const source = `function either(a, b) {
+  let greatest = a;
+  if (b > a) {
+    greatest = b;
+  }
+  return greatest;
+}
+for (let a = 0; a < 3; a++) {
+  for (let b = 0; b < 3; b++) {
+    let forward = either(2 - a, b);
+    let backward = either(2 - b, a);
+    console.log(2 - either(2 - forward, 2 - backward));
+    if (a > 0) {
+      console.log(either(a, Math.trunc(b / a)));
+    }
+  }
+}`;
+  const result = checkEquivalence(translator, {
+    source,
+    from: 'javascript',
+    to: 'sql',
+  });
+  assert.ok(result.equivalent, JSON.stringify(result.differences));
+  const readback = translator.translate(
+    result.translation,
+    'sql',
+    'javascript'
+  );
+  if (!translationOnly) {
+    const runs = [{ stdout: '2\n1\n0\n1\n1\n1\n1\n1\n2\n0\n2\n1\n2\n2\n2\n' }];
+    for (const [language, code] of [
+      ['javascript', source],
+      ['sql', result.translation],
+      ['javascript', readback],
+    ]) {
+      assertBehavior(fixtureObserver(), code, language, runs);
+    }
+  }
+  for (const invalid of [
+    source.replace('a > 0', 'a >= 0'),
+    source.replace('a > 0', 'a > 0 && either(a, b) > 1'),
+    source.replace('greatest = b;', 'greatest = forward;'),
+  ]) {
+    assert.throws(() => translator.translate(invalid, 'javascript', 'sql'));
+  }
+});

@@ -1,5 +1,5 @@
-//! Specialize one closed, non-recursive integer helper at a single eager
-//! call site. Copy parameters once and stop an active loop on return.
+//! Specialize one closed, non-recursive integer helper at eager
+//! call sites. Copy parameters once and stop an active loop on return.
 use super::sqlite_guarded_results::{column, guarded_results};
 use super::{Node, binary, block, name, number, rewrite, walk};
 use std::collections::{BTreeMap, BTreeSet};
@@ -185,7 +185,7 @@ fn isolate(function: &Node, declared: &BTreeSet<String>, caller: &BTreeSet<Strin
     })
 }
 
-fn expand(item: &Node, function: &Node, used: &mut bool) -> Option<Vec<Node>> {
+fn expand(item: &Node, function: &Node, used: &mut bool, scoped: bool) -> Option<Vec<Node>> {
     if !matches!(
         item.kind.as_str(),
         "Declaration" | "Assignment" | "Print" | "If"
@@ -235,7 +235,7 @@ fn expand(item: &Node, function: &Node, used: &mut bool) -> Option<Vec<Node>> {
     let params = function.nodes("parameters");
     let args = call.nodes("arguments");
     if conditional
-        || *used
+        || (*used && !scoped)
         || call.str("callee")? != function.str("name")?
         || params.len() != args.len()
     {
@@ -246,19 +246,32 @@ fn expand(item: &Node, function: &Node, used: &mut bool) -> Option<Vec<Node>> {
     for (parameter, arg) in params.into_iter().zip(args) {
         result.push(declare(parameter.str("name")?, arg.clone()));
     }
-    result.push(declare("utresult", number(0.0)));
+    if !scoped {
+        result.push(declare("utresult", number(0.0)));
+    }
     result.push(declare("utactive", number(1.0)));
     result.extend(specialize(
         &function.node("body")?.nodes("statements"),
         false,
     )?);
+    // Sibling scopes can reuse private columns. Only the result of
+    // the guaranteed final return escapes the call.
+    if scoped {
+        result = vec![when(Node::new("Boolean").with("value", true), result)];
+    }
     result.push(item.clone().with(field, value));
     Some(result)
 }
 
 // A guard can protect the helper from a zero divisor. Keep parameter
 // evaluation and the helper body inside the same control-flow path.
-fn visit(body: &Node, function: &Node, used: &mut bool, depth: usize) -> Option<Node> {
+fn visit(
+    body: &Node,
+    function: &Node,
+    used: &mut bool,
+    scoped: bool,
+    depth: usize,
+) -> Option<Node> {
     if depth > 16 {
         return None;
     }
@@ -266,17 +279,17 @@ fn visit(body: &Node, function: &Node, used: &mut bool, depth: usize) -> Option<
     for item in body.nodes("statements") {
         let current = match item.kind.as_str() {
             "While" | "CountingLoop" => {
-                let inner = visit(item.node("body")?, function, used, depth + 1)?;
+                let inner = visit(item.node("body")?, function, used, scoped, depth + 1)?;
                 items.push(item.clone().with("body", inner));
                 continue;
             }
             "If" => {
-                let inner = visit(item.node("then")?, function, used, depth + 1)?;
+                let inner = visit(item.node("then")?, function, used, scoped, depth + 1)?;
                 item.clone().with("then", inner)
             }
             _ => item.clone(),
         };
-        items.extend(expand(&current, function, used)?);
+        items.extend(expand(&current, function, used, scoped)?);
     }
     Some(block(items))
 }
@@ -448,7 +461,7 @@ fn batch_function(function: &Node, functions: &BTreeMap<&str, &Node>) -> Option<
     }
     let leaf = bindings(functions.get(callee.as_str())?, function, false)?;
     let mut used = false;
-    let expanded = visit(body, &leaf, &mut used, 0)?;
+    let expanded = visit(body, &leaf, &mut used, false, 0)?;
     used.then(|| function.clone().with("body", expanded))
 }
 
@@ -884,7 +897,7 @@ fn literal_calls(function: &Node, main: &Node, predicate: Option<&Node>) -> Opti
         let helper = super::sqlite_range_helper::specialize(predicate, &rows)?;
         let isolated = bindings(&helper, &rows, false)?;
         let mut used = false;
-        let expanded = visit(&rows, &isolated, &mut used, 0)?;
+        let expanded = visit(&rows, &isolated, &mut used, false, 0)?;
         return used.then(|| expanded.node_list("statements"));
     }
     Some(vectors)
@@ -948,6 +961,7 @@ pub(super) fn inline(program: &Node) -> Option<Vec<Node>> {
     if super::sqlite_recurrence::plans(program).is_some() {
         return None;
     }
+    let mut scoped = false;
     let composed;
     let function = if let [single] = functions.as_slice() {
         let mut calls = 0;
@@ -957,10 +971,21 @@ pub(super) fn inline(program: &Node) -> Option<Vec<Node>> {
             }
         });
         if calls > 1 && single.str("returnType") == Some("integer") {
-            return direct_helpers(&functions, main);
+            if calls > 16
+                || !single
+                    .node("body")?
+                    .nodes("statements")
+                    .iter()
+                    .any(|s| s.is("If"))
+            {
+                return direct_helpers(&functions, main);
+            }
+            scoped = true;
+            *single
+        } else {
+            composed = super::sqlite_range_helper::specialize(single, main)?;
+            &composed
         }
-        composed = super::sqlite_range_helper::specialize(single, main)?;
-        &composed
     } else {
         let Some(root) = compose(&functions, main) else {
             return direct_helpers(&functions, main).or_else(|| integer_batches(&functions, main));
@@ -970,6 +995,10 @@ pub(super) fn inline(program: &Node) -> Option<Vec<Node>> {
     };
     let isolated = bindings(function, main, false)?;
     let mut used = false;
-    let body = visit(main, &isolated, &mut used, 0)?;
-    used.then(|| body.nodes("statements").into_iter().cloned().collect())
+    let body = visit(main, &isolated, &mut used, scoped, 0)?;
+    let mut rows = body.node_list("statements");
+    if scoped {
+        rows.insert(0, declare("utresult", number(0.0)));
+    }
+    used.then_some(rows)
 }

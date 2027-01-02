@@ -1,5 +1,5 @@
-// Specialize one closed, non-recursive integer helper at a single eager
-// call site in a closed program. Parameters are copied once per invocation.
+// Specialize one closed, non-recursive integer helper at eager call
+// sites in a closed program. Parameters are copied once per invocation.
 // A return skips the rest of the block and exits an enclosing while.
 import { inheritOrigin } from '../translation/source-origins.js';
 import { compactColumn, guardedResults } from './sqlite-guarded-results.js';
@@ -186,7 +186,7 @@ function isolate(fn, declared, caller) {
   };
 }
 
-function inline(item, fn) {
+function inline(item, fn, scoped) {
   const field = item.kind === 'If' ? 'condition' : 'value';
   if (
     !['Declaration', 'Assignment', 'Print', 'If'].includes(item.kind) ||
@@ -236,11 +236,16 @@ function inline(item, fn) {
       }
     });
   }
-  return [
+  const frame = [
     ...fn.parameters.map((p, i) => declare(p.name, call.arguments[i])),
-    declare('utresult', number(0)),
+    ...(scoped ? [] : [declare('utresult', number(0))]),
     declare('utactive', number(1)),
     ...specialize(fn.body.statements),
+  ];
+  // Sibling scopes reuse columns without exposing the previous call's
+  // locals. Only the result of the guaranteed final return escapes.
+  return [
+    ...(scoped ? [when(node('Boolean', { value: true }), frame)] : frame),
     {
       ...item,
       [field]: fn.returnType === 'boolean' ? enabled('utresult') : value,
@@ -248,7 +253,7 @@ function inline(item, fn) {
   ];
 }
 
-function expand(program, helper) {
+function expand(program, helper, scoped = false) {
   const fn = bindings(helper, program.main);
   let used = false;
   // Insert parameter copies at the actual call site. A surrounding branch
@@ -266,11 +271,11 @@ function expand(program, helper) {
           item.kind === 'If'
             ? { ...item, then: visit(item.then, depth + 1) }
             : item;
-        const result = inline(current, fn);
+        const result = inline(current, fn, scoped);
         if (!result) {
           return [current];
         }
-        if (used) {
+        if (used && !scoped) {
           unsupported();
         }
         used = true;
@@ -283,6 +288,9 @@ function expand(program, helper) {
     return undefined;
   }
   const { statements } = visit(program.main, 0);
+  if (scoped) {
+    statements.unshift(declare('utresult', number(0)));
+  }
   return used
     ? { ...program, functions: [], main: { ...program.main, statements } }
     : undefined;
@@ -866,6 +874,13 @@ function pairedCalls(program, helper, fields) {
   return literalCalls(program, wrapper);
 }
 
+function repeatedCalls(program, fn, calls) {
+  if (calls <= 16 && fn.body.statements.some((s) => s.kind === 'If')) {
+    return expand(program, fn, true);
+  }
+  return planSqliteRecurrences(program) ? undefined : directHelpers(program);
+}
+
 export function inlineIntegerHelper(program, functionFields) {
   const functions = program.functions;
   if (
@@ -903,9 +918,7 @@ export function inlineIntegerHelper(program, functionFields) {
       }
     });
     if (calls > 1 && fn.returnType === 'integer') {
-      return planSqliteRecurrences(program)
-        ? undefined
-        : directHelpers(program);
+      return repeatedCalls(program, fn, calls);
     }
     return expand(program, rangeHelper(fn, program.main));
   } catch (error) {
