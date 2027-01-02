@@ -8,6 +8,8 @@ study = root / 'dev/log/issues/104/pulls/105'
 broken = checked = 0
 for source in sorted(study.rglob('*.md')):
     for number, line in enumerate(source.read_text().splitlines(), 1):
+        # A computed call like `alias["test"](value)` is literal code.
+        line = re.sub(r'`[^`]*`', '', line)
         for href in re.findall(r'\]\(([^\s)]+)\)', line):
             url = urlsplit(href)
             if url.scheme or url.netloc or not url.path:
