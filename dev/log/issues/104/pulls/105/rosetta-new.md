@@ -107,3 +107,19 @@ The rainbow requires a terminal that supports 256-color SGR sequences.
 The four focused translation and scheduling tests passed. Run
 `python experiments/issue-104/check-new-contracts.py 10011 18902 9886 2006`
 to repeat the native Python and displayed output checks.
+
+## Canonical hex dump
+
+[Page 20200](https://github.com/acmeism/RosettaCodeData/blob/main/Task/Hex-dump/00-TASK.txt)
+uses the published BOM-prefixed UTF-16LE input, including the surrogate pair
+for the emoji. The second run starts at offset three and stops after ten
+bytes. JavaScript reads the byte array in groups of three. Python stores
+the ASCII code units four per integer and keeps each wider unit intact.
+The first representation in Python took 161 SQL transitions, exceeding
+the limit of 128. The compact representation and a top-level declaration
+for the count shared across branches took 127 and passed the same reader.
+
+Native SQLite and Python emitted the expected 636 scalars, including
+the row markers. The focused translation test and both scheduling checks
+passed. Run `python experiments/issue-104/check-new-contracts.py 20200`
+to compare the rendered output with the published dump and the partial row.

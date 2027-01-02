@@ -21,6 +21,25 @@ def check(page):
     program = fixture["sources"]["python"]
     output = run(program)
     assert output == fixture["runs"][0]["stdout"]
+    if page == 20200:
+        # Published canonical dump of the BOM-prefixed UTF-16LE sample.
+        published = """\
+00000000  ff fe 52 00 6f 00 73 00  65 00 74 00 74 00 61 00  |..R.o.s.e.t.t.a.|
+00000010  20 00 43 00 6f 00 64 00  65 00 20 00 69 00 73 00  | .C.o.d.e. .i.s.|
+00000020  20 00 61 00 20 00 70 00  72 00 6f 00 67 00 72 00  | .a. .p.r.o.g.r.|
+00000030  61 00 6d 00 6d 00 69 00  6e 00 67 00 20 00 63 00  |a.m.m.i.n.g. .c.|
+00000040  68 00 72 00 65 00 73 00  74 00 6f 00 6d 00 61 00  |h.r.e.s.t.o.m.a.|
+00000050  74 00 68 00 79 00 20 00  73 00 69 00 74 00 65 00  |t.h.y. .s.i.t.e.|
+00000060  20 00 3d d8 00 de 2e 00                           | .=.....|
+00000068
+"""
+        full = display(output)
+        assert full.startswith(published)
+        partial = full[len(published):].splitlines()
+        assert partial == [
+            "00000003  00 6f 00 73 00 65 00 74  00 74                    |.o.s.e.t.t|",
+            "0000000d",
+        ]
     if page == 9886:
         assert run(program.replace("limit = 12", "limit = 2")) == "8\n60\n450\n"
         values = list(map(int, output.split()))

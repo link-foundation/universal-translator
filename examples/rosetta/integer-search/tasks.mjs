@@ -1,3 +1,4 @@
+import { hexDump } from './hex-dump.mjs';
 import { fractran } from './fractran.mjs';
 import { millerRabin } from './miller-rabin.mjs';
 import { ordinal, rainbow } from './ordinal-rainbow.mjs';
@@ -694,6 +695,7 @@ export const integerGroups = {
     gammaValues,
   ],
   'rosetta-text-scalars': [
+    hexDump,
     ordinal,
     rainbow,
     ...textScalars,
