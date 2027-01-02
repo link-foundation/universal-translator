@@ -398,6 +398,32 @@ it('keeps the current vector length through straight-line SQLite appends', () =>
   assert.throws(() => sqlSource(rows), /Unsupported array-append recipe/u);
 });
 
+it('preserves one draw per move and validates the bounds of a random index', () => {
+  for (const [page, sides] of [
+    [11500, 6],
+    [11933, 20],
+  ]) {
+    const rows = recipe(page);
+    const sql = sqlSource(rows);
+    assert.ok(sql.includes(`ut_random_below(${sides})`));
+    assert.equal(sql.match(/ut_random_below/gu)?.length, 1);
+    assert.match(sql, /ut_read_line\(\)/u);
+    assert.match(sql, /json_extract\(/u);
+    assert.ok(sqlitePages.includes(page));
+    checkInput('sql', page);
+  }
+  const outside = recipe(11933);
+  outside.at(-2)[2].value[1].index[1].arguments[1][0][1] = '21';
+  assert.throws(() => sqlSource(outside), /Unsupported SQL/u);
+  const missingEof = recipe(11500);
+  missingEof.find(([, kind]) => kind === 'if')[2].condition[1].right[1].right =
+    ['text', 'end'];
+  assert.throws(() => sqlSource(missingEof), /Unsupported SQL/u);
+  const stalled = recipe(11500);
+  stalled.at(-1)[2].value[1].right[1] = '0';
+  assert.throws(() => sqlSource(stalled), /Unsupported SQL/u);
+});
+
 it('keeps SQLite random draws outside repeated character scans', () => {
   for (const page of [6102, 6114]) {
     const rows = recipe(page);

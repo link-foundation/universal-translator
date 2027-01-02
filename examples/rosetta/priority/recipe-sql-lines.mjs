@@ -1,6 +1,6 @@
 // Compile one pure line helper into a scalar SQLite query. Inside a
 // filter, refer to the outer row so SQLite cannot cache the first result.
-import { characterCalls } from './recipe-sql-scanner.mjs';
+import { characterCalls, turnOutput } from './recipe-sql-scanner.mjs';
 import { recipeTree } from './recipe-range.mjs';
 import { fileRows, fileCursor } from './recipe-sql-file-scans.mjs';
 import {
@@ -1360,7 +1360,10 @@ export function lineScript(main, functions) {
   try {
     if (!functions?.size) {
       return (
-        characterOutput(main) ?? interactiveOutput(main) ?? pathOutput(main)
+        characterOutput(main) ??
+        turnOutput(Stream, main, check) ??
+        interactiveOutput(main) ??
+        pathOutput(main)
       );
     }
     if (main.length === 2 && main[0].value?.[0] === 'read-file') {

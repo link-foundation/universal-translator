@@ -46,6 +46,18 @@ function scanParts(body, check) {
   return { first, eof, rest, fallback, gate, search, match };
 }
 
+function draw(call, check, max = 2147483647) {
+  const [limit] = call.arguments[1];
+  check(
+    call.callee[1] === 'random-below' &&
+      call.arguments[1].length === 1 &&
+      limit[0] === 'number' &&
+      /^[1-9]\d*$/u.test(limit[1]) &&
+      Number(limit[1]) <= max
+  );
+  return `ut_random_below(${limit[1]})`;
+}
+
 // A scalar subquery can cache a result between iterations. Give every
 // eager character reader its own columns in the outer recursive query.
 export function characterCalls(Stream, main, functions, check) {
@@ -76,15 +88,8 @@ export function characterCalls(Stream, main, functions, check) {
         return ['t', 'ut_read_character()'];
       }
       if (kind === 'call' && a.callee[1] === 'random-below') {
-        const [limit] = a.arguments[1];
-        check(
-          depth <= 1 &&
-            a.arguments[1].length === 1 &&
-            limit[0] === 'number' &&
-            /^[1-9]\d*$/u.test(limit[1]) &&
-            Number(limit[1]) <= 2147483647
-        );
-        return ['i', `ut_random_below(${limit[1]})`];
+        check(depth <= 1);
+        return ['i', draw(a, check)];
       }
       return super.term(term, scope, depth);
     }
@@ -149,6 +154,154 @@ export function characterCalls(Stream, main, functions, check) {
     }
   }
   const stream = new Reader();
+  stream.block(main, new Map());
+  return `${stream.render('ut_stream')};\n`;
+}
+
+const is = (term, op, value) => term?.[0] === op && term[1] === value;
+
+function checkRounds(loop, check) {
+  const {
+    condition: [kind, test],
+    body,
+  } = loop;
+  if (kind === 'not-equal') {
+    const next = body.at(-1);
+    check(
+      test.left[0] === 'name' &&
+        is(test.right, 'text', '') &&
+        next.kind === 'assign' &&
+        is(next.name, 'name', test.left[1]) &&
+        next.value[0] === 'read-line'
+    );
+    return;
+  }
+  // A round begins with a prompt and a command. EOF must stop the
+  // outer loop even if the player has not made a valid move.
+  const [, input, choice, otherwise] = body;
+  check(
+    kind === 'equal' &&
+      test.left[0] === 'name' &&
+      is(test.right, 'number', '1') &&
+      body.length === 4 &&
+      input.kind === 'declare' &&
+      input.value[0] === 'read-line' &&
+      choice.kind === 'if' &&
+      choice.condition[0] === 'or' &&
+      otherwise.kind === 'else'
+  );
+  checkStop(choice, input.name[1], test.left[1], check);
+}
+
+function checkStop(choice, command, flag, check) {
+  const [op, eof] = choice.condition[1].right;
+  const [stop] = choice.body;
+  check(
+    op === 'equal' &&
+      is(eof.left, 'name', command) &&
+      is(eof.right, 'text', '') &&
+      choice.body.length === 1 &&
+      stop.kind === 'assign' &&
+      is(stop.name, 'name', flag) &&
+      is(stop.value, 'number', '0')
+  );
+}
+
+function increments(item, id) {
+  return (
+    item?.kind === 'assign' &&
+    is(item.name, 'name', id) &&
+    item.value[0] === 'add' &&
+    is(item.value[1].left, 'name', id) &&
+    is(item.value[1].right, 'number', '1')
+  );
+}
+
+function usesDraw(items) {
+  return items.some(({ value, body }) => {
+    const [op, term] = value ?? [];
+    const call = op === 'add' ? term.left : op === 'element' && term.index;
+    return (
+      (call?.[0] === 'call' && is(call[1].callee, 'name', 'random-below')) ||
+      usesDraw(body)
+    );
+  });
+}
+
+// Keep each die roll in a separate transition. A direct draw can also
+// select a text literal if all faces are within the array.
+export function turnOutput(Stream, main, check) {
+  const loop = main.at(-1);
+  if (
+    main[0]?.value?.[0] !== 'array' ||
+    loop?.kind !== 'while' ||
+    !loop.body.some((item) => item.value?.[0] === 'read-line') ||
+    !usesDraw(loop.body)
+  ) {
+    return;
+  }
+  checkRounds(loop, check);
+  class Turns extends Stream {
+    closed = true;
+    interactive = true;
+    lengths = new Map();
+    array(item, scope) {
+      const entries = item.value[1].elements[1];
+      check(entries.length > 0 && entries.length <= 64);
+      const type = entries[0][0];
+      check(type === 'text' || type === 'number');
+      const values = entries.map((entry) => {
+        check(entry[0] === type);
+        return this.term(entry, scope)[1];
+      });
+      const key = this.bind(scope, item.name, type === 'text' ? 'v' : 'a');
+      this.lengths.set(key, entries.length);
+      this.emit({ key, value: `json(json_array(${values.join(', ')}))` });
+    }
+    term(term, scope, depth = 0) {
+      const [op, value] = term;
+      if (op === 'read-line' && depth === 0) {
+        return ['t', 'ut_read_line()'];
+      }
+      if (op === 'add' && value.left[0] === 'call') {
+        check(depth === 0 && is(value.right, 'number', '1'));
+        return ['i', `(${draw(value.left[1], check)} + 1)`];
+      }
+      if (op === 'element' && value.index[0] === 'call') {
+        const [type, key] = super.term(value.array, scope, depth + 1);
+        check(depth === 0 && type === 'v' && this.lengths.has(key));
+        const index = draw(value.index[1], check, this.lengths.get(key));
+        return ['t', `json_extract(${key}, printf('$[%d]', ${index}))`];
+      }
+      return super.term(term, scope, depth);
+    }
+    whileLoop(items, i, scope, visit, depth) {
+      if (depth) {
+        const { condition, body } = items[i];
+        check(condition[0] === 'and' && condition[1].left[0] === 'less');
+        const { left, right } = condition[1].left[1];
+        const initial = items[i - 1];
+        const update = body.at(-1);
+        const writes = (items) =>
+          items.some(
+            (item) => is(item.name, 'name', left[1]) || writes(item.body)
+          );
+        check(
+          left[0] === 'name' &&
+            right[0] === 'number' &&
+            Number(right[1]) > 0 &&
+            Number(right[1]) <= 64 &&
+            !writes(body.slice(0, -1)) &&
+            initial?.kind === 'declare' &&
+            is(initial.name, 'name', left[1]) &&
+            is(initial.value, 'number', '0') &&
+            increments(update, left[1])
+        );
+      }
+      super.whileLoop(items, i, scope, visit, depth);
+    }
+  }
+  const stream = new Turns();
   stream.block(main, new Map());
   return `${stream.render('ut_stream')};\n`;
 }

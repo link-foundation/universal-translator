@@ -53,12 +53,17 @@ and shrink-only truncation. Omit `--native` to check both readbacks alone.
 
 ## SQLite scripts
 
-Run `bun experiments/issue-89/priority-inputs.mjs sql` for the 293 reviewed
-SQLite recipes and 416 runs. They include argument handling, early returns,
+Run `bun experiments/issue-89/priority-inputs.mjs sql` for the 295 reviewed
+SQLite recipes and 422 runs. They include argument handling, early returns,
 recursive queries, Unicode line scanners, indexed text arrays and appends.
 Run `bun experiments/issue-89/sql-recipes.mjs 6102 6114` to replay eight
 sessions of [Guess the number](6102.json) and [Guess the number with feedback](6114.json).
 Each session draws one target and scans characters up to a newline or EOF.
+The [board game](11500.json) and [random replies](11933.json) read one
+line per round. Run `bun experiments/issue-89/sql-recipes.mjs 11500 11933`
+to verify the six transcripts, including invalid commands, automatic
+moves and EOF. The board uses integer positions and the replies use a
+bounded random index into a text array.
 Run `bun experiments/issue-89/sql-recipes.mjs 6683 7117 14165 20589`
 to check 16 file scans. The independent recipes [parse settings](6683.json),
 [append missing keys](7117.json), [flush the final paragraph](14165.json)
