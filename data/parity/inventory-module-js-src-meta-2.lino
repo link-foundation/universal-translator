@@ -599,11 +599,11 @@ modules:
     files
       javascript
         js/src/meta/sql-values.js
-          sha256 b82ac3c1dd836067d5110adfaf1e6935e5e7c6e779f50fdcc8d148163c4e2bd5
+          sha256 b927c16bb64070098ebb018cdba33d3d3eec5de7a8697c6561b1d7562326b6cc
           reexports
       rust
         rust/src/meta/sql_values.rs
-          sha256 c87e445be9e05a62add6f3b856a469b337c6094734843cb2fef05955a8ad740f
+          sha256 abc3965b63f8d81f604f9c911eac61b55be21631e6fde85fc302ef0139c843f6
           reexports
     api
       binary
@@ -637,7 +637,7 @@ modules:
       lowersqloutput
         implementations
           javascript
-            js/src/meta/sql-values.js function lowerSqlOutput 546
+            js/src/meta/sql-values.js function lowerSqlOutput 545
       printedboolean
         implementations
           rust

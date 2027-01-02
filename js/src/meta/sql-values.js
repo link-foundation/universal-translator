@@ -541,8 +541,7 @@ function orderedPathCalls(program) {
   );
 }
 
-// SQLite scripts can specialize output procedures called only with literal text.
-// Each argument is inert, and every inlined statement has a single ordered effect.
+// SQLite scripts can specialize output procedures with inert arguments.
 export function lowerSqlOutput(program, target, onRejection) {
   if (target !== 'sql') {
     return program;
@@ -590,8 +589,6 @@ export function lowerSqlOutput(program, target, onRejection) {
   return specializeProgram(program, onRejection);
 }
 
-// Emit a separate set of private columns per call. A free name also
-// receives the prefix, so the planner rejects it as an unbound variable.
 function pathArgument(value, argv) {
   return (
     value.kind === 'Text' ||
@@ -602,7 +599,9 @@ function pathArgument(value, argv) {
   );
 }
 
-function pathCall(fn, call, index, argv) {
+// Emit a separate set of private columns per call. A free name also
+// receives the prefix, so the planner rejects it as an unbound variable.
+function procedureCall(fn, call, index, argv, integer) {
   if (
     call?.kind !== 'Call' ||
     call.callee !== fn.name ||
@@ -610,17 +609,22 @@ function pathCall(fn, call, index, argv) {
   ) {
     return;
   }
-  const prefix = `utpath${index}x`;
+  const prefix = `${integer ? 'utproc' : 'utpath'}${index}x`;
   const args = [];
   for (const [i, parameter] of fn.parameters.entries()) {
     const value = call.arguments[i];
-    if (parameter.annotations?.length || !pathArgument(value, argv)) {
+    const valid = integer
+      ? value.kind === 'Number' &&
+        value.type !== 'real' &&
+        safeInteger(value.value) !== undefined
+      : pathArgument(value, argv);
+    if (parameter.annotations?.length || !valid) {
       return;
     }
     args.push(
       node('Declaration', {
         name: prefix + parameter.name,
-        type: 'text',
+        type: parameter.type,
         mutable: true,
         value,
       })
@@ -637,25 +641,36 @@ function pathCall(fn, call, index, argv) {
   return [...args, ...body.statements];
 }
 
-function pathProcedure(functions) {
-  return (
-    functions?.length === 1 &&
-    functions[0].returnType === 'nothing' &&
-    outputFunctions(functions) &&
-    usesFilesystem(functions[0].body)
-  );
-}
-
-function inlinePathCalls(program) {
-  const { functions, main } = program;
-  if (!main?.statements || !pathProcedure(functions)) {
+function procedureKind(functions) {
+  if (
+    functions?.length !== 1 ||
+    functions[0].returnType !== 'nothing' ||
+    !outputFunctions(functions, true)
+  ) {
     return;
   }
+  const [fn] = functions;
+  const kind = usesFilesystem(fn.body) ? 'text' : 'integer';
+  if (kind === 'integer' && !fn.parameters.length) {
+    return;
+  }
+  return fn.parameters.every((p) => p.type === kind) ? kind : undefined;
+}
+
+function inlineProcedures(program, onRejection) {
+  const { functions, main } = program;
+  const kind = procedureKind(functions);
+  if (!main?.statements || !kind) {
+    return;
+  }
+  const [fn] = functions;
+  const integer = kind === 'integer';
   const statements = [];
   let calls = 0;
   let argv;
   for (const item of main.statements) {
     if (
+      !integer &&
       !statements.length &&
       item.kind === 'Declaration' &&
       item.value.kind === 'ProcessArguments' &&
@@ -667,20 +682,24 @@ function inlinePathCalls(program) {
     }
     const body =
       item.kind === 'Evaluate' &&
-      pathCall(functions[0], item.expression, calls++, argv);
+      procedureCall(fn, item.expression, calls++, argv, integer);
     if (!body || calls > 16) {
       return;
     }
     statements.push(...body);
   }
   const result = { ...program, functions: [], main: { ...main, statements } };
-  return calls && planStream(result) ? result : undefined;
+  // Check the complete sequence so the calls share one execution budget.
+  const plan = integer
+    ? planIntegerFlow(result, { onRejection })
+    : planStream(result);
+  return calls && plan ? result : undefined;
 }
 
 function specializeProgram(program, onRejection) {
   return (
     inlineScanner(program, functionFields, planStream) ??
-    inlinePathCalls(program) ??
+    inlineProcedures(program, onRejection) ??
     inlineRecords(program) ??
     inlineStreamPrinter(program) ??
     bufferedLine(program) ??

@@ -525,7 +525,7 @@ pub(crate) fn lower_output(mut program: Node) -> Node {
         return program;
     }
     if let Some(stream) = super::sqlite_stream::scanner::inline(&program)
-        .or_else(|| inline_path_calls(&program))
+        .or_else(|| inline_procedures(&program))
         .or_else(|| inline_records(&program))
         .or_else(|| inline_stream_printer(&program))
     {
@@ -562,8 +562,14 @@ fn stream_printer(function: &Node) -> Option<&str> {
 }
 
 // A call's local names cannot alias another invocation or a global.
-// The stream planner rejects unbound names after this rewrite.
-fn path_call(function: &Node, call: &Node, index: usize, argv: Option<&str>) -> Option<Vec<Node>> {
+// The planner rejects unbound names after this rewrite.
+fn procedure_call(
+    function: &Node,
+    call: &Node,
+    index: usize,
+    argv: Option<&str>,
+    integer: bool,
+) -> Option<Vec<Node>> {
     let parameters = function.nodes("parameters");
     let arguments = call.nodes("arguments");
     if !call.is("Call")
@@ -572,7 +578,8 @@ fn path_call(function: &Node, call: &Node, index: usize, argv: Option<&str>) -> 
     {
         return None;
     }
-    let prefix = format!("utpath{index}x");
+    let tag = if integer { "utproc" } else { "utpath" };
+    let prefix = format!("{tag}{index}x");
     let mut items = Vec::new();
     for (parameter, value) in parameters.into_iter().zip(arguments) {
         if parameter
@@ -582,7 +589,12 @@ fn path_call(function: &Node, call: &Node, index: usize, argv: Option<&str>) -> 
         {
             return None;
         }
-        if !(value.is("Text")
+        if integer {
+            let n = super::sqlite_recurrence::integer_literal(value)?;
+            if n == 0.0 && n.is_sign_negative() {
+                return None;
+            }
+        } else if !(value.is("Text")
             || (value.is("Index")
                 && value.node("array")?.is_name(argv?)
                 && value.node("index")?.is("Number")))
@@ -590,7 +602,9 @@ fn path_call(function: &Node, call: &Node, index: usize, argv: Option<&str>) -> 
             return None;
         }
         let key = format!("{prefix}{}", parameter.str("name")?);
-        items.push(super::sqlite_helper::declare(&key, value.clone()).with("type", "text"));
+        items.push(
+            super::sqlite_helper::declare(&key, value.clone()).with("type", parameter.str("type")?),
+        );
     }
     let body = super::rewrite(function.node("body")?.clone(), |mut item| {
         for field in ["name", "variable"] {
@@ -605,11 +619,17 @@ fn path_call(function: &Node, call: &Node, index: usize, argv: Option<&str>) -> 
     Some(items)
 }
 
-fn inline_path_calls(program: &Node) -> Option<Node> {
+fn inline_procedures(program: &Node) -> Option<Node> {
     let [function]: [&Node; 1] = program.nodes("functions").try_into().ok()?;
+    let integer = !super::sqlite_stream::uses_filesystem(function.node("body")?);
+    let argument_type = if integer { "integer" } else { "text" };
+    let parameters = function.nodes("parameters");
     if function.str("returnType")? != "nothing"
-        || !output_function(function, false)
-        || !super::sqlite_stream::uses_filesystem(function.node("body")?)
+        || !output_function(function, true)
+        || (integer && parameters.is_empty())
+        || parameters
+            .iter()
+            .any(|p| p.str("type") != Some(argument_type))
     {
         return None;
     }
@@ -618,7 +638,8 @@ fn inline_path_calls(program: &Node) -> Option<Node> {
     let mut calls = 0;
     let mut argv = None;
     for item in main.nodes("statements") {
-        if statements.is_empty()
+        if !integer
+            && statements.is_empty()
             && item.is("Declaration")
             && item.node("value")?.is("ProcessArguments")
             && !item.str("name")?.starts_with("utpath")
@@ -630,7 +651,13 @@ fn inline_path_calls(program: &Node) -> Option<Node> {
         if !item.is("Evaluate") || calls >= 16 {
             return None;
         }
-        statements.extend(path_call(function, item.node("expression")?, calls, argv)?);
+        statements.extend(procedure_call(
+            function,
+            item.node("expression")?,
+            calls,
+            argv,
+            integer,
+        )?);
         calls += 1;
     }
     if calls == 0 {
@@ -640,7 +667,12 @@ fn inline_path_calls(program: &Node) -> Option<Node> {
         .clone()
         .with("functions", Vec::<Node>::new())
         .with("main", main.clone().with("statements", statements));
-    super::sqlite_stream::plan(&result)?;
+    // Check the complete sequence so the calls share one execution budget.
+    if integer {
+        super::sqlite_flow::plan(&result)?;
+    } else {
+        super::sqlite_stream::plan(&result)?;
+    }
     Some(result)
 }
 

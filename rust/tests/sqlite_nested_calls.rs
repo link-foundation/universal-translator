@@ -47,3 +47,39 @@ console.log(grow(0, 2));
         );
     }
 }
+
+#[test]
+fn sqlite_isolates_and_bounds_consecutive_integer_procedures() {
+    let translator = Translator::new();
+    let source = r#"function sequence(bits) {
+  let limit = 1;
+  for (let bit = 0; bit < bits; bit++) {
+    limit *= 2;
+  }
+  for (let n = 1; n < limit; n++) {
+    console.log(n);
+  }
+}
+sequence(2);
+sequence(1);
+"#;
+    let result = check_equivalence(
+        &translator,
+        (source, "javascript"),
+        (None, "sql"),
+        Options::default(),
+    )
+    .unwrap();
+    assert!(result.equivalent);
+    for invalid in [
+        source.replace("sequence(1);", "sequence(54);"),
+        source.replace("console.log(n);", "sequence(n);"),
+        source.replace("limit *= 2;", "limit = Math.trunc(limit / bit);"),
+    ] {
+        assert!(
+            translator
+                .translate(&invalid, "javascript", "sql", Mode::default())
+                .is_err()
+        );
+    }
+}

@@ -61,3 +61,47 @@ console.log(grow(0, 2));
     );
   }
 });
+
+const procedure = `function sequence(bits) {
+  let limit = 1;
+  for (let bit = 0; bit < bits; bit++) {
+    limit *= 2;
+  }
+  for (let n = 1; n < limit; n++) {
+    console.log(n);
+  }
+}
+sequence(2);
+sequence(1);
+`;
+
+it('isolates the counters of consecutive integer procedures in SQLite', () => {
+  const result = checkEquivalence(translator, {
+    source: procedure,
+    from: 'javascript',
+    to: 'sql',
+  });
+  assert.ok(result.equivalent, JSON.stringify(result.differences));
+  const sql = result.translation;
+  const back = checkEquivalence(translator, {
+    source: sql,
+    from: 'sql',
+    to: 'javascript',
+  });
+  assert.ok(back.equivalent, JSON.stringify(back.differences));
+  if (!translationOnly) {
+    const runs = [{ stdout: '1\n2\n3\n1\n' }];
+    assertBehavior(fixtureObserver(), sql, 'sql', runs);
+    assertBehavior(fixtureObserver(), back.translation, 'javascript', runs);
+  }
+});
+
+it('checks each procedure invocation for overflow or recursive calls', () => {
+  for (const invalid of [
+    procedure.replace('sequence(1);', 'sequence(54);'),
+    procedure.replace('console.log(n);', 'sequence(n);'),
+    procedure.replace('limit *= 2;', 'limit = Math.trunc(limit / bit);'),
+  ]) {
+    assert.throws(() => translator.translate(invalid, 'javascript', 'sql'));
+  }
+});
