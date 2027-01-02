@@ -62,12 +62,12 @@ modules:
           sha256 b916a38f84d32a5a4f0f72da97487547eb235419748ce2a0c8d3c96a41df4899
           reexports
         js/src/questions/lookup.js
-          sha256 e1eaa113746bd5a74db12c8829a36835dc5f248797a6e6fd4b203b2ff8cf9926
+          sha256 921239571a3d7326e6880c7b1b88cd996ab1a9e85dbe3205ac1ee13c34fb67e3
           reexports
             validPath
       rust
         rust/src/questions.rs
-          sha256 22130818e0a014f2fb52877f1e550eb741c5cd3407a7f44337767fcc4a640e4b
+          sha256 0cca210600adbe579e3070405c15afe488ff8905aca53e8d7a6b906ebc93e462
           reexports
     api
       api
@@ -125,12 +125,12 @@ modules:
       translate
         implementations
           rust
-            rust/src/questions.rs function translate 362
+            rust/src/questions.rs function translate 403
       translatequestion
         implementations
           javascript
             js/src/questions/lookup.d.ts function translateQuestion 15
-            js/src/questions/lookup.js function translateQuestion 276
+            js/src/questions/lookup.js function translateQuestion 303
       withquestionapi
         implementations
           rust
@@ -138,11 +138,11 @@ modules:
       write
         implementations
           rust
-            rust/src/questions.rs function write 316
+            rust/src/questions.rs function write 346
       writelookup
         implementations
           javascript
-            js/src/questions/lookup.js function writeLookup 235
+            js/src/questions/lookup.js function writeLookup 258
   'module:js/src/questions/source.js'
     kind module
     files
