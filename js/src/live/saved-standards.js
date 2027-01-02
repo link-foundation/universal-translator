@@ -217,6 +217,18 @@ function orderedStandards(items) {
   return ordered;
 }
 
+// Programming versions snapshot the parent syntax when registered.
+// Refresh descendants in the editor as a newly started worker would.
+function refreshDescendants(ordered, id) {
+  const updated = new Set([id]);
+  for (const record of ordered) {
+    if (record.kind === 'programming' && updated.has(parentChoice(record))) {
+      registerStandard(record);
+      updated.add(record.id);
+    }
+  }
+}
+
 // Save the entries of a vocabulary editor as a standard of one's own made
 // from the closest language (a choice such as "python@2" or
 // "minimal-english"); returns the choice of the new standard.
@@ -263,6 +275,9 @@ export function saveStandard(storage, { closest, group, name, entries }) {
     item,
   ]);
   registerStandard(item);
+  if (programming && current) {
+    refreshDescendants(ordered, id);
+  }
   store(storage, ordered);
   return id;
 }

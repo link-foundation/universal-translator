@@ -64,6 +64,10 @@ for (const [group, closest, vocabulary, edits, unregister] of [
         savedStandards(storage).map(({ id }) => id),
         [parent, child]
       );
+      assert.deepEqual(
+        vocabulary(child).find((entry) => entry.concept === edits[1][0])?.words,
+        [edits[1][1]]
+      );
       const before = text;
       assert.throws(() => removeStandard(storage, parent), /extends/u);
       assert.throws(() => save(child, 'My edition', []), /Circular/u);
