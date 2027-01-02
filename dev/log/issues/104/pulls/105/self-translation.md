@@ -1,0 +1,53 @@
+# Engine translation at 9a5e2cc7a
+
+[Issue 32](https://github.com/link-foundation/universal-translator/issues/32)
+asks for a comparison with the maintained Rust port and for regeneration
+to prevent drift. There are two different tests of completeness.
+
+* The [forward report](evidence/engine-report.md.gz) lists 395 JavaScript
+  modules and 15 declarations. It links each source to its Rust candidates
+  and lists missing capabilities. Of the 395, 20 emitted a module, 264
+  emitted fragments and 111 emitted no Rust. None passed the separate
+  whole-program translation path. The [archive](evidence/engine-diffs.tar.gz)
+  includes the full JSON report with line ranges and 318 comparisons of
+  emitted text with Rust candidates. A file with no output has no patch.
+  Empty patches mean that the emitted bytes match.
+* The [two-way audit](evidence/engine-roundtrip.jsonl.gz) checks each
+  original file independently. JavaScript passed 20 of 395, declarations
+  passed 5 of 15 and Rust passed 11 of 369. The two JSON files in
+  `js/src` contain halves of one compiled WebAssembly dependency. They
+  were counted as JavaScript statements by the original audit. The
+  [Rust-to-Python test](../../../../../../js/tests/rust-python.test.js)
+  loads the combined module and exercises its public entry points.
+
+Both reports count files. They cannot establish that a Rust module with
+a different representation implements the same API. Six derived files
+match byte for byte. The regeneration test now includes the corpus
+frequency tables and numeric annotations. A separate comparison rejects
+any newly identical module missing from the regeneration list.
+
+## Reproduction
+
+Choose a fresh output directory. The last command exits 1 while any
+source is refused and reports separate counts by language. The
+`programs` job uploads this JSONL even when another parity step fails.
+
+```sh
+node experiments/issue-32/self-translate.mjs --check-derived
+node experiments/issue-32/self-translate.mjs --output ./engine-audit
+node --test --test-concurrency=1 js/tests/{source-roundtrip,rust-python}.test.js
+node experiments/issue-57-session/audit-self-translation.mjs > engine-audit/roundtrip.jsonl
+```
+
+The forward audit initially stopped at inherited TypeScript interfaces
+and tagged templates because the syntax inventory lacked entries.
+The inventory now records both obligations. The writer still needs to
+preserve interface inheritance and the raw and cooked strings passed to
+a tag. At this revision 385 files contain export obligations and 338
+contain imports. A safe module translation needs resolved bindings,
+initialization order and target APIs. Dynamic property access in 369
+files and implicit coercions in 366 require value and type information
+before the writer can choose equivalent Rust operations. Check any
+extension against the original file, the emitted file and the return
+translation before counting it. Fragment output stays outside the
+successful totals.
