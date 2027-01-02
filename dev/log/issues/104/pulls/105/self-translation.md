@@ -1,4 +1,6 @@
-# Engine translation at 9a5e2cc7a
+# Engine translation
+
+## Initial comparison at 9a5e2cc7a
 
 [Issue 32](https://github.com/link-foundation/universal-translator/issues/32)
 asks for a comparison with the maintained Rust port and for regeneration
@@ -63,3 +65,30 @@ function. All 35 source, reverse, round-trip and text export tests passed
 under Node. Bun also verified regeneration and the separate Objpak
 runtime generator. Its output uses language-specific constants, so it
 stays separate from the general module count.
+
+
+## Declaration and runtime comparison at 4d87ddc40
+
+The [forward audit](evidence/self-report-7.md.gz) covered 397 JavaScript
+files and 15 declarations. Twenty files yielded modules, 265 yielded
+fragments and 112 yielded no Rust. Six declarations yielded Rust API
+signatures. Nine declarations were refused. This comparison matches
+declarations to the port of their runtime file and reports signature
+differences separately from executable implementations.
+
+The [two-way report](evidence/typed-self.jsonl.gz) and
+[counts](evidence/typed-self.log.gz) cover the same files plus 370 Rust
+sources. The passing paths include 20 JavaScript modules, 11 Rust modules
+and six TypeScript declarations. All 745 refusals still fail the gate.
+The interface for question lookups now retains the named string union and
+field documentation. The [Node](evidence/typed-forward.log.gz) and
+[Bun](evidence/typed-forward-bun.log.gz) runs passed 42 tests each.
+[Seven derived modules](evidence/typed-derived.log.gz) still regenerate exactly.
+
+The interval comparison exposed two concrete differences in the
+handwritten Rust implementation. Trimming used the Rust whitespace set
+instead of the ECMAScript set for U+FEFF and U+0085, and subtracting one
+from a recovery row of zero could underflow. See the [whitespace](evidence/spans-before.log.gz)
+and [row](evidence/spans-row-before.log.gz) regressions, the
+[Rust comparison](evidence/spans-rs-before.log.gz) and the
+[18 passing comparisons and six tests](evidence/spans-after.log.gz).

@@ -65,7 +65,19 @@ for name in ["issue-104.json", "pr-105.json", "issues-104-comments.json",
              "164821620350.log", "selection-before.log", "selection-after.log",
              "derive-7-before.log", "derive-7-tests.log", "runtime-before.log",
              "runtime-after.log", "bun-self.log", "links-before.log",
-             "links-after.log", "bash-small2.log"]:
+             "links-after.log", "bash-small2.log",
+             "blank-before.log", "blank-after.log", "blank-focused.log",
+             "strict-blank.log", "nest-before.log", "nest-after.log",
+             "parity-final2.log", "164826373772.log", "164826373891.log",
+             "164826373607.log", "164826693329.log", "164829931087.log",
+             "164828928337.log", "164828928633.log", "164828928693.log",
+             "cargo-535-before.log", "cargo-535-after.log", "spans-before.log",
+             "spans-row-before.log", "spans-rs-before.log", "spans-after.log",
+             "declarations-before.log", "declarations-after.log", "typed-forward.log",
+             "typed-forward-bun.log", "typed-derived.log", "inv-c5e-more.log",
+             "typed-self.log", "typed-self.jsonl", "self-report-7.md",
+             "parity-three.log", "open-three.log", "164833458203.log",
+             "164833458267.log", "164833458273.log"]:
     pack(source / name, name)
 (dest / "README.md").write_text("""# Captured Actions evidence
 
