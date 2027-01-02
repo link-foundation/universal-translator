@@ -15,6 +15,8 @@ const declare = (key, value) =>
   node('Declaration', { name: key, type: 'integer', mutable: true, value });
 const set = (key, value) =>
   node('Assignment', { name: key, operator: '=', value });
+const binary = (operator, left, right) =>
+  node('Binary', { operator, left, right });
 const literal = (v) =>
   v?.kind === 'Number' && v.type === 'integer' && Number.isSafeInteger(v.value);
 
@@ -45,9 +47,8 @@ function entry(item) {
   }
 }
 
-// Consecutive constant matches become a scan of immutable key/value
-// columns. The last matching write wins and an absent key leaves the
-// original default intact. The key must not change during the scan.
+// Index dense zero-based keys directly. Scan other keys in source order
+// so the last matching write wins. Missing keys keep the original default.
 function compact(items, header) {
   const result = [];
   for (let pos = 0; pos < items.length;) {
@@ -68,7 +69,7 @@ function compact(items, header) {
     }
     pos += rows.length;
     const cursor = `utcallscan${header.length}`;
-    function column(field) {
+    function column(field, index = cursor) {
       const key = `utcalltable${header.length}`;
       const elements = rows.map((row) => row[field]);
       header.push(
@@ -79,13 +80,19 @@ function compact(items, header) {
           value: node('ArrayLiteral', { elements }),
         })
       );
-      return node('Index', { array: name(key), index: name(cursor) });
+      return node('Index', { array: name(key), index: name(index) });
     }
-    const condition = node('Binary', {
-      operator: 'equal',
-      left: name(first.key),
-      right: column('index'),
-    });
+    if (rows.every((row, i) => row.index.value === i)) {
+      const condition = binary(
+        'and',
+        binary('greaterOrEqual', name(first.key), number(0)),
+        binary('less', name(first.key), number(rows.length))
+      );
+      const then = block([set(first.target, column('value', first.key))]);
+      result.push(node('If', { condition, then }));
+      continue;
+    }
+    const condition = binary('equal', name(first.key), column('index'));
     const then = block([set(first.target, column('value'))]);
     result.push(
       node('CountingLoop', {

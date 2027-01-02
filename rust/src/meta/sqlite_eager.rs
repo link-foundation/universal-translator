@@ -58,8 +58,8 @@ fn column(header: &mut Vec<Node>, cursor: &str, elements: Vec<Node>) -> Node {
         .with("index", name(cursor))
 }
 
-// Scan immutable keys in source order. Repeated keys keep their last
-// write, and an absent key does not disturb the original default.
+// Index dense zero-based keys directly. Scan other keys in source order
+// so the last matching write wins. Missing keys keep the original default.
 fn compact(body: Node, header: &mut Vec<Node>) -> Node {
     if !body.is("Block") {
         return body;
@@ -85,6 +85,28 @@ fn compact(body: Node, header: &mut Vec<Node>) -> Node {
             continue;
         }
         pos += rows.len();
+        if rows
+            .iter()
+            .enumerate()
+            .all(|(i, row)| integer_literal(row.index) == Some(i as f64))
+        {
+            let condition = binary(
+                "and",
+                binary("greaterOrEqual", name(first.key), number(0.0)),
+                binary("less", name(first.key), number(rows.len() as f64)),
+            );
+            let values = column(
+                header,
+                first.key,
+                rows.iter().map(|r| r.value.clone()).collect(),
+            );
+            out.push(
+                Node::new("If")
+                    .with("condition", condition)
+                    .with("then", block(vec![set(first.target, values)])),
+            );
+            continue;
+        }
         let cursor = format!("utcallscan{}", header.len());
         let keys = column(
             header,

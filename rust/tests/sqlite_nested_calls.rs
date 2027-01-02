@@ -1,6 +1,24 @@
 use universal_translator::{Mode, Options, Translator, check_equivalence};
 
 #[test]
+fn indexes_dense_helper_tables_without_rescanning_fixed_records() {
+    let translator = Translator::new();
+    let task: serde_json::Value =
+        serde_json::from_str(include_str!("../../examples/rosetta/12109.json")).unwrap();
+    let result = check_equivalence(
+        &translator,
+        (task["source"].as_str().unwrap(), "javascript"),
+        (None, "sql"),
+        Options::default(),
+    )
+    .unwrap();
+    assert!(result.equivalent);
+    translator
+        .translate(&result.translation, "sql", "javascript", Mode::default())
+        .unwrap();
+}
+
+#[test]
 fn sqlite_resumes_nested_arguments_across_guarded_tail_calls() {
     let translator = Translator::new();
     let task: serde_json::Value =

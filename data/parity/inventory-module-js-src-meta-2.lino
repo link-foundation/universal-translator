@@ -981,21 +981,21 @@ modules:
     files
       javascript
         js/src/meta/sqlite-eager.js
-          sha256 a4443c9cd4894a18f122d6c5c6f8740189408a6df27dbe514246e86758ec1ac8
+          sha256 c0c9254c218963c058effe71450677c722d9e53e182b07e87745049eea57c7ac
           reexports
       rust
         rust/src/meta/sqlite_eager.rs
-          sha256 6d5e8aa34079828ed7fc8340f990a3a27fd4aa4095d5a207aae8f5af36aee545
+          sha256 2b872c910216963f60baf7d2639299cf4e2eef2a81f9630f0c838c32fb7d81d1
           reexports
     api
       eagercalls
         implementations
           javascript
-            js/src/meta/sqlite-eager.js function eagerCalls 243
+            js/src/meta/sqlite-eager.js function eagerCalls 250
       inline
         implementations
           rust
-            rust/src/meta/sqlite_eager.rs function inline 326
+            rust/src/meta/sqlite_eager.rs function inline 348
   'module:js/src/meta/sqlite-files.js'
     kind module
     files

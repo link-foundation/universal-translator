@@ -4,6 +4,7 @@ import { it } from 'test-anywhere';
 import task from '../../examples/rosetta/1390.json' with { type: 'json' };
 import countedReturn from '../../examples/rosetta/2006.json' with { type: 'json' };
 import conditionalCall from '../../examples/rosetta/9910.json' with { type: 'json' };
+import records from '../../examples/rosetta/12109.json' with { type: 'json' };
 import tropical from '../../examples/rosetta/13784.json' with { type: 'json' };
 import factorial from '../../examples/rosetta/14387.json' with { type: 'json' };
 import { factorialByTrial } from '../../examples/rosetta/integer-search/factorial-primes.mjs';
@@ -17,6 +18,41 @@ import {
 import { checkEquivalence, createTranslator } from '../src/index.js';
 
 const translator = createTranslator();
+
+it('indexes dense helper tables without rescanning all 48 fixed-record slots', () => {
+  const result = checkEquivalence(translator, {
+    source: records.source,
+    from: 'javascript',
+    to: 'sql',
+  });
+  assert.ok(result.equivalent);
+  const back = translator.translate(result.translation, 'sql', 'javascript');
+  if (!translationOnly) {
+    assertBehavior(fixtureObserver(), result.translation, 'sql', records.runs);
+    assertBehavior(fixtureObserver(), back, 'javascript', records.runs);
+  }
+});
+
+it('keeps the default for missing keys and the last write for duplicates', () => {
+  for (const [keys, stdout] of [
+    [[0, 1, 2, 3, 4], '9\n1\n2\n3\n4\n5\n9\n'],
+    [[0, 1, 4, 1, 3], '9\n1\n4\n9\n5\n3\n9\n'],
+  ]) {
+    const rows = keys.map((key, i) => `  if (k === ${key}) { x = ${i + 1}; }`);
+    const source = `function get(k) {
+  let x = 9;
+${rows.join('\n')}
+  return x;
+}
+for (let i = 0; i < 7; i++) {
+  console.log(get(i - 1));
+}`;
+    const sql = translator.translate(source, 'javascript', 'sql');
+    if (!translationOnly) {
+      assertBehavior(fixtureObserver(), sql, 'sql', [{ stdout }]);
+    }
+  }
+});
 
 for (const [name, fixture, original] of [
   ['Super-Poulet', poulet, searchByCandidate],
