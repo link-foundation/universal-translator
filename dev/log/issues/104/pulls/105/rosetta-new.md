@@ -89,3 +89,21 @@ Both native Python outputs passed through `examples/rosetta/display-text.mjs`
 and the focused tests passed for both page readbacks, both scheduling checks
 and the two rendered text checks in `js/tests/rosetta-text-output.test.js`.
 The rainbow requires a terminal that supports 256-color SGR sequences.
+
+## Fraction interpreter and probabilistic primality
+
+* [Page 9886](https://github.com/acmeism/RosettaCodeData/blob/main/Task/Fractran/00-TASK.txt)
+  starts at 8 with the text `15/2 7/5` and a limit of 12 steps.
+  JavaScript reads the fractions each step. Python parses them once into
+  base-100 cells. Both fractions apply to 60, so choosing the first matters.
+  The program halts at 9261 after six steps. The native test reduces the
+  limit to two and checks that the run ends at 450 instead.
+* [Page 2006](https://github.com/acmeism/RosettaCodeData/blob/main/Task/Miller-Rabin-primality-test/00-TASK.txt)
+  draws up to five bases per sample. The two programs use different fixed
+  seeds, different multipliers and opposite bit orders in modular powering.
+  The ten odd samples range from 3 to 8191. The flags matched trial division
+  for every sample. A positive flag means probably prime.
+
+The four focused translation and scheduling tests passed. Run
+`python experiments/issue-104/check-new-contracts.py 10011 18902 9886 2006`
+to repeat the native Python and displayed output checks.

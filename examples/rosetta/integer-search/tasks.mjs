@@ -1,3 +1,5 @@
+import { fractran } from './fractran.mjs';
+import { millerRabin } from './miller-rabin.mjs';
 import { ordinal, rainbow } from './ordinal-rainbow.mjs';
 import { binomialPrimes } from './binomial-primes.mjs';
 import { adicRoot, multiplicativeOrder } from './order-and-roots.mjs';
@@ -805,6 +807,7 @@ export const integerGroups = {
     castingOut,
   ],
   'rosetta-divisibility': [
+    millerRabin,
     binomialPrimes,
     mersenneFactor,
     wolstenholme,
@@ -831,6 +834,7 @@ export const integerGroups = {
   ],
   'rosetta-collections': [
     ...collections,
+    fractran,
     hashJoin,
     ...lists,
     ...arrayScans,
