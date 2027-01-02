@@ -10,6 +10,7 @@ import { planRecursion } from './sqlite-recursions.js';
 import { fixedPoint } from './sqlite-fixed.js';
 import { specializeCalls } from './sqlite-specialize.js';
 import { inlineIntegerHelper } from './sqlite-helper.js';
+import { eagerCalls } from './sqlite-eager.js';
 import { planIntegerFlow } from './sqlite-flow.js';
 import { name, node, number, rewrite, text, walk } from './tree.js';
 
@@ -799,8 +800,15 @@ function specializeOutput(program, onRejection) {
     specializeTextInputs(program, functionFields, onRejection) ??
     specializeArrayInputs(program, functionFields) ??
     specializeContinuations(program, functionFields) ??
-    inlineIntegerHelper(program, functionFields) ??
+    specializeIntegerCalls(program, onRejection) ??
     inlineOutputCalls(program)
+  );
+}
+
+function specializeIntegerCalls(program, onRejection) {
+  return (
+    inlineIntegerHelper(program, functionFields) ??
+    eagerCalls(program, functionFields, onRejection)
   );
 }
 

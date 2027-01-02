@@ -808,6 +808,7 @@ fn specialize_output(mut program: Node) -> Node {
         .or_else(|| super::sqlite_array_inputs::specialize(&program))
         .or_else(|| super::sqlite_continuations::specialize(&program))
         .or_else(|| super::sqlite_helper::inline(&program))
+        .or_else(|| super::sqlite_eager::inline(&program))
         .or_else(|| output_statements(&program))
     else {
         return program;

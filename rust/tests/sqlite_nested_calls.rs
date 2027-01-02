@@ -132,3 +132,49 @@ for (let a = 0; a < 3; a++) {
         );
     }
 }
+
+#[test]
+fn sqlite_preserves_defaults_and_the_last_matching_write_in_nested_calls() {
+    let source = r#"function lookup(i) {
+  let v = 11;
+  if (i === 2) { v = 3; }
+  if (i === 3) { v = 0; }
+  if (i === 7) { v = 1; }
+  if (i === 1) { v = 8; }
+  if (i === 1) { v = 2; }
+  return v;
+}
+function pair(i) {
+  let v = lookup(lookup(i)) + lookup(i);
+  return v;
+}
+for (let i = 0; i < 4; i++) {
+  if (i > 0) {
+    console.log(pair(Math.trunc(3 / i)));
+  }
+}
+console.log(pair(0));"#;
+    let translator = Translator::new();
+    let result = check_equivalence(
+        &translator,
+        (source, "javascript"),
+        (None, "sql"),
+        Options::default(),
+    )
+    .unwrap();
+    assert!(result.equivalent);
+    assert!(result.translation.contains("json_extract(v_utcalltable"));
+    for invalid in [
+        source.replace("i > 0", "i >= 0"),
+        source.replacen("return v;", "return pair(v);", 1),
+        source.replace("v = 8;", "v = outside;"),
+        source.replacen("return v;", "console.log(v); return v;", 1),
+        source.replace("i > 0", "i > 0 && pair(i) > 1"),
+    ] {
+        assert!(
+            translator
+                .translate(&invalid, "javascript", "sql", Mode::default())
+                .is_err()
+        );
+    }
+}

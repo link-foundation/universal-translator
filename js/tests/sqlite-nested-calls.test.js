@@ -153,3 +153,59 @@ for (let a = 0; a < 3; a++) {
     assert.throws(() => translator.translate(invalid, 'javascript', 'sql'));
   }
 });
+
+const guardedLookup = `function lookup(i) {
+  let v = 11;
+  if (i === 2) { v = 3; }
+  if (i === 3) { v = 0; }
+  if (i === 7) { v = 1; }
+  if (i === 1) { v = 8; }
+  if (i === 1) { v = 2; }
+  return v;
+}
+function pair(i) {
+  let v = lookup(lookup(i)) + lookup(i);
+  return v;
+}
+for (let i = 0; i < 4; i++) {
+  if (i > 0) {
+    console.log(pair(Math.trunc(3 / i)));
+  }
+}
+console.log(pair(0));`;
+
+it('evaluates nested SQLite calls in place and preserves ordered lookup defaults', () => {
+  const result = checkEquivalence(translator, {
+    source: guardedLookup,
+    from: 'javascript',
+    to: 'sql',
+  });
+  assert.ok(result.equivalent, JSON.stringify(result.differences));
+  const back = translator.translate(result.translation, 'sql', 'javascript');
+  if (!translationOnly) {
+    const runs = [{ stdout: '11\n5\n5\n22\n' }];
+    for (const [language, code] of [
+      ['javascript', guardedLookup],
+      ['sql', result.translation],
+      ['javascript', back],
+    ]) {
+      assertBehavior(fixtureObserver(), code, language, runs);
+    }
+  }
+});
+
+it('rejects unsafe nested calls, unbound reads and reordered effects', () => {
+  for (const unsafe of [
+    guardedLookup.replace('i > 0', 'i >= 0'),
+    guardedLookup.replace('return v;', 'return pair(v);'),
+    guardedLookup.replace('v = 8;', 'v = outside;'),
+    guardedLookup.replace('return v;', 'console.log(v); return v;'),
+    guardedLookup.replace('i > 0', 'i > 0 && pair(i) > 1'),
+  ]) {
+    assert.throws(
+      () => translator.translate(unsafe, 'javascript', 'sql'),
+      undefined,
+      unsafe
+    );
+  }
+});

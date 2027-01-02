@@ -560,7 +560,7 @@ fn compose(functions: &[&Node], main: &Node) -> Option<Node> {
     (valid && by_name.is_empty()).then(|| root.clone().with("body", body))
 }
 
-fn integer_function(function: &Node, single: bool) -> Option<()> {
+pub(super) fn integer_function(function: &Node, single: bool) -> Option<()> {
     if !function.is("Function")
         || (function.str("returnType")? != "integer"
             && !(single && matches!(function.str("returnType")?, "boolean" | "text")))

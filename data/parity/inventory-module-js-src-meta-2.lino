@@ -599,11 +599,11 @@ modules:
     files
       javascript
         js/src/meta/sql-values.js
-          sha256 a869957197c965a4b5fd513729e39bfd413cd5f703f813952cda8b450f51895c
+          sha256 9b8d0511f0d4a17049f09ccee2ad11089eb77ec40816242e4570ec479ed4c712
           reexports
       rust
         rust/src/meta/sql_values.rs
-          sha256 25538d93f0000533daf7f72a7f083db3a0bfe73f6af058c2f45ed177131f5d8f
+          sha256 4d7260527301602a0a455925fca80069eaebc16410ca2e0984627305c310df18
           reexports
     api
       binary
@@ -621,15 +621,15 @@ modules:
       issqloutput
         implementations
           javascript
-            js/src/meta/sql-values.js function isSqlOutput 214
+            js/src/meta/sql-values.js function isSqlOutput 215
       issqlselection
         implementations
           javascript
-            js/src/meta/sql-values.js function isSqlSelection 80
+            js/src/meta/sql-values.js function isSqlSelection 81
       issqltext
         implementations
           javascript
-            js/src/meta/sql-values.js function isSqlText 92
+            js/src/meta/sql-values.js function isSqlText 93
       loweroutput
         implementations
           rust
@@ -637,7 +637,7 @@ modules:
       lowersqloutput
         implementations
           javascript
-            js/src/meta/sql-values.js function lowerSqlOutput 551
+            js/src/meta/sql-values.js function lowerSqlOutput 552
       printedboolean
         implementations
           rust
@@ -657,31 +657,31 @@ modules:
       sqlbinaryoperators
         implementations
           javascript
-            js/src/meta/sql-values.js VariableDeclarator sqlBinaryOperators 17
+            js/src/meta/sql-values.js VariableDeclarator sqlBinaryOperators 18
       sqlitewritesunescaped
         implementations
           javascript
-            js/src/meta/sql-values.js function sqliteWritesUnescaped 45
+            js/src/meta/sql-values.js function sqliteWritesUnescaped 46
       sqlprintedboolean
         implementations
           javascript
-            js/src/meta/sql-values.js function sqlPrintedBoolean 206
+            js/src/meta/sql-values.js function sqlPrintedBoolean 207
       sqlprintedinteger
         implementations
           javascript
-            js/src/meta/sql-values.js function sqlPrintedInteger 155
+            js/src/meta/sql-values.js function sqlPrintedInteger 156
       sqlprintedlength
         implementations
           javascript
-            js/src/meta/sql-values.js function sqlPrintedLength 100
+            js/src/meta/sql-values.js function sqlPrintedLength 101
       sqlprintedliteral
         implementations
           javascript
-            js/src/meta/sql-values.js function sqlPrintedLiteral 58
+            js/src/meta/sql-values.js function sqlPrintedLiteral 59
       sqlunaryoperators
         implementations
           javascript
-            js/src/meta/sql-values.js VariableDeclarator sqlUnaryOperators 35
+            js/src/meta/sql-values.js VariableDeclarator sqlUnaryOperators 36
       textvalue
         implementations
           rust
@@ -976,6 +976,26 @@ modules:
         implementations
           rust
             rust/src/meta/sqlite_draw_loop.rs function stop_value 13
+  'module:js/src/meta/sqlite-eager.js'
+    kind module
+    files
+      javascript
+        js/src/meta/sqlite-eager.js
+          sha256 9a393b8afe99f3c52a507485bd6cfaf17edd47ee9a785ffee82189b3f4e1aa6c
+          reexports
+      rust
+        rust/src/meta/sqlite_eager.rs
+          sha256 d78544c374db61aa89e68816686c6e3e361cdde0c3955a69a5a319d6b030d2b9
+          reexports
+    api
+      eagercalls
+        implementations
+          javascript
+            js/src/meta/sqlite-eager.js function eagerCalls 194
+      inline
+        implementations
+          rust
+            rust/src/meta/sqlite_eager.rs function inline 260
   'module:js/src/meta/sqlite-files.js'
     kind module
     files
@@ -1067,7 +1087,7 @@ modules:
           reexports
       rust
         rust/src/meta/sqlite_helper.rs
-          sha256 de9430c668ce43ace31c4467a44f17cd2ed6d1b2bef4d5cdd1f6498fb4c2b000
+          sha256 091de3f100670ac0e9e1789a99a0c31f8d48aa9fdf2eec6ca64084526ce7ede4
           reexports
     api
       declare
@@ -1088,6 +1108,10 @@ modules:
         implementations
           javascript
             js/src/meta/sqlite-helper.js function inlineIntegerHelper 884
+      integerfunction
+        implementations
+          rust
+            rust/src/meta/sqlite_helper.rs function integer_function 563
       lowertextexits
         implementations
           rust
