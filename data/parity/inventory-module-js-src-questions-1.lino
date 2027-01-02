@@ -4,48 +4,48 @@ modules:
     files
       javascript
         js/src/questions/catalog.js
-          sha256 25f5b9e6f472c812b1ff3e6e49e869db383bca00fdc22def0f248eb9269647df
+          sha256 48723e87f3db8a9fe4921e7e8b162713ae90bae201da8ac5c0ad6a50ec83950d
           reexports
         js/src/questions/identities.js
           sha256 34d5ca22360f9ffca9202caa070e3625c5e6b9cb00204b1bb1268c6202592a65
           reexports
       rust
         rust/src/questions/catalog.rs
-          sha256 8cb75928f289e65af435ea71095ae54aa2abc10c5a9e11e4a161bf75af4e48e7
+          sha256 c835eba96eae81e0c57a6e8ba4df70893c61829a5e6462a2da31316dc90e09fa
           reexports
     api
       catalog
         implementations
           javascript
-            js/src/questions/catalog.js VariableDeclarator catalog 396
+            js/src/questions/catalog.js VariableDeclarator catalog 445
       compile
         implementations
           rust
-            rust/src/questions/catalog.rs function compile 430
+            rust/src/questions/catalog.rs function compile 464
       compilequestions
         implementations
           javascript
-            js/src/questions/catalog.js function compileQuestions 284
+            js/src/questions/catalog.js function compileQuestions 328
       expand
         implementations
           rust
-            rust/src/questions/catalog.rs function expand 31
+            rust/src/questions/catalog.rs function expand 44
       recognize
         implementations
           javascript
-            js/src/questions/catalog.js function recognize 103
+            js/src/questions/catalog.js function recognize 160
           rust
-            rust/src/questions/catalog.rs function recognize 53
-      recognizeselector
+            rust/src/questions/catalog.rs function recognize 67
+      recognizeprefix
         implementations
           rust
-            rust/src/questions/catalog.rs function recognize_selector 57
+            rust/src/questions/catalog.rs function recognize_prefix 71
       render
         implementations
           javascript
-            js/src/questions/catalog.js function render 89
+            js/src/questions/catalog.js function render 117
           rust
-            rust/src/questions/catalog.rs function render 27
+            rust/src/questions/catalog.rs function render 28
       validatedocument
         implementations
           javascript
@@ -53,21 +53,21 @@ modules:
       validpath
         implementations
           javascript
-            js/src/questions/catalog.js function validPath 15
+            js/src/questions/catalog.js function validPath 16
   'module:js/src/questions/lookup.js'
     kind module
     files
       javascript
         js/src/questions/lookup.d.ts
-          sha256 de6955d57fcd74c932d1f1f49d1b639bc431716336c03562a0516a116786ebdc
+          sha256 712d498d51602642514c74957e232ff81a44e3d75c58fe681a5184ee29a13dd0
           reexports
         js/src/questions/lookup.js
-          sha256 61d4ef315074742f0d05c4fef775123b9744c0f3423037b77745223fe1dab3f7
+          sha256 e1eaa113746bd5a74db12c8829a36835dc5f248797a6e6fd4b203b2ff8cf9926
           reexports
             validPath
       rust
         rust/src/questions.rs
-          sha256 27fcdd5cff242a95c79bd31ee9eefef12a3636a873772bc392c89ab00f624cf2
+          sha256 22130818e0a014f2fb52877f1e550eb741c5cd3407a7f44337767fcc4a640e4b
           reexports
     api
       api
@@ -77,7 +77,7 @@ modules:
       dialect
         implementations
           rust
-            rust/src/questions.rs function dialect 203
+            rust/src/questions.rs function dialect 207
       from
         implementations
           javascript
@@ -89,7 +89,7 @@ modules:
       lookup
         implementations
           rust
-            rust/src/questions.rs function lookup 263
+            rust/src/questions.rs function lookup 283
       lookupdialect
         implementations
           javascript
@@ -97,15 +97,15 @@ modules:
       lookupof
         implementations
           javascript
-            js/src/questions/lookup.js function lookupOf 80
+            js/src/questions/lookup.js function lookupOf 83
       lookupprogram
         implementations
           javascript
-            js/src/questions/lookup.js function lookupProgram 62
+            js/src/questions/lookup.js function lookupProgram 65
       path
         implementations
           javascript
-            js/src/questions/lookup.d.ts TSPropertySignature QuestionOptions.path 7
+            js/src/questions/lookup.d.ts TSPropertySignature QuestionOptions.path 11
       questionapi
         implementations
           javascript
@@ -117,38 +117,38 @@ modules:
       readlookup
         implementations
           javascript
-            js/src/questions/lookup.js function readLookup 188
+            js/src/questions/lookup.js function readLookup 191
       readsource
         implementations
           rust
-            rust/src/questions.rs function read_source 207
+            rust/src/questions.rs function read_source 211
       translate
         implementations
           rust
-            rust/src/questions.rs function translate 342
+            rust/src/questions.rs function translate 362
       translatequestion
         implementations
           javascript
-            js/src/questions/lookup.d.ts function translateQuestion 9
-            js/src/questions/lookup.js function translateQuestion 259
+            js/src/questions/lookup.d.ts function translateQuestion 13
+            js/src/questions/lookup.js function translateQuestion 276
       withquestionapi
         implementations
           rust
-            rust/src/questions.rs function with_question_api 14
+            rust/src/questions.rs function with_question_api 13
       write
         implementations
           rust
-            rust/src/questions.rs function write 296
+            rust/src/questions.rs function write 316
       writelookup
         implementations
           javascript
-            js/src/questions/lookup.js function writeLookup 218
+            js/src/questions/lookup.js function writeLookup 235
   'module:js/src/questions/source.js'
     kind module
     files
       javascript
         js/src/questions/source.js
-          sha256 41e9b4c356e28f29688230455691c62e96e8cb2b9bd7ce986ad2da759e8a74e1
+          sha256 7e3d20c15d58577831d9f06bd3b2a4b373c4f02fc772226c086e2e93a0eaa3dc
           reexports
       rust
         rust/src/questions/source.rs

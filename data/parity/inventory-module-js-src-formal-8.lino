@@ -1,4 +1,24 @@
 modules:
+  'module:js/src/formal/regex-lowering.js'
+    kind module
+    files
+      javascript
+        js/src/formal/regex-lowering.js
+          sha256 0149d91d046dbb51016d0a2893ba334ff9d213446763fbaf776e92db95dc2356
+          reexports
+      rust
+        rust/src/formal/regex_lowering.rs
+          sha256 99bcc9ffe1e363333fc86f74a7aa19e7892eb8129d8f346dc27282fec36e2207
+          reexports
+    api
+      lower
+        implementations
+          rust
+            rust/src/formal/regex_lowering.rs function lower 392
+      lowerregex
+        implementations
+          javascript
+            js/src/formal/regex-lowering.js function lowerRegex 331
   'module:js/src/formal/regex-operations.js'
     kind module
     files
@@ -1431,69 +1451,3 @@ modules:
         implementations
           rust
             rust/src/formal/versions.rs function with_version 226
-  'module:js/src/formal/wide-accumulators.js'
-    kind module
-    files
-      javascript
-        js/src/formal/wide-accumulators.js
-          sha256 dd78384f8d1298980f6820525a30097af73c718b0d8e5be8a1dd63db2cf8fa75
-          reexports
-      rust
-        rust/src/formal/wide_accumulators.rs
-          sha256 07f5c8283e0e6b6652f1a2d6ad40b6c527bc22f979619023bc4c67ced82858a1
-          reexports
-    api
-      checkcasts
-        implementations
-          javascript
-            js/src/formal/wide-accumulators.js function checkCasts 290
-          rust
-            rust/src/formal/wide_accumulators.rs function check_casts 351
-      declaration
-        implementations
-          javascript
-            js/src/formal/wide-accumulators.js function declaration 367
-          rust
-            rust/src/formal/wide_accumulators.rs function declaration 24
-      javaindexoperand
-        implementations
-          javascript
-            js/src/formal/wide-accumulators.js function javaIndexOperand 523
-          rust
-            rust/src/formal/wide_accumulators.rs function java_index_operand 578
-      operation
-        implementations
-          javascript
-            js/src/formal/wide-accumulators.js function operation 434
-          rust
-            rust/src/formal/wide_accumulators.rs function operation 469
-      scalarsyntax
-        implementations
-          javascript
-            js/src/formal/wide-accumulators.js function scalarSyntax 225
-          rust
-            rust/src/formal/wide_accumulators.rs function scalar_syntax 276
-      typename
-        implementations
-          javascript
-            js/src/formal/wide-accumulators.js function typeName 363
-          rust
-            rust/src/formal/wide_accumulators.rs function type_name 20
-      variadicvalue
-        implementations
-          javascript
-            js/src/formal/wide-accumulators.js function variadicValue 286
-          rust
-            rust/src/formal/wide_accumulators.rs function variadic_value 342
-      wideargument
-        implementations
-          javascript
-            js/src/formal/wide-accumulators.js function wideArgument 280
-          rust
-            rust/src/formal/wide_accumulators.rs function wide_argument 335
-      widen
-        implementations
-          javascript
-            js/src/formal/wide-accumulators.js function widen 316
-          rust
-            rust/src/formal/wide_accumulators.rs function widen 378

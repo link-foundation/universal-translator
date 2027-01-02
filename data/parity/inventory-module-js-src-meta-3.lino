@@ -270,7 +270,7 @@ modules:
           reexports
       rust
         rust/src/meta/sqlite_word_inputs.rs
-          sha256 271308ad187a40c19edbd6053ca9c7ff31a4a060502ec62cebdb00e9dafe00de
+          sha256 4c958b740b62558be7e30ed5b09d95e924af754b96d88c042388b194a1635c51
           reexports
     api
       dictionaryslices
@@ -315,6 +315,10 @@ modules:
         implementations
           rust
             rust/src/meta/sqlite_word_inputs.rs function shared_delimiters 321
+      tryrewrite
+        implementations
+          rust
+            rust/src/meta/sqlite_word_inputs.rs function try_rewrite 104
       wordinputs
         implementations
           javascript
@@ -327,6 +331,26 @@ modules:
         implementations
           javascript
             js/src/meta/sqlite-word-inputs.js function wordTraversal 437
+  'module:js/src/meta/sqlite-word-order.js'
+    kind module
+    files
+      javascript
+        js/src/meta/sqlite-word-order.js
+          sha256 75d0db27f0ceedf7cc422dbdd52a8e009fc5d066bc46307aa4083c534e9ba07c
+          reexports
+      rust
+        rust/src/meta/sqlite_array_inputs/word_order.rs
+          sha256 37017e481eaf48fddb492c5d77061dae70cb06138ad39ad0a156542de2283568
+          reexports
+    api
+      ranked
+        implementations
+          rust
+            rust/src/meta/sqlite_array_inputs/word_order.rs function ranked 132
+      rankedwords
+        implementations
+          javascript
+            js/src/meta/sqlite-word-order.js function rankedWords 173
   'module:js/src/meta/text-repetition.js'
     kind module
     files
@@ -605,45 +629,45 @@ modules:
     files
       javascript
         js/src/meta/truth.js
-          sha256 6f0ea1cecd75088c8de523e2b92cce1c6f60f002f5535940f03f74ea6409bcdc
+          sha256 773fae400a0a215d6a9199b3b33b9856274258d318eaf4ec7c89bddba6c8ff3e
           reexports
       rust
         rust/src/meta/truth.rs
-          sha256 7f56333293824239bc579aa58038b1335818496410e9256e76a1c9c3ca45b9a5
+          sha256 dd14cb12dd64722351b0478193fea904837a17b1b25ec1adae6ff5c912c570f9
           reexports
     api
       normalizenumerictests
         implementations
           javascript
-            js/src/meta/truth.js function normalizeNumericTests 215
+            js/src/meta/truth.js function normalizeNumericTests 234
           rust
-            rust/src/meta/truth.rs function normalize_numeric_tests 278
+            rust/src/meta/truth.rs function normalize_numeric_tests 312
       predicatebit
         implementations
           rust
-            rust/src/meta/truth.rs function predicate_bit 382
+            rust/src/meta/truth.rs function predicate_bit 416
       raiseintegerpredicates
         implementations
           rust
-            rust/src/meta/truth.rs function raise_integer_predicates 119
+            rust/src/meta/truth.rs function raise_integer_predicates 152
       raisetruthfunctions
         implementations
           javascript
-            js/src/meta/truth.js function raiseTruthFunctions 107
+            js/src/meta/truth.js function raiseTruthFunctions 126
           rust
-            rust/src/meta/truth.rs function raise_truth_functions 113
+            rust/src/meta/truth.rs function raise_truth_functions 146
       readtruthbinding
         implementations
           javascript
-            js/src/meta/truth.js function readTruthBinding 300
+            js/src/meta/truth.js function readTruthBinding 319
           rust
-            rust/src/meta/truth.rs function read_truth_binding 396
+            rust/src/meta/truth.rs function read_truth_binding 430
       spelltruthbindings
         implementations
           javascript
-            js/src/meta/truth.js function spellTruthBindings 282
+            js/src/meta/truth.js function spellTruthBindings 301
           rust
-            rust/src/meta/truth.rs function spell_truth_bindings 362
+            rust/src/meta/truth.rs function spell_truth_bindings 396
   'module:js/src/meta/types.js'
     kind module
     files

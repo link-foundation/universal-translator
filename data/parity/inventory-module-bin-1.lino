@@ -67,10 +67,10 @@ modules:
           sha256 8697b92150cb680b2ac8ee0cbcfe7c5a912bb32a0c6ad6860ff13f1f2fc69db8
           reexports
         js/src/questions/discovery.d.ts
-          sha256 307cc66cd00beb455248dc916221c02b73e45d5483d5ae56dc3ad3724e8b4fb4
+          sha256 aadbda517c469f0c6c455e14b17f3ec3c39b02b252f19ae6d1879b6966f38580
           reexports
         js/src/questions/discovery.js
-          sha256 fbca7512cdce8cf609d33304ed30a230c3d744d4ae1395c2b4f30f972f69051b
+          sha256 c9c199e1d3c6b88b97163a7dcd6147f5b1538264a34257997351244b29acbc29
           reexports
         js/src/questions/search.js
           sha256 ef9c620c5c9a145cbd571941b0bd49aec1ab680b72d29df7915811e6498160dc
@@ -87,7 +87,7 @@ modules:
       api
         implementations
           javascript
-            js/src/questions/discovery.d.ts TSPropertySignature DiscoveryOptions.api 14
+            js/src/questions/discovery.d.ts TSPropertySignature DiscoveryOptions.api 16
       checkrequest
         implementations
           javascript
@@ -127,12 +127,12 @@ modules:
       discoverquestion
         implementations
           javascript
-            js/src/questions/discovery.d.ts function discoverQuestion 22
-            js/src/questions/discovery.js function discoverQuestion 139
+            js/src/questions/discovery.d.ts function discoverQuestion 26
+            js/src/questions/discovery.js function discoverQuestion 140
       discoverrequest
         implementations
           javascript
-            js/src/questions/discovery.js function discoverRequest 208
+            js/src/questions/discovery.js function discoverRequest 209
       discoveryoptions
         implementations
           javascript
@@ -160,11 +160,11 @@ modules:
       evidence
         implementations
           javascript
-            js/src/questions/discovery.d.ts TSPropertySignature DiscoveryOptions.evidence 18
+            js/src/questions/discovery.d.ts TSPropertySignature DiscoveryOptions.evidence 22
       examples
         implementations
           javascript
-            js/src/questions/discovery.d.ts TSPropertySignature DiscoveryOptions.examples 16
+            js/src/questions/discovery.d.ts TSPropertySignature DiscoveryOptions.examples 19
       execute
         implementations
           javascript
@@ -180,7 +180,7 @@ modules:
       fetch
         implementations
           javascript
-            js/src/questions/discovery.d.ts TSPropertySignature DiscoveryOptions.fetch 20
+            js/src/questions/discovery.d.ts TSPropertySignature DiscoveryOptions.fetch 24
       fingerprint
         implementations
           javascript
@@ -193,6 +193,10 @@ modules:
         implementations
           javascript
             bin/parity.js function formatModule 118
+      from
+        implementations
+          javascript
+            js/src/questions/discovery.d.ts TSPropertySignature DiscoveryOptions.from 15
       inspectprogram
         implementations
           javascript
@@ -264,7 +268,7 @@ modules:
       publicsearch
         implementations
           javascript
-            js/src/questions/discovery.d.ts TSPropertySignature DiscoveryOptions.publicSearch 19
+            js/src/questions/discovery.d.ts TSPropertySignature DiscoveryOptions.publicSearch 23
       questionevidence
         implementations
           javascript
@@ -360,7 +364,7 @@ modules:
       signal
         implementations
           javascript
-            js/src/questions/discovery.d.ts TSPropertySignature DiscoveryOptions.signal 15
+            js/src/questions/discovery.d.ts TSPropertySignature DiscoveryOptions.signal 17
       simplify
         implementations
           javascript
@@ -416,7 +420,7 @@ modules:
       verify
         implementations
           javascript
-            js/src/questions/discovery.d.ts TSPropertySignature DiscoveryOptions.verify 17
+            js/src/questions/discovery.d.ts TSPropertySignature DiscoveryOptions.verify 20
       votes
         implementations
           javascript
