@@ -3,6 +3,10 @@ import assert from 'node:assert/strict';
 import { it } from 'test-anywhere';
 import task from '../../examples/rosetta/1390.json' with { type: 'json' };
 import countedReturn from '../../examples/rosetta/2006.json' with { type: 'json' };
+import paraffins from '../../examples/rosetta/8178.json' with { type: 'json' };
+import { countByCycles } from '../../examples/rosetta/integer-search/paraffins.mjs';
+import markov from '../../examples/rosetta/11308.json' with { type: 'json' };
+import { generateByOffsets } from '../../examples/rosetta/integer-search/markov.mjs';
 import conditionalCall from '../../examples/rosetta/9910.json' with { type: 'json' };
 import records from '../../examples/rosetta/12109.json' with { type: 'json' };
 import tropical from '../../examples/rosetta/13784.json' with { type: 'json' };
@@ -55,10 +59,12 @@ for (let i = 0; i < 7; i++) {
 });
 
 for (const [name, fixture, original] of [
+  ['paraffin', paraffins, countByCycles],
+  ['Markov chain', markov, generateByOffsets],
   ['Super-Poulet', poulet, searchByCandidate],
   ['factorial prime', factorial, factorialByTrial],
 ]) {
-  it(`preserves ${name} search output within the SQLite flow budget`, () => {
+  it(`preserves ${name} output within the SQLite flow budget`, () => {
     const result = checkEquivalence(translator, {
       source: fixture.source,
       from: 'javascript',

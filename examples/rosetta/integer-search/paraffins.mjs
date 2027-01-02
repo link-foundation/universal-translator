@@ -1,13 +1,9 @@
 // With 17 vertices there is exactly one centroid. Its branches have at
 // most eight carbons each. Treat a hydrogen as a branch of size zero.
 // Rooted carbon branches have three free bonds, the centroid has four.
-export const paraffins = {
-  pageid: 8178,
-  revision: 417517,
-  expected: [24894],
-  // Burnside's lemma: count assignments fixed by each cycle type of
-  // S3 or S4. A cycle of length r consumes r identical branches.
-  js: `function count(small, large, size) {
+// Burnside's lemma: count assignments fixed by each cycle type of
+// S3 or S4. A cycle of length r consumes r identical branches.
+export const countByCycles = `function count(small, large, size) {
   let packed = small;
   let radix = 10;
   let shift = size;
@@ -89,7 +85,54 @@ while (size <= 17) {
   if (size === 9) {
     size = 17;
   }
-}`,
+}`;
+
+// A tree of odd order has a unique centroid. In a 17-carbon skeleton
+// its four branches have at most eight carbons each. A hydrogen occupies
+// a free bond as the unique size-zero branch. Every nonempty branch is
+// one carbon with an unordered triple of branches attached.
+//
+// Let M(j,s) count multisets of j branches totaling s carbons, and let
+// B(k) count branch shapes of size k. Mark one of the j occurrences.
+// A shape of multiplicity m contributes once for each r from 1 through m.
+// Removing r copies leaves an arbitrary multiset of j-r branches, hence
+// j*M(j,s) = sum over r,k of B(k)*M(j-r,s-r*k).
+// Compute by increasing s, then j, so even the k=0 term is available.
+// B(s+1) = M(3,s). The only four-branch entry needed is the final one.
+const countByMultisets = `const carbons = 17;
+const half = Math.trunc(carbons / 2);
+const shapes = new Array(half + 1).fill(0);
+const ways = new Array(5 * carbons).fill(0);
+shapes[0] = 1;
+ways[0] = 1;
+for (let size = 0; size < carbons; size++) {
+  let slots = 3;
+  if (size === carbons - 1) {
+    slots = 4;
+  }
+  for (let j = 1; j <= slots; j++) {
+    let total = 0;
+    for (let r = 1; r <= j; r++) {
+      let k = 0;
+      while (k <= half && r * k <= size) {
+        const index = (j - r) * carbons + size - r * k;
+        total += shapes[k] * ways[index];
+        k++;
+      }
+    }
+    ways[j * carbons + size] = Math.trunc(total / j);
+  }
+  if (size < half) {
+    shapes[size + 1] = ways[3 * carbons + size];
+  }
+}
+console.log(ways[5 * carbons - 1]);`;
+
+export const paraffins = {
+  pageid: 8178,
+  revision: 417517,
+  expected: [24894],
+  js: countByMultisets,
   // Enumerate nondecreasing branch sizes. If a size with r available
   // shapes occurs m times, its contribution is choose(r + m - 1, m).
   // Insert one extra empty branch when counting the three-bond roots.

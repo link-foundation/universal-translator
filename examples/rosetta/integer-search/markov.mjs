@@ -10,17 +10,7 @@ const spellings = vocabulary.map((word) => pack(scalars(word), 128));
 
 // A prefix is stored by its offset into the corpus, independent of width.
 // Overlapping and repeated occurrences count separately.
-export const markov = {
-  pageid: 11308,
-  revision: 415928,
-  expected: rows(
-    'she said he is gone she said he is gone for good',
-    'gone she said he is gone she said',
-    'she said he is gone she said he is gone she said he is',
-    'he is gone for good',
-    'now he is gone she said he is gone for good'
-  ),
-  js: `function token(pos) {
+export const generateByOffsets = `function token(pos) {
   let data = ${corpus};
   for (let i = 10; i > pos; i--) {
     data = Math.trunc(data / 8);
@@ -81,7 +71,89 @@ for (let width = 1; width <= 5; width++) {
   }
   generate(width, limit);
   console.log(${endrow});
-}`,
+}`;
+
+// The divisor place addresses the last emitted word in the packed corpus.
+// A width-word window ending there is the quotient modulo base. Count
+// every matching occurrence with a successor, then select the drawn rank
+// in corpus order. Divisor 1 has no successor and is excluded from scans.
+const generateByWindows = `const data = ${corpus};
+let base = 1;
+let first = ${8 ** (words.length - 1)};
+for (let width = 1; width <= 5; width++) {
+  base *= 8;
+  let limit = 14;
+  if (width === 2) {
+    limit = 8;
+  }
+  let choices = ${words.length} - width;
+  let seed = (2 * 48271) % 32749;
+  let start = seed % choices;
+  let place = ${8 ** (words.length - 1)};
+  while (start > 0) {
+    place = Math.trunc(place / 8);
+    start--;
+  }
+  let count = 0;
+  while (count < limit) {
+    if (count < width) {
+      if (count > 0) {
+        place = Math.trunc(place / 8);
+      }
+    } else {
+      let key = Math.trunc(data / place) % base;
+      let size = 0;
+      let scan = first;
+      while (scan > 1) {
+        if (Math.trunc(data / scan) % base === key) {
+          size++;
+        }
+        scan = Math.trunc(scan / 8);
+      }
+      if (size === 0) {
+        count = limit;
+      } else {
+        seed = (seed * 48271) % 32749;
+        let rank = (seed % size) + 1;
+        scan = first;
+        while (rank > 0) {
+          if (Math.trunc(data / scan) % base === key) {
+            rank--;
+          }
+          scan = Math.trunc(scan / 8);
+        }
+        place = scan;
+      }
+    }
+    if (count < limit) {
+      if (count > 0) {
+        console.log(32);
+      }
+      let id = Math.trunc(data / place) % 8;
+      let packed = 0;
+${select('id', spellings).replace(/^/gmu, '      ')}
+      while (packed > 0) {
+        console.log(packed % 128);
+        packed = Math.trunc(packed / 128);
+      }
+      count++;
+    }
+  }
+  console.log(${endrow});
+  first = Math.trunc(first / 8);
+}`;
+
+export const markov = {
+  pageid: 11308,
+  revision: 415928,
+  expected: rows(
+    'she said he is gone she said he is gone for good',
+    'gone she said he is gone she said',
+    'she said he is gone she said he is gone she said he is',
+    'he is gone for good',
+    'now he is gone she said he is gone for good'
+  ),
+  js: generateByWindows,
   // Successive width-word windows are base-8 residues. Accumulate a
   // bitset of matching positions from the end of the corpus.
   python: `width = 1
