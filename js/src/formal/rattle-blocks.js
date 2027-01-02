@@ -943,9 +943,18 @@ export function letElse(tokens, i) {
 }
 
 export function closureStart(tokens, i) {
+  // Inferred nullary block closures must keep their native capture syntax.
+  // A returned "move |x| expr" can still be a portable function value.
+  if (tokens[i - 1]?.word === 'move') {
+    return (
+      tokens[i].word === '|' &&
+      tokens[i + 1]?.word === '|' &&
+      tokens[i + 2]?.word === '{'
+    );
+  }
   return (
     tokens[i].word === '|' &&
-    ['move', 'return', '(', '[', '{', ',', ';', '=', '&', '>'].includes(
+    ['return', '(', '[', '{', ',', ';', '=', '&', '>'].includes(
       tokens[i - 1]?.word
     )
   );

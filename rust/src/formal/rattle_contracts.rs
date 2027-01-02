@@ -1479,11 +1479,15 @@ fn has_native_calls(
         || tokens
             .windows(2)
             .any(|p| p[1].word == "else" && p[0].word != "}")
+        // Preserve nullary move blocks without capturing portable returned functions.
+        || tokens.windows(4).any(|p| {
+            (p[0].word, p[1].word, p[2].word, p[3].word) == ("move", "|", "|", "{")
+        })
         || tokens.windows(2).any(|p| {
             p[1].word == "|"
                 && matches!(
                     p[0].word,
-                    "move" | "return" | "(" | "[" | "{" | "," | ";" | "=" | "&" | ">"
+                    "return" | "(" | "[" | "{" | "," | ";" | "=" | "&" | ">"
                 )
         })
         || tokens.windows(3).any(|part| {
