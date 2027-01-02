@@ -318,22 +318,30 @@ fn bounded(steps: &[Step], width: usize, requested: Option<bool>) -> Option<bool
         if step.key.is_none() || step.next != pc + 1 {
             transitions = transitions.checked_sub(1)?;
         }
+        // Keep scalar arithmetic borrowed even when a loop updates an array.
+        let reads = memory.reads[pc];
         if let Some(guard) = &step.guard {
-            pc = if evaluate_test(guard, &values, Some(&memory))? {
+            pc = if evaluate_test(guard, &values, reads.then_some(&memory))? {
                 pc + 1
             } else {
                 step.next
             };
         } else {
             if let Some(expr) = &step.value {
+                let evaluate = |expr: &Node| {
+                    if reads {
+                        evaluate_integer(memory.resolve(expr, &values)?.as_ref(), &values)
+                    } else {
+                        evaluate_integer(expr, &values)
+                    }
+                };
                 if let Some(key) = step.key.as_deref()
                     && !columns.contains(key)
                 {
                     if vector::creates(expr) || expr.is("IndexAssignment") {
                         memory.write(key, expr, &values)?;
                     } else {
-                        let result =
-                            evaluate_integer(memory.resolve(expr, &values)?.as_ref(), &values)?;
+                        let result = evaluate(expr)?;
                         values.insert(key, result);
                     }
                 } else {
@@ -345,10 +353,7 @@ fn bounded(steps: &[Step], width: usize, requested: Option<bool>) -> Option<bool
                             return sizes.get(part.str("name")?).copied();
                         }
                         let real = super::sqlite_fixed::operand(part, false);
-                        let result = evaluate_integer(
-                            memory.resolve(real.unwrap_or(part), &values)?.as_ref(),
-                            &values,
-                        )?;
+                        let result = evaluate(real.unwrap_or(part))?;
                         if part.is("Index")
                             && memory.strings.contains(part.node("array")?.str("name")?)
                         {

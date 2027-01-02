@@ -3,11 +3,14 @@
 The JS reader supplies the trees. Compile the Rust planner and its dependencies
 alone, omitting the JSON reader, source positions, and SQL readback. Compare
 the resulting executable statement trees, including all array entries.
+With --flow, time one unoptimized Rust preflight of page 13005 instead.
+With --test, run the isolated vector memory regression.
 """
 import json
 from pathlib import Path
 import resource
 import subprocess
+import sys
 import tempfile
 
 
@@ -50,21 +53,31 @@ def statements(rows):
     return rows
 
 
+flow = sys.argv[1:] == ['--flow']
+test = sys.argv[1:] == ['--test']
 driver = '''
 import {readFileSync} from 'node:fs';
 import {createTranslator} from './js/src/index.js';
 import {lowerSqlOutput} from './js/src/meta/sql-values.js';
+import {planIntegerFlow} from './js/src/meta/sqlite-flow.js';
 const t = createTranslator();
-for (const id of [961, 9983, 18599, 18691, 20200]) {
+const flow = process.argv[1] === 'flow';
+for (const id of flow ? [13005] : [961, 9983, 18599, 18691, 20200]) {
   const {source} = JSON.parse(readFileSync('examples/rosetta/' + id + '.json'));
   const tree = t.toMeta(source, 'javascript');
   const result = lowerSqlOutput(tree, 'sql');
   if (result.functions.length) throw Error('Not expanded');
-  console.log(JSON.stringify([id, tree, result.main.statements]));
+  if (flow) {
+    const {names, steps, grouped} = planIntegerFlow(result);
+    console.log(JSON.stringify([id, result, [names, steps.length, grouped]]));
+  } else {
+    console.log(JSON.stringify([id, tree, result.main.statements]));
+  }
 }
 '''
-cases = list(map(json.loads, subprocess.check_output(
-    ['node', '--max-old-space-size=192', '--input-type=module', '-e', driver],
+cases = [] if test else list(map(json.loads, subprocess.check_output(
+    ['node', '--max-old-space-size=192', '--input-type=module', '-e', driver,
+     'flow' if flow else 'statements'],
     text=True).splitlines()))
 
 src = '''#![allow(dead_code, unused_imports)]
@@ -90,16 +103,33 @@ src += module('sqlite_eager')
 src += 'fn main(){\n'
 for page, tree, _ in cases:
     src += f'let Value::Node(tree)={value(tree)} else {{panic!()}};\n'
+    if flow:
+        src += '''
+        let start = std::time::Instant::now();
+        let p = sqlite_flow::plan(&tree).unwrap();
+        eprintln!("Rust flow preflight: {:?}",start.elapsed());
+        println!("[{:?},{},{}]",p.names,p.steps.len(),p.grouped);
+        '''
+        continue
     src += f'let rows=sqlite_eager::inline(&tree).expect("page {page}");\n'
     src += 'println!("{}",to_json(Some(&Value::from(rows))));\n'
 src += '}\n'
 with tempfile.TemporaryDirectory() as tmp:
     exe = Path(tmp) / 'planner'
     subprocess.run(['rustc', '--edition=2024', '-Cdebuginfo=0', '-Ccodegen-units=1',
+                    *(['--test'] if test else []),
                     '-o', exe, '-'], input=src, text=True, check=True)
-    output = subprocess.check_output([exe], text=True)
+    if test:
+        subprocess.run([exe, 'sqlite_vector::'], check=True)
+        output = ''
+    else:
+        output = subprocess.check_output([exe], text=True)
     for (page, _, expected), line in zip(cases, output.splitlines(), strict=True):
         actual = statements(json.loads(line))
+        if flow:
+            assert actual == expected, (actual, expected)
+            print(page, len(actual[0]), 'columns and', actual[1], 'steps match')
+            continue
         for i, (a, b) in enumerate(zip(actual, statements(expected), strict=True)):
             assert a == b, (page, i, str(a)[:300], str(b)[:300])
         print(page, len(actual), 'statements match')
