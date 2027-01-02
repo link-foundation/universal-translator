@@ -24,11 +24,10 @@ for (const id of [796, 11682]) {
   const path = new URL(`../../examples/rosetta/${id}.json`, import.meta.url);
   const { runs } = JSON.parse(readFileSync(path, 'utf8'));
   const start = id === 796 ? 4 : 0;
-  const expected =
-    runs[0].stdout
-      .split('\n')
-      .slice(start, start + 3)
-      .join('\n') + '\n';
+  const expected = `${runs[0].stdout
+    .split('\n')
+    .slice(start, start + 3)
+    .join('\n')}\n`;
   const actual = execFileSync(
     'bash',
     ['-c', 'ulimit -s 4096 && ulimit -v 98304 && exec bash'],
