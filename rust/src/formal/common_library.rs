@@ -151,6 +151,12 @@ fn library_calls(print: &Node) -> Result<Vec<Node>, GrammarError> {
         let operation = match part.str("type") {
             Some("text") => "write-text",
             Some("integer") => "write-integer",
+            Some("real") => {
+                let formatted =
+                    super::text_building::constructed_text(vec![part]).with("type", "text");
+                calls.push(call("write-text", Some(formatted)));
+                continue;
+            }
             other => {
                 return Err(GrammarError::new(format!(
                     "The common library cannot write a {} value",
@@ -244,6 +250,13 @@ fn merge_library_prints(statements: Vec<Node>) -> Vec<Node> {
             let parts = pending
                 .drain(..)
                 .filter_map(|print| print.node("value").cloned())
+                .flat_map(|value| {
+                    if value.is("Interpolation") {
+                        value.node_list("parts")
+                    } else {
+                        vec![value]
+                    }
+                })
                 .collect();
             let mut print = Node::new("Print")
                 .with("value", parts_to_value(parts))
@@ -477,6 +490,24 @@ pub fn recognize_common_library(program: Node, language: &str) -> Node {
             .map(|&node| node.clone());
         match name_words(last).join("-").as_str() {
             "print-line" => library_print(argument.unwrap_or_else(|| text("")), true),
+            // Java uses "" + value to force string concatenation.
+            "write-text"
+                if id == "java"
+                    && argument.as_ref().is_some_and(|value| {
+                        value.is("Binary")
+                            && matches!(value.str("operator"), Some("add" | "concatenate"))
+                            && value.node("left").is_some_and(|left| {
+                                left.is("Text") && left.str("value") == Some("")
+                            })
+                    }) =>
+            {
+                library_print(
+                    argument
+                        .and_then(|value| value.node("right").cloned())
+                        .unwrap_or_else(|| text("")),
+                    false,
+                )
+            }
             "write-text" | "write-integer" => {
                 library_print(argument.unwrap_or_else(|| text("")), false)
             }

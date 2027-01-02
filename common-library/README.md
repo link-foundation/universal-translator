@@ -17,6 +17,11 @@ convention.
 | `writeInteger(integer)` | write the integer in decimal |
 | `endLine()`             | write a newline              |
 
+For a real number, the translator formats the value as text in the target
+language and passes it to `writeText`. The reader recovers a numeric print
+when it recognizes the conversion. The two real-number examples exercise
+this path for function results and array elements.
+
 Translate with the library like this:
 
 ```sh

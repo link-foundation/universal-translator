@@ -170,6 +170,7 @@ export function recognizeRealPrinting(program, { from } = {}) {
       ...(syntax.printCalls?.line ?? []),
       ...(syntax.printCalls?.text ?? []),
       ...(syntax.id === 'gml' ? ['string'] : []),
+      ...(syntax.id === 'cpp' ? ['write_text'] : []),
     ].map(spelled)
   );
   const read = rewrite(rest, (current) => {

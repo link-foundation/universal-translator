@@ -551,12 +551,21 @@ function checkedLoops({ statements }) {
   return checked;
 }
 
+// A single real is formatted for a common library write. Its expression
+// must still pass the normal arithmetic checks as the tree is walked.
+function arithmeticInterpolation(parts) {
+  return (
+    (parts.length === 1 && parts[0].type === 'real') ||
+    parts.every((part) => ['Text', 'Name'].includes(part.kind))
+  );
+}
+
 function arithmeticNode(item, constants) {
   switch (item.kind) {
     case 'CountingLoop':
       return numericLoop(item);
     case 'Interpolation':
-      return item.parts.every((part) => ['Text', 'Name'].includes(part.kind));
+      return arithmeticInterpolation(item.parts);
     case 'If':
       return numericCondition(item);
     case 'Function':

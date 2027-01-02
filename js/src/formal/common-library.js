@@ -15,6 +15,7 @@ import { languageSyntax, namingConvention } from './languages.js';
 import { nameWords, spellName } from './names.js';
 import { node, rewrite, walk } from '../meta/tree.js';
 import { partsToValue } from './rules.js';
+import { constructedText } from './text-building.js';
 import { collectionName, readCollectionName } from './collection-writer.js';
 import { collectionOperations } from '../meta/collections.js';
 import { ioOperations } from '../meta/io.js';
@@ -144,6 +145,10 @@ function libraryCalls({ value, newline }) {
     if (part.type === 'integer') {
       return call('write-integer', part);
     }
+    if (part.type === 'real') {
+      // Use the target's text conversion before passing the result to the library.
+      return call('write-text', { ...constructedText([part]), type: 'text' });
+    }
     throw new Error(
       `The common library cannot write a ${part.type ?? 'untyped'} value`
     );
@@ -190,7 +195,11 @@ function mergeLibraryPrints(statements) {
   const flush = (newline) => {
     if (pending.length > 0 || newline) {
       const print = node('Print', {
-        value: partsToValue(pending.map(({ value }) => value)),
+        value: partsToValue(
+          pending.flatMap(({ value }) =>
+            value.kind === 'Interpolation' ? value.parts : [value]
+          )
+        ),
         newline,
         fromLibrary: true,
       });
@@ -349,7 +358,7 @@ export function recognizeCommonLibrary(program, { from } = {}) {
         operationOf(current),
         callLoadedLibrary
       );
-    return io || collection || recognizeOutput(current, mayRead);
+    return io || collection || recognizeOutput(current, mayRead, id);
   });
   const leanArguments =
     from === 'lean' && program.imports.includes('import CommonLibrary');
@@ -423,7 +432,7 @@ function recognizeCollection(current, mayRead, id, imported) {
   return undefined;
 }
 
-function recognizeOutput(current, mayRead) {
+function recognizeOutput(current, mayRead, id) {
   const expression = current.expression;
   if (current.kind !== 'Evaluate' || !mayRead(expression)) {
     return current;
@@ -433,6 +442,17 @@ function recognizeOutput(current, mayRead) {
     case 'print-line':
       return libraryPrint(argument, true);
     case 'write-text':
+      // joinJavaText forces string concatenation with an empty first operand.
+      if (
+        id === 'java' &&
+        argument?.kind === 'Binary' &&
+        ['add', 'concatenate'].includes(argument.operator) &&
+        argument.left.kind === 'Text' &&
+        argument.left.value === ''
+      ) {
+        return libraryPrint(argument.right, false);
+      }
+      return libraryPrint(argument, false);
     case 'write-integer':
       return libraryPrint(argument, false);
     case 'end-line':

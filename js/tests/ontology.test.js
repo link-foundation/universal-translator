@@ -943,10 +943,10 @@ describe('the declared support of the targets', () => {
     );
   });
 
-  it('declares what a way of translating cannot write', () => {
+  it('allows the common library to print converted real values', () => {
     const route = { readBack: true, ways: ['common-library'] };
-    expect(unsupportedReason('real-printing', 'javascript', route)).toContain(
-      'no write for a real'
+    expect(unsupportedReason('real-printing', 'javascript', route)).toBe(
+      undefined
     );
     expect(unsupportedReason('real-printing', 'javascript')).toBe(undefined);
     expect(unsupportedReason('real-number', 'bash', route)).toBe(undefined);

@@ -9,12 +9,14 @@ use universal_translator::formal::common_library::COMMON_LIBRARY_LANGUAGES;
 use universal_translator::translator::{language_ids, machine_target_ids};
 use universal_translator::{Mode, Options, Translator};
 
-const PROGRAMS: [&str; 5] = [
+const PROGRAMS: [&str; 7] = [
     "hello-world",
     "factorial",
     "fizz-buzz",
     "greatest-common-divisor",
     "sum-of-squares",
+    "temperature-conversion",
+    "real-array",
 ];
 
 fn read(name: &str) -> String {
@@ -99,8 +101,7 @@ fn has_an_implementation_for_every_language() {
 }
 
 #[test]
-fn refuses_what_the_library_cannot_write_even_in_the_source_language() {
-    let reason = "The common library writes a text or an integer; it has no write for a real";
+fn prints_reals_through_the_library_without_rounding_them_to_six_places() {
     let source = read("temperature-conversion");
     let options = Options {
         mode: Mode::ContextDependent,
@@ -108,23 +109,18 @@ fn refuses_what_the_library_cannot_write_even_in_the_source_language() {
         ..Default::default()
     };
     let translator = Translator::new();
-    for target in ["javascript", "python"] {
+    for target in COMMON_LIBRARY_LANGUAGES {
         let found = translator
             .unsupported_concepts(&source, "javascript", target, options)
             .unwrap();
-        assert_eq!(
-            found,
-            vec![("real-printing".to_owned(), reason.to_owned())],
-            "{target}"
-        );
-        let error = translator
-            .translate_with(&source, "javascript", target, options)
-            .unwrap_err();
-        assert_eq!(
-            error.to_string(),
-            format!("{target} does not support real-printing: {reason}")
-        );
+        assert!(found.is_empty(), "{target}: {found:?}");
     }
+    let cpp = translate("console.log(1.23456789);", "javascript", "cpp", true);
+    assert!(
+        cpp.contains("write_text(ut_real_text(1.23456789))"),
+        "{cpp}"
+    );
+    assert!(!cpp.contains("write_text(std::to_string"));
     let plain = Options {
         common_library: false,
         ..options

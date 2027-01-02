@@ -697,6 +697,18 @@ impl Emitter {
                 };
                 let callee = expression.str("callee").unwrap_or_default();
                 let values = expression.nodes("arguments");
+                // std::to_string would round the printed value to six decimals.
+                if self.id() == "cpp"
+                    && expression.str("library") == Some("common")
+                    && callee == "write_text"
+                    && let [value] = values.as_slice()
+                    && value.is("Interpolation")
+                    && let [part] = value.nodes("parts").as_slice()
+                    && super::numbers::is_real(part)
+                {
+                    let printed = super::real_printing::printed(self, part, 0.0)?;
+                    return Ok(format!("{callee}({printed})"));
+                }
                 let native_format = super::rust_print::is_print(callee)
                     || (self.id() == "rust"
                         && matches!(

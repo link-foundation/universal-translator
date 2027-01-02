@@ -658,10 +658,11 @@ fn arithmetic_node(item: &Node, constants: &HashMap<String, f64>) -> bool {
                     .and_then(bash_real_helper)
                     .is_none()
         }
-        "Interpolation" => item
-            .nodes("parts")
-            .iter()
-            .all(|p| p.is("Name") || p.is("Text")),
+        "Interpolation" => {
+            let parts = item.nodes("parts");
+            matches!(parts.as_slice(), [part] if part.str("type") == Some("real"))
+                || parts.iter().all(|p| p.is("Name") || p.is("Text"))
+        }
         "ArrayLiteral" => {
             item.str("type") != Some(ARRAY)
                 || literal_with_bindings(item, Some(constants)).is_some_and(|row| valid(&[row]))

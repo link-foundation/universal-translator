@@ -23,6 +23,8 @@ const programs = [
   'fizz-buzz',
   'greatest-common-divisor',
   'sum-of-squares',
+  'temperature-conversion',
+  'real-array',
 ];
 const read = (name) => readFileSync(`examples/programs/${name}.js`, 'utf8');
 const translator = createTranslator();
@@ -86,20 +88,20 @@ with tempfile.TemporaryDirectory() as directory:
     expect(zig).not.toContain('var out: *std.Io.Writer');
   });
 
-  it('refuses what the library cannot write, even in the source language', () => {
-    const reason =
-      'The common library writes a text or an integer; it has no write for a real';
+  it('prints real values through the library without rounding them to six places', () => {
     const source = read('temperature-conversion');
-    for (const target of ['javascript', 'python']) {
+    for (const target of Object.keys(commonLibraryAccess)) {
       expect(
         translator.unsupportedConcepts(source, 'javascript', target, {
           commonLibrary: true,
         })
-      ).toEqual([{ concept: 'real-printing', reason }]);
-      expect(() =>
-        translate(source, 'javascript', target, { commonLibrary: true })
-      ).toThrow(`${target} does not support real-printing: ${reason}`);
+      ).toEqual([]);
     }
+    const cpp = translate('console.log(1.23456789);', 'javascript', 'cpp', {
+      commonLibrary: true,
+    });
+    expect(cpp).toContain('write_text(ut_real_text(1.23456789))');
+    expect(cpp).not.toContain('write_text(std::to_string');
     expect(
       translator.unsupportedConcepts(source, 'javascript', 'python')
     ).toEqual([]);

@@ -1236,11 +1236,11 @@ modules:
     files
       javascript
         js/src/formal/real-printing.js
-          sha256 5fd5ab3fa1f5b9179fe694520ca2ee87d38f50f0d0a03270391ce5514c263be7
+          sha256 5c0e29f11280ed8e5fbc26748f105e44594873eb99e6e1b34101735de3d0ccbc
           reexports
       rust
         rust/src/formal/real_printing.rs
-          sha256 5e523adc6a68843aa094405b71b6bd0d22adc0d253a40bcdd66350c81c9ae840
+          sha256 bd72477afb03e8af36b20204c0e04f4b48506f1f0f452ec77eed1e0f7d2a6821
           reexports
     api
       binary64source
@@ -1254,7 +1254,7 @@ modules:
       materializebinary64
         implementations
           rust
-            rust/src/formal/real_printing.rs function materialize_binary64 408
+            rust/src/formal/real_printing.rs function materialize_binary64 410
       namesof
         implementations
           javascript
@@ -1264,7 +1264,7 @@ modules:
       prelude
         implementations
           rust
-            rust/src/formal/real_printing.rs function prelude 415
+            rust/src/formal/real_printing.rs function prelude 417
       preparebinary64source
         implementations
           rust
@@ -1272,7 +1272,7 @@ modules:
       prepareemitter
         implementations
           rust
-            rust/src/formal/real_printing.rs function prepare_emitter 345
+            rust/src/formal/real_printing.rs function prepare_emitter 347
       preparesource
         implementations
           rust
@@ -1280,7 +1280,7 @@ modules:
       printed
         implementations
           rust
-            rust/src/formal/real_printing.rs function printed 366
+            rust/src/formal/real_printing.rs function printed 368
       realprintingsource
         implementations
           javascript
@@ -1288,7 +1288,7 @@ modules:
       recognize
         implementations
           rust
-            rust/src/formal/real_printing.rs function recognize 283
+            rust/src/formal/real_printing.rs function recognize 285
       recognizebinary64
         implementations
           javascript
@@ -1300,19 +1300,19 @@ modules:
       routinelines
         implementations
           rust
-            rust/src/formal/real_printing.rs function routine_lines 393
+            rust/src/formal/real_printing.rs function routine_lines 395
       validate
         implementations
           rust
-            rust/src/formal/real_printing.rs function validate 263
+            rust/src/formal/real_printing.rs function validate 265
       validatebinary64
         implementations
           rust
-            rust/src/formal/real_printing.rs function validate_binary64 314
+            rust/src/formal/real_printing.rs function validate_binary64 316
       withrealprinting
         implementations
           javascript
-            js/src/formal/real-printing.js function withRealPrinting 209
+            js/src/formal/real-printing.js function withRealPrinting 210
   'module:js/src/formal/real-reductions.js'
     kind module
     files

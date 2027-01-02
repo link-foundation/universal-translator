@@ -1023,21 +1023,21 @@ modules:
     files
       javascript
         js/src/formal/common-library.js
-          sha256 05c7e5764bd9ea3e1fb68b9f05a0c80b7adaa49c974455b162e416d178a15075
+          sha256 641cd336a3ed7616844c257f84728e3e463dfd53339dd723d33ce6a660c6edc4
           reexports
       rust
         rust/src/formal/common_library.rs
-          sha256 846489deaedf5e1af00c1bb280a59764b467ede0d185a6572d8c2fb60c426452
+          sha256 676fa9f2a8b8d9175f8e3e69369bcc2b8734dbe8d15096c66652f1091f6c85c0
           reexports
     api
       commonlibraryaccess
         implementations
           javascript
-            js/src/formal/common-library.js VariableDeclarator commonLibraryAccess 55
+            js/src/formal/common-library.js VariableDeclarator commonLibraryAccess 56
       commonlibraryoperations
         implementations
           javascript
-            js/src/formal/common-library.js VariableDeclarator commonLibraryOperations 39
+            js/src/formal/common-library.js VariableDeclarator commonLibraryOperations 40
       libraryimports
         implementations
           rust
@@ -1049,25 +1049,25 @@ modules:
       rcommonlibrarypath
         implementations
           javascript
-            js/src/formal/common-library.js VariableDeclarator rCommonLibraryPath 46
+            js/src/formal/common-library.js VariableDeclarator rCommonLibraryPath 47
       recognizecommonlibrary
         implementations
           javascript
-            js/src/formal/common-library.js function recognizeCommonLibrary 305
+            js/src/formal/common-library.js function recognizeCommonLibrary 314
           rust
-            rust/src/formal/common_library.rs function recognize_common_library 353
+            rust/src/formal/common_library.rs function recognize_common_library 366
       spellcommonlibrary
         implementations
           javascript
-            js/src/formal/common-library.js function spellCommonLibrary 492
+            js/src/formal/common-library.js function spellCommonLibrary 512
           rust
-            rust/src/formal/common_library.rs function spell_common_library 550
+            rust/src/formal/common_library.rs function spell_common_library 581
       usecommonlibrary
         implementations
           javascript
-            js/src/formal/common-library.js function useCommonLibrary 155
+            js/src/formal/common-library.js function useCommonLibrary 160
           rust
-            rust/src/formal/common_library.rs function use_common_library 170
+            rust/src/formal/common_library.rs function use_common_library 176
   'module:js/src/formal/conditional-growth.js'
     kind module
     files

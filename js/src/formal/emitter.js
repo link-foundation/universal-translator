@@ -341,7 +341,18 @@ class BaseEmitter {
     );
   }
 
-  call({ callee, arguments: values, typeArguments }) {
+  call({ callee, arguments: values, typeArguments, library }) {
+    // The library prints this text. std::to_string rounds reals to six decimals.
+    if (this.id === 'cpp' && library === 'common' && callee === 'write_text') {
+      const [value] = values;
+      if (
+        value.kind === 'Interpolation' &&
+        value.parts.length === 1 &&
+        isReal(value.parts[0])
+      ) {
+        return `${callee}(${this.printed(value.parts[0])})`;
+      }
+    }
     if (
       isRustPrint(callee) ||
       (this.id === 'rust' &&
