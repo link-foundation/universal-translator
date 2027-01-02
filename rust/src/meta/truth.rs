@@ -86,10 +86,43 @@ fn used_otherwise(program: &Node, zero_only: bool) -> HashSet<String> {
             condition(current.node("right"));
         }
     });
+    // A recursive return forwards a predicate unchanged. Require both
+    // a condition use and a nonrecursive base case.
+    for function in program.nodes("functions") {
+        let Some(name) = function.str("name") else {
+            continue;
+        };
+        let Some(uses) = as_condition.get_mut(name) else {
+            continue;
+        };
+        if all.get(name) == Some(&*uses) {
+            continue;
+        }
+        let mut recursive = 0;
+        let mut base = false;
+        if let Some(body) = function.node("body") {
+            walk(body, |item| {
+                if item.is("Return") {
+                    if self_call(item.node("value"), name) {
+                        recursive += 1;
+                    } else {
+                        base = true;
+                    }
+                }
+            });
+        }
+        if base {
+            *uses += recursive;
+        }
+    }
     all.into_iter()
         .filter(|(name, total)| as_condition.get(name) != Some(total))
         .map(|(name, _)| name)
         .collect()
+}
+
+fn self_call(value: Option<&Node>, name: &str) -> bool {
+    value.is_some_and(|item| item.is("Call") && callee(item) == name)
 }
 
 /// Every returned value is 0, 1 or a truth value; a function nobody calls
@@ -135,7 +168,8 @@ fn integer_predicate(item: &Node) -> bool {
     let mut bits = true;
     walk(body, |node| {
         if node.is("Return") {
-            bits &= is_number(node.node("value"), &[0.0, 1.0]);
+            bits &= is_number(node.node("value"), &[0.0, 1.0])
+                || self_call(node.node("value"), item.str("name").unwrap_or_default());
         }
     });
     bits

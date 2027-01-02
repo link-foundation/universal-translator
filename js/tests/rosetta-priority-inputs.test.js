@@ -14,6 +14,7 @@ import { profiles } from '../../examples/rosetta/priority/verified-recipes.mjs';
 import { readbackProfiles } from '../../examples/rosetta/priority/readback-profiles.mjs';
 import {
   assertBehavior,
+  checkedTranslation,
   fixtureObserver,
   javascriptEngine,
   prepareReadbacks,
@@ -775,4 +776,36 @@ it('keeps effectful Lean operands inside the short-circuit actions', () => {
     assert.ok(source.includes(`← _root_.${op} (do return`), source);
   }
   checkInput('lean', 5351);
+});
+
+it('reads real Bash callback dispatch and recursive predicates before native review', () => {
+  for (const pageid of [796, 11682]) {
+    const source = profiles.bash.render(recipe(pageid));
+    const js = checkedTranslation(
+      javascriptEngine(),
+      source,
+      'bash',
+      'javascript'
+    );
+    const { runs } = JSON.parse(
+      readFileSync(
+        new URL(`../../examples/rosetta/${pageid}.json`, import.meta.url),
+        'utf8'
+      )
+    );
+    assertBehavior(fixtureObserver(), js, 'javascript', runs);
+  }
+});
+
+it('rejects mixed integer and real results in the same Bash dispatcher', () => {
+  const rows = recipe(796);
+  const callback = rows.find(
+    ([, key, fields]) =>
+      key === 'return-value' && fields.value[0] === 'multiply'
+  );
+  callback[2].value = ['number', '3'];
+  assert.throws(
+    () => profiles.bash.render(rows),
+    /matching numeric Bash callback signatures/u
+  );
 });

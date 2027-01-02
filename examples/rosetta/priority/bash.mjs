@@ -138,18 +138,20 @@ function callbacks({ inputs, type }, helpers) {
     // Procedures without a return value have no inferred result type.
     const result = type(functions[0].name);
     const argumentsOf = (fn) => fn.parameters?.[1] ?? [];
-    const params = argumentsOf(functions[0]).map((_, i) => `arg${i + 1}`);
+    const types = argumentsOf(functions[0]).map((p) => type(p));
+    const params = types.map((_, i) => `arg${i + 1}`);
     if (
       params.length > 8 ||
-      (result !== undefined && result !== 'int') ||
+      (result !== undefined && !['int', 'double'].includes(result)) ||
+      types.some((t) => !['int', 'double'].includes(t)) ||
       functions.some(
         (fn) =>
           argumentsOf(fn).length !== params.length ||
-          argumentsOf(fn).some((p) => type(p) !== 'int') ||
+          argumentsOf(fn).some((p, i) => type(p) !== types[i]) ||
           type(fn.name) !== result
       )
     ) {
-      throw new Error('Expected integer Bash callbacks of equal arity');
+      throw new Error('Expected matching numeric Bash callback signatures');
     }
     const fn = `dispatch_${id}`;
     const args = params.map((p) => ` "$${p}"`).join('');
@@ -438,7 +440,7 @@ function realArgument(term, { fragment, command, helpers, argument, lift }) {
     return `"${fragment(term)}"`;
   }
   const call =
-    key === 'call' || key === 'call-without-arguments'
+    key === 'call' || key === 'call-without-arguments' || key === 'invoke'
       ? command(a)
       : realCommand(term, helpers, argument);
   return `"${lift(call)}"`;
