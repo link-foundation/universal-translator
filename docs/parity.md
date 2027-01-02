@@ -181,6 +181,12 @@ These suites already discover the committed golden files and compare actual
 translation output. The new inventory complements their behavioral checks and
 reports drift in modules that are still maintained separately. The [self-translation audit](case-studies/issue-57/self-translation.md)
 checks whether the translator can convert whole modules and read them back.
+On PRs and main, the programs job runs
+`bun experiments/issue-57-session/audit-self-translation.mjs`. It reports
+refusals as failures and uploads the per-file JSONL as `self-translation`,
+even when another requirement fails. The [forward and reverse results](../dev/log/issues/104/pulls/105/self-translation.md)
+also distinguish seven exact regenerations from partial file translations.
+Publication uses the separate smoke and release checks.
 
 ## Other repositories
 

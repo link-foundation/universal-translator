@@ -40,8 +40,10 @@ rows = []
 for log in sorted((source / "ci-logs").glob("*.log")):
     if not log.stat().st_size:
         continue
-    info = runs[log.stem]
     details = log.with_suffix(".json")
+    info = runs.get(log.stem) or json.loads(details.read_bytes())
+    if "workflowName" not in info:
+        info["workflowName"] = info["name"]
     for path in (log, details):
         pack(path, path.name)
     status = info["conclusion"] or info["status"]
@@ -54,7 +56,16 @@ for name in ["issue-104.json", "pr-105.json", "issues-104-comments.json",
              "release-race.log", "release.log", "smoke.log", "guards.log",
              "portable.log", "parity2.log", "changesets.log", "open.log",
              "rattle-ci.log", "cargo.log", "sparse.log", "linktests.log", "threads.json",
-             "issues-105-reactions.json", "164799971370.log"]:
+             "issues-105-reactions.json", "164799971370.log",
+             "strict-before.log", "strict-after.log", "strict-new.log",
+             "new-cargo3.log", "proof-regression.log", "164814008887.log",
+             "164814008670.log", "164814008922.log", "164813907748.log",
+             "164817071206.log", "164817071191.log", "164820109436.log",
+             "164820109571.log", "164820109797.log", "164820100145.log",
+             "164821620350.log", "selection-before.log", "selection-after.log",
+             "derive-7-before.log", "derive-7-tests.log", "runtime-before.log",
+             "runtime-after.log", "bun-self.log", "links-before.log",
+             "links-after.log", "bash-small2.log"]:
     pack(source / name, name)
 (dest / "README.md").write_text("""# Captured Actions evidence
 
