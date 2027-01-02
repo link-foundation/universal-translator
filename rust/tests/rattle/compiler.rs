@@ -655,3 +655,19 @@ fn checks_impl_receiver_permissions_and_trailing_assignments() {
         assert!(t.to_meta(&invalid, "rattle").is_err(), "{invalid}");
     }
 }
+
+#[test]
+fn preserves_native_closure_types_names_and_pointer_parameters() {
+    stable(
+        "fn keep() { let mut slot = None; slot = Some(move || { let _held = slot; }); }",
+        &["Some(move || {"],
+    );
+    stable(
+        "async fn pick<T>() -> fn(T,) -> T { |it| it }",
+        &["-> fn(T) -> T"],
+    );
+    stable(
+        "fn keepID_5(inputID: u8) -> u8 ensures { result ≡ inputID } { inputID } fn run() -> u8 { keepID_5(1) }",
+        &["fn keepID_5(inputID: u8)", "keepID_5(1)", "return inputID;"],
+    );
+}

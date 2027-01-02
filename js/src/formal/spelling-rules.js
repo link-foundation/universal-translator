@@ -72,6 +72,11 @@ const foldedBindings = new Set([
 // Keep distinct names such as dog/Dog and mathematical symbols such as Δ.
 export function neutralNames(program, { from } = {}) {
   const language = from && splitVersion(from).id;
+  // Native declarations and AnTT propositions share case-sensitive names.
+  // Their references can live outside the tree visited by renameDeclared.
+  if (language === 'rattle' && program.nativeRattle) {
+    return program;
+  }
   const neutral = (identifier) => {
     // A leading underscore distinguishes unused Rattle bindings and can be
     // referenced in a separately parsed contract.
@@ -253,13 +258,8 @@ function encodedEntryName(syntax, role, spelled) {
 }
 
 function preserveIdentifier(identifier, to, nativeRattle) {
-  // The wildcard binds no name. Escaping it as __ can shadow a real binding.
-  // Rattle syntax/src/token.rt::is_name_in_rs permits these in .rs units.
-  if (
-    nativeRattle &&
-    (['_', 'gen', 'ghost', 'ensures', 'requires'].includes(identifier) ||
-      identifier.startsWith('r#'))
-  ) {
+  // Reuse native names referenced from separately parsed contracts.
+  if (nativeRattle && !identifier.includes('-')) {
     return true;
   }
   // Transliterating a mathematical letter could merge Δ with D or δ with d.

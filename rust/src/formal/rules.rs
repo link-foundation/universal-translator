@@ -1436,6 +1436,10 @@ fn folded_bindings(language: &str) -> bool {
 /// Keep distinct names such as dog/Dog and mathematical symbols such as Δ.
 pub fn neutral_names(program: Node, from: &str) -> Node {
     let language = split_version(from).0;
+    // A native name can also occur in a separately parsed AnTT proposition.
+    if language == "rattle" && program.flag("nativeRattle") == Some(true) {
+        return program;
+    }
     let neutral = |name: &str| {
         if language == "rattle" && name.starts_with('_') {
             return name.to_owned();
@@ -2010,12 +2014,8 @@ pub fn spell_names(program: Node, settings: &Settings) -> Node {
     }
     let native_rattle = syntax.id == "rattle" && program.node("rattle").is_some();
     let spell = |identifier: &str, role| {
-        // The wildcard binds no name. Escaping it as __ can shadow a real binding.
-        // Rattle syntax/src/token.rt::is_name_in_rs permits these in .rs units.
-        if native_rattle
-            && (matches!(identifier, "_" | "gen" | "ghost" | "ensures" | "requires")
-                || identifier.starts_with("r#"))
-        {
+        // Preserve native spellings shared with separately parsed contracts.
+        if native_rattle && !identifier.contains('-') {
             return identifier.to_owned();
         }
         // Transliterating a mathematical letter could merge Δ with D or δ with d.

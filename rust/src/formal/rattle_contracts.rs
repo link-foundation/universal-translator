@@ -397,6 +397,8 @@ fn signature_key(signature: &str) -> String {
     for part in macros::source_tokens(signature, false) {
         let word = part.word;
         match word {
+            // A single fn(T,) parameter permits a trailing comma. A tuple (T,) requires it.
+            "(" if key.ends_with("fn") => commas.push(1),
             "(" | "[" | "<" => commas.push(0),
             "," => {
                 if let Some(count) = commas.last_mut() {
@@ -1475,7 +1477,7 @@ fn has_native_calls(
             p[1].word == "|"
                 && matches!(
                     p[0].word,
-                    "return" | "(" | "[" | "{" | "," | ";" | "=" | "&" | ">"
+                    "move" | "return" | "(" | "[" | "{" | "," | ";" | "=" | "&" | ">"
                 )
         })
         || tokens.windows(3).any(|part| {

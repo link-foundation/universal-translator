@@ -735,7 +735,8 @@ export function signatureKey(signature) {
   const commas = [];
   for (const [word] of sourceTokens(signature ?? '')) {
     if (['(', '[', '<'].includes(word)) {
-      commas.push(0);
+      // In fn(T,) the comma delimits parameters. In (T,) it creates a tuple.
+      commas.push(Number(word === '(' && key.endsWith('fn')));
     } else if (word === ',' && commas.length) {
       commas[commas.length - 1]++;
     } else if (word === ')' && commas.pop() > 1 && key.endsWith(',')) {
@@ -938,7 +939,7 @@ export function letElse(tokens, i) {
 export function closureStart(tokens, i) {
   return (
     tokens[i].word === '|' &&
-    ['return', '(', '[', '{', ',', ';', '=', '&', '>'].includes(
+    ['move', 'return', '(', '[', '{', ',', ';', '=', '&', '>'].includes(
       tokens[i - 1]?.word
     )
   );

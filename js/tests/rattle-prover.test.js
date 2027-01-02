@@ -1,5 +1,6 @@
 import { it } from 'test-anywhere';
 import assert from 'node:assert/strict';
+import { signatureKey } from '../src/formal/rattle-blocks.js';
 import { createTranslator } from '../src/index.js';
 
 const translator = createTranslator();
@@ -331,4 +332,27 @@ it('accepts an assignment as the unit result of a Rattle method', () => {
   ]) {
     assert.throws(() => translator.toMeta(invalid, 'rattle'));
   }
+});
+
+it('keeps native move closures without injecting Rust reference counting', () => {
+  const code =
+    'fn keep() { let mut slot = None; slot = Some(move || { let _held = slot; }); }';
+  const out = stable(code);
+  assert.ok(out.includes('Some(move || {'));
+  assert.ok(!out.includes('std::rc::Rc'));
+});
+
+it('keeps function pointer parameters distinct from singleton tuple types', () => {
+  const code = 'async fn pick<T>() -> fn(T,) -> T { |it| it }';
+  assert.ok(stable(code).includes('-> fn(T) -> T'));
+  assert.notEqual(signatureKey('fn((T,))'), signatureKey('fn((T))'));
+});
+
+it('preserves case and underscores shared by Rattle proofs and executable names', () => {
+  const code =
+    'fn keepID_5(inputID: u8) -> u8 ensures { result ≡ inputID } { inputID } fn run() -> u8 { keepID_5(1) }';
+  const out = stable(code);
+  assert.ok(out.includes('fn keepID_5(inputID: u8)'));
+  assert.ok(out.includes('keepID_5(1)'));
+  assert.ok(out.includes('return inputID;'));
 });
