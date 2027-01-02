@@ -3,6 +3,7 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 export const derivedModules = new Map([
+  ['js/src/translation/comment-syntax.js', 'rust/src/formal/comment_syntax.rs'],
   [
     'js/src/translation/corpus-frequencies.js',
     'rust/src/corpus_frequencies.rs',
@@ -234,7 +235,6 @@ const portPaths = new Map([
   ['formal/dialects/sql-steps.js', ['formal/dialects/sql/steps.rs']],
   ['meta/sql-recurrence.js', ['meta/sqlite_recurrence.rs']],
   ['server.js', ['server/api.rs', 'server/config.rs', 'server/mod.rs']],
-  ['translation/comment-syntax.js', ['formal/comment_syntax.rs']],
   ['translation/decorators.js', ['stages.rs']],
   ['translation/rules-notation.js', ['custom_rules.rs']],
   ['translator.js', ['translator.rs', 'meta/mod.rs']],

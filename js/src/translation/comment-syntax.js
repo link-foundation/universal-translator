@@ -1,6 +1,6 @@
-// Scan one block comment. Only grammars such as Rocq interpret quoted text
-// inside comments; in other grammars quote marks are ordinary comment text.
-// A counter permits nesting without consuming call-stack space.
+// Semantic reading and layout share this block comment scanner.
+// Grammars such as Rocq recognize quoted text inside comments.
+// A counter handles nesting without consuming call-stack space.
 export function blockCommentEnd(
   chars,
   index,

@@ -539,6 +539,7 @@ jobs:
           bun bin/universal-translator.js sync --json
       - name: Regenerate and compare derived Rust modules
         run: |
+          bun experiments/issue-16-objc-runtime.mjs --check
           bun experiments/issue-32/self-translate.mjs --check-derived
           bun experiments/issue-57-session/self-translation-rust.mjs
       - name: Check the requirements of issue 1

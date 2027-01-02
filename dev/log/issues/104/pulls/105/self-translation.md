@@ -51,3 +51,15 @@ before the writer can choose equivalent Rust operations. Check any
 extension against the original file, the emitted file and the return
 translation before counting it. Fragment output stays outside the
 successful totals.
+
+## Scanner follow-up
+
+The [scanner comparison](evidence/engine-diffs.tar.gz) showed that only
+the leading documentation differed. The two ports now share the
+explanation of nesting and grammar-specific quote handling. Seven
+engine pairs regenerate byte for byte. The reverse test no longer strips
+comments and compares nine delimiter cases through the recovered
+function. All 35 source, reverse, round-trip and text export tests passed
+under Node. Bun also verified regeneration and the separate Objpak
+runtime generator. Its output uses language-specific constants, so it
+stays separate from the general module count.

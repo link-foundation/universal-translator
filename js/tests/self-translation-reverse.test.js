@@ -90,6 +90,19 @@ async function compareRecoveredExports(js, recovered) {
       }
       continue;
     }
+    if (name === 'blockCommentEnd') {
+      for (const [prefix, input, open, close, nested, strings] of scanInputs) {
+        const args = [
+          prefix + input,
+          prefix.length,
+          [open, close],
+          nested,
+          strings,
+        ];
+        assert.deepEqual(actual[name](...args), original[name](...args));
+      }
+      continue;
+    }
     if (name === 'markImprecision') {
       const node = { kind: 'Number', type: 'integer' };
       const input = {
@@ -253,9 +266,8 @@ describe('text functions through the meta language', () => {
     const rust = read('rust/src/formal/comment_syntax.rs');
     const translated = translateTextModule(js, 'javascript');
     const recovered = translateTextModule(rust, 'rust');
-    const body = (source) => source.replace(/^(?:\/\/[^\n]*\n)+/u, '');
-    assert.equal(body(translated.output), body(rust));
-    assert.equal(body(recovered.output), body(js));
+    assert.equal(translated.output, rust);
+    assert.equal(recovered.output, js);
     assert.equal(forward(recovered.output), rust);
     assert.equal(reverse(translated.output), js);
     assert.match(
