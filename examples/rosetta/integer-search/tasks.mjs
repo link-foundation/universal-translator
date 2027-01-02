@@ -1,3 +1,4 @@
+import { iccanobif, oneTwo, wieferich } from './wheel-searches.mjs';
 import { markov } from './markov.mjs';
 import { fixedRecords } from './fixed-records.mjs';
 import { punchedCards } from './punched-cards.mjs';
@@ -966,6 +967,9 @@ export const integerGroups = {
   ],
   'rosetta-prime-patterns': [
     ...primePatterns,
+    iccanobif,
+    oneTwo,
+    wieferich,
     mersenne,
     primeSpiral,
     gaussianPrimes,

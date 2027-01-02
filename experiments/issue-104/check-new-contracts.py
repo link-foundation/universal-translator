@@ -5,7 +5,9 @@ import sqlite3
 import subprocess
 import sys
 from fractions import Fraction
+from itertools import product
 from pathlib import Path
+from tempfile import TemporaryDirectory
 
 
 def run(program):
@@ -87,6 +89,61 @@ def check(page):
                     state = state * 48271 % 32749
                     result.append(options[state % len(options)])
                 assert line.split() == result
+    if page in (18580, 18638, 13648):
+        with TemporaryDirectory() as work:
+            binary = str(Path(work) / "search")
+            subprocess.run(
+                ["cc", "-std=c99", "-ftrapv", "-x", "c", "-", "-o", binary],
+                input=fixture["sources"]["c"], text=True, check=True,
+            )
+            assert subprocess.check_output([binary], text=True) == output
+        print(f"Page {page} passed native C with signed overflow trapping")
+        # A sieve supplies every possible prime divisor for positive i32.
+        sieve = bytearray([1]) * 46341
+        for divisor in range(2, 216):
+            if sieve[divisor]:
+                for multiple in range(divisor**2, len(sieve), divisor):
+                    sieve[multiple] = 0
+        primes = [p for p in range(2, len(sieve)) if sieve[p]]
+
+        def is_prime(n):
+            assert 0 <= n < 2**31
+            return n > 1 and all(n == p or n % p for p in primes)
+
+        if page == 13648:
+            # Inspect every residue, including all non-solutions.
+            residues = {p: pow(2, p - 1, p * p) for p in primes if p < 5000}
+            instrumented = program.split("        if high == 0:")[0] + (
+                "        print(candidate, high * candidate + low)\n"
+                "    candidate = candidate + 1\n"
+            )
+            pairs = [tuple(map(int, line.split())) for line in run(instrumented).splitlines()]
+            assert pairs == list(residues.items())
+            assert list(map(int, output.split())) == [p for p, r in residues.items() if r == 1]
+            print(f"Page {page} checked all {len(pairs)} prime residues")
+        if page == 18580:
+            expected = []
+            a, b = 0, 1
+            while len(expected) < 10:
+                n = int(str(b)[::-1])
+                if is_prime(n):
+                    expected.append(n)
+                a, b = b, a + b
+            reduced = program.replace("count < 10", "count < 8")
+        if page == 18638:
+            expected = []
+            for width in range(1, 11):
+                # Lexicographic order equals numeric order at fixed width.
+                for digits in product("12", repeat=width):
+                    n = int("".join(digits))
+                    if is_prime(n):
+                        expected.append(n)
+                        break
+            reduced = program.replace("width <= 10", "width <= 8")
+        if page in (18580, 18638):
+            assert len(expected) == 10
+            assert list(map(int, output.split())) == expected
+            assert list(map(int, run(reduced).split())) == expected[:8]
     if page == 8178:
         # Published number of 17-node quartic trees.
         assert output == "24894\n"
