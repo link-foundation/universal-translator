@@ -63,34 +63,9 @@ it('finds set bits from either end across the sign bit and uneven widths', () =>
   expect(result).toEqual(tasks.find(({ pageid }) => pageid === 8217).expected);
 });
 
-for (const [id, example] of [
-  [959, 'exponentiation'],
-  [10021, 'exponentiation-order'],
-  [10218, 'integerness'],
-  [7687, 'trit'],
-]) {
-  test(`checks ${example} with native Python types`, () => {
-    const path = fileURLToPath(
-      new URL(`../../examples/rosetta/${example}.py`, import.meta.url)
-    );
-    const result = spawnSync('python3', [path], {
-      encoding: 'utf8',
-      timeout: 5000,
-    });
-    const { expected } = tasks.find(({ pageid }) => pageid === id);
-    expect(result.stderr).toBe('');
-    expect(result.status).toBe(0);
-    expect(result.stdout.replaceAll('\r\n', '\n')).toBe(
-      id === 10021
-        ? '5**3**2 = 1953125\n(5**3)**2 = 15625\n5**(3**2) = 1953125\n'
-        : [...expected, ''].join('\n')
-    );
-  });
-}
-
-test('recovers all six rational approximations from their Engel digits', () => {
+function pythonExample(example) {
   const path = fileURLToPath(
-    new URL('../../examples/rosetta/engel.py', import.meta.url)
+    new URL(`../../examples/rosetta/${example}.py`, import.meta.url)
   );
   const result = spawnSync('python3', [path], {
     encoding: 'utf8',
@@ -98,7 +73,28 @@ test('recovers all six rational approximations from their Engel digits', () => {
   });
   expect(result.stderr).toBe('');
   expect(result.status).toBe(0);
-  const lines = result.stdout.trim().split(/\r?\n/u);
+  return result.stdout.replaceAll('\r\n', '\n');
+}
+
+for (const [id, example] of [
+  [959, 'exponentiation'],
+  [10218, 'integerness'],
+  [7687, 'trit'],
+]) {
+  test(`checks ${example} with native Python types`, () => {
+    expect(pythonExample(example)).toBe([...exampleRows(id), ''].join('\n'));
+  });
+}
+
+test('labels the default and explicit exponentiation groupings', () => {
+  const [implicit, left, right] = exampleRows(10021);
+  expect(pythonExample('exponentiation-order')).toBe(
+    `5**3**2 = ${implicit}\n(5**3)**2 = ${left}\n5**(3**2) = ${right}\n`
+  );
+});
+
+test('recovers all six rational approximations from their Engel digits', () => {
+  const lines = pythonExample('engel').trim().split('\n');
   expect(lines.length).toBe(12);
   const digits = [];
   for (const [i, count] of [18, 27, 17, 231, 150, 185].entries()) {
@@ -120,16 +116,7 @@ test('recovers all six rational approximations from their Engel digits', () => {
 });
 
 test('checks both Goodstein offsets and the full diagonal through 16', () => {
-  const path = fileURLToPath(
-    new URL('../../examples/rosetta/goodstein.py', import.meta.url)
-  );
-  const result = spawnSync('python3', [path], {
-    encoding: 'utf8',
-    timeout: 5000,
-  });
-  expect(result.stderr).toBe('');
-  expect(result.status).toBe(0);
-  const lines = result.stdout.trim().split(/\r?\n/u);
+  const lines = pythonExample('goodstein').trim().split('\n');
   expect(lines.length).toBe(50);
   const rows = exampleRows(20290);
   for (let n = 0; n < 8; n++) {
