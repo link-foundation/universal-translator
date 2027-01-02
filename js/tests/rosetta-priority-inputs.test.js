@@ -424,6 +424,18 @@ it('preserves one draw per move and validates the bounds of a random index', () 
   assert.throws(() => sqlSource(stalled), /Unsupported SQL/u);
 });
 
+it('counts standalone SQL records exactly once alongside generated sources', () => {
+  const fixture = JSON.parse(
+    readFileSync(
+      new URL('../../examples/rosetta/7796.json', import.meta.url),
+      'utf8'
+    )
+  );
+  assert.match(fixture.sources.sql, /ut_append_file\(/u);
+  assert.equal(Object.hasOwn(priorityInputs(recipe(7796), 7796), 'sql'), false);
+  verifySource(fixture, 'sql', javascriptEngine());
+});
+
 it('reads a fresh line per call and stops without dropping an unterminated line', () => {
   const rows = recipe(6833);
   const sql = sqlSource(rows);
