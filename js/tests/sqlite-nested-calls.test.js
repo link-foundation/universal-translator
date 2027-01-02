@@ -8,6 +8,8 @@ import { countByCycles } from '../../examples/rosetta/integer-search/paraffins.m
 import markov from '../../examples/rosetta/11308.json' with { type: 'json' };
 import { generateByOffsets } from '../../examples/rosetta/integer-search/markov.mjs';
 import conditionalCall from '../../examples/rosetta/9910.json' with { type: 'json' };
+import stern from '../../examples/rosetta/10451.json' with { type: 'json' };
+import ranks from '../../examples/rosetta/13068.json' with { type: 'json' };
 import records from '../../examples/rosetta/12109.json' with { type: 'json' };
 import tropical from '../../examples/rosetta/13784.json' with { type: 'json' };
 import factorial from '../../examples/rosetta/14387.json' with { type: 'json' };
@@ -50,19 +52,63 @@ ${inputs.map((i) => `console.log(distance(${i}));`).join('\n')}`;
   assert.throws(() => translator.translate(invalid, 'javascript', 'sql'));
 });
 
-it('indexes dense helper tables without rescanning all 48 fixed-record slots', () => {
-  const result = checkEquivalence(translator, {
-    source: records.source,
-    from: 'javascript',
-    to: 'sql',
-  });
-  assert.ok(result.equivalent);
-  const back = translator.translate(result.translation, 'sql', 'javascript');
-  if (!translationOnly) {
-    assertBehavior(fixtureObserver(), result.translation, 'sql', records.runs);
-    assertBehavior(fixtureObserver(), back, 'javascript', records.runs);
+it('checks consecutive Stern terms against the direct table recurrence', () => {
+  const terms = [1, 1];
+  for (let i = 1; i < 1024; i++) {
+    terms.push(terms[i - 1] + terms[i], terms[i]);
   }
+  const targets = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 100];
+  const positions = targets.map((n) => terms.indexOf(n) + 1);
+  const expected = [...terms.slice(0, 15), ...positions, 999];
+  assert.equal(stern.runs[0].stdout, `${expected.join('\n')}\n`);
 });
+
+it('checks the first 200 equal-rise-and-fall ranks by enumeration', () => {
+  const expected = [];
+  for (let n = 1; n <= 404; n++) {
+    const digits = Array.from(String(n), Number);
+    let balance = 0;
+    for (let i = 1; i < digits.length; i++) {
+      balance += Math.sign(digits[i] - digits[i - 1]);
+    }
+    if (!balance) {
+      expected.push(n);
+    }
+  }
+  assert.equal(expected.length, 200);
+  assert.equal(ranks.runs[0].stdout, `${expected.join(' ')}\n41909002\n`);
+});
+
+for (const [description, fixture] of [
+  [
+    'indexes dense helper tables without rescanning all 48 fixed-record slots',
+    records,
+  ],
+  [
+    'computes Stern terms and checks coprimality within the SQLite vector limit',
+    stern,
+  ],
+  ['selects equal-rise-and-fall ranks within the SQLite vector limit', ranks],
+]) {
+  it(description, () => {
+    const result = checkEquivalence(translator, {
+      source: fixture.source,
+      from: 'javascript',
+      to: 'sql',
+    });
+    assert.ok(result.equivalent);
+    const back = translator.translate(result.translation, 'sql', 'javascript');
+    if (!translationOnly) {
+      assertBehavior(
+        fixtureObserver(),
+        result.translation,
+        'sql',
+        fixture.runs
+      );
+      assertBehavior(fixtureObserver(), back, 'javascript', fixture.runs);
+    }
+  });
+}
 
 it('keeps the default for missing keys and the last write for duplicates', () => {
   for (const [keys, stdout] of [

@@ -493,12 +493,11 @@ it('rejects filters with a changed input cursor, slice step or array index', () 
   assert.throws(() => sqlSource(counts), /Unsupported SQL recipe/u);
 });
 
-for (let start = 0; start < sqlitePages.length; start += 16) {
-  const batch = sqlitePages.slice(start, start + 16);
-  it(`checks independent SQLite scripts from page ${batch[0]} to ${batch.at(-1)}`, () => {
-    for (const pageid of batch) {
-      checkInput('sql', pageid);
-    }
+// Run each proof independently so a long loop (e.g. the 100,000 draws on
+// page 13005) does not consume the time budget for unrelated programs.
+for (const pageid of sqlitePages) {
+  it(`checks the independent SQLite script for page ${pageid}`, () => {
+    checkInput('sql', pageid);
   });
 }
 
@@ -823,8 +822,21 @@ it('reserves only the elements written by a counted append loop', () => {
     const js = javascriptEngine().translate(source, 'nasm', 'javascript');
     assertBehavior(fixtureObserver(), js, 'javascript', fixture.runs);
   }
-  const rows = recipe(10451);
-  rows[5][2].value[1].index = ['number', '2'];
+  // Start with two initialized values and append the current element.
+  // Reading slot two instead would read past the end on the first iteration.
+  const rows = recipe(7461);
+  const one = ['number', '1'];
+  rows[4][2].value = ['array', { elements: ['items', [one, one]] }];
+  const append = rows[7][2];
+  rows[6][2].condition[1].left = ['length', { array: append.array }];
+  append.value = ['element', { array: append.array, index: rows[5][2].name }];
+  rows.splice(8, 0, globalThis.structuredClone(rows[7]));
+  const source = profiles.nasm.render(rows);
+  const js = javascriptEngine().translate(source, 'nasm', 'javascript');
+  assertBehavior(fixtureObserver(), js, 'javascript', [
+    { stdout: '1\n'.repeat(11) },
+  ]);
+  append.value[1].index = ['number', '2'];
   assert.throws(
     () => profiles.nasm.render(rows),
     /Unsupported array-append recipe/u
