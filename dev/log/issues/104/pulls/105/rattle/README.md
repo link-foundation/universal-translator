@@ -169,10 +169,60 @@ before requesting an executable verdict for `doubled`. Each
 later check. A failed library prevents export. The [61 tests](../evidence/rattle-split-final.log.gz)
 include this failure mode and check that the provider runs only once.
 
+## Entry points, proofs and diagnostics
+
+The first [split run](https://github.com/link-foundation/universal-translator/actions/runs/53233567164)
+completed all three jobs. The [contracts log](../evidence/164852082226.log.gz)
+at lines 365–368 distinguishes execution of the unproved probes from the
+invalid proof rejected by the compiler. The verified claim and app each
+returned 7 (404 and 416). In the [core log](../evidence/164852082051.log.gz)
+at lines 293–314, lists and limits passed and the verified doubled binary
+returned 7. The [translated libraries](../evidence/164852082242.log.gz)
+through std reached MIR. This last check makes no claim about a theorem
+for each library.
+
+The [next 78 sources](../evidence/rattle-78.log.gz) include the remaining
+three vendor links from the first-program and language trees, plus
+configuration, expansion, panic and generator inputs. The [initial scan](../evidence/rattle-rest-before.log.gz)
+failed on assignment through a reference receiver and a trailing assignment
+in a unit method. A by-value receiver of type `&mut u8` may update the
+referent even when the binding cannot be reassigned. Both readers now
+distinguish these cases and preserve the declared return types of main.
+
+The [entry point job](../evidence/164864667865.log.gz) verified an aliased
+return type and ran the result with exit status 7. Line 405 then reported
+an unknown `abort` in unit. Both unit and never rely on the
+[core prelude](https://github.com/ever-guild/rattle/blob/b49407d26f132d3c2dc5433d9f2c59a73d01c19c/rattle/library/core/src/prelude.rt#L21).
+They now share the core provider with doubled. Each binary receives its
+own theorem and verdict. The harness asks for an executable for unit and
+checks exit status 0. Never is checked through the verdict only. The
+[project tests](../evidence/rattle-siblings-after.log.gz) verify that a
+failed sibling prevents export of earlier executables.
+
+The [first scan of errors](../evidence/rattle-errors-before.log.gz)
+used 281 regular files. The [pinned run](../evidence/rattle-errors-pinned.log.gz)
+adds the five Rust links after checking their exact destinations. Both
+readers now preserve local imports, mutable parameters, labeled constant
+expressions, inherited level parameters, open ranges, wildcard patterns,
+move blocks and proof names. A trailing comma in a function pointer
+parameter list is optional. In a singleton tuple it determines the type.
+An overbroad move check broke translation to JavaScript for
+[procedure pointers](../evidence/164866554233.log.gz) at line 3635 and
+[page 1917](../evidence/164866554299.log.gz) at line 12484. The fix keeps
+ordinary returned functions portable. See the [547 tests](../evidence/portable-closure-after.log.gz)
+and [page replay](../evidence/portable-1917-after.log.gz).
+
+The JavaScript reader emitted stable translations for 273 of 286 error
+fixtures. The other 13 require exact reader diagnostics. Some have
+unimplemented syntax, including unions. Keep these separate from
+upstream negative compiler checks. A source with a type error or failed
+proof can survive a parse and write cycle. Set `UT_RATTLE_TRACE=1` to
+trace the reader on a failing source.
+
 ## Reproduction
 
 From the repository root, use the pinned checkout and the tested Rust CLI
-for both readers. The library group stages the two vendor links at their
+for both readers. The library group stages the vendor links at their
 original paths. The compiler check uses the prebuilt Rattle binary on Linux
 x86-64 and needs memory for AnTT and the dependency interfaces.
 

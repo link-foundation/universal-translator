@@ -93,7 +93,23 @@ for name in ["issue-104.json", "pr-105.json", "issues-104-comments.json",
              "path-rosetta.log", "path-tests.log", "parity-seven.log", "fixture-seven.log",
              "merged-seven.log", "open-seven.log", "164843396532.log",
              "164848179062.log", "164848179185.log", "164848179159.log",
-             "rattle-split-before.log", "rattle-split-final.log"]:
+             "rattle-split-before.log", "rattle-split-final.log",
+             "164852082051.log", "164852082226.log", "164852082242.log",
+             "164856630089.log", "164856630154.log", "164858841700.log",
+             "164858841807.log", "164863146518.log", "164864663475.log",
+             "164864663670.log", "164864663878.log", "164864667865.log",
+             "164864668083.log", "164864668133.log", "164866554233.log",
+             "164866554299.log", "cal-placeholder-before.log", "cal-probe-before.log",
+             "cal-probe.log", "cal-native-3.log", "calendar-final.log",
+             "procedures-before.log", "procedures-after.log", "procedure-all.log",
+             "sql-lint-after.log", "goldens-after.log", "bun-drift-after.log",
+             "parity-nine.log", "fixture-nine.log", "rattle-rest-before.log",
+             "rattle-rest-trace.log", "rattle-guards-before.log", "rattle-78.log",
+             "rattle-errors-before.log", "rattle-native-before.log", "rattle-native-after.log",
+             "rattle-errors-native.log", "neg-trace.log", "neg-trace-after.log",
+             "rattle-errors-pinned.log", "negative-checked.log", "core-deps-before.log",
+             "rattle-siblings-after.log", "portable-closure-before.log", "portable-closure-after.log",
+             "portable-1917-after.log", "parity-thirteen.log", "fixture-thirteen.log"]:
     pack(source / name, name)
 (dest / "README.md").write_text("""# Captured Actions evidence
 

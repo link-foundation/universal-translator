@@ -154,7 +154,7 @@ counterexamples when testing each item. Link evidence for every check.
 - [x] H80.1 Test font controls, mobile and tablet Monaco, pane alignment and viewport stability under swipe and zoom. Track shared defects with the UI project. [Evidence](../examples/universal-app/e2e/responsive.e2e.mjs)
 - [x] H81.1 Reconcile the full sub-issue and comment scope of PR 82 against its delivery, including the original exclusion of new Rosetta coverage. [Evidence](../dev/log/issues/104/pulls/105/history-audits.md)
 - [x] H85.1 Test whole-document Links Notation ownership with two implementation records, duplicate definitions and grammar escapes. Verify checker availability and severity choices. [Evidence](../js/tests/link-definitions.test.js)
-- [ ] H88.1 Check Rattle support against the reported feedback, upstream dependency, grammar source and real test execution. [Compiler runs](../dev/log/issues/104/pulls/105/rattle/README.md)
+- [ ] H88.1 Check Rattle support against the reported feedback, upstream dependency, grammar source and real test execution. [Compiler runs](../dev/log/issues/104/pulls/105/rattle/README.md) [Verdicts and diagnostics](../dev/log/issues/104/pulls/105/rattle/README.md#entry-points-proofs-and-diagnostics)
 - [ ] H89.1 Check full feature, bug fix, grammar import, merge and override parity across languages, docs and UI locales. Recheck historic discussions, default-branch diagnostics, CI enforcement and every WebAssembly demo.
 - [ ] H97.1 Test strict TypeScript regex and test-call translation to Elixir, self-readback, all five example strings, source locations for unsupported constructs and matching semantics in every programming language.
 - [x] H98.1 Verify the original C macro in C++, including configurable preservation and X-macro conversion to a constexpr array. [Evidence](../js/tests/c-macros.test.js)
@@ -170,7 +170,7 @@ records the full conversations, inline reviews and additional conditions
 on the H rows above. The four additional issue closures all came from
 PR 102. Issue 104 requests delivery of every outstanding item above.
 
-- [ ] H83.1 Check every current task and draft in every language, including independent sources, translation, round trips and native results. Follow UT-57.1. [Inventory](../dev/log/issues/104/pulls/105/README.md#acceptance-and-remaining-work)
+- [ ] H83.1 Check every current task and draft in every language, including independent sources, translation, round trips and native results. Follow UT-57.1. [Inventory](../dev/log/issues/104/pulls/105/README.md#acceptance-and-remaining-work) [Calendars and counters](../dev/log/issues/104/pulls/105/calendars.md)
 - [ ] H99.2 Verify many-to-many editor mappings, implicit definitions and strings, symbol contrast, context, custom highlighting, names, layouts and folding through every random example. Check pane resizing, switching during execution, cold and warm loading, labels, inheritance, whitespace, code style and release identity.
 - [ ] H100.1 Exercise offline Nix package installation, the installed CLI and contributor shell across the supported platform matrix. Verify the documented commands against the pinned inputs.
 - [ ] H103.1 Verify the corrected Anygram example, indented groups and all three rule stages in the first published package containing the changes. Check the registry and Git versions separately.
