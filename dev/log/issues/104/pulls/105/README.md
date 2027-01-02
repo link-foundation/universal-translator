@@ -65,6 +65,9 @@ Times are UTC. Line numbers refer to the [decompressed logs](evidence/README.md)
 | 04:43–51 | [Kotlin](evidence/164901614187.log.gz) lines 625 and 628 and [local reproduction](evidence/kotlin-before.log.gz) lines 1 and 4 | Translating hailstone sequences to Kotlin with the common library passed a `Long` to an `Int` writer. Added an overload and checked all ten lines of [Kotlin](evidence/position-kt.txt.gz) against [JavaScript](evidence/position-js.txt.gz). [Ten common-library tests](evidence/kotlin-suite.log.gz) passed. |
 | 04:45–05:09 | [Language test runner and reproductions](rattle/README.md#checking-the-language-programs) | Preserved observable source positions, ignored launcher text during token scans, passed library layouts and preserved grouping when invoking a function field. Added independent executable checks. |
 | 04:56–05:03 | [Link checker](evidence/53251058567.log.gz) lines 720, 849 and 872–884 | The editable Goodstein URL returned HTTP 403. Cited the catalog revision 420446 for the example, so the same page, revision and content validation applies as for other pinned links. [25 retry tests](evidence/goodstein-link.log.gz) passed. |
+| 05:11 | [Compiler sources](evidence/164909868135.log.gz) lines 5636–5637 | Both engines reproduced all 5,200 stable translations and the expected rejection at `39657e76e`. This check does not execute those programs. |
+| 05:16–18 | [Native regex](evidence/164901614183.log.gz) lines 7557 and 7633 | The JavaScript and Rust jobs both require a Swift 1 compiler. The hosted runner lacks `swiftc-1`. |
+| 05:19–30 | [Permutation examples and SQLite guard checks](array-guards.md) | Verified two additional input sets and preserved conditional array reads. Full inventory and the two large vector programs still fail. |
 
 ## Release policy and reproduction
 

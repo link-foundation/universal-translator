@@ -162,7 +162,18 @@ for name in ["issue-104.json", "pr-105.json", "issues-104-comments.json",
              "rattle-field-suite.log", "rattle-field-corpus.log", "stage-field.log",
              "parity-twenty.log", "fixture-twenty.log", "goodstein-link.log",
              "rattle-exe-before.log", "rattle-exe-after.log", "rattle-exe-ci.log",
-             "rattle-free-exe.log", "rattle-programs.json"]:
+             "rattle-free-exe.log", "rattle-programs.json",
+             "164909868135.log", "164909868571.log", "164909868726.log", "164909868539.log",
+             "164909868549.log", "164909868575.log", "164909868614.log", "164909868665.log",
+             "164909868701.log", "164909868572.log", "164909868581.log", "164909868624.log",
+             "164909868643.log", "164901614183.log", "launcher-preamble-before.log",
+             "launcher-preamble-after.log", "tasks-14186.log", "perm-build.log",
+             "perm-probe.log", "perm-checks.log", "perm-native.log", "perm-digests.log",
+             "perm-cycles.log", "perm-deck.log", "sql-guards-before.log",
+             "sql-guards-after.log", "guards-native.log", "guards-post.log",
+             "guards-checks.log", "parity-twentyone.log", "fixture-twentyone.log",
+             "lower-diagnose.log", "pig-before.log",
+             "perm-inventory.log"]:
     pack(source / name, name)
 (dest / "README.md").write_text("""# Captured Actions evidence
 
