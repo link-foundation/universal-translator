@@ -677,12 +677,30 @@ itUnless(sandboxed, noPosixShell)(
 itUnless(sandboxed, noPosixShell)(
   'passes Rattle codegen layouts as .rtc files to dependent libraries',
   () => {
-    const result = runWithStubs(
-      'scripts/check-rattle-contracts.sh',
-      {
-        node: 'echo "$*" >>"$CALLS"',
-        rattle: `set -eu
+    const check = (env = {}) =>
+      runWithStubs(
+        'scripts/check-rattle-contracts.sh',
+        {
+          node: `echo "$*" >>"$CALLS"
+if [[ "$2" == translate && "$3" == examples/rattle/claims ]]; then
+  cp -R "$3" "$4"
+elif [[ "$2" == verify && "$3" == */invalid/claims ]]; then
+  grep -Fxq '  prove = λ known. omega;' "$3/proofs/Lib.antt" || exit 2
+  if [[ -n "$VERIFY_STATUS" ]]; then echo "unrelated failure" >&2; exit "$VERIFY_STATUS"; fi
+  echo 'error: \`omega\` does not read the goal: it is a path with its ends in \`ℤ\` (checked-claim-0)' >&2
+  echo "$3/proofs/Lib.antt:8:20" >&2
+  exit 1
+fi`,
+          rattle: `set -eu
 echo "$*" >>"$CALLS"
+if [[ "$1" == build ]]; then
+  while [[ "$1" != --output ]]; do shift; done
+  status=42
+  if [[ "$2" == */probe-translated ]]; then status=$TRANSLATED_STATUS; fi
+  printf '#!/usr/bin/env bash\\nexit %s\\n' "$status" >"$2"
+  chmod +x "$2"
+  exit 0
+fi
 if [[ "$1" == object ]]; then echo "error: invalid" >&2; exit 1; fi
 while (( $# )); do
   case "$1" in
@@ -693,21 +711,40 @@ while (( $# )); do
   esac
   shift
 done`,
-      },
-      {
-        home: {
-          'library/place': '',
-          'tests/dialect/printed_address/refused.rt': '',
-          'tests/dialect/printed_address/refused.stderr': 'error: invalid',
         },
-        env: (home) => ({
-          RATTLE: 'rattle',
-          RATTLE_QEMU: '',
-          RATTLE_LIBRARY: join(home, 'library'),
-        }),
-      }
+        {
+          home: {
+            'library/place': '',
+            'tests/dialect/printed_address/refused.rt': '',
+            'tests/dialect/printed_address/refused.stderr': 'error: invalid',
+          },
+          env: (home) => ({
+            TRANSLATED_STATUS: '42',
+            VERIFY_STATUS: '',
+            ...env,
+            RATTLE: 'rattle',
+            RATTLE_QEMU: '',
+            RATTLE_LIBRARY: join(home, 'library'),
+          }),
+        }
+      );
+    const wrongExit = check({ TRANSLATED_STATUS: '0' });
+    expect(wrongExit.status).toBe(1);
+    expect(wrongExit.stderr).toContain(
+      'Expected translated claims probe to exit 42'
     );
+    for (const status of ['0', '1']) {
+      const rejected = check({ VERIFY_STATUS: status });
+      expect(rejected.status).toBe(1);
+      expect(rejected.stderr).toContain(
+        'Expected rejection of the invalid signed equality proof'
+      );
+    }
+    const result = check();
     expect(result.status).toBe(0);
+    expect(result.stdout).toContain('Executed original claims probe');
+    expect(result.stdout).toContain('Executed translated claims probe');
+    expect(result.stdout).toContain('Rejected the invalid omega proof');
     expect(result.calls).toMatch(/--codegen-interface .*\/core\.rtc/u);
     expect(result.calls).toMatch(/--codegen-output .*\/std\.rtc/u);
     expect(result.calls).toMatch(/verify .*\/identity/u);

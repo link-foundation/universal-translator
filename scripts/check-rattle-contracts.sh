@@ -6,6 +6,74 @@ ulimit -s 65536
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
 
+runner=()
+if [[ -n ${RATTLE_QEMU:-} ]]; then
+  runner=("$RATTLE_QEMU" -s 67108864 -cpu max)
+fi
+compiler=("${runner[@]}" "${RATTLE:-rattle}")
+
+# Build the same claims module the proof step consumes. The executable
+# includes an unproved driver and tests both paths through checked().
+run_claims() {
+  cat >"$work/driver.rt" <<'EOF'
+fn main() -> u8 {
+    if claims::checked(-7) == -7 && claims::checked(0) == 0 && claims::checked(42) == 42 {
+        42
+    } else {
+        1
+    }
+}
+EOF
+  node bin/universal-translator.js translate rattle rattle "$work/driver.rt" --all-or-nothing >"$work/main.rt"
+  local variant source driver status
+  for variant in original translated; do
+    if [[ $variant == original ]]; then
+      source=examples/rattle/claims/src/lib.rt
+      driver="$work/driver.rt"
+    else
+      source="$work/claims/src/lib.rt"
+      driver="$work/main.rt"
+    fi
+    "${compiler[@]}" build --unproved --threads 1 --crate-name probe \
+      --output "$work/probe-$variant" "claims=$source" "probe=$driver,claims"
+    status=0
+    "${runner[@]}" "$work/probe-$variant" || status=$?
+    if [[ $status != 42 ]]; then
+      echo "Expected $variant claims probe to exit 42, got $status" >&2
+      exit 1
+    fi
+    echo "Executed $variant claims probe with exit status $status (unproved build)"
+  done
+}
+
+# Exercise a known invalid signed equality proof in a disposable project.
+# An unrelated compiler failure or a missing proof must fail this check.
+reject_bad_proof() {
+  local bad="$work/invalid/claims" errors="$work/proof-errors" status=0
+  mkdir "$work/invalid"
+  cp -R "$work/claims" "$bad"
+  sed 's/^  prove = λ _[.] refl;$/  prove = λ known. omega;/' \
+    "$work/claims/proofs/Lib.antt" >"$bad/proofs/Lib.antt"
+  grep -Fxq '  prove = λ known. omega;' "$bad/proofs/Lib.antt"
+  node scripts/rattle-project.mjs verify "$bad" >"$errors" 2>&1 || status=$?
+  if [[ $status != 1 ]] ||
+    ! grep -Fq 'error: `omega` does not read the goal: it is a path with its ends in `ℤ`' "$errors" ||
+    ! grep -Fq 'checked-claim-0' "$errors" ||
+    ! grep -Fq '/claims/proofs/Lib.antt:' "$errors"; then
+    cat "$errors" >&2
+    echo "Expected rejection of the invalid signed equality proof" >&2
+    exit 1
+  fi
+  echo 'Rejected the invalid omega proof of checked-claim-0 in claims/proofs/Lib.antt'
+}
+
+# Exercise the executable without loading the proof libraries on small machines.
+if [[ ${1:-} == --runtime-only ]]; then
+  node scripts/rattle-project.mjs translate examples/rattle/claims "$work/claims"
+  run_claims
+  exit 0
+fi
+
 # Only freestanding crates can be checked without a compiled core library.
 # Translate every source file. Verify the result against the original AnTT proof.
 for crate in block claims counter even limit metrics model pair relay score source status identity; do
@@ -17,6 +85,9 @@ for crate in block claims counter even limit metrics model pair relay score sour
     node scripts/rattle-project.mjs check "$work/$crate"
   fi
 done
+run_claims
+reject_bad_proof
+
 # Build and prove both providers before checking their public re-exports.
 node scripts/rattle-project.mjs translate examples/rattle/api "$work/api"
 node scripts/rattle-project.mjs verify "$work/api" --dependency "$work/identity" --dependency "$work/limit"
@@ -30,10 +101,6 @@ node scripts/rattle-project.mjs verify "$work/levels/block"
 
 # The Rust dialect relies on core for checked arithmetic. Build the same
 # interface as //library/core once. These panic fixtures must never be run.
-compiler=("${RATTLE:-rattle}")
-if [[ -n ${RATTLE_QEMU:-} ]]; then
-  compiler=("$RATTLE_QEMU" -s 67108864 -cpu max "${compiler[@]}")
-fi
 # Match the pinned bazel/rules.bzl interface step. Only direct dependencies
 # supply signatures and layouts. The compiler adds no implicit core here.
 library_interface() {
