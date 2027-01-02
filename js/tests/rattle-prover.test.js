@@ -106,3 +106,40 @@ it('allows field updates through a pinned mutable receiver only', () => {
   assert.ok(stable(code).includes('self.0 = 1;'));
   assert.throws(() => stable(code.replace('&mut', '&')), /mutable receiver/u);
 });
+
+it('preserves empty crate argument lists and assigned string values', () => {
+  const prefix = '#![edition = "2026"]\n#![targets()]\n';
+  const output = stable(`${prefix}fn main() -> u8 { 0 }`);
+  assert.ok(output.startsWith(prefix));
+  for (const bad of ['#![edition = 2026]', '#![targets(,)]']) {
+    assert.throws(() => translator.toMeta(`${bad}\nfn main() {}`, 'rattle'));
+  }
+});
+
+it('keeps macro calls in parameter, let, tuple and match patterns', () => {
+  for (const fragment of [
+    'fn f(bind!(): u8) {}',
+    'fn f(n: u8) { let bind!() = n; }',
+    'fn f(pair: (u8, u8)) { let (rest!(), last) = pair; }',
+    'fn f(n: u8) -> u8 { match n { pat!() => 1, _ => 0 } }',
+  ]) {
+    const output = stable(`#![dialect(Rust)]\n${fragment}`);
+    assert.ok(output.includes(fragment.match(/\w+!\(\)/u)[0]));
+  }
+});
+
+it('keeps macro arguments separate from local bindings and proof obligations', () => {
+  const output = stable(
+    'fn run() { ignore! { let x = 2; prove! { true }; } let y = 3; prove! { True }; }'
+  );
+  assert.ok(output.includes('ignore!{ let x = 2; prove! { true }; }'));
+  const [routine] = translator.toMeta(output, 'rattle').rattle.routines;
+  assert.deepEqual(
+    routine.locals.map(({ name }) => name),
+    ['y']
+  );
+  assert.deepEqual(
+    routine.proofs.map(({ term }) => term),
+    ['True']
+  );
+});

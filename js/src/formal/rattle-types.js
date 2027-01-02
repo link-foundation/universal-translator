@@ -272,7 +272,7 @@ export function attributeValue(tokens, cursor, depth = 0) {
   }
   let name = qualifiedName(tokens, cursor);
   if (tokens[cursor.pos]?.word === '=') {
-    return attributeAssignment(name, tokens, cursor);
+    return `${name} = ${attributeString(tokens, cursor)}`;
   }
   if (tokens[cursor.pos]?.word === '(') {
     cursor.pos++;
@@ -290,13 +290,13 @@ export function attributeValue(tokens, cursor, depth = 0) {
   return name;
 }
 
-function attributeAssignment(name, tokens, cursor) {
+function attributeString(tokens, cursor) {
   const value = tokens[++cursor.pos]?.word;
   if (!value?.startsWith('"') || value.length < 2) {
     invalid('expected attribute string');
   }
   cursor.pos++;
-  return `${name} = ${value}`;
+  return value;
 }
 
 export function afterAttributes(tokens, pos) {
@@ -1450,9 +1450,15 @@ export function readCrateAttribute(tokens, cursor) {
   expectToken(tokens, cursor, '[');
   const name = qualifiedName(tokens, cursor);
   const args = [];
-  if (tokens[cursor.pos]?.word === '(') {
+  const extra = {};
+  if (tokens[cursor.pos]?.word === '=') {
+    extra.value = attributeString(tokens, cursor);
+  } else if (tokens[cursor.pos]?.word === '(') {
     cursor.pos++;
-    for (;;) {
+    if (tokens[cursor.pos]?.word === ')') {
+      extra.emptyList = true;
+    }
+    while (tokens[cursor.pos]?.word !== ')') {
       args.push(attributeValue(tokens, cursor));
       if (tokens[cursor.pos]?.word !== ',') {
         break;
@@ -1462,11 +1468,15 @@ export function readCrateAttribute(tokens, cursor) {
     expectToken(tokens, cursor, ')');
   }
   expectToken(tokens, cursor, ']');
-  return { kind: 'RattleCrateAttribute', name, arguments: args };
+  return { kind: 'RattleCrateAttribute', name, arguments: args, ...extra };
 }
 
-export function writeCrateAttribute({ name, arguments: args }) {
-  const parameters = args.length ? `(${args.join(', ')})` : '';
+export function writeCrateAttribute(attr) {
+  const { name, arguments: args, value, emptyList } = attr;
+  if (value) {
+    return `#![${name} = ${value}]\n`;
+  }
+  const parameters = args.length || emptyList ? `(${args.join(', ')})` : '';
   return `#![${name}${parameters}]\n`;
 }
 

@@ -1,3 +1,4 @@
+import { macroInvocation, macroText } from './rattle-macros.js';
 import { byteValue, byteLiteral } from './rattle-values.js';
 import { invalid, characterText, callTypes, typeText } from './rattle-types.js';
 import { escapeQuoted } from './runtime-operations.js';
@@ -43,6 +44,13 @@ function patternList(parser, depth, mode, close, name) {
 }
 
 function simplePattern(parser, depth) {
+  if (parser.peek().type === 'macroTree') {
+    return {
+      kind: 'RattlePattern',
+      mode: 'macro',
+      value: macroInvocation(parser.next().value),
+    };
+  }
   if (parser.accept('[')) {
     return patternList(parser, depth, 'slice', ']');
   }
@@ -207,7 +215,8 @@ function singlePattern(parser, depth) {
 export function parameterBinding(parser) {
   if (
     parser.syntax.preserveBorrows &&
-    (parser.is('[') ||
+    (parser.peek().type === 'macroTree' ||
+      parser.is('[') ||
       parser.is('(') ||
       parser.is('&') ||
       parser.is('ref') ||
@@ -286,12 +295,14 @@ export function patternText(pattern) {
     case 'field':
       return `${fieldName(name)}: ${items}`;
     default:
-      return bindingText(mode, name, items);
+      return bindingText(pattern, items);
   }
 }
 
-function bindingText(mode, name, items) {
+function bindingText({ mode, name, value }, items) {
   switch (mode) {
+    case 'macro':
+      return macroText(value);
     case 'character':
       return characterText(name);
     case 'text':
@@ -361,6 +372,7 @@ export function patternDeclaration(parser) {
   return (
     (parser.peek(name).type === 'name' &&
       [';', ':', '@'].includes(parser.peek(name + 1).value)) ||
+    parser.peek(name).type === 'macroTree' ||
     specialBinding(parser, name) ||
     (parser.is('pin', 1) && parser.peek(2).type === 'name') ||
     ['(', '[', '&', 'ref', '_'].some((token) => parser.is(token, 1)) ||

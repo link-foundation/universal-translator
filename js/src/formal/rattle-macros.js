@@ -515,6 +515,30 @@ export function nativeMacro(tokens, i) {
   );
 }
 
+// A let or prove! inside a macro belongs to its token tree. Keep the
+// delimiters as statement boundaries, and skip pre-grouped proof terms.
+export function executableTokens(tokens) {
+  let depth = 0;
+  return tokens.filter(({ word, contents }, i) => {
+    if (!depth) {
+      if (
+        i >= 2 &&
+        tokens[i - 2].word !== 'prove' &&
+        nativeMacro(tokens, i - 2)
+      ) {
+        depth = 1;
+      }
+      return true;
+    }
+    if (!contents && close.has(word)) {
+      depth++;
+    } else if (['}', ']', ')'].includes(word)) {
+      depth--;
+    }
+    return depth === 0;
+  });
+}
+
 function macroItem(source, tokens, pos, attributes) {
   const word = (i) => tokens[i]?.word;
   if (!word(pos) || !/^(?:r#)?[A-Za-z_]\w*$/u.test(word(pos))) {

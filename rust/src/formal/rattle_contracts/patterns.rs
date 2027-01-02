@@ -61,6 +61,12 @@ fn integer_pattern(name: &str) -> Result<&str, GrammarError> {
 }
 
 fn simple_pattern(p: &mut Parser, depth: usize) -> Result<Node, GrammarError> {
+    if p.kind(0) == crate::formal::lexer::TokenType::MacroTree {
+        let invocation = super::macro_invocation(&p.next_value()?)?;
+        return Ok(Node::new("RattlePattern")
+            .with("mode", "macro")
+            .with("value", invocation));
+    }
     if p.accept("[") {
         return pattern_list(p, depth, "slice", "]", None);
     }
@@ -281,6 +287,11 @@ pub(crate) fn pattern_text(pattern: &Node) -> Result<String, GrammarError> {
         .collect::<Result<Vec<_>, _>>()?;
     let items = children.join(", ");
     Ok(match mode {
+        "macro" => super::macro_text(
+            pattern
+                .node("value")
+                .ok_or_else(|| invalid("expected macro pattern"))?,
+        )?,
         "or" => children.join(" | "),
         "rest" => "..".to_owned(),
         "range" => range_pattern_text(pattern)?,

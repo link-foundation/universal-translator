@@ -413,3 +413,49 @@ fn pinned_receiver_mutability() {
         .unwrap_err();
     assert!(error.to_string().contains("mutable receiver"), "{error}");
 }
+
+#[test]
+fn assigned_and_empty_crate_attributes() {
+    stable(
+        "#![edition = \"2026\"]\n#![targets()]\nfn main() -> u8 { 0 }",
+        &["#![edition = \"2026\"]\n#![targets()]"],
+    );
+    let translator = universal_translator::Translator::new();
+    for bad in ["#![edition = 2026]", "#![targets(,)]"] {
+        assert!(
+            translator
+                .to_meta(&format!("{bad}\nfn main() {{}}"), "rattle")
+                .is_err()
+        );
+    }
+}
+
+#[test]
+fn macro_patterns() {
+    for (code, marker) in [
+        ("fn f(bind!(): u8) {}", "bind!(): u8"),
+        ("fn f(n: u8) { let bind!() = n; }", "let bind!()"),
+        (
+            "fn f(pair: (u8, u8)) { let (rest!(), last) = pair; }",
+            "(rest!(), last)",
+        ),
+        (
+            "fn f(n: u8) -> u8 { match n { pat!() => 1, _ => 0 } }",
+            "pat!() => 1",
+        ),
+    ] {
+        stable(&format!("#![dialect(Rust)]\n{code}"), &[marker]);
+    }
+}
+
+#[test]
+fn macro_arguments_are_not_local_proofs_or_bindings() {
+    stable(
+        "fn run() { ignore! { let x = 2; prove! { true }; } let y = 3; prove! { True }; }",
+        &[
+            "ignore!{ let x = 2; prove! { true }; }",
+            "let y = 3;",
+            "prove! { True };",
+        ],
+    );
+}

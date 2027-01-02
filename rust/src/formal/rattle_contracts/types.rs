@@ -1536,9 +1536,19 @@ pub(super) fn crate_attribute(tokens: &[Token<'_>], pos: &mut usize) -> Result<N
     super::expect(tokens, pos, "[")?;
     let name = qualified_name(tokens, pos)?;
     let mut arguments = Vec::new();
-    if token(tokens, *pos) == "(" {
+    let mut attr = Node::new("RattleCrateAttribute").with("name", name);
+    if token(tokens, *pos) == "=" {
         *pos += 1;
-        loop {
+        if !token(tokens, *pos).starts_with('"') {
+            return Err(invalid("expected attribute string"));
+        }
+        attr.set("value", attribute_value(tokens, pos, 0)?);
+    } else if token(tokens, *pos) == "(" {
+        *pos += 1;
+        if token(tokens, *pos) == ")" {
+            attr.set("emptyList", true);
+        }
+        while token(tokens, *pos) != ")" {
             arguments.push(attribute_value(tokens, pos, 0)?);
             if token(tokens, *pos) != "," {
                 break;
@@ -1548,7 +1558,5 @@ pub(super) fn crate_attribute(tokens: &[Token<'_>], pos: &mut usize) -> Result<N
         super::expect(tokens, pos, ")")?;
     }
     super::expect(tokens, pos, "]")?;
-    Ok(Node::new("RattleCrateAttribute")
-        .with("name", name)
-        .with("arguments", arguments))
+    Ok(attr.with("arguments", arguments))
 }

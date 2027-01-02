@@ -882,7 +882,8 @@ impl Parser {
                     let mutable = self.syntax.preserve_borrows && self.accept("mut");
                     let php_reference = self.syntax.id == "php" && self.accept("&");
                     let pattern = if self.syntax.preserve_borrows
-                        && (self.is("[")
+                        && (self.kind(0) == TokenType::MacroTree
+                            || self.is("[")
                             || self.is("(")
                             || self.is("&")
                             || self.is("ref")

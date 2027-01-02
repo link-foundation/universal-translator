@@ -504,8 +504,36 @@ fn local_slots<'a, 'b>(
     })
 }
 
+// A macro owns its token tree. Its arguments cannot introduce a local
+// or a proof at the call site. Keep the outer delimiters for positioning.
+fn executable_tokens(code: &str) -> Result<Vec<Token<'_>>, GrammarError> {
+    let mut tokens = top_level(code, true)?;
+    let starts: HashSet<_> = tokens
+        .iter()
+        .enumerate()
+        .filter(|(i, item)| item.word != "prove" && macros::native(&tokens, *i))
+        .map(|(i, _)| tokens[i + 2].start)
+        .collect();
+    let mut depth = 0;
+    tokens.retain(|item| {
+        if depth == 0 {
+            if starts.contains(&item.start) {
+                depth = 1;
+            }
+            return true;
+        }
+        match item.word {
+            "{" | "(" | "[" if item.group.is_none() => depth += 1,
+            "}" | ")" | "]" => depth -= 1,
+            _ => (),
+        }
+        depth == 0
+    });
+    Ok(tokens)
+}
+
 fn write_locals(code: &str, node: &Node) -> Result<String, GrammarError> {
-    let tokens = top_level(code, true)?;
+    let tokens = executable_tokens(code)?;
     if std::env::var("UT_RATTLE_TRACE").as_deref() == Ok("1") {
         let locals = node
             .nodes("locals")
@@ -582,7 +610,7 @@ fn read_proofs(
     if !code.contains("prove") && !code.contains("let") {
         return Ok(());
     }
-    let tokens = top_level(code, true)?;
+    let tokens = executable_tokens(code)?;
     let locals: Vec<_> = local_slots(&tokens)
         .map(|(name, mut pos, width, mutable)| {
             let mut binding = Node::new("RattleBinding")
@@ -637,7 +665,7 @@ fn proof_tail(code: &str) -> &str {
 }
 
 fn write_proofs(code: &str, node: &Node, output: &mut String) -> Result<(), GrammarError> {
-    let mut marks = top_level(code, true)?
+    let mut marks = executable_tokens(code)?
         .into_iter()
         .filter(|t| boundary(t.word));
     let mut cursor = 0;
@@ -1801,7 +1829,9 @@ fn write_attrs(contracts: &Node, output: &mut String) {
         write_leading(attr, output);
         write!(output, "#![{}", attr.str("name").unwrap_or_default()).unwrap();
         let args = attr.texts("arguments");
-        if !args.is_empty() {
+        if let Some(value) = attr.str("value") {
+            write!(output, " = {value}").unwrap();
+        } else if !args.is_empty() || attr.flag("emptyList") == Some(true) {
             write!(output, "({})", args.join(", ")).unwrap();
         }
         output.push_str("]\n");

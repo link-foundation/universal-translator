@@ -178,6 +178,7 @@ impl ParserDialect for Scalar {
         if p.syntax.preserve_borrows
             && p.is("let")
             && (matches!(p.value(1), "(" | "[" | "&" | "ref" | "_")
+                || p.kind(if p.is_at("mut", 1) { 2 } else { 1 }) == TokenType::MacroTree
                 || special_binding(p)
                 || (p.is_at("pin", 1) && p.kind(2) == TokenType::Name)
                 || (p.kind(1) == TokenType::Name

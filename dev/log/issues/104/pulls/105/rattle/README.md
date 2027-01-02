@@ -11,16 +11,23 @@ reader accepts the emitted file and emits the same result again.
 | [Prover](https://github.com/ever-guild/rattle/tree/b49407d26f132d3c2dc5433d9f2c59a73d01c19c/rattle/tests/prover) | [88/92](prover-before.txt.gz) | [92/92](prover-after.txt.gz) |
 | Arrays, alignment, buffer lists, library and runner, including two vendor links | | [402/402](suite.txt.gz) |
 | Exploratory scan of the same five trees plus FFI, first programs and language, regular files only | [671/712](more.txt.gz) | [678/712](more-after.txt.gz) |
-| FFI, first programs and language from the exploratory scan | | [307 stable, 5 expected rejections out of 312](language.txt.gz) |
-| JavaScript Rattle test suite | [438/438](tests.txt.gz) | [441/441](tests-latest.txt.gz) |
+| FFI, first programs and language from the exploratory scan | [307 stable, 5 rejections](language.txt.gz) | [309 stable, 3 expected rejections out of 312](language-patterns.txt.gz) |
+| JavaScript Rattle test suite | [438/438](tests.txt.gz), [441/441](tests-latest.txt.gz) | [444/444](tests-patterns.txt.gz) |
 
 The exploratory scan covered 400 regular files from the 402-file check
 and 312 additional files. The [earlier log](more-after.txt.gz) records
 34 failures. The latest run repeated just those 312 additional cases.
 Each accepted source also retained declaration and comment order.
-Five sources produced reader diagnostics. Four live in upstream error
-directories and the fifth is a deliberately unused module with an invalid
-main signature. The check expects a diagnostic for each of those paths.
+Two upstream compiler error fixtures now round-trip. The readers preserve
+macro calls in patterns in `errors/macros.rt` and assigned strings and empty
+argument lists in crate attributes in `errors/target.rt`. They also keep
+local bindings and proof tokens inside macro arguments.
+
+The check requires a specific diagnostic in each remaining case under
+`language/`. The file `families/errors/declarations.rt` declares the associated
+type `Of` twice. A nested function in `local_items/errors/bodies.rt` tries to
+capture `x`. The unused module `macros/modules/src/unused.rs` declares
+`fn main() -> Missing {}`.
 
 The readers now preserve numbered fields in patterns and constructors,
 async closures, finalizers, type macros, pinned receivers and the script

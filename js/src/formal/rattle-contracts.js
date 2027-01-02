@@ -2,6 +2,7 @@
 // their binders and propositions apart from the code sent to the scalar reader.
 import {
   nativeMacro,
+  executableTokens,
   clauses,
   writeClauses,
   bracedTerm,
@@ -409,7 +410,7 @@ function localType(local) {
 }
 
 function writeLocals(code, locals) {
-  const tokens = topLevel(code, true);
+  const tokens = executableTokens(topLevel(code, true));
   const slots = localSlots(tokens);
   traceLocals(locals, slots);
   if (slots.length !== locals.length) {
@@ -454,7 +455,7 @@ function readProofs(source, body, declaration, erase) {
   if (!code.includes('prove') && !code.includes('let')) {
     return;
   }
-  const tokens = topLevel(code, true);
+  const tokens = executableTokens(topLevel(code, true));
   const locals = localSlots(tokens);
   if (locals.length) {
     declaration.locals = locals.map(({ name, width, mutable, typeIndex }) => ({
@@ -492,7 +493,9 @@ function readProofs(source, body, declaration, erase) {
 const proofTail = (code) => code.replace(/^\n+(?=\n)/u, '');
 
 function writeProofs(code, proofs) {
-  const marks = topLevel(code, true).filter(({ word }) => boundary(word));
+  const marks = executableTokens(topLevel(code, true)).filter(({ word }) =>
+    boundary(word)
+  );
   const parts = [];
   let pos = 0;
   let cursor = 0;

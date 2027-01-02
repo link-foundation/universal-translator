@@ -218,32 +218,27 @@ function expectsInvalidCast({ path, source }) {
 // Other upstream negative cases parse successfully and fail later in
 // Rattle's own type checker. Keep those in the ordinary readback checks.
 const language = process.argv.includes('--language');
-const rejectedSources = new Set([
-  'language/errors/macros.rt',
-  'language/errors/target.rt',
-  'language/families/errors/declarations.rt',
-  'language/local_items/errors/bodies.rt',
-  'language/macros/modules/src/unused.rs',
+const rejectedSources = new Map([
+  [
+    'language/families/errors/declarations.rt',
+    'Rattle contract: duplicate associated member',
+  ],
+  [
+    'language/local_items/errors/bodies.rt',
+    'Rattle contract: unknown method value',
+  ],
+  [
+    'language/macros/modules/src/unused.rs',
+    'Rattle main must return u8, ExitCode or Result (line 6)',
+  ],
 ]);
 
-function checkRejection(source, native, invalidCast) {
-  const expected = 'Unsupported Rattle conversion (line 49)';
+function checkRejection(source, native, expected) {
   let diagnostic;
   try {
     t.translate(source, 'rattle', 'rattle');
   } catch (error) {
     diagnostic = error.message;
-  }
-  if (!invalidCast) {
-    for (const message of rust ? [diagnostic, native.error] : [diagnostic]) {
-      if (
-        !message ||
-        /panic|stack overflow|call stack|undefined is not/iu.test(message)
-      ) {
-        throw new Error('Expected a reader diagnostic in each engine');
-      }
-    }
-    return;
   }
   if (diagnostic !== expected || (rust && native.error !== expected)) {
     throw new Error(
@@ -281,10 +276,9 @@ function auditBatch(items) {
   for (const [i, item] of items.entries()) {
     const { path, source } = item;
     const native = results[i];
-    const invalidCast = expectsInvalidCast(item);
-    const invalid =
-      invalidCast ||
-      (language && rejectedSources.has(path.split(sep).join('/')));
+    const invalid = expectsInvalidCast(item)
+      ? 'Unsupported Rattle conversion (line 49)'
+      : language && rejectedSources.get(path.split(sep).join('/'));
     if (invalid) {
       negative++;
     } else {
@@ -295,9 +289,9 @@ function auditBatch(items) {
         throw new Error(native.failure);
       }
       if (invalid) {
-        checkRejection(source, native, invalidCast);
+        checkRejection(source, native, invalid);
         rejected++;
-        console.log(path, 'rejected as expected');
+        console.log(path, 'rejected as expected', invalid);
       } else {
         checkReadback(source, native);
         passed++;
