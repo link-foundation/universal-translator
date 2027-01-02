@@ -312,7 +312,7 @@ describe('translation-only CI', () => {
       const setup = Object.values(reusable.jobs)
         .flatMap((job) => job.steps)
         .filter((step) =>
-          /setup-native|rust-toolchain|install-(native|legacy|ilasm)|check-regex-toolchains/.test(
+          /setup-native|rust-toolchain|install-(native|legacy|ilasm)|check-regex-toolchains|with-rattle/.test(
             step.uses ?? step.run
           )
         );

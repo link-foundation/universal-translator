@@ -638,7 +638,7 @@ describe('Rattle language programs', () => {
       crate_env: { GREETING: 'a "b" = c' },
     },
   ];
-  function check({ file, root }, verdict, stdout) {
+  function check({ file, root }, verdict, stdout, native = {}, options = {}) {
     file('library/core/src/lib.rt');
     file('tests/language/probe/levels.rs', 'pub fn value() -> u8 { 7 }');
     file(
@@ -647,13 +647,19 @@ describe('Rattle language programs', () => {
     );
     file('tests/language/probe/expected.stdout', 'hello\n');
     const steps = [];
-    checkPrograms(root, join(root, 'work'), rules, (step, args, stream) => {
+    const compile = (step, args, stream) => {
       steps.push([step, args]);
       if (step === 'interpret') {
         expect(stream).toBe('pipe');
         writeFileSync(args[args.indexOf('--output') + 1], verdict);
         return Buffer.from(stdout);
       }
+    };
+    const inputs = rules.map((rule) =>
+      rule.binary ? { ...rule, ...options } : rule
+    );
+    checkPrograms(root, join(root, 'work'), inputs, compile, {
+      run: () => ({ status: 7, stdout: Buffer.from('hello\n'), ...native }),
     });
     return steps;
   }
@@ -668,6 +674,7 @@ describe('Rattle language programs', () => {
         'mir',
         'mir',
         'interpret',
+        'build',
       ]);
       // Interface emission exports layouts even if MIR does not evaluate
       // constants from a provider. Only the final probe requests both.
@@ -685,8 +692,49 @@ describe('Rattle language programs', () => {
           .filter((arg) => arg.endsWith('.rtm'))
           .map((arg) => arg.split('/').at(-1))
       ).toEqual(['core.rtm', 'levels.rtm', 'probe.rtm']);
+      const build = steps[6][1];
+      expect(build[build.indexOf('--library-crates') + 1]).toBe('core');
+      expect(build).toContain('probe/GREETING=a "b" = c');
+      expect(build.at(-1)).toMatch(/^probe=.*main\.rt,core,levels$/u);
+      expect(build.at(-2)).toMatch(/^levels=.*levels\.rs,core$/u);
     });
   });
+  it('checks expected overflow in MIR and the native process', () => {
+    fixture((temp) => {
+      check(
+        temp,
+        'aborted',
+        'hello\n',
+        { signal: 'SIGTRAP', status: null },
+        { status: 133 }
+      );
+    });
+  });
+  it('still builds programs with interpretation disabled upstream', () => {
+    fixture((temp) => {
+      const steps = check(temp, '', '', {}, { interpret: false });
+      expect(steps.map(([step]) => step)).toEqual([
+        'interface',
+        'mir',
+        'interface',
+        'mir',
+        'build',
+      ]);
+    });
+  });
+  for (const native of [
+    { status: 6 },
+    { stdout: Buffer.from('hello') },
+    { signal: 'SIGTRAP', status: null },
+  ]) {
+    it(`rejects an incorrect executable result even if MIR matches (${Object.keys(native)[0]})`, () => {
+      fixture((temp) =>
+        expect(() => check(temp, 'returned 7', 'hello\n', native)).toThrow(
+          /Failed Rattle programs/u
+        )
+      );
+    });
+  }
   for (const [verdict, output] of [
     ['returned 6', 'hello\n'],
     ['returned 7', 'hello'],

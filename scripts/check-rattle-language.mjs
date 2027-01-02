@@ -1,7 +1,7 @@
 // Apply the pinned tests/defs.bzl program_test expectations to translated
 // sources. The interpreter consumes MIR, independently of AnTT proofs.
 import assert from 'node:assert/strict';
-import { execFileSync } from 'node:child_process';
+import { execFileSync, spawnSync } from 'node:child_process';
 import {
   copyFileSync,
   existsSync,
@@ -9,6 +9,7 @@ import {
   readFileSync,
   readdirSync,
   realpathSync,
+  rmSync,
   writeFileSync,
 } from 'node:fs';
 import { basename, dirname, join, relative, resolve } from 'node:path';
@@ -93,14 +94,19 @@ function dependencies(rule) {
   return rule.uses_core === false ? deps : ['library/core', ...deps];
 }
 
+function environment(rule) {
+  return Object.entries(rule.crate_env ?? {}).flatMap(([name, value]) => [
+    '--env',
+    `${rule.name}/${name}=${value}`,
+  ]);
+}
+
 function options(rule, providers, step) {
   const args = ['--crate-name', rule.name, '--threads', '1'];
   if (rule.package.startsWith('library/')) {
     args.push('--library-crates', rule.name);
   }
-  for (const [name, value] of Object.entries(rule.crate_env ?? {})) {
-    args.push('--env', `${rule.name}/${name}=${value}`);
-  }
+  args.push(...environment(rule));
   for (const dep of providers) {
     args.push('--interface', `${dep.prefix}.rti`);
     // bazel/rules.bzl passes every provider layout when exporting a
@@ -135,12 +141,39 @@ function interpret(crate, compile) {
   return output;
 }
 
-// Upstream explicitly disables interpretation for the stack layout tests.
-// Run these in a fresh process with the upstream 8 MiB stack limit.
-function execute(crate, compile) {
+// Use the pinned program_test stack limit and scratch directory argument.
+function runExecutable(binary) {
+  const runner = process.env.RATTLE_QEMU;
+  const command = runner
+    ? [runner, '-s', '8388608', '-cpu', 'max', binary]
+    : [binary];
+  try {
+    return spawnSync(
+      'bash',
+      [
+        '-c',
+        'ulimit -c 0 && ulimit -s 8192 && ulimit -v 1048576 && exec "$@"',
+        'rattle-program',
+        ...command,
+        dirname(binary),
+      ],
+      { stdio: ['ignore', 'pipe', 'inherit'] }
+    );
+  } finally {
+    rmSync(binary, { force: true });
+  }
+}
+
+// Build the translated sources independently of the interpreter. Only
+// standard library crates may declare intrinsics and language items.
+function execute(crate, compile, run) {
   const { rule, prefix, closure } = crate;
   const binary = `${prefix}.bin`;
-  const crates = [...closure, crate].map(({ rule: input, source, providers }) =>
+  const inputs = [...closure, crate];
+  const libraries = inputs
+    .filter((item) => item.rule.package.startsWith('library/'))
+    .map((item) => item.rule.name);
+  const crates = inputs.map(({ rule: input, source, providers }) =>
     [`${input.name}=${source}`, ...providers.map((p) => p.rule.name)].join(',')
   );
   compile('build', [
@@ -151,29 +184,26 @@ function execute(crate, compile) {
     rule.name,
     '--output',
     binary,
-    '--library-crates',
-    [...closure].map((p) => p.rule.name).join(','),
+    ...(libraries.length ? ['--library-crates', libraries.join(',')] : []),
+    ...inputs.flatMap((item) => environment(item.rule)),
     ...crates,
   ]);
-  const runner = process.env.RATTLE_QEMU;
-  const command = runner
-    ? [runner, '-s', '8388608', '-cpu', 'max', binary]
-    : [binary];
-  assert.equal(rule.status ?? 0, 0);
-  return execFileSync(
-    'bash',
-    [
-      '-c',
-      'ulimit -s 8192 && ulimit -v 1048576 && exec "$@"',
-      'rattle-stack',
-      ...command,
-    ],
-    { stdio: ['ignore', 'pipe', 'inherit'] }
-  );
+  const result = run(binary);
+  if (result.error) {
+    throw result.error;
+  }
+  // tests/defs.bzl specifies the shell status for a stack overflow.
+  const status = result.signal === 'SIGTRAP' ? 133 : result.status;
+  assert.equal(status, rule.status ?? 0, `Executable status in ${label(rule)}`);
+  return result.stdout;
 }
 
-export function stagePrograms(root, work, rules) {
-  const translator = createTranslator();
+export function stagePrograms(
+  root,
+  work,
+  rules,
+  translator = createTranslator()
+) {
   const catalog = new Map(rules.map((rule) => [label(rule), rule]));
   assert.equal(catalog.size, rules.length, 'Duplicate Rattle label');
   const sources = new Map();
@@ -190,8 +220,14 @@ export function stagePrograms(root, work, rules) {
   return { catalog, sources };
 }
 
-export function checkPrograms(root, work, rules, compile = runCompiler) {
-  const { catalog, sources } = stagePrograms(root, work, rules);
+export function checkPrograms(
+  root,
+  work,
+  rules,
+  compile = runCompiler,
+  { translator, run = runExecutable } = {}
+) {
+  const { catalog, sources } = stagePrograms(root, work, rules, translator);
   const cache = new Map();
   const attempted = new Set();
   function build(id) {
@@ -233,17 +269,21 @@ export function checkPrograms(root, work, rules, compile = runCompiler) {
     const id = label(rule);
     try {
       const crate = build(id);
-      const native = rule.interpret === false;
-      const stdout = native
-        ? execute(crate, compile)
-        : interpret(crate, compile);
       const expected = rule.output
         ? readFileSync(join(root, rule.package, rule.output))
         : Buffer.alloc(0);
-      assert.deepEqual(stdout, expected, `Output mismatch in ${id}`);
+      if (rule.interpret !== false) {
+        assert.deepEqual(
+          interpret(crate, compile),
+          expected,
+          `MIR output in ${id}`
+        );
+      }
+      const stdout = execute(crate, compile, run);
+      assert.deepEqual(stdout, expected, `Executable output in ${id}`);
       console.log(
         id,
-        native ? 'executable' : 'MIR',
+        rule.interpret === false ? 'executable' : 'MIR + executable',
         rule.status ?? 0,
         stdout.length,
         'stdout bytes'
@@ -274,5 +314,12 @@ if (
   const rules = JSON.parse(execFileSync('python3', [adapter, root]));
   assert.equal(rules.filter((rule) => rule.binary).length, 157);
   assert.equal(rules.filter((rule) => rule.interpret === false).length, 5);
-  checkPrograms(root, resolve(process.argv[2]), rules);
+  const rust = process.env.UT_RUST;
+  const translator = rust
+    ? (await import('./check-rosetta.mjs')).rustEngine(rust)
+    : createTranslator();
+  console.log('Translating Rattle with', rust ? 'Rust' : 'JavaScript');
+  checkPrograms(root, resolve(process.argv[2]), rules, runCompiler, {
+    translator,
+  });
 }
