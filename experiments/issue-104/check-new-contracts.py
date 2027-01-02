@@ -89,7 +89,19 @@ def check(page):
                     state = state * 48271 % 32749
                     result.append(options[state % len(options)])
                 assert line.split() == result
-    if page in (18580, 18638, 13648):
+    if page == 8217:
+        positions = []
+        for base, width in ((42, 32), (1302, 64)):
+            word = 1
+            while word.bit_length() <= width:
+                positions.extend([(word & -word).bit_length() - 1, word.bit_length() - 1])
+                word *= base
+        assert list(map(int, output.splitlines())) == positions
+    if page == 10218:
+        assert subprocess.check_output(
+            [sys.executable, "examples/rosetta/integerness.py"], text=True
+        ) == output
+    if page in (18580, 18638, 13648, 8217, 10218):
         with TemporaryDirectory() as work:
             binary = str(Path(work) / "search")
             subprocess.run(
@@ -98,6 +110,7 @@ def check(page):
             )
             assert subprocess.check_output([binary], text=True) == output
         print(f"Page {page} passed native C with signed overflow trapping")
+    if page in (18580, 18638, 13648):
         # A sieve supplies every possible prime divisor for positive i32.
         sieve = bytearray([1]) * 46341
         for divisor in range(2, 216):
