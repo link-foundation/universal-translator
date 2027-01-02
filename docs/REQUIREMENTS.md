@@ -98,7 +98,7 @@ counterexamples when testing each item. Link evidence for every check.
 - [ ] H8.2 Verify published Rosetta solutions through the full finished task dataset.
 - [ ] H10.1 Compare complete workflow trees with the requested language templates and CI guidance. Resolve warnings, errors and both kinds of false result.
 - [x] H12.1 Exercise varying input sizes, aligned editors and controls, wrapping, custom Monaco highlighting, standards tabs, skin changes and placement of explanatory text. [Evidence](../dev/log/issues/99/pulls/102/README.md#random-actions-and-pane-alignment)
-- [ ] H12.2 Check Links Notation defaults for rules, standards and settings, with unique named definitions and correct repeated relations. Reassess inherited gaps and upstream UI defects.
+- [x] H12.2 Check Links Notation defaults for rules, standards and settings, with unique named definitions and correct repeated relations. Reassess inherited gaps and upstream UI defects. [Evidence](../dev/log/issues/104/pulls/105/links-notation.md)
 - [ ] H14.1 Verify default lossless CSTs, whitespace, comment translation, synchronized Monaco folding, selection, cursors, scrolling and settings placement.
 - [ ] H14.2 Check deeper recursive dictionaries, parsed comment meanings, questions, readable generalized meta forms, assembly dialects, Rosetta coverage, prior art and inherited work.
 - [ ] H16.1 Recheck acceptance rows 16.1–16.8 for roles, trivia, mappings, Java interpolation, inflection, comment vocabulary, operators and Spring syntax.

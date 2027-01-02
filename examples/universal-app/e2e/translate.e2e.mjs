@@ -638,6 +638,12 @@ async function writesTheStyleAskedFor() {
   await translation('javascript', 'java', source);
   await page.selectOption('#braces', 'next-line');
   await page.selectOption('#indent', '2');
+  await page.waitForFunction(() => {
+    const style = globalThis.localStorage.getItem('universal-translator.style');
+    return (
+      style?.includes('braces: next-line\n') && style.includes('indent: 2\n')
+    );
+  });
   await page.waitForFunction(() =>
     globalThis.document.querySelector('#target-text')?.value.includes('\n  {\n')
   );

@@ -53,11 +53,21 @@ Source inspection shows that `bin/universal-translator.js` offers a bundled
 grammar engine with an environment override (B3). Rust has cached Wikidata
 lookup without live fetching in `rust/src/natural/standards.rs` (P5).
 `rust/src/main.rs` includes serve and standards, with Node.js required for
-standards (P10). No Rust build or browser run was part of this check.
+standards (P10). No Rust build was part of this check.
 
 The upstream API reported both [theme file loading](https://github.com/link-foundation/ui/issues/292)
 and [dark palette specificity](https://github.com/link-foundation/ui/issues/293)
 closed as completed. The demo retains its local theme bundle for desktop
 file loading in `vite.config.js` and `src/theme-files.js`. Its own palette
-is scoped by theme in `src/styles.css`. Closure does not demonstrate a
-fresh browser run. See the [prior UI exercise](../../../99/pulls/102/README.md#random-actions-and-pane-alignment).
+is scoped by theme in `src/styles.css`. See the [prior UI exercise](../../../99/pulls/102/README.md#random-actions-and-pane-alignment).
+
+## Browser migration
+
+I loaded the [production artifact at be30a532c](https://github.com/link-foundation/universal-translator/actions/runs/53219351919)
+in Chromium over loopback using Playwright. I set `universal-translator.style`
+to `{"indent":"4","braces":"next-line"}` in local storage and reloaded.
+Both controls restored their values and the app migrated the key to
+`braces: next-line` and `indent: 4` on separate lines. I chose same-line
+braces and tab indentation and reloaded again. The saved Links Notation
+and both selectors retained the new choices. These checks cover the
+persistence change. The broader UI and translation gaps remain tracked.
