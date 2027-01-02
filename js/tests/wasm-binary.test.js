@@ -1303,7 +1303,7 @@ const arrayFixtures = {
   'loops-foreach': 'array-literal',
   'reverse-a-string': 'text-array',
   'real-array': 'real-array',
-  'temperature-conversion': 'packed-reals',
+  'temperature-conversion': 'tagged-reals',
 };
 const arrayRuns = {
   'command-line-arguments': { args: ['one two', '', 'café', '-flag'] },
@@ -1439,6 +1439,7 @@ it('rejects changed array allocation, indexing and real conversions', () => {
   index[shift + 1] = 2;
   assert.throws(() => readWasmBinary(index), /unsupported opcode 0x86/);
   const real = binaryFixture('packed-reals');
+  assert.doesNotThrow(() => readWasmBinary(real));
   const at = real.indexOf(0xbd);
   assert.ok(at >= 0);
   real[at] = 0xbf;

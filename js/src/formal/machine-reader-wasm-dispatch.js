@@ -251,6 +251,8 @@ export class WasmDispatch {
       operation === 'load' ||
       operation === 'arithmetic' ||
       operation === 'negate' ||
+      operation === 'real-arithmetic' ||
+      operation === 'real-negate' ||
       // Keep calls and bounded draws in operand order, including draws
       // inside an index. Stores still cannot cross a live operand.
       operation === 'call' ||
