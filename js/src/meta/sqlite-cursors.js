@@ -75,6 +75,31 @@ function frequencyRead(body, position) {
   });
 }
 
+// Union-find path halving first links a node to its grandparent, then
+// follows that updated link. Only recognize the two consecutive steps.
+// bounded() still checks every dereference and the transition limit.
+function pathHalving(body, position) {
+  if (body.length !== 2 || position !== 1) {
+    return false;
+  }
+  const [{ key: table, value: write }, { key: cursor, value: read }] = body;
+  const atCursor = (n) => n.kind === 'Name' && n.name === cursor;
+  const link = (n) => n.kind === 'Index' && n.array.name === table;
+  return (
+    write?.kind === 'IndexAssignment' &&
+    atCursor(write.index) &&
+    link(write.value) &&
+    link(write.value.index) &&
+    atCursor(write.value.index.index) &&
+    link(read) &&
+    atCursor(read.index)
+  );
+}
+
 export function trackedRead(body, position) {
-  return stackPop(body, position) || frequencyRead(body, position);
+  return (
+    stackPop(body, position) ||
+    frequencyRead(body, position) ||
+    pathHalving(body, position)
+  );
 }

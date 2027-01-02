@@ -866,14 +866,14 @@ modules:
     files
       javascript
         js/src/meta/sqlite-cursors.js
-          sha256 32148d9616a7fbd1277434ec6a3190c1dab29d86098a2914207c010b0d202c8e
+          sha256 b77ca6bc7e11eacb0e23c10bfbd066d53a5543872a3ec870a61528b2ddd89b90
           reexports
         js/src/meta/sqlite-flow.js
           sha256 1d1ff106740b68d636beb8bf5eed500cbf052cabb33849d768502f6de2cc5161
           reexports
       rust
         rust/src/meta/sqlite_flow.rs
-          sha256 bd5682bc2bc20a9c4a5da70937fa7fe70bd928cd715ba6ac79ec7224f42ec8e0
+          sha256 0ea5963e6932f6c6f307a2804e3364246970f266228a290371015bf32607a250
           reexports
     api
       evaluateguard
@@ -911,7 +911,7 @@ modules:
       lift
         implementations
           rust
-            rust/src/meta/sqlite_flow.rs function lift 945
+            rust/src/meta/sqlite_flow.rs function lift 974
       liftintegerflow
         implementations
           javascript
@@ -923,7 +923,7 @@ modules:
       plan
         implementations
           rust
-            rust/src/meta/sqlite_flow.rs function plan 755
+            rust/src/meta/sqlite_flow.rs function plan 784
       planintegerflow
         implementations
           javascript
@@ -931,7 +931,7 @@ modules:
       readblock
         implementations
           rust
-            rust/src/meta/sqlite_flow.rs function read_block 768
+            rust/src/meta/sqlite_flow.rs function read_block 797
       readflowblock
         implementations
           javascript
@@ -939,7 +939,7 @@ modules:
       trackedread
         implementations
           javascript
-            js/src/meta/sqlite-cursors.js function trackedRead 78
+            js/src/meta/sqlite-cursors.js function trackedRead 99
   'module:js/src/meta/sqlite-draw-loop.js'
     kind module
     files

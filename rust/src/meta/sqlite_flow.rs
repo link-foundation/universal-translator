@@ -455,6 +455,34 @@ fn frequency_read(body: &[Step], step: &Step) -> Option<()> {
     Some(())
 }
 
+// Union-find path halving updates one link to the grandparent and follows
+// the updated link. The simulation still checks every index and termination.
+fn path_halving(body: &[Step], position: usize) -> Option<()> {
+    let [write, read] = body else { return None };
+    if position != 1 {
+        return None;
+    }
+    let table = write.key.as_deref()?;
+    let cursor = read.key.as_deref()?;
+    let at_cursor = |n: &Node| n.is("Name") && n.str("name") == Some(cursor);
+    let link = |n: &Node| {
+        n.is("Index")
+            && n.node("array")
+                .is_some_and(|a| a.is("Name") && a.str("name") == Some(table))
+    };
+    let write = write.value.as_ref().filter(|v| v.is("IndexAssignment"))?;
+    let outer = write.node("value")?;
+    let inner = outer.node("index")?;
+    let read = read.value.as_ref()?;
+    (at_cursor(write.node("index")?)
+        && link(outer)
+        && link(inner)
+        && at_cursor(inner.node("index")?)
+        && link(read)
+        && at_cursor(read.node("index")?))
+    .then_some(())
+}
+
 type Scope<'a> = BTreeMap<&'a str, &'a str>;
 struct LoopFrame<'a> {
     start: usize,
@@ -623,6 +651,7 @@ impl<'a> Builder<'a> {
                     if value.is("IndexAssignment")
                         || stack_pop(body, position)
                         || frequency_read(body, step).is_some()
+                        || path_halving(body, position).is_some()
                     {
                         continue;
                     }

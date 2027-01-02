@@ -165,6 +165,26 @@ it('tracks loop cursors from checked frequency table increments', () => {
   }
 });
 
+it('checks path halving before following a mutable parent link', () => {
+  const source = `const parent = [1, 2, 3, 3];
+let cursor = 0;
+while (parent[cursor] !== cursor) {
+  parent[cursor] = parent[parent[cursor]];
+  cursor = parent[cursor];
+}
+console.log(cursor);
+console.log(parent[0]);`;
+  roundTrip(source);
+  for (const changed of [
+    source.replace('parent[cursor] =', 'parent[0] ='),
+    source.replace('parent[parent[cursor]]', 'parent[parent[0]]'),
+    source.replace('1, 2', '1, 4'),
+    source.replace('parent[cursor] !== cursor', 'cursor !== 1'),
+  ]) {
+    assert.throws(() => translator.translate(changed, 'javascript', 'sql'));
+  }
+});
+
 it('caps cumulative copies even for a compact table', () => {
   const source = `const table = new Array(1024).fill(123);
 let i = 0;

@@ -148,6 +148,23 @@ fn tracks_loop_cursors_from_checked_frequency_table_increments() {
 }
 
 #[test]
+fn checks_path_halving_before_following_a_mutable_parent_link() {
+    let source = "const parent = [1, 2, 3, 3];
+let cursor = 0;
+while (parent[cursor] !== cursor) {
+  parent[cursor] = parent[parent[cursor]];
+  cursor = parent[cursor];
+}
+console.log(cursor);
+console.log(parent[0]);";
+    round_trip(source);
+    rejected(&source.replace("parent[cursor] =", "parent[0] ="));
+    rejected(&source.replace("parent[parent[cursor]]", "parent[parent[0]]"));
+    rejected(&source.replace("1, 2", "1, 4"));
+    rejected(&source.replace("parent[cursor] !== cursor", "cursor !== 1"));
+}
+
+#[test]
 fn caps_cumulative_copies_even_for_a_compact_table() {
     rejected(
         "const table = new Array(1024).fill(123);
