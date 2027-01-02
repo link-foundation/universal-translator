@@ -97,13 +97,19 @@ modules:
     files
       javascript
         js/src/meta/sqlite-text-tables.js
-          sha256 23d1120dfc5cea41c19423642270f2e4585fad9d3134f8ccb0ff85563b3338c4
+          sha256 81b7a54e15387dbb2f330d11e3b8cd01fe95952b4ca83250c4879b4300d694f2
           reexports
       rust
         rust/src/meta/sqlite_text_tables.rs
-          sha256 efdbe5601f7c5a097f545f852d8726bfa13366b7ed07739a25d71bbfd719b427
+          sha256 805ed1d37f30e0f1fd82d608b9ee6bb5282444b6f85e8a5d48a9a5b90f254634
           reexports
     api
+      scopetables
+        implementations
+          javascript
+            js/src/meta/sqlite-text-tables.js function scopeTables 232
+          rust
+            rust/src/meta/sqlite_text_tables.rs function scope_tables 234
       texttables
         implementations
           javascript

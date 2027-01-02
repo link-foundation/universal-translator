@@ -745,11 +745,11 @@ modules:
     files
       javascript
         js/src/meta/sqlite-array-inputs.js
-          sha256 7b36d14e82fca553eba1a8f8584c789b60a08eca66d9393792cf40881044ec1c
+          sha256 6d701c7d8b022ede09081ecd98930405a63bdf21e453d1cfbaa01d78ac0efe50
           reexports
       rust
         rust/src/meta/sqlite_array_inputs.rs
-          sha256 16eb96f3cd8cf92e5ddbb5ecfcfc6c4890a23475fc13c36810836a679475a9bc
+          sha256 18590adc35c412926395f60054154d5e630083c826856b55fdacf03606749ea0
           reexports
         rust/src/meta/sqlite_array_inputs/storage.rs
           sha256 6738d1215e41808be54f3ef02977c553f6bb37184433f36994956a31563f4adb
@@ -758,7 +758,7 @@ modules:
       appendhelper
         implementations
           javascript
-            js/src/meta/sqlite-array-inputs.js function appendHelper 216
+            js/src/meta/sqlite-array-inputs.js function appendHelper 221
           rust
             rust/src/meta/sqlite_array_inputs.rs function append_helper 272
       chunks
@@ -776,21 +776,21 @@ modules:
       specialize
         implementations
           rust
-            rust/src/meta/sqlite_array_inputs.rs function specialize 1295
+            rust/src/meta/sqlite_array_inputs.rs function specialize 1309
       specializearrayinputs
         implementations
           javascript
-            js/src/meta/sqlite-array-inputs.js function specializeArrayInputs 1221
+            js/src/meta/sqlite-array-inputs.js function specializeArrayInputs 1238
       substitute
         implementations
           javascript
-            js/src/meta/sqlite-array-inputs.js function substitute 169
+            js/src/meta/sqlite-array-inputs.js function substitute 174
           rust
             rust/src/meta/sqlite_array_inputs.rs function substitute 211
       tracktext
         implementations
           javascript
-            js/src/meta/sqlite-array-inputs.js function trackText 340
+            js/src/meta/sqlite-array-inputs.js function trackText 345
           rust
             rust/src/meta/sqlite_array_inputs.rs function track_text 404
   'module:js/src/meta/sqlite-array-updates.js'
@@ -798,11 +798,11 @@ modules:
     files
       javascript
         js/src/meta/sqlite-array-updates.js
-          sha256 971018030fa88800cb1fa67a965bf23fed01f0b82f1ae5f24cc27480d2c54f74
+          sha256 d3e768884fa2387c9a6386af378b4650cb544e40e90b7e6de726e0ab950fa156
           reexports
       rust
         rust/src/meta/sqlite_array_updates.rs
-          sha256 10494cd96338644cdf03158211f6530fcd71909d76b03a4779ddc021bb0af6b4
+          sha256 72491097e575ed036c8b65596cff7e9d49f01d837b150bf95e0217cb1a7442cd
           reexports
     api
       composearrays
@@ -817,6 +817,12 @@ modules:
             js/src/meta/sqlite-array-updates.js function inlineArrayUpdates 190
           rust
             rust/src/meta/sqlite_array_updates.rs function inline_array_updates 235
+      vectorresults
+        implementations
+          javascript
+            js/src/meta/sqlite-array-updates.js function vectorResults 241
+          rust
+            rust/src/meta/sqlite_array_updates.rs function vector_results 279
   'module:js/src/meta/sqlite-boolean-calls.js'
     kind module
     files
@@ -1050,11 +1056,11 @@ modules:
     files
       javascript
         js/src/meta/sqlite-helper.js
-          sha256 74acfdc114c51edbbb72120e54242141a66878343e903b8d3d012384b2365bfe
+          sha256 53d9617a77d02144ac9f8053ead243c6ddca6db274965ae5ac3cbfab22db47dd
           reexports
       rust
         rust/src/meta/sqlite_helper.rs
-          sha256 f2046bc268a54f65c0102b31576dbe173cf03c360afede4c526de9c2f68e45a4
+          sha256 9f82c0e4134f5a65cc2df58f601abf6aae47fd9bce9b7d29683595df57da9710
           reexports
     api
       declare
@@ -1074,7 +1080,7 @@ modules:
       inlineintegerhelper
         implementations
           javascript
-            js/src/meta/sqlite-helper.js function inlineIntegerHelper 853
+            js/src/meta/sqlite-helper.js function inlineIntegerHelper 869
       lowertextexits
         implementations
           rust
