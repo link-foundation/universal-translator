@@ -139,10 +139,20 @@ function unsupportedRegex(item, literal, context) {
   throw new SyntaxError(message, line + 1);
 }
 
+function knownPattern(value, bindings) {
+  if (value?.kind === 'RegexLiteral') {
+    return value;
+  }
+  return value?.kind === 'Name' ? bindings.get(value.name)?.literal : undefined;
+}
+
 function checkMember(item, bindings) {
-  if (item.kind === 'Method') {
-    if (item.receiver?.kind === 'RegexLiteral') {
-      unsupportedRegex(item, item.receiver, `property .${item.name} on`);
+  if (['Method', 'Index'].includes(item.kind)) {
+    const literal = knownPattern(item.receiver ?? item.array, bindings);
+    if (literal) {
+      const property =
+        item.kind === 'Index' ? 'computed property' : `property .${item.name}`;
+      unsupportedRegex(item, literal, `${property} on`);
     }
     return;
   }
@@ -168,7 +178,24 @@ function testReceiver(item, bindings, context) {
   if (item.kind !== 'RegexTest') {
     return undefined;
   }
-  const receiver = item.arguments[0];
+  const [receiver, subject] = item.arguments;
+  // JS test() stringifies non-text operands. Neither Regex.match? nor
+  // the portable character predicate performs that conversion.
+  const pattern = knownPattern(receiver, bindings);
+  if (
+    pattern &&
+    ([
+      'integer',
+      'real',
+      'boolean',
+      'array',
+      'array<text>',
+      'array<real>',
+    ].includes(subject?.type) ||
+      knownPattern(subject, bindings))
+  ) {
+    unsupportedRegex(item, pattern, 'test with non-text subject on');
+  }
   const binding = receiver.kind === 'Name' && bindings.get(receiver.name);
   if (!context.nativeValues && binding?.alias && binding.constant) {
     item.arguments[0] = inheritOrigin({ ...binding.literal }, receiver);
@@ -207,7 +234,7 @@ function checkUses(item, bindings, context) {
     checkUses(item.body, local, context);
     return;
   }
-  if (['Call', 'Name', 'Method'].includes(item.kind)) {
+  if (['Call', 'Name', 'Method', 'Index'].includes(item.kind)) {
     checkMember(item, bindings);
   }
   const permitted = testReceiver(item, bindings, context);

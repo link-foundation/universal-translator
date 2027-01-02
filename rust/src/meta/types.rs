@@ -1168,7 +1168,7 @@ fn type_classes(
 }
 
 // An isolated function has no callers to provide argument types.
-fn infer_indexed_parameters(program: &Node, signatures: &mut Signatures) {
+fn infer_operand_parameters(program: &Node, signatures: &mut Signatures) {
     for function in program.nodes("functions") {
         let name = function.str("name").unwrap_or_default();
         let Some(signature) = signatures.get(name) else {
@@ -1190,8 +1190,15 @@ fn infer_indexed_parameters(program: &Node, signatures: &mut Signatures) {
         // Forwarding parameters initially have a provisional integer type.
         // Propagate the array constraint back through direct calls.
         let mut inferred = HashMap::<String, String>::new();
+        let mut subjects = HashSet::new();
         walk(body, |item| {
-            if item.is("IndexAssignment")
+            if item.is("RegexTest")
+                && let Some(subject) = item.nodes("arguments").get(1)
+                && subject.is("Name")
+                && let Some(id) = subject.str("name")
+            {
+                subjects.insert(id.to_owned());
+            } else if item.is("IndexAssignment")
                 && let Some(target) = item.str("name")
             {
                 let element = item.node("value").and_then(|v| v.str("type"));
@@ -1215,7 +1222,7 @@ fn infer_indexed_parameters(program: &Node, signatures: &mut Signatures) {
                 }
             }
         });
-        if inferred.is_empty() {
+        if inferred.is_empty() && subjects.is_empty() {
             continue;
         }
         let locals = declared_names(body);
@@ -1226,9 +1233,12 @@ fn infer_indexed_parameters(program: &Node, signatures: &mut Signatures) {
             if signature.declared_parameters[i].is_none()
                 && let Some(target) = parameter.str("name")
                 && !locals.contains(target)
-                && let Some(ty) = inferred.get(target)
             {
-                merge_argument_type(&mut signature.parameters[i], Some(ty));
+                if let Some(ty) = inferred.get(target) {
+                    merge_argument_type(&mut signature.parameters[i], Some(ty));
+                } else if subjects.contains(target) && signature.parameters[i].is_none() {
+                    signature.parameters[i] = Some("text".into());
+                }
             }
         }
     }
@@ -1380,7 +1390,7 @@ pub fn infer_types(mut program: Node) -> Node {
                 }
             }
         }
-        infer_indexed_parameters(&current, &mut signatures);
+        infer_operand_parameters(&current, &mut signatures);
         // Field inference also reads expressions from the preceding typed body.
         let promoted = reals
             .iter()

@@ -45,6 +45,27 @@ for (const target of targets) {
   );
   // JavaScript and TypeScript preserve native regex operations without lowering.
   if (!['javascript', 'typescript'].includes(target.split('@')[0])) {
+    for (const [call, diagnostic] of [
+      [
+        'receiver["test"](value)',
+        /Unsupported regex computed property .*line 4/u,
+      ],
+      [
+        'receiver.test(42)',
+        /Unsupported regex test with non-text subject .*line 4/u,
+      ],
+    ]) {
+      assert.throws(
+        () =>
+          translate(
+            aliased.replace('receiver.test(value)', call),
+            'typescript',
+            target
+          ),
+        diagnostic,
+        target
+      );
+    }
     assert.throws(
       () =>
         translate(aliased.replace('.test(', '.exec('), 'typescript', target),

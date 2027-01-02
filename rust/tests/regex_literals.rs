@@ -406,3 +406,84 @@ fn translates_a_standalone_regex_to_a_parameterized_sql_predicate() {
         "{js}"
     );
 }
+
+#[test]
+fn locates_computed_regex_properties_and_subjects_needing_js_coercion() {
+    let calls = [
+        "42",
+        "40 + 2",
+        "true",
+        "[0]",
+        "pattern",
+        "alias.test(value)",
+    ]
+    .map(|subject| {
+        (
+            format!("alias.test({subject})"),
+            "test with non-text subject on",
+        )
+    });
+    for (operation, reason) in [
+        (r#"alias["test"](value)"#.to_owned(), "computed property on"),
+        ("alias[0]".to_owned(), "computed property on"),
+    ]
+    .into_iter()
+    .chain(calls)
+    {
+        let source = format!(
+            "function valid(value: string): boolean {{
+  const pattern = {LITERAL};
+  const alias = pattern;
+  return {operation};
+}}"
+        );
+        for target in ["elixir", "python", "sql"] {
+            let error = translate(&source, "typescript", target, Mode::default())
+                .unwrap_err()
+                .to_string();
+            assert!(
+                error.contains(&format!("Unsupported regex {reason} {LITERAL}"))
+                    && error.contains("line 4"),
+                "{error}"
+            );
+        }
+        let identity = translate(&source, "typescript", "typescript", Mode::default()).unwrap();
+        assert!(identity.contains(LITERAL));
+    }
+}
+
+#[test]
+fn infers_a_string_on_elixir_readback_without_replacing_numeric_subjects() {
+    let source = format!(
+        "function valid(value: string): boolean {{
+  const pattern = {LITERAL};
+  return pattern.test(value);
+}}"
+    );
+    let untyped = source.replace("value: string", "value");
+    let typed = "function valid(value: string): boolean";
+    assert!(reverse(&elixir(&source)).contains(typed));
+    let identity = |s: &str| translate(s, "typescript", "typescript", Mode::default()).unwrap();
+    assert!(identity(&untyped).contains(typed));
+    let rejects = |s: &str| {
+        let error = translate(s, "typescript", "elixir", Mode::default())
+            .unwrap_err()
+            .to_string();
+        assert!(
+            error.contains(&format!(
+                "Unsupported regex test with non-text subject on {LITERAL}"
+            )) && error.contains("line 3"),
+            "{error}"
+        );
+    };
+    for ty in ["number", "boolean", "number[]"] {
+        let annotated = source.replace("value: string", &format!("value: {ty}"));
+        assert!(identity(&annotated).contains(&format!("value: {ty}")));
+        rejects(&annotated);
+    }
+    rejects(&format!("{untyped}\nconsole.log(valid(42));"));
+    assert!(
+        elixir(&format!("{untyped}\nconsole.log(valid(\"ok\"));"))
+            .contains("Regex.match?(pattern, value)")
+    );
+}

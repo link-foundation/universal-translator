@@ -267,7 +267,10 @@ fn check_uses(item: &mut Node, scope: &Bindings, context: &mut Uses) -> Result<(
         }
         return Ok(());
     }
-    if matches!(item.kind.as_str(), "Call" | "Name" | "Method") {
+    if matches!(
+        item.kind.as_str(),
+        "Call" | "Name" | "Method" | "Index" | "RegexTest"
+    ) {
         check_member(item, scope)?;
     }
     if item.is("RegexTest")
@@ -300,9 +303,41 @@ fn check_uses(item: &mut Node, scope: &Bindings, context: &mut Uses) -> Result<(
     Ok(())
 }
 
+fn known_pattern<'a>(item: &'a Node, scope: &'a Bindings) -> Option<&'a Node> {
+    match item.kind.as_str() {
+        "RegexLiteral" => Some(item),
+        "Name" => Some(&scope.get(item.str("name")?)?.literal),
+        _ => None,
+    }
+}
+
 fn check_member(item: &Node, scope: &Bindings) -> Result<()> {
+    if item.is("RegexTest") {
+        // JS test() stringifies operands. Native Elixir and portable
+        // predicates both require text.
+        if let [receiver, subject] = item.nodes("arguments").as_slice()
+            && let Some(pattern) = known_pattern(receiver, scope)
+            && (matches!(
+                subject.str("type"),
+                Some("integer" | "real" | "boolean" | "array" | "array<text>" | "array<real>")
+            ) || known_pattern(subject, scope).is_some())
+        {
+            return Err(unsupported_regex(
+                item,
+                pattern,
+                "test with non-text subject on",
+            ));
+        }
+        return Ok(());
+    }
+    if item.is("Index") {
+        if let Some(pattern) = item.node("array").and_then(|v| known_pattern(v, scope)) {
+            return Err(unsupported_regex(item, pattern, "computed property on"));
+        }
+        return Ok(());
+    }
     if item.is("Method") {
-        if let Some(literal) = item.node("receiver").filter(|v| v.is("RegexLiteral")) {
+        if let Some(literal) = item.node("receiver").and_then(|v| known_pattern(v, scope)) {
             let member = item.str("name").unwrap_or_default();
             return Err(unsupported_regex(
                 item,

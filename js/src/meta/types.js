@@ -747,12 +747,13 @@ function returnType(signature, returns) {
   return values[0] ?? signature.returnType;
 }
 
-// Without a declaration or caller, an indexed write still constrains
-// the parameter. Use its element type before falling back to integer.
-function inferIndexedParameters(functions, signatures) {
+// Without a declaration or caller, array writes and regex tests still
+// constrain a parameter. Check them before falling back to integer.
+function inferOperandParameters(functions, signatures) {
   for (const fn of functions) {
     const signature = signatures.get(fn.name);
     const inferred = new Map();
+    const subjects = new Set();
     if (
       !signature.parameters.some(
         (type, i) =>
@@ -764,7 +765,9 @@ function inferIndexedParameters(functions, signatures) {
     // An untyped forwarding call supplies a provisional integer, even if
     // the called function writes through the parameter as an array.
     walk(fn.body, (item) => {
-      if (item.kind === 'IndexAssignment') {
+      if (item.kind === 'RegexTest' && item.arguments[1]?.kind === 'Name') {
+        subjects.add(item.arguments[1].name);
+      } else if (item.kind === 'IndexAssignment') {
         const type = item.value.type;
         inferred.set(
           item.name,
@@ -780,20 +783,21 @@ function inferIndexedParameters(functions, signatures) {
         });
       }
     });
-    if (!inferred.size) {
+    if (!inferred.size && !subjects.size) {
       continue;
     }
     const locals = declaredNames(fn.body);
     fn.parameters.forEach(({ name }, i) => {
-      if (
-        !signature.declaredParameters[i] &&
-        !locals.has(name) &&
-        inferred.has(name)
-      ) {
+      if (signature.declaredParameters[i] || locals.has(name)) {
+        return;
+      }
+      if (inferred.has(name)) {
         signature.parameters[i] = mergeArgumentType(
           signature.parameters[i],
           inferred.get(name)
         );
+      } else if (subjects.has(name)) {
+        signature.parameters[i] ??= 'text';
       }
     });
   }
@@ -889,7 +893,7 @@ export function inferTypes({
           mergeArgumentType(type, types[index])
       );
     }
-    inferIndexedParameters(functions, signatures);
+    inferOperandParameters(functions, signatures);
     // Field inference also reads expressions from the preceding typed body.
     const state = JSON.stringify([
       Array.from(signatures, ([name, info]) => [

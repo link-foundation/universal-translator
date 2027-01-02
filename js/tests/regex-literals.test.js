@@ -211,3 +211,49 @@ it('translates a standalone regex to a parameterized SQL predicate', () => {
   expect(js).toContain('function pattern(subject)');
   expect(js).toContain(`return ${literal}.test(subject)`);
 });
+
+it('locates computed regex properties and subjects needing JS coercion', () => {
+  for (const [operation, reason] of [
+    ['alias["test"](value)', 'computed property on'],
+    ['alias[0]', 'computed property on'],
+    ...['42', '40 + 2', 'true', '[0]', 'pattern', 'alias.test(value)'].map(
+      (subject) => [`alias.test(${subject})`, 'test with non-text subject on']
+    ),
+  ]) {
+    const source = `function valid(value: string): boolean {
+  ${declaration}
+  const alias = pattern;
+  return ${operation};
+}`;
+    for (const target of ['elixir', 'python', 'sql']) {
+      expect(() => translate(source, target)).toThrow(
+        `Unsupported regex ${reason} ${literal} (line 4)`
+      );
+    }
+    expect(translate(source, 'typescript')).toContain(literal);
+  }
+});
+
+it('infers a string on Elixir readback without replacing numeric subjects', () => {
+  const source = `function valid(value: string): boolean {
+  ${declaration}
+  return pattern.test(value);
+}`;
+  const untyped = source.replace('value: string', 'value');
+  const typed = 'function valid(value: string): boolean';
+  expect(translate(translate(source), 'typescript', 'elixir')).toContain(typed);
+  expect(translate(untyped, 'typescript')).toContain(typed);
+  for (const type of ['number', 'boolean', 'number[]']) {
+    const annotated = source.replace('value: string', `value: ${type}`);
+    expect(translate(annotated, 'typescript')).toContain(`value: ${type}`);
+    expect(() => translate(annotated)).toThrow(
+      `Unsupported regex test with non-text subject on ${literal} (line 3)`
+    );
+  }
+  expect(() => translate(`${untyped}\nconsole.log(valid(42));`)).toThrow(
+    `Unsupported regex test with non-text subject on ${literal} (line 3)`
+  );
+  expect(translate(`${untyped}\nconsole.log(valid("ok"));`)).toContain(
+    'Regex.match?(pattern, value)'
+  );
+});
