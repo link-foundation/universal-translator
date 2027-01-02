@@ -1,8 +1,10 @@
 """Exercise native Python references and compare rendered rows to the tasks."""
 
 import json
+import sqlite3
 import subprocess
 import sys
+from fractions import Fraction
 from pathlib import Path
 
 
@@ -21,6 +23,36 @@ def check(page):
     program = fixture["sources"]["python"]
     output = run(program)
     assert output == fixture["runs"][0]["stdout"]
+    with sqlite3.connect(":memory:") as connection:
+        result = connection.execute(fixture["sources"]["sql"])
+        assert "".join(f"{value}\n" for (value,) in result) == output
+    if page == 8178:
+        # Published number of 17-node quartic trees.
+        assert output == "24894\n"
+    if page == 13784:
+        values = [None if n == "-1000000" else Fraction(int(n), 1000) for n in output.split()]
+        assert values == [0, Fraction(-1, 1000), None, Fraction(3, 2), Fraction(-1, 2), 35, 13, 13]
+    if page == 961:
+        # Cayley-Hamilton gives a scalar recurrence for each matrix entry.
+        expected = []
+        for matrix, n in [([2, 1, 1, 1], k) for k in (0, 1, 5)] + [([1, 2, 3, 1], 3)]:
+            a, b, c, d = matrix
+            trace = a + d
+            det = a * d - b * c
+            last, current = [1, 0, 0, 1], matrix
+            for _ in range(n):
+                last, current = current, [
+                    trace * x - det * y for x, y in zip(current, last)
+                ]
+            expected.extend(last)
+        assert list(map(int, output.split())) == expected
+    if page == 9983:
+        # The two nonzero weights multiply gradients x and zero.
+        x = Fraction(7, 50)
+        fade = 6 * x**5 - 15 * x**4 + 10 * x**3
+        measured = Fraction(display(output).strip())
+        assert measured == x * (1 - fade)
+        assert abs(float(measured) - 0.13691995878400012) < 1e-15
     if page == 20200:
         # Published canonical dump of the BOM-prefixed UTF-16LE sample.
         published = """\
@@ -66,7 +98,7 @@ def check(page):
         colors = [196, 208, 226, 46, 21, 54, 93]
         expected = "".join(f"\x1b[38;5;{c}m{s}" for c, s in zip(colors, "RAINBOW"))
         assert display(output) == expected + "\x1b[0m\n"
-    print(f"Page {page} passed native Python and output checks")
+    print(f"Page {page} passed native Python, SQLite and output checks")
 
 
 if __name__ == "__main__":

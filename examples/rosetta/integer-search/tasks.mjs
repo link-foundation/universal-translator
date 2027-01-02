@@ -1,3 +1,7 @@
+import { paraffins } from './paraffins.mjs';
+import { tropical } from './tropical.mjs';
+import { matrixPower } from './matrix-power.mjs';
+import { perlin } from './perlin.mjs';
 import { hexDump } from './hex-dump.mjs';
 import { fractran } from './fractran.mjs';
 import { millerRabin } from './miller-rabin.mjs';
@@ -647,6 +651,7 @@ export const integerGroups = {
     chord,
   ],
   'rosetta-algebra': [
+    tropical,
     zeroPower,
     derivative,
     horner,
@@ -695,6 +700,7 @@ export const integerGroups = {
     gammaValues,
   ],
   'rosetta-text-scalars': [
+    perlin,
     hexDump,
     ordinal,
     rainbow,
@@ -867,6 +873,7 @@ export const integerGroups = {
     arenaCells,
   ],
   'rosetta-matrices': [
+    matrixPower,
     dithering,
     ...matrices,
     magicConstants,
@@ -974,6 +981,7 @@ export const integerGroups = {
     duality,
   ],
   'rosetta-recurrences': [
+    paraffins,
     cycleDetection,
     brownianTree,
     sunflower,

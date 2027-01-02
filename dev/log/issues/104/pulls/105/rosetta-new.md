@@ -123,3 +123,70 @@ Native SQLite and Python emitted the expected 636 scalars, including
 the row markers. The focused translation test and both scheduling checks
 passed. Run `python experiments/issue-104/check-new-contracts.py 20200`
 to compare the rendered output with the published dump and the partial row.
+
+## Perlin noise
+
+[Page 9983](https://github.com/acmeism/RosettaCodeData/blob/main/Task/Perlin-noise/00-TASK.txt)
+specifies (3.14, 42, 7). This lies on a lattice edge, so the other six
+corner weights vanish. The programs include the six permutation entries
+accessed for the two contributing corners in the
+[Java implementation](https://github.com/acmeism/RosettaCodeData/blob/main/Task/Perlin-noise/Java/perlin-noise.java).
+This specialization supports the specified edge. JavaScript interpolates
+with the quintic fade polynomial. Python weights each gradient by the
+fade of its complementary distance. Both treat 3.14 as the exact rational
+157/50 and produce 0.136919958784. The published binary floating-point
+value differs by less than 10⁻¹⁵.
+
+The focused translation and scheduling tests passed. Run
+`python experiments/issue-104/check-new-contracts.py 9983` to verify
+both exact rational equality and agreement with the published value.
+
+## Matrix exponentiation
+
+[Page 961](https://github.com/acmeism/RosettaCodeData/blob/main/Task/Matrix-exponentiation-operator/00-TASK.txt)
+demonstrates an infix operator in a small expression evaluator. Both
+programs read the three ASCII tokens in each of `A^0`, `A^1`, `A^5`
+and `B^3`. A has rows (2, 1) and (1, 1). B has rows (1, 2) and (3, 1).
+Each result is printed in row-major order. JavaScript uses squaring and
+base-100 cells, so the chosen powers keep each entry below 100. Python
+multiplies by the original matrix at each step. The caret belongs to the
+expression grammar, independent of host operator overloading.
+
+The focused page test and both scheduling checks passed. Run
+`python experiments/issue-104/check-new-contracts.py 961` to verify the
+entries independently using the Cayley–Hamilton recurrence.
+
+## Max-plus algebra and tree counting
+
+* [Page 13784](https://github.com/acmeism/RosettaCodeData/blob/main/Task/Tropical-algebra-overloading/00-TASK.txt)
+  uses integer thousandths for the finite values and reserves −1000000
+  for negative infinity. The five products and sums in the question are
+  followed by the seventh tropical power of five and both sides of the
+  distributive example. Decoded, those last three values are 35, 13 and 13.
+  JavaScript multiplies repeatedly for the power. Python uses the closed
+  rule and implements the two operations by case analysis.
+* [Page 8178](https://github.com/acmeism/RosettaCodeData/blob/main/Task/Paraffins/00-TASK.txt)
+  asks how many paraffins have 17 carbons. The unique centroid of an
+  odd-order tree has no branch larger than eight here. Both programs
+  first count rooted branches with three available bonds, then count
+  ways to fill the four bonds at the centroid. Size zero represents a
+  hydrogen. JavaScript groups assignments by cycle type using Burnside's
+  lemma. Python enumerates nondecreasing size partitions and counts
+  multisets of branch shapes for each repeated size. Both recover the
+  published count of 24,894.
+
+## Combined verification
+
+The [combined log](evidence/rosetta-new.log) covers all 15 pages. Native
+Python and SQLite matched the stored output for every page. Rebuild
+checks compare the 123 textual inputs and both binary formats per page.
+The focused suite also checks translations into JavaScript from eight
+sources. These checks do not exercise every target runtime.
+
+```sh
+ids='770 961 1579 2006 8178 9802 9886 9910 9983 10011 13398 13784 18599 18902 20200'
+python experiments/issue-104/check-new-contracts.py $ids
+bun --smol experiments/issue-57-session/build-integer-search.mjs --check $ids
+bun --smol test js/tests/rosetta-integer-search.test.js -t 'room for slow|schedules every|page (770|961|1579|2006|8178|9802|9886|9910|9983|10011|13398|13784|18599|18902|20200)$'
+bun --smol test js/tests/rosetta-{prime-tests,order-and-roots,text-output}.test.js
+```
