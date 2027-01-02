@@ -37,15 +37,15 @@ if (process.env.UT_TRANSLATION_ONLY !== '1') {
     [6, 7],
     [13, 17],
   ];
-  const before = '   abc\r\nmiss\n  dé\nmore';
+  const before = '   abc\r\nmiss\n  dé\nmore\nend';
   const after = '\tdé\n  a';
-  const positions = [2, undefined, 1, 7];
+  const positions = [2, undefined, 1, 0, 7];
   for (const text of ['', '   😃\r\n\té\n', '\u3000字\r', '\ufeffx\n\u0085x']) {
     const value = literal(text);
     checks.push(
       `assert_eq!(generated::byte_offsets(${value}), ${literal([...actual.byteOffsets(text)])});`,
       `assert_eq!(generated::span_lines(${value}), ${tuples(rows(actual.spanLines(text)))});`,
-      `assert_eq!(original::lines(${value}).iter().map(|line| (line.start, line.end, line.indent)).collect::<Vec<_>>(), ${tuples(rows(translated.lines(text)))});`
+      `assert_eq!(original::lines(${value}).iter().map(|line| (line.start, line.end, line.indent)).collect::<Vec<_>>(), ${tuples(rows(actual.spanLines(text)))});`
     );
   }
   for (const [moduleName, suffix, lines, merge, subtract, remap] of [

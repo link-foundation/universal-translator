@@ -1,6 +1,6 @@
 // Port half-open byte ranges on well-formed strings. Position vectors
 // contain optional one-based rows. Indexed lines use UTF-16 boundaries
-// and 32-bit byte offsets, whereas named line records use Rust whitespace.
+// and 32-bit byte offsets, whereas named line records measure bytes directly.
 import { readModules, formatModules } from './module-links.mjs';
 import { isDeepStrictEqual } from 'node:util';
 import { Link } from 'links-notation';
@@ -28,7 +28,7 @@ const spelling = (key, value, lang) =>
       ? value
       : spellName(value, conventions[lang]);
 const reserved = new Set(
-  'start end offsets last result at left right cuts old current offset shift row original indent text line character code position bytes leading padding end-old end-new size value a b n c undefined then'.split(
+  'start end offsets last result at left right cuts old current space offset shift row original indent text line character code position bytes leading padding end-old end-new size value a b n c undefined then'.split(
     ' '
   )
 );

@@ -84,6 +84,51 @@ function anonymous({ javascript, rust }) {
   };
 }
 
+// ECMAScript includes the BOM and excludes NEXT LINE. Keep the Unicode
+// White_Space profile available for other sources that use trim_start().
+function namedLines(ecmascript) {
+  const whitespace = ecmascript ? String.raw`\s` : String.raw`\p{White_Space}`;
+  const predicate = ecmascript
+    ? String.raw`    // Match ECMAScript whitespace, including a BOM but excluding NEXT LINE.
+    let space = |c: char| c == '\u{feff}' || (c != '\u{85}' && c.is_whitespace());
+`
+    : '';
+  const trim = ecmascript ? 'trim_start_matches(space)' : 'trim_start()';
+  return {
+    javascript: String.raw`/** @returns {$record[]} */
+export function $name($source) {
+  const size = value => new TextEncoder().encode(value).length;
+  let at = 0;
+  return $source.split('\n').map(line => {
+    const text = line.replace(/\r$/u, '');
+    const result = {
+      start: at,
+      end: at + size(text),
+      indent: size(/^${whitespace}*/u.exec(text)[0]),
+    };
+    at += size(line) + 1;
+    return result;
+  });
+}`,
+    rust: String.raw`pub(crate) fn $name($source: &str) -> Vec<$record> {
+${predicate}    let mut at = 0;
+    $source
+        .split('\n')
+        .map(|line| {
+            let text = line.strip_suffix('\r').unwrap_or(line);
+            let result = $record {
+                start: at,
+                end: at + text.len(),
+                indent: text.len() - text.${trim}.len(),
+            };
+            at += line.len() + 1;
+            result
+        })
+        .collect()
+}`,
+  };
+}
+
 export const operations = new Map([
   [
     'offset-pair',
@@ -183,42 +228,8 @@ export const operations = new Map([
 }`,
     },
   ],
-  [
-    'utf8-lines',
-    {
-      javascript: String.raw`/** @returns {$record[]} */
-export function $name($source) {
-  const size = value => new TextEncoder().encode(value).length;
-  let at = 0;
-  return $source.split('\n').map(line => {
-    const text = line.replace(/\r$/u, '');
-    const result = {
-      start: at,
-      end: at + size(text),
-      indent: size(/^\p{White_Space}*/u.exec(text)[0]),
-    };
-    at += size(line) + 1;
-    return result;
-  });
-}`,
-      rust: String.raw`pub(crate) fn $name($source: &str) -> Vec<$record> {
-    let mut at = 0;
-    $source
-        .split('\n')
-        .map(|line| {
-            let text = line.strip_suffix('\r').unwrap_or(line);
-            let result = $record {
-                start: at,
-                end: at + text.len(),
-                indent: text.len() - text.trim_start().len(),
-            };
-            at += line.len() + 1;
-            result
-        })
-        .collect()
-}`,
-    },
-  ],
+  ['utf8-lines', namedLines(false)],
+  ['ecmascript-utf8-lines', namedLines(true)],
   [
     'remap-indexed-intervals',
     {
@@ -299,7 +310,10 @@ export function $name($spans, $before, $after, $positions) {
     let mut result = Vec::new();
     for (row, original) in $positions.iter().enumerate() {
         let Some(old) = $before.get(row) else { continue };
-        let Some(current) = original.and_then(|row| $after.get(row - 1)) else {
+        let Some(current) = original
+            .and_then(|row| row.checked_sub(1))
+            .and_then(|row| $after.get(row))
+        else {
             continue;
         };
         for &(start, end) in $spans {
