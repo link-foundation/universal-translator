@@ -673,11 +673,11 @@ modules:
     files
       javascript
         js/src/meta/types.js
-          sha256 fbcf0e875d578e0ad1e0625aab437a7fe382b3374299499a14ba668d8569b265
+          sha256 0e9d9c6c8c69fe325a44cc721454297c5390af0908a29cecdaf77e8b5088eb52
           reexports
       rust
         rust/src/meta/types.rs
-          sha256 ceb791cc59f4caea81fa60f3d3813e587776f8ca24b7e2ae23c8665c975247b6
+          sha256 758b416946aa79cf9fb4cd63bf3b573929ad92054de1418904582c7dc5021ae0
           reexports
     api
       collectionelement
@@ -691,9 +691,9 @@ modules:
       infertypes
         implementations
           javascript
-            js/src/meta/types.js function inferTypes 802
+            js/src/meta/types.js function inferTypes 806
           rust
-            rust/src/meta/types.rs function infer_types 1239
+            rust/src/meta/types.rs function infer_types 1249
   'module:js/src/meta/vb-pascal-selections.js'
     kind module
     files

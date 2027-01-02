@@ -232,11 +232,11 @@ modules:
     files
       javascript
         js/src/formal/python-recovery.js
-          sha256 5993892ce572230d7f125863926a1b63f912ca5736ffe132a0a90d9beae9c65a
+          sha256 7404becebd31461d595960e9063bffa513fcc6c831817c29ee464e0328a42f8b
           reexports
       rust
         rust/src/formal/parser/concrete/python_recovery.rs
-          sha256 7bcef3706295c975d61aeec15d83a8f6b6d22571bb4e366ad005ea21b2eedd4b
+          sha256 c6841ae227500548ebb7393471362f2d712948783f432472e044b042e89cb689
           reexports
     api
       recover
@@ -407,14 +407,14 @@ modules:
           sha256 9d6bd1fc7eea57149077f0d02a1fb06d14c1e434e3a185d6922dd2944df12757
           reexports
         js/src/formal/rattle-contracts.js
-          sha256 c02dec23e8f16d3cdc001f5a97793d8eb3c8bbea0395773b6d87dffa8659a028
+          sha256 2cdfe8bafee23080ed0c16dc1eb567211ede60e5f577e1f03db1ff5d27bd9b51
           reexports
         js/src/formal/rattle-values.js
           sha256 36470bb9895e401004648f3b87dfa1b6e4b2f9752827c51b33e9c6dd96b478d3
           reexports
       rust
         rust/src/formal/rattle_contracts.rs
-          sha256 c1d396dab1dbfb5b40f23631dac8bce6719b85885524fd5f8b631db2a6f40d39
+          sha256 cb8fffe713e1d319149bfab1ed2f78b2ce7746bc4b24e7b4ad356ba2b3e21599
           reexports
         rust/src/formal/rattle_contracts/associated.rs
           sha256 25dbf66153c353f1255b1332eb506d794d88ffa8eae5eb95cc51453931d4fe89
@@ -426,7 +426,7 @@ modules:
       annotation
         implementations
           rust
-            rust/src/formal/rattle_contracts.rs function annotation 58
+            rust/src/formal/rattle_contracts.rs function annotation 56
       blockvaluestart
         implementations
           javascript
@@ -434,7 +434,7 @@ modules:
       bracedterm
         implementations
           rust
-            rust/src/formal/rattle_contracts.rs function braced_term 165
+            rust/src/formal/rattle_contracts.rs function braced_term 163
       byteliteral
         implementations
           javascript
@@ -446,7 +446,7 @@ modules:
       castkind
         implementations
           rust
-            rust/src/formal/rattle_contracts.rs function cast_kind 255
+            rust/src/formal/rattle_contracts.rs function cast_kind 253
       castsimportedname
         implementations
           javascript
@@ -454,17 +454,17 @@ modules:
       casttype
         implementations
           rust
-            rust/src/formal/rattle_contracts.rs function cast_type 287
+            rust/src/formal/rattle_contracts.rs function cast_type 285
       checkcasts
         implementations
           rust
-            rust/src/formal/rattle_contracts.rs function check_casts 273
+            rust/src/formal/rattle_contracts.rs function check_casts 271
       closureconditions
         implementations
           javascript
-            js/src/formal/rattle-contracts.js function closureConditions 200
+            js/src/formal/rattle-contracts.js function closureConditions 197
           rust
-            rust/src/formal/rattle_contracts.rs function closure_conditions 194
+            rust/src/formal/rattle_contracts.rs function closure_conditions 192
       closurestart
         implementations
           javascript
@@ -494,11 +494,11 @@ modules:
       hascontracts
         implementations
           javascript
-            js/src/formal/rattle-contracts.js function hasContracts 96
+            js/src/formal/rattle-contracts.js function hasContracts 97
       identifier
         implementations
           rust
-            rust/src/formal/rattle_contracts.rs function identifier 704
+            rust/src/formal/rattle_contracts.rs function identifier 702
       importcomments
         implementations
           javascript
@@ -580,7 +580,7 @@ modules:
       proofstatement
         implementations
           rust
-            rust/src/formal/rattle_contracts.rs function proof_statement 183
+            rust/src/formal/rattle_contracts.rs function proof_statement 181
       qualifiedborrow
         implementations
           javascript
@@ -588,12 +588,12 @@ modules:
       read
         implementations
           rust
-            rust/src/formal/rattle_contracts.rs function read 1596
+            rust/src/formal/rattle_contracts.rs function read 1594
             rust/src/formal/rattle_contracts/associated.rs function read 1487
       readcontracts
         implementations
           javascript
-            js/src/formal/rattle-contracts.js function readContracts 1293
+            js/src/formal/rattle-contracts.js function readContracts 1290
       readinitializers
         implementations
           javascript
@@ -601,7 +601,7 @@ modules:
       readlocalitem
         implementations
           javascript
-            js/src/formal/rattle-contracts.js function readLocalItem 1067
+            js/src/formal/rattle-contracts.js function readLocalItem 1064
       readstorage
         implementations
           javascript
@@ -611,11 +611,11 @@ modules:
       require
         implementations
           rust
-            rust/src/formal/rattle_contracts.rs function require 1779
+            rust/src/formal/rattle_contracts.rs function require 1777
       requirecontracts
         implementations
           javascript
-            js/src/formal/rattle-contracts.js function requireContracts 1402
+            js/src/formal/rattle-contracts.js function requireContracts 1399
       resultvalue
         implementations
           javascript
@@ -643,7 +643,7 @@ modules:
       tupleindex
         implementations
           rust
-            rust/src/formal/rattle_contracts.rs function tuple_index 68
+            rust/src/formal/rattle_contracts.rs function tuple_index 66
       tupleprojection
         implementations
           javascript
@@ -665,7 +665,7 @@ modules:
       write
         implementations
           rust
-            rust/src/formal/rattle_contracts.rs function write 1879
+            rust/src/formal/rattle_contracts.rs function write 1877
             rust/src/formal/rattle_contracts/associated.rs function write 2033
       writebody
         implementations
@@ -676,7 +676,7 @@ modules:
       writeconditions
         implementations
           rust
-            rust/src/formal/rattle_contracts.rs function write_conditions 1788
+            rust/src/formal/rattle_contracts.rs function write_conditions 1786
       writeconstant
         implementations
           javascript
@@ -686,7 +686,7 @@ modules:
       writecontracts
         implementations
           javascript
-            js/src/formal/rattle-contracts.js function writeContracts 1423
+            js/src/formal/rattle-contracts.js function writeContracts 1420
       writeextern
         implementations
           javascript
@@ -694,7 +694,7 @@ modules:
       writelocalitem
         implementations
           javascript
-            js/src/formal/rattle-contracts.js function writeLocalItem 1071
+            js/src/formal/rattle-contracts.js function writeLocalItem 1068
       writemember
         implementations
           rust
@@ -722,11 +722,11 @@ modules:
     files
       javascript
         js/src/formal/rattle-macros.js
-          sha256 6a695712a05f65f238fb291490973cf8c472ac748a12a6fc24d45a78622a5d61
+          sha256 5f2bb1e4b41eb7c26f48fb186e31ed12ad25ba6dcc41ee7b64219ac6a3bdffa7
           reexports
       rust
         rust/src/formal/rattle_contracts/macros.rs
-          sha256 b5010e26a9166b0842db2a5dc4723f8f266d3b4b125e37381d4b11e220f1e2b2
+          sha256 c9f4e5bf329e2d26d91638b628c656f4eaf0bc7f98e9491c944c0dbb664a62af
           reexports
     api
       attachleading
@@ -758,11 +758,13 @@ modules:
           javascript
             js/src/formal/rattle-macros.js function closureClause 714
           rust
-            rust/src/formal/rattle_contracts/macros.rs function closure_clause 543
+            rust/src/formal/rattle_contracts/macros.rs function closure_clause 550
       commentfile
         implementations
           javascript
             js/src/formal/rattle-macros.js function commentFile 8
+          rust
+            rust/src/formal/rattle_contracts/macros.rs function comment_file 6
       commentnodes
         implementations
           javascript
@@ -774,33 +776,33 @@ modules:
       externcrate
         implementations
           rust
-            rust/src/formal/rattle_contracts/macros.rs function extern_crate 496
+            rust/src/formal/rattle_contracts/macros.rs function extern_crate 503
       interleave
         implementations
           rust
-            rust/src/formal/rattle_contracts/macros.rs function interleave 517
+            rust/src/formal/rattle_contracts/macros.rs function interleave 524
       macroinvocation
         implementations
           javascript
             js/src/formal/rattle-macros.js function macroInvocation 376
           rust
-            rust/src/formal/rattle_contracts/macros.rs function macro_invocation 244
+            rust/src/formal/rattle_contracts/macros.rs function macro_invocation 251
       macrotext
         implementations
           javascript
             js/src/formal/rattle-macros.js function macroText 387
           rust
-            rust/src/formal/rattle_contracts/macros.rs function macro_text 252
+            rust/src/formal/rattle_contracts/macros.rs function macro_text 259
       macrovalues
         implementations
           javascript
             js/src/formal/rattle-macros.js function macroValues 212
           rust
-            rust/src/formal/rattle_contracts/macros.rs function macro_values 71
+            rust/src/formal/rattle_contracts/macros.rs function macro_values 78
       native
         implementations
           rust
-            rust/src/formal/rattle_contracts/macros.rs function native 367
+            rust/src/formal/rattle_contracts/macros.rs function native 374
       nativemacro
         implementations
           javascript
@@ -810,11 +812,15 @@ modules:
           javascript
             js/src/formal/rattle-macros.js function outerAttributes 177
           rust
-            rust/src/formal/rattle_contracts/macros.rs function outer_attributes 35
+            rust/src/formal/rattle_contracts/macros.rs function outer_attributes 42
       preamblefields
         implementations
           javascript
-            js/src/formal/rattle-macros.js function preambleFields 807
+            js/src/formal/rattle-macros.js function preambleFields 810
+      proofterm
+        implementations
+          javascript
+            js/src/formal/rattle-macros.js function proofTerm 748
       rattlemacrocalls
         implementations
           javascript
@@ -822,15 +828,15 @@ modules:
       read
         implementations
           rust
-            rust/src/formal/rattle_contracts/macros.rs function read 383
+            rust/src/formal/rattle_contracts/macros.rs function read 390
       readfloat
         implementations
           javascript
-            js/src/formal/rattle-macros.js function readFloat 764
+            js/src/formal/rattle-macros.js function readFloat 767
       readlocal
         implementations
           rust
-            rust/src/formal/rattle_contracts/macros.rs function read_local 221
+            rust/src/formal/rattle_contracts/macros.rs function read_local 228
       readmacro
         implementations
           javascript
@@ -838,11 +844,11 @@ modules:
       readpreamble
         implementations
           javascript
-            js/src/formal/rattle-macros.js function readPreamble 794
+            js/src/formal/rattle-macros.js function readPreamble 797
       readproofstatement
         implementations
           javascript
-            js/src/formal/rattle-macros.js function readProofStatement 748
+            js/src/formal/rattle-macros.js function readProofStatement 755
       sourcetokens
         implementations
           javascript
@@ -850,7 +856,7 @@ modules:
       startstypemacro
         implementations
           javascript
-            js/src/formal/rattle-macros.js function startsTypeMacro 789
+            js/src/formal/rattle-macros.js function startsTypeMacro 792
       typemacro
         implementations
           javascript
@@ -862,7 +868,7 @@ modules:
       write
         implementations
           rust
-            rust/src/formal/rattle_contracts/macros.rs function write 457
+            rust/src/formal/rattle_contracts/macros.rs function write 464
       writeclauses
         implementations
           javascript
@@ -878,7 +884,7 @@ modules:
       writelocal
         implementations
           rust
-            rust/src/formal/rattle_contracts/macros.rs function write_local 238
+            rust/src/formal/rattle_contracts/macros.rs function write_local 245
       writemacro
         implementations
           javascript
@@ -886,7 +892,7 @@ modules:
       writepreamble
         implementations
           javascript
-            js/src/formal/rattle-macros.js function writePreamble 801
+            js/src/formal/rattle-macros.js function writePreamble 804
   'module:js/src/formal/rattle-patterns.js'
     kind module
     files

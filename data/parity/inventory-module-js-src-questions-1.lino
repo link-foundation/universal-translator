@@ -59,7 +59,7 @@ modules:
     files
       javascript
         js/src/questions/lookup.d.ts
-          sha256 712d498d51602642514c74957e232ff81a44e3d75c58fe681a5184ee29a13dd0
+          sha256 b916a38f84d32a5a4f0f72da97487547eb235419748ce2a0c8d3c96a41df4899
           reexports
         js/src/questions/lookup.js
           sha256 e1eaa113746bd5a74db12c8829a36835dc5f248797a6e6fd4b203b2ff8cf9926
@@ -73,7 +73,7 @@ modules:
       api
         implementations
           javascript
-            js/src/questions/lookup.d.ts TSPropertySignature QuestionOptions.api 5
+            js/src/questions/lookup.d.ts TSPropertySignature QuestionOptions.api 6
       dialect
         implementations
           rust
@@ -81,7 +81,7 @@ modules:
       from
         implementations
           javascript
-            js/src/questions/lookup.d.ts TSPropertySignature QuestionOptions.from 4
+            js/src/questions/lookup.d.ts TSPropertySignature QuestionOptions.from 5
       isquestionapi
         implementations
           javascript
@@ -105,7 +105,7 @@ modules:
       path
         implementations
           javascript
-            js/src/questions/lookup.d.ts TSPropertySignature QuestionOptions.path 11
+            js/src/questions/lookup.d.ts TSPropertySignature QuestionOptions.path 12
       questionapi
         implementations
           javascript
@@ -113,7 +113,7 @@ modules:
       questionoptions
         implementations
           javascript
-            js/src/questions/lookup.d.ts TSInterfaceDeclaration QuestionOptions 3
+            js/src/questions/lookup.d.ts TSInterfaceDeclaration QuestionOptions 4
       readlookup
         implementations
           javascript
@@ -129,7 +129,7 @@ modules:
       translatequestion
         implementations
           javascript
-            js/src/questions/lookup.d.ts function translateQuestion 13
+            js/src/questions/lookup.d.ts function translateQuestion 15
             js/src/questions/lookup.js function translateQuestion 276
       withquestionapi
         implementations

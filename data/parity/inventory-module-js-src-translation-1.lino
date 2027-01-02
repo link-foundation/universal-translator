@@ -1074,7 +1074,7 @@ modules:
           reexports
       rust
         rust/src/source_spans.rs
-          sha256 c269a7a56e1b9d9590ea99a4c5abd10ff798b5b09383274acce90e9f1da889aa
+          sha256 8c4d6c0b55a49661b4b881af342e69c6106144bf0a4af5b3a1d86c6ccb6b63fd
           reexports
     api
       byteoffsets
@@ -1096,7 +1096,7 @@ modules:
       remap
         implementations
           rust
-            rust/src/source_spans.rs function remap 65
+            rust/src/source_spans.rs function remap 67
       remapspans
         implementations
           javascript
