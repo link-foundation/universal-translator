@@ -58,3 +58,5 @@ the local copies.
 | [53250819901](https://github.com/link-foundation/universal-translator/actions/runs/53250819901) | 2027-01-02T04:54:29Z | `70cb97c40` | Checks and release | cancelled | [log](53250819901.log.gz) · [jobs](53250819901.json.gz) |
 | [53251058567](https://github.com/link-foundation/universal-translator/actions/runs/53251058567) | 2027-01-02T04:56:59Z | `412608352` | Broken Link Checker | failure | [log](53251058567.log.gz) · [jobs](53251058567.json.gz) |
 | [53251058616](https://github.com/link-foundation/universal-translator/actions/runs/53251058616) | 2027-01-02T04:56:59Z | `412608352` | Checks and release | cancelled | [log](53251058616.log.gz) · [jobs](53251058616.json.gz) |
+| [53251763896](https://github.com/link-foundation/universal-translator/actions/runs/53251763896) | 2027-01-02T05:04:00Z | `df6f8ebb1` | Checks and release | cancelled | [jobs](53251763896.json.gz) · no log returned |
+| [53252303917](https://github.com/link-foundation/universal-translator/actions/runs/53252303917) | 2027-01-02T05:09:19Z | `b77795256` | Checks and release | cancelled | [jobs](53252303917.json.gz) · no log returned |

@@ -38,9 +38,19 @@ for name in ("main", "branch"):
 
 rows = []
 for log in sorted((source / "ci-logs").glob("*.log")):
-    if not log.stat().st_size:
-        continue
     details = log.with_suffix(".json")
+    # A superseded check can have a complete job list and an empty
+    # Actions archive. Keep the cancellation evidence without a fake log.
+    if not log.stat().st_size:
+        if not details.exists() or not details.stat().st_size:
+            continue
+        info = json.loads(details.read_bytes())
+        if info.get("conclusion") != "cancelled":
+            continue
+        pack(details, details.name)
+        url = "https://github.com/link-foundation/universal-translator/actions/runs/" + log.stem
+        rows.append(f'| [{log.stem}]({url}) | {info["createdAt"]} | `{info["headSha"][:9]}` | {info["name"]} | cancelled | [jobs]({details.name}.gz) · no log returned |')
+        continue
     info = runs.get(log.stem) or json.loads(details.read_bytes())
     if "workflowName" not in info:
         info["workflowName"] = info["name"]
@@ -173,7 +183,13 @@ for name in ["issue-104.json", "pr-105.json", "issues-104-comments.json",
              "sql-guards-after.log", "guards-native.log", "guards-post.log",
              "guards-checks.log", "parity-twentyone.log", "fixture-twentyone.log",
              "lower-diagnose.log", "pig-before.log",
-             "perm-inventory.log"]:
+             "perm-inventory.log",
+             "164909868577.log", "164909868594.log", "164909869727.log", "164909868563.log",
+             "164909868593.log", "164909868611.log", "164909868631.log", "164909868746.log",
+             "text-three.log", "eager-before.log", "eager-after.log", "eager-unsafe.log",
+             "eager-checks.log", "eager-checks-two.log", "eager-compare-five.log",
+             "eager-native-five.log", "eager-hosted.log", "eager-lint-two.log",
+             "eager-format.log", "parity-eager.log", "fixture-eager.log"]:
     pack(source / name, name)
 (dest / "README.md").write_text("""# Captured Actions evidence
 
