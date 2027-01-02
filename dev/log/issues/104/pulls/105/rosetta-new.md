@@ -177,7 +177,7 @@ entries independently using the Cayley–Hamilton recurrence.
 
 ## Combined verification
 
-The [combined log](evidence/rosetta-new.log) covers all 15 pages. Native
+The [combined log](evidence/rosetta-new.log.gz) covers all 15 pages. Native
 Python and SQLite matched the stored output for every page. Rebuild
 checks compare the 123 textual inputs and both binary formats per page.
 The focused suite also checks translations into JavaScript from eight
