@@ -291,7 +291,7 @@ export function methodTokens(code, topLevel) {
   return tokens;
 }
 
-export function methodState(method, tokens) {
+export function methodState(method, tokens, owner) {
   traceMethod(method, tokens);
   const pinned =
     method.receiverType?.name === 'Pin' &&
@@ -299,6 +299,15 @@ export function methodState(method, tokens) {
   const receiver = pinned ? '&mut self' : method.receiver;
   const scope = new Set();
   const writable = new Map();
+  // Taking a reference by value moves it. As for ordinary parameters,
+  // rebinding self and writing through *self have different permissions.
+  const type = method.receiverType ?? owner;
+  if (
+    ['self', 'mut self'].includes(receiver) &&
+    type?.kind === 'RattleReferenceType'
+  ) {
+    writable.set('self', permissions(receiver === 'mut self', type));
+  }
   for (const p of method.parameters) {
     const binding = p.pattern ?? p;
     addBindings(scope, binding);
@@ -347,7 +356,7 @@ function writableTarget(node, writable, receiver, assignment) {
 }
 
 function writableBinding(name, writable, receiver, projected) {
-  if (name === 'self') {
+  if (name === 'self' && !writable.has(name)) {
     // Consuming a mutable slice can grant indexed writes without
     // making the receiver binding itself reassignable.
     if (receiver === 'self' && projected?.kind === 'Index') {
@@ -398,7 +407,7 @@ function writablePlace(node, writable, receiver, assignment, projection) {
     return writableBinding(node.name, writable, receiver, projection);
   }
   if (node.kind === 'RattleProjection' && !node.object) {
-    return receiver.endsWith('mut self');
+    return writableBinding('self', writable, receiver, node);
   }
   // A plain store may project a reference returned by a call. Follow
   // the receiver (or first argument) back to its binding. A compound
@@ -515,7 +524,10 @@ export function methodStatement(
   }
   const operator = assignmentOperator(tokens, cursor);
   const value = methodValue(tokens, cursor, scope);
-  expectToken(tokens, cursor, ';');
+  // A trailing assignment evaluates to unit even without a semicolon.
+  if (cursor.pos < tokens.length && tokens[cursor.pos].word !== '}') {
+    expectToken(tokens, cursor, ';');
+  }
   return { kind: 'RattleUpdate', target, operator, value };
 }
 

@@ -164,7 +164,7 @@ fn place(
         let child = match node.kind.as_str() {
             "Name" => {
                 let name = node.str("name").unwrap_or_default();
-                if name == "self" {
+                if name == "self" && !writable.contains_key(name) {
                     return if projected {
                         receiver.ends_with("mut self")
                     } else {
@@ -197,6 +197,7 @@ fn place(
             }
             "Index"
                 if receiver == "self"
+                    && !writable.contains_key("self")
                     && node.node("array").is_some_and(|base| {
                         base.is("Name") && base.str("name") == Some("self")
                     }) =>
@@ -209,7 +210,11 @@ fn place(
                 Some(guard) if assignment && lock_guard(guard) => {
                     return true;
                 }
-                None => return receiver.ends_with("mut self"),
+                None => {
+                    return writable
+                        .get("self")
+                        .map_or_else(|| receiver.ends_with("mut self"), |p| p.through);
+                }
                 Some(object) if assignment => Some(lookup_root(object).unwrap_or(object)),
                 object => object,
             },
@@ -242,9 +247,10 @@ fn receiver_place(target: &Node) -> bool {
     }
 }
 
-pub(super) fn shared_receiver(method: &Node) -> bool {
+pub(super) fn shared_receiver(method: &Node, owner: Option<&Node>) -> bool {
     let receiver = method.str("receiver").unwrap_or_default();
-    if let Some(ty) = method.node("receiverType") {
+    let moved = owner.filter(|_| matches!(receiver, "self" | "mut self"));
+    if let Some(ty) = method.node("receiverType").or(moved) {
         let reference = if ty.str("name") == Some("Pin") {
             ty.nodes("arguments").first().copied()
         } else {

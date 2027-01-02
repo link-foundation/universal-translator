@@ -665,7 +665,10 @@ fn method_statement(
         _ => return Err(invalid("expected assignment")),
     };
     let value = method_value(tokens, pos, scope, 0)?;
-    expect(tokens, pos, ";")?;
+    // A trailing assignment evaluates to unit even without a semicolon.
+    if *pos < tokens.len() && token(tokens, *pos) != "}" {
+        expect(tokens, pos, ";")?;
+    }
     Ok(Node::new("RattleUpdate")
         .with("target", target)
         .with("operator", operator)
@@ -1107,6 +1110,7 @@ fn method_body(
     body: Option<&Token<'_>>,
     method: &mut Node,
     module_tokens: &[Token<'_>],
+    owner: Option<&Node>,
 ) -> Result<(), GrammarError> {
     let body = body
         .filter(|t| t.word == "{")
@@ -1187,7 +1191,7 @@ fn method_body(
         || super::native_sequence(code, &tokens)
     {
         let block = native_method_block(&source[body.start..body.end])?;
-        if super::places::shared_receiver(method)
+        if super::places::shared_receiver(method, owner)
             && super::places::writes_receiver(&block, method.str("receiver") == Some("mut self"))
         {
             return Err(invalid("field update requires a mutable receiver place"));
@@ -1215,6 +1219,13 @@ fn method_body(
     let mut pos = 0;
     let mut updates: Vec<Node> = Vec::new();
     let mut writable = HashMap::new();
+    // Moving a reference permits rebinding and writes through it independently.
+    if matches!(receiver, "self" | "mut self")
+        && let Some(ty) = method.node("receiverType").or(owner)
+        && ty.is("RattleReferenceType")
+    {
+        writable.insert("self", permissions(receiver == "mut self", Some(ty)));
+    }
     for p in method.nodes("parameters") {
         let binding = p.node("pattern").unwrap_or(p);
         add_bindings(&mut scope, binding);
@@ -1267,6 +1278,7 @@ pub(super) fn method(
     pos: &mut usize,
     is_trait: bool,
     module_tokens: &[Token<'_>],
+    owner: Option<&Node>,
 ) -> Result<Node, GrammarError> {
     let start = tokens[*pos].start;
     *pos = after_attributes(tokens, *pos)?;
@@ -1292,7 +1304,7 @@ pub(super) fn method(
     read_where(tokens, pos, &mut node)?;
     node.set("conditions", conditions(code, tokens, pos)?);
     if token(tokens, *pos) != ";" {
-        method_body(code, tokens.get(*pos), &mut node, module_tokens)?;
+        method_body(code, tokens.get(*pos), &mut node, module_tokens, owner)?;
     } else if !is_trait {
         node.set("declared", true);
     }
@@ -1368,7 +1380,14 @@ fn members(
                 pos = end + 1;
                 continue;
             }
-            method(code, &tokens, &mut pos, is_trait, module_tokens)?
+            method(
+                code,
+                &tokens,
+                &mut pos,
+                is_trait,
+                module_tokens,
+                owner.node("owner"),
+            )?
         };
         attach_leading(&mut node, first);
         if !node.is("RattleImport")
@@ -1423,7 +1442,7 @@ pub(super) fn foreign(
                 cursor = keyword;
                 read_storage(code, &items, &mut cursor, first.start, true)?
             }
-            _ => method(code, &items, &mut cursor, true, tokens)?,
+            _ => method(code, &items, &mut cursor, true, tokens, None)?,
         };
         validate_foreign(&member)?;
         attach_leading(&mut member, first);

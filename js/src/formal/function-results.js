@@ -3,6 +3,7 @@
 import { SyntaxError } from './lexer.js';
 import { node, walk } from '../meta/tree.js';
 import { privateBindingName } from './loop-parser.js';
+import { typeText } from './rattle-types.js';
 
 export function beginResults(parser) {
   const enclosing = parser.resultScope;
@@ -17,25 +18,43 @@ function reject(parser) {
   );
 }
 
+// Validate through local type aliases, but emit the declared type. Imports
+// and aliases inside another module do not establish an entry point ABI.
+function rattleEntryType(parser) {
+  const line = parser.peek().line;
+  const result = parser.typeExpression();
+  const compact = result?.replaceAll(' ', '');
+  const aliases = new Map();
+  for (const item of parser.syntax.rattleStructures ?? []) {
+    if (item.kind === 'RattleTypeAlias' && !item.parameters.length) {
+      aliases.set(item.name, item.value);
+    }
+  }
+  let name = compact?.startsWith('source:') && compact.slice(7);
+  for (let remaining = aliases.size; aliases.has(name); remaining--) {
+    if (!remaining) {
+      // A cycle might even shadow a built-in entry type such as ExitCode.
+      throw new SyntaxError(
+        'Rattle main must return u8, ExitCode or Result',
+        line
+      );
+    }
+    name = typeText(aliases.get(name)).replaceAll(' ', '');
+  }
+  if (['u8', '!', 'ExitCode', 'std::process::ExitCode'].includes(name)) {
+    return compact;
+  }
+  if (/^(?:std::)?(?:(?:io|result)::)?Result<.+>$/u.test(name)) {
+    return result;
+  }
+  throw new SyntaxError('Rattle main must return u8, ExitCode or Result', line);
+}
+
 // Only homogeneous integer tuples have a known shared representation here.
 export function resultType(parser, functionName) {
   const { id } = parser.syntax;
   if (id === 'rattle' && functionName === 'main' && !parser.is('u8')) {
-    const line = parser.peek().line;
-    const result = parser.typeExpression();
-    const compact = result?.replaceAll(' ', '');
-    if (
-      ['source:ExitCode', 'source:std::process::ExitCode'].includes(compact)
-    ) {
-      return compact;
-    }
-    if (/^source:(?:std::)?(?:(?:io|result)::)?Result<.+>$/u.test(compact)) {
-      return result;
-    }
-    throw new SyntaxError(
-      'Rattle main must return u8, ExitCode or Result',
-      line
-    );
+    return rattleEntryType(parser);
   }
   const integer = id === 'go' ? 'int' : 'i64';
   if (

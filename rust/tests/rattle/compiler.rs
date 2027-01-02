@@ -594,3 +594,64 @@ fn nested_antt_comments_and_quoted_delimiters() {
         .unwrap_err();
     assert!(error.to_string().contains("unclosed block comment"));
 }
+
+#[test]
+fn preserves_entry_aliases_and_never_results() {
+    for (src, signature) in [
+        ("type Status = u8; fn main() -> Status { 7 }", "Status"),
+        ("type A = B; type B = u8; fn main() -> A { 0 }", "A"),
+        ("fn main() -> ! { abort() }", "!"),
+    ] {
+        stable(src, &[&format!("fn main() -> {signature}")]);
+    }
+    let t = super::Translator::new();
+    let error = t
+        .translate(
+            "fn main() -> ! { abort() }",
+            "rattle",
+            "rust",
+            universal_translator::Mode::default(),
+        )
+        .unwrap_err();
+    assert!(error.to_string().contains("cannot preserve"));
+    assert!(
+        t.to_meta(
+            "type ExitCode = ExitCode; fn main() -> ExitCode { 7 }",
+            "rattle"
+        )
+        .is_err()
+    );
+    for definitions in [
+        "type Status = i64;",
+        "type Status = Other; type Other = Status;",
+        "mod nested { type Status = u8; }",
+        "use another::Status;",
+    ] {
+        let src = format!("{definitions} fn main() -> Status {{ 7 }}");
+        let error = t.to_meta(&src, "rattle").unwrap_err();
+        assert!(error.to_string().contains("main must return u8"));
+    }
+}
+
+#[test]
+fn checks_impl_receiver_permissions_and_trailing_assignments() {
+    let src = "impl Bump for &mut u8 { fn step(self) -> u8 { *self += 1; *self } }";
+    stable(src, &["fn step(self) -> u8", "*self += 1;"]);
+    let setter = "impl Item { fn set(&mut self, x: u8) { self.key = x } }";
+    stable(setter, &["self.key = x;"]);
+    let t = super::Translator::new();
+    for invalid in [
+        src.replace("&mut u8", "&u8"),
+        src.replace("&mut u8", "u8"),
+        src.replace("*self += 1", "self = 1"),
+        src.replace("step(self)", "step(&self)"),
+        "impl Set for &u8 { fn step(self) { prove! { True }; *self = 1; } }".to_string(),
+        "impl Set for &u8 { fn step(mut self) { *self = 1; } }".to_string(),
+        "impl Set for &[u8] { fn step(self) { self[0] = 1; } }".to_string(),
+        setter.replace("&mut self", "&self"),
+        setter.replace("x: u8)", "x: u8) -> u8"),
+        setter.replace("= x }", "= x self.key = 1 }"),
+    ] {
+        assert!(t.to_meta(&invalid, "rattle").is_err(), "{invalid}");
+    }
+}

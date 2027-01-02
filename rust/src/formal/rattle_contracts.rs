@@ -261,12 +261,64 @@ pub(super) fn cast_kind(target: &str, next: &str, native_method: bool) -> Option
     }
 }
 
+pub(super) fn entry_result(path: &str) -> bool {
+    let name = path.strip_prefix("std::").unwrap_or(path);
+    ["io::Result<", "result::Result<", "Result<"]
+        .iter()
+        .any(|prefix| {
+            name.strip_prefix(*prefix)
+                .is_some_and(|rest| rest.len() > 1 && rest.ends_with('>'))
+        })
+}
+
+fn check_entry_alias(contracts: &Node, path: &str) -> Result<(), GrammarError> {
+    let targets: HashMap<_, _> = contracts
+        .nodes("structures")
+        .into_iter()
+        .filter(|item| item.is("RattleTypeAlias") && item.nodes("parameters").is_empty())
+        .filter_map(|item| Some((item.str("name")?, item.node("value")?)))
+        .collect();
+    let mut name = path.replace(' ', "");
+    // Cycles can even shadow a built-in entry type such as ExitCode.
+    for _ in 0..targets.len() {
+        let Some(target) = targets.get(name.as_str()) else {
+            break;
+        };
+        name = type_text(target)?.replace(' ', "");
+    }
+    if targets.contains_key(name.as_str()) {
+        return Err(invalid("Rattle main must return u8, ExitCode or Result"));
+    }
+    if matches!(
+        name.as_str(),
+        "u8" | "!" | "ExitCode" | "std::process::ExitCode"
+    ) || entry_result(&name)
+    {
+        Ok(())
+    } else {
+        Err(invalid("Rattle main must return u8, ExitCode or Result"))
+    }
+}
+
 // The syntax descriptions are constants shared by every translation.
 // Keep alias names in the current unit, including when a parse decorator
 // supplies the tree. Native method bodies have their own type scope.
-pub(crate) fn check_casts(program: &Node, aliases: &HashSet<&str>) -> Result<(), GrammarError> {
+pub(crate) fn check_aliases(
+    program: &Node,
+    aliases: &HashSet<&str>,
+    contracts: &Node,
+) -> Result<(), GrammarError> {
     let mut result = Ok(());
     crate::meta::walk(program, |node| {
+        if node.is("Function")
+            && node.str("name") == Some("main")
+            && let Some(path) = node
+                .str("returnType")
+                .and_then(|ty| ty.strip_prefix("source:"))
+            && let Err(error) = check_entry_alias(contracts, path)
+        {
+            result = Err(error);
+        }
         if node.is("RattleNamedCast")
             && let Some(name) = node.node("annotation").and_then(|ty| ty.str("name"))
             && name != "char"
@@ -444,7 +496,7 @@ fn routine(
             || library_main(tokens, close, index)?);
     if word(index) == ";" || helper {
         let mut reader = pos;
-        let mut item = associated::method(source, tokens, &mut reader, false, tokens)?;
+        let mut item = associated::method(source, tokens, &mut reader, false, tokens, None)?;
         if item.str("receiver").is_some_and(|s| !s.is_empty()) || reader != index + 1 {
             return Err(invalid("invalid function declaration"));
         }
@@ -1551,7 +1603,7 @@ fn read_module(code: &str, depth: usize) -> Result<Node, GrammarError> {
         } else if token(&tokens, i) == "use" {
             module_import(code, &tokens, &mut pos)?
         } else {
-            associated::method(code, &tokens, &mut pos, false, &tokens)?
+            associated::method(code, &tokens, &mut pos, false, &tokens, None)?
         };
         if member.str("receiver").is_some_and(|s| !s.is_empty()) {
             return Err(invalid("receiver outside impl or trait"));
@@ -1770,7 +1822,8 @@ pub(crate) fn read<'a>(
 }
 
 pub(crate) fn require(meta: &Node, target: &str) -> Result<(), GrammarError> {
-    if meta.node("rattle").is_some() && target != "rattle" {
+    let diverges = meta.node("main").and_then(|main| main.str("returnType")) == Some("source:!");
+    if (meta.node("rattle").is_some() || diverges) && target != "rattle" {
         return Err(invalid(&format!(
             "cannot preserve AnTT obligations or native Rattle syntax in {target}"
         )));

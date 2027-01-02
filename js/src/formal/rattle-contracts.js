@@ -747,7 +747,7 @@ function constructorFields(code, body, scope) {
   return readInitializers(tokens, scope);
 }
 
-function readMethod(code, tokens, cursor, trait, moduleTokens = tokens) {
+function readMethod(code, tokens, cursor, trait, moduleTokens = tokens, owner) {
   const start = tokens[cursor.pos].start;
   cursor.pos = afterAttributes(tokens, cursor.pos);
   const attributes = code.slice(start, tokens[cursor.pos]?.start).trim();
@@ -792,7 +792,7 @@ function readMethod(code, tokens, cursor, trait, moduleTokens = tokens) {
       node,
       topLevel,
       constructorFields,
-      moduleTokens
+      { moduleTokens, owner }
     );
   }
   return node;
@@ -876,7 +876,7 @@ function readMembers(code, trait, moduleTokens, owner) {
     } else if (first.word === 'ghost') {
       item = readGhost(code, tokens, cursor, trait);
     } else {
-      item = readMethod(code, tokens, cursor, trait, moduleTokens);
+      item = readMethod(code, tokens, cursor, trait, moduleTokens, owner.owner);
     }
     const key =
       item.kind === 'RattleAssociatedGhost' ? `ghost ${item.name}` : item.name;
@@ -1397,7 +1397,10 @@ export function readContracts(source, syntax) {
 }
 
 export function requireContracts(meta, target) {
-  if (meta.rattle && target !== 'rattle') {
+  if (
+    (meta.rattle || meta.main?.returnType === 'source:!') &&
+    target !== 'rattle'
+  ) {
     invalid(
       `cannot preserve AnTT obligations or native Rattle syntax in ${target}`
     );

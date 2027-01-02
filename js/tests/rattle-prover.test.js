@@ -259,3 +259,76 @@ it('distinguishes nested AnTT comments and quoted delimiters from executable tok
     /unclosed block comment/u
   );
 });
+
+it('preserves the declared exit alias and never type on Rattle main', () => {
+  for (const [code, signature] of [
+    ['type Status = u8; fn main() -> Status { 7 }', 'Status'],
+    ['type A = B; type B = u8; fn main() -> A { 0 }', 'A'],
+    ['fn main() -> ! { abort() }', '!'],
+  ]) {
+    const out = stable(code);
+    assert.ok(out.includes(`fn main() -> ${signature}`));
+    assert.equal(
+      translator.toMeta(out, 'rattle').main.returnType,
+      `source:${signature}`
+    );
+  }
+  assert.throws(
+    () => translator.translate('fn main() -> ! { abort() }', 'rattle', 'rust'),
+    /cannot preserve/u
+  );
+  assert.throws(
+    () =>
+      translator.toMeta(
+        'type ExitCode = ExitCode; fn main() -> ExitCode { 7 }',
+        'rattle'
+      ),
+    /main must return u8/u
+  );
+  for (const definitions of [
+    'type Status = i64;',
+    'type Status = Other; type Other = Status;',
+    'mod nested { type Status = u8; }',
+    'use another::Status;',
+  ]) {
+    assert.throws(
+      () =>
+        translator.toMeta(`${definitions} fn main() -> Status { 7 }`, 'rattle'),
+      /main must return u8/u
+    );
+  }
+});
+
+it('checks writes through a by-value reference receiver against its impl', () => {
+  const code =
+    'impl Bump for &mut u8 { fn step(self) -> u8 { *self += 1; *self } }';
+  const out = stable(code);
+  assert.ok(out.includes('fn step(self) -> u8'));
+  assert.ok(out.includes('*self += 1;'));
+  for (const invalid of [
+    code.replace('&mut u8', '&u8'),
+    code.replace('&mut u8', 'u8'),
+    code.replace('*self += 1', 'self = 1'),
+    code.replace('step(self)', 'step(&self)'),
+    'impl Set for &u8 { fn step(self) { prove! { True }; *self = 1; } }',
+    'impl Set for &u8 { fn step(mut self) { *self = 1; } }',
+    'impl Set for &[u8] { fn step(self) { self[0] = 1; } }',
+  ]) {
+    assert.throws(
+      () => translator.toMeta(invalid, 'rattle'),
+      /mutable receiver place/u
+    );
+  }
+});
+
+it('accepts an assignment as the unit result of a Rattle method', () => {
+  const code = 'impl Item { fn set(&mut self, x: u8) { self.key = x } }';
+  assert.ok(stable(code).includes('self.key = x;'));
+  for (const invalid of [
+    code.replace('&mut self', '&self'),
+    code.replace('x: u8)', 'x: u8) -> u8'),
+    code.replace('= x }', '= x self.key = 1 }'),
+  ]) {
+    assert.throws(() => translator.toMeta(invalid, 'rattle'));
+  }
+});

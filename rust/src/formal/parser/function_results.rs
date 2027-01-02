@@ -41,20 +41,14 @@ impl Parser {
         let line = self.current().line;
         let ty = self.type_expression()?;
         let compact = ty.as_deref().unwrap_or_default().replace(' ', "");
-        if matches!(
-            compact.as_str(),
-            "source:ExitCode" | "source:std::process::ExitCode"
-        ) {
-            return Ok(Some(compact));
-        }
         if let Some(path) = compact.strip_prefix("source:") {
-            let name = path.strip_prefix("std::").unwrap_or(path);
-            if ["io::Result<", "result::Result<", "Result<"]
-                .iter()
-                .any(|prefix| {
-                    name.strip_prefix(*prefix)
-                        .is_some_and(|rest| rest.len() > 1 && rest.ends_with('>'))
-                })
+            if matches!(path, "!" | "ExitCode" | "std::process::ExitCode") {
+                return Ok(Some(compact));
+            }
+            // The translator checks named aliases against this unit's declarations.
+            if crate::formal::rattle_contracts::entry_result(path)
+                || (self.syntax.rattle_aliases
+                    && path.chars().all(|c| c.is_alphanumeric() || c == '_'))
             {
                 return Ok(ty);
             }

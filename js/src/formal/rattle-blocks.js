@@ -362,7 +362,11 @@ function receiverPlace(target) {
   }
 }
 
-function sharedReceiver({ receiver, receiverType }) {
+function sharedReceiver(method, owner) {
+  const { receiver } = method;
+  const receiverType =
+    method.receiverType ??
+    (['self', 'mut self'].includes(receiver) ? owner : undefined);
   const type =
     receiverType?.name === 'Pin' ? receiverType.arguments[0] : receiverType;
   if (type?.kind === 'RattleReferenceType') {
@@ -393,7 +397,7 @@ export function methodBody(
   method,
   topLevel,
   constructorFields,
-  moduleTokens
+  { moduleTokens, owner }
 ) {
   if (body?.word !== '{') {
     invalid('expected method body');
@@ -403,14 +407,14 @@ export function methodBody(
   const block = nativeMethodBlock(tokens, source, body);
   if (block) {
     if (
-      sharedReceiver(method) &&
+      sharedReceiver(method, owner) &&
       writesReceiver(block, method.receiver === 'mut self')
     ) {
       invalid('field update requires a mutable receiver place');
     }
     return block;
   }
-  const state = methodState(method, tokens);
+  const state = methodState(method, tokens, owner);
   const { scope } = state;
   addModuleNames(scope, moduleTokens);
   const cursor = { pos: 0 };

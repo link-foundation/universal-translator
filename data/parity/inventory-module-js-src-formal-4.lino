@@ -402,25 +402,25 @@ modules:
     files
       javascript
         js/src/formal/function-results.js
-          sha256 9c36e23d8202df33643a33407ba72d0717b6e43fe223794f64d1a4a34d1644fe
+          sha256 1a04474ef2b9eca660e0de5785de842c6c77d4883caa8a13ec2b12c1644f0237
           reexports
       rust
         rust/src/formal/parser/function_results.rs
-          sha256 ae44125b9e0349d0c27b9d36414edb66d15c19f4d5e576851d69bab739fd7707
+          sha256 1d305cb5202a6d69da145ffa5dfd76a0ae741ac4c421f337d8bec196040247de
           reexports
     api
       beginresults
         implementations
           javascript
-            js/src/formal/function-results.js function beginResults 7
+            js/src/formal/function-results.js function beginResults 8
           rust
             rust/src/formal/parser/function_results.rs function begin_results 36
       finishresults
         implementations
           javascript
-            js/src/formal/function-results.js function finishResults 96
+            js/src/formal/function-results.js function finishResults 115
           rust
-            rust/src/formal/parser/function_results.rs function finish_results 120
+            rust/src/formal/parser/function_results.rs function finish_results 114
       rattleentrytype
         implementations
           rust
@@ -428,33 +428,33 @@ modules:
       resulttype
         implementations
           javascript
-            js/src/formal/function-results.js function resultType 21
+            js/src/formal/function-results.js function resultType 54
           rust
-            rust/src/formal/parser/function_results.rs function result_type 68
+            rust/src/formal/parser/function_results.rs function result_type 62
       resultvalue
         implementations
           javascript
-            js/src/formal/function-results.js function resultValue 60
+            js/src/formal/function-results.js function resultValue 79
           rust
-            rust/src/formal/parser/function_results.rs function result_value 91
+            rust/src/formal/parser/function_results.rs function result_value 85
       unpackcall
         implementations
           javascript
-            js/src/formal/function-results.js function unpackCall 138
+            js/src/formal/function-results.js function unpackCall 157
           rust
-            rust/src/formal/parser/function_results.rs function unpack_call 177
+            rust/src/formal/parser/function_results.rs function unpack_call 171
       validatedirectcalls
         implementations
           javascript
-            js/src/formal/function-results.js function validateDirectCalls 178
+            js/src/formal/function-results.js function validateDirectCalls 197
           rust
-            rust/src/formal/parser/function_results.rs function validate_direct_calls 220
+            rust/src/formal/parser/function_results.rs function validate_direct_calls 214
       validateresults
         implementations
           javascript
-            js/src/formal/function-results.js function validateResults 166
+            js/src/formal/function-results.js function validateResults 185
           rust
-            rust/src/formal/parser/function_results.rs function validate_results 206
+            rust/src/formal/parser/function_results.rs function validate_results 200
   'module:js/src/formal/function-scope.js'
     kind module
     files

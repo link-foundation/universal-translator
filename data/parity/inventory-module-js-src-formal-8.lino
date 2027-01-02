@@ -1,4 +1,24 @@
 modules:
+  'module:js/src/formal/rectangular-arrays.js'
+    kind module
+    files
+      javascript
+        js/src/formal/rectangular-arrays.js
+          sha256 8fb879f7dd666d54197734d0f1a34dc55cbda58988fd266dce0355f2c3e3ec19
+          reexports
+      rust
+        rust/src/formal/rectangular_arrays.rs
+          sha256 a938eeefc5d9dd1417c00ec0529018903dceca9399a4b593c8bb308ebd87da08
+          reexports
+    api
+      flatten
+        implementations
+          rust
+            rust/src/formal/rectangular_arrays.rs function flatten 144
+      flattenrectangles
+        implementations
+          javascript
+            js/src/formal/rectangular-arrays.js function flattenRectangles 130
   'module:js/src/formal/regex-lowering.js'
     kind module
     files

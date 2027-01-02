@@ -1049,6 +1049,7 @@ function sourceReader({
         ? parse(native.code, {
             ...syntax,
             preserveBorrows: true,
+            rattleStructures: native.contracts.structures,
             rattleAliases: new Set([
               ...native.imports,
               ...native.contracts.structures
