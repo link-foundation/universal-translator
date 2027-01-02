@@ -58,11 +58,14 @@ modules:
     files
       javascript
         js/src/meta/sqlite-text-inputs.js
-          sha256 118d5766edb28ab859a9d54f9174bcfb98fb0f8e21dccdb3cdd644223a3e323f
+          sha256 50db6c4926337db3d49b7a8536c5ad5c1f2b74bd34e3193300f1fb6ce4edab4c
           reexports
       rust
         rust/src/meta/sqlite_text_inputs.rs
-          sha256 38aa1e8e493527a7594629f97b5e64beb8549c5f69585854288412db00a9604f
+          sha256 65cf2a281ebf0d3cd4302504977b5d6d5092efa998a0b9c6934905ce25d127cd
+          reexports
+        rust/src/meta/sqlite_text_inputs/columns.rs
+          sha256 b97133e116aad3a8c32620e059fbcbb477d0162d2a0ea9fef0e447247b09282a
           reexports
         rust/src/meta/sqlite_text_inputs/slices.rs
           sha256 6bc8c3b2fcd46fd614a0ed48a2056b3d78e6ad41730fe00b07b9f10fe9aa0aa8
@@ -76,6 +79,10 @@ modules:
         implementations
           rust
             rust/src/meta/sqlite_text_inputs/slices.rs function capture 102
+      column
+        implementations
+          rust
+            rust/src/meta/sqlite_text_inputs/columns.rs function column 8
       condition
         implementations
           rust
@@ -87,11 +94,11 @@ modules:
       specialize
         implementations
           rust
-            rust/src/meta/sqlite_text_inputs.rs function specialize 1385
+            rust/src/meta/sqlite_text_inputs.rs function specialize 1267
       specializetextinputs
         implementations
           javascript
-            js/src/meta/sqlite-text-inputs.js function specializeTextInputs 1457
+            js/src/meta/sqlite-text-inputs.js function specializeTextInputs 1460
   'module:js/src/meta/sqlite-text-tables.js'
     kind module
     files
@@ -638,11 +645,11 @@ modules:
     files
       javascript
         js/src/meta/types.js
-          sha256 81d81920a4c18440a396b901685da6d8e3cf8ae10ccc12d4226b324f64efcce2
+          sha256 fbcf0e875d578e0ad1e0625aab437a7fe382b3374299499a14ba668d8569b265
           reexports
       rust
         rust/src/meta/types.rs
-          sha256 5eb1050825d7cba21b89e4651c81fbe10937ac5a0afdb54d467f76b060045887
+          sha256 ceb791cc59f4caea81fa60f3d3813e587776f8ca24b7e2ae23c8665c975247b6
           reexports
     api
       collectionelement
@@ -656,9 +663,9 @@ modules:
       infertypes
         implementations
           javascript
-            js/src/meta/types.js function inferTypes 774
+            js/src/meta/types.js function inferTypes 802
           rust
-            rust/src/meta/types.rs function infer_types 1201
+            rust/src/meta/types.rs function infer_types 1239
   'module:js/src/meta/vb-pascal-selections.js'
     kind module
     files

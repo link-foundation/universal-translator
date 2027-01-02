@@ -72,7 +72,11 @@ const portPaths = new Map([
   ],
   [
     'meta/sqlite-text-inputs.js',
-    ['meta/sqlite_text_inputs.rs', 'meta/sqlite_text_inputs/slices.rs'],
+    [
+      'meta/sqlite_text_inputs.rs',
+      'meta/sqlite_text_inputs/slices.rs',
+      'meta/sqlite_text_inputs/columns.rs',
+    ],
   ],
   [
     'formal/machine-reader-jvm-array-ops.js',
