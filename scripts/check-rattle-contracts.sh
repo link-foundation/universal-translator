@@ -100,7 +100,6 @@ for name in block lists claim inherits app; do
   node scripts/rattle-project.mjs translate "$programs/levels/$name" "$work/levels/$name"
 done
 node scripts/rattle-project.mjs verify "$work/levels/block"
-node scripts/rattle-project.mjs verify "$work/levels/lists"
 
 # These upstream program_test targets both specify status 7. Run the
 # executable produced by the verdict, including the proved dependency.
@@ -119,6 +118,10 @@ for name in claim app; do
   fi
   echo "Executed verified $name with exit status $status"
 done
+
+# Both the generic and dynamic Fn signatures come from core. The proof
+# needs its contracts and theorem as well as its interface and layout.
+node scripts/rattle-project.mjs verify "$work/levels/lists" --dependency "$RATTLE_LIBRARY/core"
 
 # The Rust dialect relies on core for checked arithmetic. Build the same
 # interface as //library/core once. These panic fixtures must never be run.

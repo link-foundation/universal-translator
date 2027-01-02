@@ -142,8 +142,23 @@ function checkedLogic({ root, binary, dir }, compile) {
   return ['--checked-logic', checked, ...options];
 }
 
+// Match the pinned library/core/BUILD.bazel. Its sliced theorem is the
+// input to a verdict, while the separate typing step checks the library.
+// Only the compiler's own core tree can declare lang items and intrinsics.
+const coreSelection = [
+  '--sliced',
+  ...flags('--unproved-module', [
+    'any-outline-unproved',
+    'mem-unproved',
+    'object-unproved',
+    'slice-disjoint-unproved',
+  ]),
+];
+
 function checkCrate(project, name, dir, state, dependency = false) {
   const { verify, run, interfaces, layouts, settings } = state;
+  const core =
+    dependency && state.root && project === resolve(state.root, 'core');
   const { source, binary } = crateRoot(project);
   if (dependency && binary) {
     throw new Error('A Rattle dependency must be a library');
@@ -153,6 +168,9 @@ function checkCrate(project, name, dir, state, dependency = false) {
     run(step, [
       '--crate-name',
       name,
+      ...(core || (step === 'contracts' && state.hasCore)
+        ? ['--library-crates', 'core']
+        : []),
       ...crateFlags(name, dependency ? {} : settings),
       '--threads',
       '1',
@@ -183,9 +201,16 @@ function checkCrate(project, name, dir, state, dependency = false) {
     interfaces.push(api);
     layouts.push(layout);
   }
-  if (!verify) {
-    return;
+  if (verify) {
+    verifyCrate({ project, source, binary, core, imports }, state, compile);
   }
+}
+
+function verifyCrate(
+  { project, source, binary, core, imports },
+  state,
+  compile
+) {
   const context = (state.context ??= checkedLogic(state, compile));
   const below = flags('--contracts', state.contracts);
   const specs = [
@@ -208,6 +233,7 @@ function checkCrate(project, name, dir, state, dependency = false) {
   }
   const theorem = compile('theorem', [
     ...shared,
+    ...(core ? coreSelection : []),
     ...(binary ? flags('--spec', specs) : ['--contracts', contracts]),
     ...flags('--antt', proofs),
     source,
@@ -225,8 +251,16 @@ function checkCrate(project, name, dir, state, dependency = false) {
       copyFileSync(verdict, state.executable, constants.COPYFILE_EXCL);
     }
   } else {
-    const typed = compile('typing', [...context, ...below, theorem]);
-    state.theorems.push(typed);
+    const typed = compile('typing', [
+      ...context,
+      ...below,
+      ...(core ? ['--sliced'] : []),
+      theorem,
+    ]);
+    state.theorems.push(core ? theorem : typed);
+    if (core) {
+      state.hasCore = true;
+    }
     state.contracts.push(contracts);
   }
 }

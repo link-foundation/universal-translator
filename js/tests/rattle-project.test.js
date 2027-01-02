@@ -281,6 +281,57 @@ describe('native Rattle project checks', () => {
 });
 
 describe('ordered Rattle source dependencies', () => {
+  it('proves the pinned core dependency before checking an Fn user', () => {
+    fixture(({ root, file, run, steps }) => {
+      file('src/lib.rt');
+      file('library/core/src/lib.rt');
+      file('library/core/proofs/Impls.antt');
+      file('local/core/src/lib.rt');
+      const check = (folder) => {
+        const provider = {};
+        checkRattleProject(
+          root,
+          'lists',
+          true,
+          (step, args) => {
+            if (args.includes('--codegen-output')) {
+              writeFileSync(
+                args[args.indexOf('--codegen-output') + 1],
+                'layout'
+              );
+            }
+            if (args[args.indexOf('--crate-name') + 1] === 'core') {
+              provider[step] = args;
+            }
+            run(step, args);
+          },
+          join(root, 'library'),
+          { crates: [join(root, folder, 'core')] }
+        );
+        return provider;
+      };
+      expect(check('local').interface).not.toContain('--library-crates');
+      const core = check('library');
+      for (const step of [
+        'interface',
+        'mir',
+        'contracts',
+        'theorem',
+        'typing',
+      ]) {
+        expect(core[step]).toContain('--library-crates');
+      }
+      expect(core.theorem).toContain('--sliced');
+      expect(core.theorem).toContain('slice-disjoint-unproved');
+      expect(core.typing).toContain('--sliced');
+      expect(steps.theorem).not.toContain('--unproved-module');
+      expect(steps.contracts).toContain('--library-crates');
+      expect(steps.typing).toContain(
+        core.contracts[core.contracts.indexOf('--output') + 1]
+      );
+    });
+  });
+
   for (const binary of [false, true]) {
     it(`checks source dependencies before the ${binary ? 'verdict' : 'library proof'}`, () => {
       fixture(({ root, file, run, steps }) => {

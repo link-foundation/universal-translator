@@ -758,6 +758,9 @@ itUnless(sandboxed, noPosixShell)(
       'Executed verified claim with exit status 7'
     );
     expect(result.stdout).toContain('Executed verified app with exit status 7');
+    expect(result.calls).toContain(
+      `/levels/lists --dependency ${result.root}/library/core`
+    );
     expect(result.calls).toMatch(
       /verify .*\/app --dependency .*\/inherits --executable .*\/app\.bin/u
     );
