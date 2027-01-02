@@ -50,6 +50,9 @@ Times are UTC. Line numbers refer to the [decompressed logs](evidence/README.md)
 | 02:50–58 | [Entry point](evidence/164864667865.log.gz) line 405 and Bun [first](evidence/164866554233.log.gz) and [second](evidence/164866554299.log.gz) partitions. | Moved two programs that need the prelude into the core job. Restored portable returned closures while retaining native nullary blocks. See [proof and reader checks](rattle/README.md#entry-points-proofs-and-diagnostics). |
 | 03:05–16 | [Inventory](evidence/164871825406.log.gz) lines 337, 356–357 and 523. [Source comparison](evidence/164871825565.log.gz) lines 2306–2320. [Core proofs](evidence/164871834118.log.gz) lines 312–323. | At `d53a7fdf2`, 982 of 1,794 tasks had complete inputs. The live API returned 403. Thirteen requirement groups and 745 source files still failed. Core provided abort for both entry points and unit returned 0. |
 | 03:18–25 | [Numbers and character scans](numbers-and-scans.md) | Added two numeric contracts and two independent SQLite inputs. Eight guessing sessions matched after keeping repeated reads in the outer query. |
+| 03:33–38 | [Three-valued logic and two more games](numbers-and-scans.md#three-valued-logic) | Added all nine pairs of trits and six game sessions. |
+| 03:40 | At `d53a7fdf2`, the [Rust job](evidence/164873742070.log.gz) passed the procedure pointer regression on line 16601. Lines 20627–20634 show four shards. | Both engines checked 10,939 typed inputs across 573 pages. |
+| 03:41 | [Rattle unions](rattle/README.md#union-declarations) | The JavaScript reader retained one more pinned program. The compiler still rejects the feature. |
 
 ## Release policy and reproduction
 

@@ -46,3 +46,34 @@ bun --smol experiments/issue-89/sql-recipes.mjs 6102 6114
 node experiments/issue-99/sql-input-digests.mjs 6102 6114
 bun --smol test js/tests/rosetta-priority-inputs.test.js -t 'SQLite random draws'
 ```
+
+## Three-valued logic
+
+[The native example](../../../../../../examples/rosetta/trit.py) distinguishes
+failure, uncertainty and success when combining pending conditions. A failure
+skips later checks. The ordered and balanced representations give the same
+six results on each of the nine ordered pairs. The [first implementation](evidence/7687-nested.log.gz)
+used a helper called inside two loops. The SQL planner refused nested
+calls in that context. The portable example now uses direct comparisons.
+The [131 inputs](evidence/7687-probe.log.gz), [native checks](evidence/7687-native.log.gz)
+and [fixture tests](evidence/trit-tests.log.gz) passed. General SQL
+lowering of nested helpers in loops remains open.
+
+## Line input with random choices
+
+[Line 11](evidence/sql-turns-before.log.gz) identifies the unsupported
+line read. The earlier game recipes did not combine input with literal
+arrays and a draw per turn. The independent scripts now keep each roll
+in one transition or draw directly from a bounded table of text replies.
+A saved score and a turn counter select the board position. The [tests](evidence/sql-turns-after.log.gz)
+reject an oversized draw, a disabled EOF exit and a stalled counter.
+[All fourteen sessions](evidence/turns-native.log.gz) across four games
+matched in SQLite and JavaScript. The [digest check](evidence/sql-turns-digests.log.gz)
+covers the two new scripts.
+
+```sh
+python3 -B experiments/issue-104/check-new-contracts.py 7687
+bun --smol experiments/issue-104/probe-modular.mjs 7687
+bun --smol experiments/issue-89/sql-recipes.mjs 6102 6114 11500 11933
+node experiments/issue-99/sql-input-digests.mjs 11500 11933
+```

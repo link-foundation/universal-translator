@@ -222,8 +222,7 @@ ordinary returned functions portable. See the [547 tests](../evidence/portable-c
 and [page replay](../evidence/portable-1917-after.log.gz).
 
 The JavaScript reader emitted stable translations for 273 of 286 error
-fixtures. The other 13 require exact reader diagnostics. Some have
-unimplemented syntax, including unions. Keep these separate from
+fixtures. The other 13 require exact reader diagnostics. That run predates the union change below. Keep these separate from
 upstream negative compiler checks. A source with a type error or failed
 proof can survive a parse and write cycle. Set `UT_RATTLE_TRACE=1` to
 trace the reader on a failing source.
@@ -235,6 +234,22 @@ with the upstream snapshot. For translations it compares the ordered
 error messages separately because formatting changes source positions.
 The [local tests](../evidence/rattle-error-tests.log.gz) include a change
 to a diagnostic and an unexpected success.
+
+## Union declarations
+
+The [failure](../evidence/rattle-union-before.log.gz) stopped at a public
+union. The grammar lacked a declaration for overlapping fields. The two
+readers now distinguish unions from structs, preserve the field list and
+reject unit, tuple and empty union bodies. Editing the field through
+the ontology changes the printed declaration. The pinned compiler
+rejects unions, so the native test compares both diagnostics before and
+after translation. A successful reader check alone cannot establish
+compiler support.
+
+[The JavaScript run](../evidence/rattle-union-errors.log.gz) retained 274
+of 286 sources and matched the other 12 reader errors. The [item tests](../evidence/rattle-union-after.log.gz),
+[grammar conversion](../evidence/rattle-union-grammar-check.log.gz)
+and [parity inventory](../evidence/parity-fourteen.log.gz) passed locally.
 
 ## Reproduction
 
