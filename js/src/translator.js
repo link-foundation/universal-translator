@@ -127,6 +127,8 @@ import {
   requireContracts,
 } from './formal/rattle-contracts.js';
 import { readMacros, writeMacros } from './formal/c-macros.js';
+import { readsPosition } from './formal/rattle-macros.js';
+import { reconstructConcrete } from './translation/concrete-syntax.js';
 import { adaptNativeCProgram, lowerCppProgram } from './formal/cpp-library.js';
 import {
   pythonUtf8Declaration,
@@ -464,6 +466,30 @@ function python2Output(text, target, lineMap = [], semantic = []) {
       '\n'
     ),
     lineMap: adjusted,
+  };
+}
+
+function portableTranslation(toMeta, writeMeta) {
+  return function portable(source, from, to, options) {
+    const kept = canTranslateInPlace(from, to, options)
+      ? inPlace(source, from, options, toMeta)
+      : undefined;
+    if (kept !== undefined) {
+      return kept;
+    }
+    const meta = toMeta(source, from);
+    const text = writeMeta(meta, to, { ...options, from });
+    // Macro expansion observes the original coordinates. Reuse the concrete
+    // layout only when adaptation and output rules left the emission intact.
+    if (
+      from === to &&
+      splitVersion(to).id === 'rattle' &&
+      readsPosition(source) &&
+      text === writeContracts(emitProgram(meta, to), meta, true)
+    ) {
+      return reconstructConcrete(meta.layout.syntax);
+    }
+    return text;
   };
 }
 
@@ -1276,20 +1302,13 @@ function buildTranslator(settings, wrapReader = (read) => read) {
     return inCommentLanguage(adapted, options);
   }
 
-  function portable(source, from, to, options) {
-    const kept = canTranslateInPlace(from, to, options)
-      ? inPlace(source, from, options, toMeta)
-      : undefined;
-    return kept ?? writeMeta(toMeta(source, from), to, { ...options, from });
-  }
-  const translate = withModuleFallback(portable);
-
   // Write an adapted program in a language, a machine target or words.
   const write = (adapted, to, from, options = {}) =>
     custom.output(writeTarget(stages, adapted, to, from, options), to);
 
   const writeMeta = (meta, to, options = {}) =>
     write(adapt(meta, to, options), to, options.from, options);
+  const translate = withModuleFallback(portableTranslation(toMeta, writeMeta));
 
   const fragments = createFragmentTranslator({
     toMeta,

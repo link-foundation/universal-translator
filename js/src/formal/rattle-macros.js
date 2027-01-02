@@ -83,6 +83,27 @@ export function* sourceTokens(source, proof = false) {
   }
 }
 
+// A wrapper can pass the invocation site through many other macro calls.
+// Comments between the name and the delimiter do not break an invocation.
+export function readsPosition(source) {
+  if (!source.includes('line') && !source.includes('column')) {
+    return false;
+  }
+  let name = false;
+  let bang = false;
+  for (const [word] of sourceTokens(source)) {
+    if (word.startsWith('//') || word.startsWith('/*')) {
+      continue;
+    }
+    if (bang && ['(', '[', '{'].includes(word)) {
+      return true;
+    }
+    bang = name && word === '!';
+    name = /^(?:r#)?(?:line|column)$/u.test(word);
+  }
+  return false;
+}
+
 function emptyProof(text) {
   for (const [word] of sourceTokens(text, true)) {
     if (!word.startsWith('{-') && !word.startsWith('--')) {

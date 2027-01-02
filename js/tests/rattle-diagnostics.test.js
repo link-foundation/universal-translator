@@ -9,6 +9,18 @@ function roundTrip(input) {
   return out;
 }
 
+it('keeps observable line and column numbers through macro expansion', () => {
+  for (const src of [
+    'fn main() {\n\n        assert_eq!(line!(), 3);\n}\n',
+    'macro_rules! here { () => { column!() }; }\n\nfn main() {        assert_eq!(here!(), 31); }\n',
+    'macro_rules! line { () => { builtin # line }; }\nfn main() -> u8 {\n\n  line!() as u8\n}\n',
+  ]) {
+    assert.equal(roundTrip(src), src);
+  }
+  const literal = 'fn main() {println!("line!()");}';
+  assert.notEqual(roundTrip(literal), literal);
+});
+
 it('leaves expression macros in item position outside main', () => {
   const code = roundTrip('fn main() {} format!("{}", 1);');
   assert.match(code, /fn main\(\) \{\s*\}\s*format!\(/u);

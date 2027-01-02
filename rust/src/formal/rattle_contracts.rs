@@ -1,7 +1,7 @@
 //! Retain AnTT propositions as proof obligations, separate from runtime code.
 mod associated;
 mod macros;
-pub(crate) use macros::standalone_macros;
+pub(crate) use macros::{positioned, standalone_macros};
 mod places;
 pub(super) use macros::{
     closure_clause, macro_invocation, macro_text, macro_values, outer_attributes, read_local,

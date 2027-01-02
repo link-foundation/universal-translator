@@ -494,6 +494,42 @@ fn portable(name: &str) -> bool {
     )
 }
 
+fn reads_position(source: &str) -> bool {
+    if !source.contains("line") && !source.contains("column") {
+        return false;
+    }
+    let (mut name, mut bang) = (false, false);
+    for part in source_tokens(source, false) {
+        let word = part.word;
+        if word.starts_with("//") || word.starts_with("/*") {
+            continue;
+        }
+        if bang && matches!(word, "(" | "[" | "{") {
+            return true;
+        }
+        bang = name && word == "!";
+        name = matches!(word, "line" | "column" | "r#line" | "r#column");
+    }
+    false
+}
+
+// The expansion site can be nested in another macro. Preserve all coordinates
+// only for an unchanged emission, respecting adaptation and output rules.
+pub(crate) fn positioned(meta: &Node, source: &str, from: &str, to: &str, text: String) -> String {
+    if from == to
+        && crate::formal::versions::split_version(to).0 == "rattle"
+        && reads_position(source)
+        && let Ok(ordinary) =
+            crate::formal::emitter::emit_program(meta, to).and_then(|s| super::write(s, meta, true))
+        && ordinary == text
+        && let Some(syntax) = meta.concrete()
+        && let Ok(original) = crate::reconstruct_concrete(syntax)
+    {
+        return original;
+    }
+    text
+}
+
 // In fragment mode a bare print can be a statement. Keep any surrounding
 // declarations and attributed or qualified items in their crate instead.
 pub(crate) fn standalone_macros(meta: &Node) -> bool {

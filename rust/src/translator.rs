@@ -17,7 +17,7 @@
 //! decorate rules, and a trace hook sees the tree after every stage.
 
 pub use crate::Mode;
-use crate::formal::{common_library, languages, rules};
+use crate::formal::{common_library, languages, rattle_contracts, rules};
 use crate::meta::{self, GrammarError, Node, Rule, Settings, Trace, Value, apply_rules, library};
 use crate::natural;
 use crate::questions::dialect as lookup_dialect;
@@ -624,7 +624,7 @@ impl Translator {
             )));
         }
         let settings = Self::settings_of(to, from, options)?;
-        crate::formal::rattle_contracts::require(meta, split_version(to).0)?;
+        rattle_contracts::require(meta, split_version(to).0)?;
         if meta.is("CDefinitions") {
             return Ok(meta.clone());
         }
@@ -775,7 +775,7 @@ impl Translator {
         from: Option<&str>,
         options: Options,
     ) -> Result<Vec<(String, String)>, GrammarError> {
-        crate::formal::rattle_contracts::require(meta, split_version(to).0)?;
+        rattle_contracts::require(meta, split_version(to).0)?;
         if meta.is("CDefinitions") {
             crate::formal::c_macros::write(meta, split_version(to).0, options.cpp_macros)?;
             return Ok(Vec::new());
@@ -868,14 +868,14 @@ impl Translator {
             let text = crate::questions::write(lookup, to, options.question_api)?;
             return Ok(self.rules.output(&text, to));
         }
-        crate::formal::rattle_contracts::require(adapted, split_version(to).0)?;
+        rattle_contracts::require(adapted, split_version(to).0)?;
         self.require_support(adapted, to, from)?;
         let written = if natural::is_natural_language(to) {
             (self.stages.write_natural)(adapted, to)?
         } else if languages::language_syntax(to)?.machine {
             (self.stages.emit_machine)(adapted, to)?
         } else if split_version(to).0 == "rattle" {
-            crate::formal::rattle_contracts::write(
+            rattle_contracts::write(
                 (self.stages.emit)(adapted, to)?,
                 adapted,
                 from.is_none_or(|id| split_version(id).0 == "rattle"),
@@ -947,10 +947,7 @@ impl Translator {
                 }
                 Err(error)
                     if whole_only
-                        || crate::formal::rattle_contracts::present(
-                            source,
-                            split_version(from).0,
-                        )
+                        || rattle_contracts::present(source, split_version(from).0)
                         || crate::formal::c_macros::read(source, split_version(from).0)
                             .is_some() =>
                 {
@@ -1085,8 +1082,7 @@ impl Translator {
         to: &str,
         options: Options,
     ) -> Result<String, GrammarError> {
-        // Same code, other comment or identifier language: change only the
-        // comments and the names, in place.
+        // Translate comments or names in place.
         let in_place_names = from == to
             && options.identifier_language.is_some()
             && !natural::is_natural_language(from)
@@ -1103,7 +1099,8 @@ impl Translator {
         }
         let result = self.to_meta(source, from).and_then(|meta| {
             let adapted = self.adapt(&meta, to, Some(from), options)?;
-            self.write_with(&adapted, to, Some(from), options)
+            let text = self.write_with(&adapted, to, Some(from), options)?;
+            Ok(rattle_contracts::positioned(&meta, source, from, to, text))
         });
         module_fallback(result, source, from, to, options)
     }

@@ -10,6 +10,19 @@ fn round_trip(input: &str) -> String {
 }
 
 #[test]
+fn keeps_observable_line_and_column_numbers_through_macro_expansion() {
+    for src in [
+        "fn main() {\n\n        assert_eq!(line!(), 3);\n}\n",
+        "macro_rules! here { () => { column!() }; }\n\nfn main() {        assert_eq!(here!(), 31); }\n",
+        "macro_rules! line { () => { builtin # line }; }\nfn main() -> u8 {\n\n  line!() as u8\n}\n",
+    ] {
+        assert_eq!(round_trip(src), src);
+    }
+    let literal = r#"fn main() {println!("line!()");}"#;
+    assert_ne!(round_trip(literal), literal);
+}
+
+#[test]
 fn leaves_expression_macros_in_item_position() {
     let out = round_trip(r#"fn main() {} format!("{}", 1);"#);
     assert!(out.contains("}\nformat!("), "{out}");
