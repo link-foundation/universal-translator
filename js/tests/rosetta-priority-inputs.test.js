@@ -398,6 +398,24 @@ it('keeps the current vector length through straight-line SQLite appends', () =>
   assert.throws(() => sqlSource(rows), /Unsupported array-append recipe/u);
 });
 
+it('keeps SQLite random draws outside repeated character scans', () => {
+  for (const page of [6102, 6114]) {
+    const rows = recipe(page);
+    const sql = sqlSource(rows);
+    assert.equal(sql.match(/ut_random_below\(10\)/gu)?.length, 1);
+    assert.match(sql, /ut_read_character\(\)/u);
+    assert.ok(sqlitePages.includes(page));
+    checkInput('sql', page);
+    const eof = rows.find(([, kind]) => kind === 'if')[2].condition;
+    eof[1].right = ['text', 'stop'];
+    assert.throws(() => sqlSource(rows), /Unsupported SQL/u);
+    eof[1].right = ['text', ''];
+    const search = rows.find(([, kind]) => kind === 'for-stepped');
+    search[2].step = ['number', '1'];
+    assert.throws(() => sqlSource(rows), /Unsupported SQL/u);
+  }
+});
+
 it('rejects filters with a changed input cursor, slice step or array index', () => {
   const characters = recipe(955);
   assert.match(sqlSource(characters), /ut_read_character/u);
