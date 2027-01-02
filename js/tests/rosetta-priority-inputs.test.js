@@ -521,13 +521,10 @@ it('checks LLVM branches, argv, integer flags, vectors and file bytes', () => {
   }
 });
 
-it('rejects floating-point vectors in the integer LLVM profile', () => {
-  const rows = recipe(2257);
-  assert.throws(
-    () => profiles.llvm.render(rows),
-    /Unsupported LLVM type double\[\]/u
-  );
-  assert.equal(Object.hasOwn(priorityInputs(rows, 2257), 'llvm'), false);
+it('loads floating-point vectors using the LLVM binary64 type', () => {
+  const { llvm } = priorityInputs(recipe(2257), 2257);
+  assert.match(llvm, /load double, ptr/u);
+  checkInput('llvm', 2257);
 });
 
 it('checks ARM64 calls, flags, argv, array results and byte output', () => {
@@ -541,14 +538,7 @@ for (const profile of ['jvm', 'cil']) {
     for (const pageid of [2311, 7921, 889, 423, 403, 9701]) {
       checkInput(profile, pageid);
     }
-    assert.throws(
-      () => profiles[profile].render(recipe(2257)),
-      /Unsupported managed type|Expected integer literal/u
-    );
-    assert.equal(
-      Object.hasOwn(priorityInputs(recipe(2257), 2257), profile),
-      false
-    );
+    checkInput(profile, 2257);
   });
 }
 
