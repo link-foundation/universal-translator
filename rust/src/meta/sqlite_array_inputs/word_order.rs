@@ -38,10 +38,15 @@ fn function(f: &Node) -> Option<Node> {
     let mut params = f.node_list("parameters");
     let mut arrays = BTreeSet::new();
     for p in &mut params {
-        arrays.insert(p.str("name")?.to_owned());
-        p.set("type", "array");
+        if p.str("name")? == DICTIONARY {
+            return None;
+        }
+        if p.str("type")? == "array<text>" {
+            arrays.insert(p.str("name")?.to_owned());
+            p.set("type", "array");
+        }
     }
-    let mut valid = !arrays.contains(DICTIONARY);
+    let mut valid = true;
     let mut selected = BTreeSet::new();
     let mut locals = BTreeSet::new();
     let input = |v: &Node| {
@@ -134,7 +139,11 @@ pub(super) fn ranked(program: &Node, main: &Node, helpers: &Helpers<'_>) -> Opti
     let mut ordered = false;
     for f in &functions {
         let params = f.nodes("parameters");
-        if params.is_empty() || params.iter().any(|p| p.str("type") != Some("array<text>")) {
+        if !params.iter().any(|p| p.str("type") == Some("array<text>"))
+            || params
+                .iter()
+                .any(|p| !matches!(p.str("type"), Some("array<text>" | "array")))
+        {
             return None;
         }
         walk(f, |v| {
@@ -164,9 +173,16 @@ pub(super) fn ranked(program: &Node, main: &Node, helpers: &Helpers<'_>) -> Opti
         {
             return None;
         }
-        for arg in call.nodes("arguments") {
-            if !arg.is("ArrayLiteral") || arg.str("type")? != "array<text>" {
+        for (arg, param) in call
+            .nodes("arguments")
+            .into_iter()
+            .zip(f.nodes("parameters"))
+        {
+            if !arg.is("ArrayLiteral") || arg.str("type")? != param.str("type")? {
                 return None;
+            }
+            if arg.str("type")? == "array" {
+                continue;
             }
             for entry in arg.nodes("elements") {
                 if !entry.is("Text") {
@@ -195,6 +211,9 @@ pub(super) fn ranked(program: &Node, main: &Node, helpers: &Helpers<'_>) -> Opti
     for call in rows {
         let mut args = call.node_list("arguments");
         for arg in &mut args {
+            if arg.str("type")? == "array" {
+                continue;
+            }
             let mut elements = Vec::new();
             for item in arg.nodes("elements") {
                 let rank = words.binary_search(&item.str("value")?).ok()?;

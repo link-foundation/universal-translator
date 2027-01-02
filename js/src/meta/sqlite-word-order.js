@@ -61,9 +61,15 @@ function indexedOnly(body, arrays) {
 }
 
 function rankedFunction(fn) {
-  const arrays = new Set(fn.parameters.map((p) => p.name));
+  // Only text columns use the dictionary. An adjacent integer column may
+  // contain an arbitrary permutation, including repeated and zero indices.
+  const arrays = new Set(
+    fn.parameters.filter((p) => p.type === 'array<text>').map((p) => p.name)
+  );
   const selected = new Set();
-  let valid = !arrays.has(dictionary) && indexedOnly(fn.body, arrays);
+  let valid =
+    !fn.parameters.some((p) => p.name === dictionary) &&
+    indexedOnly(fn.body, arrays);
   walk(fn.body, (v) => {
     if (
       (v.kind === 'Assignment' && arrays.has(v.name)) ||
@@ -151,9 +157,15 @@ function collect(functions, main, printedCall) {
     ) {
       return;
     }
-    for (const arg of call.arguments) {
-      if (arg.kind !== 'ArrayLiteral' || arg.type !== 'array<text>') {
+    for (const [index, arg] of call.arguments.entries()) {
+      if (
+        arg.kind !== 'ArrayLiteral' ||
+        arg.type !== fn.parameters[index].type
+      ) {
         return;
+      }
+      if (arg.type === 'array') {
+        continue;
       }
       for (const entry of arg.elements) {
         if (entry.kind !== 'Text') {
@@ -175,8 +187,8 @@ export function rankedWords(program, printedCall) {
   if (
     !functions.every(
       (f) =>
-        f.parameters.length &&
-        f.parameters.every((p) => p.type === 'array<text>')
+        f.parameters.some((p) => p.type === 'array<text>') &&
+        f.parameters.every((p) => ['array<text>', 'array'].includes(p.type))
     )
   ) {
     return;
@@ -218,14 +230,18 @@ export function rankedWords(program, printedCall) {
       newline: true,
       value: {
         ...call,
-        arguments: call.arguments.map((a) => ({
-          ...a,
-          type: 'array',
-          elements: a.elements.map((t) => ({
-            ...number(values.indexOf(t.value)),
-            type: 'integer',
-          })),
-        })),
+        arguments: call.arguments.map((a) =>
+          a.type === 'array'
+            ? a
+            : {
+                ...a,
+                type: 'array',
+                elements: a.elements.map((t) => ({
+                  ...number(values.indexOf(t.value)),
+                  type: 'integer',
+                })),
+              }
+        ),
       },
     })
   );

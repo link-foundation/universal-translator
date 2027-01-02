@@ -150,5 +150,8 @@ The built-in [JavaScript array sort](https://tc39.es/ecma262/multipage/indexed-c
 and [Python sorted](https://docs.python.org/3/howto/sorting.html#sort-stability-and-complex-sorts)
 both guarantee stability for equal keys. The [JavaScript](sorting.mjs)
 and [Python](sorting.py) files demonstrate tasks 344 and 2208 with their
-native libraries. Cross-language support for custom sorting still needs
-a translator and independent fixtures.
+native libraries. The [portable audit](2208.json) uses four independent
+programs to check the row order observed with JavaScript's built-in sort.
+They also detect reversed ties and out-of-order keys. These checks make
+no claim about stability guarantees in other languages. Custom sorting
+in task 344 still needs cross-language coverage.

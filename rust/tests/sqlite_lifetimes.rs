@@ -117,6 +117,15 @@ fn reuses_immutable_word_storage_with_separate_traversal_buffers() {
 }
 
 #[test]
+fn preserves_integer_row_indices_alongside_ranked_text_keys() {
+    let task: serde_json::Value =
+        serde_json::from_str(include_str!("../../examples/rosetta/2208.json")).unwrap();
+    let source = task["source"].as_str().unwrap();
+    round_trip(source);
+    rejected(&source.replace("[2, 3, 0, 1]", "[2, 4, 0, 1]"));
+}
+
+#[test]
 fn orders_unicode_words_across_alternating_predicates_and_bounds_every_row() {
     let task: serde_json::Value =
         serde_json::from_str(include_str!("../../examples/rosetta/10225.json")).unwrap();

@@ -134,6 +134,24 @@ function fixtureSource(id) {
   ).source;
 }
 
+it('preserves integer row indices alongside ranked text keys', () => {
+  const source = fixtureSource(2208);
+  roundTrip(source);
+  if (!translationOnly) {
+    const sql = translator.translate(source, 'javascript', 'sql');
+    assertBehavior(fixtureObserver(), sql, 'sql', [
+      { stdout: '1\n1\n1\n1\n0\n0\n0\n' },
+    ]);
+  }
+  assert.throws(() =>
+    translator.translate(
+      source.replace('[2, 3, 0, 1]', '[2, 4, 0, 1]'),
+      'javascript',
+      'sql'
+    )
+  );
+});
+
 it('orders Unicode words across alternating predicates and bounds every row', () => {
   const source = fixtureSource(10225);
   roundTrip(source);

@@ -197,6 +197,7 @@ import { treeWalks } from './tree-walks.mjs';
 import { gridWalkers } from './grid-walkers.mjs';
 import { randomStreams } from './random-streams.mjs';
 import { percolationModels } from './percolation-models.mjs';
+import { sortStability } from './sort-stability.mjs';
 import { triangleJumps } from './triangle-jumps.mjs';
 import { chessPositions } from './chess-positions.mjs';
 import { buildOrders } from './build-orders.mjs';
@@ -820,6 +821,7 @@ export const functions = [
   ...numerals,
   ...textStreams,
   ...arraySorts,
+  sortStability,
   ...sequenceWindows,
   ...numberText,
   ...textBoundaries,

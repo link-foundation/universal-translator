@@ -19,11 +19,40 @@ function entries([kind, value]) {
   ) {
     return value.elements[1].map(([, s]) => s);
   }
+  if (
+    kind === 'array' &&
+    value.elements[1].length <= 100 &&
+    value.elements[1].every(
+      ([t, n]) =>
+        t === 'number' && /^\d+$/u.test(n) && Number.isSafeInteger(Number(n))
+    )
+  ) {
+    return value.elements[1].map(([, n]) => Number(n));
+  }
+}
+
+function collectColumns(args, types, dictionary) {
+  for (const [index, list] of args.entries()) {
+    if (!list.length) {
+      continue;
+    }
+    types[index] ??= typeof list[0];
+    if (types[index] !== typeof list[0]) {
+      return false;
+    }
+    if (types[index] === 'string') {
+      for (const word of list) {
+        dictionary.add(word);
+      }
+    }
+  }
+  return true;
 }
 
 function inputs(functions, calls) {
   const rows = [];
   const dictionary = new Set(['']);
+  const types = [];
   for (const item of calls) {
     if (item.kind !== 'print-line' || item.value[0] !== 'call') {
       return;
@@ -39,17 +68,15 @@ function inputs(functions, calls) {
     ) {
       return;
     }
-    for (const list of args) {
-      for (const word of list) {
-        dictionary.add(word);
-      }
+    if (!collectColumns(args, types, dictionary)) {
+      return;
     }
     if (dictionary.size > 100) {
       return;
     }
     rows.push({ fn, args });
   }
-  return { rows, dictionary: [...dictionary].sort(compare) };
+  return { rows, dictionary: [...dictionary].sort(compare), types };
 }
 
 function ordered(term, read) {
@@ -79,11 +106,12 @@ function ordered(term, read) {
 
 // A scratch column of words is a column of ranks only if every write
 // copies another ranked value. The first rank denotes the empty word.
-function rankedBody(fn) {
-  const arrays = new Set(fn.parameters[1].map(([, key]) => key));
+function rankedBody(fn, types) {
+  const params = fn.parameters[1].map(([, key]) => key);
+  const arrays = new Set(params.filter((_, i) => types[i] !== 'number'));
   if (
-    arrays.size !== fn.parameters[1].length ||
-    [...arrays].some((key) => modifiesTable(fn.body, key))
+    new Set(params).size !== params.length ||
+    params.some((key) => modifiesTable(fn.body, key))
   ) {
     unsupported('mutable words');
   }
@@ -161,7 +189,11 @@ function pack(flow, rows, dictionary, j) {
   for (const { args } of rows) {
     offsets.push(ranks.length);
     lengths.push(args[j].length);
-    ranks.push(...args[j].map((word) => dictionary.indexOf(word)));
+    ranks.push(
+      ...args[j].map((value) =>
+        typeof value === 'number' ? value : dictionary.indexOf(value)
+      )
+    );
   }
   return vectorSlices(flow, ranks, offsets, lengths);
 }
@@ -207,7 +239,7 @@ export function orderedQuery(Flow, functions, tested, body) {
   if (!batch) {
     return;
   }
-  const { rows, dictionary } = batch;
+  const { rows, dictionary, types } = batch;
   if (!rows.every((row) => row.args.length === rows[0].args.length)) {
     return;
   }
@@ -228,7 +260,7 @@ export function orderedQuery(Flow, functions, tested, body) {
         fn.parameters[1].map(([, key], j) => [key, slots[j]])
       );
       scope.set(words[1], table);
-      const result = flow.block(rankedBody(fn), scope);
+      const result = flow.block(rankedBody(fn, types), scope);
       if (predicates) {
         flow.printPredicate(`(${result} <> 0)`);
       } else {
