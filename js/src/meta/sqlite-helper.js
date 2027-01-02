@@ -29,7 +29,7 @@ function returning(value, inside) {
   ];
 }
 
-function guardedReturn(item) {
+export function guardedReturn(item) {
   const statements = item.then?.statements;
   return (
     item.kind === 'If' &&

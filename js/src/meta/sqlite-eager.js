@@ -1,5 +1,6 @@
 // Closed, pure integer helpers used in eager expressions. Keep each
 // invocation inside the caller's branch or loop, with fresh result storage.
+import { guardedReturn } from './sqlite-helper.js';
 import { planSqliteRecurrences } from './sql-recurrence.js';
 import { planIntegerFlow } from './sqlite-flow.js';
 import { arrayArity } from './sqlite-vector.js';
@@ -135,6 +136,28 @@ function prepare(fn, index, header) {
   };
 }
 
+// Keep the whole suffix in the other arm. It may declare locals or
+// call helpers that would fail on values excluded by the early return.
+function returning(fn, key) {
+  let suffix = [set(key, fn.result)];
+  for (let i = fn.body.statements.length - 1; i >= 0; i--) {
+    const item = fn.body.statements[i];
+    const value = guardedReturn(item);
+    if (value) {
+      suffix = [
+        {
+          ...item,
+          then: block([set(key, value)]),
+          otherwise: block(suffix.reverse()),
+        },
+      ];
+    } else {
+      suffix.push(item);
+    }
+  }
+  return suffix.reverse();
+}
+
 class Calls {
   header = [];
   helpers = new Map();
@@ -158,8 +181,7 @@ class Calls {
     const frame = this.expand(
       block([
         ...fn.parameters.map((p, i) => declare(p, call.arguments[i])),
-        ...fn.body.statements,
-        set(key, fn.result),
+        ...returning(fn, key),
       ])
     );
     this.active.delete(fn);

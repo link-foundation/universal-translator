@@ -4,6 +4,7 @@ import { it } from 'test-anywhere';
 import task from '../../examples/rosetta/1390.json' with { type: 'json' };
 import countedReturn from '../../examples/rosetta/2006.json' with { type: 'json' };
 import conditionalCall from '../../examples/rosetta/9910.json' with { type: 'json' };
+import tropical from '../../examples/rosetta/13784.json' with { type: 'json' };
 import {
   assertBehavior,
   fixtureObserver,
@@ -215,6 +216,7 @@ it('rejects unsafe nested calls, unbound reads and reordered effects', () => {
 for (const [page, fixture] of [
   [2006, countedReturn],
   [9910, conditionalCall],
+  [13784, tropical],
 ]) {
   it(`preserves guarded helper control flow on page ${page}`, () => {
     const result = checkEquivalence(translator, {
@@ -252,4 +254,21 @@ it('keeps a helper inside the branch that protects its divisor', () => {
       'sql'
     )
   );
+});
+
+it('evaluates only the selected return and its helper calls', () => {
+  const source = guardedLookup.replace(
+    'let v = lookup(lookup(i)) + lookup(i);',
+    `if (i === 0) { return 42; }
+  if (i === 1) { return lookup(2); }
+  let v = lookup(Math.trunc(3 / i));`
+  );
+  const sql = translator.translate(source, 'javascript', 'sql');
+  if (!translationOnly) {
+    assertBehavior(fixtureObserver(), sql, 'sql', [
+      { stdout: '2\n3\n3\n42\n' },
+    ]);
+  }
+  const unsafe = source.replace('i === 0', 'i < 0');
+  assert.throws(() => translator.translate(unsafe, 'javascript', 'sql'));
 });

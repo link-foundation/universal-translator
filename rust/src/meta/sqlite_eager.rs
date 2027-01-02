@@ -116,6 +116,33 @@ struct Helper {
     result: Node,
 }
 
+impl Helper {
+    // Guard all statements after an early return, including the final value.
+    fn returning(&self, key: &str) -> Vec<Node> {
+        let mut suffix = vec![set(key, self.result.clone())];
+        for item in self.body.iter().rev() {
+            if item.is("If")
+                && item.node("otherwise").is_none()
+                && let Some(arm) = item.node("then")
+                && let [single] = arm.nodes("statements").as_slice()
+                && single.is("Return")
+                && let Some(value) = single.node("value")
+            {
+                suffix.reverse();
+                suffix = vec![
+                    item.clone()
+                        .with("then", block(vec![set(key, value.clone())]))
+                        .with("otherwise", block(suffix)),
+                ];
+            } else {
+                suffix.push(item.clone());
+            }
+        }
+        suffix.reverse();
+        suffix
+    }
+}
+
 fn prepare(function: &Node, index: usize, header: &mut Vec<Node>) -> Option<Helper> {
     integer_function(function, false)?;
     let prefix = format!("utcall{index}x");
@@ -204,8 +231,7 @@ impl Calls {
             .zip(args)
             .map(|(p, arg)| declare(p, arg.clone()))
             .collect();
-        frame.extend(helper.body.iter().cloned());
-        frame.push(set(&key, helper.result.clone()));
+        frame.extend(helper.returning(&key));
         let body = self.expand(block(frame))?;
         self.active.remove(id);
         out.push(
