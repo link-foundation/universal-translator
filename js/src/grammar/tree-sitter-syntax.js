@@ -6,7 +6,8 @@ import { grammarConcrete } from './concrete.js';
 
 // The published web-tree-sitter runtime indexes JavaScript strings in UTF-16.
 // Convert once so the shared concrete writer receives UTF-8 byte ranges.
-function concreteTree(node, offsets, mapping, field) {
+function concreteTree(node, context, field) {
+  const { offsets, mapping, source } = context;
   const range = {
     start: offsets[node.startIndex],
     end: offsets[node.endIndex],
@@ -18,15 +19,27 @@ function concreteTree(node, offsets, mapping, field) {
   if (node.isError) {
     return { type: 'error', ...token };
   }
-  const children = node.children.map((child, index) =>
-    concreteTree(
-      child,
-      offsets,
-      mapping,
-      node.fieldNameForChild(index) ?? undefined
-    )
-  );
+  const relation = mapping.get(node.grammarType);
+  // Treat a plain comment as one trivia token, including any anonymous
+  // delimiters. Keep named children (e.g. doc comments) and error recovery.
+  const comment =
+    node.isExtra &&
+    relation?.concept === 'Comment' &&
+    !node.hasError &&
+    !node.namedChildCount;
+  if (comment && source.startsWith('\r\n', node.endIndex - 1)) {
+    // The Python scanner includes the CR of CRLF. Leave it to layout.
+    token.end--;
+  }
+  const children = comment
+    ? []
+    : node.children.map((child, index) =>
+        concreteTree(child, context, node.fieldNameForChild(index) ?? undefined)
+      );
   const leaf = { type: 'token', trivia: node.isExtra, ...token };
+  if (comment) {
+    leaf.kind = 'comment';
+  }
   if (!node.isNamed && !children.length) {
     return leaf;
   }
@@ -35,7 +48,7 @@ function concreteTree(node, offsets, mapping, field) {
     ...token,
     name: node.type,
     kind: node.grammarType,
-    mapping: mapping.get(node.grammarType),
+    mapping: relation,
     children: children.length ? children : [leaf],
   };
 }
@@ -64,7 +77,11 @@ export function createTreeSitterSyntax(grammar, parser, mapping = new Map()) {
         const root = tree.rootNode;
         const outcome = {
           ok: !root.hasError,
-          tree: concreteTree(root, byteOffsets(source), mapping),
+          tree: concreteTree(root, {
+            source,
+            offsets: byteOffsets(source),
+            mapping,
+          }),
         };
         return grammarConcrete(source, language, outcome, []);
       } finally {

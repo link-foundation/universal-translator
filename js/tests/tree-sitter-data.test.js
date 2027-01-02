@@ -37,18 +37,26 @@ const examples = {
     surface: 'parenthesized_expression',
     source: '\ufeff// комментарий\r\nconst π = (`😀 \\${raw}`);\r\n',
     malformed: 'function f( {',
+    comment: '// Привет 😀',
+    regression: '\t// Привет 😀\r\n\r\nconst x = `a\n b`; // fin\r\n',
   },
   python: {
     root: 'module',
     surface: 'parenthesized_expression',
     source: '# комментарий\r\ndef π(x):\r\n    return (f"😀 {x}")\r\n',
     malformed: 'def f(:\n    pass\n',
+    comment: '# π',
+    regression:
+      '# π\r\ncells = [[0] * 4 for _ in range(3)]\r\nprint(cells[1][2])\r\n',
   },
   rust: {
     root: 'source_file',
     surface: 'parenthesized_expression',
     source: '// комментарий\r\nfn main() { let π = (r#"😀"#); }\r\n',
     malformed: 'fn main() { let x = ;',
+    comment: '/* 😀 outer /* inner */ tail */',
+    regression:
+      'fn main() {\r\n  /* 😀 outer /* inner */ tail */\r\n  println!("ok");\r\n}\r\n',
   },
 };
 
@@ -228,6 +236,34 @@ describe('Tree-sitter concrete reader and writer', () => {
           )
         );
         assert.equal(syntax.write(concrete), source);
+        // Match the handwritten reader's byte and comment boundaries in
+        // concrete-syntax.test.js, even when the scanner splits delimiters.
+        const { regression, comment } = examples[language];
+        const record = syntax.read(regression);
+        assert.deepEqual(record.errors, []);
+        assert.equal(syntax.write(record), regression);
+        const start = Buffer.byteLength(
+          regression.slice(0, regression.indexOf(comment))
+        );
+        const end = start + Buffer.byteLength(comment);
+        assert.deepEqual(
+          record.children.find((child) => child.start === start),
+          {
+            kind: 'Trivia',
+            type: 'comment',
+            text: comment,
+            start,
+            end,
+          }
+        );
+        assert.ok(
+          record.productions.some(
+            (item) =>
+              item.concept === 'Comment' &&
+              item.start === start &&
+              item.end === end
+          )
+        );
         const invalid = syntax.read(malformed);
         assert.ok(invalid.errors.length > 0);
         assert.equal(syntax.write(invalid), malformed);
