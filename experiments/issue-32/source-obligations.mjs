@@ -79,6 +79,7 @@ const syntaxGaps = new Map(
     'async-function': 'AwaitExpression',
     'generator-function': 'YieldExpression',
     'regular-expression': 'RegExpLiteral',
+    'tagged-template': 'TaggedTemplateExpression',
     'arbitrary-integer': 'BigIntLiteral',
     'switch-fallthrough': 'SwitchStatement',
     'do-while': 'DoWhileStatement',

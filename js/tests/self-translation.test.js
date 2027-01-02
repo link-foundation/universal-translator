@@ -121,6 +121,20 @@ describe('engine self-translation', () => {
     );
   });
 
+  it('keeps tagged templates and their runtime bindings in the audit', () => {
+    const { gaps, status } = translateSource(
+      'export const pattern = String.raw`[\\d]`;\nconst result = tag`a${x}b`;',
+      'patterns.js',
+      translator
+    );
+    assert.notEqual(status, 'module');
+    assert.deepEqual(
+      gaps.find(({ concept }) => concept === 'tagged-template').lines,
+      ['1', '2']
+    );
+    assert.ok(gaps.some(({ spellings }) => spellings.includes('String.raw')));
+  });
+
   it('inventories TypeScript declaration surfaces without emitting Rust fragments', () => {
     const finding = translateSource(
       'export interface Store<T> extends Parent<T> { value: T | undefined; }',

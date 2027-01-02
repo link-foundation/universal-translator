@@ -3078,6 +3078,13 @@ ontology:
   arbitrary-integer:
     is source-capability
     means EcmaBigInt
+  EcmaTaggedTemplate:
+    is node
+    surface javascript
+    gloss 'a tag invocation receiving a cached template object with raw and cooked strings and the evaluated substitutions'
+  tagged-template:
+    is source-capability
+    means EcmaTaggedTemplate
   EcmaValueCoercion:
     is node
     surface javascript
