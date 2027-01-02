@@ -40,6 +40,25 @@ function readExponent(code, span, original) {
   return exponent;
 }
 
+function resultLoad(code, start, span) {
+  // LLVM materializes an enclosing literal at its first use, just
+  // before loading this result. Only commute two literal pushes.
+  const literal = (index) => ['push', 'push-real'].includes(code[index]?.[0]);
+  const delayed = literal(start - 1) && literal(span.last - 1);
+  const last = delayed ? span.last - 1 : span.last;
+  return { delayed, last };
+}
+
+function matchesCode(expected, code, start, end) {
+  return (
+    expected.length === end - start &&
+    expected.every(([op, arg], index) => {
+      const actual = code[start + index];
+      return actual?.[0] === op && actual[1] === arg;
+    })
+  );
+}
+
 // Recover the exponent from executable instructions. Verify the whole
 // sequence and both slot lifetimes before replacing any instructions.
 function matchPower(item, spans, base) {
@@ -62,26 +81,25 @@ function matchPower(item, spans, base) {
   ) {
     return;
   }
-  const exponent = readExponent(code, span, original);
+  const { delayed, last } = resultLoad(code, start, span);
+  const exponent = readExponent(code, { first: span.first, last }, original);
   if (exponent === undefined) {
     return;
   }
   // CIL's mul opcode is shared by integer and floating operands.
   const floating = ['push-real', 'real-arithmetic'].includes(
-    code[span.last - 2]?.[0]
+    code[last - 2]?.[0]
   );
   const expected = powerCode(base, result, exponent, floating);
-  if (
-    expected.length !== span.last - start + 1 ||
-    !expected.every(([op, arg], index) => {
-      const actual = code[start + index];
-      return actual?.[0] === op && actual[1] === arg;
-    })
-  ) {
+  if (delayed) {
+    expected.splice(-1, 0, code[last]);
+  }
+  if (!matchesCode(expected, code, start, span.last + 1)) {
     return;
   }
   return {
     start,
+    delayed,
     exponent,
     end: span.last + 1,
     real: floating || item.slotTypes?.[base] === 'real',
@@ -117,6 +135,9 @@ export function foldPowers(item) {
       continue;
     }
     const origin = sourceOrigin(item.code[i]);
+    if (match.delayed) {
+      code.splice(-1, 0, item.code[match.end - 2]);
+    }
     code.push(
       withOrigin(['push', match.exponent], origin),
       withOrigin(

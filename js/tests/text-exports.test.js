@@ -97,6 +97,49 @@ describe('closed text modules through nested Links', () => {
 });
 
 describe('text tables through nested Links', () => {
+  it('translates the generated scalar keywords in declaration order', async () => {
+    const path = 'js/src/meta/scalar-keywords.js';
+    const js = read(path);
+    const forward = translateTextModule(js, 'javascript');
+    assert.ok(forward);
+    assert.equal(forward.profile, 'text-table-export');
+    assert.equal(
+      translateModule(js, parseModule(js, path), translator),
+      forward.output
+    );
+    assert.equal(auditSource(path, js, translator).profile, forward.profile);
+    const recovered = translateTextModule(forward.output, 'rust');
+    assert.equal(recovered.meta, forward.meta);
+    assert.equal(recovered.output, js);
+    if (!translationOnly) {
+      const { scalarKeywords } = await load(recovered.output);
+      const table = readModules(recovered.meta)[0].values.at(-1);
+      assert.deepEqual(
+        table.values
+          .slice(1)
+          .map((pair) => pair.values.map((field) => field.id)),
+        Object.entries(scalarKeywords)
+      );
+    }
+  });
+
+  it('preserves single-quoted text without changing key order or accepting effects', () => {
+    const table = (body) => `export const texts = {\n  ${body}\n};\n`;
+    const js = table("z: 'a\\'b\\\\c\\n\"##💡',\n  a: '',");
+    const forward = translateTextModule(js, 'javascript');
+    assert.ok(forward);
+    assert.equal(translateTextModule(forward.output, 'rust').output, js);
+    for (const body of [
+      "z: 'one',\n  z: 'two',",
+      "a: 'one',\n  b: `two`,",
+      "a: 'one',\n  [b]: 'two',",
+      "a: 'one',\n  __proto__: 'two',",
+      "a: 'one',\n  b: call(),",
+    ]) {
+      assert.equal(translateTextModule(table(body), 'javascript'), undefined);
+    }
+  });
+
   it('reconstructs the ordered ontology documents and their binding', async () => {
     const path = 'js/src/meta/ontology-sources.js';
     const js = read(path);

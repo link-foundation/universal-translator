@@ -171,7 +171,20 @@ fn operations() -> impl Iterator<Item = Operation> {
         })
 }
 
+// A shift assignment must stay intact when parsing the left-hand place.
+fn shift_assignment(tokens: &[Token<'_>], pos: usize) -> bool {
+    matches!(tokens.get(pos..pos + 3), Some([first, second, last])
+        if matches!(first.word, "<" | ">")
+            && first.word == second.word
+            && first.end == second.start
+            && last.word == "="
+            && second.end == last.start)
+}
+
 fn infix(tokens: &[Token<'_>], pos: usize) -> Option<Operation> {
+    if shift_assignment(tokens, pos) {
+        return None;
+    }
     let current = tokens.get(pos)?;
     if let Some(next) = tokens.get(pos + 1)
         && current.end == next.start
@@ -640,6 +653,10 @@ fn method_statement(
     let op = token(tokens, *pos);
     *pos += 1;
     let operator = match op {
+        "<" | ">" if shift_assignment(tokens, *pos - 1) => {
+            *pos += 2;
+            format!("{op}{op}=")
+        }
         "+" | "-" | "*" | "/" | "%" | "&" | "|" | "^" => {
             expect(tokens, pos, "=")?;
             format!("{op}=")
@@ -648,7 +665,10 @@ fn method_statement(
         _ => return Err(invalid("expected assignment")),
     };
     let value = method_value(tokens, pos, scope, 0)?;
-    expect(tokens, pos, ";")?;
+    // A trailing assignment evaluates to unit even without a semicolon.
+    if *pos < tokens.len() && token(tokens, *pos) != "}" {
+        expect(tokens, pos, ";")?;
+    }
     Ok(Node::new("RattleUpdate")
         .with("target", target)
         .with("operator", operator)
@@ -885,7 +905,7 @@ fn native_initializer(
         return Ok(None);
     }
     let mut depth = 0;
-    let mut native = matches!(first, "|" | "move");
+    let mut native = matches!(first, "|" | "move" | "match" | "if" | "<" | "'");
     for (i, t) in tokens.iter().enumerate().skip(start) {
         match t.word {
             "[" | "(" => depth += 1,
@@ -897,6 +917,10 @@ fn native_initializer(
             }
             ";" if depth == 0 => return Ok(native.then_some(i)),
             "&" if token(tokens, i + 1) == "|" => native = true,
+            "<" if i > start && matches!(token(tokens, i - 1), "+" | "-" | "*" | "/" | "%") => {
+                native = true
+            }
+            "offset_of" if super::macros::native(tokens, i) => native = true,
             "{" if depth > 0
                 || (matches!(first, "&" | "unsafe" | "const") && i == start + 1)
                 || (i >= start + 3 && tokens[i - 2].word == ":" && tokens[i - 3].word == ":")
@@ -922,6 +946,12 @@ const NATIVE_KINDS: &[&str] = &[
     "RattleBlock",
     "RattleClosure",
     "RattleRepeat",
+    "RattleMatch",
+    "RattleIfValue",
+    "RattleInvocation",
+    "RattleQualifiedValue",
+    "RattleMethodCall",
+    "Binary",
 ];
 
 pub(super) fn constant_value(
@@ -1040,6 +1070,17 @@ fn module_names<'a>(tokens: &[Token<'a>]) -> Result<HashSet<&'a str>, GrammarErr
         match t.word {
             "use" => importing = true,
             ";" => importing = false,
+            "{" if (i > 0 && tokens[i - 1].word == "extern")
+                || (i > 1 && tokens[i - 2].word == "extern") =>
+            {
+                if let Some(group) = t.group {
+                    for pair in top_level(group, true)?.windows(2) {
+                        if pair[0].word == "fn" {
+                            names.insert(pair[1].word);
+                        }
+                    }
+                }
+            }
             "{" if importing => {
                 if let Some(group) = t.group {
                     for pair in top_level(group, true)?.windows(2) {
@@ -1069,6 +1110,7 @@ fn method_body(
     body: Option<&Token<'_>>,
     method: &mut Node,
     module_tokens: &[Token<'_>],
+    owner: Option<&Node>,
 ) -> Result<(), GrammarError> {
     let body = body
         .filter(|t| t.word == "{")
@@ -1088,70 +1130,86 @@ fn method_body(
             tokens.iter().take(24).map(|t| t.word).collect::<Vec<_>>()
         );
     }
-    if tokens
-        .iter()
-        .any(|token| matches!(token.word, "for" | "match" | "fn" | "continue" | "break"))
-        || tokens.iter().enumerate().any(|(i, t)| {
-            (t.word == "static" && (token(&tokens, i + 1) == "mut" || token(&tokens, i + 2) == ":"))
-                || (t.word == "_"
-                    && token(&tokens, i + 1) == "="
-                    && (i == 0 || tokens[i - 1].word != "let"))
-                || (super::macros::native(&tokens, i)
-                    && t.word != "cfg"
-                    && (t.word == "matches"
-                        || (token(&tokens, i + 3) != ")" && token(&tokens, i + 4) != ")")))
-                || t.word == "'"
-                    && token(&tokens, i + 2) == ":"
-                    && matches!(token(&tokens, i + 3), "while" | "loop" | "{")
-                || t.word == "let"
-                    && (token(&tokens, i + 1).starts_with(|c: char| c.is_ascii_uppercase())
-                        && token(&tokens, i + 2) == "="
-                        || matches!(token(&tokens, i + 1), "(" | "[" | "&" | "ref")
-                        || (token(&tokens, i + 1) == "pin" && token(&tokens, i + 2) == "mut")
-                        || matches!(token(&tokens, i + 2), "(" | "{" | "@")
-                        || (token(&tokens, i + 2) == ":" && token(&tokens, i + 3) == ":"))
-        })
-        || tokens.windows(2).any(|p| {
-            matches!(
-                (p[0].word, p[1].word),
-                ("|" | "=" | "+" | "-" | "*" | "/" | "%" | "&" | "^", "{")
-                    | ("?", ";")
-                    | ("const", "{")
-                    | ("<", "dyn")
-                    | ("(", "if")
-                    | ("&", "raw" | "|")
-                    | ("async", "move" | "{")
-                    | ("move", "|")
-            ) || (matches!(p[0].word, "|" | "async") && super::CLAUSES.contains(&p[1].word))
-        })
-        || tokens.windows(3).enumerate().any(|(i, p)| {
-            (matches!(p[0].word, "(" | "=" | "," | "&" | "|")
-                || (p[0].word == "mut" && i > 0 && tokens[i - 1].word == "&")
-                || (p[0].word == ":" && i > 0 && tokens[i - 1].word == ":"))
-                && p[1].word.starts_with(|c: char| c.is_ascii_uppercase())
-                && p[2].word == "{"
-        })
-        || tokens.windows(3).any(|p| {
-            matches!(
-                (p[0].word, p[1].word, p[2].word),
-                ("|", "-", ">")
-                    | (">", ":", ":")
-                    | ("&", "mut", "|")
-                    | ("}", "}", "else")
-                    | ("&", "&", "if")
-                    | ("|", "|", "if")
-            )
-        })
-        || tokens.windows(2).any(|pair| nested_record(code, pair))
+    if tokens.iter().any(|token| {
+        matches!(
+            token.word,
+            "for" | "match" | "fn" | "continue" | "break" | "use"
+        )
+    }) || tokens.iter().enumerate().any(|(i, t)| {
+        (t.word == "static" && (token(&tokens, i + 1) == "mut" || token(&tokens, i + 2) == ":"))
+            || (t.word == "const" && token(&tokens, i + 2) == ":")
+            || (t.word == "_"
+                && token(&tokens, i + 1) == "="
+                && (i == 0 || tokens[i - 1].word != "let"))
+            || (super::macros::native(&tokens, i)
+                && t.word != "cfg"
+                && (t.word == "matches"
+                    || (token(&tokens, i + 3) != ")" && token(&tokens, i + 4) != ")")))
+            || t.word == "'"
+                && token(&tokens, i + 2) == ":"
+                && matches!(token(&tokens, i + 3), "while" | "loop" | "{")
+            || t.word == "let"
+                && (token(&tokens, i + 1).starts_with(|c: char| c.is_ascii_uppercase())
+                    && token(&tokens, i + 2) == "="
+                    || matches!(token(&tokens, i + 1), "(" | "[" | "&" | "ref")
+                    || (token(&tokens, i + 1) == "pin" && token(&tokens, i + 2) == "mut")
+                    || matches!(token(&tokens, i + 2), "(" | "{" | "@")
+                    || (token(&tokens, i + 2) == ":" && token(&tokens, i + 3) == ":"))
+    }) || tokens.windows(2).any(|p| {
+        matches!(
+            (p[0].word, p[1].word),
+            ("|" | "=" | "+" | "-" | "*" | "/" | "%" | "&" | "^", "{")
+                | ("?", ";")
+                | ("const", "{")
+                | ("<", "dyn")
+                | ("(", "if")
+                | ("&", "raw" | "|")
+                | ("async", "move" | "{")
+                | ("move", "|")
+        ) || (matches!(p[0].word, "|" | "async") && super::CLAUSES.contains(&p[1].word))
+    }) || tokens.windows(3).enumerate().any(|(i, p)| {
+        (matches!(p[0].word, "(" | "=" | "," | "&" | "|")
+            || (p[0].word == "mut" && i > 0 && tokens[i - 1].word == "&")
+            || (p[0].word == ":" && i > 0 && tokens[i - 1].word == ":"))
+            && p[1].word.starts_with(|c: char| c.is_ascii_uppercase())
+            && p[2].word == "{"
+    }) || tokens.windows(3).any(|p| {
+        matches!(
+            (p[0].word, p[1].word, p[2].word),
+            ("|", "-", ">")
+                | (">", ":", ":")
+                | ("&", "mut", "|")
+                | ("}", "}", "else")
+                | ("&", "&", "if")
+                | ("|", "|", "if")
+        )
+    }) || tokens.windows(2).any(|pair| nested_record(code, pair))
         || unsafe_statements(&tokens)
         || branch_statements(&tokens)
         || super::native_sequence(code, &tokens)
     {
-        method.set("body", native_method_block(&source[body.start..body.end])?);
+        let block = native_method_block(&source[body.start..body.end])?;
+        if super::places::shared_receiver(method, owner)
+            && super::places::writes_receiver(&block, method.str("receiver") == Some("mut self"))
+        {
+            return Err(invalid("field update requires a mutable receiver place"));
+        }
+        method.set("body", block);
         return Ok(());
     }
     let mut scope = HashSet::new();
-    let receiver = method.str("receiver").unwrap_or_default();
+    let pinned = method.node("receiverType").is_some_and(|ty| {
+        ty.str("name") == Some("Pin")
+            && ty
+                .nodes("arguments")
+                .first()
+                .is_some_and(|arg| arg.str("mode") == Some("&mut"))
+    });
+    let receiver = if pinned {
+        "&mut self"
+    } else {
+        method.str("receiver").unwrap_or_default()
+    };
     if !receiver.is_empty() {
         scope.insert("self");
     }
@@ -1159,6 +1217,13 @@ fn method_body(
     let mut pos = 0;
     let mut updates: Vec<Node> = Vec::new();
     let mut writable = HashMap::new();
+    // Moving a reference permits rebinding and writes through it independently.
+    if matches!(receiver, "self" | "mut self")
+        && let Some(ty) = method.node("receiverType").or(owner)
+        && ty.is("RattleReferenceType")
+    {
+        writable.insert("self", permissions(receiver == "mut self", Some(ty)));
+    }
     for p in method.nodes("parameters") {
         let binding = p.node("pattern").unwrap_or(p);
         add_bindings(&mut scope, binding);
@@ -1211,6 +1276,7 @@ pub(super) fn method(
     pos: &mut usize,
     is_trait: bool,
     module_tokens: &[Token<'_>],
+    owner: Option<&Node>,
 ) -> Result<Node, GrammarError> {
     let start = tokens[*pos].start;
     *pos = after_attributes(tokens, *pos)?;
@@ -1233,10 +1299,16 @@ pub(super) fn method(
         expect(tokens, pos, ">")?;
         node.set("result", read_type(tokens, pos, 0)?);
     }
-    read_where(tokens, pos, &mut node)?;
+    super::types::member_where(tokens, pos, &mut node, owner)?;
     node.set("conditions", conditions(code, tokens, pos)?);
     if token(tokens, *pos) != ";" {
-        method_body(code, tokens.get(*pos), &mut node, module_tokens)?;
+        method_body(
+            code,
+            tokens.get(*pos),
+            &mut node,
+            module_tokens,
+            owner.and_then(|item| item.node("owner")),
+        )?;
     } else if !is_trait {
         node.set("declared", true);
     }
@@ -1275,7 +1347,7 @@ fn members(
                 expect(&tokens, &mut pos, "=")?;
                 item.set("value", read_type(&tokens, &mut pos, 0)?);
             }
-            read_where(&tokens, &mut pos, &mut item)?;
+            super::types::member_where(&tokens, &mut pos, &mut item, Some(owner))?;
             expect(&tokens, &mut pos, ";")?;
             item
         } else if first.word == "ghost" && token(&tokens, pos + 1) == "{" {
@@ -1303,7 +1375,23 @@ fn members(
             expect(&tokens, &mut pos, ";")?;
             ghost
         } else {
-            method(code, &tokens, &mut pos, is_trait, module_tokens)?
+            if let Some((mut item, end)) = super::macros::read(code, &tokens, keyword, first.start)?
+                && item.is("RattleMacroItem")
+            {
+                // Expansion names need not match the macro name.
+                attach_leading(&mut item, first);
+                items.push(item);
+                pos = end + 1;
+                continue;
+            }
+            method(
+                code,
+                &tokens,
+                &mut pos,
+                is_trait,
+                module_tokens,
+                Some(owner),
+            )?
         };
         attach_leading(&mut node, first);
         if !node.is("RattleImport")
@@ -1358,7 +1446,7 @@ pub(super) fn foreign(
                 cursor = keyword;
                 read_storage(code, &items, &mut cursor, first.start, true)?
             }
-            _ => method(code, &items, &mut cursor, true, tokens)?,
+            _ => method(code, &items, &mut cursor, true, tokens, None)?,
         };
         validate_foreign(&member)?;
         attach_leading(&mut member, first);
@@ -1836,6 +1924,10 @@ pub(super) fn write_member(
     output: &mut String,
 ) -> Result<(), GrammarError> {
     let name = node.str("name").unwrap_or_default();
+    if node.is("RattleMacroItem") {
+        output.push_str("    ");
+        return super::macros::write(node, output);
+    }
     if node.is("RattleStorage") {
         output.push_str("    ");
         return write_storage(node, is_trait, output);

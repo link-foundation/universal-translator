@@ -304,7 +304,7 @@ modules:
     files
       shared
         examples/programs/translated/temperature-conversion/temperature-conversion.sh
-          sha256 21926c08fd224e1338fc9d2a2d1b8f09e186b8edd2d64d152858cd6eac5d936d
+          sha256 122f16201a2424dbf526617f6d3e76ba94f707bd3975cec4b5bf573fdb18158c
   'golden:examples/programs/translated/temperature-conversion/temperature-conversion.swift'
     kind golden
     files
@@ -334,7 +334,7 @@ modules:
     files
       shared
         examples/programs/translated/temperature-conversion/temperature-conversion.wat
-          sha256 55510e13e393ef30aa17d5c81d3cbb4599bba7a73296b621f25579814e002b34
+          sha256 f83e2b108e4583c7ee260210ed2e31ede59db6619c54bf3261126d56b097b2b4
   'golden:examples/programs/translated/temperature-conversion/temperature-conversion.zig'
     kind golden
     files

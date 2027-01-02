@@ -674,15 +674,45 @@ itUnless(sandboxed, noPosixShell)(
   }
 );
 
-itUnless(sandboxed, noPosixShell)(
-  'passes Rattle codegen layouts as .rtc files to dependent libraries',
-  () => {
-    const result = runWithStubs(
-      'scripts/check-rattle-contracts.sh',
-      {
-        node: 'echo "$*" >>"$CALLS"',
-        rattle: `set -eu
+function checkRattleContracts(env = {}) {
+  return runWithStubs(
+    'scripts/check-rattle-contracts.sh',
+    {
+      node: `echo "$*" >>"$CALLS"
+if [[ "$2" == translate && "$3" == examples/rattle/claims ]]; then
+  cp -R "$3" "$4"
+elif [[ "$2" == verify && "\${*: -2:1}" == --executable ]]; then
+  for arg in "$@"; do
+    if [[ "$arg" == *=*.bin ]]; then
+      case "$arg" in
+        */wide.bin) status=7 ;;
+        */unsafe_bounds.bin) status=1 ;;
+        */never.bin) status=$PANIC_STATUS ;;
+        *) status=0 ;;
+      esac
+      printf '#!/usr/bin/env bash\\nexit %s\\n' "$status" >"\${arg#*=}"
+      chmod +x "\${arg#*=}"
+    fi
+  done
+  printf '#!/usr/bin/env bash\\nprintf "%%s" "$VERDICT_OUTPUT"\\nexit %s\\n' "$VERDICT_STATUS" >"\${!#}"
+  chmod +x "\${!#}"
+elif [[ "$2" == verify && "$3" == */invalid/claims ]]; then
+  grep -Fxq '  prove = λ known. omega;' "$3/proofs/Lib.antt" || exit 2
+  if [[ -n "$VERIFY_STATUS" ]]; then echo "unrelated failure" >&2; exit "$VERIFY_STATUS"; fi
+  echo 'error: \`omega\` does not read the goal: it is a path with its ends in \`ℤ\` (checked-claim-0)' >&2
+  echo "$3/proofs/Lib.antt:8:20" >&2
+  exit 1
+fi`,
+      rattle: `set -eu
 echo "$*" >>"$CALLS"
+if [[ "$1" == build ]]; then
+  while [[ "$1" != --output ]]; do shift; done
+  status=42
+  if [[ "$2" == */probe-translated ]]; then status=$TRANSLATED_STATUS; fi
+  printf '#!/usr/bin/env bash\\nexit %s\\n' "$status" >"$2"
+  chmod +x "$2"
+  exit 0
+fi
 if [[ "$1" == object ]]; then echo "error: invalid" >&2; exit 1; fi
 while (( $# )); do
   case "$1" in
@@ -693,21 +723,76 @@ while (( $# )); do
   esac
   shift
 done`,
+    },
+    {
+      home: {
+        'library/place': '',
+        'tests/dialect/printed_address/refused.rt': '',
+        'tests/dialect/printed_address/refused.stderr': 'error: invalid',
       },
-      {
-        home: {
-          'library/place': '',
-          'tests/dialect/printed_address/refused.rt': '',
-          'tests/dialect/printed_address/refused.stderr': 'error: invalid',
-        },
-        env: (home) => ({
-          RATTLE: 'rattle',
-          RATTLE_QEMU: '',
-          RATTLE_LIBRARY: join(home, 'library'),
-        }),
-      }
+      env: (home) => ({
+        TRANSLATED_STATUS: '42',
+        VERIFY_STATUS: '',
+        VERDICT_STATUS: '7',
+        PANIC_STATUS: '132',
+        VERDICT_OUTPUT: '',
+        ...env,
+        RATTLE: 'rattle',
+        RATTLE_QEMU: '',
+        RATTLE_LIBRARY: join(home, 'library'),
+      }),
+    }
+  );
+}
+
+itUnless(sandboxed, noPosixShell)(
+  'passes Rattle codegen layouts as .rtc files to dependent libraries',
+  () => {
+    const wrongExit = checkRattleContracts({ TRANSLATED_STATUS: '0' });
+    expect(wrongExit.status).toBe(1);
+    expect(wrongExit.stderr).toContain(
+      'Expected translated claims probe to exit 42'
     );
+    const badVerdict = checkRattleContracts({ VERDICT_STATUS: '0' });
+    expect(badVerdict.status).toBe(1);
+    expect(badVerdict.stderr).toContain('Expected verified claim to exit 7');
+    for (const status of ['0', '1']) {
+      const rejected = checkRattleContracts({ VERIFY_STATUS: status });
+      expect(rejected.status).toBe(1);
+      expect(rejected.stderr).toContain(
+        'Expected rejection of the invalid signed equality proof'
+      );
+    }
+    const result = checkRattleContracts();
     expect(result.status).toBe(0);
+    expect(result.stdout).toContain('Executed original claims probe');
+    expect(result.stdout).toContain('Executed translated claims probe');
+    expect(result.stdout).toContain('Rejected the invalid omega proof');
+    expect(result.stdout).toContain(
+      'Executed verified claim with exit status 7'
+    );
+    expect(result.stdout).toContain('Executed verified app with exit status 7');
+    expect(result.stdout).toContain(
+      'Executed verified alias with exit status 7'
+    );
+    expect(result.stdout).toContain(
+      'Executed verified unit with exit status 0'
+    );
+    expect(result.calls).toMatch(
+      /verify .*\/doubled --dependency .*\/core .*--verify-binary .*\/never=.*\/never.bin --verify-binary .*\/unit=.*\/unit.bin /u
+    );
+    expect(result.calls).toContain(
+      `/doubled --dependency ${result.root}/library/core`
+    );
+    expect(result.calls).toMatch(
+      /--verify-library .*\/lists --verify-library .*\/limits/u
+    );
+    expect(result.stdout).toContain(
+      'Executed verified doubled with exit status 7'
+    );
+    expect(result.calls).toMatch(
+      /verify .*\/app --dependency .*\/inherits --executable .*\/app\.bin/u
+    );
     expect(result.calls).toMatch(/--codegen-interface .*\/core\.rtc/u);
     expect(result.calls).toMatch(/--codegen-output .*\/std\.rtc/u);
     expect(result.calls).toMatch(/verify .*\/identity/u);
@@ -732,6 +817,12 @@ done`,
     );
     expect(result.calls).toMatch(/check .*\/conditions .*--feature loud/u);
     expect(result.calls).toMatch(/check .*\/released .*--no-debug-assertions/u);
+    expect(result.calls).toMatch(
+      /interface --crate-name low .*\/low\/src\/lib\.rt/u
+    );
+    expect(result.calls).toMatch(
+      /--errors --include-rs --pinned --native-errors .* rattle/u
+    );
     expect(result.calls).toMatch(/interface .*\/below\/src\/lib\.rs/u);
     for (const call of result.calls.split('\n')) {
       if (call.includes('--codegen-')) {
@@ -784,6 +875,82 @@ done`,
 );
 
 itUnless(sandboxed, noPosixShell)(
+  'checks the Rattle program exit codes, abort status and empty output against upstream',
+  () => {
+    const result = checkRattleContracts({ RATTLE_SUITE: 'core' });
+    expect(result.status).toBe(0);
+    expect(result.stdout).toContain(
+      'Executed verified never with exit status 132'
+    );
+    expect(result.stdout).toContain(
+      'Executed verified wide with exit status 7'
+    );
+    expect(result.stdout).toContain(
+      'Executed verified unsafe_bounds with exit status 1'
+    );
+    for (const name of [
+      'cyclic_impls',
+      'derefs',
+      'erased_runs',
+      'held_impls',
+      'maybe_nan',
+      'nested_linear',
+      'operators',
+    ]) {
+      expect(result.stdout).toContain(
+        `Executed verified ${name} with exit status 0`
+      );
+    }
+    const unexpectedReturn = checkRattleContracts({
+      RATTLE_SUITE: 'core',
+      PANIC_STATUS: '0',
+    });
+    expect(unexpectedReturn.status).toBe(1);
+    expect(unexpectedReturn.stderr).toContain(
+      'Expected verified never to exit 132'
+    );
+    const noisy = checkRattleContracts({
+      RATTLE_SUITE: 'core',
+      VERDICT_OUTPUT: 'unexpected',
+    });
+    expect(noisy.status).toBe(1);
+    expect(noisy.stderr).toContain('Unexpected output from verified doubled');
+  }
+);
+
+itUnless(sandboxed, noPosixShell)(
+  'partitions the Rattle checks without skipping the core proof or duplicating it',
+  () => {
+    for (const suite of [
+      'contracts',
+      'core',
+      'dialect',
+      'language',
+      'proofs',
+      'language-proofs',
+    ]) {
+      const result = checkRattleContracts({ RATTLE_SUITE: suite });
+      expect(result.status).toBe(0);
+      expect(result.calls.includes('examples/rattle/claims')).toBe(
+        suite === 'contracts'
+      );
+      expect(result.calls.includes('--verify-library')).toBe(suite === 'core');
+      expect(result.calls.includes('--verify-binary')).toBe(suite === 'core');
+      expect(result.calls.includes('scripts/check-rattle-language.mjs')).toBe(
+        suite === 'language' || suite === 'language-proofs'
+      );
+      expect(result.calls.includes('scripts/rattle-language-proofs.mjs')).toBe(
+        suite === 'proofs' || suite === 'language-proofs'
+      );
+      expect(result.calls.includes('/long_arrays')).toBe(suite === 'dialect');
+    }
+    expect(checkRattleContracts({ RATTLE_SUITE: 'unknown' }).status).not.toBe(
+      0
+    );
+  }
+);
+
+itUnless(sandboxed, noPosixShell)(
   'checks out the Rattle dialect projects before running compiler checks',
   () => {
     const setup = runWithStubs(
@@ -800,6 +967,11 @@ fi`,
     );
     expect(setup.status).toBe(0);
     expect(setup.calls).toContain('rattle/third_party/rust/tests/dialect');
+    expect(setup.calls).toContain('rattle/tests/main');
+    expect(setup.calls).toMatch(/ rattle\/tests\/language /u);
+    expect(setup.calls).toContain(
+      'rattle/third_party/rust-blog/tests/language'
+    );
     expect(setup.calls).toContain(
       'rattle/third_party/downcast-rs/tests/dialect'
     );

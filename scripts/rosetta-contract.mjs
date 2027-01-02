@@ -64,6 +64,35 @@ function malformedOutput(run) {
   );
 }
 
+// Misspelled optional observations would otherwise be silently discarded by
+// the native runner even when every translation passes the stdout check.
+const runFields = new Set([
+  'stdout',
+  'stdoutFormat',
+  'stderr',
+  'input',
+  'stdinFile',
+  'args',
+  'randomDraws',
+  'files',
+  'written',
+  'directories',
+  'emptyDirectories',
+  'absent',
+  'symlinks',
+  'rootArgument',
+]);
+
+function unknownRunFields(run, index) {
+  if (!run || typeof run !== 'object' || Array.isArray(run)) {
+    return [];
+  }
+  const unknown = Object.keys(run).filter((key) => !runFields.has(key));
+  return unknown.length
+    ? [`unknown run ${index + 1} fields: ${unknown.join(', ')}`]
+    : [];
+}
+
 function malformedRun(run) {
   return (
     malformedOutput(run) ||
@@ -76,18 +105,38 @@ function malformedRun(run) {
   );
 }
 
+// Page 96 explicitly asks for programs with no statements.
+export function validSource(test, target, pageid) {
+  const code = sourceFor(test, target);
+  return isString(code) && (pageid === 96 || code.trim().length > 0);
+}
+
+// Check the format before giving inventory credit. Full decoding and
+// execution are independent checks in the conformance shards.
+function binaryHeader(value, format) {
+  if (!isString(value)) {
+    return false;
+  }
+  const buffer = Buffer.from(value, 'base64');
+  if (buffer.length < 8 || buffer.toString('base64') !== value) {
+    return false;
+  }
+  return format === 'wasm'
+    ? buffer.readUInt32BE(0) === 0x0061736d && buffer.readUInt32LE(4) === 1
+    : format === 'jvm-class' &&
+        buffer.length >= 10 &&
+        buffer.readUInt32BE(0) === 0xcafebabe &&
+        buffer.readUInt16BE(6) >= 45 &&
+        buffer.readUInt16BE(8) > 0;
+}
+
 function validBinary(test, format) {
   const bytes = test.binaries?.[format];
   return (
     Array.isArray(bytes) &&
     bytes.length > 0 &&
     test.runs?.length === bytes.length &&
-    bytes.every(
-      (value) =>
-        isString(value) &&
-        value &&
-        Buffer.from(value, 'base64').toString('base64') === value
-    )
+    bytes.every((value) => binaryHeader(value, format))
   );
 }
 
@@ -96,11 +145,12 @@ function inputProblems(test, task, targets, formats) {
     return ['missing contract for the pinned revision'];
   }
   const problems = [];
-  if (!isString(test.source)) {
+  if (!validSource(test, 'javascript', task.pageid)) {
     problems.push('missing reference program');
   }
   const missingSources = targets.filter(
-    (target) => target !== 'javascript' && !isString(sourceFor(test, target))
+    (target) =>
+      target !== 'javascript' && !validSource(test, target, task.pageid)
   );
   if (missingSources.length) {
     problems.push(
@@ -117,6 +167,9 @@ function inputProblems(test, task, targets, formats) {
     )
   ) {
     problems.push('missing or malformed behavioral expectations');
+  }
+  if (Array.isArray(test.runs)) {
+    problems.push(...test.runs.flatMap(unknownRunFields));
   }
   for (const format of formats) {
     if (!validBinary(test, format)) {

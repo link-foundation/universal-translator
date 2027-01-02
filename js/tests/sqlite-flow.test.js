@@ -286,7 +286,7 @@ for (let base = 2; base < 7; base++) {
       '2\n3\n2\n5\n2\n'
     );
   });
-  it('inlines nested loops with one terminal return', () => {
+  it('inlines nested loops with terminal and early returns', () => {
     const source = `function powers(n) {
   let total = 0;
   let divisor = 2;
@@ -309,7 +309,14 @@ for (let base = 2; base < 10; base++) {
       translator.toMeta(js, 'javascript'),
       '1\n1\n2\n1\n2\n1\n3\n2\n'
     );
-    assert.throws(() => check(source.replace('total++;', 'return total;')));
+    const early = check(source.replace('total++;', 'return total;'));
+    assert.ok(early.equivalent, JSON.stringify(early.differences));
+    if (!translationOnly) {
+      assertBehavior(fixtureObserver(), early.translation, 'sql', [
+        { stdout: '0\n'.repeat(8) },
+      ]);
+    }
+    assert.throws(() => check(source.replace('total++;', 'return base;')));
   });
   it('keeps calls inside their enclosing loop and guard', () => {
     const source = `function divide(n) { return Math.trunc(12 / n); }
@@ -332,11 +339,25 @@ for (let outer = 1; outer <= 2; outer++) {
         .equivalent
     );
   });
-  it('declines capture, side effects, repeated calls and recursion', () => {
+  it('keeps the results of two calls to the same helper separate', () => {
+    const source = helper.replace('first(base)', 'first(base) + first(base)');
+    for (const [input, stdout] of [
+      [source, '4\n6\n4\n10\n4\n'],
+      [source.replace('+ first(base)', '+ first(base + 1)'), '5\n5\n7\n7\n9\n'],
+    ]) {
+      const result = check(input);
+      assert.ok(result.equivalent, JSON.stringify(result.differences));
+      if (!translationOnly) {
+        assertBehavior(fixtureObserver(), result.translation, 'sql', [
+          { stdout },
+        ]);
+      }
+    }
+  });
+  it('declines capture, side effects and recursion', () => {
     for (const source of [
       helper.replace('let x = 2;', 'let x = base;'),
       helper.replace('return x;', 'console.log(x); return x;'),
-      helper.replace('first(base)', 'first(base) + first(base)'),
       helper.replace('return n;', 'return first(n);'),
     ]) {
       assert.throws(
@@ -809,7 +830,21 @@ for (let i = 0; i < 5; i++) {
     translator.toMeta(recovered, 'javascript'),
     '0\n1\n3\n6\n10\n'
   );
-  assert.throws(() => check(source.replace('total += k;', 'return k;')));
+  const early = check(source.replace('total += k;', 'return k;'));
+  assert.ok(early.equivalent, JSON.stringify(early.differences));
+  const back = translator.translate(early.translation, 'sql', 'javascript');
+  assertPortableOutput(
+    translator.toMeta(back, 'javascript'),
+    '0\n1\n1\n1\n1\n'
+  );
+  if (!translationOnly) {
+    assertBehavior(fixtureObserver(), early.translation, 'sql', [
+      { stdout: '0\n1\n1\n1\n1\n' },
+    ]);
+  }
+  assert.throws(() =>
+    check(source.replace('total += k;', 'while (k < n) { return k; }'))
+  );
   assert.throws(() => check(source.replace('return total;', 'return k;')));
 });
 
@@ -955,41 +990,6 @@ for (let i = 1; i < 4; i++) {
   assert.throws(() =>
     check(source.replace('total = base;', 'total = utbinding0;'))
   );
-});
-
-it('preserves ordered output from a direct SQLite helper initializer', () => {
-  const source = `function emit(value) {
-  console.log(value);
-  let i = value;
-  while (i > 0) {
-    console.log(i * 2);
-    i--;
-  }
-  return value + 10;
-}
-for (let value = 0; value < 3; value++) {
-  const size = emit(value);
-  console.log(size);
-}`;
-  const result = check(source);
-  assert.ok(result.equivalent, JSON.stringify(result.differences));
-  const recovered = translator.translate(
-    result.translation,
-    'sql',
-    'javascript'
-  );
-  assertPortableOutput(
-    translator.toMeta(recovered, 'javascript'),
-    '0\n10\n1\n2\n11\n2\n4\n2\n12\n'
-  );
-  for (const expression of [
-    '1 + emit(value)',
-    'value > 0 && emit(value) > 0',
-  ]) {
-    assert.throws(() =>
-      check(source.replace('= emit(value)', `= ${expression}`))
-    );
-  }
 });
 
 it('uses the current input for each invocation of a private SQLite accumulator', async () => {

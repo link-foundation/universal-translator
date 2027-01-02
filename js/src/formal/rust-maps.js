@@ -66,3 +66,98 @@ export function moduleImports(imports) {
       : [];
   });
 }
+
+// Recognize the direct updates emitted for Rust maps. A different block
+// can bind the same name to something else. A set used as a value returns
+// the Map in JavaScript, whereas insert returns the previous value in Rust.
+export function javascriptMaps(program) {
+  let shadowed = program.imports.some((line) =>
+    /\bMap\b/u.test(line.split(' from ')[0])
+  );
+  let constructed = false;
+  walk(program, (item) => {
+    if (item.kind === 'Call' && item.callee === 'new Map') {
+      constructed = true;
+    }
+    if (
+      ['Declaration', 'Parameter', 'Function', 'Assignment'].includes(
+        item.kind
+      ) &&
+      item.name === 'Map'
+    ) {
+      shadowed = true;
+    }
+  });
+  return constructed && !shadowed ? readJavascriptMap : undefined;
+}
+
+function readJavascriptMap(item) {
+  if (
+    item.kind === 'Call' &&
+    item.callee === 'new Map' &&
+    !item.arguments.length
+  ) {
+    return node('CollectionCall', {
+      operation: 'map-create',
+      arguments: [],
+      native: true,
+    });
+  }
+  if (item.kind !== 'Block') {
+    return undefined;
+  }
+  readMapUpdates(item.statements);
+  return item;
+}
+
+function readMapUpdates(statements) {
+  const maps = new Set();
+  for (const statement of statements) {
+    if (statement.kind === 'Assignment') {
+      maps.delete(statement.name);
+    }
+    if (
+      statement.kind === 'Declaration' &&
+      statement.value?.native &&
+      statement.value.operation === 'map-create'
+    ) {
+      maps.add(statement.name);
+    }
+    const call = statement.expression;
+    if (
+      statement.kind !== 'Evaluate' ||
+      call.kind !== 'Call' ||
+      !call.callee.endsWith('.set') ||
+      call.arguments.length !== 2
+    ) {
+      continue;
+    }
+    const receiver = call.callee.slice(0, -4);
+    if (maps.has(receiver)) {
+      statement.expression = node('CollectionCall', {
+        operation: 'map-set',
+        native: true,
+        arguments: [node('Name', { name: receiver }), ...call.arguments],
+      });
+    }
+  }
+}
+
+// Invert just the local module spellings emitted by moduleImports.
+export function rustImports(imports) {
+  return imports.flatMap((item) => {
+    const mod = /^import \* as ([A-Za-z_]\w*) from "\.\/(\w+)\.js"$/u.exec(
+      item
+    );
+    if (mod && mod[1] === mod[2]) {
+      return [`mod ${mod[1]};`];
+    }
+    const path =
+      /^import \{ ([A-Za-z_]\w*) \} from "\.\/([A-Za-z_]\w*(?:\/[A-Za-z_]\w*)*)\.js"$/u.exec(
+        item
+      );
+    return path
+      ? [`use crate::${path[2].replaceAll('/', '::')}::${path[1]};`]
+      : [];
+  });
+}

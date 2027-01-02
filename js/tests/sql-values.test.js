@@ -10,7 +10,8 @@ import {
   checkEquivalence,
   naturalLanguageIds,
 } from '../src/index.js';
-import { sameMeaning, rewrite } from '../src/meta/tree.js';
+import { name, node, number, sameMeaning, rewrite } from '../src/meta/tree.js';
+import { vectorMemory } from '../src/meta/sqlite-vector.js';
 import { emitProgram } from '../src/formal/emitter.js';
 import { objpakRuntime } from '../src/formal/objpak-runtime.js';
 import { parseProgram } from '../src/formal/parser.js';
@@ -25,6 +26,25 @@ import betweenMethods from '../../data/runtime/sql-between.json' with { type: 'j
 import inMethods from '../../data/runtime/sql-in.json' with { type: 'json' };
 
 const translator = createTranslator();
+
+it('reuses scalar trees and resolves each SQLite vector read with the current index', () => {
+  const array = node('ArrayLiteral', { elements: [number(3)] });
+  const i = name('i');
+  const read = node('Index', { array: name('counts'), index: i });
+  const scalar = node('Binary', { left: i, operator: 'add', right: number(1) });
+  const values = new Map([['i', 0]]);
+  const memory = vectorMemory(
+    [{ key: 'counts', value: array }, { value: scalar }, { value: read }],
+    values,
+    assert.fail
+  );
+  memory.write('counts', array);
+  assert.equal(memory.resolve(scalar), scalar);
+  assert.equal(memory.resolve(read).value, 3);
+  values.set('i', 1);
+  assert.throws(() => memory.resolve(read), /array index out of bounds/u);
+});
+
 const selection = ({ projection, condition }) =>
   `SELECT ${projection} FROM people AS p${condition ? ` WHERE ${condition}` : ''};`;
 const native = (command, source, input) =>
@@ -63,11 +83,21 @@ describe('SQLite counted integer function', () => {
     assert.match(checked.translation, /WITH RECURSIVE/u);
   });
 
-  it('rejects escaping locals, a changing bound and unsafe intermediates', () => {
+  it('retests a shrinking parameter bound at each iteration', () => {
+    for (const [update, expected] of [
+      ['index = index - 1;', '0\n'.repeat(7)],
+      ['index = index - 1; previous = current;', '0\n1\n1\n3\n8\n55\n6765\n'],
+    ]) {
+      const source = fibonacci.source.replace('previous = current;', update);
+      assertLinkedState(source, expected);
+    }
+  });
+
+  it('rejects escaping locals, an unbounded loop and unsafe intermediates', () => {
     for (const [before, after] of [
       ['return previous;', 'return next;'],
       ['const next = previous + current;', 'const next = next + current;'],
-      ['previous = current;', 'index = index - 1;'],
+      ['previous = current;', 'index = index + 1;'],
       ['previous + current', 'previous * 9007199254740991 + current'],
       ['previous + current', 'previous % 0'],
     ]) {

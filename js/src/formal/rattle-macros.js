@@ -1,9 +1,119 @@
 // Macro matchers and expansions are token trees. Whitespace between
 // punctuation matters, and the caller can supply a different dialect.
-const tokenPattern =
-  /"(?:\\[\s\S]|[^"\\])*"|'(?:\\(?:x[0-9a-fA-F]{2}|u\{[0-9a-fA-F_]+\}|.)|[^'\\])'|\/\/[^\n]*|\/\*[\s\S]*?\*\/|(?:r#)?[A-Za-z_]\w*|[0-9][0-9A-Za-z_]*|[^\s]/gu;
+import { blockCommentEnd } from '../translation/comment-syntax.js';
 
-export const sourceTokens = (source) => source.matchAll(tokenPattern);
+const tokenPattern =
+  /"(?:\\[\s\S]|[^"\\])*"|'(?:\\(?:x[0-9a-fA-F]{2}|u\{[0-9a-fA-F_]+\}|.)|[^'\\])'|\/\/[^\n]*|\/\*|(?:r#)?[A-Za-z_]\w*|[0-9][0-9A-Za-z_]*|[^\s]/gu;
+
+// AnTT uses its own delimiters within a braced proposition. A double
+// dash inside a word belongs to that word. The outer Rattle reader
+// still needs the positions of both braces to preserve the term verbatim.
+const anttPattern =
+  /"(?:\\[^\n]|[^"\\\n])*"|«[^»\n]*»|b'(?:\\.|[^'\\])'|\{-|--|[^\s]/gu;
+const gap = /[ \n(){}.;,@"«»⦃⦄]/u;
+
+function commentEnd(source, index, word) {
+  if (word === '/*' || word === '{-') {
+    const close = word === '/*' ? '*/' : '-}';
+    const block = blockCommentEnd(source, index, [word, close], true);
+    if (!block.closed) {
+      throw new Error('Rattle contract: unclosed block comment');
+    }
+    return block.end;
+  }
+  if (word === '--' && (!index || gap.test(source[index - 1]))) {
+    const newline = source.indexOf('\n', index + 2);
+    return newline < 0 ? source.length : newline;
+  }
+  return undefined;
+}
+
+function proofHeader(source, offset, word, pending, afterTerm) {
+  // An associated ghost can have a direct value or a typed default.
+  if (word === '=') {
+    return pending || afterTerm;
+  }
+  if (
+    clauses.has(word) ||
+    word === 'prove' ||
+    (word === 'for' && source.slice(offset).trimStart().startsWith('"'))
+  ) {
+    return true;
+  }
+  return pending && /^(?:\w+|[!*:]|".*")$/u.test(word);
+}
+
+export function* sourceTokens(source, proof = false) {
+  const rattle = new RegExp(tokenPattern);
+  const antt = new RegExp(anttPattern);
+  let depth = proof ? 1 : 0;
+  let pending = false;
+  let afterTerm = false;
+  let offset = 0;
+  while (offset < source.length) {
+    const pattern = depth ? antt : rattle;
+    pattern.lastIndex = offset;
+    const match = pattern.exec(source);
+    if (!match) {
+      return;
+    }
+    const { index, 0: word } = match;
+    offset = pattern.lastIndex;
+    const end = commentEnd(source, index, word);
+    if (end !== undefined) {
+      offset = end;
+      match[0] = source.slice(index, end);
+    } else if (depth) {
+      if (word === '{') {
+        depth++;
+      } else if (word === '}') {
+        depth--;
+        afterTerm = depth === 0;
+      }
+    } else if (!word.startsWith('//')) {
+      if (word === '{') {
+        depth = pending ? 1 : 0;
+        pending = false;
+      } else {
+        pending = proofHeader(source, offset, word, pending, afterTerm);
+      }
+      afterTerm = false;
+    }
+    yield match;
+  }
+}
+
+// A wrapper can pass the invocation site through many other macro calls.
+// Comments between the name and the delimiter do not break an invocation.
+export function readsPosition(source) {
+  if (!source.includes('line') && !source.includes('column')) {
+    return false;
+  }
+  let name = false;
+  let bang = false;
+  for (const [word] of sourceTokens(
+    source.slice(readPreamble(source).length)
+  )) {
+    if (word.startsWith('//') || word.startsWith('/*')) {
+      continue;
+    }
+    if (bang && ['(', '[', '{'].includes(word)) {
+      return true;
+    }
+    bang = name && word === '!';
+    name = /^(?:r#)?(?:line|column)$/u.test(word);
+  }
+  return false;
+}
+
+function emptyProof(text) {
+  for (const [word] of sourceTokens(text, true)) {
+    if (!word.startsWith('{-') && !word.startsWith('--')) {
+      return false;
+    }
+  }
+  return true;
+}
 
 export function commentFile(source) {
   if (!source.trimStart().startsWith('/')) {
@@ -244,23 +354,27 @@ const itemKeywords = new Set([
   'fn',
   'impl',
   'mod',
+  'use',
   'struct',
+  'union',
   'enum',
   'trait',
   'type',
   'const',
   'static',
 ]);
-function localKeyword(word, next) {
-  if (word === 'unsafe') {
-    return next?.value === 'extern';
+function localKeyword(word, next = {}) {
+  if (word === 'async' || word === 'unsafe') {
+    return (
+      next.value === 'fn' || (word === 'unsafe' && next.value === 'extern')
+    );
   }
   if (word === 'extern') {
-    return next?.type === 'text' || next?.value === '{';
+    return next.type === 'text' || ['{', 'crate'].includes(next.value);
   }
   return (
     itemKeywords.has(word) &&
-    (next?.type === 'name' || (word === 'impl' && next?.value === '<'))
+    (next.type === 'name' || (word === 'impl' && next.value === '<'))
   );
 }
 
@@ -271,7 +385,7 @@ function localStart(tokens, i) {
   }
   const prev = tokens[i - 1];
   return (
-    ['attribute', 'newline'].includes(prev?.type) ||
+    ['attribute', 'newline', 'comment'].includes(prev?.type) ||
     (prev?.type === 'symbol' && [';', '{', '}'].includes(prev.value))
   );
 }
@@ -279,7 +393,9 @@ function localStart(tokens, i) {
 // The module parser owns item syntax, including balanced bodies and
 // semicolons inside array types. Keep each declaration in its lexical block.
 function localEnd(tokens, i) {
-  const storage = ['const', 'static', 'type'].includes(tokens[i].value);
+  const storage =
+    ['const', 'static', 'type', 'use'].includes(tokens[i].value) &&
+    tokens[i + 1]?.value !== 'fn';
   for (let j = i + 1; j < tokens.length; j++) {
     const token = tokens[j];
     if (token.type !== 'symbol') {
@@ -323,6 +439,50 @@ function localItems(tokens, source) {
     }
   }
   return result;
+}
+
+// A braced macro can expand to the value of its enclosing block.
+// Do not synthesize a semicolon, even if another macro follows it.
+export function bracedMacroStatement(parser) {
+  const t = parser.peek();
+  if (
+    t.type === 'macroTree' &&
+    t.value.endsWith('}') &&
+    ![';', '.', '?'].some((word) => parser.is(word, 1))
+  ) {
+    return {
+      kind: 'RattleYield',
+      expression: macroInvocation(parser.next().value),
+    };
+  }
+}
+
+// The type reader uses the same token trees as expression macros.
+// Keep adjacent punctuation joint, including path and lifetime tokens.
+export function typeTokenText(tokens) {
+  return tokens
+    .map(
+      ({ word, start }, i) => (i && tokens[i - 1].end < start ? ' ' : '') + word
+    )
+    .join('');
+}
+
+export function typeMacro(name, tokens, cursor) {
+  const start = ++cursor.pos;
+  const ends = [];
+  do {
+    const word = tokens[cursor.pos++]?.word;
+    if (!word || word === '{') {
+      invalid();
+    }
+    if (close.has(word)) {
+      ends.push(close.get(word));
+    } else if ([')', ']'].includes(word) && ends.pop() !== word) {
+      invalid();
+    }
+  } while (ends.length);
+  const text = typeTokenText(tokens.slice(start, cursor.pos));
+  return macroInvocation(`${name}!${text}`);
 }
 
 export function macroInvocation(text) {
@@ -421,7 +581,7 @@ export function readMacro(source, tokens, pos, start) {
     if (
       word(pos + 1) !== '!' ||
       !name ||
-      !/^[A-Za-z_]\w*$/u.test(name) ||
+      !/^(?:r#)?[A-Za-z_]\w*$/u.test(name) ||
       body?.word !== '{'
     ) {
       invalid();
@@ -445,6 +605,27 @@ const portable = new Set([
   'vec',
   'format',
 ]);
+// In fragment mode a bare print can be a statement. Keep any surrounding
+// declarations and attributed or qualified items in their crate instead.
+export function standaloneMacros(meta) {
+  const unit = meta.rattle;
+  return Boolean(
+    unit &&
+    meta.rattleLibrary &&
+    !meta.imports.length &&
+    !unit.crateAttributes.length &&
+    !unit.ghosts.length &&
+    !unit.routines.length &&
+    unit.structures.length &&
+    unit.structures.every(
+      (item) =>
+        item.kind === 'RattleMacroItem' &&
+        !item.attributes &&
+        portable.has(item.name)
+    )
+  );
+}
+
 const operators = new Set([
   'return',
   'if',
@@ -456,20 +637,44 @@ const operators = new Set([
   'in',
 ]);
 
-export function nativeMacro(tokens, i) {
+export function nativeMacro(tokens, i, item = false) {
   const name = tokens[i]?.word;
   return (
     tokens[i + 1]?.word === '!' &&
     close.has(tokens[i + 2]?.word) &&
-    /^[A-Za-z_]\w*$/u.test(name) &&
+    /^(?:r#)?[A-Za-z_]\w*$/u.test(name) &&
     !operators.has(name) &&
-    (tokens[i - 1]?.word === ':' || !portable.has(name))
+    (item || tokens[i - 1]?.word === ':' || !portable.has(name))
   );
+}
+
+// A let or prove! inside a macro belongs to its token tree. Keep the
+// delimiters as statement boundaries, and skip pre-grouped proof terms.
+export function executableTokens(tokens) {
+  let depth = 0;
+  return tokens.filter(({ word, contents }, i) => {
+    if (!depth) {
+      if (
+        i >= 2 &&
+        tokens[i - 2].word !== 'prove' &&
+        nativeMacro(tokens, i - 2)
+      ) {
+        depth = 1;
+      }
+      return true;
+    }
+    if (!contents && close.has(word)) {
+      depth++;
+    } else if (['}', ']', ')'].includes(word)) {
+      depth--;
+    }
+    return depth === 0;
+  });
 }
 
 function macroItem(source, tokens, pos, attributes) {
   const word = (i) => tokens[i]?.word;
-  if (!word(pos) || !/^[A-Za-z_]\w*$/u.test(word(pos))) {
+  if (!word(pos) || !/^(?:r#)?[A-Za-z_]\w*$/u.test(word(pos))) {
     return undefined;
   }
   let i = pos + 1;
@@ -477,11 +682,12 @@ function macroItem(source, tokens, pos, attributes) {
     word(i) === ':' &&
     word(i + 1) === ':' &&
     tokens[i + 2] &&
-    /^[A-Za-z_]\w*$/u.test(word(i + 2))
+    /^(?:r#)?[A-Za-z_]\w*$/u.test(word(i + 2))
   ) {
     i += 3;
   }
-  if (!nativeMacro(tokens, i - 1)) {
+  // Item macros cannot be rewritten as statements in main.
+  if (!nativeMacro(tokens, i - 1, true)) {
     return undefined;
   }
   const name = tokens
@@ -673,14 +879,77 @@ function headerClause(source) {
   return undefined;
 }
 
-export function readProofStatement(parser) {
-  const code = parser.next().value;
-  const text = code.slice(code.indexOf('{') + 1, -1);
-  if (!text.trim()) {
+export function proofTerm(text) {
+  if (commentFile(text) || emptyProof(text)) {
     throw new Error('Rattle contract: empty AnTT proposition');
   }
+  return text.includes('\n') ? text : text.trim();
+}
+
+export function readProofStatement(parser) {
+  const code = parser.next().value;
+  const term = proofTerm(code.slice(code.indexOf('{') + 1, -1));
   parser.skipNewlines();
   parser.expect(';');
-  const term = text.includes('\n') ? text : text.trim();
   return { kind: 'RattleProof', after: '', term };
+}
+
+// Dots also separate tuple fields. Join only adjacent numeric tokens in
+// operand position, preserving the significand and any exponent verbatim.
+const floatPattern =
+  /^[0-9][0-9_]*(?:\.[0-9][0-9_]*(?:[eE][+-]?[0-9][0-9_]*)?(?:f32|f64)?|[eE][+-]?[0-9][0-9_]*(?:f32|f64)?|f32|f64)$/u;
+export function readFloat(tokens, cursor) {
+  const start = cursor.pos;
+  if (!/^[0-9]/u.test(tokens[start]?.word)) {
+    return undefined;
+  }
+  let text = '';
+  let value;
+  // At most five tokens, for example 1 . 2e - 3f32.
+  for (let i = start; i < tokens.length && i < start + 5; i++) {
+    if (i > start && tokens[i - 1].end !== tokens[i].start) {
+      break;
+    }
+    text += tokens[i].word;
+    if (
+      floatPattern.test(text) ||
+      (/^[0-9][0-9_]*\.$/u.test(text) &&
+        !/^[.A-Za-z_]/u.test(tokens[i + 1]?.word ?? ''))
+    ) {
+      cursor.pos = i + 1;
+      value = text;
+    }
+  }
+  return value;
+}
+
+export function startsTypeMacro(tokens, cursor) {
+  return (
+    tokens[cursor.pos]?.word === '!' && tokens[cursor.pos + 1]?.word === '('
+  );
+}
+export function readPreamble(source) {
+  return (
+    source.match(
+      /^\uFEFF?#!(?!\[)[^\n]*(?:\n(?:[ \t]*(?:\/\/[^\n]*)?\r?\n)*|$)/u
+    )?.[0] ?? ''
+  );
+}
+export function writePreamble({ preamble = '' }) {
+  if (readPreamble(preamble) !== preamble) {
+    throw new Error('Invalid Rattle preamble');
+  }
+  return preamble;
+}
+export function preambleFields(preamble) {
+  return preamble ? { preamble } : {};
+}
+
+export function labelled(parser) {
+  return (
+    parser.syntax.preserveBorrows &&
+    parser.peek().type === 'name' &&
+    parser.peek().value.startsWith("'") &&
+    parser.is(':', 1)
+  );
 }

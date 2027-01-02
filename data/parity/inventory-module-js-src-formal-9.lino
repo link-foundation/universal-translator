@@ -1,4 +1,117 @@
 modules:
+  'module:js/src/formal/versions.js'
+    kind module
+    files
+      javascript
+        js/src/formal/versions.js
+          sha256 c986a7b3155f9bb6f3ddd88fb4037d3f6ac69d783b4b75f98f687457c8e152d9
+          reexports
+            splitVersion
+      rust
+        rust/src/formal/versions.rs
+          sha256 0cd42a578d69aa90916930922b7ee7ad6a96a79ae4c92901535b72d63b7e8c16
+          reexports
+    api
+      languageversions
+        implementations
+          javascript
+            js/src/formal/versions.js VariableDeclarator languageVersions 13
+      mergesyntax
+        implementations
+          javascript
+            js/src/formal/versions.js function mergeSyntax 182
+      pythonutf8declaration
+        implementations
+          javascript
+            js/src/formal/versions.js VariableDeclarator pythonUtf8Declaration 11
+      registerlanguageversion
+        implementations
+          javascript
+            js/src/formal/versions.js function registerLanguageVersion 198
+      unregisterlanguageversion
+        implementations
+          javascript
+            js/src/formal/versions.js function unregisterLanguageVersion 216
+      versionsof
+        implementations
+          javascript
+            js/src/formal/versions.js function versionsOf 143
+          rust
+            rust/src/formal/versions.rs function versions_of 213
+      versionsyntax
+        implementations
+          javascript
+            js/src/formal/versions.js function versionSyntax 166
+      withversion
+        implementations
+          rust
+            rust/src/formal/versions.rs function with_version 226
+  'module:js/src/formal/wide-accumulators.js'
+    kind module
+    files
+      javascript
+        js/src/formal/wide-accumulators.js
+          sha256 dd78384f8d1298980f6820525a30097af73c718b0d8e5be8a1dd63db2cf8fa75
+          reexports
+      rust
+        rust/src/formal/wide_accumulators.rs
+          sha256 07f5c8283e0e6b6652f1a2d6ad40b6c527bc22f979619023bc4c67ced82858a1
+          reexports
+    api
+      checkcasts
+        implementations
+          javascript
+            js/src/formal/wide-accumulators.js function checkCasts 290
+          rust
+            rust/src/formal/wide_accumulators.rs function check_casts 351
+      declaration
+        implementations
+          javascript
+            js/src/formal/wide-accumulators.js function declaration 367
+          rust
+            rust/src/formal/wide_accumulators.rs function declaration 24
+      javaindexoperand
+        implementations
+          javascript
+            js/src/formal/wide-accumulators.js function javaIndexOperand 523
+          rust
+            rust/src/formal/wide_accumulators.rs function java_index_operand 578
+      operation
+        implementations
+          javascript
+            js/src/formal/wide-accumulators.js function operation 434
+          rust
+            rust/src/formal/wide_accumulators.rs function operation 469
+      scalarsyntax
+        implementations
+          javascript
+            js/src/formal/wide-accumulators.js function scalarSyntax 225
+          rust
+            rust/src/formal/wide_accumulators.rs function scalar_syntax 276
+      typename
+        implementations
+          javascript
+            js/src/formal/wide-accumulators.js function typeName 363
+          rust
+            rust/src/formal/wide_accumulators.rs function type_name 20
+      variadicvalue
+        implementations
+          javascript
+            js/src/formal/wide-accumulators.js function variadicValue 286
+          rust
+            rust/src/formal/wide_accumulators.rs function variadic_value 342
+      wideargument
+        implementations
+          javascript
+            js/src/formal/wide-accumulators.js function wideArgument 280
+          rust
+            rust/src/formal/wide_accumulators.rs function wide_argument 335
+      widen
+        implementations
+          javascript
+            js/src/formal/wide-accumulators.js function widen 316
+          rust
+            rust/src/formal/wide_accumulators.rs function widen 378
   'module:js/src/formal/writer-support.js'
     kind module
     files
@@ -10,17 +123,17 @@ modules:
           sha256 14299abb5784df57de73d44aee49f1ba60a111489f01a21673830db37dd7c255
           reexports
         js/src/translator.js
-          sha256 6a2d9bd0d8b78d305bc47312746967db0c5f1f536fc89085e6a9937ce3cca80c
+          sha256 0eeed77826c994f350552fe175ac0aafa72a0861cfb720744ae0fdaaf657cdca
           reexports
       rust
         rust/src/formal/mod.rs
           sha256 7ca74c2815ddaeb4830aadfd1d7a688305b1b6dec2dcd75cc403c3bf5ced90de
           reexports
         rust/src/meta/mod.rs
-          sha256 47cd38b8b6e4d9823f2ed5b710e1ff50fc9b1ecfd58b762291dce418ffbb8be9
+          sha256 e3f315177845d542c6627e42d6084e9793105b02323c286f91c24bcd6e0d8724
           reexports
         rust/src/translator.rs
-          sha256 83eb1db896f4c3df7285ec849e4dcf1341c990748bb33e7f94f8ea776cb0c1f1
+          sha256 6fa8c7570269055e912b1047d9697a13120eb662945c9ad271ef8b0f8f33d3b0
           reexports
     api
       adapt
@@ -34,7 +147,7 @@ modules:
       applyrules
         implementations
           rust
-            rust/src/meta/mod.rs function apply_rules 166
+            rust/src/meta/mod.rs function apply_rules 167
       braces
         implementations
           javascript
@@ -87,12 +200,12 @@ modules:
       createdirectiontranslator
         implementations
           javascript
-            js/src/translator.js function createDirectionTranslator 938
+            js/src/translator.js function createDirectionTranslator 964
       creategrammartranslator
         implementations
           javascript
             js/src/translator.d.ts function createGrammarTranslator 338
-            js/src/translator.js function createGrammarTranslator 931
+            js/src/translator.js function createGrammarTranslator 957
       decorate
         implementations
           javascript
@@ -146,9 +259,9 @@ modules:
       detectlanguage
         implementations
           javascript
-            js/src/translator.js function detectLanguage 1386
+            js/src/translator.js function detectLanguage 1406
           rust
-            rust/src/translator.rs function detect_language 983
+            rust/src/translator.rs function detect_language 980
       emit
         implementations
           javascript
@@ -190,8 +303,8 @@ modules:
       fmt
         implementations
           rust
-            rust/src/meta/mod.rs trait-method fmt 119
-            rust/src/meta/mod.rs trait-method fmt 153
+            rust/src/meta/mod.rs trait-method fmt 120
+            rust/src/meta/mod.rs trait-method fmt 154
       fragment
         implementations
           javascript
@@ -262,13 +375,13 @@ modules:
       languageids
         implementations
           rust
-            rust/src/translator.rs function language_ids 1427
+            rust/src/translator.rs function language_ids 1424
       languages
         implementations
           javascript
             js/src/translator.d.ts TSMethodSignature GrammarTranslator.languages 200
           rust
-            rust/src/translator.rs function languages 1450
+            rust/src/translator.rs function languages 1447
       layers
         implementations
           javascript
@@ -297,7 +410,7 @@ modules:
       machinetargetids
         implementations
           rust
-            rust/src/translator.rs function machine_target_ids 1491
+            rust/src/translator.rs function machine_target_ids 1488
       meaning
         implementations
           javascript
@@ -305,7 +418,7 @@ modules:
       meaningdifference
         implementations
           rust
-            rust/src/translator.rs function meaning_difference 1497
+            rust/src/translator.rs function meaning_difference 1494
       message
         implementations
           javascript
@@ -321,7 +434,7 @@ modules:
       modulefallback
         implementations
           rust
-            rust/src/translator.rs function module_fallback 1157
+            rust/src/translator.rs function module_fallback 1154
       names
         implementations
           javascript
@@ -335,11 +448,11 @@ modules:
           javascript
             js/src/translator.d.ts TSMethodSignature GrammarTranslator.naturalLanguages 211
           rust
-            rust/src/translator.rs function natural_languages 1478
+            rust/src/translator.rs function natural_languages 1475
       new
         implementations
           rust
-            rust/src/meta/mod.rs function new 102
+            rust/src/meta/mod.rs function new 103
             rust/src/translator.rs function new 207
       output
         implementations
@@ -358,15 +471,15 @@ modules:
           javascript
             js/src/translator.d.ts TSMethodSignature GrammarTranslator.parseFragment 295
             js/src/translator.d.ts function parseFragment 349
-            js/src/translator.js function parseFragment 1360
+            js/src/translator.js function parseFragment 1380
           rust
-            rust/src/translator.rs function parse_fragment 989
+            rust/src/translator.rs function parse_fragment 986
       parsepartial
         implementations
           javascript
             js/src/translator.d.ts TSMethodSignature GrammarTranslator.parsePartial 297
             js/src/translator.d.ts function parsePartial 351
-            js/src/translator.js function parsePartial 1380
+            js/src/translator.js function parsePartial 1400
           rust
             rust/src/translator.rs function parse_partial 901
       partialerror
@@ -476,13 +589,13 @@ modules:
       supportgroups
         implementations
           rust
-            rust/src/translator.rs function support_groups 1180
+            rust/src/translator.rs function support_groups 1177
       syntax
         implementations
           javascript
             js/src/translator.d.ts TSPropertySignature PartialReading.syntax 149
           rust
-            rust/src/meta/mod.rs function syntax 110
+            rust/src/meta/mod.rs function syntax 111
       target
         implementations
           javascript
@@ -527,15 +640,15 @@ modules:
           javascript
             js/src/translator.d.ts TSMethodSignature GrammarTranslator.translate 260
             js/src/translator.d.ts function translate 342
-            js/src/translator.js function translate 1353
+            js/src/translator.js function translate 1373
           rust
-            rust/src/translator.rs function translate 1006
+            rust/src/translator.rs function translate 1003
       translatecandidates
         implementations
           javascript
             js/src/translator.d.ts TSMethodSignature GrammarTranslator.translateCandidates 317
             js/src/translator.d.ts function translateCandidates 370
-            js/src/translator.js function translateCandidates 1374
+            js/src/translator.js function translateCandidates 1394
       translatecomment
         implementations
           javascript
@@ -549,21 +662,21 @@ modules:
           javascript
             js/src/translator.d.ts TSMethodSignature GrammarTranslator.translateFragment 309
             js/src/translator.d.ts function translateFragment 363
-            js/src/translator.js function translateFragment 1392
+            js/src/translator.js function translateFragment 1412
           rust
-            rust/src/translator.rs function translate_fragment 994
+            rust/src/translator.rs function translate_fragment 991
       translatejvmclass
         implementations
           javascript
             js/src/translator.d.ts TSMethodSignature GrammarTranslator.translateJvmClass 288
           rust
-            rust/src/translator.rs function translate_jvm_class 1043
+            rust/src/translator.rs function translate_jvm_class 1040
       translatepartial
         implementations
           javascript
             js/src/translator.d.ts TSMethodSignature GrammarTranslator.translatePartial 299
             js/src/translator.d.ts function translatePartial 356
-            js/src/translator.js function translatePartial 1367
+            js/src/translator.js function translatePartial 1387
           rust
             rust/src/translator.rs function translate_partial 909
       translatewasm
@@ -571,11 +684,11 @@ modules:
           javascript
             js/src/translator.d.ts TSMethodSignature GrammarTranslator.translateWasm 283
           rust
-            rust/src/translator.rs function translate_wasm 1033
+            rust/src/translator.rs function translate_wasm 1030
       translatewith
         implementations
           rust
-            rust/src/translator.rs function translate_with 1021
+            rust/src/translator.rs function translate_with 1018
       translationcandidate
         implementations
           javascript
@@ -653,7 +766,7 @@ modules:
       writetyped
         implementations
           rust
-            rust/src/translator.rs function write_typed 1065
+            rust/src/translator.rs function write_typed 1062
       writewith
         implementations
           rust

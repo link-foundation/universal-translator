@@ -1107,6 +1107,16 @@ it('keeps multi element tuple return types with a final comma', () => {
   ]);
 });
 
+it('preserves trait object names in array parameters', () => {
+  stable(
+    'pub fn each_pass(parents: [&dyn Parent; 2], flag: bool) -> u32 { 0 }',
+    ['parents: [&dyn Parent; 2]']
+  );
+  stable('pub fn borrow(parents: &mut [&dyn Parent]) {}', [
+    'parents: &mut [&dyn Parent]',
+  ]);
+});
+
 it('preserves array arguments with wide separated extents', () => {
   stable(
     `pub fn as_slice(array: &[(); 5_000_000_000]) -> &[()] ensures { true } { array }`,

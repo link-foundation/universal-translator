@@ -1,5 +1,7 @@
 //! Validate a typed stream query. Each recursive row advances one statement.
 //! A scalar subquery reads one line and stops at the helper's first return.
+pub(crate) mod scanner;
+mod turns;
 use super::{
     Node, binary, name, number,
     sql_values::writes_unescaped,
@@ -107,6 +109,8 @@ pub(crate) fn column_identifier(key: &str) -> bool {
 
 #[derive(Clone, Default)]
 struct Scope {
+    turns: bool,
+    draws: bool,
     closed: bool,
     types: BTreeMap<String, String>,
     sizes: BTreeMap<String, f64>,
@@ -121,7 +125,7 @@ struct Scope {
 
 impl Scope {
     fn check_index(&self, key: &str, index: &Node, depth: usize) -> Option<()> {
-        if self.closed {
+        if self.closed || self.turns {
             return (self.types.get(key)? == "array"
                 && scalar(index, self, depth + 1)? == "integer")
                 .then_some(());
@@ -202,6 +206,12 @@ fn scalar<'a>(expr: &Node, scope: &'a Scope, depth: usize) -> Option<&'a str> {
             let key = array.str("name")?;
             let index = expr.node("index")?;
             if scope.types.get(key)? == "array<text>" {
+                if scope.turns
+                    && ((index.is("Name") && scope.types.get(index.str("name")?)? == "integer")
+                        || (depth == 0 && index.is("RandomBelow") && turns::draw(index).is_some()))
+                {
+                    return Some("text");
+                }
                 if index.is("Binary")
                     && index.str("operator")? == "subtract"
                     && index.node("left").is_some_and(|left| {
@@ -244,7 +254,7 @@ fn scalar<'a>(expr: &Node, scope: &'a Scope, depth: usize) -> Option<&'a str> {
         }
         "Interpolation" => {
             let parts = expr.nodes("parts");
-            ((2..=32).contains(&parts.len())
+            ((1..=32).contains(&parts.len())
                 && parts
                     .into_iter()
                     .all(|p| matches!(recurse(p), Some("integer" | "text"))))
@@ -410,40 +420,6 @@ fn exits_on_eof(
         }
         _ => None,
     }
-}
-
-// Follow only the EOF path. No branch may skip the read, and only the
-// final writes reaching the back edge can prove that the guard is false.
-fn interactive_scan(guard: &Node, steps: &[Step], start: usize) -> Option<()> {
-    let mut line = None;
-    let mut writes = BTreeMap::new();
-    let mut i = start + 1;
-    while let Some(step) = steps.get(i) {
-        if step.next <= i {
-            return None;
-        }
-        if let Some(test) = &step.guard {
-            i = if eof_condition(test, line?)? {
-                i + 1
-            } else {
-                step.next
-            };
-            continue;
-        }
-        if let Some(key) = step.key.as_deref() {
-            if let Some(input) = line {
-                if key == input {
-                    return None;
-                }
-                writes.insert(key, i);
-            } else if step.value.as_ref()?.is("ReadLine") {
-                line = Some(key);
-            }
-        }
-        i = step.next;
-    }
-    line?;
-    exits_on_eof(guard, &writes, steps, start)
 }
 
 struct CursorLimit {
@@ -670,22 +646,10 @@ fn scan(
 ) -> Option<()> {
     let guard = item.node("condition")?;
     let body = item.node("body")?.nodes("statements");
-    if guard.str("operator")? == "notEqual" && guard.node("left")?.is("TextCompare") {
-        let args = guard.node("left")?.nodes("arguments");
-        let [line, stop] = args.as_slice() else {
-            return None;
-        };
-        let last = body.last()?;
-        return (line.is_name(last.str("name")?)
-            && stop.is("Text")
-            && stop.str("value")?.is_empty()
-            && guard.node("right")?.is_number(0.0)
-            && last.is("Assignment")
-            && read(last.node("value")?))
-        .then_some(());
-    }
-    if countdown(guard, &body, steps, start).is_some()
-        || interactive_scan(guard, steps, start).is_some()
+    if scanner::line_scan(guard, &body).is_some()
+        || scanner::character_exit(steps, start).is_some()
+        || countdown(guard, &body, steps, start).is_some()
+        || turns::interactive_scan(guard, steps, start).is_some()
     {
         return Some(());
     }
@@ -1031,6 +995,7 @@ impl Builder<'_> {
         }
         if item.is("While") {
             if !self.closed
+                && !scope.turns
                 && search.is_none()
                 && stride_scan(item, &self.query.flow.steps, start, &self.assigned).is_none()
             {
@@ -1156,7 +1121,17 @@ impl Builder<'_> {
                 "Assignment" | "Declaration" => {
                     let key = item.str("name")?;
                     let value = item.node("value")?;
-                    let ty = if value.is("NewArray") && item.is("Declaration") {
+                    let ty = if scope.turns && value.is("ArrayLiteral") && item.is("Declaration") {
+                        turns::array(value)?;
+                        if value.nodes("elements").first()?.is("Text") {
+                            "array<text>"
+                        } else {
+                            "array"
+                        }
+                        .to_owned()
+                    } else if scope.draws && turns::draw(value).is_some() {
+                        "integer".to_owned()
+                    } else if value.is("NewArray") && item.is("Declaration") {
                         let length = value.node("length")?;
                         if scope.closed && length.is("Name") {
                             (scope.types.get(length.str("name")?)? == "integer"
@@ -1456,7 +1431,11 @@ pub(crate) fn plan(program: &Node) -> Option<Program> {
     };
     // Generated counters must not be visible in source or lifted bodies.
     let mut reserved = false;
+    let mut draws = false;
+    let mut characters = false;
     super::walk(program, |item| {
+        draws |= item.is("RandomBelow");
+        characters |= item.is("ReadCharacter");
         // A later iteration may observe a changed line count.
         if item.is("Assignment")
             && let Some(key) = item.str("name")
@@ -1472,7 +1451,22 @@ pub(crate) fn plan(program: &Node) -> Option<Program> {
         return None;
     }
     let lowered = super::sqlite_vector::lower_typed_each(body, "text")?;
-    builder.visit(&lowered, Scope::default(), 0)?;
+    let turns = draws && !characters;
+    if draws && builder.helper.is_some() {
+        return None;
+    }
+    builder.visit(
+        &lowered,
+        Scope {
+            turns,
+            draws,
+            ..Scope::default()
+        },
+        0,
+    )?;
+    if turns {
+        turns::check(&builder.query.flow.steps)?;
+    }
     builder.check_scans()?;
     if !builder.limits.is_empty() {
         return None;

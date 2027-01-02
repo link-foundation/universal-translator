@@ -323,6 +323,8 @@ fn integer_bytes(value: f64) -> usize {
 
 pub(crate) struct Memory<'a> {
     data: BTreeMap<&'a str, Vec<f64>>,
+    // Only these steps need index or length substitution at execution time.
+    pub(super) reads: Vec<bool>,
     sizes: BTreeMap<&'a str, usize>,
     pub(crate) bytes: usize,
     pub(crate) strings: BTreeSet<&'a str>,
@@ -335,7 +337,8 @@ impl<'a> Memory<'a> {
             .filter(|s| s.value.as_ref().is_some_and(creates))
             .filter_map(|s| s.key.as_deref())
             .collect::<BTreeSet<_>>();
-        for row in steps {
+        let mut reads = vec![false; steps.len()];
+        for (pc, row) in steps.iter().enumerate() {
             let writes = row
                 .value
                 .as_ref()
@@ -353,6 +356,7 @@ impl<'a> Memory<'a> {
                     refs += 1;
                 }
                 if matches!(n.kind.as_str(), "Index" | "Length") {
+                    reads[pc] = true;
                     valid &= n
                         .node("array")
                         .and_then(|a| a.str("name"))
@@ -366,6 +370,7 @@ impl<'a> Memory<'a> {
         }
         Some(Self {
             data: BTreeMap::new(),
+            reads,
             sizes: BTreeMap::new(),
             bytes: 0,
             strings: text_vectors(steps)?,
@@ -381,7 +386,7 @@ impl<'a> Memory<'a> {
         expr: &'b Node,
         values: &Values,
     ) -> Option<std::borrow::Cow<'b, Node>> {
-        if self.data.is_empty() {
+        if self.data.is_empty() || matches!(expr.kind.as_str(), "Number" | "Name") {
             return Some(std::borrow::Cow::Borrowed(expr));
         }
         let read = |n: &Node| {
@@ -574,4 +579,44 @@ pub(crate) fn lift_typed_each(main: &Node, ty: &str) -> Node {
             .map(|n| lift_loop(n, ty).unwrap_or_else(|| n.clone()))
             .collect(),
     )
+}
+
+#[test]
+fn only_vector_reads_need_substitution_in_the_loop() {
+    let array = Node::new("ArrayLiteral").with("elements", vec![number(3.0)]);
+    let scalar = name("i");
+    let length = Node::new("Length").with("array", name("counts"));
+    let read = Node::new("Index")
+        .with("array", name("counts"))
+        .with("index", scalar.clone());
+    let steps = [
+        Step {
+            key: Some("counts".into()),
+            value: Some(array.clone()),
+            ..Step::default()
+        },
+        Step {
+            guard: Some(super::binary("less", scalar.clone(), length)),
+            ..Step::default()
+        },
+        Step {
+            value: Some(super::binary("add", scalar.clone(), number(1.0))),
+            ..Step::default()
+        },
+        Step {
+            value: Some(Node::new("Interpolation").with("parts", vec![read.clone()])),
+            ..Step::default()
+        },
+    ];
+    let mut memory = Memory::new(&steps).unwrap();
+    let mut values = BTreeMap::from([("i", 0.0)]);
+    memory.write("counts", &array, &values).unwrap();
+    assert_eq!(memory.reads, [false, true, false, true]);
+    assert!(matches!(
+        memory.resolve(&scalar, &values),
+        Some(std::borrow::Cow::Borrowed(_))
+    ));
+    assert!(memory.resolve(&read, &values).unwrap().is_number(3.0));
+    values.insert("i", 1.0);
+    assert!(memory.resolve(&read, &values).is_none());
 }

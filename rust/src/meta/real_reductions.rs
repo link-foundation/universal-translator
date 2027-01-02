@@ -380,6 +380,25 @@ fn remember_literal(constants: &mut HashMap<String, f64>, statement: &Node) {
 // negative exponent. Reject singular, overflowing and underflowing powers.
 fn bounded_powers(program: &Node) -> bool {
     const MAX: f64 = 9_007_199_254_740_991.0;
+    fn read(operand: &Node, constants: &HashMap<String, f64>) -> Option<f64> {
+        let value = match operand.kind.as_str() {
+            "Number" => operand.number("value")?,
+            "Name" => *constants.get(operand.str("name")?)?,
+            "Binary"
+                if operand.str("operator") == Some("power")
+                    && operand.str("type") == Some("integer") =>
+            {
+                let base = read(operand.node("left")?, constants)?;
+                let degree = read(operand.node("right")?, constants)?;
+                if degree < 0.0 {
+                    return None;
+                }
+                base.powf(degree)
+            }
+            _ => return None,
+        };
+        (value.abs() <= MAX && value.fract() == 0.0).then_some(value)
+    }
     if !program.nodes("functions").is_empty() {
         return false;
     }
@@ -391,16 +410,7 @@ fn bounded_powers(program: &Node) -> bool {
         if !matches!(statement.kind.as_str(), "Declaration" | "Print") {
             return false;
         }
-        let read = |operand: &Node| {
-            let value = if operand.is("Number") {
-                operand.number("value")?
-            } else if operand.is("Name") {
-                *constants.get(operand.str("name")?)?
-            } else {
-                return None;
-            };
-            (value.abs() <= MAX && value.fract() == 0.0).then_some(value)
-        };
+        let read = |operand: &Node| read(operand, &constants);
         let mut safe = true;
         super::walk(statement, |item| {
             if integer_power(item) {
@@ -631,6 +641,131 @@ fn checked_loops(block: &Node) -> usize {
     checked
 }
 
+fn arithmetic_node(item: &Node, constants: &HashMap<String, f64>) -> bool {
+    match item.kind.as_str() {
+        "Parameter" | "Comment" | "Blank" | "Block" | "Program" | "Return" | "Call" | "Print"
+        | "Length" | "AbsoluteValue" | "Name" | "Text" | "Declaration" | "Assignment"
+        | "Evaluate" => true,
+        "Function" => numeric_function(item),
+        "CountingLoop" => numeric_loop(item) == Some(true),
+        // An elif test has no preceding statement in which to lift a call.
+        "If" => {
+            item.node("condition").and_then(|n| n.str("type")) == Some("boolean")
+                && item
+                    .node("otherwise")
+                    .filter(|n| n.is("If"))
+                    .and_then(|n| n.node("condition"))
+                    .and_then(bash_real_helper)
+                    .is_none()
+        }
+        "Interpolation" => {
+            let parts = item.nodes("parts");
+            matches!(parts.as_slice(), [part] if part.str("type") == Some("real"))
+                || parts.iter().all(|p| p.is("Name") || p.is("Text"))
+        }
+        "ArrayLiteral" => {
+            item.str("type") != Some(ARRAY)
+                || literal_with_bindings(item, Some(constants)).is_some_and(|row| valid(&[row]))
+        }
+        "Index" | "IndexAssignment" => item.node("index").is_some_and(|index| {
+            index.str("type") == Some("integer")
+                || (index.is("Name") && index.str("type").is_none())
+        }),
+        "Unary" => bash_real_helper(item).is_some(),
+        "Binary" => {
+            (item.str("type") != Some("real")
+                && ["left", "right"]
+                    .iter()
+                    .all(|key| item.node(key).and_then(|n| n.str("type")) == Some("integer")))
+                || (bash_real_helper(item).is_some()
+                    && (!matches!(item.str("operator"), Some("realDivide" | "remainder"))
+                        || item
+                            .node("right")
+                            .is_some_and(|n| n.is("Number") && n.number("value") != Some(0.0))))
+        }
+        "Number" => item.number("value").is_some_and(f64::is_finite),
+        _ => false,
+    }
+}
+
+fn formatted_type(value: Option<&str>) -> bool {
+    matches!(value, Some("text" | "integer" | "real" | "array" | ARRAY))
+}
+
+fn iterative_formatter(function: &Node) -> bool {
+    if !bash_real_formatter(function) {
+        return false;
+    }
+    let mut iterates = false;
+    if let Some(body) = function.node("body") {
+        super::walk(body, |item| {
+            iterates |= item.is("CountingLoop") || item.is("While")
+        });
+    }
+    iterates
+}
+
+// Numeric kernels can consume and produce non-dyadic values when their
+// output is formatted by the program itself. Keep binary64 intermediates
+// in awk and never expose the shell's decimal spelling as user output.
+fn formatted_arithmetic(program: &Node) -> bool {
+    if !program
+        .nodes("functions")
+        .into_iter()
+        .any(iterative_formatter)
+    {
+        return false;
+    }
+    let constants = HashMap::new();
+    let mut supported = true;
+    let mut output = false;
+    super::walk(program, |item| {
+        supported &= match item.kind.as_str() {
+            "WriteFile" | "Print" => {
+                output = true;
+                item.is("WriteFile")
+                    || item.node("value").and_then(|v| v.str("type")) == Some("text")
+            }
+            "Function" => {
+                item.nodes("parameters")
+                    .iter()
+                    .all(|p| formatted_type(p.str("type")))
+                    && formatted_type(item.str("returnType"))
+            }
+            "ArrayLiteral" => {
+                item.str("type") != Some(ARRAY)
+                    || item
+                        .nodes("elements")
+                        .iter()
+                        .all(|e| matches!(e.str("type"), Some("real" | "integer")))
+            }
+            "Binary" => {
+                arithmetic_node(item, &constants)
+                    || (item.str("operator") == Some("realDivide")
+                        && item.node("right").is_some_and(|r| !r.is("Number")))
+                    || (matches!(
+                        item.str("operator"),
+                        Some("and" | "or" | "equal" | "notEqual")
+                    ) && ["left", "right"]
+                        .iter()
+                        .all(|key| item.node(key).and_then(|n| n.str("type")) == Some("boolean")))
+            }
+            "Unary" => {
+                item.str("operator") == Some("negate")
+                    && matches!(item.str("type"), Some("integer" | "real"))
+            }
+            "Interpolation" => item
+                .nodes("parts")
+                .iter()
+                .all(|p| matches!(p.str("type"), Some("text" | "integer"))),
+            "CountingLoop" | "While" | "LoopControl" | "TextCompare" | "TextLength"
+            | "TextItem" => true,
+            _ => arithmetic_node(item, &constants),
+        }
+    });
+    supported && output
+}
+
 pub(crate) fn bash_arithmetic(program: &Node) -> bool {
     let mut supported = true;
     let mut check_powers = false;
@@ -660,50 +795,8 @@ pub(crate) fn bash_arithmetic(program: &Node) -> bool {
             unchecked -= checked_loops(item);
         }
         check_powers |= integer_power(item);
-        supported &= match item.kind.as_str() {
-            "Parameter" | "Comment" | "Blank" | "Block" | "Program" | "Return" | "Call"
-            | "Print" | "Length" | "AbsoluteValue" | "Name" | "Text" | "Declaration"
-            | "Assignment" | "Evaluate" => true,
-            "Function" => numeric_function(item),
-            "CountingLoop" => numeric_loop(item) == Some(true),
-            // An elif test has no preceding statement in which to lift a call.
-            "If" => {
-                item.node("condition").and_then(|n| n.str("type")) == Some("boolean")
-                    && item
-                        .node("otherwise")
-                        .filter(|n| n.is("If"))
-                        .and_then(|n| n.node("condition"))
-                        .and_then(bash_real_helper)
-                        .is_none()
-            }
-            "Interpolation" => item
-                .nodes("parts")
-                .iter()
-                .all(|p| p.is("Name") || p.is("Text")),
-            "ArrayLiteral" => {
-                item.str("type") != Some(ARRAY)
-                    || literal_with_bindings(item, Some(&constants))
-                        .is_some_and(|row| valid(&[row]))
-            }
-            "Index" | "IndexAssignment" => item.node("index").is_some_and(|index| {
-                index.str("type") == Some("integer")
-                    || (index.is("Name") && index.str("type").is_none())
-            }),
-            "Unary" => bash_real_helper(item).is_some(),
-            "Binary" => {
-                (item.str("type") != Some("real")
-                    && ["left", "right"]
-                        .iter()
-                        .all(|key| item.node(key).and_then(|n| n.str("type")) == Some("integer")))
-                    || (bash_real_helper(item).is_some()
-                        && (!matches!(item.str("operator"), Some("realDivide" | "remainder"))
-                            || item
-                                .node("right")
-                                .is_some_and(|n| n.is("Number") && n.number("value") != Some(0.0))))
-            }
-            "Number" => item.number("value").is_some_and(f64::is_finite),
-            _ => false,
-        };
+        supported &= arithmetic_node(item, &constants);
     });
-    supported && unchecked == 0 && (!check_powers || bounded_powers(program))
+    ((supported && unchecked == 0) || formatted_arithmetic(program))
+        && (!check_powers || bounded_powers(program))
 }

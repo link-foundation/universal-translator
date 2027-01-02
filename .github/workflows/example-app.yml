@@ -2,7 +2,7 @@ name: Example app
 
 on:
   pull_request:
-    types: [synchronize, ready_for_review]
+    types: [opened, reopened, synchronize, ready_for_review]
     paths: &app-paths
       - 'examples/universal-app/**'
       - 'js/src/**'

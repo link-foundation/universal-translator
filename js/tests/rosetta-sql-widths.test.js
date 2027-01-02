@@ -36,3 +36,32 @@ it('checks later rebindings after lowered statements without a body', () => {
     undefined
   );
 });
+
+it('uses a copied numeric field only at entry and while unchanged', () => {
+  const field = {
+    ...declaration,
+    value: ['element', { array: offsets, index: ['number', '0'] }],
+  };
+  const inputs = new Map([
+    [
+      'offsets',
+      {
+        rows: [
+          [7, 1],
+          [5, 2],
+        ],
+      },
+    ],
+  ]);
+  const write = { kind: 'assign', name: count, value: right };
+  assert.deepEqual(vectorWidths(count, [field], inputs), [7, 5]);
+  assert.equal(vectorWidths(count, [field, write], inputs), undefined);
+  assert.equal(
+    vectorWidths(count, [{ kind: 'print-line', value: right }, field], inputs),
+    undefined
+  );
+  assert.equal(
+    vectorWidths(count, [field], new Map([['offsets', { rows: [[]] }]])),
+    undefined
+  );
+});

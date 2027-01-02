@@ -19,7 +19,7 @@ const load = (text) =>
   import(`data:text/javascript;base64,${Buffer.from(text).toString('base64')}`);
 
 describe('half-open interval operations', () => {
-  it('roundtrips complete modules with distinct offset tables, whitespace and record conventions', () => {
+  it('roundtrips complete modules with distinct offset tables and record conventions', () => {
     for (const [path, source, translate, back, ids] of [
       [
         jsPath,
@@ -44,7 +44,7 @@ describe('half-open interval operations', () => {
           'merge-named-intervals',
           'subtract-named-intervals',
           'line-record',
-          'utf8-lines',
+          'ecmascript-utf8-lines',
           'remap-named-intervals',
         ],
       ],
@@ -130,17 +130,14 @@ describe('half-open interval operations', () => {
       assert.deepEqual(translated.lines(text), original.spanLines(text));
     }
     const spaces = '\ufeffx\n\u0085x';
-    assert.deepEqual(
-      translated.lines(spaces).map((row) => row.indent),
-      [0, 2]
-    );
+    assert.deepEqual(translated.lines(spaces), original.spanLines(spaces));
     assert.deepEqual(
       original.spanLines(spaces).map((row) => row.indent),
       [3, 0]
     );
     const before = translated.lines('   abc\r\nmiss\n  dé\nmore');
     const after = translated.lines('\tdé\n  a');
-    const positions = [2, undefined, 1, 7];
+    const positions = [2, undefined, 1, 0];
     assert.deepEqual(translated.remap([[0, 50]], before, after, positions), [
       [1, 4],
       [7, 8],
@@ -161,10 +158,26 @@ describe('half-open interval operations', () => {
       rs.replaceAll('Span', 'Option'),
       rs.replace('Vec<Line>', 'Vec<Other>'),
       rs.replace('start <= last', 'start > last'),
-      rs.replace('text.trim_start()', 'text.trim()'),
+      rs.replace('text.trim_start_matches(space)', 'text.trim()'),
       rs.replace('merge(excluded)', 'unknown(excluded)'),
     ]) {
       assert.equal(reverse(bad), undefined);
     }
   });
+});
+
+it('retains Unicode White_Space for sources that use Rust trim_start', async () => {
+  const unicode = rs
+    .replace(/ {4}\/\/ Match ECMAScript[^\n]+\n {4}let space = [^\n]+\n/u, '')
+    .replace('trim_start_matches(space)', 'trim_start()');
+  const { output, meta } = reverse(unicode);
+  assert.match(meta, /\butf8-lines\b/u);
+  assert.equal(forward(output).output, unicode);
+  if (!translationOnly) {
+    const translated = await load(output);
+    assert.deepEqual(
+      translated.lines('\ufeffx\n\u0085x').map((row) => row.indent),
+      [0, 2]
+    );
+  }
 });

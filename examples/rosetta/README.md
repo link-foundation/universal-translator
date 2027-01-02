@@ -4,6 +4,10 @@ Read [Run your first Hello world example](hello-world.md) for a terminal walkthr
 
 The file name is the MediaWiki page ID from the [pinned task catalog](../../docs/case-studies/issue-57/data/task-catalog.jsonl). Each JSON file records the task revision, an independently written `source` in JavaScript, and `runs` containing expected `stdout`. A run can also have `input` for standard input, `args` for command-line arguments, `files` for input files, and `written` for expected file contents.
 
+The inventory rejects unknown run fields. Check the one-based run number
+in the diagnostic for misspelled observations such as `stdErr` instead of
+`stderr`.
+
 For tasks that specify numeric results without a display format, a run can set `stdoutFormat` to `decimal-lines`. Each output line must contain the exact expected decimal value followed by a line break. The comparison accepts decimal and scientific notation, optional surrounding spaces or tabs, and either LF or CRLF. Other runs compare standard output byte for byte.
 
 The `files` and `written` keys may name relative paths such as `samples/input.txt`. The runner creates parent directories for input files inside the per-run working directory. File values can be UTF-8 strings or objects with a single `base64` field for exact bytes. Use standard Base64 with padding where required, such as `{"base64":"/w=="}` for a single `0xff` byte.
@@ -71,18 +75,25 @@ bun scripts/check-rosetta.mjs probe-text 1541 sql
 
 Run `node scripts/check-rosetta.mjs inventory` to see one progress bar for the pinned catalog. Only contracts with current revisions and all required fixtures fill the bar. The counts separate missing files, stale revisions and incomplete current contracts. Use `ROSETTA_VERBOSE=1` to list each page ID, title, status and reason. The GitHub Actions inventory summary includes the same list even when the gate fails.
 
-Every direction shard checks the entire pinned inventory. Missing pages,
-partial drafts, stale revisions and invalid fixtures fail both local and CI
-checks. The first shard publishes the detailed report. Direct translation
-checks still run after inventory failure to identify additional regressions.
-Pipeline Status reports failed inventory and conformance checks even when
-an intermediate version ships. See [the release checks](../../docs/parity.md)
-for the distinction between CI status and publication.
+The inventory rejects blank textual inputs except on page 96 (Empty program).
+It checks that each binary observation is canonical Base64 with the expected
+Wasm or JVM class header. The conformance shards separately decode, translate
+and test the executable behavior.
 
-The separate live catalog check tolerates a confirmed Cloudflare challenge
-only on pull requests and manual checks on non-default branches. Observed
-drift still fails. On the default branch the inventory job requires live confirmation, even if
-all pinned contracts pass.
+On pull requests, default-branch pushes and manual checks, both direction shards check
+the full pinned inventory. Every absent, partial, stale or invalid contract
+fails the check. Direct translation checks still run after inventory failure.
+On pull requests, `node scripts/check-rosetta-regressions.mjs BASE_SHA`
+also compares page IDs and individual inputs with the merge base. It rejects
+missing pages, lost sources and binaries, malformed fixtures, stale revisions
+and new tasks without contracts. Adding an unrelated page cannot offset a loss.
+Pipeline Status reports unsuccessful inventory and translation jobs. See
+[release checks](../../docs/parity.md) for the separate publication policy.
+
+Pull requests and default-branch pushes require live catalog confirmation,
+even if all pinned contracts pass. Only a manual `checks` run on a
+non-default branch can tolerate a confirmed Cloudflare challenge. Observed
+drift always fails.
 
 The inventory combines the original JSON with independent supplemental
 fixtures in `priority/supplemental.mjs`. The priority recipes supply Hebrew
@@ -98,10 +109,10 @@ bounded random draws so the loop exits and products are reproducible.
 Page 10023 is one of the populated contracts. The integer
 renderer passes Elixir bindings through both arms of each conditional and
 through each reduction. The Agda fixtures use immutable natural-number
-expressions on page 11948. For the other 595 integer cases they call the
+expressions on page 11948. For all other integer cases they call the
 shared Agda I/O library using independently assembled local bindings, updates,
 loops and branches. Run `bun --smol experiments/issue-89/verify-agda-integers.mjs`
-to check the input inventory and execute all 596 Agda-to-JavaScript readbacks
+to check the input inventory and execute every Agda-to-JavaScript readback
 against their pinned observations. This does not run the Agda compiler.
 The templates use neither translator output nor expected stdout as source material.
 Each digest in `priority/supplemental.sha256` binds the page ID, revision,
@@ -196,10 +207,15 @@ UT_TRANSLATION_ONLY=1 bun scripts/check-rosetta.mjs verify target/debug/universa
 Each job checks the pinned revisions and input digests for its own pages.
 Both engines translate the JavaScript reference into every textual target
 and read back the generated code. They also translate available independent
-sources, including binary inputs. A missing input fails the assigned shard,
-even if all translations succeeded. An incomplete page with a valid reference
-still exercises the writers. Both inventory jobs check the full catalog and
-block releases on any gap. Use `ROSETTA_VERBOSE=1` for individual checks.
+sources, including binary inputs. The strict `verify` command fails the
+assigned shard on any missing input. An incomplete page with a valid
+reference still exercises the writers. Use `ROSETTA_VERBOSE=1` for individual
+checks.
+
+Pull requests and default-branch pushes both run `verify` in translation-only
+mode. Missing inputs, unsupported writes and failed readbacks fail the job,
+including failures already present on the base branch. A successful comparison
+against the base establishes only that the fixtures have not regressed.
 
 ### Optional execution
 

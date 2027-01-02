@@ -124,7 +124,7 @@ impl Translator {
             syntax.rattle_aliases = !aliases.is_empty();
             let program = (self.stages.parse)(&code, &syntax)?;
             if syntax.rattle_aliases {
-                crate::formal::rattle_contracts::check_casts(&program, &aliases)?;
+                crate::formal::rattle_contracts::check_aliases(&program, &aliases, &contracts)?;
             }
             program.with("rattle", contracts)
         } else if !syntax.machine {

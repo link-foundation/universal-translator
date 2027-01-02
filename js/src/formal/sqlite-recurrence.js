@@ -690,6 +690,13 @@ export function writeIntegerValue(expression, binding) {
     case 'Choice':
       return writeChoice(expression, render);
     default:
+      if (expression.lazy) {
+        const left = render(expression.left);
+        const right = render(expression.right);
+        return expression.operator === 'and'
+          ? `iif(${left}, ${right}, 0)`
+          : `iif(${left}, 1, ${right})`;
+      }
       return `(${render(expression.left)} ${spellings.get(expression.operator)} ${render(expression.right)})`;
   }
 }

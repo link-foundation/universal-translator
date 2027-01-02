@@ -414,6 +414,9 @@ function sqlValueText(emitter, expression, binary) {
     return `(${expression.operator === 'not' ? 'NOT ' : '-'}(${operand}))`;
   }
   if (expression.kind === 'SqlBinary') {
+    if (expression.operator === 'power') {
+      return `CAST(pow(${emitter.expression(expression.left)}, ${emitter.expression(expression.right)}) AS INTEGER)`;
+    }
     if (['is', 'isNot'].includes(expression.operator)) {
       return `(${emitter.expression(expression.left)} IS${expression.operator === 'isNot' ? ' NOT' : ''} ${emitter.expression(expression.right)})`;
     }
@@ -429,6 +432,18 @@ function scriptProjection(projection) {
   return (
     lengthProjection(projection) ??
     rewrite(projection, (part) => {
+      // Only the integer wrapper has portable output. isSqlOutput checks
+      // the exponent and every intermediate again after the rewrite.
+      if (part.kind === 'SqlCast') {
+        const [left, right] = callArguments(
+          castOperand(part, 'integer'),
+          'pow',
+          2
+        );
+        if (left && right) {
+          return node('Binary', { operator: 'power', left, right });
+        }
+      }
       if (part.kind === 'Number' && part.type !== 'real' && part.value === 0) {
         return { ...part, value: 0 };
       }

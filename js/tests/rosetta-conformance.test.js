@@ -860,7 +860,9 @@ function completeInventoryFixture() {
   return {
     ...greeting,
     sources: Object.fromEntries(
-      rosettaTargets.filter((id) => id !== 'javascript').map((id) => [id, ''])
+      rosettaTargets
+        .filter((id) => id !== 'javascript')
+        .map((id) => [id, 'fixture'])
     ),
   };
 }
@@ -970,6 +972,31 @@ it('rejects a second JavaScript source that the runner would ignore', () => {
   ]);
 });
 
+it('does not count blank sources or foreign binary payloads as populated', () => {
+  const test = completeInventoryFixture();
+  const task = { pageid: 19, revision: test.revision, title: 'Greeting' };
+  for (const [profile, fixture] of [
+    ['javascript', { source: '  ' }],
+    ['python', { sources: { ...test.sources, python: '\r\n' } }],
+    ['wasm', { binaries: { ...test.binaries, wasm: ['YQ=='] } }],
+    [
+      'jvm-class',
+      { binaries: { ...test.binaries, 'jvm-class': test.binaries.wasm } },
+    ],
+  ]) {
+    const contracts = new Map([[task.pageid, { ...test, ...fixture }]]);
+    const gaps = inventoryProblems([task], contracts);
+    expect(gaps.length).toBe(1);
+    expect(coverageOnly(gaps, contracts)).toBe(false);
+    const { summary } = inventoryReport([task], contracts, gaps);
+    expect(summary).toContain('0/1 populated');
+    expect(summary).toContain(`  ${profile} 0/1`);
+  }
+  expect(
+    caseProblems({ ...test, source: '' }, { ...task, pageid: 96 })
+  ).toEqual([]);
+});
+
 it('counts only current populated contracts in the inventory bar', () => {
   const test = completeInventoryFixture();
   const tasks = [1, 2, 3, 4].map((pageid) => ({
@@ -1004,15 +1031,9 @@ describe('Rosetta Code conformance', () => {
   it('requires current textual fixtures and a binary fixture per observation', () => {
     const task = { ...page(1, 11), revision: 11 };
     const test = {
+      ...completeInventoryFixture(),
       revision: 11,
-      source: '',
-      sources: Object.fromEntries(
-        rosettaTargets
-          .filter((target) => target !== 'javascript')
-          .map((target) => [target, ''])
-      ),
       runs: [{ stdout: '' }],
-      binaries: { wasm: ['AA=='], 'jvm-class': ['AA=='] },
     };
     expect(inventoryProblems([task], new Map()).length).toBe(1);
     expect(inventoryProblems([task], new Map([[1, test]])).length).toBe(0);
@@ -1023,7 +1044,7 @@ describe('Rosetta Code conformance', () => {
     expect(caseProblems(test, task)).toEqual([
       `missing independent source coverage (1/${rosettaTargets.length - 1} non-reference language identifiers)`,
     ]);
-    test.sources.python = '';
+    test.sources.python = 'fixture';
     expect(
       caseProblems(
         { ...test, runs: [{ stdout: '', files: { 'folder/input.txt': '' } }] },
@@ -1068,7 +1089,7 @@ describe('Rosetta Code conformance', () => {
     const test = {
       source: 'source',
       runs: [{ stdout: 'expected' }],
-      binaries: { wasm: ['AA=='], 'jvm-class': ['AQ=='] },
+      binaries: greeting.binaries,
     };
     const engine = {
       name: 'engine',
@@ -1106,13 +1127,15 @@ describe('Rosetta Code conformance', () => {
     const test = {
       source: 'text reference',
       runs: [{ stdout: 'expected' }],
-      binaries: { wasm: ['AA=='], 'jvm-class': ['AQ=='] },
+      binaries: greeting.binaries,
     };
     const engine = {
       name: 'engine',
       binary: () => 'binary translation',
       assertMeaning(source, translation, from) {
-        expect(source).toEqual(Buffer.from([from === 'wasm' ? 0 : 1]));
+        expect(source).toEqual(
+          Buffer.from(greeting.binaries[from][0], 'base64')
+        );
         expect(translation).toBe('binary translation');
       },
     };
@@ -1190,17 +1213,19 @@ it('runs one checked translation per leg and propagates independent input failur
 
 it('decodes identical binary runs once while checking each input in order', () => {
   const fixtures = ['first', 'second', 'third', 'last'];
+  const [a] = greeting.binaries.wasm;
+  const [b] = empty.binaries.wasm;
   const test = {
     source: 'text reference',
     runs: fixtures.map((input) => ({ input, stdout: input })),
-    binaries: { wasm: ['AA==', 'AA==', 'AQ==', 'AA=='] },
+    binaries: { wasm: [a, a, b, a] },
   };
   const decoded = [];
   const observed = [];
   const engine = {
     name: 'engine',
     binary: (sample) => {
-      decoded.push(sample[0]);
+      decoded.push(sample.toString('base64'));
       return 'translated';
     },
     assertMeaning() {},
@@ -1221,7 +1246,7 @@ it('decodes identical binary runs once while checking each input in order', () =
     { observe, formats: ['wasm'] }
   );
   expect(problems).toEqual([]);
-  expect(decoded).toEqual([0, 1, 0]);
+  expect(decoded).toEqual([a, b, a]);
   expect(observed).toEqual(
     ['wasm', 'javascript'].flatMap((target) =>
       fixtures.map((input) => [target, input])

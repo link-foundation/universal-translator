@@ -494,8 +494,9 @@ export function isInfiniteLoop(parser, word) {
 
 // JavaScript and TypeScript allow one statement in place of a block.
 export function controlBody(parser) {
-  // An if at the end of a native method can supply its return value.
-  if (parser.rattleNative) {
+  // Turning a native branch value into an explicit return splits the
+  // function's AnTT postcondition into different goals for each branch.
+  if (parser.syntax.preserveBorrows) {
     return parser.rattleValueBranch();
   }
   if (!['javascript', 'typescript'].includes(parser.syntax.id)) {
@@ -1029,3 +1030,9 @@ function pythonEnumerate(parser) {
   });
   return node('Statements', { statements: [initialize, loop] });
 }
+
+const elseWords = ['else', 'elif', 'elsif', 'elseif'];
+export const startsElse = (parser, offset = 0) =>
+  [...elseWords, parser.syntax.elseIf ?? 'else'].some((word) =>
+    parser.is(word, offset)
+  );

@@ -152,3 +152,41 @@ console.log(text);
         assert!(error.to_string().contains("real-number"), "{error}");
     }
 }
+
+#[test]
+fn packs_computed_bash_vector_elements_after_lifting_real_operations_in_order() {
+    let source = r#"function storage(n) {
+  return new Array(n).fill(0.0);
+}
+function ratio(x, scale) {
+  return x / scale;
+}
+function signs(data) {
+  let out = "";
+  for (let i = 0; i < data.length; i++) {
+    if (data[i] < 0.0) {
+      out += "-";
+    } else {
+      out += "+";
+    }
+  }
+  return out;
+}
+const values = storage(3);
+values[1] = -2.5;
+const scale = 0.5;
+console.log(signs([ratio(values[1], scale), ratio(1.25, scale), values[1 + 0], 1e-8]));
+console.log(signs([1e-8, -0.1]));
+"#;
+    read_back(source, "bash");
+    let written = translate(source, "javascript", "bash");
+    assert!(written.contains(r#"signs "$REPLY_1 $REPLY "#), "{written}");
+    let malformed = written.replace("$REPLY_1 $REPLY", "$REPLY_1$REPLY");
+    let translator = Translator::new();
+    assert!(translator.to_meta(&malformed, "bash").is_err());
+    let zero = source.replace("x / scale", "x / 0.0");
+    let error = translator
+        .translate(&zero, "javascript", "bash", super::Mode::default())
+        .unwrap_err();
+    assert!(error.to_string().contains("real-number"), "{error}");
+}

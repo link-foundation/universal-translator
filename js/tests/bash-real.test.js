@@ -578,3 +578,50 @@ console.log(text);
     );
   }
 });
+
+it('packs computed Bash vector elements after lifting real operations in order', () => {
+  const source = `function storage(n) {
+  return new Array(n).fill(0.0);
+}
+function ratio(x, scale) {
+  return x / scale;
+}
+function signs(data) {
+  let out = "";
+  for (let i = 0; i < data.length; i++) {
+    if (data[i] < 0.0) {
+      out += "-";
+    } else {
+      out += "+";
+    }
+  }
+  return out;
+}
+const values = storage(3);
+values[1] = -2.5;
+const scale = 0.5;
+console.log(signs([ratio(values[1], scale), ratio(1.25, scale), values[1 + 0], 1e-8]));
+console.log(signs([1e-8, -0.1]));
+`;
+  const written = checkProgram(translator.toMeta(source, 'javascript'));
+  assert.ok(written.includes('signs "$REPLY_1 $REPLY '), written);
+  assert.throws(() =>
+    translator.toMeta(
+      written.replace('$REPLY_1 $REPLY', '$REPLY_1$REPLY'),
+      'bash'
+    )
+  );
+  assert.throws(
+    () =>
+      translator.translate(
+        source.replace('x / scale', 'x / 0.0'),
+        'javascript',
+        'bash'
+      ),
+    /real-number/u
+  );
+  if (!translationOnly) {
+    assert.equal(run(written), '-+-+\n+-\n');
+    assert.throws(() => run(written.replace('scale=0.5', 'scale=0.0')));
+  }
+});

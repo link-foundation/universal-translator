@@ -217,7 +217,7 @@ fn rattle_format_macro_returns_an_owned_string() {
     let out =
         translate(r#"fn describe<T: ?Sized>(value: &T) -> String { format!("{:?}", value) }"#);
     assert!(out.contains("-> String"), "{out}");
-    assert!(out.contains(r#"return format!("{:?}", value);"#), "{out}");
+    assert!(out.contains("\n    format!(\"{:?}\", value)\n}"), "{out}");
     assert_eq!(translate(&out), out);
 }
 
@@ -246,7 +246,7 @@ fn nested_rattle_closures() {
         "|x: &mut u8| *x *= 2",
         "|i: usize, value: u8| data[i] = value",
         "|mut n: u8| -> u8 {",
-        "return n;",
+        "\n        n\n    }",
     ] {
         assert!(out.contains(part), "{out}");
     }
@@ -1476,5 +1476,24 @@ fn missing_items_after_attributes_or_qualifiers() {
                 .contains("expected item after attributes or qualifiers"),
             "{err}"
         );
+    }
+}
+
+#[test]
+fn keeps_named_union_fields_separate_from_structs() {
+    let t = Translator::new();
+    let translate = |s: &str| t.translate_with(s, "rattle", "rattle", Options::default());
+    let code = "pub union Bits<T> {
+    /// Overlapping fields
+    pub whole: u16,
+    other: T,
+}
+fn main() {}";
+    let out = translate(code).unwrap();
+    assert!(out.contains("pub union Bits<T> {"), "{out}");
+    assert!(out.contains("Overlapping fields\n    pub whole: u16,"));
+    assert_eq!(translate(&out).unwrap(), out);
+    for bad in ["union Byte;", "union Byte(u8);", "union Byte {}"] {
+        assert!(translate(bad).is_err(), "{bad}");
     }
 }

@@ -1,3 +1,4 @@
+import { releasePayload } from './recipe-sql-lifetimes.mjs';
 import { lineScript } from './recipe-sql-lines.mjs';
 // Render validated recipe operands, recursive state transitions and
 // SQLite shell scripts that do not require a recursive query.
@@ -141,7 +142,12 @@ export function render(steps, columns, textTables) {
   if (!columns.length && steps.every((row) => row.output)) {
     return steps.map((row) => `SELECT ${row.output};`).join('\n');
   }
-  return recursiveQuery(steps, columns, lineAccumulator(steps, columns));
+  const accumulator = lineAccumulator(steps, columns);
+  return recursiveQuery(
+    accumulator ? steps : releasePayload(steps, columns),
+    columns,
+    accumulator
+  );
 }
 
 function recursiveQuery(steps, columns, accumulator) {

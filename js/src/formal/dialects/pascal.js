@@ -420,6 +420,7 @@ const parser = (Base) =>
             this.hasPascalImports ||= unit.toLowerCase() !== 'system';
             items.push(node('Import', { text: `uses ${unit}` }));
           } while (this.accept(','));
+          this.accept(';');
         } else if (this.accept('type')) {
           readTypeAlias(this);
         } else if (this.is('function') || this.is('procedure')) {

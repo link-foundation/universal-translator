@@ -14,6 +14,7 @@ import { profiles } from '../../examples/rosetta/priority/verified-recipes.mjs';
 import { readbackProfiles } from '../../examples/rosetta/priority/readback-profiles.mjs';
 import {
   assertBehavior,
+  checkedTranslation,
   fixtureObserver,
   javascriptEngine,
   prepareReadbacks,
@@ -397,6 +398,83 @@ it('keeps the current vector length through straight-line SQLite appends', () =>
   assert.throws(() => sqlSource(rows), /Unsupported array-append recipe/u);
 });
 
+it('preserves one draw per move and validates the bounds of a random index', () => {
+  for (const [page, sides] of [
+    [11500, 6],
+    [11933, 20],
+  ]) {
+    const rows = recipe(page);
+    const sql = sqlSource(rows);
+    assert.ok(sql.includes(`ut_random_below(${sides})`));
+    assert.equal(sql.match(/ut_random_below/gu)?.length, 1);
+    assert.match(sql, /ut_read_line\(\)/u);
+    assert.match(sql, /json_extract\(/u);
+    assert.ok(sqlitePages.includes(page));
+    checkInput('sql', page);
+  }
+  const outside = recipe(11933);
+  outside.at(-2)[2].value[1].index[1].arguments[1][0][1] = '21';
+  assert.throws(() => sqlSource(outside), /Unsupported SQL/u);
+  const missingEof = recipe(11500);
+  missingEof.find(([, kind]) => kind === 'if')[2].condition[1].right[1].right =
+    ['text', 'end'];
+  assert.throws(() => sqlSource(missingEof), /Unsupported SQL/u);
+  const stalled = recipe(11500);
+  stalled.at(-1)[2].value[1].right[1] = '0';
+  assert.throws(() => sqlSource(stalled), /Unsupported SQL/u);
+});
+
+it('counts standalone SQL records exactly once alongside generated sources', () => {
+  const fixture = JSON.parse(
+    readFileSync(
+      new URL('../../examples/rosetta/7796.json', import.meta.url),
+      'utf8'
+    )
+  );
+  assert.match(fixture.sources.sql, /ut_append_file\(/u);
+  assert.equal(Object.hasOwn(priorityInputs(recipe(7796), 7796), 'sql'), false);
+  verifySource(fixture, 'sql', javascriptEngine());
+});
+
+it('reads a fresh line per call and stops without dropping an unterminated line', () => {
+  const rows = recipe(6833);
+  const sql = sqlSource(rows);
+  const js = checkedTranslation(javascriptEngine(), sql, 'sql', 'javascript');
+  const runs = [
+    { input: '', stdout: '' },
+    { input: 'a\r\n\n🦊\0e\u0301\r', stdout: '1\n0\n5\n' },
+  ];
+  const observe = fixtureObserver();
+  assertBehavior(observe, sql, 'sql', runs);
+  assertBehavior(observe, js, 'javascript', runs);
+  const eof = rows.find(([, kind]) => kind === 'return-value');
+  eof[2].value = ['number', '1'];
+  assert.throws(() => sqlSource(rows), /Unsupported SQL/u);
+  const stalled = recipe(6833);
+  stalled.find(
+    ([, kind, term]) => kind === 'assign' && term.value[0] === 'read-character'
+  )[2].value = ['text', 'x'];
+  assert.throws(() => sqlSource(stalled), /Unsupported SQL/u);
+});
+
+it('keeps SQLite random draws outside repeated character scans', () => {
+  for (const page of [6102, 6114]) {
+    const rows = recipe(page);
+    const sql = sqlSource(rows);
+    assert.equal(sql.match(/ut_random_below\(10\)/gu)?.length, 1);
+    assert.match(sql, /ut_read_character\(\)/u);
+    assert.ok(sqlitePages.includes(page));
+    checkInput('sql', page);
+    const eof = rows.find(([, kind]) => kind === 'if')[2].condition;
+    eof[1].right = ['text', 'stop'];
+    assert.throws(() => sqlSource(rows), /Unsupported SQL/u);
+    eof[1].right = ['text', ''];
+    const search = rows.find(([, kind]) => kind === 'for-stepped');
+    search[2].step = ['number', '1'];
+    assert.throws(() => sqlSource(rows), /Unsupported SQL/u);
+  }
+});
+
 it('rejects filters with a changed input cursor, slice step or array index', () => {
   const characters = recipe(955);
   assert.match(sqlSource(characters), /ut_read_character/u);
@@ -415,12 +493,11 @@ it('rejects filters with a changed input cursor, slice step or array index', () 
   assert.throws(() => sqlSource(counts), /Unsupported SQL recipe/u);
 });
 
-for (let start = 0; start < sqlitePages.length; start += 16) {
-  const batch = sqlitePages.slice(start, start + 16);
-  it(`checks independent SQLite scripts from page ${batch[0]} to ${batch.at(-1)}`, () => {
-    for (const pageid of batch) {
-      checkInput('sql', pageid);
-    }
+// Run each proof independently so a long loop (e.g. the 100,000 draws on
+// page 13005) does not consume the time budget for unrelated programs.
+for (const pageid of sqlitePages) {
+  it(`checks the independent SQLite script for page ${pageid}`, () => {
+    checkInput('sql', pageid);
   });
 }
 
@@ -444,6 +521,15 @@ it('compares words and guarded text elements in Bash searches', () => {
 
 it('preserves Bash real arrays, matrix powers and string decoders', () => {
   for (const pageid of [10646, 11752, 12274, 12288, 12451, 12717, 20173]) {
+    checkInput('bash', pageid);
+  }
+});
+
+it('reads back Bash digit searches, sequence generators and biorhythms', () => {
+  for (const pageid of [
+    9987, 12509, 12523, 12655, 12667, 12756, 12819, 13005, 13030, 13066, 13279,
+    13947, 14395, 18733, 18874, 21042,
+  ]) {
     checkInput('bash', pageid);
   }
 });
@@ -511,13 +597,10 @@ it('checks LLVM branches, argv, integer flags, vectors and file bytes', () => {
   }
 });
 
-it('rejects floating-point vectors in the integer LLVM profile', () => {
-  const rows = recipe(2257);
-  assert.throws(
-    () => profiles.llvm.render(rows),
-    /Unsupported LLVM type double\[\]/u
-  );
-  assert.equal(Object.hasOwn(priorityInputs(rows, 2257), 'llvm'), false);
+it('loads floating-point vectors using the LLVM binary64 type', () => {
+  const { llvm } = priorityInputs(recipe(2257), 2257);
+  assert.match(llvm, /load double, ptr/u);
+  checkInput('llvm', 2257);
 });
 
 it('checks ARM64 calls, flags, argv, array results and byte output', () => {
@@ -531,14 +614,7 @@ for (const profile of ['jvm', 'cil']) {
     for (const pageid of [2311, 7921, 889, 423, 403, 9701]) {
       checkInput(profile, pageid);
     }
-    assert.throws(
-      () => profiles[profile].render(recipe(2257)),
-      /Unsupported managed type|Expected integer literal/u
-    );
-    assert.equal(
-      Object.hasOwn(priorityInputs(recipe(2257), 2257), profile),
-      false
-    );
+    checkInput(profile, 2257);
   });
 }
 
@@ -746,8 +822,21 @@ it('reserves only the elements written by a counted append loop', () => {
     const js = javascriptEngine().translate(source, 'nasm', 'javascript');
     assertBehavior(fixtureObserver(), js, 'javascript', fixture.runs);
   }
-  const rows = recipe(10451);
-  rows[5][2].value[1].index = ['number', '2'];
+  // Start with two initialized values and append the current element.
+  // Reading slot two instead would read past the end on the first iteration.
+  const rows = recipe(7461);
+  const one = ['number', '1'];
+  rows[4][2].value = ['array', { elements: ['items', [one, one]] }];
+  const append = rows[7][2];
+  rows[6][2].condition[1].left = ['length', { array: append.array }];
+  append.value = ['element', { array: append.array, index: rows[5][2].name }];
+  rows.splice(8, 0, globalThis.structuredClone(rows[7]));
+  const source = profiles.nasm.render(rows);
+  const js = javascriptEngine().translate(source, 'nasm', 'javascript');
+  assertBehavior(fixtureObserver(), js, 'javascript', [
+    { stdout: '1\n'.repeat(11) },
+  ]);
+  append.value[1].index = ['number', '2'];
   assert.throws(
     () => profiles.nasm.render(rows),
     /Unsupported array-append recipe/u
@@ -766,4 +855,74 @@ it('keeps effectful Lean operands inside the short-circuit actions', () => {
     assert.ok(source.includes(`← _root_.${op} (do return`), source);
   }
   checkInput('lean', 5351);
+});
+
+it('reads Bash percolation, expression searches and consecutive divisor counts', () => {
+  for (const pageid of [9677, 11549, 14182]) {
+    checkInput('bash', pageid);
+  }
+});
+
+it('calls standalone Bash predicates directly inside loop bodies', () => {
+  for (const [pageid, condition] of [
+    [11682, '(!REPLY)'],
+    [14176, 'REPLY'],
+  ]) {
+    const source = profiles.bash.render(recipe(pageid));
+    assert.ok(source.includes(`if (( ${condition} )); then`));
+    checkedTranslation(javascriptEngine(), source, 'bash', 'javascript');
+  }
+});
+
+it('reads real Bash callback dispatch and recursive predicates before native review', () => {
+  for (const pageid of [796, 11682]) {
+    const source = profiles.bash.render(recipe(pageid));
+    const js = checkedTranslation(
+      javascriptEngine(),
+      source,
+      'bash',
+      'javascript'
+    );
+    const { runs } = JSON.parse(
+      readFileSync(
+        new URL(`../../examples/rosetta/${pageid}.json`, import.meta.url),
+        'utf8'
+      )
+    );
+    assertBehavior(fixtureObserver(), js, 'javascript', runs);
+  }
+});
+
+it('rejects mixed integer and real results in the same Bash dispatcher', () => {
+  const rows = recipe(796);
+  const callback = rows.find(
+    ([, key, fields]) =>
+      key === 'return-value' && fields.value[0] === 'multiply'
+  );
+  callback[2].value = ['number', '3'];
+  assert.throws(
+    () => profiles.bash.render(rows),
+    /matching numeric Bash callback signatures/u
+  );
+});
+
+it('reads binary64 array arithmetic in independent machine inputs', () => {
+  for (const pageid of [2257, 13030]) {
+    const { runs } = JSON.parse(
+      readFileSync(
+        new URL(`../../examples/rosetta/${pageid}.json`, import.meta.url),
+        'utf8'
+      )
+    );
+    for (const id of ['arm64', 'llvm', 'gas', 'nasm', 'jvm', 'cil']) {
+      const source = profiles[id].render(recipe(pageid));
+      const js = checkedTranslation(
+        javascriptEngine(),
+        source,
+        id,
+        'javascript'
+      );
+      assertBehavior(fixtureObserver(), js, 'javascript', runs);
+    }
+  }
 });

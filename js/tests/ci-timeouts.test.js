@@ -281,6 +281,7 @@ describe('CI timeout policy', () => {
       'changeset-check': 10,
       lint: 10,
       test: 20,
+      'release-smoke': 12,
       'language-parity': 15,
       'rosetta-inventory': 9,
       translation: 45,
@@ -307,10 +308,19 @@ describe('CI timeout policy', () => {
         ...Object.keys(expectedTimeouts),
         'cross-language',
         'priority-inputs',
+        'rattle-verdicts',
       ].sort()
     );
     expect(getJobBlock(releaseWorkflow, 'cross-language')).toContain(
       'uses: ./.github/workflows/cross-language.yml'
+    );
+
+    const proofs = '.github/workflows/rattle-verdicts.yml';
+    expect(getJobBlock(releaseWorkflow, 'rattle-verdicts')).toContain(
+      `uses: ./${proofs}`
+    );
+    expect(getTimeoutMinutes(readWorkflow(proofs), 'rattle-verdicts')).toBe(
+      120
     );
 
     const priority = '.github/workflows/priority-inputs.yml';

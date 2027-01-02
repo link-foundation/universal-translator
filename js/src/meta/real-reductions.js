@@ -551,12 +551,21 @@ function checkedLoops({ statements }) {
   return checked;
 }
 
+// A single real is formatted for a common library write. Its expression
+// must still pass the normal arithmetic checks as the tree is walked.
+function arithmeticInterpolation(parts) {
+  return (
+    (parts.length === 1 && parts[0].type === 'real') ||
+    parts.every((part) => ['Text', 'Name'].includes(part.kind))
+  );
+}
+
 function arithmeticNode(item, constants) {
   switch (item.kind) {
     case 'CountingLoop':
       return numericLoop(item);
     case 'Interpolation':
-      return item.parts.every((part) => ['Text', 'Name'].includes(part.kind));
+      return arithmeticInterpolation(item.parts);
     case 'If':
       return numericCondition(item);
     case 'Function':
@@ -605,12 +614,31 @@ function rememberLiteral(constants, item) {
 // order. Reject singular, overflowing and underflowing results before awk.
 function boundedPowers(program) {
   const constants = new Map();
-  const read = (operand) =>
-    operand.kind === 'Number'
-      ? operand.value
-      : operand.kind === 'Name'
-        ? constants.get(operand.name)
-        : undefined;
+  function read(operand) {
+    if (operand.kind === 'Number') {
+      return operand.value;
+    }
+    if (operand.kind === 'Name') {
+      return constants.get(operand.name);
+    }
+    // An exponent can itself be an integer power evaluated by Bash.
+    // Check every intermediate before allowing the outer awk call.
+    if (
+      operand.kind === 'Binary' &&
+      operand.operator === 'power' &&
+      operand.type === 'integer'
+    ) {
+      const base = read(operand.left);
+      const degree = read(operand.right);
+      if (
+        Number.isSafeInteger(base) &&
+        Number.isSafeInteger(degree) &&
+        degree >= 0
+      ) {
+        return base ** degree;
+      }
+    }
+  }
   if (!program.main || program.functions?.length) {
     return false;
   }
@@ -639,6 +667,72 @@ function boundedPowers(program) {
     rememberLiteral(constants, statement);
   }
   return true;
+}
+
+const formattedTypes = new Set(['text', 'integer', 'real', 'array', arrayType]);
+
+function formattedBinary(item) {
+  return (
+    numericBinary(item) ||
+    (item.operator === 'realDivide' && item.right.kind !== 'Number') ||
+    (['and', 'or', 'equal', 'notEqual'].includes(item.operator) &&
+      item.left.type === 'boolean' &&
+      item.right.type === 'boolean')
+  );
+}
+
+const formattedNodes = {
+  Function: (item) =>
+    item.parameters.every((p) => formattedTypes.has(p.type)) &&
+    formattedTypes.has(item.returnType),
+  ArrayLiteral: (item) =>
+    item.type !== arrayType ||
+    item.elements.every((e) => ['real', 'integer'].includes(e.type)),
+  Binary: formattedBinary,
+  Unary: (item) =>
+    item.operator === 'negate' && ['real', 'integer'].includes(item.type),
+  Interpolation: (item) =>
+    item.parts.every((part) => ['integer', 'text'].includes(part.type)),
+  Print: (item) => item.value.type === 'text',
+};
+
+function iterativeFormatter(fn) {
+  if (!bashRealFormatter(fn)) {
+    return false;
+  }
+  let iterates = false;
+  walk(fn.body, (item) => {
+    iterates ||= ['CountingLoop', 'While'].includes(item.kind);
+  });
+  return iterates;
+}
+
+// Numeric kernels can consume and produce non-dyadic values when their
+// output is formatted by the program itself. Keep binary64 intermediates
+// in awk and never expose the shell's decimal spelling as user output.
+function formattedArithmetic(program) {
+  if (!program.functions?.some(iterativeFormatter)) {
+    return false;
+  }
+  let supported = true;
+  let output = false;
+  walk(program, (item) => {
+    output ||= ['WriteFile', 'Print'].includes(item.kind);
+    if (
+      ![
+        'CountingLoop',
+        'While',
+        'LoopControl',
+        'TextCompare',
+        'TextLength',
+        'TextItem',
+        'WriteFile',
+      ].includes(item.kind)
+    ) {
+      supported &&= (formattedNodes[item.kind] ?? arithmeticNode)(item);
+    }
+  });
+  return supported && output;
 }
 
 export function bashArithmetic(program) {
@@ -671,6 +765,7 @@ export function bashArithmetic(program) {
     checkPowers ||= integerPower(item);
   });
   return (
-    supported && unchecked === 0 && (!checkPowers || boundedPowers(program))
+    ((supported && unchecked === 0) || formattedArithmetic(program)) &&
+    (!checkPowers || boundedPowers(program))
   );
 }

@@ -883,3 +883,40 @@ fn checks_capacity_before_recovering_appends_through_jvm_index_conversions() {
         assert!(!wrong.equivalent, "{to}");
     }
 }
+
+#[test]
+fn recursive_bash_bits_require_condition_only_observations() {
+    let shell = r#"test_bit() {
+  local n=$1
+  if (( n > 1 )); then
+    test_bit $(( (n / 2) )); return
+  fi
+  REPLY=1; return
+}
+if (( (!$(test_bit 4; echo $REPLY)) )); then
+  printf '%s\n' 7
+fi
+"#;
+    let t = Translator::new();
+    let result = |text: &str| {
+        let meta = t.to_meta(text, "bash").unwrap();
+        meta.nodes("functions")[0]
+            .str("returnType")
+            .unwrap()
+            .to_owned()
+    };
+    assert_eq!(result(shell), "boolean");
+    assert_eq!(result(shell.split("if (( (!").next().unwrap()), "integer");
+    assert_eq!(
+        result(&format!("{shell}test_bit 5\nprintf '%s\\n' \"$REPLY\"\n")),
+        "integer"
+    );
+    assert_eq!(result(&shell.replace("REPLY=1", "REPLY=3")), "integer");
+    assert_eq!(
+        result(&shell.replace(
+            "test_bit $(( (n / 2) )); return",
+            "REPLY=$(( 1 + $(test_bit 1; echo $REPLY) )); return"
+        )),
+        "integer"
+    );
+}

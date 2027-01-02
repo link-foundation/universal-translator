@@ -1,3 +1,9 @@
+import assert from 'node:assert/strict';
+import { profiles } from '../../examples/rosetta/priority/verified-recipes.mjs';
+import {
+  checkNativeErrors,
+  checkErrorLink,
+} from '../../experiments/issue-89/rattle-errors.mjs';
 import { describe, expect, it } from 'test-anywhere';
 import { spawnSync } from 'node:child_process';
 import {
@@ -216,6 +222,46 @@ itUnless(sandboxed, noPosixShell)(
   }
 );
 
+itUnless(sandboxed, noPosixShell)(
+  'shares every reviewed Bash page across native workers exactly once',
+  () => {
+    function tasks(translationOnly) {
+      const result = spawnSync(
+        'bash',
+        ['scripts/check-priority-inputs.sh', '--list-tasks'],
+        {
+          env: {
+            ...process.env,
+            UT_PRIORITY_GROUP: 'native',
+            UT_TRANSLATION_ONLY: translationOnly,
+            UT_RUST: '',
+          },
+          encoding: 'utf8',
+          timeout: 10000,
+        }
+      );
+      assert.equal(result.status, 0, result.stderr);
+      return result.stdout.trim().split('\n');
+    }
+    const native = tasks('');
+    const pages = native.filter((row) => row.startsWith('bash '));
+    assert.ok(pages.length >= 4);
+    assert.deepEqual(
+      pages.flatMap((row) => row.split(' ').slice(1).map(Number)),
+      profiles.bash.reviewed
+    );
+    assert.deepEqual(
+      native.filter((row) => !pages.includes(row)),
+      Object.keys(profiles).filter((key) => key !== 'bash')
+    );
+    assert.deepEqual(tasks('1'), Object.keys(profiles));
+    assert.match(
+      readFileSync('scripts/check-priority-inputs.sh', 'utf8'),
+      /xargs -L 1 -P/u
+    );
+  }
+);
+
 // Pass paths and test data directly to the process, outside a shell command.
 function runDialect({ files, translator, args = [], env = {} }) {
   const dir = mkdtempSync(join(tmpdir(), 'rattle dialect-'));
@@ -273,6 +319,16 @@ exit 1
   }
 );
 
+itUnless(sandboxed, noPosixShell)(
+  'checks the Rattle script preamble separately from block comments',
+  () => {
+    const source = '\uFEFF#!/usr/bin/env run "/*\n// header\n\nfn main() {}\n';
+    const result = runDialect({ files: { 'input.rt': source } });
+    expect(result.stdout).toContain('input.rt ok');
+    expect(result.status).toBe(0);
+  }
+);
+
 it('includes the pinned Rattle library and linked dialect Rust sources in paired readback', () => {
   const script = readFileSync('scripts/check-rattle-dialect.sh', 'utf8');
   expect(script).toContain('/rattle/library/');
@@ -281,6 +337,17 @@ it('includes the pinned Rattle library and linked dialect Rust sources in paired
     '"$source_dir/rattle/compiler" --compiler --include-rs --pinned'
   );
   expect(script).toContain('"$source_dir/rattle/tests/dialect" --include-rs');
+  expect(script).toContain(
+    'stage_vendor comprehensive-rust first_programs/generic_search_tree/src/main.rt'
+  );
+  expect(script).toContain(
+    'stage_vendor rust language/families/lending/src/lib.rt'
+  );
+  expect(script).toContain(
+    'stage_vendor rust-blog language/families/app/src/main.rt'
+  );
+  expect(script).toContain(' -eq 78');
+  expect(script).toContain('"$suite" --include-rs');
   expect(script).toContain(
     '"$source_dir/rattle/library" --library --include-rs'
   );
@@ -342,5 +409,85 @@ esac
     expect(audit('unexpected syntax', stable).status).toBe(1);
     expect(audit(reason, [{ translation: 'fn changed() {}' }]).status).toBe(1);
     expect(audit(reason, []).status).toBe(1);
+  }
+);
+
+itUnless(sandboxed, noPosixShell)(
+  'separates Rattle reader rejections from later errors and requires every pinned fixture',
+  () => {
+    const files = {
+      'errors/syntax.rt': 'pub fn broken() {',
+      'errors/later.rt': 'fn valid() {}',
+    };
+    const args = ['--errors'];
+    const subset = runDialect({ files, args });
+    expect(subset.status).toBe(0);
+    expect(subset.stdout).toContain('Expected rejections 1 of 1');
+    expect(subset.stdout).toContain('Stable translations 1 of 1');
+    expect(runDialect({ files, args: [...args, '--pinned'] }).status).toBe(1);
+    expect(
+      runDialect({ files: { 'errors/syntax.rt': 'fn valid() {}' }, args })
+        .status
+    ).toBe(1);
+    expect(
+      runDialect({ files: { 'errors/later.rt': 'fn broken() {' }, args }).status
+    ).toBe(1);
+  }
+);
+
+itUnless(sandboxed, noPosixShell)(
+  'matches the original Rattle stderr exactly and preserves ordered errors after translation',
+  () => {
+    const dir = mkdtempSync(join(tmpdir(), 'rattle errors-'));
+    try {
+      const compiler = join(dir, 'rattle');
+      const file = 'errors/later.rs';
+      mkdirSync(join(dir, 'errors'));
+      writeFileSync(join(dir, file), 'original');
+      writeFileSync(
+        join(dir, 'errors/later.stderr'),
+        'error: one\n  source\nerror: two\n'
+      );
+      writeFileSync(
+        compiler,
+        `#!/usr/bin/env bash
+set -eu
+test "\${!#}" = later.rs || exit 10
+for crate in core std low; do
+  [[ "$*" == *"/$crate.rti"* && "$*" == *"/$crate.rtc"* ]] || exit 11
+done
+case "$(cat later.rs)" in
+  original) printf 'error: one\\n  source\\nerror: two\\n' >&2 ;;
+  ok) printf 'error: one\\n  changed span\\nerror: two\\n' >&2 ;;
+  reordered) printf 'error: two\\nerror: one\\n' >&2 ;;
+  wrong-status) exit 2 ;;
+  accepted) exit 0 ;;
+esac
+exit 1
+`,
+        { mode: 0o700 }
+      );
+      const run = (output) =>
+        checkNativeErrors(dir, file, output, [dir, compiler]);
+      run(undefined);
+      run('ok');
+      for (const output of ['reordered', 'empty', 'wrong-status', 'accepted']) {
+        assert.throws(
+          () => run(output),
+          /Changed translated errors|Expected rejection/u
+        );
+      }
+      writeFileSync(
+        join(dir, 'errors/later.stderr'),
+        'error: one\nerror: two\n'
+      );
+      assert.throws(() => run('ok'), /Changed original diagnostic/u);
+      assert.throws(
+        () => checkErrorLink(dir, 'errors/bodies.rt', join(dir, file)),
+        /Unexpected Rattle errors link/u
+      );
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
   }
 );

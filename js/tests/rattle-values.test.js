@@ -376,8 +376,8 @@ it('keeps conditional routines with the same name in declaration order', () => {
   const out = translator.translate(code, 'rattle', 'rattle');
   assert.ok(out.includes('#[cfg(debug_assertions)] pub fn mode()'), out);
   assert.ok(out.includes('#[cfg(not(debug_assertions))] pub fn mode()'), out);
-  assert.ok(out.includes('return 1;'), out);
-  assert.ok(out.includes('return 0;'), out);
+  assert.ok(out.includes('\n    1\n}'), out);
+  assert.ok(out.includes('\n    0\n}'), out);
   assert.equal(translator.translate(out, 'rattle', 'rattle'), out);
 });
 
@@ -749,7 +749,7 @@ it('keeps multiline proof boundaries stable before a return', () => {
     out
   );
   assert.ok(out.includes('prove! { x ≡ y };'), out);
-  assert.ok(out.includes('return y;'), out);
+  assert.ok(out.includes('\n    y\n}'), out);
   assert.equal(translator.translate(out, 'rattle', 'rattle'), out);
 });
 

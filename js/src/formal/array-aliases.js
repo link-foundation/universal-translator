@@ -68,7 +68,7 @@ function snapshot(source, literal, modified) {
   };
 }
 
-function storage(lines, copy) {
+function storage(lines, copy, functions) {
   const owners = new Map();
   const scalars = new Map();
   const literals = new Map();
@@ -76,7 +76,22 @@ function storage(lines, copy) {
   const aliases = new Map();
   const resized = new Set();
   const locals = { owners, scalars, stores, copy, literals, resized };
+  let passed = false;
   for (const line of lines) {
+    // A direct call can change elements but cannot reassign a caller's
+    // binding. Argument passing later determines which elements can change.
+    const call = line.expression;
+    if (
+      line.kind === 'Evaluate' &&
+      call.kind === 'Call' &&
+      functions.some((fn) => fn.name === call.callee) &&
+      call.arguments.length === 1 &&
+      call.arguments[0].kind === 'Name' &&
+      owners.has(call.arguments[0].name)
+    ) {
+      passed = true;
+      continue;
+    }
     if (!localStatement(line, locals)) {
       return undefined;
     }
@@ -84,7 +99,15 @@ function storage(lines, copy) {
       return undefined;
     }
   }
-  return stores.size && aliases.size ? { aliases, stores } : undefined;
+  if (!aliases.size || (!stores.size && !passed)) {
+    return undefined;
+  }
+  // A name captured by a function cannot be removed from the outer scope.
+  let captured = false;
+  walk(functions, (item) => {
+    captured ||= aliases.has(item.name);
+  });
+  return captured ? undefined : { aliases, stores };
 }
 
 function declareLocal(
@@ -622,12 +645,18 @@ function typedBindings(main, language) {
   return inheritOrigin({ ...main, statements }, main);
 }
 
+function supportsAliasResolution(language, functions) {
+  return functions.length
+    ? ['javascript', 'typescript'].includes(language)
+    : language === 'php' || shared.has(language);
+}
+
 export function resolveArrayAliases(program, language) {
   const copy = language === 'php';
   const lines = program.main?.statements;
+  const functions = program.functions ?? [];
   if (
-    (!copy && !shared.has(language)) ||
-    program.functions?.length ||
+    !supportsAliasResolution(language, functions) ||
     !lines?.some((s) => s.kind === 'Declaration' && s.value?.kind === 'Name')
   ) {
     return program;
@@ -640,16 +669,21 @@ export function resolveArrayAliases(program, language) {
   if (existingAppend) {
     return program;
   }
-  const typed = copy ? program.main : typedBindings(program.main, language);
-  const splits = copy ? [] : bindingSplits(typed);
+  const simpleScope = copy || functions.length > 0;
+  const typed = simpleScope
+    ? program.main
+    : typedBindings(program.main, language);
+  const splits = simpleScope ? [] : bindingSplits(typed);
   if (splits.length > 3) {
     const lowered = bufferBindings(typed);
     return lowered
       ? inheritOrigin({ ...program, main: lowered }, program)
       : program;
   }
-  const bindings = copy ? typed : separateBindings(pathBindings(typed, splits));
-  const changes = storage(bindings.statements, copy);
+  const bindings = simpleScope
+    ? typed
+    : separateBindings(pathBindings(typed, splits));
+  const changes = storage(bindings.statements, copy, functions);
   if (!changes) {
     return program;
   }

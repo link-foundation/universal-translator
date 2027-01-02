@@ -30,7 +30,7 @@ import { printUntrusted } from './github-actions-log.mjs';
 import { checkStagedFormatting } from './check-staged-formatting.mjs';
 import { runStrict } from './run-command.mjs';
 import { captureVersionTree, syncVersionLock } from './version-lock.mjs';
-import { stageReleaseMetadata } from './release-metadata.mjs';
+import { previewAdvance, stageReleaseMetadata } from './release-metadata.mjs';
 import { assertValidatedRelease } from './release-publication.mjs';
 
 // Import link-foundation libraries
@@ -183,7 +183,16 @@ async function main() {
     const remoteHead = (
       await runStrict('git', ['rev-parse', 'origin/main'])
     ).stdout.trim();
-    if (localHead !== remoteHead) {
+    if (
+      localHead === validatedSha &&
+      localHead !== remoteHead &&
+      (await previewAdvance(localHead, remoteHead))
+    ) {
+      // The preview writer shares the main lock but may have run first.
+      // This is still a pending release, so continue through versioning.
+      console.log(`Fast-forwarding over preview images to ${remoteHead}`);
+      await runStrict('git', ['merge', '--ff-only', remoteHead]);
+    } else if (localHead !== remoteHead) {
       // Only a prior version-only child of the validated commit is resumable.
       try {
         await assertValidatedRelease({

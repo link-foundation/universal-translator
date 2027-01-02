@@ -10,7 +10,11 @@ if (!/^[1-9]\d*\/[1-9]\d*$/u.test(shard)) {
 }
 const [number, count] = shard.split('/').map(Number);
 const files = ['js/src', 'rust/src'].flatMap((dir) =>
-  sourcePaths(root, /./u, dir)
+  // The two JSON strings are chunks of one compiled Wasm dependency.
+  // Its public entry points are exercised by rust-python.test.js.
+  sourcePaths(root, /./u, dir).filter(
+    (path) => !/^js\/src\/rust-python-[01]\.json$/u.test(path)
+  )
 );
 if (number > count || count > files.length) {
   throw new Error('Invalid shard');
@@ -34,6 +38,7 @@ if (directory) {
   }
 }
 const summary = {};
+const results = {};
 let blocked = false;
 for (const [index, path] of files.entries()) {
   if (index % count !== number - 1) {
@@ -48,11 +53,13 @@ for (const [index, path] of files.entries()) {
   }
   console.log(JSON.stringify(row));
   const totals = (summary[row.from] ??= {});
+  const counts = (results[row.from] ??= { roundtrip: 0, blocked: 0 });
+  counts[row.status]++;
   const key = row.stage ?? row.profile;
   totals[key] = (totals[key] ?? 0) + 1;
   blocked ||= row.status === 'blocked';
 }
-console.error(JSON.stringify({ shard, summary }));
+console.error(JSON.stringify({ shard, results, summary }));
 if (blocked) {
   process.exitCode = 1;
 }

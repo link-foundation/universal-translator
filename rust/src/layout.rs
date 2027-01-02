@@ -235,8 +235,22 @@ fn read_token(chars: &[char], index: usize, marks: &Marks) -> (Kind, usize, Stri
                     format!("w{}", word_key(&chars[index..end])),
                 )
             } else if is_operator_char(c) {
-                // Operators are runs of marks, so += is not read as + and =.
-                let end = run_while(chars, index, is_operator_char);
+                // Keep compound operators together but leave adjacent comment
+                // openers for the comment readers.
+                let mut end = index + 1;
+                while end < chars.len()
+                    && is_operator_char(chars[end])
+                    && !marks
+                        .line_comment
+                        .as_ref()
+                        .is_some_and(|mark| starts_at(chars, end, mark))
+                    && !marks
+                        .block_comment
+                        .as_ref()
+                        .is_some_and(|(open, _)| starts_at(chars, end, open))
+                {
+                    end += 1;
+                }
                 let text: String = chars[index..end].iter().collect();
                 (Kind::Operator, end, format!("p{text}"))
             } else {

@@ -6,6 +6,7 @@ import { spellName, forEachNamePart } from './names.js';
 
 const targets = new Set([
   'ada',
+  'bash',
   'pascal',
   'vb',
   'cpp',

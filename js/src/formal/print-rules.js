@@ -1,9 +1,14 @@
 import { inheritOrigin } from '../translation/source-origins.js';
 import { librarySpellings } from '../meta/ontology.js';
 import { redirectsNativePrint } from './standard-error.js';
-import { node, rewrite, text } from '../meta/tree.js';
+import { node, rewrite, text, walk } from '../meta/tree.js';
 import { languageSyntax } from './languages.js';
-import { isRustPrint, nativeRustPrint, rustPrintParts } from './rust-print.js';
+import {
+  isRustPrint,
+  nativeRustPrint,
+  rustPrintParts,
+  unresolvedCapture,
+} from './rust-print.js';
 
 // The output procedures of each language, described as data.
 const lineCalls = new Set(librarySpellings('library-print-line', 'call'));
@@ -235,13 +240,30 @@ function printFromRust(call, [format, ...values], named) {
 // Replace each known output procedure with the Print concept.
 export function recognizePrint(program, { from } = {}) {
   const syntax = from ? languageSyntax(from) : {};
+  // Captures without a source binding must remain in the format string.
+  // Turning them into later operands changes compiler diagnostic order.
+  const names = new Set();
+  if (syntax.id === 'rattle') {
+    walk(program, (item) => {
+      if (item.name && item.kind !== 'Name') {
+        names.add(item.name);
+      }
+      for (const param of item.parameters ?? []) {
+        names.add(param.name);
+      }
+      if (item.variable) {
+        names.add(item.variable);
+      }
+    });
+  }
   return rewrite(program, (current) => {
     if (current.kind !== 'Evaluate') {
       return current;
     }
     const expression = current.expression;
     if (expression.kind === 'Call') {
-      return redirectsNativePrint(expression, syntax)
+      return redirectsNativePrint(expression, syntax) ||
+        (syntax.id === 'rattle' && unresolvedCapture(expression, names))
         ? current
         : (printFromCall(expression, syntax) ?? current);
     }

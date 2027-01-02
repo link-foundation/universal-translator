@@ -61,17 +61,25 @@ node scripts/check-program-parity.mjs
 node scripts/check-active-requirements.mjs --parity
 ```
 
-The second check runs even after translation failures. It reports unfinished
-parity groups in [open requirements](REQUIREMENTS.md) and rejects missing
-historical groups. Move a group to the archive only after verifying each
-item. Upstream npm publication (UT-16.18.1) and administrative reporting
-(UT-16.22) remain tracked separately. This check supplements the independent
-[Rosetta inventory and native verification](../examples/rosetta/README.md).
-Pipeline Status fails if language parity, the Rosetta inventory or required
-conformance checks fail. The automatic and instant release jobs can publish
-intermediate versions while those checks are red. Both jobs still require
-the Rust translation tests, paired priority inputs and cross-language checks.
-Check the inventory for known gaps before relying on a particular translation.
+The second check runs even after translation failures. On pull requests,
+default-branch pushes and manual checks it fails on every unfinished group,
+including publication and investigation. It also rejects missing groups,
+invalid archives and unsupported completion claims. See [open requirements](REQUIREMENTS.md)
+and the [Rosetta inventory](../examples/rosetta/README.md).
+
+Pipeline Status requires the parity and Rosetta jobs independently of
+publication. The dedicated Rattle dispatch checks the pinned language
+programs and proof verdicts with both the JavaScript and Rust translators.
+It builds the Rust CLI from the selected revision. The full native dispatch
+reuses its tested Rust binary after checking the source tree.
+Automatic and instant publication require lint, credential preflight, a
+built and exercised Docker image, and the release smoke job. That job
+checks the public library, packed npm installation, CLI pipes, HTTP API,
+editor worker, web build and version integrity. Run
+`node scripts/smoke-test-release.mjs` after `npm ci` to repeat the offline
+product probes. The full Bun, Rust and cross-language suites still report
+to Pipeline Status. Check the inventory for known gaps before relying on a
+particular translation.
 
 ## Universal Translator's inventory
 
@@ -138,10 +146,11 @@ runtime-specific interfaces. A name match is an inventory pairing, not proof
 that two functions have identical behavior. All exported values are included so
 exported rule arrays and callable values remain visible.
 
-Every JSON and Links Notation file under `data/` (including ontology, natural,
-translation, grammar, definition and runtime contracts), and every file under
+The inventory tracks JSON, Links Notation, EBNF and keyword files under
+`data/`. These include ontology, natural language, translation, grammar,
+definition and runtime contracts. It also tracks every file under
 `examples/rules/`, `examples/programs/translated/`, `examples/programs/natural/`,
-and fragment goldens is tracked. Generated inventory shards are
+and `examples/programs/fragments/translated/`. Generated inventory shards are
 checksummed directly by the manifest to avoid self-reference. Every support
 capability/target pair is a separate record with its reason and source file.
 New declarations and files are found by regeneration, so updating a hash alone
@@ -175,6 +184,12 @@ These suites already discover the committed golden files and compare actual
 translation output. The new inventory complements their behavioral checks and
 reports drift in modules that are still maintained separately. The [self-translation audit](case-studies/issue-57/self-translation.md)
 checks whether the translator can convert whole modules and read them back.
+On PRs and main, the programs job runs
+`bun experiments/issue-57-session/audit-self-translation.mjs`. It reports
+refusals as failures and uploads the per-file JSONL as `self-translation`,
+even when another requirement fails. The [forward and reverse results](../dev/log/issues/104/pulls/105/self-translation.md)
+also distinguish seven exact regenerations from partial file translations.
+Publication uses the separate smoke and release checks.
 
 ## Other repositories
 

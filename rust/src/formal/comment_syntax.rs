@@ -1,5 +1,6 @@
-//! A block-comment scanner shared by semantic reading and concrete layout.
-//! Nesting uses a counter, so source depth does not consume call-stack space.
+//! Semantic reading and layout share this block comment scanner.
+//! Grammars such as Rocq recognize quoted text inside comments.
+//! A counter handles nesting without consuming call-stack space.
 pub(crate) fn block_comment_end(
     chars: &[char],
     index: usize,

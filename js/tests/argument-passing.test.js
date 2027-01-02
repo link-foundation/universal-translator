@@ -115,8 +115,10 @@ it('infers the vector from an isolated indexed write and translates every part',
     '6',
   ]) {
     const written = translator.translateFragment(part, 'javascript', 'rust');
-    expect(written.trim().length > 0).toBe(true);
     expect(written).not.toContain('untranslated');
+    expect(translator.translateFragment(written, 'rust', 'javascript')).toBe(
+      translator.translateFragment(part, 'javascript', 'javascript')
+    );
   }
 });
 
@@ -165,5 +167,63 @@ it('preserves indexed writes across shared arrays and explicit reference paramet
       expect(text).toContain('var values');
       expect(text).not.toContain('var list = list');
     }
+  }
+});
+
+it('propagates an indexed write through a fragment without an outer caller', () => {
+  const functions = `function forward(values) { relay(values); }
+function relay(batch) { reset(batch); }
+function reset(items) { items[0] = 0; }`;
+  for (const mode of ['same-effect', 'context-dependent']) {
+    const rust = translator.translateFragment(functions, 'javascript', 'rust', {
+      mode,
+    });
+    expect(rust.match(/&mut Vec<i64>/gu)?.length).toBe(3);
+    expect(rust).toContain('relay(values);');
+    expect(rust).toContain('reset(batch);');
+    expect(rust).not.toContain('.clone()');
+  }
+});
+
+it('borrows a temporary vector when other calls mutate named arrays', () => {
+  const mixed = `${source}\nzeroFirst([8]);`;
+  const rust = translator.translate(mixed, 'javascript', 'rust');
+  expect(rust).toContain('zero_first(&mut values);');
+  expect(rust).toContain('zero_first(&mut vec![8]);');
+  expect(translator.translate(rust, 'rust', 'javascript')).toContain(
+    'zeroFirst([8]);'
+  );
+});
+
+it('borrows the original vector through a chain of local aliases', () => {
+  const script = `function reset(items) { items[0] = 0; }
+const numbers = [5, 6];
+const second = numbers;
+const third = second;
+reset(third);
+console.log(numbers[0]);`;
+  for (const mode of ['context-dependent', 'same-effect']) {
+    const rust = translator.translate(script, 'javascript', 'rust', { mode });
+    expect(rust).toContain('let mut numbers: Vec<i64>');
+    expect(rust).toContain('reset(&mut numbers);');
+    expect(rust).toContain('println!("{}", numbers[0]);');
+    expect(rust).not.toContain('= numbers;');
+  }
+});
+
+it('retains captured and reassigned array bindings in Meta', () => {
+  for (const body of [
+    'function read() { return alias[0]; } const alias = numbers; reset(alias); console.log(read());',
+    'let alias = numbers; alias = [2]; reset(alias); console.log(numbers[0]);',
+  ]) {
+    const meta = translator.toMeta(
+      `function reset(items) { items[0] = 0; } const numbers = [1]; ${body}`,
+      'javascript'
+    );
+    expect(
+      meta.main.statements.some(
+        (item) => item.kind === 'Declaration' && item.name === 'alias'
+      )
+    ).toBe(true);
   }
 });

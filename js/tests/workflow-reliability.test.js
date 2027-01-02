@@ -433,6 +433,26 @@ describe('workflow artifact and writer reliability', () => {
 });
 
 describe('release workflow change gates', () => {
+  it('smoke tests the image as soon as a pull request proposes a release', () => {
+    const job = getJobBlock(
+      readWorkflow('.github/workflows/release.yml'),
+      'docker-build'
+    );
+    const condition = getMultilineIfExpression(job);
+    const request = createTestJobContext({ eventAction: 'synchronize' });
+    expect(evaluateWorkflowIf(condition, request)).toBe(false);
+    request.needs['detect-changes'].outputs['release-metadata-changed'] =
+      'true';
+    expect(evaluateWorkflowIf(condition, request)).toBe(true);
+    expectOrdered(job, [
+      "steps.docker_config.outputs.enabled != 'true'",
+      "needs.detect-changes.outputs.release-metadata-changed == 'true'",
+      'exit 1',
+      'push: false',
+      'bash scripts/smoke-test-docker-image.sh',
+    ]);
+  });
+
   it('skips the slow test matrix for pull requests with no code changes', () => {
     const workflow = readWorkflow('.github/workflows/release.yml');
     const testJob = getJobBlock(workflow, 'test');
@@ -564,6 +584,24 @@ describe('translation checks', () => {
     }
   });
 
+  it('routes archived test inputs through both release event filters', () => {
+    expectOrdered(readWorkflow('.github/workflows/release.yml'), [
+      'paths: &release-paths',
+      "'!dev/log/**'",
+      "'!docs/**'",
+      'dev/log/issues/56/pulls/68/main.rs',
+      'dev/log/issues/89/pulls/91/issues*.jsonl.gz',
+      'dev/log/issues/89/pulls/91/issue-*.json',
+      'dev/log/issues/89/pulls/91/issues-*-comments.json',
+      'dev/log/issues/99/pulls/102/history/merges.jsonl',
+      'dev/log/issues/104/pulls/105/history/threads.jsonl.gz',
+      'docs/case-studies/issue-57/data/task-catalog.jsonl',
+      'docs/case-studies/issue-57/data/*/published.jsonl.gz',
+      'docs/case-studies/issue-57/data/*/unpaired.jsonl.gz',
+      'paths: *release-paths',
+    ]);
+  });
+
   it('keeps both merge parents and Rosetta audits while skipping diagnostic archives', () => {
     const workflow = readWorkflow('.github/workflows/release.yml');
     expectOrdered(getJobBlock(workflow, 'check-file-line-limits'), [
@@ -574,6 +612,7 @@ describe('translation checks', () => {
       '/*',
       '!/docs/case-studies/**/*.gz',
       '!/dev/log/**/*.gz',
+      '/dev/log/issues/104/pulls/105/history/threads.jsonl.gz',
       '/docs/case-studies/issue-57/data/*/*.jsonl.gz',
       '/docs/case-studies/issue-57/data/*/*.wikitext.gz',
       '&fresh-merge',
@@ -746,6 +785,8 @@ it('checks whole programs and open parity groups independently of Rosetta', () =
   const parity = getJobBlock(workflow, 'language-parity');
   expect(parity).not.toContain('needs:');
   expect(parity).not.toContain('continue-on-error');
+  expect(parity).not.toContain('--audit');
+  expect(parity).not.toContain('pull_request');
   expectOrdered(parity, [
     'fail-fast: false',
     'shard: [programs, validators, 1/4, 2/4, 3/4, 4/4]',
@@ -761,7 +802,13 @@ it('checks whole programs and open parity groups independently of Rosetta', () =
     "if: matrix.shard == 'validators'",
     'bash scripts/check-native-examples.sh regex',
     "if: ${{ !cancelled() && matrix.shard == 'programs' }}",
+    'node scripts/check-merged-discussions.mjs',
     'node scripts/check-active-requirements.mjs --parity',
+    "if: ${{ !cancelled() && matrix.shard == 'programs' }}",
+    'bun experiments/issue-57-session/audit-self-translation.mjs',
+    "if: ${{ !cancelled() && matrix.shard == 'programs' }}",
+    'actions/upload-artifact@v7',
+    'path: ${{ runner.temp }}/self-translation.jsonl',
   ]);
   expectOrdered(readWorkflow('scripts/check-native-examples.sh'), [
     'regex|regex-compiled)',
@@ -785,6 +832,9 @@ describe('Rosetta Code workflow checks', () => {
   it('reports the checked-in contracts and contacts the wiki even when contracts are incomplete', () => {
     const workflow = readWorkflow('.github/workflows/release.yml');
     expectOrdered(getJobBlock(workflow, 'rosetta-inventory'), [
+      "github.event_name == 'pull_request' && matrix.shard == '1/2'",
+      'node scripts/check-rosetta-regressions.mjs "$BASE_SHA"',
+      'Check behavioral contract coverage for every Rosetta Code task\n        if: ${{ !cancelled() }}',
       'bun scripts/check-rosetta.mjs inventory',
       'Check direct Python, JavaScript, Rust and Go translations\n        if: ${{ !cancelled() }}',
       'env:\n          ROSETTA_DIRECTION_SHARD: ${{ matrix.shard }}',
@@ -795,7 +845,7 @@ describe('Rosetta Code workflow checks', () => {
     ]);
   });
 
-  it('allows a live catalog challenge only on PRs and manual branch checks', () => {
+  it('allows a live catalog challenge only on manual non-default branch checks', () => {
     const workflow = readWorkflow('.github/workflows/release.yml');
     const job = getJobBlock(workflow, 'rosetta-inventory');
     const expression = job.match(
@@ -803,7 +853,7 @@ describe('Rosetta Code workflow checks', () => {
     )?.[1];
     expect(typeof expression).toBe('string');
     const cases = [
-      ['pull_request', '58/merge', undefined, true],
+      ['pull_request', '58/merge', undefined, false],
       ['workflow_dispatch', 'issue-57', 'checks', true],
       ['workflow_dispatch', 'main', 'checks', false],
       ['workflow_dispatch', 'issue-57', 'instant', false],
@@ -855,6 +905,7 @@ describe('Rosetta Code workflow checks', () => {
       }
     }
     expect(conformance).not.toContain('setup-native-toolchains');
+    expect(conformance).not.toContain('verify-regressions');
     expectOrdered(conformance, [
       'needs: [rosetta-inventory, translation]',
       "UT_TRANSLATION_ONLY: '1'",
@@ -923,6 +974,8 @@ function getManualReleaseContext({
   context.needs['detect-changes'].result = 'skipped';
   context.needs.lint.result = lintResult;
   context.needs.test = { result: testResult };
+  context.needs['release-smoke'] = { result: 'success' };
+  context.needs['docker-build'] = { result: 'success' };
   context.needs['language-parity'] = { result: 'success' };
   context.needs.translation = { result: translationResult };
   context.needs['priority-inputs'] = { result: 'success' };
@@ -947,8 +1000,14 @@ it('keeps parity and Rosetta coverage in CI without blocking either release path
       'language-parity',
       'rosetta-inventory',
       'rosetta-conformance',
+      'translation',
+      'test',
+      'priority-inputs',
+      'cross-language',
     ]) {
-      expect(getJobBlock(workflow, 'release')).not.toContain(check);
+      expect(getJobBlock(workflow, 'release')).not.toContain(
+        `        ${check},`
+      );
       expect(getJobBlock(workflow, 'pipeline-status')).toContain(check);
       delete context.needs[check];
     }
@@ -958,7 +1017,12 @@ it('keeps parity and Rosetta coverage in CI without blocking either release path
       context.needs['detect-changes'].outputs['should-release'] = 'true';
     }
     expect(evaluateWorkflowIf(condition, context)).toBe(true);
-    for (const gate of ['priority-inputs', 'cross-language']) {
+    for (const gate of [
+      'release-smoke',
+      'docker-build',
+      'release-preflight',
+      'lint',
+    ]) {
       const previous = context.needs[gate].result;
       for (const result of ['failure', 'cancelled', 'skipped']) {
         context.needs[gate].result = result;
@@ -1059,21 +1123,16 @@ describe('manual release quality gates', () => {
       getJobBlock(workflow, 'instant-release')
     );
 
-    const failures = [
-      { lintResult: 'failure' },
-      { testResult: 'failure' },
-      { translationResult: 'failure' },
-      ...['failure', 'cancelled', 'skipped'].map((crossLanguageResult) => ({
-        crossLanguageResult,
-      })),
-    ];
-    for (const failedGate of failures) {
-      expect(
-        evaluateWorkflowIf(
-          condition,
-          getManualReleaseContext({ releaseMode: 'instant', ...failedGate })
-        )
-      ).toBe(false);
+    const context = getManualReleaseContext({ releaseMode: 'instant' });
+    for (const gate of [
+      'lint',
+      'release-smoke',
+      'docker-build',
+      'release-preflight',
+    ]) {
+      context.needs[gate].result = 'failure';
+      expect(evaluateWorkflowIf(condition, context)).toBe(false);
+      context.needs[gate].result = 'success';
     }
   });
 

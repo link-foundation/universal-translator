@@ -382,15 +382,18 @@ function scalarBuffer({ outer, inner, words, codes }, key, i, values) {
   }
   // Keep each json_array call within the vector arity limit.
   check(data.length <= 1024);
-  const pos = `${key}pos`;
+  // All traversals read the same immutable word data. Each traversal
+  // still owns its current offset, length, loop counter and buffer.
+  const storage = words?.variables.has(i) ? `utinput${words.index}` : key;
+  const pos = `${storage}pos`;
   const off = `${key}off`;
   const size = `${key}size`;
   const j = `${key}j`;
   const slot = `${key}slot`;
   const index = bin('add', name(off), name(j));
   const read = inputRead(
-    outer,
-    key,
+    storage === key ? outer : [],
+    storage,
     data,
     { slot, j },
     index,

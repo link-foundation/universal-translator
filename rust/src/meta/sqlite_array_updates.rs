@@ -273,3 +273,101 @@ pub(super) fn inline_array_updates(function: &Node, key: &str, helper: &Node) ->
     })?;
     (sequence == calls).then_some(expanded)
 }
+
+// Expand eager declarations at their call sites. Copy the scalar argument
+// once, keep each helper's locals private, and retain its fresh vector.
+pub(super) fn vector_results(function: &Node, helpers: &BTreeMap<&str, &Node>) -> Option<Node> {
+    let mut valid = true;
+    walk(function, |v| {
+        valid &= !v
+            .str("name")
+            .or_else(|| v.str("variable"))
+            .is_some_and(|key| key.starts_with("utresultcall"));
+    });
+    let mut calls = 0;
+    let mut used = BTreeSet::new();
+    let body = inline_results(
+        function.node("body")?.clone(),
+        helpers,
+        &mut calls,
+        &mut used,
+    )?;
+    (valid && used.len() == helpers.len()).then(|| function.clone().with("body", body))
+}
+
+fn inline_results(
+    body: Node,
+    helpers: &BTreeMap<&str, &Node>,
+    calls: &mut usize,
+    used: &mut BTreeSet<String>,
+) -> Option<Node> {
+    let mut valid = true;
+    let expanded = rewrite(body, |v| {
+        if !valid || !v.is("Block") {
+            return v;
+        }
+        let mut items = vec![];
+        for item in v.node_list("statements") {
+            if item.is("Declaration")
+                && item.str("type") == Some("array")
+                && let Some(call) = item.node("value").filter(|v| v.is("Call"))
+            {
+                let Some(result) = result_body(call, helpers, calls, used) else {
+                    valid = false;
+                    return v;
+                };
+                items.extend(result.0);
+                items.push(item.with("value", result.1));
+            } else {
+                items.push(item);
+            }
+        }
+        block(items)
+    });
+    valid.then_some(expanded)
+}
+
+fn result_body(
+    call: &Node,
+    helpers: &BTreeMap<&str, &Node>,
+    calls: &mut usize,
+    used: &mut BTreeSet<String>,
+) -> Option<(Vec<Node>, Node)> {
+    let key = call.str("callee")?;
+    let helper = helpers.get(key)?;
+    let [parameter]: [&Node; 1] = helper.nodes("parameters").try_into().ok()?;
+    let [argument]: [&Node; 1] = call.nodes("arguments").try_into().ok()?;
+    *calls += 1;
+    if helper.str("returnType")? != "array"
+        || parameter.str("type")? != "integer"
+        || argument.str("type")? != "integer"
+        || *calls > 8
+    {
+        return None;
+    }
+    used.insert(key.to_owned());
+    let prefix = format!("utresultcall{calls}x");
+    let mut valid = true;
+    let body = rewrite(helper.node("body")?.clone(), |v| {
+        valid &= !matches!(v.kind.as_str(), "LoopControl" | "Print" | "ForEach");
+        for field in ["name", "variable"] {
+            if let Some(id) = v.str(field) {
+                let slot = format!("{prefix}{id}");
+                return v.with(field, slot);
+            }
+        }
+        v
+    });
+    let mut items = body.node_list("statements");
+    let result = items.pop().filter(|s| s.is("Return"))?;
+    let value = result.node("value").filter(|v| v.is("ArrayLiteral"))?;
+    let body = block(items);
+    walk(&body, |v| valid &= !v.is("Return"));
+    if !valid {
+        return None;
+    }
+    let slot = format!("{prefix}{}", parameter.str("name")?);
+    let mut output = vec![super::sqlite_helper::declare(&slot, argument.clone())];
+    output.extend(inline_results(body, helpers, calls, used)?.node_list("statements"));
+    Some((output, value.clone()))
+}

@@ -2,3 +2,10 @@ pub struct Even {
     n: u8,
     ghost even: { n % 2 ≡ 0 },
 }
+impl Even {
+    #[total] pub fn make(n: u8) -> Even
+        requires input { n % 2 ≡ 0 }
+    {
+        Even { n }
+    }
+}

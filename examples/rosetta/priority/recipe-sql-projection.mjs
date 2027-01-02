@@ -127,6 +127,26 @@ function measuredInput(term) {
   return inputLength(term);
 }
 
+// A field copied at function entry sees the original input, before
+// a mutation or an alias can change the supplied vector.
+function entryWidths(declaration, items, args, name) {
+  if (declaration !== items[0] || rebinds(items.slice(1), name)) {
+    return;
+  }
+  const { array, index } = declaration.value[1];
+  if (array[0] === 'name' && index[0] === 'number') {
+    const rows = args.get(array[1])?.rows;
+    const position = Number(index[1]);
+    if (
+      Number.isSafeInteger(position) &&
+      position >= 0 &&
+      rows?.every((row) => Object.hasOwn(row, position))
+    ) {
+      return rows.map((row) => Number(row[position]));
+    }
+  }
+}
+
 export function vectorWidths(term, items, args) {
   if (arithmetic.includes(term[0])) {
     return combineWidths(term, items, args);
@@ -150,6 +170,9 @@ export function vectorWidths(term, items, args) {
       return args.get(name)?.numbers;
     }
     return;
+  }
+  if (declaration.value[0] === 'element') {
+    return entryWidths(declaration, items, args, name);
   }
   if (
     !rebinds(

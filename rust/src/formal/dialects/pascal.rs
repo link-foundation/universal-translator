@@ -82,6 +82,7 @@ impl ParserDialect for Pascal {
                         break;
                     }
                 }
+                p.accept(";");
             } else if p.accept("type") {
                 let alias = p.expect_name()?.to_ascii_lowercase();
                 p.expect("=")?;

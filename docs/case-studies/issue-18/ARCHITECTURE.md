@@ -63,10 +63,9 @@ A target is a language id, a group (`machine`, `all`) or a way of
 translating (`common-library`); the groups and the ways are declared in code
 (`defineSupportGroup`, `supportWays`) and validated with the file. A way is
 checked on the program before the route is taken, and it applies even when
-the program is written back into the language it was read from: the common
-library has no write for a real, so `temperature-conversion` is refused
-under `--common-library` for every target, JavaScript included, instead of
-the library layer failing on a value it cannot write. The
+the program is written back into the language it was read from. At the
+time of this study, `--common-library` refused `temperature-conversion`
+for every target, including JavaScript. The
 capabilities a program needs are derived from the typed meta program by
 `termsOf`, which walks the nodes and names the capability each term implies
 (a real literal or a real-typed expression implies `real-number`; a text in
@@ -176,8 +175,9 @@ this study was written. Since
 their writer emits a routine of the target's own that prints this form
 (`data/runtime/real-printing.json`) whenever a program prints a real, and
 their reader drops the routine again, so the translation reads back to the
-same program. The common library still declines `real-printing`: it has no
-write for a real.
+same program. Since [issue 104](https://github.com/link-foundation/universal-translator/issues/104),
+the common library route converts real values to text and calls the
+existing text writer.
 
 ## How a Rosetta Code task is added
 

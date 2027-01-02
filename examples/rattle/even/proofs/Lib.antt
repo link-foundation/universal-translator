@@ -1,0 +1,9 @@
+from RattleGenerated.Prelude use ThisTarget
+mod proofs ⦃this_target : ThisTarget⦄ where
+
+from Rattle.even.crate.needs use impl-Even-make-needs
+
+pub impl-Even-make {𝓁} : impl-Even-make-needs {𝓁}
+impl-Even-make = record {
+  invariant_of-result = λ known. record { even = known.requires.input };
+}

@@ -1168,30 +1168,78 @@ fn type_classes(
 }
 
 // An isolated function has no callers to provide argument types.
-fn infer_indexed_parameters(program: &Node, signatures: &mut Signatures) {
+fn infer_operand_parameters(program: &Node, signatures: &mut Signatures) {
     for function in program.nodes("functions") {
-        let Some(signature) = signatures.get_mut(function.str("name").unwrap_or_default()) else {
+        let name = function.str("name").unwrap_or_default();
+        let Some(signature) = signatures.get(name) else {
             continue;
         };
-        if signature.parameters.iter().all(Option::is_some) {
+        if !signature
+            .parameters
+            .iter()
+            .zip(&signature.declared_parameters)
+            .any(|(ty, declared)| {
+                declared.is_none() && matches!(ty.as_deref(), None | Some("integer"))
+            })
+        {
             continue;
         }
-        let parameters = function.nodes("parameters");
-        if let Some(body) = function.node("body") {
-            walk(body, |item| {
-                if item.is("IndexAssignment")
-                    && let Some(index) = parameters
-                        .iter()
-                        .position(|p| p.str("name") == item.str("name"))
-                    && signature.parameters[index].is_none()
-                {
-                    let element = item.node("value").and_then(|v| v.str("type"));
-                    signature.parameters[index] = Some(match element {
+        let Some(body) = function.node("body") else {
+            continue;
+        };
+        // Forwarding parameters initially have a provisional integer type.
+        // Propagate the array constraint back through direct calls.
+        let mut inferred = HashMap::<String, String>::new();
+        let mut subjects = HashSet::new();
+        walk(body, |item| {
+            if item.is("RegexTest")
+                && let Some(subject) = item.nodes("arguments").get(1)
+                && subject.is("Name")
+                && let Some(id) = subject.str("name")
+            {
+                subjects.insert(id.to_owned());
+            } else if item.is("IndexAssignment")
+                && let Some(target) = item.str("name")
+            {
+                let element = item.node("value").and_then(|v| v.str("type"));
+                inferred.insert(
+                    target.to_owned(),
+                    match element {
                         Some(t @ ("text" | "real")) => format!("array<{t}>"),
                         _ => "array".into(),
-                    });
+                    },
+                );
+            } else if item.is("Call")
+                && let Some(callee) = item.str("callee").and_then(|key| signatures.get(key))
+            {
+                for (arg, ty) in item.nodes("arguments").iter().zip(&callee.parameters) {
+                    if arg.is("Name")
+                        && let Some(target) = arg.str("name")
+                        && let Some(array) = ty.as_ref().filter(|ty| ty.starts_with("array"))
+                    {
+                        inferred.insert(target.to_owned(), array.clone());
+                    }
                 }
-            });
+            }
+        });
+        if inferred.is_empty() && subjects.is_empty() {
+            continue;
+        }
+        let locals = declared_names(body);
+        let Some(signature) = signatures.get_mut(name) else {
+            continue;
+        };
+        for (i, parameter) in function.nodes("parameters").iter().enumerate() {
+            if signature.declared_parameters[i].is_none()
+                && let Some(target) = parameter.str("name")
+                && !locals.contains(target)
+            {
+                if let Some(ty) = inferred.get(target) {
+                    merge_argument_type(&mut signature.parameters[i], Some(ty));
+                } else if subjects.contains(target) && signature.parameters[i].is_none() {
+                    signature.parameters[i] = Some("text".into());
+                }
+            }
         }
     }
 }
@@ -1342,7 +1390,7 @@ pub fn infer_types(mut program: Node) -> Node {
                 }
             }
         }
-        infer_indexed_parameters(&current, &mut signatures);
+        infer_operand_parameters(&current, &mut signatures);
         // Field inference also reads expressions from the preceding typed body.
         let promoted = reals
             .iter()

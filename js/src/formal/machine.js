@@ -18,6 +18,7 @@ import {
   machineTypeComment,
   nativeRealRuntime,
   realBits,
+  realLiteral,
   x86RealJump,
 } from './machine-reals.js';
 import { lowerProgram } from './lowering.js';
@@ -425,15 +426,6 @@ export function jvmParameterLayout(descriptors, base) {
   return { slots, localsBase };
 }
 
-const realLiteral = (value) => {
-  const [mantissa, exponent] = String(value).split('e');
-  const decimal = mantissa.includes('.') ? mantissa : `${mantissa}.0`;
-  return Object.is(value, -0)
-    ? '-0.0'
-    : exponent
-      ? `${decimal}e${exponent}`
-      : decimal;
-};
 const realBranches = {
   equal: 'notEqual',
   notEqual: 'equal',

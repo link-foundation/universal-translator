@@ -284,11 +284,52 @@ describe('translation-only CI', () => {
       "github.event_name == 'workflow_dispatch' && inputs.release_mode == 'rattle'"
     );
     expect(jobs['pipeline-status'].needs).toContain('rattle-proof');
+    expect(jobs['rattle-proof'].strategy).toEqual({
+      'fail-fast': false,
+      matrix: { suite: ['contracts', 'core', 'dialect', 'language'] },
+    });
+    expect(jobs['rattle-proof'].env.RATTLE_SUITE).toBe('${{ matrix.suite }}');
     expect(
       jobs['rattle-proof'].steps.some((step) =>
         step.run?.includes(
           'bash scripts/with-rattle.sh bash scripts/check-rattle-contracts.sh'
         )
+      )
+    ).toBe(true);
+  });
+
+  it('requires the pinned verdicts for Rattle and native dispatches independently of publication', () => {
+    const job = jobs['rattle-verdicts'];
+    expect(job.if).toContain("github.event_name == 'workflow_dispatch'");
+    expect(job.if).toContain("inputs.release_mode == 'rattle'");
+    expect(job.if).toContain("inputs.release_mode == 'native'");
+    expect(job.with.native).toBe(`\${{ ${optIn} }}`);
+    expect(jobs['pipeline-status'].needs).toContain('rattle-verdicts');
+    expect(
+      jobs['pipeline-status'].steps.filter((step) =>
+        step.if?.includes("needs.rattle-verdicts.result != 'success'")
+      ).length
+    ).toBe(2);
+    expect(jobs.release.needs.includes('rattle-verdicts')).toBe(false);
+    const worker = parse(readFileSync(job.uses, 'utf8')).jobs[
+      'rattle-verdicts'
+    ];
+    expect(worker.env.RATTLE_SUITE).toBe('proofs');
+    expect(worker.strategy['fail-fast']).toBe(false);
+    expect(worker.strategy.matrix.engine).toBe(
+      `\${{ fromJSON(inputs.native && '["rust"]' || '["javascript","rust"]') }}`
+    );
+    const build = worker.steps.find((step) =>
+      step.run?.includes('cargo build --locked --bin universal-translator')
+    );
+    expect(build.if).toBe("matrix.engine == 'rust' && !inputs.native");
+    expect(build.env.CARGO_BUILD_JOBS).toBe('1');
+    expect(build.run).toContain('RATTLE_SUITE=language-proofs');
+    expect(
+      worker.steps.some(
+        (step) =>
+          step.if === "matrix.engine == 'rust'" &&
+          step.run?.includes('UT_RUST=')
       )
     ).toBe(true);
   });
@@ -307,7 +348,7 @@ describe('translation-only CI', () => {
       const setup = Object.values(reusable.jobs)
         .flatMap((job) => job.steps)
         .filter((step) =>
-          /setup-native|rust-toolchain|install-(native|legacy|ilasm)|check-regex-toolchains/.test(
+          /setup-native|rust-toolchain|install-(native|legacy|ilasm)|check-regex-toolchains|with-rattle/.test(
             step.uses ?? step.run
           )
         );

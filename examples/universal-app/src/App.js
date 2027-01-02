@@ -26,6 +26,7 @@ import {
   defaultChoices,
   languageEntries,
   localizedEntries,
+  removedChoiceChanges,
 } from './languages.js';
 import { afterPaint } from './execution.js';
 import { exampleKinds, runnableExample } from './examples.js';
@@ -717,7 +718,13 @@ function useTargetState(target) {
     [target]
   );
 
-  return { state, update };
+  const restoreChoices = (removed) => {
+    const changes = removedChoiceChanges(state, removed);
+    if (changes) {
+      update(changes);
+    }
+  };
+  return { state, update, restoreChoices };
 }
 
 export function App({ initialSettings }) {
@@ -741,7 +748,7 @@ export function App({ initialSettings }) {
     () => targetPage(entries, globalThis.location.pathname),
     [entries]
   );
-  const { state, update } = useTargetState(target);
+  const { state, update, restoreChoices } = useTargetState(target);
   const rules = useRules(entries);
   const result = useTranslation(state, rules.rules, revision);
   const reportUrl = useMemo(() => {
@@ -822,7 +829,10 @@ export function App({ initialSettings }) {
           entries,
           storage,
           t,
-          onSaved: () => setRevision((value) => value + 1),
+          onSaved: (removed) => {
+            restoreChoices(removed);
+            setRevision((value) => value + 1);
+          },
           onUse: (id) => {
             update({
               from: id,

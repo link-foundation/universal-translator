@@ -5,10 +5,12 @@ questions:
         slot model
       field-name:
         slot field
-      model-field: model-name (literal _) field-name
+      name-step: (literal _) model-name
+      agda-step: (literal -) model-name
+      model-field: model-name (repeat name-step) (literal _) field-name
       answer: (literal answer_) model-field
       host-getter: (literal get_) model-field
-      agda-answer: (literal answer-) model-name (literal -) field-name
+      agda-answer: (literal answer-) model-name (repeat agda-step) (literal -) field-name
       ada-answer: (literal Answer_) model-field
       data:
         literal data
@@ -53,7 +55,8 @@ questions:
         literal --format=csv,noheader
       encoding: single-quote (literal utf8) single-quote
     RecordFieldRead
-      selector: model-name (literal .) field-name
+      property-step: (literal .) model-name
+      selector: model-name (repeat property-step) (literal .) field-name
       member: (literal .) selector
       read-property: data member
       api-member: api member
@@ -76,22 +79,35 @@ questions:
         literal ]
       field-index: (literal [) field-key
         literal ]
-      index-path: model-index field-index
+      single-step: (literal [) quoted-model
+        literal ]
+      perl-step: (literal {) quoted-model
+        literal }
+      objc-step: (literal [@) model-key
+        literal ]
+      index-path: model-index (repeat model-index) field-index
       read-index: data index-path
-      single-path: (literal [) quoted-model (literal ][) quoted-field
+      single-path: single-step (repeat single-step) (literal [) quoted-field
         literal ]
       php-index: (literal $) data single-path
-      perl-index: (literal $_[0]->{) quoted-model (literal }{) quoted-field
+      perl-index: (literal $_[0]->) perl-step (repeat perl-step) (literal {) quoted-field
         literal }
-      objc-index: data (literal [@) model-key (literal ][@) field-key
+      objc-index: data objc-step (repeat objc-step) (literal [@) field-key
         literal ]
-      r-index: data (literal [) model-index (literal ][) field-index
+      r-step: (literal [) model-index
+        literal ]
+      r-index: data r-step (repeat r-step) (literal [) field-index
         literal ]
       first-cpu: cpu-list
         literal [0]
     Parameters
-      key-pair: model-key comma field-key
-      quoted-pair: quoted-model comma quoted-field
+      model-path: model-name
+        repeat property-step
+      model-argument: double-quote model-path double-quote
+      key-pair: model-argument comma field-key
+      quoted-pair: single-quote model-path single-quote comma quoted-field
+      key-step: comma model-key
+      key-list: model-key (repeat key-step) comma field-key
       key-arguments: (literal '(') key-pair
         literal ')'
       quoted-arguments: (literal '(') quoted-pair
@@ -108,14 +124,18 @@ questions:
     Call
       lookup-call: (literal get) key-arguments
       quoted-lookup: (literal get) quoted-arguments
-      curried-lookup: (literal 'get ') model-key (literal ' ') field-key
+      curried-lookup: (literal 'get ') model-argument (literal ' ') field-key
       host-call: host-getter empty-arguments
       getter-call: api-member empty-arguments
-      ruby-fetch: data (literal '.fetch(') model-key (literal ').fetch(') field-key
+      ruby-step: (literal '.fetch(') model-key
         literal ')'
-      cpp-fetch: data (literal '.at(') model-key (literal ').at(') field-key
+      ruby-fetch: data ruby-step (repeat ruby-step) (literal '.fetch(') field-key
         literal ')'
-      elixir-fetch: (literal 'get_in(') data comma (literal [) key-pair
+      cpp-step: (literal '.at(') model-key
+        literal ')'
+      cpp-fetch: data cpp-step (repeat cpp-step) (literal '.at(') field-key
+        literal ')'
+      elixir-fetch: (literal 'get_in(') data comma (literal [) key-list
         literal '])'
       java-call: (literal get.apply) key-arguments
       ruby-each: (literal 'File.foreach(') single-quote proc-file single-quote
@@ -175,13 +195,20 @@ questions:
         literal ' $value))'
       jsonpath-queries: (literal $) member
       yq-queries: member
-      xpath-queries: (literal /) model-name (literal /) field-name (literal /text) empty-arguments
-      graphql-queries: (literal 'query { ') model-name (literal ' { ') field-name
+      xpath-step: (literal /) model-name
+      xpath-queries: xpath-step (repeat xpath-step) (literal /) field-name (literal /text) empty-arguments
+      graphql-step: model-name
+        literal ' { '
+      close-object:
+        literal ' }'
+      graphql-queries: (literal 'query { ') graphql-step (repeat graphql-step) field-name
+        repeat close-object
         literal ' } }'
-      linq-queries: (literal 'from item in ') model-name (literal ' select item.') field-name
+      linq-queries: (literal 'from item in ') model-name (literal ' select item') (repeat property-step) (literal .) field-name
       links-queries: (literal '(') link-projection (literal ' ') link-projection
         literal ')'
       sql-queries: (literal 'SELECT ') field-key (literal ' FROM ') model-key end-statement
+      sql-nested: (literal 'SELECT json_extract(') model-key comma single-quote (literal $) (repeat property-step) (literal .) field-name single-quote (literal ') FROM ') double-quote data double-quote end-statement
     Return
       return-prefix:
         literal 'return '
@@ -205,18 +232,26 @@ questions:
       host-body: (literal '{ ') host-call
         literal ' }'
     Parameter
-      typed-record: data (literal ': { ') model-name (literal ': { ') field-name
-        literal ': string } }'
-      typed-api: api (literal ': { ') model-name (literal ': { ') field-name empty-arguments
-        literal ': string } }'
+      typed-step: model-name
+        literal ': { '
+      typed-record: data (literal ': { ') typed-step (repeat typed-step) field-name
+        literal ': string'
+        repeat close-object
+        literal ' } }'
+      typed-api: api (literal ': { ') typed-step (repeat typed-step) field-name empty-arguments
+        literal ': string'
+        repeat close-object
+        literal ' } }'
       c-lookup: (literal 'const char *(*get)(const char *') comma
         literal 'const char *)'
       csharp-lookup: (literal System.Func<string) comma (literal string) comma
         literal 'string> get'
       java-lookup: (literal java.util.function.BiFunction<String) comma (literal String) comma
         literal 'String> get'
-      go-map: data
-        literal ' map[string]map[string]string'
+      go-step:
+        literal map[string]
+      go-map: data (literal ' ') go-step (repeat go-step) go-step
+        literal string
       rust-lookup: (literal 'get: impl Fn(&str') comma
         literal '&str) -> String'
       dart-lookup: (literal 'String Function(String') comma
@@ -508,7 +543,623 @@ questions:
         literal 'the selected field.'
       program-details: accepts
         literal 'API object and calls its selected getter without arguments.'
+      spanish.model:
+        literal 'Lee el modelo proporcionado.'
+      spanish.query:
+        literal 'Consulta los datos proporcionados con '
+        slot binding
+        literal .
+      spanish.web:
+        literal 'Recibe una URL, comprueba la respuesta HTTP y lee el campo del documento JSON.'
+      spanish.program:
+        literal 'Recibe un objeto API y llama al método de lectura sin argumentos.'
+      spanish.node-cpu-details:
+        literal 'Sin argumentos, consulta el modelo de la primera CPU lógica mediante Node.js.'
+      spanish.linux-cpu-details:
+        literal 'Sin argumentos, lee el primer nombre de modelo de /proc/cpuinfo en Linux.'
+      spanish.nvidia-gpu-details:
+        literal 'Sin argumentos, ejecuta nvidia-smi para obtener los nombres de las GPU.'
+      spanish.linux-bios-details:
+        literal 'Sin argumentos, lee la versión del BIOS mediante sysfs en Linux.'
+      spanish.system-name-details:
+        literal 'Sin argumentos, consulta el nombre del sistema operativo en la biblioteca estándar.'
+      spanish.runtime-details:
+        literal 'Sin argumentos, consulta la versión del entorno de ejecución.'
+      french.model:
+        literal 'Elle lit le modèle fourni.'
+      french.query:
+        literal 'Elle interroge les données fournies avec '
+        slot binding
+        literal .
+      french.web:
+        literal 'Elle reçoit une URL, vérifie le statut HTTP et lit le champ du document JSON.'
+      french.program:
+        literal 'Elle reçoit un objet API et appelle sa méthode de lecture sans argument.'
+      french.node-cpu-details:
+        literal 'Sans argument, elle demande à Node.js le modèle du premier processeur logique.'
+      french.linux-cpu-details:
+        literal 'Sans argument, elle lit le premier nom de modèle dans /proc/cpuinfo sous Linux.'
+      french.nvidia-gpu-details:
+        literal 'Sans argument, elle exécute nvidia-smi pour obtenir les noms des GPU.'
+      french.linux-bios-details:
+        literal 'Sans argument, elle lit la version du BIOS via sysfs sous Linux.'
+      french.system-name-details:
+        literal 'Sans argument, elle obtient le nom du système via la bibliothèque standard.'
+      french.runtime-details:
+        literal 'Sans argument, elle renvoie la version du moteur exécutant le programme.'
+      german.model:
+        literal 'Sie liest das übergebene Datenmodell.'
+      german.query:
+        literal 'Sie fragt die übergebenen Daten mit '
+        slot binding
+        literal ' ab.'
+      german.web:
+        literal 'Sie erhält eine URL, prüft den HTTP-Status und liest das Feld aus dem JSON-Dokument.'
+      german.program:
+        literal 'Sie erhält ein API-Objekt und ruft dessen Lesemethode ohne Argumente auf.'
+      german.node-cpu-details:
+        literal 'Ohne Argumente ermittelt sie mit Node.js das Modell des ersten logischen Prozessors.'
+      german.linux-cpu-details:
+        literal 'Ohne Argumente liest sie unter Linux den ersten Modellnamen aus /proc/cpuinfo.'
+      german.nvidia-gpu-details:
+        literal 'Ohne Argumente ruft sie mit nvidia-smi die Namen der Grafikprozessoren ab.'
+      german.linux-bios-details:
+        literal 'Ohne Argumente liest sie unter Linux die BIOS-Version über sysfs.'
+      german.system-name-details:
+        literal 'Ohne Argumente ermittelt sie den Betriebssystemnamen über die Standardbibliothek.'
+      german.runtime-details:
+        literal 'Ohne Argumente ermittelt sie die Version der Laufzeitumgebung.'
+      node-cpu-source: (literal 'Node.js os.') cpu-model
+      linux-cpu-source: proc-file (literal ' → ') model-label
+      nvidia-source: gpu-command space gpu-selection space gpu-format
+      node-system-source: (literal os.) node-system
+      arabic.model:
+        literal 'تقرأ نموذج البيانات المقدّم.'
+      arabic.query:
+        literal 'تستعلم عن البيانات المقدّمة باستخدام '
+        slot binding
+        literal .
+      arabic.web:
+        literal 'تتلقى عنوان URL وتتحقق من حالة HTTP ثم تقرأ الحقل من مستند JSON.'
+      arabic.program:
+        literal 'تتلقى كائن API وتستدعي دالة القراءة دون وسائط.'
+      arabic.native:
+        literal 'لا تتطلب أي وسائط. مصدر البيانات هو '
+        slot binding
+        literal .
+      bengali.model:
+        literal 'দেওয়া ডেটা মডেল থেকে মানটি পড়ে।'
+      bengali.query:
+        slot binding
+        literal ' দিয়ে দেওয়া ডেটায় অনুসন্ধান করে।'
+      bengali.web:
+        literal 'একটি URL নেয়, HTTP স্ট্যাটাস পরীক্ষা করে এবং JSON নথি থেকে ক্ষেত্রটি পড়ে।'
+      bengali.program:
+        literal 'একটি API অবজেক্ট নেয় এবং কোনো আর্গুমেন্ট ছাড়াই তার মান পড়ার মেথডটি কল করে।'
+      bengali.native:
+        literal 'কোনো আর্গুমেন্ট লাগে না। তথ্যের উৎস হলো '
+        slot binding
+        literal ।
+      chinese.model:
+        literal 从给定的数据模型中读取该值。
+      chinese.query:
+        literal '使用 '
+        slot binding
+        literal ' 查询给定的数据。'
+      chinese.web:
+        literal '接收一个 URL，检查 HTTP 状态码并读取 JSON 文档中的字段。'
+      chinese.program:
+        literal '接收一个 API 对象，调用其取值方法时不传入参数。'
+      chinese.native:
+        literal '无需传入参数。数据来源为 '
+        slot binding
+        literal 。
+      dutch.model:
+        literal 'De functie leest het opgegeven gegevensmodel.'
+      dutch.query:
+        literal 'De functie doorzoekt de opgegeven gegevens met '
+        slot binding
+        literal .
+      dutch.web:
+        literal 'De functie ontvangt een URL, controleert de HTTP-status en leest het veld uit het JSON-document.'
+      dutch.program:
+        literal 'De functie ontvangt een API-object en roept de getter ervan zonder argumenten aan.'
+      dutch.native:
+        literal 'De functie heeft geen argumenten en gebruikt '
+        slot binding
+        literal ' als bron.'
+      gujarati.model:
+        literal 'આપેલા ડેટા મોડેલમાંથી મૂલ્ય વાંચે છે.'
+      gujarati.query:
+        slot binding
+        literal ' વડે આપેલા ડેટામાં શોધ કરે છે.'
+      gujarati.web:
+        literal 'એક URL લે છે, HTTP સ્થિતિ તપાસે છે અને JSON દસ્તાવેજમાંથી ફીલ્ડ વાંચે છે.'
+      gujarati.program:
+        literal 'એક API ઑબ્જેક્ટ લે છે અને તેની ગેટર મેથડને કોઈપણ આર્ગ્યુમેન્ટ વિના કૉલ કરે છે.'
+      gujarati.native:
+        literal 'કોઈ આર્ગ્યુમેન્ટ લેતું નથી. ડેટાનો સ્રોત '
+        slot binding
+        literal ' છે.'
+      hausa.model:
+        literal 'Yana karanta ƙimar daga samfurin bayanan da aka bayar.'
+      hausa.query:
+        literal 'Yana bincika bayanan da aka bayar ta amfani da '
+        slot binding
+        literal .
+      hausa.web:
+        literal 'Yana karɓar URL, yana duba matsayin HTTP sannan ya karanta filin daga takardar JSON.'
+      hausa.program:
+        literal 'Yana karɓar abin API sannan ya kira hanyar karanta ƙimar ba tare da ba ta wata siga ba.'
+      hausa.native:
+        literal 'Ba ya karɓar wata siga. Tushen bayanan shi ne '
+        slot binding
+        literal .
+      hebrew.model:
+        literal 'הפונקציה קוראת את הערך ממודל הנתונים שסופק.'
+      hebrew.query:
+        literal 'הפונקציה מבצעת שאילתה על הנתונים שסופקו באמצעות '
+        slot binding
+        literal .
+      hebrew.web:
+        literal 'הפונקציה מקבלת כתובת URL, בודקת את קוד המצב של HTTP וקוראת את השדה ממסמך JSON.'
+      hebrew.program:
+        literal 'הפונקציה מקבלת אובייקט API וקוראת למתודת הגישה שלו ללא ארגומנטים.'
+      hebrew.native:
+        literal 'הפונקציה אינה מקבלת ארגומנטים. מקור הנתונים הוא '
+        slot binding
+        literal .
+      hindi.model:
+        literal 'दिए गए डेटा मॉडल से मान पढ़ता है।'
+      hindi.query:
+        slot binding
+        literal ' से दिए गए डेटा में खोज करता है।'
+      hindi.web:
+        literal 'एक URL लेता है, HTTP स्थिति जाँचता है और JSON दस्तावेज़ से फ़ील्ड पढ़ता है।'
+      hindi.program:
+        literal 'एक API ऑब्जेक्ट लेता है और बिना किसी आर्ग्युमेंट के उसके गेटर को कॉल करता है।'
+      hindi.native:
+        literal 'कोई आर्ग्युमेंट नहीं लेता। डेटा का स्रोत '
+        slot binding
+        literal ' है।'
+      indonesian.model:
+        literal 'Fungsi ini membaca model data yang diberikan.'
+      indonesian.query:
+        literal 'Fungsi ini menelusuri data yang diberikan dengan '
+        slot binding
+        literal .
+      indonesian.web:
+        literal 'Fungsi ini menerima URL, memeriksa status HTTP, lalu membaca bidang dalam dokumen JSON.'
+      indonesian.program:
+        literal 'Fungsi ini menerima objek API dan memanggil metode pengambil nilai tanpa argumen.'
+      indonesian.native:
+        literal 'Fungsi ini tidak menerima argumen dan menggunakan '
+        slot binding
+        literal ' sebagai sumber data.'
+      italian.model:
+        literal 'Legge il modello di dati fornito.'
+      italian.query:
+        literal 'Interroga i dati forniti con '
+        slot binding
+        literal .
+      italian.web:
+        literal 'Riceve un URL, verifica lo stato HTTP e legge il campo del documento JSON.'
+      italian.program:
+        literal 'Riceve un oggetto API e ne chiama il metodo di lettura senza argomenti.'
+      italian.native:
+        literal 'Non accetta argomenti e usa '
+        slot binding
+        literal ' come fonte dei dati.'
+      japanese.model:
+        literal 指定されたデータモデルから値を読み取ります。
+      japanese.query:
+        slot binding
+        literal ' を使って指定されたデータを検索します。'
+      japanese.web:
+        literal 'URL を受け取り、HTTP ステータスを確認して JSON 文書からフィールドを読み取ります。'
+      japanese.program:
+        literal 'API オブジェクトを受け取り、引数なしでゲッターを呼び出します。'
+      japanese.native:
+        literal '引数はありません。データの取得元は '
+        slot binding
+        literal ' です。'
+      korean.model:
+        literal '제공된 데이터 모델에서 값을 읽습니다.'
+      korean.query:
+        slot binding
+        literal ' 방식으로 제공된 데이터를 조회합니다.'
+      korean.web:
+        literal 'URL을 받아 HTTP 상태를 확인하고 JSON 문서에서 필드를 읽습니다.'
+      korean.program:
+        literal 'API 객체를 받아 인수 없이 해당 객체의 게터를 호출합니다.'
+      korean.native:
+        literal '인수를 받지 않습니다. 데이터 출처는 '
+        slot binding
+        literal ' 입니다.'
+      marathi.model:
+        literal 'दिलेल्या डेटा मॉडेलमधून मूल्य वाचते.'
+      marathi.query:
+        slot binding
+        literal ' वापरून दिलेल्या डेटामध्ये शोध घेते.'
+      marathi.web:
+        literal 'एक URL घेते, HTTP स्थिती तपासते आणि JSON दस्तऐवजातून फील्ड वाचते.'
+      marathi.program:
+        literal 'एक API ऑब्जेक्ट घेते आणि त्याच्या गेटरला कोणतेही आर्ग्युमेंट न देता कॉल करते.'
+      marathi.native:
+        literal 'कोणतेही आर्ग्युमेंट घेत नाही. डेटाचा स्रोत '
+        slot binding
+        literal ' आहे.'
+      persian.model:
+        literal 'مقدار را از مدل دادهٔ ارائه‌شده می‌خواند.'
+      persian.query:
+        literal 'با استفاده از '
+        slot binding
+        literal ' در داده‌های ارائه‌شده جست‌وجو می‌کند.'
+      persian.web:
+        literal 'یک URL می‌گیرد، وضعیت HTTP را بررسی می‌کند و فیلد را از سند JSON می‌خواند.'
+      persian.program:
+        literal 'یک شیء API می‌گیرد و متد دریافت مقدار را بدون آرگومان فراخوانی می‌کند.'
+      persian.native:
+        literal 'آرگومان نمی‌گیرد. منبع داده '
+        slot binding
+        literal ' است.'
+      polish.model:
+        literal 'Odczytuje wartość z podanego modelu danych.'
+      polish.query:
+        literal 'Wyszukuje wartość w podanych danych za pomocą '
+        slot binding
+        literal .
+      polish.web:
+        literal 'Przyjmuje adres URL, sprawdza status HTTP i odczytuje pole z dokumentu JSON.'
+      polish.program:
+        literal 'Przyjmuje obiekt API i wywołuje jego metodę odczytu bez argumentów.'
+      polish.native:
+        literal 'Nie przyjmuje argumentów. Źródłem danych jest '
+        slot binding
+        literal .
+      portuguese.model:
+        literal 'Lê o modelo de dados fornecido.'
+      portuguese.query:
+        literal 'Consulta os dados fornecidos com '
+        slot binding
+        literal .
+      portuguese.web:
+        literal 'Recebe uma URL, verifica o status HTTP e lê o campo do documento JSON.'
+      portuguese.program:
+        literal 'Recebe um objeto de API e chama o método de leitura sem argumentos.'
+      portuguese.native:
+        literal 'Não recebe argumentos e usa '
+        slot binding
+        literal ' como fonte de dados.'
+      punjabi.model:
+        literal 'ਦਿੱਤੇ ਡੇਟਾ ਮਾਡਲ ਤੋਂ ਮੁੱਲ ਪੜ੍ਹਦਾ ਹੈ।'
+      punjabi.query:
+        slot binding
+        literal ' ਦੀ ਵਰਤੋਂ ਕਰਕੇ ਦਿੱਤੇ ਡੇਟਾ ਵਿੱਚ ਖੋਜ ਕਰਦਾ ਹੈ।'
+      punjabi.web:
+        literal 'ਇੱਕ URL ਲੈਂਦਾ ਹੈ, HTTP ਸਥਿਤੀ ਦੀ ਜਾਂਚ ਕਰਦਾ ਹੈ ਅਤੇ JSON ਦਸਤਾਵੇਜ਼ ਤੋਂ ਫੀਲਡ ਪੜ੍ਹਦਾ ਹੈ।'
+      punjabi.program:
+        literal 'ਇੱਕ API ਆਬਜੈਕਟ ਲੈਂਦਾ ਹੈ ਅਤੇ ਉਸ ਦੇ ਗੈਟਰ ਨੂੰ ਬਿਨਾਂ ਕਿਸੇ ਆਰਗੂਮੈਂਟ ਦੇ ਕਾਲ ਕਰਦਾ ਹੈ।'
+      punjabi.native:
+        literal 'ਕੋਈ ਆਰਗੂਮੈਂਟ ਨਹੀਂ ਲੈਂਦਾ। ਡੇਟਾ ਦਾ ਸਰੋਤ '
+        slot binding
+        literal ' ਹੈ।'
+      russian.model:
+        literal 'Читает значение из переданной модели данных.'
+      russian.query:
+        literal 'Запрашивает значение в предоставленных данных с помощью '
+        slot binding
+        literal .
+      russian.web:
+        literal 'Принимает URL, проверяет статус HTTP и читает поле из документа JSON.'
+      russian.program:
+        literal 'Принимает объект API и вызывает его метод чтения без аргументов.'
+      russian.native:
+        literal 'Не принимает аргументов. Источник данных — '
+        slot binding
+        literal .
+      swahili.model:
+        literal 'Inasoma thamani kutoka kwenye modeli ya data iliyotolewa.'
+      swahili.query:
+        literal 'Inatafuta thamani kwenye data iliyotolewa kwa kutumia '
+        slot binding
+        literal .
+      swahili.web:
+        literal 'Inapokea URL, inakagua hali ya HTTP na kusoma sehemu ya hati ya JSON.'
+      swahili.program:
+        literal 'Inapokea objekti ya API na kuita mbinu yake ya kusoma thamani bila kuipa hoja.'
+      swahili.native:
+        literal 'Haipokei hoja. Chanzo cha data ni '
+        slot binding
+        literal .
+      tagalog.model:
+        literal 'Binabasa nito ang halaga mula sa ibinigay na modelo ng datos.'
+      tagalog.query:
+        literal 'Hinahanap nito ang halaga sa ibinigay na datos gamit ang '
+        slot binding
+        literal .
+      tagalog.web:
+        literal 'Tumatanggap ito ng URL, sinusuri ang HTTP status at binabasa ang field sa dokumentong JSON.'
+      tagalog.program:
+        literal 'Tumatanggap ito ng API object at tinatawag ang getter nito nang walang argumento.'
+      tagalog.native:
+        literal 'Wala itong tinatanggap na argumento. Ang pinagmumulan ng datos ay '
+        slot binding
+        literal .
+      tamil.model:
+        literal 'கொடுக்கப்பட்ட தரவு மாதிரியிலிருந்து மதிப்பைப் படிக்கிறது.'
+      tamil.query:
+        slot binding
+        literal ' மூலம் கொடுக்கப்பட்ட தரவில் தேடுகிறது.'
+      tamil.web:
+        literal 'ஒரு URL ஐப் பெற்று, HTTP நிலையைச் சரிபார்த்து, JSON ஆவணத்திலிருந்து புலத்தைப் படிக்கிறது.'
+      tamil.program:
+        literal 'ஒரு API பொருளைப் பெற்று, அதன் மதிப்பைப் படிக்கும் முறையை வாதங்கள் இல்லாமல் அழைக்கிறது.'
+      tamil.native:
+        literal 'வாதங்கள் எதையும் ஏற்காது. தரவு மூலம் '
+        slot binding
+        literal ' ஆகும்.'
+      telugu.model:
+        literal 'ఇచ్చిన డేటా మోడల్ నుంచి విలువను చదువుతుంది.'
+      telugu.query:
+        slot binding
+        literal ' ఉపయోగించి ఇచ్చిన డేటాలో వెతుకుతుంది.'
+      telugu.web:
+        literal 'ఒక URL తీసుకుని, HTTP స్థితిని తనిఖీ చేసి, JSON పత్రం నుంచి ఫీల్డ్‌ను చదువుతుంది.'
+      telugu.program:
+        literal 'ఒక API ఆబ్జెక్ట్‌ను తీసుకుని దాని గెటర్‌ను ఆర్గ్యుమెంట్లు లేకుండా పిలుస్తుంది.'
+      telugu.native:
+        literal 'ఆర్గ్యుమెంట్లు తీసుకోదు. డేటా మూలం '
+        slot binding
+        literal .
+      thai.model:
+        literal อ่านค่าจากแบบจำลองข้อมูลที่ระบุ
+      thai.query:
+        literal 'ค้นหาในข้อมูลที่ระบุโดยใช้ '
+        slot binding
+      thai.web:
+        literal 'รับ URL ตรวจสอบสถานะ HTTP แล้วอ่านฟิลด์จากเอกสาร JSON'
+      thai.program:
+        literal 'รับออบเจ็กต์ API แล้วเรียกเมธอดสำหรับอ่านค่าโดยไม่ส่งอาร์กิวเมนต์'
+      thai.native:
+        literal 'ไม่รับอาร์กิวเมนต์ แหล่งข้อมูลคือ '
+        slot binding
+      turkish.model:
+        literal 'Değeri verilen veri modelinden okur.'
+      turkish.query:
+        literal 'Verilen verileri '
+        slot binding
+        literal ' ile sorgular.'
+      turkish.web:
+        literal 'Bir URL alır, HTTP durumunu denetler ve JSON belgesindeki alanı okur.'
+      turkish.program:
+        literal 'Bir API nesnesi alır ve nesnenin okuma metodunu argüman vermeden çağırır.'
+      turkish.native:
+        literal 'Argüman almaz. Veri kaynağı olarak '
+        slot binding
+        literal ' kullanır.'
+      ukrainian.model:
+        literal 'Читає значення з наданої моделі даних.'
+      ukrainian.query:
+        literal 'Шукає значення в наданих даних за допомогою '
+        slot binding
+        literal .
+      ukrainian.web:
+        literal 'Приймає URL, перевіряє статус HTTP і читає поле з документа JSON.'
+      ukrainian.program:
+        literal 'Приймає об’єкт API та викликає його метод читання без аргументів.'
+      ukrainian.native:
+        literal 'Не приймає аргументів. Джерело даних — '
+        slot binding
+        literal .
+      urdu.model:
+        literal 'دیے گئے ڈیٹا ماڈل سے قدر پڑھتا ہے۔'
+      urdu.query:
+        slot binding
+        literal ' کی مدد سے دیے گئے ڈیٹا میں تلاش کرتا ہے۔'
+      urdu.web:
+        literal 'ایک URL لیتا ہے، HTTP کی حیثیت جانچتا ہے اور JSON دستاویز سے فیلڈ پڑھتا ہے۔'
+      urdu.program:
+        literal 'ایک API آبجیکٹ لیتا ہے اور اس کے گیٹر کو بغیر کسی آرگومنٹ کے کال کرتا ہے۔'
+      urdu.native:
+        literal 'کوئی آرگومنٹ نہیں لیتا۔ ڈیٹا کا ماخذ '
+        slot binding
+        literal ' ہے۔'
+      vietnamese.model:
+        literal 'Hàm đọc giá trị từ mô hình dữ liệu được cung cấp.'
+      vietnamese.query:
+        literal 'Hàm truy vấn dữ liệu được cung cấp bằng '
+        slot binding
+        literal .
+      vietnamese.web:
+        literal 'Hàm nhận một URL, kiểm tra trạng thái HTTP rồi đọc trường trong tài liệu JSON.'
+      vietnamese.program:
+        literal 'Hàm nhận một đối tượng API và gọi phương thức lấy giá trị của đối tượng đó mà không truyền đối số.'
+      vietnamese.native:
+        literal 'Hàm không nhận đối số. Nguồn dữ liệu là '
+        slot binding
+        literal .
     Question
+      arabic.machine.cpu:
+        literal 'ما المعالج الموجود في حاسوبك؟'
+      arabic.machine.gpu:
+        literal 'ما بطاقة الرسومات الموجودة في حاسوبك؟'
+      arabic.question: (literal 'ما قيمة ') selector
+        literal ؟
+      bengali.machine.cpu:
+        literal 'আপনার কম্পিউটারে কোন প্রসেসর আছে?'
+      bengali.machine.gpu:
+        literal 'আপনার কম্পিউটারে কোন গ্রাফিক্স কার্ড আছে?'
+      bengali.question: selector
+        literal ' এর মান কত?'
+      chinese.machine.cpu:
+        literal 你的电脑用的是什么处理器？
+      chinese.machine.gpu:
+        literal 你的电脑用的是什么显卡？
+      chinese.question: selector
+        literal ' 的值是多少？'
+      dutch.machine.cpu:
+        literal 'Welke processor heeft je computer?'
+      dutch.machine.gpu:
+        literal 'Welke grafische kaart heeft je computer?'
+      dutch.question: (literal 'Wat is de waarde van ') selector
+        literal ?
+      gujarati.machine.cpu:
+        literal 'તમારા કમ્પ્યુટરમાં કયું પ્રોસેસર છે?'
+      gujarati.machine.gpu:
+        literal 'તમારા કમ્પ્યુટરમાં કયું ગ્રાફિક્સ કાર્ડ છે?'
+      gujarati.question: selector
+        literal ' નું મૂલ્ય શું છે?'
+      hausa.machine.cpu:
+        literal 'Wace irin CPU ce a kwamfutarka?'
+      hausa.machine.gpu:
+        literal 'Wace irin GPU ce a kwamfutarka?'
+      hausa.question: (literal 'Mene ne ƙimar ') selector
+        literal ?
+      hebrew.machine.cpu:
+        literal 'איזה מעבד יש במחשב שלך?'
+      hebrew.machine.gpu:
+        literal 'איזה כרטיס מסך יש במחשב שלך?'
+      hebrew.question: (literal 'מה הערך של ') selector
+        literal ?
+      hindi.machine.cpu:
+        literal 'आपके कंप्यूटर में कौन सा प्रोसेसर है?'
+      hindi.machine.gpu:
+        literal 'आपके कंप्यूटर में कौन सा ग्राफ़िक्स कार्ड है?'
+      hindi.question: selector
+        literal ' का मान क्या है?'
+      indonesian.machine.cpu:
+        literal 'Prosesor apa yang digunakan komputer Anda?'
+      indonesian.machine.gpu:
+        literal 'Kartu grafis apa yang digunakan komputer Anda?'
+      indonesian.question: (literal 'Berapa nilai ') selector
+        literal ?
+      italian.machine.cpu:
+        literal 'Quale processore ha il tuo computer?'
+      italian.machine.gpu:
+        literal 'Quale scheda grafica ha il tuo computer?'
+      italian.question: (literal 'Qual è il valore di ') selector
+        literal ?
+      japanese.machine.cpu:
+        literal お使いのパソコンのCPUは何ですか？
+      japanese.machine.gpu:
+        literal お使いのパソコンのGPUは何ですか？
+      japanese.question: selector
+        literal ' の値は何ですか？'
+      korean.machine.cpu:
+        literal '사용 중인 컴퓨터의 CPU는 무엇인가요?'
+      korean.machine.gpu:
+        literal '사용 중인 컴퓨터의 GPU는 무엇인가요?'
+      korean.question: selector
+        literal ' 값은 무엇인가요?'
+      marathi.machine.cpu:
+        literal 'तुमच्या संगणकात कोणता प्रोसेसर आहे?'
+      marathi.machine.gpu:
+        literal 'तुमच्या संगणकात कोणते ग्राफिक्स कार्ड आहे?'
+      marathi.question: selector
+        literal ' चे मूल्य काय आहे?'
+      persian.machine.cpu:
+        literal 'رایانهٔ شما چه پردازنده‌ای دارد؟'
+      persian.machine.gpu:
+        literal 'رایانهٔ شما چه کارت گرافیکی دارد؟'
+      persian.question: (literal 'مقدار ') selector
+        literal ' چیست؟'
+      polish.machine.cpu:
+        literal 'Jaki procesor ma twój komputer?'
+      polish.machine.gpu:
+        literal 'Jaką kartę graficzną ma twój komputer?'
+      polish.question: (literal 'Jaką wartość ma ') selector
+        literal ?
+      portuguese.machine.cpu:
+        literal 'Qual é o processador do seu computador?'
+      portuguese.machine.gpu:
+        literal 'Qual é a placa de vídeo do seu computador?'
+      portuguese.question: (literal 'Qual é o valor de ') selector
+        literal ?
+      punjabi.machine.cpu:
+        literal 'ਤੁਹਾਡੇ ਕੰਪਿਊਟਰ ਵਿੱਚ ਕਿਹੜਾ ਪ੍ਰੋਸੈਸਰ ਹੈ?'
+      punjabi.machine.gpu:
+        literal 'ਤੁਹਾਡੇ ਕੰਪਿਊਟਰ ਵਿੱਚ ਕਿਹੜਾ ਗ੍ਰਾਫਿਕਸ ਕਾਰਡ ਹੈ?'
+      punjabi.question: selector
+        literal ' ਦਾ ਮੁੱਲ ਕੀ ਹੈ?'
+      russian.machine.cpu:
+        literal 'Какой процессор установлен на вашем компьютере?'
+      russian.machine.gpu:
+        literal 'Какая видеокарта установлена на вашем компьютере?'
+      russian.question: (literal 'Чему равно значение ') selector
+        literal ?
+      swahili.machine.cpu:
+        literal 'Kompyuta yako ina kichakataji gani?'
+      swahili.machine.gpu:
+        literal 'Kompyuta yako ina kadi gani ya michoro?'
+      swahili.question: (literal 'Thamani ya ') selector
+        literal ' ni ipi?'
+      tagalog.machine.cpu:
+        literal 'Anong processor ang gamit ng iyong computer?'
+      tagalog.machine.gpu:
+        literal 'Anong graphics card ang gamit ng iyong computer?'
+      tagalog.question: (literal 'Ano ang halaga ng ') selector
+        literal ?
+      tamil.machine.cpu:
+        literal 'உங்கள் கணினியில் எந்தச் செயலி உள்ளது?'
+      tamil.machine.gpu:
+        literal 'உங்கள் கணினியில் எந்த வரைகலை அட்டை உள்ளது?'
+      tamil.question: selector
+        literal ' இன் மதிப்பு என்ன?'
+      telugu.machine.cpu:
+        literal 'మీ కంప్యూటర్‌లో ఏ ప్రాసెసర్ ఉంది?'
+      telugu.machine.gpu:
+        literal 'మీ కంప్యూటర్‌లో ఏ గ్రాఫిక్స్ కార్డు ఉంది?'
+      telugu.question: selector
+        literal ' విలువ ఎంత?'
+      thai.machine.cpu:
+        literal คอมพิวเตอร์ของคุณใช้ซีพียูรุ่นใด
+      thai.machine.gpu:
+        literal คอมพิวเตอร์ของคุณใช้การ์ดจอรุ่นใด
+      thai.question: selector
+        literal ' มีค่าเท่าไร'
+      turkish.machine.cpu:
+        literal 'Bilgisayarınızda hangi işlemci var?'
+      turkish.machine.gpu:
+        literal 'Bilgisayarınızda hangi ekran kartı var?'
+      turkish.question: selector
+        literal ' değeri nedir?'
+      ukrainian.machine.cpu:
+        literal 'Який процесор установлено на вашому комп’ютері?'
+      ukrainian.machine.gpu:
+        literal 'Яку відеокарту встановлено на вашому комп’ютері?'
+      ukrainian.question: (literal 'Яке значення має ') selector
+        literal ?
+      urdu.machine.cpu:
+        literal 'آپ کے کمپیوٹر میں کون سا پروسیسر ہے؟'
+      urdu.machine.gpu:
+        literal 'آپ کے کمپیوٹر میں کون سا گرافکس کارڈ ہے؟'
+      urdu.question: selector
+        literal ' کی قدر کیا ہے؟'
+      vietnamese.machine.cpu:
+        literal 'Máy tính của bạn dùng bộ xử lý nào?'
+      vietnamese.machine.gpu:
+        literal 'Máy tính của bạn dùng card đồ họa nào?'
+      vietnamese.question: (literal 'Giá trị của ') selector
+        literal ' là gì?'
+      spanish.machine.cpu:
+        literal '¿Qué procesador tiene tu equipo?'
+      spanish.machine.gpu:
+        literal '¿Qué tarjeta gráfica tiene tu equipo?'
+      spanish.question: (literal '¿Cuál es el valor de ') selector
+        literal ?
+      french.machine.cpu:
+        literal 'Quel processeur équipe votre ordinateur ?'
+      french.machine.gpu:
+        literal 'Quelle carte graphique équipe votre ordinateur ?'
+      french.question: (literal 'Quelle est la valeur de ') selector
+        literal ' ?'
+      german.machine.cpu:
+        literal 'Welchen Prozessor hat dein Computer?'
+      german.machine.gpu:
+        literal 'Welche Grafikkarte hat dein Computer?'
+      german.question: (literal 'Welchen Wert hat ') selector
+        literal ?
       machine-cpu-title: which cpu-label machine-owns
       machine-gpu-title: which gpu-label machine-owns
       machine-bios-title: what-is
@@ -519,6 +1170,8 @@ questions:
         literal 'the program version?'
       selector-question: what-is selector
         literal ?
+  nested-queries
+    sql sql-nested
   queries
     jsonpath jsonpath-queries
     yq yq-queries
@@ -618,6 +1271,47 @@ questions:
     summary answer-summary
     model model-details
     query query-details
+    source.node-cpu-details node-cpu-source
+    source.linux-cpu-details linux-cpu-source
+    source.nvidia-gpu-details nvidia-source
+    source.linux-bios-details firmware-file
+    source.system-name-details.python py-system
+    source.system-name-details.javascript node-system-source
+    source.system-name-details.typescript node-system-source
+    source.runtime-details.python py-version
+    source.runtime-details.javascript runtime-version
+    source.runtime-details.typescript runtime-version
+  localized
+    german german.machine.cpu german.machine.gpu german.question german.model german.query german.web german.program german.node-cpu-details german.linux-cpu-details german.nvidia-gpu-details german.linux-bios-details german.system-name-details german.runtime-details
+    french french.machine.cpu french.machine.gpu french.question french.model french.query french.web french.program french.node-cpu-details french.linux-cpu-details french.nvidia-gpu-details french.linux-bios-details french.system-name-details french.runtime-details
+    spanish spanish.machine.cpu spanish.machine.gpu spanish.question spanish.model spanish.query spanish.web spanish.program spanish.node-cpu-details spanish.linux-cpu-details spanish.nvidia-gpu-details spanish.linux-bios-details spanish.system-name-details spanish.runtime-details
+    arabic arabic.machine.cpu arabic.machine.gpu arabic.question arabic.model arabic.query arabic.web arabic.program arabic.native
+    bengali bengali.machine.cpu bengali.machine.gpu bengali.question bengali.model bengali.query bengali.web bengali.program bengali.native
+    chinese chinese.machine.cpu chinese.machine.gpu chinese.question chinese.model chinese.query chinese.web chinese.program chinese.native
+    dutch dutch.machine.cpu dutch.machine.gpu dutch.question dutch.model dutch.query dutch.web dutch.program dutch.native
+    gujarati gujarati.machine.cpu gujarati.machine.gpu gujarati.question gujarati.model gujarati.query gujarati.web gujarati.program gujarati.native
+    hausa hausa.machine.cpu hausa.machine.gpu hausa.question hausa.model hausa.query hausa.web hausa.program hausa.native
+    hebrew hebrew.machine.cpu hebrew.machine.gpu hebrew.question hebrew.model hebrew.query hebrew.web hebrew.program hebrew.native
+    hindi hindi.machine.cpu hindi.machine.gpu hindi.question hindi.model hindi.query hindi.web hindi.program hindi.native
+    indonesian indonesian.machine.cpu indonesian.machine.gpu indonesian.question indonesian.model indonesian.query indonesian.web indonesian.program indonesian.native
+    italian italian.machine.cpu italian.machine.gpu italian.question italian.model italian.query italian.web italian.program italian.native
+    japanese japanese.machine.cpu japanese.machine.gpu japanese.question japanese.model japanese.query japanese.web japanese.program japanese.native
+    korean korean.machine.cpu korean.machine.gpu korean.question korean.model korean.query korean.web korean.program korean.native
+    marathi marathi.machine.cpu marathi.machine.gpu marathi.question marathi.model marathi.query marathi.web marathi.program marathi.native
+    persian persian.machine.cpu persian.machine.gpu persian.question persian.model persian.query persian.web persian.program persian.native
+    polish polish.machine.cpu polish.machine.gpu polish.question polish.model polish.query polish.web polish.program polish.native
+    portuguese portuguese.machine.cpu portuguese.machine.gpu portuguese.question portuguese.model portuguese.query portuguese.web portuguese.program portuguese.native
+    punjabi punjabi.machine.cpu punjabi.machine.gpu punjabi.question punjabi.model punjabi.query punjabi.web punjabi.program punjabi.native
+    russian russian.machine.cpu russian.machine.gpu russian.question russian.model russian.query russian.web russian.program russian.native
+    swahili swahili.machine.cpu swahili.machine.gpu swahili.question swahili.model swahili.query swahili.web swahili.program swahili.native
+    tagalog tagalog.machine.cpu tagalog.machine.gpu tagalog.question tagalog.model tagalog.query tagalog.web tagalog.program tagalog.native
+    tamil tamil.machine.cpu tamil.machine.gpu tamil.question tamil.model tamil.query tamil.web tamil.program tamil.native
+    telugu telugu.machine.cpu telugu.machine.gpu telugu.question telugu.model telugu.query telugu.web telugu.program telugu.native
+    thai thai.machine.cpu thai.machine.gpu thai.question thai.model thai.query thai.web thai.program thai.native
+    turkish turkish.machine.cpu turkish.machine.gpu turkish.question turkish.model turkish.query turkish.web turkish.program turkish.native
+    ukrainian ukrainian.machine.cpu ukrainian.machine.gpu ukrainian.question ukrainian.model ukrainian.query ukrainian.web ukrainian.program ukrainian.native
+    urdu urdu.machine.cpu urdu.machine.gpu urdu.question urdu.model urdu.query urdu.web urdu.program urdu.native
+    vietnamese vietnamese.machine.cpu vietnamese.machine.gpu vietnamese.question vietnamese.model vietnamese.query vietnamese.web vietnamese.program vietnamese.native
   aliases
     json jsonpath
     yaml yq

@@ -498,7 +498,7 @@ fn size<const N: usize>(data: &[u8; N]) -> usize { N }"#,
     for part in [
         "Buffer<T, const N: usize>([T; N])",
         "size<const N: usize>",
-        "return N;",
+        "\n    N\n}",
     ] {
         assert!(out.contains(part), "{part} in {out}");
     }

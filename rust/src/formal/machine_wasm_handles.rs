@@ -18,6 +18,7 @@ pub(super) fn signature_lines(
                 "array" => 2,
                 "array<text>" => 3,
                 "array<real>" => 4,
+                "real" => 5,
                 _ => return None,
             };
             Some([slot, tag])

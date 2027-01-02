@@ -214,6 +214,8 @@ fn unwrapped(program: Node, bindings: &[String], syntax: &Syntax) -> Node {
         .collect();
     if syntax.id == "gml" {
         print_calls.insert(spelling(syntax, "string"));
+    } else if syntax.id == "cpp" {
+        print_calls.insert(spelling(syntax, "write_text"));
     }
     rewrite(program, |mut current| {
         let list = match current.kind.as_str() {

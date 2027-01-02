@@ -138,7 +138,7 @@ function VocabularyEditor({ entries: languages, storage, onSaved, onUse, t }) {
     } catch {
       return [];
     }
-  }, [group, closest]);
+  }, [group, closest, revision]);
 
   const choose = (choice) => {
     setClosest(choice);
@@ -161,15 +161,24 @@ function VocabularyEditor({ entries: languages, storage, onSaved, onUse, t }) {
       });
       setStatus({ text: t('standards.savedAs', { id }) });
       setRevision((value) => value + 1);
-      onSaved(id);
+      onSaved();
     } catch (error) {
       setStatus({ text: error.message, error: true });
     }
   };
   const remove = (id) => {
-    removeStandard(storage, id);
-    setRevision((value) => value + 1);
-    onSaved(undefined);
+    try {
+      const fallback = entryOf(languages, id)?.id ?? 'python';
+      removeStandard(storage, id);
+      if (closest === id) {
+        choose(fallback);
+      }
+      setStatus(undefined);
+      setRevision((value) => value + 1);
+      onSaved({ id, fallback });
+    } catch (error) {
+      setStatus({ text: error.message, error: true });
+    }
   };
 
   return h(

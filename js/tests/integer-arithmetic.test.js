@@ -776,3 +776,35 @@ it('checks the capacity before recovering appends through JVM index conversions'
     );
   }
 });
+
+it('raises a recursive Bash bit only when every observation is a condition', () => {
+  const shell = `test_bit() {
+  local n=$1
+  if (( n > 1 )); then
+    test_bit $(( (n / 2) )); return
+  fi
+  REPLY=1; return
+}
+if (( (!$(test_bit 4; echo $REPLY)) )); then
+  printf '%s\\n' 7
+fi
+`;
+  const type = (text) =>
+    translator.toMeta(text, 'bash').functions[0].returnType;
+  assert.equal(type(shell), 'boolean');
+  assert.equal(type(shell.split('if (( (!')[0]), 'integer');
+  assert.equal(
+    type(`${shell}test_bit 5\nprintf '%s\\n' "$REPLY"\n`),
+    'integer'
+  );
+  assert.equal(type(shell.replace('REPLY=1', 'REPLY=3')), 'integer');
+  assert.equal(
+    type(
+      shell.replace(
+        'test_bit $(( (n / 2) )); return',
+        'REPLY=$(( 1 + $(test_bit 1; echo $REPLY) )); return'
+      )
+    ),
+    'integer'
+  );
+});

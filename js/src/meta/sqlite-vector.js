@@ -283,7 +283,20 @@ export function vectorMemory(steps, values, fail) {
     }
     return position;
   }
+  // A flow revisits the same expressions on every iteration. Only cache
+  // whether substitution is necessary. Indices and elements can both change.
+  const reads = new WeakMap();
   function resolve(expr) {
+    if (!reads.has(expr)) {
+      let indexed = false;
+      walk(expr, (item) => {
+        indexed ||= item.kind === 'Index' || item.kind === 'Length';
+      });
+      reads.set(expr, indexed);
+    }
+    if (!reads.get(expr)) {
+      return expr;
+    }
     return rewrite(expr, (item) => {
       if (item.kind === 'Index') {
         const key = item.array.name;

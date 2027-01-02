@@ -17,7 +17,7 @@ const ignored = new Set(
 );
 function terms(text) {
   return new Set(
-    (text.toLowerCase().match(/[a-z0-9]+/gu) ?? []).filter(
+    (text.toLowerCase().match(/[\p{L}\p{M}\p{N}]+/gu) ?? []).filter(
       (term) => !ignored.has(term)
     )
   );
@@ -35,11 +35,12 @@ function paths(text) {
       found.add(path);
     }
   }
-  // Common syntax in documentation, object access and JSONPath.
-  for (const [, model, field] of text.matchAll(
-    /\b([a-z][a-z0-9]{0,63})(?:\.|\[['"])([a-z][a-z0-9]{0,63})\b/giu
-  )) {
-    const path = `${model}.${field}`;
+  // Keep the complete chain. A prefix can name a different property,
+  // and rejecting individual components must never shorten the path.
+  const chain = /\b[a-z]\w*(?:\.\w+|\[[^\]\n]*\])+/giu;
+  const key = /\[(["'])([a-z][a-z0-9]*)\1\]/giu;
+  for (const [match] of text.matchAll(chain)) {
+    const path = match.replaceAll(key, '.$2');
     if (validPath(path)) {
       found.add(path);
     }
@@ -109,11 +110,11 @@ function ownValue(object, key) {
 }
 
 function accepts(path, examples) {
-  const [model, field] = path.split('.');
+  const names = path.split('.');
   return examples.every(
     ({ data, expected }) =>
       expected !== undefined &&
-      Object.is(ownValue(ownValue(data, model), field), expected)
+      Object.is(names.reduce(ownValue, data), expected)
   );
 }
 
@@ -180,7 +181,7 @@ export async function discoverQuestion(question, to, options = {}) {
     }
     return undefined;
   };
-  const known = lookupOf(readLookup(question, 'english'));
+  const known = lookupOf(readLookup(question, options.from ?? 'english'));
   const local = await test([
     ...(known ? [{ path: known.path }] : []),
     ...proposals(question, to, evidence),
@@ -206,10 +207,18 @@ export async function discoverQuestion(question, to, options = {}) {
 // Only trusted local callers may opt in to public search. Keep this operation
 // separate from the HTTP dispatcher and accept data, never verifier code.
 export function discoverRequest(request) {
-  const { source, to, examples, evidence = [], publicSearch } = request ?? {};
+  const {
+    source,
+    from,
+    to,
+    examples,
+    evidence = [],
+    publicSearch,
+  } = request ?? {};
   if (
     typeof source !== 'string' ||
     typeof to !== 'string' ||
+    (from !== undefined && typeof from !== 'string') ||
     !Array.isArray(examples) ||
     !examples.length ||
     !examples.every(
@@ -224,5 +233,10 @@ export function discoverRequest(request) {
       'Expected source, to and model examples with data and expected values'
     );
   }
-  return discoverQuestion(source, to, { examples, evidence, publicSearch });
+  return discoverQuestion(source, to, {
+    from,
+    examples,
+    evidence,
+    publicSearch,
+  });
 }

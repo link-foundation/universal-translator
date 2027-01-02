@@ -1,14 +1,12 @@
 //! Translate questions about a model, runtime or system API. Lookup paths
-//! consist of two identifiers. No generated function runs during translation.
+//! consist of two to eight identifiers. No generated function runs during translation.
 use crate::meta::{GrammarError, Node, block, name};
-use regex::Regex;
 use std::sync::LazyLock;
 mod catalog;
+mod source;
 
-static CONTEXT: LazyLock<catalog::Catalog> = LazyLock::new(|| {
-    catalog::compile(include_str!("../../data/translation/questions.lino"))
-        .expect("validated question graph")
-});
+static CONTEXT: LazyLock<catalog::Catalog> =
+    LazyLock::new(|| catalog::compile(source::QUESTION_SOURCE).expect("validated question graph"));
 
 impl crate::translator::Options {
     /// Require a binding from the question graph, or choose "auto" or "model".
@@ -42,22 +40,19 @@ fn profile(id: &str) -> &str {
         .unwrap_or(id)
 }
 
+const MAX_DEPTH: usize = 8;
+
 fn valid(path: &str) -> bool {
-    let Some((model, field)) = path.split_once('.') else {
-        return false;
-    };
-    [model, field].iter().all(|part| {
-        part.len() <= 64
-            && part.as_bytes().first().is_some_and(u8::is_ascii_alphabetic)
-            && part.bytes().all(|c| c.is_ascii_alphanumeric())
-            && !matches!(*part, "constructor" | "prototype")
-    })
+    (2..=MAX_DEPTH).contains(&path.split('.').count())
+        && path.split('.').all(|part| {
+            part.len() <= 64
+                && part.as_bytes().first().is_some_and(u8::is_ascii_alphabetic)
+                && part.bytes().all(|c| c.is_ascii_alphanumeric())
+                && !matches!(part, "constructor" | "prototype")
+        })
 }
 
 fn english_path(source: &str) -> Option<String> {
-    static OF: LazyLock<Regex> = LazyLock::new(|| {
-        Regex::new(r"^what is (?:the )?([a-z0-9]+) of (?:the )?([a-z0-9]+)\?$").unwrap()
-    });
     for (path, title) in &CONTEXT.names {
         if title.eq_ignore_ascii_case(source) {
             return Some(path.clone());
@@ -73,14 +68,22 @@ fn english_path(source: &str) -> Option<String> {
     {
         return Some(path.to_owned());
     }
-    let parts = OF.captures(&text)?;
+    let phrase = text.strip_prefix("what is ")?.strip_suffix('?')?;
+    if phrase.contains('.') {
+        return None;
+    }
+    let mut parts: Vec<_> = phrase
+        .split(" of ")
+        .map(|word| word.strip_prefix("the ").unwrap_or(word))
+        .collect();
     if matches!(
-        &parts[1],
+        parts[0],
         "type" | "source" | "documentation" | "kind" | "details" | "length" | "size"
     ) {
         return None;
     }
-    let path = format!("{}.{}", &parts[2], &parts[1]);
+    parts.reverse();
+    let path = parts.join(".");
     valid(&path).then_some(path)
 }
 
@@ -106,24 +109,82 @@ fn description(path: &str, binding: &str) -> String {
     CONTEXT.phrases["summary"].expand(path, &[("title", &question), ("details", &details)])
 }
 
-fn read_english(source: &str) -> Option<Node> {
-    let Some(title) = source.strip_prefix(CONTEXT.phrases["prefix"].render("").as_str()) else {
-        return Some(program(&english_path(source)?, "auto"));
-    };
-    let path = english_path(title.split_once('”')?.0)?;
+fn answer_bindings(path: &str) -> impl Iterator<Item = &'static str> + '_ {
     let native = CONTEXT
         .bindings
         .iter()
-        .filter(|item| item.path == path)
+        .filter(move |item| item.path == path)
         .flat_map(|item| item.code.keys());
-    let binding = CONTEXT
+    CONTEXT
         .services
         .keys()
         .chain(CONTEXT.queries.keys())
         .chain(native)
         .map(String::as_str)
         .chain(["model"])
-        .find(|candidate| description(&path, candidate) == source)?;
+}
+
+fn localized_description(
+    sentence: &catalog::Rule,
+    natural: &str,
+    path: &str,
+    binding: &str,
+) -> String {
+    let summary = sentence.render(path);
+    let key = if let Some(native) = CONTEXT
+        .bindings
+        .iter()
+        .find(|item| item.path == path && item.code.contains_key(binding))
+    {
+        if let Some(template) = CONTEXT.phrases.get(&format!("{natural}.native")) {
+            let text = template.expand(path, &[("binding", &native.sources[binding])]);
+            return format!("{summary} {text}");
+        }
+        native.details.as_str()
+    } else if CONTEXT.queries.contains_key(binding) {
+        "query"
+    } else {
+        binding
+    };
+    if let Some(details) = CONTEXT.phrases.get(&format!("{natural}.{key}")) {
+        let text = details.expand(path, &[("binding", binding)]);
+        format!("{summary} {text}")
+    } else {
+        summary
+    }
+}
+
+fn read_localized(sentence: &catalog::Rule, natural: &str, source: &str) -> Option<Node> {
+    for path in CONTEXT.names.keys() {
+        if CONTEXT
+            .phrases
+            .get(&format!("{natural}.{path}"))
+            .is_some_and(|title| title.render("") == source)
+        {
+            return Some(program(path, "auto"));
+        }
+    }
+    if let Some(path) = CONTEXT
+        .phrases
+        .get(&format!("{natural}.question"))
+        .and_then(|question| question.recognize(source))
+        .or_else(|| sentence.recognize(source))
+    {
+        return Some(program(&path, "auto"));
+    }
+    let path = sentence.recognize_prefix(source)?;
+    let binding = answer_bindings(&path)
+        .find(|candidate| localized_description(sentence, natural, &path, candidate) == source)?;
+    Some(program(&path, binding))
+}
+
+fn read_english(source: &str) -> Option<Node> {
+    let Some(title) = source.strip_prefix(CONTEXT.phrases["prefix"].render("").as_str()) else {
+        return Some(program(&english_path(source)?, "auto"));
+    };
+    let path = english_path(title.split_once('”')?.0)?;
+    let binding =
+        answer_bindings(&path).find(|candidate| description(&path, candidate) == source)?;
     Some(program(&path, binding))
 }
 
@@ -181,8 +242,7 @@ fn read(text: &str, from: &str) -> Option<Node> {
         if natural == "english" {
             return read_english(source);
         }
-        let path = sentence.recognize(source)?;
-        return Some(program(&path, "auto"));
+        return read_localized(sentence, natural, source);
     }
     for native in &CONTEXT.bindings {
         if native
@@ -200,8 +260,24 @@ fn read(text: &str, from: &str) -> Option<Node> {
     }
     let query = CONTEXT.queries.get(id);
     let expression = query.or_else(|| CONTEXT.model.get(id))?;
-    let path = expression.recognize(source)?;
+    let path = expression
+        .recognize(source)
+        .or_else(|| CONTEXT.nested_queries.get(id)?.recognize(source))?;
+    if let Some(rule) = query_rule(id, &path)
+        && rule.render(&path) != source
+    {
+        return None;
+    }
     Some(program(&path, if query.is_some() { id } else { "model" }))
+}
+
+fn query_rule(id: &str, path: &str) -> Option<&'static catalog::Rule> {
+    if path.split('.').count() > 2
+        && let Some(rule) = CONTEXT.nested_queries.get(id)
+    {
+        return Some(rule);
+    }
+    CONTEXT.queries.get(id)
 }
 
 pub(crate) fn lookup(meta: &Node) -> Option<(&str, &str)> {
@@ -237,6 +313,36 @@ pub(crate) fn lookup(meta: &Node) -> Option<(&str, &str)> {
     valid(path).then_some((path, expression.str("sourceMember").unwrap_or("auto")))
 }
 
+// A question can be explained before a code destination has been chosen.
+// Retain a matching concrete implementation, then follow catalog order.
+fn explanation_binding<'a>(
+    path: &str,
+    binding: &'a str,
+    api: Option<&'a str>,
+) -> Result<&'a str, GrammarError> {
+    let Some(api) = api.filter(|api| *api != "auto") else {
+        return Ok(binding);
+    };
+    let mut first = None;
+    for item in CONTEXT
+        .bindings
+        .iter()
+        .filter(|item| item.path == path && item.api == api)
+    {
+        if item.code.contains_key(binding) {
+            return Ok(binding);
+        }
+        first = first.or_else(|| item.code.keys().next().map(String::as_str));
+    }
+    if let Some(target) = first {
+        return Ok(target);
+    }
+    if api == "model" || CONTEXT.services.contains_key(api) {
+        return Ok(api);
+    }
+    Err(GrammarError::new(format!("No {api} binding for {path}")))
+}
+
 pub(crate) fn write(
     (path, binding): (&str, &str),
     to: &str,
@@ -244,6 +350,23 @@ pub(crate) fn write(
 ) -> Result<String, GrammarError> {
     let id = language(to);
     let natural = profile(id);
+    if let Some(sentence) = CONTEXT.natural.get(natural) {
+        let binding = explanation_binding(path, binding, api)?;
+        let text = if natural == "english" {
+            description(path, binding)
+        } else {
+            localized_description(sentence, natural, path, binding)
+        };
+        return Ok(format!("{text}\n"));
+    }
+    if let Some(query) = query_rule(id, path) {
+        if let Some(api) = api.filter(|api| !matches!(*api, "auto" | "model")) {
+            return Err(GrammarError::new(format!(
+                "No {api} binding for {path} in {to}"
+            )));
+        }
+        return Ok(format!("{}\n", query.render(path)));
+    }
     let api = api.unwrap_or(if CONTEXT.queries.contains_key(binding) {
         "model"
     } else if binding == "model" || CONTEXT.services.contains_key(binding) {
@@ -251,13 +374,7 @@ pub(crate) fn write(
     } else {
         "auto"
     });
-    let text = if natural == "english" {
-        description(path, binding)
-    } else if let Some(sentence) = CONTEXT.natural.get(natural) {
-        sentence.render(path)
-    } else if let Some(query) = CONTEXT.queries.get(id) {
-        query.render(path)
-    } else if let Some(code) = CONTEXT
+    let text = if let Some(code) = CONTEXT
         .bindings
         .iter()
         .filter(|item| item.path == path && (api == "auto" || item.api == api))

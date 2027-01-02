@@ -1,6 +1,6 @@
-// Specialize one closed, non-recursive integer helper at a single eager
-// call site in a closed program. Parameters are copied once per invocation.
-// A return skips the rest of the block and exits an enclosing while.
+// Specialize one closed, non-recursive integer helper at eager call
+// sites in a closed program. Parameters are copied once per invocation.
+// A return skips the rest of the block and exits the enclosing loop.
 import { inheritOrigin } from '../translation/source-origins.js';
 import { compactColumn, guardedResults } from './sqlite-guarded-results.js';
 import { trackText } from './sqlite-array-inputs.js';
@@ -29,7 +29,7 @@ function returning(value, inside) {
   ];
 }
 
-function guardedReturn(item) {
+export function guardedReturn(item) {
   const statements = item.then?.statements;
   return (
     item.kind === 'If' &&
@@ -40,23 +40,53 @@ function guardedReturn(item) {
   );
 }
 
+export function hasReturn(item) {
+  let exits = false;
+  walk(item, (part) => {
+    exits ||= part.kind === 'Return';
+  });
+  return exits;
+}
+
+// A break targets only the innermost loop. Rewrite the counted body and
+// its conditional arms. Returns in deeper loops still fail flow validation.
+function countedBody(body) {
+  const items = body.kind === 'If' ? [body] : body.statements;
+  return block(
+    items.flatMap((item) => {
+      if (item.kind === 'Return' && item.value) {
+        return [
+          ...returning(item.value, false),
+          node('LoopControl', { action: 'break' }),
+        ];
+      }
+      if (item.kind === 'If') {
+        const arm = { ...item, then: countedBody(item.then) };
+        if (item.otherwise) {
+          arm.otherwise = countedBody(item.otherwise);
+        }
+        return [arm];
+      }
+      return [item];
+    })
+  );
+}
+
+function unchanged(item) {
+  if (['CountingLoop', 'While'].includes(item.kind)) {
+    return !hasReturn(item);
+  }
+  return ['Declaration', 'Assignment', 'Print', 'Blank', 'Comment'].includes(
+    item.kind
+  );
+}
+
 // An early return guards the entire suffix, keeping its declarations
 // visible to subsequent statements. Only one loop can exit early.
 function specialize(items, inside = false) {
   const result = [];
   for (const [index, item] of items.entries()) {
-    // A counted loop retains its scoped counter. Any return in its body
-    // is rejected by the flow compiler, which checks every statement.
-    if (
-      [
-        'Declaration',
-        'Assignment',
-        'Print',
-        'Blank',
-        'Comment',
-        'CountingLoop',
-      ].includes(item.kind)
-    ) {
+    if (unchanged(item)) {
       result.push(item);
       continue;
     }
@@ -72,17 +102,9 @@ function specialize(items, inside = false) {
       // also rejects any unhandled return inside this arm.
       result.push(item);
       continue;
+    } else if (!inside && item.kind === 'CountingLoop') {
+      result.push({ ...item, body: countedBody(item.body) });
     } else if (!inside && item.kind === 'While') {
-      // A loop without a return needs no control flag. Preserve the whole
-      // subtree for the ordinary flow compiler and its termination check.
-      let exits = false;
-      walk(item, (part) => {
-        exits ||= part.kind === 'Return';
-      });
-      if (!exits) {
-        result.push(item);
-        continue;
-      }
       const body = specialize(item.body.statements, true);
       result.push(
         declare('utrunning', number(1)),
@@ -186,7 +208,7 @@ function isolate(fn, declared, caller) {
   };
 }
 
-function inline(item, fn) {
+function inline(item, fn, scoped) {
   const field = item.kind === 'If' ? 'condition' : 'value';
   if (
     !['Declaration', 'Assignment', 'Print', 'If'].includes(item.kind) ||
@@ -227,20 +249,28 @@ function inline(item, fn) {
   ) {
     unsupported();
   }
-  // An initializer consisting only of this call can emit rows in place.
-  // Hoisting a print out of a larger expression may reorder effects.
-  if (item.kind !== 'Declaration' || item.value.kind !== 'Call') {
+  // The right side of a simple binding runs before the write. Hoisting
+  // a print out of a larger expression may reorder observable effects.
+  const direct =
+    item.kind === 'Declaration' ||
+    (item.kind === 'Assignment' && item.operator === '=');
+  if (!direct || item.value.kind !== 'Call') {
     walk(fn.body, (part) => {
       if (part.kind === 'Print') {
         unsupported();
       }
     });
   }
-  return [
+  const frame = [
     ...fn.parameters.map((p, i) => declare(p.name, call.arguments[i])),
-    declare('utresult', number(0)),
+    ...(scoped ? [] : [declare('utresult', number(0))]),
     declare('utactive', number(1)),
     ...specialize(fn.body.statements),
+  ];
+  // Sibling scopes reuse columns without exposing the previous call's
+  // locals. Only the result of the guaranteed final return escapes.
+  return [
+    ...(scoped ? [when(node('Boolean', { value: true }), frame)] : frame),
     {
       ...item,
       [field]: fn.returnType === 'boolean' ? enabled('utresult') : value,
@@ -248,7 +278,7 @@ function inline(item, fn) {
   ];
 }
 
-function expand(program, helper) {
+function expand(program, helper, scoped = false) {
   const fn = bindings(helper, program.main);
   let used = false;
   // Insert parameter copies at the actual call site. A surrounding branch
@@ -266,11 +296,11 @@ function expand(program, helper) {
           item.kind === 'If'
             ? { ...item, then: visit(item.then, depth + 1) }
             : item;
-        const result = inline(current, fn);
+        const result = inline(current, fn, scoped);
         if (!result) {
           return [current];
         }
-        if (used) {
+        if (used && !scoped) {
           unsupported();
         }
         used = true;
@@ -283,6 +313,9 @@ function expand(program, helper) {
     return undefined;
   }
   const { statements } = visit(program.main, 0);
+  if (scoped) {
+    statements.unshift(declare('utresult', number(0)));
+  }
   return used
     ? { ...program, functions: [], main: { ...program.main, statements } }
     : undefined;
@@ -672,6 +705,8 @@ function textBody(fn) {
     const key = v.name ?? v.variable;
     collision ||= key === flag;
     if (
+      // Indexed integer recurrences need the array planner's prefix proof.
+      (fn.returnType === 'integer' && v.kind === 'Index') ||
       ['LoopControl', 'Call', 'Print'].includes(v.kind) ||
       /^(?:utcall|utarraynonempty|utarg[0-9]+)$/u.test(key)
     ) {
@@ -710,8 +745,25 @@ function textBody(fn) {
 }
 
 export function textExits(items) {
-  const flag = 'utreturned';
-  const print = (value) => node('Print', { newline: true, value });
+  return loopExits(items, 'utreturned', (value) =>
+    node('Print', { newline: true, value })
+  );
+}
+
+// A text batch continues at the next input. An integer call owns a
+// single-iteration loop, so a return must never jump to the caller's loop.
+export function integerExits(items, key) {
+  const flag = `${key}done`;
+  const body = loopExits(items, flag, (value) => set(key, value), 1);
+  return [
+    node('While', {
+      condition: node('Boolean', { value: true }),
+      body: block([...body, node('LoopControl', { action: 'break' })]),
+    }),
+  ];
+}
+
+function loopExits(items, flag, emit, initialDepth = 0) {
   const jump = (depth) =>
     node('LoopControl', { action: depth ? 'break' : 'continue' });
   let exits = 0;
@@ -719,7 +771,10 @@ export function textExits(items) {
     const result = [];
     for (const item of rows) {
       if (item.kind === 'Return') {
-        result.push(print(item.value), set(flag, number(1)), jump(depth));
+        if (!item.value) {
+          unsupported();
+        }
+        result.push(emit(item.value), set(flag, number(1)), jump(depth));
         exits++;
       } else if (item.kind === 'If') {
         const arm = item.otherwise;
@@ -747,7 +802,7 @@ export function textExits(items) {
     }
     return result;
   }
-  return [declare(flag, number(0)), ...lower(items, 0)];
+  return [declare(flag, number(0)), ...lower(items, initialDepth)];
 }
 
 // Transpose closed literal calls into argument vectors. Each iteration
@@ -845,9 +900,44 @@ function pairedCalls(program, helper, fields) {
   ) {
     return undefined;
   }
-  return helper.returnType === 'text'
-    ? literalCalls(program, guardedResults(helper, numeric))
-    : literalCalls(program, numeric, helper);
+  if (helper.returnType !== 'text') {
+    return literalCalls(program, numeric, helper);
+  }
+  // A pure arithmetic leaf can also occur inside the loop producing text.
+  // Substitute in place so guarded calls stay under their original guards.
+  let wrapper;
+  try {
+    wrapper = guardedResults(helper, numeric);
+  } catch (error) {
+    if (!(error instanceof RangeError)) {
+      throw error;
+    }
+    const body = directHelpers({
+      functions: [numeric],
+      main: helper.body,
+    }).main;
+    wrapper = { ...helper, body };
+  }
+  return literalCalls(program, wrapper);
+}
+
+function repeatedCalls(program, fn, calls) {
+  if (calls <= 16 && fn.body.statements.some((s) => s.kind === 'If')) {
+    return expand(program, fn, true);
+  }
+  if (planSqliteRecurrences(program)) {
+    return undefined;
+  }
+  try {
+    return directHelpers(program);
+  } catch (error) {
+    if (!(error instanceof RangeError)) {
+      throw error;
+    }
+    // A loop or an early return cannot be substituted as an expression.
+    // Share one body across closed print calls, as for text results.
+    return literalCalls(program, fn);
+  }
 }
 
 export function inlineIntegerHelper(program, functionFields) {
@@ -887,9 +977,7 @@ export function inlineIntegerHelper(program, functionFields) {
       }
     });
     if (calls > 1 && fn.returnType === 'integer') {
-      return planSqliteRecurrences(program)
-        ? undefined
-        : directHelpers(program);
+      return repeatedCalls(program, fn, calls);
     }
     return expand(program, rangeHelper(fn, program.main));
   } catch (error) {

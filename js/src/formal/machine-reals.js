@@ -2,6 +2,16 @@ import runtime from '../../../data/runtime/native-real-printing.json' with { typ
 import { exact } from './machine-reader-shared.js';
 import { allFunctions, hex } from './machine-shared.js';
 
+export const realLiteral = (value) => {
+  const [mantissa, exponent] = String(value).split('e');
+  const decimal = mantissa.includes('.') ? mantissa : `${mantissa}.0`;
+  return Object.is(value, -0)
+    ? '-0.0'
+    : exponent
+      ? `${decimal}e${exponent}`
+      : decimal;
+};
+
 export function realBits(value) {
   const view = new DataView(new ArrayBuffer(8));
   view.setFloat64(0, value);

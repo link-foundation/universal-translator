@@ -6,6 +6,7 @@
   "unicode": "console.log(\"אמר 😃\");",
   "unicodeIdentifier": "let Δ = 1; let δ = 7; console.log(Δ); console.log(δ);",
   "integer": "console.log(123456789);",
+  "fractionalSigns": "console.log(-3.125); console.log(0.25);",
   "fractionalOutput": "console.log(1.5); console.log(-0.0625);",
   "rebinding": "let Δ = 1; Δ++; console.log(Δ);",
   "binding": "let n = 42; console.log(n);",

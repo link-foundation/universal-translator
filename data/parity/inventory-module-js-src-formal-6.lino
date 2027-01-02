@@ -343,7 +343,7 @@ modules:
     files
       javascript
         js/src/formal/machine-reals.js
-          sha256 6a6fbd5faeb9f1bb8ee723b9c3afe47a92f7fb8dd110601408bcabade893e0d5
+          sha256 857887fab4824b8e38b660492714c77ad480a3b5106891052702f7068fda08ce
           reexports
       rust
         rust/src/formal/machine_reals.rs
@@ -357,21 +357,21 @@ modules:
       armrealcondition
         implementations
           javascript
-            js/src/formal/machine-reals.js function armRealCondition 61
+            js/src/formal/machine-reals.js function armRealCondition 71
       floatingarithmetic
         implementations
           javascript
-            js/src/formal/machine-reals.js VariableDeclarator floatingArithmetic 17
+            js/src/formal/machine-reals.js VariableDeclarator floatingArithmetic 27
       floatingoperator
         implementations
           javascript
-            js/src/formal/machine-reals.js VariableDeclarator floatingOperator 29
+            js/src/formal/machine-reals.js VariableDeclarator floatingOperator 39
           rust
             rust/src/formal/machine_reals.rs function floating_operator 62
       machinetypecomment
         implementations
           javascript
-            js/src/formal/machine-reals.js function machineTypeComment 94
+            js/src/formal/machine-reals.js function machineTypeComment 104
       managedruntime
         implementations
           rust
@@ -379,11 +379,11 @@ modules:
       nativerealruntime
         implementations
           javascript
-            js/src/formal/machine-reals.js function nativeRealRuntime 71
+            js/src/formal/machine-reals.js function nativeRealRuntime 81
       nativerealsource
         implementations
           javascript
-            js/src/formal/machine-reals.js function nativeRealSource 25
+            js/src/formal/machine-reals.js function nativeRealSource 35
       nativeruntime
         implementations
           rust
@@ -399,23 +399,25 @@ modules:
       parserealbits
         implementations
           javascript
-            js/src/formal/machine-reals.js function parseRealBits 11
+            js/src/formal/machine-reals.js function parseRealBits 21
       readmachinetypes
         implementations
           javascript
-            js/src/formal/machine-reals.js function readMachineTypes 111
+            js/src/formal/machine-reals.js function readMachineTypes 121
       realbits
         implementations
           javascript
-            js/src/formal/machine-reals.js function realBits 5
+            js/src/formal/machine-reals.js function realBits 15
           rust
             rust/src/formal/machine_reals.rs function real_bits 42
       realbranchrules
         implementations
           javascript
-            js/src/formal/machine-reals.js rule-set realBranchRules 82
+            js/src/formal/machine-reals.js rule-set realBranchRules 92
       realliteral
         implementations
+          javascript
+            js/src/formal/machine-reals.js function realLiteral 5
           rust
             rust/src/formal/machine_reals.rs function real_literal 46
       typecomment
@@ -433,7 +435,7 @@ modules:
       x86realjump
         implementations
           javascript
-            js/src/formal/machine-reals.js function x86RealJump 46
+            js/src/formal/machine-reals.js function x86RealJump 56
   'module:js/src/formal/machine-shared.js'
     kind module
     files
@@ -629,11 +631,11 @@ modules:
     files
       javascript
         js/src/formal/machine-wasm-handles.js
-          sha256 6e09eef369e8cf7e07048358b04e6e2ff18c88076142912cc0b8041d1c9d69b8
+          sha256 6912a1d67fff8478c753b055186c5b3fe0d0b82141da4c877aad2d352eba2319
           reexports
       rust
         rust/src/formal/machine_wasm_handles.rs
-          sha256 7919e5db294f135e487a671d8cebfde35dbfe432b2928ce147e1e5c816c38bbf
+          sha256 06560e576a1048fc3fd2e4da450b2551a47e69ccd77ba1cc2c6384dcc2a52f4e
           reexports
     api
       signaturelines
@@ -643,11 +645,11 @@ modules:
       stripwasmsignature
         implementations
           javascript
-            js/src/formal/machine-wasm-handles.js function stripWasmSignature 43
+            js/src/formal/machine-wasm-handles.js function stripWasmSignature 44
       textsignaturelines
         implementations
           rust
-            rust/src/formal/machine_wasm_handles.rs function text_signature_lines 39
+            rust/src/formal/machine_wasm_handles.rs function text_signature_lines 40
       wasmhandlekinds
         implementations
           javascript
@@ -659,7 +661,7 @@ modules:
       wasmsignaturelines
         implementations
           javascript
-            js/src/formal/machine-wasm-handles.js function wasmSignatureLines 17
+            js/src/formal/machine-wasm-handles.js function wasmSignatureLines 18
   'module:js/src/formal/machine-workers.js'
     kind module
     files
@@ -693,7 +695,7 @@ modules:
     files
       javascript
         js/src/formal/machine.js
-          sha256 970b30fda4b2ce9a96ea3ef6954b97a0ef11f98fad745436a0edef1cc051f8d0
+          sha256 1f00f111b15c743178768ed098aacfae29057651a6f21c2f79c5c9bd0accf5c7
           reexports
             machineTargetIds
             machineTargets
@@ -705,35 +707,35 @@ modules:
       cilexit
         implementations
           javascript
-            js/src/formal/machine.js VariableDeclarator cilExit 466
+            js/src/formal/machine.js VariableDeclarator cilExit 458
       emitmachine
         implementations
           javascript
-            js/src/formal/machine.js function emitMachine 854
+            js/src/formal/machine.js function emitMachine 846
           rust
             rust/src/formal/machine.rs function emit_machine 1109
       isjasminword
         implementations
           javascript
-            js/src/formal/machine.js function isJasminWord 83
+            js/src/formal/machine.js function isJasminWord 84
       jasminname
         implementations
           javascript
-            js/src/formal/machine.js function jasminName 85
+            js/src/formal/machine.js function jasminName 86
       jasminvariable
         implementations
           javascript
-            js/src/formal/machine.js function jasminVariable 87
+            js/src/formal/machine.js function jasminVariable 88
           rust
             rust/src/formal/machine.rs function jasmin_variable 853
       jvmexit
         implementations
           javascript
-            js/src/formal/machine.js VariableDeclarator jvmExit 472
+            js/src/formal/machine.js VariableDeclarator jvmExit 464
       jvmparameterlayout
         implementations
           javascript
-            js/src/formal/machine.js function jvmParameterLayout 418
+            js/src/formal/machine.js function jvmParameterLayout 419
           rust
             rust/src/formal/machine.rs function jvm_parameter_layout 463
       writemachine
@@ -860,7 +862,7 @@ modules:
     files
       javascript
         js/src/formal/numbers.js
-          sha256 b138d5b78382cf08f3c9ff04fd151e0b46995d60b2f3bd03953827a5c0c49c23
+          sha256 3182a1395dd91be0ed124d285687408c9a36f7ee8afe1291b2000ba97f2435d1
           reexports
       rust
         rust/src/formal/numbers.rs
@@ -877,6 +879,10 @@ modules:
             js/src/formal/numbers.js function arithmeticOperator 160
           rust
             rust/src/formal/numbers.rs function arithmetic_operator 124
+      binaryflags
+        implementations
+          javascript
+            js/src/formal/numbers.js function binaryFlags 275
       binarylevels
         implementations
           javascript
@@ -884,7 +890,7 @@ modules:
       casttext
         implementations
           javascript
-            js/src/formal/numbers.js function castText 410
+            js/src/formal/numbers.js function castText 421
       comparisons
         implementations
           javascript
@@ -906,13 +912,13 @@ modules:
       isreal
         implementations
           javascript
-            js/src/formal/numbers.js function isReal 288
+            js/src/formal/numbers.js function isReal 299
           rust
             rust/src/formal/numbers.rs function is_real 285
       needsbinary64operands
         implementations
           javascript
-            js/src/formal/numbers.js function needsBinary64Operands 366
+            js/src/formal/numbers.js function needsBinary64Operands 377
           rust
             rust/src/formal/numbers.rs function needs_binary64_operands 382
       negateliteral
@@ -942,7 +948,7 @@ modules:
       realtext
         implementations
           javascript
-            js/src/formal/numbers.js function realText 274
+            js/src/formal/numbers.js function realText 285
           rust
             rust/src/formal/numbers.rs function real_text 267
       realtype
@@ -960,7 +966,7 @@ modules:
       realvalue
         implementations
           javascript
-            js/src/formal/numbers.js function realValue 399
+            js/src/formal/numbers.js function realValue 410
           rust
             rust/src/formal/numbers.rs function real_value 419
       retainrattledecimal
@@ -970,7 +976,7 @@ modules:
       roundgoproduct
         implementations
           javascript
-            js/src/formal/numbers.js function roundGoProduct 354
+            js/src/formal/numbers.js function roundGoProduct 365
           rust
             rust/src/formal/numbers.rs function round_go_product 366
       rusttype
@@ -1000,13 +1006,13 @@ modules:
       withrealoperands
         implementations
           javascript
-            js/src/formal/numbers.js function withRealOperands 337
+            js/src/formal/numbers.js function withRealOperands 348
           rust
             rust/src/formal/numbers.rs function with_real_operands 335
       withreals
         implementations
           javascript
-            js/src/formal/numbers.js function withReals 417
+            js/src/formal/numbers.js function withReals 428
   'module:js/src/formal/objects.js'
     kind module
     files

@@ -2,19 +2,29 @@
 use super::emitter::{Emitter, Result};
 use crate::meta::{GrammarError, Node};
 
+// Keep adjacent identifiers separate in types such as [&dyn Parent; 2].
+fn rust_array_type(name: &str) -> String {
+    let mut written = String::new();
+    let word = |c: char| c.is_alphanumeric() || c == '_';
+    for token in name.split_whitespace() {
+        if written.ends_with(word) && token.starts_with(word) {
+            written.push(' ');
+        }
+        written.push_str(token);
+    }
+    written.replace(';', "; ")
+}
+
 pub(crate) fn named_type(name: &str, target: &str) -> String {
     if target == "rust"
         && let Some(rest) = name.trim_start().strip_prefix('&')
         && let Some(slice) = rest.trim_start().strip_prefix("mut")
         && slice.trim_start().starts_with('[')
     {
-        return format!("&mut {}", slice.split_whitespace().collect::<String>());
+        return format!("&mut {}", rust_array_type(slice));
     }
     if target == "rust" && name.trim_start().starts_with('[') && name.contains(';') {
-        return name
-            .split_whitespace()
-            .collect::<String>()
-            .replace(';', "; ");
+        return rust_array_type(name);
     }
     let mut written = String::new();
     let mut pending_space = false;
@@ -164,5 +174,22 @@ impl Emitter {
             "java" => format!("static {returns} {name}({parameters})"),
             _ => format!("fun {name}({parameters}): {returns}"),
         }))
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::named_type;
+
+    #[test]
+    fn rust_arrays_preserve_word_boundaries() {
+        for (name, expected) in [
+            ("[ & dyn Parent ; 2 ]", "[&dyn Parent; 2]"),
+            ("& mut [ Box < dyn Parent > ]", "&mut [Box<dyn Parent>]"),
+            ("[ & mut u8 ; 2 ]", "[&mut u8; 2]"),
+            ("[ [ u8 ; 2 ] ; 3 ]", "[[u8; 2]; 3]"),
+        ] {
+            assert_eq!(named_type(name, "rust"), expected);
+        }
     }
 }

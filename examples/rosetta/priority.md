@@ -53,9 +53,20 @@ and shrink-only truncation. Omit `--native` to check both readbacks alone.
 
 ## SQLite scripts
 
-Run `bun experiments/issue-89/priority-inputs.mjs sql` for the 281 reviewed
-SQLite recipes and 398 runs. They include argument handling, early returns,
+Run `bun experiments/issue-89/priority-inputs.mjs sql` for the 297 reviewed
+SQLite recipes and 428 runs. They include argument handling, early returns,
 recursive queries, Unicode line scanners, indexed text arrays and appends.
+Run `bun experiments/issue-89/sql-recipes.mjs 6833` for five [redirected
+input cases](6833.json). Each call counts one line in Unicode scalars,
+ignoring CR only when followed by LF. EOF can finish a final partial line.
+Run `bun experiments/issue-89/sql-recipes.mjs 6102 6114` to replay eight
+sessions of [Guess the number](6102.json) and [Guess the number with feedback](6114.json).
+Each session draws one target and scans characters up to a newline or EOF.
+The [board game](11500.json) and [random replies](11933.json) read one
+line per round. Run `bun experiments/issue-89/sql-recipes.mjs 11500 11933`
+to verify the six transcripts, including invalid commands, automatic
+moves and EOF. The board uses integer positions and the replies use a
+bounded random index into a text array.
 Run `bun experiments/issue-89/sql-recipes.mjs 6683 7117 14165 20589`
 to check 16 file scans. The independent recipes [parse settings](6683.json),
 [append missing keys](7117.json), [flush the final paragraph](14165.json)
@@ -242,7 +253,7 @@ node experiments/issue-99/independent.mjs 326
 Page [9984](9984.json) reads the original argument vector inside its sole
 entry call. This keeps empty arguments and whitespace intact in Bash.
 
-The 474 Bash inputs include file operations, numeric array results and
+The 500 reviewed Bash inputs include file operations, numeric array results and
 functions that return more than one value. Run
 `bun experiments/issue-89/bash-recipes.mjs` to check appends of binary
 data, numbers and text containing spaces and shell metacharacters.
@@ -251,6 +262,19 @@ Pages [6667](6667.json) and
 Page [7921](7921.json) checks both elements after two function calls.
 Copying only `$REPLY` used to lose the second value before destructuring.
 The emitters now copy all elements with `("${REPLY[@]}")`.
+
+The [biorhythm](13030.json), [Bézier curve](18733.json) and
+[CORDIC](18874.json) inputs exercise real arithmetic. The integer cases
+include digit searches, repeated array updates and sequence generators.
+Run the following command to compare both the native Bash programs and
+their JavaScript readbacks with the pinned observations. Set `UT_RUST`
+to a Rust CLI executable to check its readbacks too.
+
+```sh
+node experiments/issue-89/priority-inputs.mjs bash \
+  9987 12509 12523 12655 12667 12756 12819 13005 13030 13066 13279 \
+  13947 14395 18733 18874 21042
+```
 
 The 481 assembled Jasmin inputs are tested separately in
 `js/tests/rosetta-jvm.test.js`. The Jasmin and IL inputs share the same recipe tree, control flow and stack
@@ -1207,6 +1231,7 @@ a digit-cycle search respectively.
 | [1667](1667.json)   | Interpret binary, octal, decimal and hexadecimal literals. Include alternate prefixes, Go’s leading zero, digit separators and Rust i64 and usize suffixes.                                                                                                                                                      |
 | [6131](6131.json)   | Read leading and trailing decimal points, signed exponents, separated digits, Go hexadecimal mantissas and binary exponents, and Rust f64 suffixes. Eight exactly representable fractions exercise native formatting and translation.                                                                            |
 | [1658](1658.json)   | Format 0 through 17, −255, 511 and 65535 using built-in binary, octal, decimal and hexadecimal conversion.                                                                                                                                                                                                       |
+| [2208](2208.json)   | Check the row order from a stable sort by city and country. Detect reversed ties and out-of-order keys.                                                                                                                                                                                                          |
 | [2221](2221.json)   | Parse signed text in bases 2, 8, 10, 16, 19 and 36. Detect explicit prefixes with base zero. Reject trailing junk, invalid digits, invalid bases and unsafe values.                                                                                                                                              |
 | [504](504.json)     | Read two signed integers, one per line. Print sum, difference, product, quotient toward zero, dividend-signed remainder, exact power and both divmod components. Use nonzero divisors and exact integer intermediates.                                                                                           |
 | [722](722.json)     | Interpret all eight tape instructions. Use 30,000 circular byte cells, balanced loops and zero at EOF. Compare binary input and output including 0, 128 and 255.                                                                                                                                                 |

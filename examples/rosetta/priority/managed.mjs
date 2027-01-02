@@ -8,13 +8,13 @@ import {
   id,
   machineProgram,
 } from './recipe-machine.mjs';
-import { StackProcedure } from './recipe-stack.mjs';
+import { StackProcedure, inverse } from './recipe-stack.mjs';
 
 function vector(type) {
-  if (type === 'String[]' || type === 'int[]') {
+  if (['String[]', 'int[]', 'double[]'].includes(type)) {
     return true;
   }
-  if (['int', 'String', 'boolean'].includes(type)) {
+  if (['int', 'String', 'boolean', 'double'].includes(type)) {
     return false;
   }
   throw new Error(`Unsupported managed type ${type}`);
@@ -54,10 +54,20 @@ class Managed extends StackProcedure {
   storeItem(term) {
     this.emit(this.index);
     this.value(term);
-    this.emit(this.write);
+    this.emit(this.type(term) === 'double' ? this.realWrite : this.write);
   }
-  element() {
-    this.emit(this.index, this.read);
+  element(term) {
+    this.emit(
+      this.index,
+      this.type(term) === 'double' ? this.realRead : this.read
+    );
+  }
+  allocate(term) {
+    if (this.type(term) !== 'double[]') {
+      return super.allocate(term);
+    }
+    this.module.realArrays = true;
+    return this.method(this.realAllocator, ['int', 'double'], 'double[]');
   }
   call(a) {
     if (Object.hasOwn(hostFunctions, a.callee[1])) {
@@ -115,10 +125,35 @@ class Managed extends StackProcedure {
   }
 }
 
-const descriptor = (type) => (type === null ? 'V' : vector(type) ? '[J' : 'J');
+function descriptor(type) {
+  if (type === 'double' || type === 'double[]') {
+    return type === 'double' ? 'D' : '[D';
+  }
+  return type === null ? 'V' : vector(type) ? '[J' : 'J';
+}
 const out = 'getstatic java/lang/System/out Ljava/io/PrintStream;';
 const stream = 'invokevirtual java/io/PrintStream/';
 class Jasmin extends Managed {
+  realAllocator = 'newRealArray';
+  realRead = 'daload';
+  realWrite = 'dastore';
+  realLiteral(value) {
+    this.emit(`ldc2_w ${decimal(value)}`);
+  }
+  realArithmetic(op) {
+    this.emit(`d${op}`);
+  }
+  realNegate() {
+    this.emit('dneg');
+  }
+  realBranch(target, condition, when) {
+    // A NaN must make each ordered comparison false.
+    const compare = ['lt', 'le'].includes(condition) ? 'dcmpg' : 'dcmpl';
+    return [
+      compare,
+      this.jumpTo(target, when ? condition : inverse[condition]),
+    ];
+  }
   printReal(value) {
     this.emit(`ldc2_w ${decimal(value)}`, 'invokestatic Program/printReal(D)V');
   }
@@ -172,11 +207,15 @@ class Jasmin extends Managed {
     return index;
   }
   access(name, load) {
-    const kind = vector(this.slots.get(name)) ? 'a' : 'l';
+    const type = this.slots.get(name);
+    const kind = type === 'double' ? 'd' : vector(type) ? 'a' : 'l';
     this.emit(kind + (load ? 'load ' : 'store ') + this.slot(name));
   }
   finish() {
-    this.emit(vector(this.type(['name', this.name])) ? 'areturn' : 'lreturn');
+    const type = this.type(['name', this.name]);
+    this.emit(
+      type === 'double' ? 'dreturn' : vector(type) ? 'areturn' : 'lreturn'
+    );
   }
   length() {
     this.emit('arraylength', 'i2l');
@@ -215,9 +254,34 @@ class Jasmin extends Managed {
   }
 }
 
-const ilType = (type) =>
-  type === null ? 'void' : vector(type) ? 'int64[]' : 'int64';
+function ilType(type) {
+  if (type === 'double' || type === 'double[]') {
+    return type === 'double' ? 'float64' : 'float64[]';
+  }
+  return type === null ? 'void' : vector(type) ? 'int64[]' : 'int64';
+}
 class Cil extends Managed {
+  realAllocator = 'NewRealArray';
+  realRead = 'ldelem.r8';
+  realWrite = 'stelem.r8';
+  realLiteral(value) {
+    this.emit(`ldc.r8 ${decimal(value)}`);
+  }
+  realArithmetic(op) {
+    this.emit(op);
+  }
+  realNegate() {
+    this.emit('neg');
+  }
+  realBranch(target, condition, when) {
+    const code = when ? condition : inverse[condition];
+    return [
+      this.jumpTo(
+        target,
+        when || ['eq', 'ne'].includes(code) ? code : `${code}.un`
+      ),
+    ];
+  }
   printReal(value) {
     this.emit(
       `ldc.r8 ${decimal(value)}`,
@@ -339,18 +403,25 @@ export function jvmSource(rows, { binary = false } = {}) {
     rows,
     binary ? BinaryJasmin : Jasmin
   );
-  if (module.array) {
+  for (const real of [false, true]) {
+    if (!(real ? module.realArrays : module.array)) {
+      continue;
+    }
     functions.push(
       [
-        '.method private static newArray(JJ)[J',
+        real
+          ? '.method private static newRealArray(JD)[D'
+          : '.method private static newArray(JJ)[J',
         '    .limit stack 5',
         '    .limit locals 4',
         '    lload 0',
         '    l2i',
-        '    newarray long',
+        real ? '    newarray double' : '    newarray long',
         '    dup',
-        '    lload 2',
-        '    invokestatic java/util/Arrays/fill([JJ)V',
+        real ? '    dload 2' : '    lload 2',
+        real
+          ? '    invokestatic java/util/Arrays/fill([DD)V'
+          : '    invokestatic java/util/Arrays/fill([JJ)V',
         '    areturn',
         '.end method',
       ].join('\n')
@@ -365,18 +436,27 @@ export function jvmSource(rows, { binary = false } = {}) {
 }
 export function cilSource(rows) {
   const { module, functions } = machineProgram(rows, Cil);
-  if (module.array) {
+  for (const real of [false, true]) {
+    if (!(real ? module.realArrays : module.array)) {
+      continue;
+    }
     functions.push(
       [
-        '.method private static int64[] NewArray(int64 length, int64 fill) cil managed',
+        real
+          ? '.method private static float64[] NewRealArray(int64 length, float64 fill) cil managed'
+          : '.method private static int64[] NewArray(int64 length, int64 fill) cil managed',
         '{',
         '    .maxstack 3',
         '    ldarg 0',
         '    conv.ovf.i',
-        '    newarr [System.Runtime]System.Int64',
+        real
+          ? '    newarr [System.Runtime]System.Double'
+          : '    newarr [System.Runtime]System.Int64',
         '    dup',
         '    ldarg 1',
-        '    call void [System.Runtime]System.Array::Fill<int64>(!!0[], !!0)',
+        real
+          ? '    call void [System.Runtime]System.Array::Fill<float64>(!!0[], !!0)'
+          : '    call void [System.Runtime]System.Array::Fill<int64>(!!0[], !!0)',
         '    ret',
         '}',
       ].join('\n')

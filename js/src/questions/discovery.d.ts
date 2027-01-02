@@ -11,10 +11,14 @@ export interface QuestionTrial {
   path: string;
 }
 export interface DiscoveryOptions {
+  /** Input profile for known questions. Defaults to English. */
+  from?: string;
   api?: QuestionApi;
   signal?: AbortSignal;
+  /** Each path segment is verified on own data properties without invoking getters. */
   examples?: { data: unknown; expected: unknown }[];
   verify?: (trial: QuestionTrial) => boolean | Promise<boolean>;
+  /** Dotted or quoted bracket access, e.g. device["battery"].level, up to eight identifiers. */
   evidence?: QuestionEvidence[];
   publicSearch?: string;
   fetch?: typeof globalThis.fetch;

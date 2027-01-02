@@ -6,27 +6,200 @@ ulimit -s 65536
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
 
-# Only freestanding crates can be checked without a compiled core library.
-# Translate every source file. Verify the result against the original AnTT proof.
-for crate in block claims counter even limit metrics model pair relay score source status identity; do
-  source_dir="examples/rattle/$crate"
-  node scripts/rattle-project.mjs translate "$source_dir" "$work/$crate"
-  if [[ $crate == claims ]]; then
-    node scripts/rattle-project.mjs verify "$work/$crate"
-  elif [[ $crate != identity && $crate != limit ]]; then
-    node scripts/rattle-project.mjs check "$work/$crate"
+runner=()
+if [[ -n ${RATTLE_QEMU:-} ]]; then
+  runner=("$RATTLE_QEMU" -s 67108864 -cpu max)
+fi
+compiler=("${runner[@]}" "${RATTLE:-rattle}")
+
+# Build the same claims module the proof step consumes. The executable
+# includes an unproved driver and tests both paths through checked().
+run_claims() {
+  cat >"$work/driver.rt" <<'EOF'
+fn main() -> u8 {
+    if claims::checked(-7) == -7 && claims::checked(0) == 0 && claims::checked(42) == 42 {
+        42
+    } else {
+        1
+    }
+}
+EOF
+  node bin/universal-translator.js translate rattle rattle "$work/driver.rt" --all-or-nothing >"$work/main.rt"
+  local variant source driver status
+  for variant in original translated; do
+    if [[ $variant == original ]]; then
+      source=examples/rattle/claims/src/lib.rt
+      driver="$work/driver.rt"
+    else
+      source="$work/claims/src/lib.rt"
+      driver="$work/main.rt"
+    fi
+    "${compiler[@]}" build --unproved --threads 1 --crate-name probe \
+      --output "$work/probe-$variant" "claims=$source" "probe=$driver,claims"
+    status=0
+    "${runner[@]}" "$work/probe-$variant" || status=$?
+    if [[ $status != 42 ]]; then
+      echo "Expected $variant claims probe to exit 42, got $status" >&2
+      exit 1
+    fi
+    echo "Executed $variant claims probe with exit status $status (unproved build)"
+  done
+}
+
+# Exercise a known invalid signed equality proof in a disposable project.
+# An unrelated compiler failure or a missing proof must fail this check.
+reject_bad_proof() {
+  local bad="$work/invalid/claims" errors="$work/proof-errors" status=0
+  mkdir "$work/invalid"
+  cp -R "$work/claims" "$bad"
+  sed 's/^  prove = λ _[.] refl;$/  prove = λ known. omega;/' \
+    "$work/claims/proofs/Lib.antt" >"$bad/proofs/Lib.antt"
+  grep -Fxq '  prove = λ known. omega;' "$bad/proofs/Lib.antt"
+  node scripts/rattle-project.mjs verify "$bad" >"$errors" 2>&1 || status=$?
+  if [[ $status != 1 ]] ||
+    ! grep -Fq "error: \`omega\` does not read the goal: it is a path with its ends in \`ℤ\`" "$errors" ||
+    ! grep -Fq 'checked-claim-0' "$errors" ||
+    ! grep -Fq '/claims/proofs/Lib.antt:' "$errors"; then
+    cat "$errors" >&2
+    echo "Expected rejection of the invalid signed equality proof" >&2
+    exit 1
   fi
-done
-# Build and prove both providers before checking their public re-exports.
-node scripts/rattle-project.mjs translate examples/rattle/api "$work/api"
-node scripts/rattle-project.mjs verify "$work/api" --dependency "$work/identity" --dependency "$work/limit"
+  echo 'Rejected the invalid omega proof of checked-claim-0 in claims/proofs/Lib.antt'
+}
+
+# Exercise the executable without loading the proof libraries on small machines.
+if [[ ${1:-} == --runtime-only ]]; then
+  node scripts/rattle-project.mjs translate examples/rattle/claims "$work/claims"
+  run_claims
+  exit 0
+fi
+
+# The sliced core proof takes longer than the freestanding checks and the
+# dialect suite combined. Run these suites independently in CI.
+suite=${RATTLE_SUITE:-all}
+case "$suite" in
+  all|contracts|core|dialect|language|proofs|language-proofs) ;;
+  *) echo "Unknown Rattle suite $suite" >&2; exit 2 ;;
+esac
+programs="$RATTLE_LIBRARY/../tests/programs"
+
+verify_executable() {
+  local project=$1 expected=$2
+  shift 2
+  node scripts/rattle-project.mjs verify "$project" "$@" --executable "$project.bin"
+  run_verified "$project" "$expected"
+}
+
+run_verified() {
+  local name=${1##*/} expected=$2 status=0
+  (ulimit -s 8192; "${runner[@]}" "$1.bin" </dev/null >"$work/stdout") || status=$?
+  if [[ -s "$work/stdout" ]]; then
+    echo "Unexpected output from verified $name" >&2
+    exit 1
+  fi
+  if [[ $status != "$expected" ]]; then
+    echo "Expected verified $name to exit $expected, got $status" >&2
+    exit 1
+  fi
+  echo "Executed verified $name with exit status $status"
+}
+
+translate_entry() {
+  mkdir -p "$work/$1/src"
+  node bin/universal-translator.js translate rattle rattle \
+    "$RATTLE_LIBRARY/../tests/main/$1.rt" --all-or-nothing >"$work/$1/src/main.rt"
+}
+
+if [[ $suite == contracts || $suite == all ]]; then
+  # Only freestanding crates can be checked without a compiled core library.
+  # Translate every source file. Verify the result against the original AnTT proof.
+  for crate in block claims counter even limit metrics model pair relay score source status identity; do
+    source_dir="examples/rattle/$crate"
+    node scripts/rattle-project.mjs translate "$source_dir" "$work/$crate"
+    if [[ $crate == claims || $crate == even ]]; then
+      node scripts/rattle-project.mjs verify "$work/$crate"
+    elif [[ $crate != identity && $crate != limit ]]; then
+      node scripts/rattle-project.mjs check "$work/$crate"
+    fi
+  done
+  run_claims
+  reject_bad_proof
+
+  # Build and prove both providers before checking their public re-exports.
+  node scripts/rattle-project.mjs translate examples/rattle/api "$work/api"
+  node scripts/rattle-project.mjs verify "$work/api" --dependency "$work/identity" --dependency "$work/limit"
+
+  # A hand-proved block at a higher logic level. Its label links the translated
+  # assignment to both Invariants.antt and the original separation proof.
+  mkdir "$work/levels"
+  for name in block claim inherits app; do
+    node scripts/rattle-project.mjs translate "$programs/levels/$name" "$work/levels/$name"
+  done
+  node scripts/rattle-project.mjs verify "$work/levels/block"
+
+  # These upstream program_test targets both specify status 7. Run the
+  # executable produced by the verdict, including the proved dependency.
+  for name in claim app; do
+    deps=()
+    if [[ $name == app ]]; then
+      deps=(--dependency "$work/levels/inherits")
+    fi
+    verify_executable "$work/levels/$name" 7 "${deps[@]}"
+  done
+
+  translate_entry alias
+  verify_executable "$work/alias" 7
+fi
+
+if [[ $suite == core || $suite == all ]]; then
+  # Both unit and never resolve abort through core's prelude. Share only
+  # the provider's contracts, interfaces, layouts and checked theorem.
+  translate_entry unit
+  translate_entry never
+  prover="$RATTLE_LIBRARY/../tests/prover"
+  node scripts/rattle-project.mjs translate "$programs/levels/lists" "$work/lists"
+  node scripts/rattle-project.mjs translate "$prover/scalars/limits" "$work/limits"
+  node scripts/rattle-project.mjs translate "$prover/doubled" "$work/doubled"
+  # These program_test targets require only core. Preserve each target's
+  # exit code and validate its own proofs, including the 128-bit addition.
+  language=(cyclic_impls derefs erased_runs held_impls maybe_nan nested_linear operators unsafe_bounds wide)
+  binaries=()
+  for name in "${language[@]}"; do
+    node scripts/rattle-project.mjs translate "$RATTLE_LIBRARY/../tests/language/$name" "$work/$name"
+    binaries+=(--verify-binary "$work/$name=$work/$name.bin")
+  done
+  verify_executable "$work/doubled" 7 --dependency "$RATTLE_LIBRARY/core" \
+    --verify-library "$work/lists" --verify-library "$work/limits" \
+    --verify-binary "$work/never=$work/never.bin" --verify-binary "$work/unit=$work/unit.bin" \
+    "${binaries[@]}"
+  # never.rt calls abort() immediately. tests/defs.bzl defines PANICKED
+  # as the shell status for SIGILL. Core dumps are disabled above.
+  run_verified "$work/never" 132
+  run_verified "$work/unit" 0
+  for name in "${language[@]}"; do
+    case "$name" in
+      unsafe_bounds) expected=1 ;;
+      wide) expected=7 ;;
+      *) expected=0 ;;
+    esac
+    run_verified "$work/$name" "$expected"
+  done
+fi
+
+if [[ $suite == language || $suite == language-proofs || $suite == all ]]; then
+  node scripts/check-rattle-language.mjs "$work/language"
+fi
+
+if [[ $suite == proofs || $suite == language-proofs || $suite == all ]]; then
+  node scripts/rattle-language-proofs.mjs "$work/proofs"
+fi
+
+if [[ $suite != dialect && $suite != all ]]; then
+  exit 0
+fi
 
 # The Rust dialect relies on core for checked arithmetic. Build the same
 # interface as //library/core once. These panic fixtures must never be run.
-compiler=("${RATTLE:-rattle}")
-if [[ -n ${RATTLE_QEMU:-} ]]; then
-  compiler=("$RATTLE_QEMU" -s 67108864 -cpu max "${compiler[@]}")
-fi
 # Match the pinned bazel/rules.bzl interface step. Only direct dependencies
 # supply signatures and layouts. The compiler adds no implicit core here.
 library_interface() {
@@ -62,6 +235,25 @@ library_interface access core os
 library_interface alloc core global
 library_interface heap core access os
 library_interface std core access alloc global heap os
+# The full upstream Stack implementation includes all of Slot, Model, specs
+# and proofs. Prebuilt interfaces only support checking through MIR.
+node scripts/rattle-project.mjs translate "$programs/by_hand/slots" "$work/slots"
+node scripts/rattle-project.mjs check "$work/slots" --interface "$work/core.rti" --interface "$work/std.rti"
+node scripts/rattle-project.mjs translate "$RATTLE_LIBRARY/../tests/arrays/parameters" "$work/parameters"
+node scripts/rattle-project.mjs check "$work/parameters" --interface "$work/core.rti" --interface "$work/std.rti"
+# Module-scoped ghost imports, macro-generated members, local async items
+# and lower-case record names from upstream's theorem-checking corpus.
+for name in doubled imports scalars/limits; do
+  output="$work/prover-${name##*/}/${name##*/}"
+  mkdir -p "${output%/*}"
+  node scripts/rattle-project.mjs translate "$RATTLE_LIBRARY/../tests/prover/$name" "$output"
+  deps=(--interface "$work/core.rti")
+  case "$name" in
+    imports) deps+=(--interface "$work/std.rti") ;;
+    scalars/limits) deps+=(--codegen-interface "$work/core.rtc") ;;
+  esac
+  node scripts/rattle-project.mjs check "$output" "${deps[@]}"
+done
 node scripts/rattle-project.mjs check "$work/macros" --interface "$work/core.rti" \
   --interface "$work/std.rti" --interface "$work/writers.rti"
 
@@ -182,6 +374,14 @@ for name in "${dialect_crates[@]}"; do
 done
 
 bash scripts/check-rattle-diagnostics.sh "$work" "${compiler[@]}"
+
+# Match tests/errors/BUILD.bazel. All of these programs must be rejected.
+tests="$RATTLE_LIBRARY/../tests"
+"${compiler[@]}" interface --crate-name low --threads 1 \
+  --interface "$work/core.rti" --codegen-interface "$work/core.rtc" \
+  --output "$work/low.rti" --codegen-output "$work/low.rtc" "$tests/language/linked/low/src/lib.rt"
+node experiments/issue-89/rattle-dialect.mjs "$tests" --errors --include-rs --pinned \
+  --native-errors "$work" "${compiler[@]}"
 
 # Check the translated standard libraries independently. Use only translated
 # dependency signatures and layouts, keeping the original interfaces above as

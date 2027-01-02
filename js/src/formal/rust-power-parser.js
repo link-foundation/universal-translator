@@ -1,8 +1,9 @@
 // The unary reader already consumed width casts. Inspect the token spans
 // before treating a method with a common name as a primitive operation.
+import { computedArray } from './arrays.js';
 import { SyntaxError } from './lexer.js';
 import { node } from '../meta/tree.js';
-import { readPattern, typeAnnotation } from './rattle-types.js';
+import { readPattern, typeAnnotation, labelled } from './rattle-types.js';
 import { rattleCastType, rattleCastKind } from './type-metadata.js';
 
 // Look ahead without claiming a comment that belongs to the next statement.
@@ -232,6 +233,30 @@ export function blockOperand(parser, rangeStart = false) {
   }
 }
 
+// A missing iterator bound is part of the range type. The following
+// brace starts the loop body, never an implicit endpoint.
+export function iteratorSource(parser) {
+  const lower =
+    parser.is('..') || parser.is('..=')
+      ? undefined
+      : blockOperand(parser, true);
+  const inclusive = Boolean(parser.accept('..='));
+  if (!inclusive && !parser.accept('..')) {
+    return { source: lower };
+  }
+  const limit = !inclusive && parser.is('{') ? undefined : blockOperand(parser);
+  if (lower && limit) {
+    return { source: lower, inclusive, limit };
+  }
+  return {
+    source: node('RattleRange', {
+      ...(lower && { start: lower }),
+      inclusive,
+      ...(limit && { end: limit }),
+    }),
+  };
+}
+
 function atBlockBoundary(parser) {
   if (parser.blockOperandStart === undefined) {
     return false;
@@ -265,12 +290,19 @@ export function recordStart(parser) {
   while (['newline', 'comment'].includes(parser.peek(pos).type)) {
     pos++;
   }
-  if (parser.is('..', pos)) {
+  if (parser.is('..', pos) || isNumberedField(parser, pos)) {
     return true;
   }
   if (parser.peek(pos).type === 'name') {
     pos++;
-    if (parser.is(':', pos) || parser.is(',', pos)) {
+    if (
+      parser.is(':', pos) ||
+      parser.is(',', pos) ||
+      (parser.is('}', pos) &&
+        !['if', 'loop', 'while', 'match', 'return', 'break', 'yield'].includes(
+          type
+        ))
+    ) {
       return true;
     }
   }
@@ -298,4 +330,75 @@ export function matchOperand(parser) {
     jump.value = parser.expression();
   }
   return jump;
+}
+
+// At statement start a block ends before an infix operator. A following
+// asterisk may be the first token of a dereference.
+export function statementBlock(parser) {
+  return labelled(parser) || (parser.syntax.id === 'rattle' && parser.is('{'));
+}
+
+export function blockQualifier(parser) {
+  if (labelled(parser)) {
+    const label = parser.next().value.slice(1);
+    parser.next();
+    return { label, loop: Boolean(parser.accept('loop')) };
+  }
+  if (parser.is('{')) {
+    return {};
+  }
+  // Leave async closures and declarations to their own readers.
+  if (parser.is('async')) {
+    const start = parser.position;
+    parser.next();
+    parser.skipLineEnds();
+    const move = Boolean(parser.accept('move'));
+    parser.skipLineEnds();
+    if (parser.is('{') || parser.peek().type === 'rattleClause') {
+      return { async: true, ...(move && { move }) };
+    }
+    parser.position = start;
+    return undefined;
+  }
+  if (
+    parser.is('{', 1) &&
+    ['unsafe', 'const', 'loop', 'do'].some((word) => parser.is(word))
+  ) {
+    return { [parser.next().value]: true };
+  }
+  return undefined;
+}
+
+export function qualifiedBlock(parser, qualifier, conditions, readBody) {
+  const body = readBody(parser);
+  if (qualifier.do) {
+    parser.skipLineEnds();
+    parser.expect('finally');
+    parser.skipLineEnds();
+    qualifier.finalizer = readBody(parser);
+  }
+  return node('RattleBlock', {
+    ...qualifier,
+    ...(conditions.length && { conditions }),
+    body,
+  });
+}
+
+export function numberedField(parser) {
+  return parser.peek().type === 'number' &&
+    parser.is(':', 1) &&
+    /^(?:0|[1-9]\d*)$/u.test(parser.peek().value)
+    ? parser.next().value
+    : parser.expectName();
+}
+
+function isNumberedField(parser, pos) {
+  return parser.peek(pos).type === 'number' && parser.is(':', pos + 1);
+}
+export function rustIndexable(kind) {
+  return (
+    ['Name', 'Method', 'RattleInvocation', 'Binary', 'RattleBlock'].includes(
+      kind
+    ) || computedArray(kind)
+  );
 }

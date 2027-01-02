@@ -324,6 +324,8 @@ impl Dispatch {
             Instruction::Load(_)
                 | Instruction::Arithmetic(_)
                 | Instruction::Negate
+                | Instruction::RealArithmetic(_)
+                | Instruction::RealNegate
                 // Keep calls and bounded draws in their original operand order.
                 | Instruction::Call(_, _)
                 | Instruction::HostIo(

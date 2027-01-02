@@ -1,11 +1,17 @@
+import { rankedWords } from './sqlite-word-order.js';
 // A closed sequence of calls can share one loop body. Each call copies its
 // own literal into a fresh vector before the program reads or writes it.
 import { integerCallInputs } from './sql-recurrence.js';
 import { planIntegerFlow } from './sqlite-flow.js';
-import { inlineArrayUpdates, composeArrays } from './sqlite-array-updates.js';
+import {
+  inlineArrayUpdates,
+  composeArrays,
+  vectorResults,
+} from './sqlite-array-updates.js';
 import { textExits } from './sqlite-helper.js';
 import { wordInputs, wordLookup } from './sqlite-word-inputs.js';
-import { textTables } from './sqlite-text-tables.js';
+import { arrayArity } from './sqlite-vector.js';
+import { textTables, scopeTables } from './sqlite-text-tables.js';
 import { block, name, node, number, rewrite, text, walk } from './tree.js';
 
 const scalars = 'utarrayscalars';
@@ -588,14 +594,28 @@ function bodyOf(fn, key, helpers, args, knownWords) {
   }).statements;
 }
 
+// Bound duplication when expanding a compound dividend or divisor.
+function arithmetic(v, depth = 0) {
+  return (
+    v.kind === 'Name' ||
+    integer(v) ||
+    (depth < 2 &&
+      v.kind === 'Binary' &&
+      ['add', 'subtract', 'multiply'].includes(v.operator) &&
+      arithmetic(v.left, depth + 1) &&
+      arithmetic(v.right, depth + 1))
+  );
+}
+
 // Subtract the divisor-signed remainder before truncating. This works
 // for either sign. Flow simulation rejects zero or overflow on any row.
 function floorDivision(v) {
   if (
     v.kind === 'Binary' &&
     v.operator === 'floorDivide' &&
-    ['Name', 'Index'].includes(v.left.kind) &&
-    ((integer(v.right) && v.right.value !== 0) || v.right.kind === 'Name')
+    (v.left.kind === 'Index' || arithmetic(v.left)) &&
+    arithmetic(v.right) &&
+    v.right.value !== 0
   ) {
     const rem = binary('remainder', v.left, v.right);
     const mod = binary('remainder', binary('add', rem, v.right), v.right);
@@ -774,13 +794,18 @@ function dispatch(program) {
   return { ...program, functions: [], main: { ...main, statements } };
 }
 
-function literalVector(arg, type) {
+function literalVector(arg, type, body) {
+  // Straight-line lookups keep the compact shared word dictionary.
+  const repeats = body.statements.some((v) =>
+    ['While', 'CountingLoop'].includes(v.kind)
+  );
   return (
     ['array<text>', 'array'].includes(type) &&
     arg.kind === 'ArrayLiteral' &&
     arg.type === type &&
     arg.elements.length > 0 &&
-    arg.elements.length <= 64 &&
+    arg.elements.length <=
+      (type === 'array<text>' && repeats ? arrayArity : 64) &&
     arg.elements.every((v) =>
       type === 'array' ? integer(v) : v.kind === 'Text'
     )
@@ -874,7 +899,7 @@ function bindArrays(main, fn) {
     if (
       !args.every(
         (arg) =>
-          literalVector(arg, p.type) &&
+          literalVector(arg, p.type, fn.body) &&
           arg.elements.length === first.elements.length &&
           arg.elements.every((v, j) => v.value === first.elements[j].value)
       )
@@ -906,8 +931,15 @@ function bindArrays(main, fn) {
   if (!items) {
     return;
   }
+  return bindRows(locals, items, bindings, calls, columns, items === raw);
+}
+
+function bindRows(locals, items, bindings, calls, columns, direct) {
   const statements = [...locals, ...scalarLookups(items, bindings)];
-  return items === raw && calls.length === 1 && !columns.length
+  if (direct && calls.length > 1) {
+    scopeTables(bindings, statements);
+  }
+  return direct && calls.length === 1 && !columns.length
     ? [...bindings, ...statements]
     : [...bindings, loop(row, number(calls.length), statements)];
 }
@@ -1225,6 +1257,14 @@ export function specializeArrayInputs(program, fields) {
   if (!validHelpers(program, fields, helpers, fn)) {
     return;
   }
+  const ranked = rankedWords(program, printedCall);
+  if (ranked) {
+    const result = specializeArrayInputs(ranked.program, fields);
+    if (result) {
+      result.main.statements.unshift(...ranked.prefix);
+      return result;
+    }
+  }
   const folded = forwardedRows(program, helpers);
   if (folded) {
     return specializeArrayInputs(folded, fields);
@@ -1241,7 +1281,7 @@ function specializeHelpers(program, fields, fn, helpers) {
     helpers.size === 2 &&
     [...helpers.values()].some((f) => f.returnType === 'array')
   ) {
-    const composed = composeArrays(fn, helpers);
+    const composed = composeArrays(fn, helpers) ?? vectorResults(fn, helpers);
     return composed && specializeColumns(program, composed, new Map());
   }
   if (
@@ -1374,7 +1414,7 @@ function batch(program, fn, { key, arrays }, table, items) {
   return { ...program, functions: [], main: { ...program.main, statements } };
 }
 
-// Keep each literal within the SQLite writer's 64-element bound. A row
+// Use the SQLite writer's full JSON array arity to save state columns. A row
 // can span the split, so choose its source by absolute element position.
 function chunks(key, values) {
   // Six bytes fit exactly in both SQLite and binary64. Keep offsets in bytes
@@ -1388,9 +1428,11 @@ function chunks(key, values) {
     }
     return [vector(`${key}powers`, powers.map(number)), ...chunks(key, cells)];
   }
-  const arrays = [vector(key, values.slice(0, 64))];
-  for (let start = 64; start < values.length; start += 64) {
-    arrays.push(vector(`${key}tail${start}`, values.slice(start, start + 64)));
+  const arrays = [vector(key, values.slice(0, arrayArity))];
+  for (let start = arrayArity; start < values.length; start += arrayArity) {
+    arrays.push(
+      vector(`${key}tail${start}`, values.slice(start, start + arrayArity))
+    );
   }
   return arrays;
 }
@@ -1420,7 +1462,7 @@ function copyInput(key, count, suffix = '') {
   // even in the largest input. Each branch only indexes its own chunk.
   function select(lo, hi) {
     if (hi - lo <= 1) {
-      const offset = lo * 64;
+      const offset = lo * arrayArity;
       return lo
         ? copy(
             at(
@@ -1432,12 +1474,15 @@ function copyInput(key, count, suffix = '') {
     }
     const mid = Math.ceil((lo + hi) / 2);
     return node('If', {
-      condition: binary('less', pos, number(mid * 64)),
+      condition: binary('less', pos, number(mid * arrayArity)),
       then: block([select(lo, mid)]),
       otherwise: block([select(mid, hi)]),
     });
   }
-  const step = select(0, Math.ceil(count / (packed ? 384 : 64)));
+  const step = select(
+    0,
+    Math.ceil(count / (packed ? 6 * arrayArity : arrayArity))
+  );
   return [
     declare(length, 'integer', binary('subtract', end, start)),
     {

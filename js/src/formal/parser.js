@@ -23,6 +23,7 @@ import {
   doWhileStatement,
   isInfiniteLoop,
   rubyLoopMethod,
+  startsElse,
   stepOperators,
   withLoops,
 } from './loop-parser.js';
@@ -35,10 +36,13 @@ import {
 import {
   arithmeticOperator,
   binaryLevels,
+  binaryFlags,
   negateLiteral,
   numberLiteral,
 } from './numbers.js';
 import {
+  statementBlock,
+  rustIndexable,
   castExpression,
   operatorOffset,
   rustPower,
@@ -79,8 +83,7 @@ import {
   recordCppBinding,
   withCppValueScope,
 } from './cpp-library.js';
-import { computedArray } from './arrays.js';
-import { callTypes, parameterBinding, labelled } from './rattle-types.js';
+import { callTypes, parameterBinding } from './rattle-types.js';
 import {
   isNamespaceOrClass,
   readClass,
@@ -627,7 +630,7 @@ class BaseParser extends FunctionParser {
 
   preserveType(words) {
     return (
-      words.some((word) => ['(', 'mut', '*'].includes(word)) ||
+      words.some((word) => ['(', 'mut', '*', 'pin', '='].includes(word)) ||
       words.includes("'static") ||
       (words.length === 1 && words[0] === 'String') ||
       (words[0] === '&' && words.some((w) => w === '[' || w === 'Vec'))
@@ -638,9 +641,10 @@ class BaseParser extends FunctionParser {
     const words = [];
     let parens = 0;
     let depth = 0;
+    let brackets = 0;
     while (true) {
       const token = this.peek();
-      depth += typeDepth(token.value);
+      depth += typeDepth(token.value, brackets);
       if (
         depth === 0 &&
         parens === 0 &&
@@ -653,14 +657,15 @@ class BaseParser extends FunctionParser {
         break;
       }
       if (this.syntax.preserveBorrows) {
-        if (token.value === '(') {
-          parens++;
-        }
-        if (token.value === ')') {
-          parens--;
-        }
+        parens += Number(token.value === '(') - Number(token.value === ')');
+        brackets += Number(token.value === '[') - Number(token.value === ']');
       }
-      words.push(this.next().value);
+      const value = this.next().value;
+      words.push(
+        this.syntax.id === 'rattle' && token.type === 'text'
+          ? JSON.stringify(value)
+          : value
+      );
     }
     return this.declaredType(words);
   }
@@ -958,7 +963,7 @@ class BaseParser extends FunctionParser {
     if (command) {
       return command;
     }
-    const block = labelled(this);
+    const block = statementBlock(this);
     const operand = block ? this.postfix() : this.expression();
     const expression = questionSuffix(this, operand);
     if (expression.kind === 'RattleUpdate') {
@@ -1137,6 +1142,7 @@ class BaseParser extends FunctionParser {
     }
     const start = this.position;
     let left = this.binary(level + 1);
+    let previous;
     while (true) {
       recordBinary(this, start, left);
       const operator = this.binaryOperator(level);
@@ -1181,14 +1187,13 @@ class BaseParser extends FunctionParser {
       const meaning = arithmeticOperator(this.syntax, token.value, operator[0]);
       left = node('Binary', {
         operator: meaning,
+        ...binaryFlags(this.syntax, meaning, token.value, previous),
         ...before,
         ...after,
         left,
         right,
-        ...(meaning === 'floorDivide' && token.value === '/'
-          ? { slashDivision: true }
-          : {}),
       });
+      previous = meaning;
     }
   }
 
@@ -1297,10 +1302,7 @@ class BaseParser extends FunctionParser {
 
   indexFollows(kind) {
     if (this.syntax.preserveBorrows) {
-      return (
-        ['Name', 'Method', 'RattleInvocation'].includes(kind) ||
-        computedArray(kind)
-      );
+      return rustIndexable(kind);
     }
     return this.syntax.id === 'cpp' && ['Call', 'Index'].includes(kind);
   }
@@ -1492,9 +1494,3 @@ const Parser = withObjpakParser(
     )
   )
 );
-
-const elseWords = ['else', 'elif', 'elsif', 'elseif'];
-const startsElse = (parser, offset = 0) =>
-  [...elseWords, parser.syntax.elseIf ?? 'else'].some((word) =>
-    parser.is(word, offset)
-  );

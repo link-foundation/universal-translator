@@ -1,5 +1,6 @@
 // Native C-family assignment/comma expressions preserve evaluation sequences.
 import { node } from '../meta/tree.js';
+import { powerSymbol } from './power.js';
 const supported = (parser) => ['c', 'cpp', 'objc'].includes(parser.syntax.id);
 export const withEvaluationParser = (Base) =>
   class extends Base {
@@ -85,11 +86,12 @@ export const withEvaluationParser = (Base) =>
         const next = this.peek(close + 1);
         return (
           ['symbol', 'name'].includes(next.type) &&
-          this.levels.some((level) =>
-            Object.values(level).some((operators) =>
-              operators.includes(next.value)
-            )
-          )
+          (next.value === powerSymbol(this.syntax.id) ||
+            this.levels.some((level) =>
+              Object.values(level).some((operators) =>
+                operators.includes(next.value)
+              )
+            ))
         );
       }
       return false;

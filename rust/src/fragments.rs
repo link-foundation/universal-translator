@@ -705,6 +705,8 @@ pub fn parse_fragment(
         .map_or(0, |index| index + 1);
     let mut failures = Vec::new();
     match translator.to_meta(source, from) {
+        Ok(meta)
+            if from == "rattle" && crate::formal::rattle_contracts::standalone_macros(&meta) => {}
         Ok(meta) => {
             if let Some(kind) = program_kind(&meta) {
                 return Ok(Fragment {
@@ -837,6 +839,14 @@ fn write_between_markers(
 ) -> Result<String, GrammarError> {
     let comments = adapted.texts("comments");
     let functions = adapted.nodes("functions");
+    // Keep functions added by lowering beside their calls. Python needs
+    // no main wrapper around a statement fragment.
+    if kind == FragmentKind::Statements
+        && !functions.is_empty()
+        && languages::language_syntax(to)?.id == "python"
+    {
+        return translator.emit_text(&adapted.clone().with("statementFragment", true), to);
+    }
     let mut shape = if kind == FragmentKind::Statements {
         let main: Vec<Node> = std::iter::once(comment(START_MARKER))
             .chain(comments.iter().map(|text| comment(text)))
@@ -902,7 +912,23 @@ fn write_between_markers(
     }
     let mut helpers = Vec::new();
     // Keep the binding that distinguishes a library operation from a free call.
-    if matches!(to.split('@').next(), Some("javascript" | "typescript")) {
+    if syntax.id == "rust" {
+        helpers.extend(
+            lines[..start]
+                .iter()
+                .filter(|line| {
+                    *line == "mod common_library;" || line.starts_with("use common_library::{")
+                })
+                .cloned(),
+        );
+    } else if syntax.id == "python" {
+        helpers.extend(
+            lines[..start]
+                .iter()
+                .filter(|line| line.starts_with("from common_library import "))
+                .cloned(),
+        );
+    } else if matches!(syntax.id, "javascript" | "typescript") {
         helpers.extend(
             lines[..start]
                 .iter()
@@ -936,10 +962,12 @@ fn write_between_markers(
             helpers.push(String::new());
         }
     }
+    // Python and Rust bind names inline. Don't copy helper declarations just
+    // because a parameter has the same name as a local variable.
     let above = if kind == FragmentKind::Statements
         && matches!(
-            to.split('@').next(),
-            Some("javascript" | "typescript" | "matlab")
+            syntax.id,
+            "javascript" | "typescript" | "matlab" | "python" | "rust"
         ) {
         Vec::new()
     } else if kind == FragmentKind::Statements {
@@ -1052,6 +1080,22 @@ fn portable_fragment(
             "Machine targets hold whole programs only, not {kind} on their own ({to})"
         )));
     }
+    // A selection can leave its declaration outside the fragment. Keep
+    // free Python keywords escaped as they were in the enclosing scope.
+    let adapted = if languages::language_syntax(to)?.id == "python" {
+        crate::meta::rewrite(adapted, |mut item| {
+            if item.kind == "Name"
+                && let Some(name) = item.str("name")
+                && name != "print"
+            {
+                let escaped = crate::formal::names::avoid_reserved(name.to_owned(), "python");
+                item.set("name", escaped);
+            }
+            item
+        })
+    } else {
+        adapted
+    };
     write_between_markers(translator, &adapted, kind, to)
 }
 

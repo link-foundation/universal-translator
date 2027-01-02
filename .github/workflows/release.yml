@@ -13,6 +13,16 @@ on:
       - '!.gitignore'
       - '!dev/log/**'
       - '!docs/**'
+      # These archives and examples are executable test inputs.
+      - 'dev/log/issues/56/pulls/68/main.rs'
+      - 'dev/log/issues/89/pulls/91/issues*.jsonl.gz'
+      - 'dev/log/issues/89/pulls/91/issue-*.json'
+      - 'dev/log/issues/89/pulls/91/issues-*-comments.json'
+      - 'dev/log/issues/99/pulls/102/history/merges.jsonl'
+      - 'dev/log/issues/104/pulls/105/history/threads.jsonl.gz'
+      - 'docs/case-studies/issue-57/data/task-catalog.jsonl'
+      - 'docs/case-studies/issue-57/data/*/published.jsonl.gz'
+      - 'docs/case-studies/issue-57/data/*/unpaired.jsonl.gz'
       - 'js/tests/fixtures/lychee-report.md'
       - 'docs/REQUIREMENTS.md'
       - 'docs/requirements-archive/*.md'
@@ -158,6 +168,7 @@ jobs:
             /*
             !/docs/case-studies/**/*.gz
             !/dev/log/**/*.gz
+            /dev/log/issues/104/pulls/105/history/threads.jsonl.gz
             /docs/case-studies/issue-57/data/*/*.jsonl.gz
             /docs/case-studies/issue-57/data/*/*.wikitext.gz
       - &fresh-merge
@@ -331,7 +342,41 @@ jobs:
           WAT2WASM: ${{ github.workspace }}/node_modules/.bin/wat2wasm
         run: bash scripts/run-with-budget-warning.sh 600 "Bun test suite" bash scripts/test-bun.sh
 
+  # Publishing depends on these product checks and the Docker smoke test.
+  # Full suites and coverage audits feed Pipeline Status independently.
+  release-smoke:
+    name: Release smoke tests
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    needs: [detect-changes]
+    if: |
+      !cancelled() &&
+      (github.event_name == 'pull_request' ||
+       needs.detect-changes.outputs.should-release == 'true' ||
+       (github.event_name == 'workflow_dispatch' && (inputs.release_mode == 'checks' || inputs.release_mode == 'instant')))
+    steps:
+      - *read-preview
+      - *fresh-merge
+      - *node-cached
+      - *restore-grammar
+      - run: npm ci --no-audit --no-fund
+      - name: Check the library, CLI, HTTP API and web worker
+        run: node scripts/smoke-test-release.mjs
+      - name: Test CLI pipes, API behavior and version integrity
+        run: node --test --test-concurrency=1 js/tests/{cli-pipes,server,release-publication,version-lock-integrity}.test.js
+      - name: Replay automatic and instant releases against a local repository
+        run: bash experiments/issue-104/release-race.sh
+      - name: Build the web app for Pages
+        env:
+          GITHUB_PAGES: 'true'
+          VITE_REPOSITORY_URL: https://github.com/${{ github.repository }}
+        run: |
+          npm ci --prefix examples/universal-app --ignore-scripts --no-audit --no-fund
+          npm run example:web:build
+          test -s examples/universal-app/dist/index.html
+
   language-parity:
+    if: github.event_name != 'workflow_dispatch' || inputs.release_mode != 'rattle'
     name: Language parity and open requirements (${{ matrix.shard }})
     strategy:
       fail-fast: false
@@ -365,9 +410,23 @@ jobs:
         run: bash scripts/check-native-examples.sh regex
       - name: Check active parity requirements and their archive
         if: ${{ !cancelled() && matrix.shard == 'programs' }}
-        run: node scripts/check-active-requirements.mjs --parity
+        run: |
+          node scripts/check-merged-discussions.mjs
+          node scripts/check-active-requirements.mjs --parity
+      - name: Check every engine source in both directions
+        if: ${{ !cancelled() && matrix.shard == 'programs' }}
+        run: bun experiments/issue-57-session/audit-self-translation.mjs > "$RUNNER_TEMP/self-translation.jsonl"
+      - name: Preserve per-file translation results and refusals
+        if: ${{ !cancelled() && matrix.shard == 'programs' }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: self-translation
+          path: ${{ runner.temp }}/self-translation.jsonl
+          if-no-files-found: error
+          retention-days: 7
 
   rosetta-inventory:
+    if: github.event_name != 'workflow_dispatch' || inputs.release_mode != 'rattle'
     name: Rosetta Code task inventory (directions ${{ matrix.shard }})
     # Split only comparisons and contact the live catalog once.
     strategy:
@@ -379,7 +438,9 @@ jobs:
     outputs:
       shards: ${{ steps.plan.outputs.shards }}
     steps:
-      - *read-source
+      - uses: actions/checkout@v7
+        # PR merge commits have both parents at depth two, including base.sha.
+        with: { fetch-depth: 2, persist-credentials: false }
       - *node-cached
       - *install-bun
       - *restore-grammar
@@ -388,6 +449,10 @@ jobs:
       - name: Check compile-time folding and exact Code Golf bytes
         if: ${{ github.event_name == 'workflow_dispatch' && inputs.release_mode == 'native' && matrix.shard == '1/2' }}
         run: bun --smol experiments/issue-89/compile-and-golf.mjs
+      - name: Compare every Rosetta fixture against the PR base
+        if: ${{ !cancelled() && github.event_name == 'pull_request' && matrix.shard == '1/2' }}
+        env: { BASE_SHA: '${{ github.event.pull_request.base.sha }}' }
+        run: bash scripts/run-with-budget-warning.sh 90 "Rosetta Code inventory comparison" node scripts/check-rosetta-regressions.mjs "$BASE_SHA"
       - name: Check behavioral contract coverage for every Rosetta Code task
         if: ${{ !cancelled() }}
         env:
@@ -402,7 +467,7 @@ jobs:
         if: ${{ !cancelled() && matrix.shard == '1/2' }}
         env:
           ROSETTA_VERBOSE: '1'
-          ROSETTA_ALLOW_CLOUDFLARE_CHALLENGE: ${{ github.event_name == 'pull_request' || (github.event_name == 'workflow_dispatch' && inputs.release_mode == 'checks' && github.ref_type == 'branch' && github.ref_name != github.event.repository.default_branch) }}
+          ROSETTA_ALLOW_CLOUDFLARE_CHALLENGE: ${{ (github.event_name == 'workflow_dispatch' && inputs.release_mode == 'checks' && github.ref_type == 'branch' && github.ref_name != github.event.repository.default_branch) }}
         run: bash scripts/run-with-budget-warning.sh 90 "Rosetta Code live task inventory" bun scripts/rosetta-catalog.mjs check
       - name: Plan verification shards
         if: ${{ !cancelled() }}
@@ -474,6 +539,7 @@ jobs:
           bun bin/universal-translator.js sync --json
       - name: Regenerate and compare derived Rust modules
         run: |
+          bun experiments/issue-16-objc-runtime.mjs --check
           bun experiments/issue-32/self-translate.mjs --check-derived
           bun experiments/issue-57-session/self-translation-rust.mjs
       - name: Check the requirements of issue 1
@@ -555,16 +621,35 @@ jobs:
       source-tree: ${{ needs.translation.outputs.source-tree }}
 
   rattle-proof:
-    name: Check translated Rattle libraries and verify claims, identity and limit proofs
+    name: Check translated Rattle libraries and proofs (${{ matrix.suite }})
     if: github.event_name == 'workflow_dispatch' && inputs.release_mode == 'rattle'
     runs-on: ubuntu-24.04
     timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        suite: [contracts, core, dialect, language]
+    env:
+      RATTLE_SUITE: ${{ matrix.suite }}
+      RATTLE_VERBOSE: '1'
     steps:
       - *read-source
       - *node-cached
       - *restore-grammar
       - run: npm ci --no-audit --no-fund
       - run: bash scripts/with-rattle.sh bash scripts/check-rattle-contracts.sh
+
+  rattle-verdicts:
+    needs: [translation]
+    if: >-
+      !cancelled() && github.event_name == 'workflow_dispatch' &&
+      (inputs.release_mode == 'rattle' ||
+       (inputs.release_mode == 'native' && needs.translation.result == 'success'))
+    uses: ./.github/workflows/rattle-verdicts.yml
+    with:
+      native: ${{ github.event_name == 'workflow_dispatch' && inputs.release_mode == 'native' }}
+      artifact-name: ${{ needs.translation.outputs.artifact-name }}
+      source-tree: ${{ needs.translation.outputs.source-tree }}
 
   native-translation:
     outputs:
@@ -775,9 +860,12 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     needs: [detect-changes]
-    if: >-
+    if: |
       !cancelled() &&
-      ((needs.detect-changes.outputs.docker-changed == 'true' &&
+      (needs.detect-changes.outputs.should-release == 'true' ||
+       (github.event_name == 'workflow_dispatch' && inputs.release_mode == 'instant') ||
+       (github.event_name == 'pull_request' && needs.detect-changes.outputs.release-metadata-changed == 'true') ||
+       (needs.detect-changes.outputs.docker-changed == 'true' &&
         (github.event_name == 'push' || github.event.action == 'ready_for_review')) ||
        (github.event_name == 'workflow_dispatch' && (inputs.release_mode == 'checks' || inputs.release_mode == 'native')))
     permissions:
@@ -790,6 +878,11 @@ jobs:
       - name: Check Docker build configuration
         id: docker_config
         run: node scripts/check-docker-build.mjs
+      - name: Require the Docker smoke test for publication
+        if: steps.docker_config.outputs.enabled != 'true' && (needs.detect-changes.outputs.should-release == 'true' || inputs.release_mode == 'instant' || needs.detect-changes.outputs.release-metadata-changed == 'true')
+        run: |
+          echo "::error::Restore the Dockerfile or correct the DOCKERFILE repository variable before publishing."
+          exit 1
       - name: Set up Docker Buildx (resilient)
         if: steps.docker_config.outputs.enabled == 'true'
         uses: ./.github/actions/setup-buildx-resilient
@@ -879,10 +972,7 @@ jobs:
         version-check,
         changeset-check,
         lint,
-        test,
-        translation,
-        priority-inputs,
-        cross-language,
+        release-smoke,
         docker-build,
         validate-docs,
         release-preflight,
@@ -901,10 +991,8 @@ jobs:
       needs.detect-changes.outputs.should-release == 'true' &&
       needs.release-preflight.result == 'success' &&
       needs.lint.result == 'success' &&
-      needs.test.result == 'success' &&
-      needs.translation.result == 'success' &&
-      needs.priority-inputs.result == 'success' &&
-      needs.cross-language.result == 'success' &&
+      needs.release-smoke.result == 'success' &&
+      needs.docker-build.result == 'success' &&
       !contains(needs.*.result, 'failure') &&
       !contains(needs.*.result, 'cancelled')
     runs-on: ubuntu-24.04
@@ -994,10 +1082,8 @@ jobs:
       github.event.inputs.release_mode == 'instant' &&
       needs.release-preflight.result == 'success' &&
       needs.lint.result == 'success' &&
-      needs.test.result == 'success' &&
-      needs.translation.result == 'success' &&
-      needs.priority-inputs.result == 'success' &&
-      needs.cross-language.result == 'success' &&
+      needs.release-smoke.result == 'success' &&
+      needs.docker-build.result == 'success' &&
       !contains(needs.*.result, 'failure') &&
       !contains(needs.*.result, 'cancelled')
     runs-on: ubuntu-24.04
@@ -1319,12 +1405,14 @@ jobs:
       - changeset-check
       - lint
       - test
+      - release-smoke
       - language-parity
       - rosetta-inventory
       - translation
       - priority-inputs
       - cross-language
       - rattle-proof
+      - rattle-verdicts
       - native-translation
       - rosetta-native
       - rosetta-conformance
@@ -1360,11 +1448,12 @@ jobs:
 
       - name: Reject missing parity verification
         if: >-
-          (needs.translation.result == 'success' && needs.priority-inputs.result != 'success') ||
+          (github.event_name != 'workflow_dispatch' || inputs.release_mode != 'rattle') &&
+          ((needs.translation.result == 'success' && needs.priority-inputs.result != 'success') ||
           needs.language-parity.result != 'success' ||
           needs.rosetta-inventory.result != 'success' ||
           ((github.event_name != 'workflow_dispatch' || inputs.release_mode == 'checks' || inputs.release_mode == 'instant' || inputs.release_mode == 'native') &&
-          needs.rosetta-conformance.result != 'success')
+          needs.rosetta-conformance.result != 'success'))
         run: |
           echo "::error::Language parity, paired priority inputs, Rosetta inventory and required conformance must succeed."
           exit 1
@@ -1372,7 +1461,7 @@ jobs:
       - name: Require the requested Rattle proof
         if: >-
           github.event_name == 'workflow_dispatch' && inputs.release_mode == 'rattle' &&
-          needs.rattle-proof.result != 'success'
+          (needs.rattle-proof.result != 'success' || needs.rattle-verdicts.result != 'success')
         run: |
           echo "::error::The requested Rattle proof did not succeed."
           exit 1
@@ -1380,7 +1469,8 @@ jobs:
       - name: Require requested native checks
         if: >-
           github.event_name == 'workflow_dispatch' && inputs.release_mode == 'native' &&
-          (needs.native-translation.result != 'success' || needs.rosetta-native.result != 'success')
+          (needs.native-translation.result != 'success' || needs.rosetta-native.result != 'success' ||
+           needs.rattle-verdicts.result != 'success')
         run: |
           echo "::error::The requested native execution checks did not succeed."
           exit 1

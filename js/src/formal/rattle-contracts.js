@@ -2,9 +2,11 @@
 // their binders and propositions apart from the code sent to the scalar reader.
 import {
   nativeMacro,
+  executableTokens,
   clauses,
   writeClauses,
   bracedTerm,
+  proofTerm,
   readMacro,
   sourceTokens,
   commentFile,
@@ -13,6 +15,9 @@ import {
   attachLeading,
   writeLeading,
   writeMacro,
+  readPreamble,
+  writePreamble,
+  preambleFields,
 } from './rattle-macros.js';
 import {
   invalid,
@@ -57,6 +62,8 @@ import {
   importedNames,
   castsImportedName,
   importComments,
+  itemDocs,
+  isRoutine,
   documentedItem,
   localItem,
   externItem,
@@ -67,6 +74,9 @@ import {
   closureStart,
   signatureKey,
   orderedItems,
+  genericPath,
+  tupleProjection,
+  blockValueStart,
   nativeSequence,
   structuredPattern,
   qualifiedBorrow,
@@ -88,13 +98,14 @@ const typedNumber =
   /\b[0-9][0-9xobA-Fa-f_]*(?:[iu](?:8|16|32|64|128|size)|f(?:32|64))\b/u;
 export const hasContracts = (source, language) =>
   language === 'rattle' &&
-  (commentFile(source) ||
+  (/^\uFEFF?#![^[]/u.test(source) ||
+    commentFile(source) ||
     source.includes('|') ||
     source.includes('?') ||
     source.includes('Result') ||
     tupleField.test(source) ||
     typedNumber.test(source) ||
-    /(?:^|\n)\s*\/[/*][!/*]|[=([,{};]\s*\{|(?:->|:)\s*\(|::\s*<|>\s*::|\b[A-Z]\w*\s*\{|\bfn\s+[A-Za-z_]\w*\s*(?:<|\(\s*(?:[[(]|&|(?:ref|pin)\s+\w|\w+\s*(?:[(@]|::)))|\bfn\s+[^{};]+;|!\s*[([{]|\br#[A-Za-z_]|&\s*(?:pin|raw)\s+(?:mut|const)\b|\bmatch\b|\bloop\s*\{|(?:[=([,]|\breturn)\s*if\b|'\w+\s*:\s*(?:(?:loop|while|for)\b|\{)|\b(?:for|let)\b\s*(?:&\s*)?(?:[[(]|\w+\s*(?:[({@]|::))|\]\s*\[|\b[bc](?:r#*)?["']|\bfor\s+["']|#\s*!?\s*\[|\b(?:use|pub|final|safe|asm|async|unsafe|macro_rules|extern|mod|struct|enum|type|static|const|trait|impl|where|prove|ghost|logic\s+\w+|requires|ensures|total_if|always|panics_only_if|canceled|spec)\b/u.test(
+    /(?:^|\n)\s*\/[/*][!/*]|[=([,{};]\s*\{|(?:->|:)\s*\(|::\s*<|>\s*::|\b[A-Z]\w*\s*\{|\bfn\s+[A-Za-z_]\w*\s*(?:<|\(\s*(?:[[(]|&|(?:ref|pin)\s+\w|\w+\s*(?:[(@]|::)))|\bfn\s+[^{};]+;|!\s*[([{]|\br#[A-Za-z_]|&\s*(?:pin|raw)\s+(?:mut|const)\b|\bmatch\b|\bloop\s*\{|(?:[=([,]|\breturn)\s*if\b|'\w+\s*:\s*(?:(?:loop|while|for)\b|\{)|\blet\s+_\s*[:=]|\b(?:for|let)\b\s*(?:&\s*)?(?:[[(]|\w+\s*(?:[({@]|::))|\]\s*\[|\b[bc](?:r#*)?["']|[(,]\s*mut\s+\w|\bin\s*\.\.|\.\.\s*\{|\bfor\s+["']|#\s*!?\s*\[|\b(?:use|pub|final|safe|asm|async|unsafe|macro_rules|extern|mod|struct|union\s+\w+|enum|type|static|const|trait|impl|where|prove|ghost|logic\s+\w+|requires|ensures|total_if|always|panics_only_if|canceled|spec)\b/u.test(
       source
     )) &&
   // The query reader owns collect::<Vec<_>>() in standalone projections.
@@ -151,11 +162,7 @@ function proposition(source, token) {
   if (token?.word !== '{') {
     invalid('expected a braced AnTT proposition');
   }
-  const term = source.slice(token.start + 1, token.end - 1);
-  if (!term.trim()) {
-    invalid('empty AnTT proposition');
-  }
-  return term.includes('\n') ? term : term.trim();
+  return proofTerm(source.slice(token.start + 1, token.end - 1));
 }
 
 const quoted = (word) => /^(?:"[\s\S]*"|'[\s\S]*')$/u.test(word);
@@ -288,7 +295,7 @@ function routine(source, tokens, pos, start) {
     conditions.push(result.clause);
     index = result.index + 1;
   }
-  const helper = libraryMain(name, tokens, close, index);
+  const helper = libraryMain(name, tokens, close, index, attributes, inputs);
   if (tokens[index]?.word === ';' || helper) {
     const reader = { pos };
     const declaration = readMethod(source, tokens, reader, false);
@@ -402,7 +409,7 @@ function localType(local) {
 }
 
 function writeLocals(code, locals) {
-  const tokens = topLevel(code, true);
+  const tokens = executableTokens(topLevel(code, true));
   const slots = localSlots(tokens);
   traceLocals(locals, slots);
   if (slots.length !== locals.length) {
@@ -447,7 +454,7 @@ function readProofs(source, body, declaration, erase) {
   if (!code.includes('prove') && !code.includes('let')) {
     return;
   }
-  const tokens = topLevel(code, true);
+  const tokens = executableTokens(topLevel(code, true));
   const locals = localSlots(tokens);
   if (locals.length) {
     declaration.locals = locals.map(({ name, width, mutable, typeIndex }) => ({
@@ -485,7 +492,9 @@ function readProofs(source, body, declaration, erase) {
 const proofTail = (code) => code.replace(/^\n+(?=\n)/u, '');
 
 function writeProofs(code, proofs) {
-  const marks = topLevel(code, true).filter(({ word }) => boundary(word));
+  const marks = executableTokens(topLevel(code, true)).filter(({ word }) =>
+    boundary(word)
+  );
   const parts = [];
   let pos = 0;
   let cursor = 0;
@@ -573,7 +582,11 @@ function writeStructure(node) {
       items
     }}\n`;
   }
-  const head = `${prefix}struct ${label}`;
+  const union = node.kind === 'RattleUnion';
+  if (union && (shape !== undefined || !fields.length)) {
+    invalid('expected named union fields');
+  }
+  const head = `${prefix}${union ? 'union' : 'struct'} ${label}`;
   if (shape === 'tuple') {
     return `${head}${fieldList(fields, fields.map(writeTupleField), '')}${writeWhere(node, '', true)};\n`;
   }
@@ -681,9 +694,21 @@ function writeVariant(variant) {
   return `${start}${value},\n`;
 }
 
+function readUnion(source, body, index, header) {
+  if (body?.word !== '{') {
+    invalid('expected named union fields');
+  }
+  const code = source.slice(body.start + 1, body.end - 1);
+  const fields = readFields(code, topLevel(code));
+  if (!fields.length) {
+    invalid('expected named union fields');
+  }
+  return { index, node: { kind: 'RattleUnion', ...header, fields } };
+}
+
 function readStruct(source, tokens, pos, start) {
   const keyword = tokens[pos]?.word;
-  if (!['struct', 'enum', 'type'].includes(keyword)) {
+  if (!['struct', 'union', 'enum', 'type'].includes(keyword)) {
     return undefined;
   }
   const cursor = { pos: pos + 2 };
@@ -709,6 +734,9 @@ function readStruct(source, tokens, pos, start) {
       index: cursor.pos - 1,
       node: { kind: 'RattleEnum', ...header, variants: items },
     };
+  }
+  if (keyword === 'union') {
+    return readUnion(source, body, cursor.pos, header);
   }
   if (!['{', '(', ';'].includes(body?.word)) {
     return undefined;
@@ -740,7 +768,7 @@ function constructorFields(code, body, scope) {
   return readInitializers(tokens, scope);
 }
 
-function readMethod(code, tokens, cursor, trait, moduleTokens = tokens) {
+function readMethod(code, tokens, cursor, trait, moduleTokens = tokens, owner) {
   const start = tokens[cursor.pos].start;
   cursor.pos = afterAttributes(tokens, cursor.pos);
   const attributes = code.slice(start, tokens[cursor.pos]?.start).trim();
@@ -756,7 +784,8 @@ function readMethod(code, tokens, cursor, trait, moduleTokens = tokens) {
     expectToken(tokens, cursor, '>');
     result = readType(tokens, cursor);
   }
-  const constraints = readWhere(tokens, cursor, isClause, generics);
+  const scope = generics.concat(owner?.parameters ?? []);
+  const constraints = readWhere(tokens, cursor, isClause, scope);
   const conditions = [];
   while (isClause(tokens, cursor.pos)) {
     const item = readClause(code, tokens, cursor.pos);
@@ -785,7 +814,7 @@ function readMethod(code, tokens, cursor, trait, moduleTokens = tokens) {
       node,
       topLevel,
       constructorFields,
-      moduleTokens
+      { moduleTokens, owner: owner?.owner }
     );
   }
   return node;
@@ -809,6 +838,12 @@ function readGhost(code, tokens, cursor, trait) {
   return item;
 }
 
+function ghostImport(code, tokens, pos) {
+  const term = proposition(code, tokens[pos + 1]);
+  expectToken(tokens, { pos: pos + 2 }, ';');
+  return { node: { kind: 'RattleImport', term }, index: pos + 2 };
+}
+
 function readMembers(code, trait, moduleTokens, owner) {
   const tokens = topLevel(code);
   closingComments(code, tokens, owner);
@@ -819,6 +854,19 @@ function readMembers(code, trait, moduleTokens, owner) {
     let item;
     const first = tokens[cursor.pos];
     const pos = afterAttributes(tokens, cursor.pos);
+    // Each expansion may introduce different items, even with the same macro.
+    const anonymous = isGhostImport(tokens, cursor.pos)
+      ? ghostImport(code, tokens, cursor.pos)
+      : readMacro(code, tokens, pos, first.start);
+    if (
+      anonymous?.node.kind === 'RattleMacroItem' ||
+      anonymous?.node.kind === 'RattleImport'
+    ) {
+      cursor.pos = anonymous.index + 1;
+      attachLeading(anonymous.node, first);
+      members.push(anonymous.node);
+      continue;
+    }
     if (tokens[pos]?.word === 'const') {
       cursor.pos = pos;
       item = readStorage(
@@ -845,20 +893,13 @@ function readMembers(code, trait, moduleTokens, owner) {
         expectToken(tokens, cursor, '=');
         item.value = readType(tokens, cursor);
       }
-      Object.assign(item, readWhere(tokens, cursor, isClause, parameters));
+      const scope = parameters.concat(owner.parameters);
+      Object.assign(item, readWhere(tokens, cursor, isClause, scope));
       expectToken(tokens, cursor, ';');
-    } else if (isGhostImport(tokens, cursor.pos)) {
-      const term = proposition(code, tokens[cursor.pos + 1]);
-      cursor.pos += 2;
-      expectToken(tokens, cursor, ';');
-      item = { kind: 'RattleImport', term };
-      attachLeading(item, first);
-      members.push(item);
-      continue;
     } else if (first.word === 'ghost') {
       item = readGhost(code, tokens, cursor, trait);
     } else {
-      item = readMethod(code, tokens, cursor, trait, moduleTokens);
+      item = readMethod(code, tokens, cursor, trait, moduleTokens, owner);
     }
     const key =
       item.kind === 'RattleAssociatedGhost' ? `ghost ${item.name}` : item.name;
@@ -907,7 +948,15 @@ function readAssociated(source, tokens, pos, start) {
   return { index: cursor.pos, node };
 }
 
+function writeGhost(item, trait) {
+  const initial = item.defaultTerm ? ` = ${bracedTerm(item.defaultTerm)}` : '';
+  return `    ghost ${item.name}${trait || item.typed ? ':' : ' ='} ${bracedTerm(item.term)}${initial};\n`;
+}
+
 function writeMember(item, trait) {
+  if (item.kind === 'RattleMacroItem') {
+    return `    ${writeMacro(item)}`;
+  }
   if (item.kind === 'RattleStorage') {
     return `    ${writeStorage(item, trait)}`;
   }
@@ -922,10 +971,7 @@ function writeMember(item, trait) {
     return `    ghost ${bracedTerm(item.term)};\n`;
   }
   if (item.kind === 'RattleAssociatedGhost') {
-    const initial = item.defaultTerm
-      ? ` = ${bracedTerm(item.defaultTerm)}`
-      : '';
-    return `    ghost ${item.name}${trait || item.typed ? ':' : ' ='} ${bracedTerm(item.term)}${initial};\n`;
+    return writeGhost(item, trait);
   }
   if (item.kind !== 'RattleMethod') {
     invalid('unexpected associated member');
@@ -1054,7 +1100,9 @@ function moduleBody(code, depth) {
   while (cursor.pos < items.length) {
     const first = items[cursor.pos];
     const i = afterAttributes(items, cursor.pos);
-    const item = readStructure(code, items, i, first.start, depth + 1);
+    const item = isGhostImport(items, cursor.pos)
+      ? ghostImport(code, items, cursor.pos)
+      : readStructure(code, items, i, first.start, depth + 1);
     if (item) {
       cursor.pos = item.index + 1;
     }
@@ -1125,7 +1173,7 @@ function writeItem(node) {
   if (node.kind === 'RattleMacro' || node.kind === 'RattleMacroItem') {
     return writeMacro(node);
   }
-  if (node.kind === 'RattleMethod') {
+  if (node.kind === 'RattleImport' || node.kind === 'RattleMethod') {
     return writeMember(node, false);
   }
   if (node.kind === 'RattleModule') {
@@ -1143,7 +1191,11 @@ function writeItem(node) {
 ${attrs}${members}${writeClosing(node, '')}}
 `;
   }
-  if (['RattleStruct', 'RattleEnum', 'RattleTypeAlias'].includes(node.kind)) {
+  if (
+    ['RattleStruct', 'RattleUnion', 'RattleEnum', 'RattleTypeAlias'].includes(
+      node.kind
+    )
+  ) {
     return writeStructure(node);
   }
   if (node.kind === 'RattleTrait' || node.kind === 'RattleImpl') {
@@ -1165,41 +1217,6 @@ function readCratePrefix(tokens, erase) {
     erase(attachLeading(attr, first), tokens[prefix.pos - 1].end);
   }
   return { crateAttributes, firstItem: prefix.pos };
-}
-
-function genericPath(tokens, i) {
-  const { word } = tokens[i];
-  if (word === 'Result') {
-    return tokens[i + 1]?.word === '<';
-  }
-  return (
-    tokens[i + 1]?.word === ':' &&
-    ((word === ':' && tokens[i + 2]?.word === '<') ||
-      (word === '>' && tokens[i + 2]?.word === ':'))
-  );
-}
-
-function tupleProjection(tokens, i) {
-  return (
-    tokens[i].word === '.' &&
-    /^[0-9]/u.test(tokens[i + 1]?.word) &&
-    /^(?:[A-Za-z_]|\)|\])/u.test(tokens[i - 1]?.word ?? '')
-  );
-}
-
-function blockValueStart(tokens, i) {
-  if (['if', 'loop'].includes(tokens[i].word)) {
-    return ['=', '(', '[', ',', 'return'].includes(tokens[i - 1]?.word);
-  }
-  if (tokens[i].word === "'" && tokens[i + 2]?.word === ':') {
-    return ['loop', 'for', 'while', '{'].includes(tokens[i + 3]?.word);
-  }
-  return (
-    tokens[i].word === '{' &&
-    ['unsafe', 'async', 'move', 'const', '=', '(', '[', ','].includes(
-      tokens[i - 1]?.word
-    )
-  );
 }
 
 // Qualified slice calls and macro calls can occur without attributes or imports.
@@ -1242,33 +1259,6 @@ function needsNativeWriter(tokens, routines, parts, definitions) {
   );
 }
 
-function itemDocs(declaration, prelude, { leading, start }) {
-  const split = prelude
-    ? leading.findLastIndex(
-        ({ word }) => word.startsWith('//!') || word.startsWith('/*!')
-      ) + 1
-    : 0;
-  if (split) {
-    attachLeading(prelude, { start, leading: leading.slice(0, split) });
-  }
-  attachLeading(declaration, { start, leading: leading.slice(split) });
-  return leading[0]?.start ?? start;
-}
-
-function isRoutine(tokens, pos, start) {
-  const word = tokens[pos]?.word;
-  if (word !== 'fn') {
-    if (
-      start !== tokens[pos]?.start &&
-      !['struct', 'use', 'mod'].includes(word)
-    ) {
-      invalid('expected function');
-    }
-    return false;
-  }
-  return true;
-}
-
 function readRoutine(source, tokens, pos, first, erase, prelude) {
   const { start } = first;
   const { declaration, paramsEnd, headerEnd, index } = routine(
@@ -1301,6 +1291,8 @@ export function readContracts(source, syntax) {
   if (!hasContracts(source, syntax.id)) {
     return undefined;
   }
+  const preamble = readPreamble(source);
+  source = source.slice(preamble.length);
   // A verified runtime helper owns its attributes. Changing even a cfg
   // line prevents the executable reader from recognizing the definition.
   const { definitions, source: executable } = runtimeOperationSource(
@@ -1379,6 +1371,7 @@ export function readContracts(source, syntax) {
   }
   const imports = importedNames(tokens);
   if (
+    !preamble &&
     !needsNativeWriter(tokens, routines, parts, definitions) &&
     !hasNativeCalls(executable, imports)
   ) {
@@ -1393,6 +1386,7 @@ export function readContracts(source, syntax) {
     code: parts.join('') + source.slice(cursor),
     contracts: {
       kind: 'RattleContracts',
+      ...preambleFields(preamble),
       ...prelude,
       crateAttributes,
       ghosts,
@@ -1403,7 +1397,10 @@ export function readContracts(source, syntax) {
 }
 
 export function requireContracts(meta, target) {
-  if (meta.rattle && target !== 'rattle') {
+  if (
+    (meta.rattle || meta.main?.returnType === 'source:!') &&
+    target !== 'rattle'
+  ) {
     invalid(
       `cannot preserve AnTT obligations or native Rattle syntax in ${target}`
     );
@@ -1444,7 +1441,7 @@ export function writeContracts(
         (ghost) => `${writeLeading(ghost)}ghost ${bracedTerm(ghost.term)};\n`
       )
     );
-  parts.unshift(writeLeading(contracts));
+  parts.unshift(writePreamble(contracts), writeLeading(contracts));
   const order = orderedItems(
     contracts,
     parts,

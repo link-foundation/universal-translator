@@ -34,7 +34,13 @@ describe('version-and-commit.mjs push failure reporting', () => {
   it('resolves the validated checkout before merging pending fragments', () => {
     const remote = script.indexOf("headRef: 'origin/main'");
     const merge = script.indexOf('node scripts/merge-changesets.mjs');
-    expect(remote).toBeGreaterThan(-1);
+    const preview = script.indexOf(
+      'await previewAdvance(localHead, remoteHead)'
+    );
+    const advance = script.indexOf("['merge', '--ff-only', remoteHead]");
+    expect(preview).toBeGreaterThan(-1);
+    expect(advance).toBeGreaterThan(preview);
+    expect(remote).toBeGreaterThan(advance);
     expect(merge).toBeGreaterThan(remote);
     expect(script).toContain('--release-parent ${validatedSha}');
     expect(readFileSync('.github/workflows/release.yml', 'utf8')).not.toContain(

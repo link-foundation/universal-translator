@@ -6,6 +6,30 @@ use universal_translator::meta::walk;
 const FIXTURE: &[u8] = include_bytes!("../../examples/programs/binary/wasm-real-arithmetic.wasm");
 
 #[test]
+fn preserves_packed_real_parameters_and_checks_the_operand_temporary() {
+    let bytes = include_bytes!("fixtures/wasm-private-real.wasm");
+    let program = read_wasm_binary(bytes).unwrap();
+    let ratio = &program.functions[0];
+    assert_eq!(&ratio.slot_types[..2], ["real", "real"]);
+    assert_eq!(ratio.return_type, "real");
+    assert!(ratio.code.contains(&Instruction::RealArithmetic("divide")));
+    lift_program(&program).unwrap();
+
+    let mut changed = bytes.to_vec();
+    let offset = bytes
+        .windows(6)
+        .position(|part| part == [0x21, 3, 0xbf, 0x20, 3, 0xbf])
+        .unwrap();
+    changed[offset + 1] = 0;
+    changed[offset + 4] = 0;
+    let error = read_wasm_binary(&changed).unwrap_err().to_string();
+    assert!(
+        error.contains("invalid WebAssembly real temporary"),
+        "{error}"
+    );
+}
+
+#[test]
 fn lifts_all_binary64_comparisons_with_real_operands_and_i32_results() {
     let bytes = include_bytes!("../../examples/programs/binary/wasm-f64-comparisons.wasm");
     let program = read_wasm_binary(bytes).unwrap();

@@ -61,6 +61,29 @@ fn unsigned_exponent(value: &Node) -> bool {
 }
 
 impl Parser {
+    // (value.field)(arg) calls a stored function. Without the parentheses
+    // Rust looks up a method instead. Simple dotted names are flattened.
+    pub(super) fn callable_field(&self, callee: &Node) -> Option<Node> {
+        if !matches!(self.syntax.id, "rust" | "rattle")
+            || self.tokens.get(self.position.checked_sub(1)?)?.value != ")"
+        {
+            return None;
+        }
+        let (object, field) = if callee.is("Method") {
+            (callee.node("receiver")?.clone(), callee.str("name")?)
+        } else if callee.is("Name") {
+            let (parent, field) = callee.str("name")?.rsplit_once('.')?;
+            (super::name(parent), field)
+        } else {
+            return None;
+        };
+        Some(
+            Node::new("RattleProjection")
+                .with("object", object)
+                .with("name", field),
+        )
+    }
+
     // pair.0.1 can end in a single decimal token after the dot.
     pub(super) fn tuple_projection(&mut self, mut object: Node) -> Parsed {
         self.position += 1;

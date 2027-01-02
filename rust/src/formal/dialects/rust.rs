@@ -332,6 +332,10 @@ fn array_element(e: &mut Emitter, item: &Node) -> Result<String> {
 
 // Borrowing preserves the storage and the type passed to the callee.
 fn borrow_operand(e: &mut Emitter, value: &Node) -> Result<String> {
+    // An inferred &mut Vec parameter needs the ordinary vector constructor.
+    if e.syntax.id == "rust" && value.str("passing") == Some("mutable-reference") {
+        return e.expression_in(value, 9.0);
+    }
     // Growth normalization consumes growable. Fixed storage remains explicit.
     let vector = e.syntax.id == "rattle"
         && value.flag("rattleFixed") != Some(true)
@@ -615,7 +619,18 @@ impl EmitterDialect for Rust {
                 qualifier.push(' ');
             }
             let body = closure_value(e, field(expression, "body")?)?;
-            return Ok(format!("{qualifier}{body}"));
+            let block = if expression.flag("do") == Some(true) {
+                let finalizer = closure_value(e, field(expression, "finalizer")?)?;
+                format!("do {body} finally {finalizer}")
+            } else {
+                format!("{qualifier}{body}")
+            };
+            // A block at the start of a statement can end it before an operator.
+            return Ok(if parent > 0.0 && !(9.0..10.0).contains(&parent) {
+                format!("({block})")
+            } else {
+                block
+            });
         }
         if expression.is("RattleJump") {
             let value = jump_text(e, expression)?;
@@ -730,7 +745,7 @@ impl EmitterDialect for Rust {
         if expression.is("RattleProjection") {
             let name = expression.str("name").unwrap_or_default();
             if !crate::formal::rattle_contracts::tuple_index(name) {
-                return Err(crate::meta::GrammarError::new("Invalid Rattle tuple field"));
+                crate::formal::rattle_contracts::identifier(name)?;
             }
             let object = field(expression, "object")?;
             let value = e.expression_in(object, 10.0)?;
@@ -996,6 +1011,9 @@ impl EmitterDialect for Rust {
     }
 
     fn return_statement(&self, e: &mut Emitter, statement: &Node) -> Result<String> {
+        if e.syntax.preserve_borrows && statement.flag("rattleImplicit") == Some(true) {
+            return e.expression(field(statement, "value")?);
+        }
         if let Some(value) = statement
             .node("value")
             .filter(|v| v.str("passing") == Some("clone"))
@@ -1033,7 +1051,12 @@ fn record_text(e: &mut Emitter, expression: &Node) -> Result<String> {
     };
     let mut fields = Vec::new();
     for item in expression.nodes("fields") {
-        let name = identifier(item.str("name").unwrap_or_default())?;
+        let name = item.str("name").unwrap_or_default();
+        if item.flag("shorthand") == Some(true)
+            || !crate::formal::rattle_contracts::tuple_index(name)
+        {
+            identifier(name)?;
+        }
         let value = field(item, "value")?;
         let text = if item.flag("shorthand") == Some(true) && value.is_name(name) {
             name.to_owned()
@@ -1095,6 +1118,9 @@ fn closure_value(e: &mut Emitter, body: &Node) -> Result<String> {
 
 fn write_closure(e: &mut Emitter, expression: &Node, parent: f64) -> Result<String> {
     let mut text = crate::formal::rattle_contracts::closure_signature(expression)?;
+    if expression.flag("async") == Some(true) {
+        text.insert_str(0, "async ");
+    }
     crate::formal::rattle_contracts::write_conditions(
         &expression.nodes("conditions"),
         " ",

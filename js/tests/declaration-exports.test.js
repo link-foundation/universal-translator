@@ -11,6 +11,7 @@ const paths = [
   'js/src/grammar/tree-sitter-data.d.ts',
   'js/src/grammar/tree-sitter-coverage.d.ts',
   'js/src/grammar/tree-sitter-syntax.d.ts',
+  'js/src/questions/lookup.d.ts',
 ];
 const read = (path) =>
   readFileSync(new URL(`../../${path}`, import.meta.url), 'utf8');
@@ -209,4 +210,35 @@ export declare function createLookupAccessor(
     expect(rust.output).toContain('fn size(&self) -> f64;');
     expect(translateDeclarations(rust.output, 'rust').output).toBe(source);
   });
+});
+
+it('preserves named string unions, field documentation and optional references', () => {
+  const input = `export type Color = 'red' | 'blue';
+
+export interface Palette {
+  /** Use the named variant. */
+  primary?: Color;
+}
+`;
+  const { output, meta } = translateDeclarations(input);
+  expect(output).toContain('pub type Color = Tags1;');
+  expect(output).toContain('/// Use the named variant.');
+  expect(output).toContain('pub primary: Option<Color>');
+  const edited = translateDeclarations(
+    output.replace('named variant', 'preferred color'),
+    'rust'
+  );
+  expect(edited.meta).not.toBe(meta);
+  expect(edited.output).toBe(input.replace('named variant', 'preferred color'));
+  for (const invalid of [
+    input.replace("'blue'", "'Red'"),
+    input.replace("'blue'", 'false'),
+    input.replace('primary?: Color', 'primary?: Missing'),
+    input.replace('type Color', 'type Tags1'),
+  ]) {
+    expect(translateDeclarations(invalid)).toBeUndefined();
+  }
+  expect(
+    translateDeclarations(output.replace('= Tags1;', '= Tags2;'), 'rust')
+  ).toBeUndefined();
 });

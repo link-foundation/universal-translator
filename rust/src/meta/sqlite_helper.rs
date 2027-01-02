@@ -1,5 +1,5 @@
-//! Specialize one closed, non-recursive integer helper at a single eager
-//! call site. Copy parameters once and stop an active loop on return.
+//! Specialize one closed, non-recursive integer helper at eager
+//! call sites. Copy parameters once and stop an active loop on return.
 use super::sqlite_guarded_results::{column, guarded_results};
 use super::{Node, binary, block, name, number, rewrite, walk};
 use std::collections::{BTreeMap, BTreeSet};
@@ -33,15 +33,54 @@ fn returning(value: &Node, inside: bool) -> Vec<Node> {
     output
 }
 
+pub(super) fn has_return(item: &Node) -> bool {
+    let mut exits = false;
+    walk(item, |part| exits |= part.is("Return"));
+    exits
+}
+
+// A break only exits the innermost loop. Leave returns in deeper loops
+// intact so flow validation rejects them.
+fn counted_body(body: &Node) -> Option<Node> {
+    let mut items = Vec::new();
+    let statements = if body.is("If") {
+        vec![body]
+    } else {
+        body.nodes("statements")
+    };
+    for item in statements {
+        match item.kind.as_str() {
+            "Return" => {
+                items.extend(returning(item.node("value")?, false));
+                items.push(Node::new("LoopControl").with("action", "break"));
+            }
+            "If" => {
+                let mut arm = item.clone().with("then", counted_body(item.node("then")?)?);
+                if let Some(other) = item.node("otherwise") {
+                    arm.set("otherwise", counted_body(other)?);
+                }
+                items.push(arm);
+            }
+            _ => items.push(item.clone()),
+        }
+    }
+    Some(block(items))
+}
+
 // Guard the entire suffix after a possible return so its declarations
 // remain in scope. Only one loop can exit early.
 fn specialize(items: &[&Node], inside: bool) -> Option<Vec<Node>> {
     let mut result = Vec::new();
     for (index, item) in items.iter().copied().enumerate() {
         match item.kind.as_str() {
-            // The flow compiler checks the counter scope and rejects
-            // any return inside a counted loop.
-            "Declaration" | "Assignment" | "Print" | "Blank" | "Comment" | "CountingLoop" => {
+            "CountingLoop" | "While" if !has_return(item) => {
+                result.push(item.clone());
+                continue;
+            }
+            "CountingLoop" if !inside => {
+                result.push(item.clone().with("body", counted_body(item.node("body")?)?));
+            }
+            "Declaration" | "Assignment" | "Print" | "Blank" | "Comment" => {
                 result.push(item.clone());
                 continue;
             }
@@ -63,13 +102,6 @@ fn specialize(items: &[&Node], inside: bool) -> Option<Vec<Node>> {
                 ));
             }
             "While" if !inside => {
-                // Leave loops with no early exit to the bounded flow compiler.
-                let mut exits = false;
-                walk(item, |part| exits |= part.is("Return"));
-                if !exits {
-                    result.push(item.clone());
-                    continue;
-                }
                 let mut body = vec![set("utrunning", number(1.0))];
                 body.extend(specialize(&item.node("body")?.nodes("statements"), true)?);
                 result.push(declare("utrunning", number(1.0)));
@@ -185,7 +217,7 @@ fn isolate(function: &Node, declared: &BTreeSet<String>, caller: &BTreeSet<Strin
     })
 }
 
-fn expand(item: &Node, function: &Node, used: &mut bool) -> Option<Vec<Node>> {
+fn expand(item: &Node, function: &Node, used: &mut bool, scoped: bool) -> Option<Vec<Node>> {
     if !matches!(
         item.kind.as_str(),
         "Declaration" | "Assignment" | "Print" | "If"
@@ -223,9 +255,10 @@ fn expand(item: &Node, function: &Node, used: &mut bool) -> Option<Vec<Node>> {
     } else {
         value
     };
-    // A standalone initializer emits rows exactly at its call site.
-    // Never move a print ahead of other operands of an expression.
-    if !item.is("Declaration") || !item.node("value")?.is("Call") {
+    // A direct assignment, like a declaration, evaluates its right side
+    // before the write. Keep prints out of larger expressions.
+    let direct = item.is("Declaration") || (item.is("Assignment") && item.str("operator")? == "=");
+    if !direct || !item.node("value")?.is("Call") {
         let mut prints = false;
         walk(function.node("body")?, |part| prints |= part.is("Print"));
         if prints {
@@ -235,7 +268,7 @@ fn expand(item: &Node, function: &Node, used: &mut bool) -> Option<Vec<Node>> {
     let params = function.nodes("parameters");
     let args = call.nodes("arguments");
     if conditional
-        || *used
+        || (*used && !scoped)
         || call.str("callee")? != function.str("name")?
         || params.len() != args.len()
     {
@@ -246,19 +279,32 @@ fn expand(item: &Node, function: &Node, used: &mut bool) -> Option<Vec<Node>> {
     for (parameter, arg) in params.into_iter().zip(args) {
         result.push(declare(parameter.str("name")?, arg.clone()));
     }
-    result.push(declare("utresult", number(0.0)));
+    if !scoped {
+        result.push(declare("utresult", number(0.0)));
+    }
     result.push(declare("utactive", number(1.0)));
     result.extend(specialize(
         &function.node("body")?.nodes("statements"),
         false,
     )?);
+    // Sibling scopes can reuse private columns. Only the result of
+    // the guaranteed final return escapes the call.
+    if scoped {
+        result = vec![when(Node::new("Boolean").with("value", true), result)];
+    }
     result.push(item.clone().with(field, value));
     Some(result)
 }
 
 // A guard can protect the helper from a zero divisor. Keep parameter
 // evaluation and the helper body inside the same control-flow path.
-fn visit(body: &Node, function: &Node, used: &mut bool, depth: usize) -> Option<Node> {
+fn visit(
+    body: &Node,
+    function: &Node,
+    used: &mut bool,
+    scoped: bool,
+    depth: usize,
+) -> Option<Node> {
     if depth > 16 {
         return None;
     }
@@ -266,17 +312,17 @@ fn visit(body: &Node, function: &Node, used: &mut bool, depth: usize) -> Option<
     for item in body.nodes("statements") {
         let current = match item.kind.as_str() {
             "While" | "CountingLoop" => {
-                let inner = visit(item.node("body")?, function, used, depth + 1)?;
+                let inner = visit(item.node("body")?, function, used, scoped, depth + 1)?;
                 items.push(item.clone().with("body", inner));
                 continue;
             }
             "If" => {
-                let inner = visit(item.node("then")?, function, used, depth + 1)?;
+                let inner = visit(item.node("then")?, function, used, scoped, depth + 1)?;
                 item.clone().with("then", inner)
             }
             _ => item.clone(),
         };
-        items.extend(expand(&current, function, used)?);
+        items.extend(expand(&current, function, used, scoped)?);
     }
     Some(block(items))
 }
@@ -448,7 +494,7 @@ fn batch_function(function: &Node, functions: &BTreeMap<&str, &Node>) -> Option<
     }
     let leaf = bindings(functions.get(callee.as_str())?, function, false)?;
     let mut used = false;
-    let expanded = visit(body, &leaf, &mut used, 0)?;
+    let expanded = visit(body, &leaf, &mut used, false, 0)?;
     used.then(|| function.clone().with("body", expanded))
 }
 
@@ -547,7 +593,7 @@ fn compose(functions: &[&Node], main: &Node) -> Option<Node> {
     (valid && by_name.is_empty()).then(|| root.clone().with("body", body))
 }
 
-fn integer_function(function: &Node, single: bool) -> Option<()> {
+pub(super) fn integer_function(function: &Node, single: bool) -> Option<()> {
     if !function.is("Function")
         || (function.str("returnType")? != "integer"
             && !(single && matches!(function.str("returnType")?, "boolean" | "text")))
@@ -638,7 +684,9 @@ fn text_body(function: &Node) -> Option<Vec<Node>> {
             .or_else(|| part.str("variable"))
             .unwrap_or_default();
         collision |= key == RETURNED;
-        if matches!(part.kind.as_str(), "LoopControl" | "Call" | "Print")
+        // Indexed integer recurrences need the array planner's prefix proof.
+        if (function.str("returnType") == Some("integer") && part.is("Index"))
+            || matches!(part.kind.as_str(), "LoopControl" | "Call" | "Print")
             || matches!(key, "utcall" | "utarraynonempty")
             || key
                 .strip_prefix("utarg")
@@ -700,32 +748,58 @@ fn text_body(function: &Node) -> Option<Vec<Node>> {
 pub(super) fn lower_text_exits(items: Vec<Node>) -> Option<Vec<Node>> {
     let mut result = vec![declare(RETURNED, number(0.0))];
     let mut exits = 0;
-    result.extend(text_exits(items, false, &mut exits)?);
+    result.extend(loop_exits(items, false, &mut exits, RETURNED, None)?);
     Some(result)
 }
 
 pub(super) const RETURNED: &str = "utreturned";
 
+// A local loop catches the outermost break before it reaches the caller.
+pub(super) fn integer_exits(items: Vec<Node>, key: &str) -> Option<Vec<Node>> {
+    let flag = format!("{key}done");
+    let mut body = vec![declare(&flag, number(0.0))];
+    body.extend(loop_exits(items, true, &mut 0, &flag, Some(key))?);
+    body.push(Node::new("LoopControl").with("action", "break"));
+    Some(vec![
+        Node::new("While")
+            .with("condition", Node::new("Boolean").with("value", true))
+            .with("body", block(body)),
+    ])
+}
+
 // Emit a result once and propagate the exit across each enclosing loop.
 // At the call loop, continue advances its counter and resets the flag.
-fn text_exits(items: Vec<Node>, nested: bool, exits: &mut usize) -> Option<Vec<Node>> {
+fn loop_exits(
+    items: Vec<Node>,
+    nested: bool,
+    exits: &mut usize,
+    flag: &str,
+    target: Option<&str>,
+) -> Option<Vec<Node>> {
     let jump =
         || Node::new("LoopControl").with("action", if nested { "break" } else { "continue" });
     let mut result = vec![];
     for mut item in items {
         match item.kind.as_str() {
             "Return" => {
-                result.extend([
-                    Node::new("Print")
+                let value = item.node("value")?.clone();
+                let emit = match target {
+                    Some(key) => set(key, value),
+                    None => Node::new("Print")
                         .with("newline", true)
-                        .with("value", item.node("value")?.clone()),
-                    set(RETURNED, number(1.0)),
-                    jump(),
-                ]);
+                        .with("value", value),
+                };
+                result.extend([emit, set(flag, number(1.0)), jump()]);
                 *exits += 1;
             }
             "If" => {
-                let yes = text_exits(item.node("then")?.node_list("statements"), nested, exits)?;
+                let yes = loop_exits(
+                    item.node("then")?.node_list("statements"),
+                    nested,
+                    exits,
+                    flag,
+                    target,
+                )?;
                 item = item.with("then", block(yes));
                 if let Some(arm) = item.node("otherwise") {
                     let items = if arm.is("If") {
@@ -733,16 +807,25 @@ fn text_exits(items: Vec<Node>, nested: bool, exits: &mut usize) -> Option<Vec<N
                     } else {
                         arm.node_list("statements")
                     };
-                    item = item.with("otherwise", block(text_exits(items, nested, exits)?));
+                    item = item.with(
+                        "otherwise",
+                        block(loop_exits(items, nested, exits, flag, target)?),
+                    );
                 }
                 result.push(item);
             }
             "While" | "CountingLoop" => {
                 let before = *exits;
-                let body = text_exits(item.node("body")?.node_list("statements"), true, exits)?;
+                let body = loop_exits(
+                    item.node("body")?.node_list("statements"),
+                    true,
+                    exits,
+                    flag,
+                    target,
+                )?;
                 result.push(item.with("body", block(body)));
                 if *exits != before {
-                    result.push(when(enabled(RETURNED), vec![jump()]));
+                    result.push(when(enabled(flag), vec![jump()]));
                 }
             }
             _ => result.push(item),
@@ -884,7 +967,7 @@ fn literal_calls(function: &Node, main: &Node, predicate: Option<&Node>) -> Opti
         let helper = super::sqlite_range_helper::specialize(predicate, &rows)?;
         let isolated = bindings(&helper, &rows, false)?;
         let mut used = false;
-        let expanded = visit(&rows, &isolated, &mut used, 0)?;
+        let expanded = visit(&rows, &isolated, &mut used, false, 0)?;
         return used.then(|| expanded.node_list("statements"));
     }
     Some(vectors)
@@ -911,7 +994,15 @@ pub(super) fn inline(program: &Node) -> Option<Vec<Node>> {
         let leaf = functions[1 - i];
         integer_function(wrapper, true)?;
         integer_function(leaf, false)?;
-        return literal_calls(&guarded_results(wrapper, leaf)?, main, None);
+        if wrapper.str("name")? == leaf.str("name")? {
+            return None;
+        }
+        // Pure arithmetic calls inside loops stay under their original guards.
+        let expanded = guarded_results(wrapper, leaf).or_else(|| {
+            let body = direct_helpers(&[leaf], wrapper.node("body")?)?;
+            Some(wrapper.clone().with("body", block(body)))
+        })?;
+        return literal_calls(&expanded, main, None);
     }
     if functions.len() == 2
         && let Some(predicate) = functions
@@ -940,6 +1031,7 @@ pub(super) fn inline(program: &Node) -> Option<Vec<Node>> {
     if super::sqlite_recurrence::plans(program).is_some() {
         return None;
     }
+    let mut scoped = false;
     let composed;
     let function = if let [single] = functions.as_slice() {
         let mut calls = 0;
@@ -949,10 +1041,24 @@ pub(super) fn inline(program: &Node) -> Option<Vec<Node>> {
             }
         });
         if calls > 1 && single.str("returnType") == Some("integer") {
-            return direct_helpers(&functions, main);
+            if calls > 16
+                || !single
+                    .node("body")?
+                    .nodes("statements")
+                    .iter()
+                    .any(|s| s.is("If"))
+            {
+                // Loops and early returns cannot be substituted as expressions.
+                // Closed print calls can still share one body across all rows.
+                return direct_helpers(&functions, main)
+                    .or_else(|| literal_calls(single, main, None));
+            }
+            scoped = true;
+            *single
+        } else {
+            composed = super::sqlite_range_helper::specialize(single, main)?;
+            &composed
         }
-        composed = super::sqlite_range_helper::specialize(single, main)?;
-        &composed
     } else {
         let Some(root) = compose(&functions, main) else {
             return direct_helpers(&functions, main).or_else(|| integer_batches(&functions, main));
@@ -962,6 +1068,10 @@ pub(super) fn inline(program: &Node) -> Option<Vec<Node>> {
     };
     let isolated = bindings(function, main, false)?;
     let mut used = false;
-    let body = visit(main, &isolated, &mut used, 0)?;
-    used.then(|| body.nodes("statements").into_iter().cloned().collect())
+    let body = visit(main, &isolated, &mut used, scoped, 0)?;
+    let mut rows = body.node_list("statements");
+    if scoped {
+        rows.insert(0, declare("utresult", number(0.0)));
+    }
+    used.then_some(rows)
 }

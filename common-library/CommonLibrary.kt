@@ -26,6 +26,10 @@ fun writeInteger(integer: Int) {
     print(integer)
 }
 
+fun writeInteger(integer: Long) {
+    print(integer)
+}
+
 fun endLine() {
     print("\n")
 }
@@ -137,12 +141,14 @@ fun utRenamePath(path: String, destination: String) {
     Files.move(utPath(path), utPath(destination))
 }
 
-fun utTryTruncateFile(path: String, size: Int): Boolean {
+fun utTryTruncateFile(path: String, size: Int): Boolean = utTryTruncateFile(path, size.toLong())
+
+fun utTryTruncateFile(path: String, size: Long): Boolean {
     if (size < 0 || !utIsFile(path)) return false
     return try {
         Files.newByteChannel(utPath(path), StandardOpenOption.WRITE).use { channel ->
             if (size >= channel.size()) return false
-            channel.truncate(size.toLong())
+            channel.truncate(size)
         }
         true
     } catch (error: java.io.IOException) {

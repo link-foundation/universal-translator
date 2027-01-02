@@ -5,6 +5,7 @@ import { readFileSync } from 'node:fs';
 import {
   annotation,
   arithmetic,
+  floating,
   hostFunctions,
   id,
   ioArguments,
@@ -15,8 +16,19 @@ import {
   predicates,
 } from './recipe-machine.mjs';
 const vector = readFileSync(new URL('./vector.ll', import.meta.url), 'utf8');
+// Preserve every bit of the fill (including negative zero) while sharing
+// the word allocator and its length header with integer arrays.
+const realVector = `define private ptr @new_real_array(i64 %length, double %fill) {
+entry:
+  %bits = bitcast double %fill to i64
+  %items = call ptr @new_array(i64 %length, i64 %bits)
+  ret ptr %items
+}`;
 function representation(type) {
   switch (type) {
+    case 'double':
+      return 'double';
+    case 'double[]':
     case 'String[]':
     case 'int[]':
       return 'ptr';
@@ -114,17 +126,33 @@ class Procedure extends MachineProcedure {
   }
   value(term) {
     const [key, a] = term;
+    if (
+      Object.hasOwn(floating, key) &&
+      this.type(term) === 'double' &&
+      this.realPair(a)
+    ) {
+      return this.temp(
+        `f${floating[key]} double ${this.value(a.left)}, ${this.value(a.right)}`
+      );
+    }
     if (Object.hasOwn(arithmetic, key) && this.type(term) === 'int') {
       return this.temp(
         `${arithmetic[key]} i64 ${this.value(a.left)}, ${this.value(a.right)}`
       );
     }
+    return this.scalar(term);
+  }
+  scalar(term) {
+    const [key, a] = term;
     switch (key) {
       case 'text':
         return this.literal(a);
       case 'bool':
         return String(Number(a));
       case 'number':
+        if (this.type(term) === 'double') {
+          return realBits(Number(a));
+        }
         if (!/^-?\d+$/u.test(a)) {
           throw new Error('Expected integer literal');
         }
@@ -139,6 +167,9 @@ class Procedure extends MachineProcedure {
       case 'format-text':
         return this.asText(a.value);
       case 'negate':
+        if (this.type(term) === 'double') {
+          return this.temp(`fneg double ${this.value(a.operand)}`);
+        }
         return this.temp(`sub nsw i64 0, ${this.value(a.operand)}`);
       case 'add':
       case 'join':
@@ -153,8 +184,27 @@ class Procedure extends MachineProcedure {
         return this.collection(term);
     }
   }
-  address(items, index) {
-    return this.temp(`getelementptr i64, ptr ${items}, i64 ${index}`);
+  address(items, index, type) {
+    return this.temp(`getelementptr ${type}, ptr ${items}, i64 ${index}`);
+  }
+  allocate(term) {
+    const [, a] = term;
+    this.module.arrays = true;
+    const real = this.type(term) === 'double[]';
+    this.module.realArrays ||= real;
+    const type = real ? 'double' : 'i64';
+    const helper = real ? 'new_real_array' : 'new_array';
+    const size = a.elements ? a.elements[1].length : this.value(a.length);
+    const fill = a.fill ? this.value(a.fill) : real ? realBits(0) : 0;
+    const items = this.temp(
+      `call ptr @${helper}(i64 ${size}, ${type} ${fill})`
+    );
+    a.elements?.[1].forEach((item, i) =>
+      this.emit(
+        `store ${type} ${this.value(item)}, ptr ${this.address(items, i, type)}`
+      )
+    );
+    return items;
   }
   collection(term) {
     const [key, a] = term;
@@ -163,33 +213,23 @@ class Procedure extends MachineProcedure {
     }
     switch (key) {
       case 'new-array':
-      case 'array': {
-        this.module.arrays = true;
-        const size = a.elements ? a.elements[1].length : this.value(a.length);
-        const fill = a.fill ? this.value(a.fill) : 0;
-        const items = this.temp(
-          `call ptr @new_array(i64 ${size}, i64 ${fill})`
-        );
-        a.elements?.[1].forEach((item, i) =>
-          this.emit(
-            `store i64 ${this.value(item)}, ptr ${this.address(items, i)}`
-          )
-        );
-        return items;
-      }
+      case 'array':
+        return this.allocate(term);
       case 'length': {
         const address = this.temp(
           `getelementptr i8, ptr ${this.value(a.array)}, i64 -8`
         );
         return this.temp(`load i64, ptr ${address}`);
       }
-      case 'element':
-        return this.temp(
-          `load i64, ptr ${this.address(
-            this.value(a.array),
-            this.value(a.index)
-          )}`
+      case 'element': {
+        const type = representation(this.type(term));
+        const ptr = this.address(
+          this.value(a.array),
+          this.value(a.index),
+          type
         );
+        return this.temp(`load ${type}, ptr ${ptr}`);
+      }
       case 'process-arguments':
         this.module.argv = true;
         return this.host('process_arguments', [0], ['i64'], 'ptr');
@@ -230,7 +270,11 @@ class Procedure extends MachineProcedure {
         left = this.host('text_scalar_compare', [left, right]);
         right = 0;
       }
-      test = this.temp(`icmp ${predicates[key]} i64 ${left}, ${right}`);
+      const relation = predicates[key];
+      const op = this.realPair(a)
+        ? `fcmp ${relation === 'ne' ? 'une' : `o${relation.replace(/^s/u, '')}`} double`
+        : `icmp ${relation} i64`;
+      test = this.temp(`${op} ${left}, ${right}`);
     } else {
       test = this.temp(`icmp ne i64 ${this.value(term)}, 0`);
     }
@@ -265,8 +309,13 @@ class Procedure extends MachineProcedure {
         break;
       }
       case 'set-element': {
-        const at = this.address(this.value(row.name), this.value(row.index));
-        this.emit(`store i64 ${this.value(row.value)}, ptr ${at}`);
+        const type = representation(this.type(row.value));
+        const at = this.address(
+          this.value(row.name),
+          this.value(row.index),
+          type
+        );
+        this.emit(`store ${type} ${this.value(row.value)}, ptr ${at}`);
         break;
       }
       case 'print':
@@ -290,7 +339,9 @@ class Procedure extends MachineProcedure {
   source(fn, params) {
     const result = fn ? this.type(fn.name) : 'int';
     const args = params.map((p) => `${representation(this.type(p))} %${id(p)}`);
-    const types = [result, ...this.slots.values()].map(annotation);
+    const types = [result, ...this.slots.values()].map((t) =>
+      t === 'double[]' ? 'array<real>' : annotation(t)
+    );
     const argv = !fn && this.module.argv;
     if (fn && !this.terminated) {
       throw new Error('Expected LLVM return');
@@ -324,6 +375,7 @@ export function llvmSource(rows) {
     ...Array.from(module.texts, ([text, name]) => constant(name, text)),
     ...functions,
     ...(module.arrays ? [vector] : []),
+    ...(module.realArrays ? [realVector] : []),
     ...(module.realOutput ? [printing.llvm] : []),
     '',
   ].join('\n');

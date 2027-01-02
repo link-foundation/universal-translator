@@ -1872,11 +1872,11 @@ fn names_only_capabilities_targets_groups_and_ways_each_with_a_reason() {
 }
 
 #[test]
-fn declares_what_a_way_of_translating_cannot_write() {
+fn allows_the_common_library_to_print_converted_real_values() {
     let route = COMMON_LIBRARY_ROUTE;
-    assert!(
-        unsupported_reason("real-printing", "javascript", support_groups(), route)
-            .is_some_and(|reason| reason.contains("no write for a real"))
+    assert_eq!(
+        unsupported_reason("real-printing", "javascript", support_groups(), route),
+        None
     );
     assert_eq!(
         unsupported_reason(

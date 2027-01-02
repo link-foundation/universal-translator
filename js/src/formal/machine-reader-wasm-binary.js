@@ -344,13 +344,7 @@ function readOperation(reader, opcode, values, context, memoryAccess, newSlot) {
     return [['push', integer(value)], 0, integerValue];
   }
   if ([0x20, 0x21, 0x22].includes(opcode)) {
-    const index = values.localIndex(reader.uint());
-    if (index >= values.locals.length) {
-      throw reader.error('unknown local index');
-    }
-    return opcode === 0x20
-      ? [['load', index], 0, (values.locals[index] ??= integerValue)]
-      : [['store', index], 1, undefined, null];
+    return values.readLocal(reader, opcode);
   }
   if (opcode === 0x23 || opcode === 0x24) {
     return readGlobalOperation(
@@ -574,8 +568,53 @@ class BodyValues {
     return index >= this.params ? index + this.stateSlots.length : index;
   }
 
+  readLocal(reader, opcode) {
+    const index = this.localIndex(reader.uint());
+    if (index >= this.locals.length) {
+      throw reader.error('unknown local index');
+    }
+    if (this.locals[index] === 'scratch') {
+      throw reader.error('unexpected use of WebAssembly temporary');
+    }
+    return opcode === 0x20
+      ? [['load', index], 0, (this.locals[index] ??= integerValue)]
+      : [['store', index], 1, undefined, null];
+  }
+
   // The writer carries f64 values through i64 slots without changing their bits.
   // Never allow an integer operation on the encoded representation.
+  unpackPair(reader) {
+    if (
+      this.stack.at(-1) !== 'real bits' ||
+      this.stack.at(-2) !== 'real bits'
+    ) {
+      return false;
+    }
+    // local.set t, f64.reinterpret_i64, local.get t, f64.reinterpret_i64
+    // temporarily moves the right operand out of the way of the left.
+    const cursor = reader.fork();
+    const slot = cursor.uint();
+    if (
+      !cursor.takeIf(0xbf) ||
+      !cursor.takeIf(0x20) ||
+      cursor.uint() !== slot ||
+      !cursor.takeIf(0xbf)
+    ) {
+      return false;
+    }
+    const index = this.localIndex(slot);
+    if (
+      index >= this.locals.length ||
+      (this.locals[index] && this.locals[index] !== 'scratch')
+    ) {
+      throw reader.error('invalid WebAssembly real temporary');
+    }
+    this.locals[index] = 'scratch';
+    this.stack.fill(realValue, -2);
+    reader.offset = cursor.offset;
+    return true;
+  }
+
   reinterpretReal(reader, opcode) {
     const encode = opcode === 0xbd;
     if (this.stack.at(-1) !== (encode ? realValue : 'real bits')) {
@@ -1197,6 +1236,9 @@ function readBody(reader, type, context) {
       throw reader.error('too many instructions in an expression');
     }
     const opcode = reader.byte();
+    if (dispatch && opcode === 0x21 && values.unpackPair(reader)) {
+      return undefined;
+    }
     if (arrayInstruction(reader, opcode, values, context.allocator, code)) {
       // Completed literal elements may sit above earlier function arguments.
       if (opcode === 0x21 && values.stack.length <= maxItems) {

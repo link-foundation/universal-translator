@@ -1,6 +1,7 @@
 //! Retain AnTT propositions as proof obligations, separate from runtime code.
 mod associated;
 mod macros;
+pub(crate) use macros::{positioned, standalone_macros};
 mod places;
 pub(super) use macros::{
     closure_clause, macro_invocation, macro_text, macro_values, outer_attributes, read_local,
@@ -42,15 +43,13 @@ static TYPED_NUMBER: LazyLock<Regex> = LazyLock::new(|| {
 
 pub(crate) fn present(source: &str, language: &str) -> bool {
     static CONTRACT: LazyLock<Regex> = LazyLock::new(|| {
-        Regex::new(r#"(?:^|\n)\s*/[/*][!/*]|[=(\[,{};]\s*\{|(?:->|:)\s*\(|::\s*<|>\s*::|\b[A-Z]\w*\s*\{|\bfn\s+[A-Za-z_]\w*\s*(?:<|\(\s*(?:[\[(]|&|(?:ref|pin)\s+\w|\w+\s*(?:[(@]|::)))|\bfn\s+[^{};]+;|!\s*[(\[{]|\br#[A-Za-z_]|&\s*(?:pin|raw)\s+(?:mut|const)\b|\bmatch\b|\bloop\s*\{|(?:[=(\[,]|\breturn)\s*if\b|'\w+\s*:\s*(?:(?:loop|while|for)\b|\{)|\b(?:for|let)\b\s*(?:&\s*)?(?:[\[(]|\w+\s*(?:[({@]|::))|\]\s*\[|\b[bc](?:r#*)?["']|\bfor\s+["']|#\s*!?\s*\[|\b(?:use|pub|final|safe|asm|async|unsafe|macro_rules|extern|mod|struct|enum|type|static|const|trait|impl|where|prove|ghost|logic\s+\w+|requires|ensures|total_if|always|panics_only_if|canceled|spec)\b"#).unwrap()
+        Regex::new(r#"(?:^|\n)\s*/[/*][!/*]|[=(\[,{};]\s*\{|(?:->|:)\s*\(|::\s*<|>\s*::|\b[A-Z]\w*\s*\{|\bfn\s+[A-Za-z_]\w*\s*(?:<|\(\s*(?:[\[(]|&|(?:ref|pin)\s+\w|\w+\s*(?:[(@]|::)))|\bfn\s+[^{};]+;|!\s*[(\[{]|\br#[A-Za-z_]|&\s*(?:pin|raw)\s+(?:mut|const)\b|\bmatch\b|\bloop\s*\{|(?:[=(\[,]|\breturn)\s*if\b|'\w+\s*:\s*(?:(?:loop|while|for)\b|\{)|\blet\s+_\s*[:=]|\b(?:for|let)\b\s*(?:&\s*)?(?:[\[(]|\w+\s*(?:[({@]|::))|\]\s*\[|\b[bc](?:r#*)?["']|[(,]\s*mut\s+\w|\bin\s*\.\.|\.\.\s*\{|\bfor\s+["']|#\s*!?\s*\[|\b(?:use|pub|final|safe|asm|async|unsafe|macro_rules|extern|mod|struct|union\s+\w+|enum|type|static|const|trait|impl|where|prove|ghost|logic\s+\w+|requires|ensures|total_if|always|panics_only_if|canceled|spec)\b"#).unwrap()
     });
     language == "rattle"
-        && (source.contains(['|', '?']) || source.contains("Result") || CONTRACT.is_match(source)
+        && (source.trim_start_matches('\u{feff}').starts_with("#!") || source.contains(['|', '?']) || source.contains("Result") || CONTRACT.is_match(source)
             || TUPLE_FIELD.is_match(source)
             || TYPED_NUMBER.is_match(source)
-            || (source.trim_start().starts_with('/') && TOKEN.find_iter(source).all(|m| {
-                m.as_str().starts_with("//") || m.as_str().starts_with("/*")
-            })))
+            || macros::comment_file(source))
         // The query reader owns collect::<Vec<_>>() in standalone projections.
         && crate::meta::scalar_selections::read(source, language, None).is_none()
 }
@@ -85,23 +84,19 @@ struct Token<'a> {
     leading: Vec<(usize, &'a str)>,
 }
 
-static TOKEN: LazyLock<Regex> = LazyLock::new(|| {
-    Regex::new(
-        r#""(?:\\[\s\S]|[^"\\])*"|'(?:\\(?:x[0-9a-fA-F]{2}|u\{[0-9a-fA-F_]+\}|.)|[^'\\])'|//[^\n]*|/\*[\s\S]*?\*/|(?:r#)?[A-Za-z_]\w*|[0-9][0-9A-Za-z_]*|\S"#,
-    )
-    .unwrap()
-});
-
 // Treat each balanced group as one token, preserving the original AnTT text.
 fn top_level(source: &str, body: bool) -> Result<Vec<Token<'_>>, GrammarError> {
     let mut tokens: Vec<Token<'_>> = Vec::new();
     let mut leading = Vec::new();
     let mut depth = 0;
-    for m in TOKEN.find_iter(source) {
-        let word = m.as_str();
+    for m in macros::source_tokens(source, false) {
+        if m.unclosed {
+            return Err(invalid("unclosed block comment"));
+        }
+        let word = m.word;
         if word.starts_with("//") || word.starts_with("/*") {
             if depth == 0 {
-                leading.push((m.start(), word));
+                leading.push((m.start, word));
             }
             continue;
         }
@@ -117,8 +112,8 @@ fn top_level(source: &str, body: bool) -> Result<Vec<Token<'_>>, GrammarError> {
                 word,
                 integer_suffix: None,
                 character: None,
-                start: m.start(),
-                end: m.end(),
+                start: m.start,
+                end: m.end,
                 leading: std::mem::take(&mut leading),
             });
             if body && !claim {
@@ -135,7 +130,7 @@ fn top_level(source: &str, body: bool) -> Result<Vec<Token<'_>>, GrammarError> {
             depth -= 1;
             if depth == 0 {
                 let block = tokens.last_mut().unwrap();
-                block.end = m.end();
+                block.end = m.end;
                 block.group = Some(&source[block.start..block.end]);
             }
         }
@@ -151,7 +146,7 @@ fn proposition<'a>(source: &'a str, token: Option<&Token<'_>>) -> Result<&'a str
         .filter(|t| t.word == "{")
         .ok_or_else(|| invalid("expected a braced AnTT proposition"))?;
     let term = &source[token.start + 1..token.end - 1];
-    if term.trim().is_empty() {
+    if macros::comment_file(term) || macros::empty_proof(term) {
         return Err(invalid("empty AnTT proposition"));
     }
     Ok(if term.contains('\n') {
@@ -267,12 +262,64 @@ pub(super) fn cast_kind(target: &str, next: &str, native_method: bool) -> Option
     }
 }
 
+pub(super) fn entry_result(path: &str) -> bool {
+    let name = path.strip_prefix("std::").unwrap_or(path);
+    ["io::Result<", "result::Result<", "Result<"]
+        .iter()
+        .any(|prefix| {
+            name.strip_prefix(*prefix)
+                .is_some_and(|rest| rest.len() > 1 && rest.ends_with('>'))
+        })
+}
+
+fn check_entry_alias(contracts: &Node, path: &str) -> Result<(), GrammarError> {
+    let targets: HashMap<_, _> = contracts
+        .nodes("structures")
+        .into_iter()
+        .filter(|item| item.is("RattleTypeAlias") && item.nodes("parameters").is_empty())
+        .filter_map(|item| Some((item.str("name")?, item.node("value")?)))
+        .collect();
+    let mut name = path.replace(' ', "");
+    // Cycles can even shadow a built-in entry type such as ExitCode.
+    for _ in 0..targets.len() {
+        let Some(target) = targets.get(name.as_str()) else {
+            break;
+        };
+        name = type_text(target)?.replace(' ', "");
+    }
+    if targets.contains_key(name.as_str()) {
+        return Err(invalid("Rattle main must return u8, ExitCode or Result"));
+    }
+    if matches!(
+        name.as_str(),
+        "u8" | "!" | "ExitCode" | "std::process::ExitCode"
+    ) || entry_result(&name)
+    {
+        Ok(())
+    } else {
+        Err(invalid("Rattle main must return u8, ExitCode or Result"))
+    }
+}
+
 // The syntax descriptions are constants shared by every translation.
 // Keep alias names in the current unit, including when a parse decorator
 // supplies the tree. Native method bodies have their own type scope.
-pub(crate) fn check_casts(program: &Node, aliases: &HashSet<&str>) -> Result<(), GrammarError> {
+pub(crate) fn check_aliases(
+    program: &Node,
+    aliases: &HashSet<&str>,
+    contracts: &Node,
+) -> Result<(), GrammarError> {
     let mut result = Ok(());
     crate::meta::walk(program, |node| {
+        if node.is("Function")
+            && node.str("name") == Some("main")
+            && let Some(path) = node
+                .str("returnType")
+                .and_then(|ty| ty.strip_prefix("source:"))
+            && let Err(error) = check_entry_alias(contracts, path)
+        {
+            result = Err(error);
+        }
         if node.is("RattleNamedCast")
             && let Some(name) = node.node("annotation").and_then(|ty| ty.str("name"))
             && name != "char"
@@ -348,9 +395,11 @@ fn checked_header(text: &str, tokens: &[Token<'_>], node: &Node) -> Result<Strin
 fn signature_key(signature: &str) -> String {
     let mut key = String::new();
     let mut commas = Vec::new();
-    for part in TOKEN.find_iter(signature) {
-        let word = part.as_str();
+    for part in macros::source_tokens(signature, false) {
+        let word = part.word;
         match word {
+            // A single fn(T,) parameter permits a trailing comma. A tuple (T,) requires it.
+            "(" if key.ends_with("fn") => commas.push(1),
             "(" | "[" | "<" => commas.push(0),
             "," => {
                 if let Some(count) = commas.last_mut() {
@@ -445,10 +494,12 @@ fn routine(
     }
     read_where(tokens, &mut index, &mut declaration)?;
     let conditions = conditions(source, tokens, &mut index)?;
-    let helper = name == "main" && library_main(tokens, close, index)?;
+    let helper = name == "main"
+        && ((source[start..tokens[pos].start].trim() == "pub" && inputs.trim() != "(")
+            || library_main(tokens, close, index)?);
     if word(index) == ";" || helper {
         let mut reader = pos;
-        let mut item = associated::method(source, tokens, &mut reader, false, tokens)?;
+        let mut item = associated::method(source, tokens, &mut reader, false, tokens, None)?;
         if item.str("receiver").is_some_and(|s| !s.is_empty()) || reader != index + 1 {
             return Err(invalid("invalid function declaration"));
         }
@@ -502,8 +553,36 @@ fn local_slots<'a, 'b>(
     })
 }
 
+// A macro owns its token tree. Its arguments cannot introduce a local
+// or a proof at the call site. Keep the outer delimiters for positioning.
+fn executable_tokens(code: &str) -> Result<Vec<Token<'_>>, GrammarError> {
+    let mut tokens = top_level(code, true)?;
+    let starts: HashSet<_> = tokens
+        .iter()
+        .enumerate()
+        .filter(|(i, item)| item.word != "prove" && macros::native(&tokens, *i))
+        .map(|(i, _)| tokens[i + 2].start)
+        .collect();
+    let mut depth = 0;
+    tokens.retain(|item| {
+        if depth == 0 {
+            if starts.contains(&item.start) {
+                depth = 1;
+            }
+            return true;
+        }
+        match item.word {
+            "{" | "(" | "[" if item.group.is_none() => depth += 1,
+            "}" | ")" | "]" => depth -= 1,
+            _ => (),
+        }
+        depth == 0
+    });
+    Ok(tokens)
+}
+
 fn write_locals(code: &str, node: &Node) -> Result<String, GrammarError> {
-    let tokens = top_level(code, true)?;
+    let tokens = executable_tokens(code)?;
     if std::env::var("UT_RATTLE_TRACE").as_deref() == Ok("1") {
         let locals = node
             .nodes("locals")
@@ -580,7 +659,7 @@ fn read_proofs(
     if !code.contains("prove") && !code.contains("let") {
         return Ok(());
     }
-    let tokens = top_level(code, true)?;
+    let tokens = executable_tokens(code)?;
     let locals: Vec<_> = local_slots(&tokens)
         .map(|(name, mut pos, width, mutable)| {
             let mut binding = Node::new("RattleBinding")
@@ -635,7 +714,7 @@ fn proof_tail(code: &str) -> &str {
 }
 
 fn write_proofs(code: &str, node: &Node, output: &mut String) -> Result<(), GrammarError> {
-    let mut marks = top_level(code, true)?
+    let mut marks = executable_tokens(code)?
         .into_iter()
         .filter(|t| boundary(t.word));
     let mut cursor = 0;
@@ -778,6 +857,7 @@ fn structure(
     let parameters = type_parameters(source, tokens, &mut index)?;
     let kind = match token(tokens, pos) {
         "enum" => "RattleEnum",
+        "union" => "RattleUnion",
         "type" => "RattleTypeAlias",
         _ => "RattleStruct",
     };
@@ -797,6 +877,17 @@ fn structure(
         let body = &tokens[index - 1];
         let entries = variants(&source[body.start + 1..body.end - 1])?;
         return Ok(Some((node.with("variants", entries), index - 1)));
+    }
+    if node.is("RattleUnion") {
+        if token(tokens, index) != "{" {
+            return Err(invalid("expected named union fields"));
+        }
+        let body = &tokens[index];
+        let fields = named_fields(&source[body.start + 1..body.end - 1])?;
+        if fields.is_empty() {
+            return Err(invalid("expected named union fields"));
+        }
+        return Ok(Some((node.with("fields", fields), index)));
     }
     let Some(body) = tokens
         .get(index)
@@ -1017,6 +1108,7 @@ fn write_structure(node: &Node, output: &mut String) -> Result<(), GrammarError>
     let keyword = match node.kind.as_str() {
         "RattleTypeAlias" => "type",
         "RattleEnum" => "enum",
+        "RattleUnion" => "union",
         _ => "struct",
     };
     write!(output, "{keyword} {}", node.str("name").unwrap_or_default()).unwrap();
@@ -1043,6 +1135,9 @@ fn write_structure(node: &Node, output: &mut String) -> Result<(), GrammarError>
         return Ok(());
     }
     let fields = node.nodes("fields");
+    if node.is("RattleUnion") && (fields.is_empty() || node.str("shape").is_some()) {
+        return Err(invalid("expected named union fields"));
+    }
     match node.str("shape") {
         Some("unit") if fields.is_empty() => {
             write_where(node, "", true, output)?;
@@ -1184,9 +1279,8 @@ fn attach_comments(node: &mut Node, leading: &[(usize, &str)], fallback: usize) 
 // Comments after the final item have no following token to carry them.
 fn closing_comments(source: &str, tokens: &[Token<'_>], node: &mut Node) -> Option<usize> {
     let start = tokens.last().map_or(0, |last| last.end);
-    let tail: Vec<_> = TOKEN
-        .find_iter(&source[start..])
-        .map(|m| (m.start(), m.as_str()))
+    let tail: Vec<_> = macros::source_tokens(&source[start..], false)
+        .map(|m| (m.start, m.word))
         .collect();
     if tail.is_empty() {
         return None;
@@ -1268,10 +1362,19 @@ fn native_sequence(source: &str, tokens: &[Token<'_>]) -> bool {
         "br" | "cr" => source[t.end..].starts_with(['"', '#']),
         _ => false,
     }) || tokens.windows(2).any(|p| {
-        (p[0].word == "break" && !matches!(p[1].word, ";" | "}" | ","))
+        (matches!(p[0].word, "(" | ",") && p[1].word == "mut")
+            || (p[0].word == "break" && !matches!(p[1].word, ";" | "}" | ","))
+            || (p[0].word == "let" && p[1].word == "_")
+            || (p[0].word == "do" && p[1].word == "{")
+            || (matches!(p[0].word, "async" | "unsafe" | "const") && p[1].word == "fn")
             || (matches!(p[0].word, "]" | "#") && p[1].word == "[")
             || (matches!(p[0].word, "{" | ";" | "}") && p[1].word == "{")
             || (matches!(p[0].word, "[" | ",") && !p[1].leading.is_empty())
+    }) || tokens.windows(3).any(|p| {
+        matches!(
+            (p[0].word, p[1].word, p[2].word),
+            ("in", ".", ".") | (".", ".", "{")
+        )
     }) || tokens.windows(4).any(|p| {
         (p[0].word == "fn" && p[2].word == "(" && matches!(p[3].word, "[" | "(" | "&" | "ref"))
             || (p[1].word == "{"
@@ -1393,6 +1496,10 @@ fn has_native_calls(
         || tokens
             .windows(2)
             .any(|p| p[1].word == "else" && p[0].word != "}")
+        // Preserve nullary move blocks without capturing portable returned functions.
+        || tokens.windows(4).any(|p| {
+            (p[0].word, p[1].word, p[2].word, p[3].word) == ("move", "|", "|", "{")
+        })
         || tokens.windows(2).any(|p| {
             p[1].word == "|"
                 && matches!(
@@ -1433,6 +1540,15 @@ fn read_item(
         && token(tokens, pos - 1) == ")"
         && tokens.get(pos).is_some_and(|t| t.start > start);
     match token(tokens, pos) {
+        "ghost" if depth > 0 && tokens[pos].start == start && token(tokens, pos + 1) == "{" => {
+            let term = proposition(source, tokens.get(pos + 1))?;
+            let mut end = pos + 2;
+            expect(tokens, &mut end, ";")?;
+            Ok(Some((
+                Node::new("RattleImport").with("term", term),
+                end - 1,
+            )))
+        }
         "extern" if token(tokens, pos + 1) == "crate" => {
             macros::extern_crate(source, tokens, pos, start).map(Some)
         }
@@ -1447,7 +1563,7 @@ fn read_item(
             item.set("text", format!("{prefix} {text}").trim_start().to_owned());
             Ok(Some((item, cursor - 1)))
         }
-        "struct" | "enum" | "type" => structure(source, tokens, pos, start),
+        "struct" | "union" | "enum" | "type" => structure(source, tokens, pos, start),
         "const" | "static" => {
             let mut cursor = pos;
             let item = associated::read_storage(source, tokens, &mut cursor, start, false)?;
@@ -1516,7 +1632,7 @@ fn read_module(code: &str, depth: usize) -> Result<Node, GrammarError> {
         } else if token(&tokens, i) == "use" {
             module_import(code, &tokens, &mut pos)?
         } else {
-            associated::method(code, &tokens, &mut pos, false, &tokens)?
+            associated::method(code, &tokens, &mut pos, false, &tokens, None)?
         };
         if member.str("receiver").is_some_and(|s| !s.is_empty()) {
             return Err(invalid("receiver outside impl or trait"));
@@ -1537,6 +1653,20 @@ pub(crate) struct NativeUnit<'a> {
     pub imports: HashSet<&'a str>,
 }
 
+fn split_preamble(source: &str) -> (&str, &str) {
+    let initial = source.strip_prefix('\u{feff}').unwrap_or(source);
+    if !initial.starts_with("#!") || initial.starts_with("#![") {
+        return ("", source);
+    }
+    let mut lines = source.split_inclusive('\n');
+    let header = lines.next().unwrap_or_default().len();
+    let trivia = lines
+        .take_while(|line| line.trim().is_empty() || line.trim_start().starts_with("//"))
+        .map(str::len)
+        .sum::<usize>();
+    source.split_at(header + trivia)
+}
+
 pub(crate) fn read<'a>(
     source: &'a str,
     syntax: &super::languages::Syntax,
@@ -1544,6 +1674,7 @@ pub(crate) fn read<'a>(
     if !present(source, syntax.id) {
         return Ok(None);
     }
+    let (preamble, source) = split_preamble(source);
     // The runtime reader needs the complete verified helper including its
     // cfg attributes. Keep those out of the contract declarations.
     let helpers = super::runtime_operations::prepare_source(source, syntax, &[]);
@@ -1582,7 +1713,9 @@ pub(crate) fn read<'a>(
     let scoped = tokens.iter().enumerate().skip(pos).any(|(i, t)| {
         match t.word {
             "macro_rules" | "macro_use" | "extern" => return true,
-            "#" | "(" | "{" | "struct" | "fn" | "type" | "const" | "static" => prelude = false,
+            "#" | "(" | "{" | "struct" | "union" | "fn" | "type" | "const" | "static" => {
+                prelude = false
+            }
             _ => {}
         }
         if i > pos && !t.leading.is_empty() {
@@ -1640,7 +1773,7 @@ pub(crate) fn read<'a>(
             continue;
         }
         if word(pos) != "fn" {
-            if first != pos && !matches!(word(pos), "struct" | "use" | "mod") {
+            if first != pos && !matches!(word(pos), "struct" | "union" | "use" | "mod") {
                 return Err(invalid("expected function"));
             }
             pos += 1;
@@ -1691,7 +1824,8 @@ pub(crate) fn read<'a>(
                 || (pair[0].word == "pub" && pair[1].word == "use")
         });
     let imports = imported_names(&tokens)?;
-    if (tokens.is_empty() && helpers.definitions.is_empty())
+    if !preamble.is_empty()
+        || (tokens.is_empty() && helpers.definitions.is_empty())
         || !ghosts.is_empty()
         || cursor > 0
         || module_root
@@ -1708,6 +1842,7 @@ pub(crate) fn read<'a>(
             code,
             imports,
             contracts: contracts
+                .with_opt("preamble", (!preamble.is_empty()).then_some(preamble))
                 .with("crateAttributes", crate_attributes)
                 .with("ghosts", ghosts)
                 .with("structures", structures)
@@ -1718,7 +1853,8 @@ pub(crate) fn read<'a>(
 }
 
 pub(crate) fn require(meta: &Node, target: &str) -> Result<(), GrammarError> {
-    if meta.node("rattle").is_some() && target != "rattle" {
+    let diverges = meta.node("main").and_then(|main| main.str("returnType")) == Some("source:!");
+    if (meta.node("rattle").is_some() || diverges) && target != "rattle" {
         return Err(invalid(&format!(
             "cannot preserve AnTT obligations or native Rattle syntax in {target}"
         )));
@@ -1770,7 +1906,9 @@ fn write_attrs(contracts: &Node, output: &mut String) {
         write_leading(attr, output);
         write!(output, "#![{}", attr.str("name").unwrap_or_default()).unwrap();
         let args = attr.texts("arguments");
-        if !args.is_empty() {
+        if let Some(value) = attr.str("value") {
+            write!(output, " = {value}").unwrap();
+        } else if !args.is_empty() || attr.flag("emptyList") == Some(true) {
             write!(output, "({})", args.join(", ")).unwrap();
         }
         output.push_str("]\n");
@@ -1780,10 +1918,12 @@ fn write_attrs(contracts: &Node, output: &mut String) {
 fn write_item(node: &Node, output: &mut String) -> Result<(), GrammarError> {
     write_leading(node, output);
     match node.kind.as_str() {
-        "RattleStruct" | "RattleEnum" | "RattleTypeAlias" => write_structure(node, output),
+        "RattleStruct" | "RattleUnion" | "RattleEnum" | "RattleTypeAlias" => {
+            write_structure(node, output)
+        }
         "RattleMacro" | "RattleMacroItem" => macros::write(node, output),
         "RattleStorage" => associated::write_storage(node, false, output),
-        "RattleMethod" => associated::write_member(node, false, output),
+        "RattleMethod" | "RattleImport" => associated::write_member(node, false, output),
         "Import" => {
             writeln!(
                 output,
@@ -1818,6 +1958,11 @@ fn write_item(node: &Node, output: &mut String) -> Result<(), GrammarError> {
 pub(crate) fn write(text: String, meta: &Node, native: bool) -> Result<String, GrammarError> {
     let mut output = String::new();
     if let Some(contracts) = meta.node("rattle") {
+        let header = contracts.str("preamble").unwrap_or_default();
+        if !split_preamble(header).1.is_empty() {
+            return Err(invalid("invalid preamble"));
+        }
+        output.push_str(header);
         write_leading(contracts, &mut output);
         write_attrs(contracts, &mut output);
     }

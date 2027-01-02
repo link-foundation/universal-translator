@@ -3,6 +3,13 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 export const derivedModules = new Map([
+  ['js/src/translation/comment-syntax.js', 'rust/src/formal/comment_syntax.rs'],
+  [
+    'js/src/translation/corpus-frequencies.js',
+    'rust/src/corpus_frequencies.rs',
+  ],
+  ['js/src/meta/imprecision.js', 'rust/src/meta/imprecision.rs'],
+  ['js/src/questions/source.js', 'rust/src/questions/source.rs'],
   ['js/src/meta/language-id.js', 'rust/src/meta/language_id.rs'],
   ['js/src/meta/question-aspects.js', 'rust/src/meta/questions.rs'],
   ['js/src/meta/questions.js', 'rust/src/meta/question_keys.rs'],
@@ -15,7 +22,6 @@ const portPaths = new Map([
   ['formal/wasm-host.js', ['live.rs']],
   ['formal/wasm-loopback.js', ['live.rs']],
   ['questions/lookup.js', ['questions.rs']],
-  ['questions/source.js', ['questions.rs']],
   ['questions/discovery.js', ['live.rs']],
   ['questions/search.js', ['live.rs']],
   [
@@ -63,6 +69,10 @@ const portPaths = new Map([
   ['formal/python-recovery.js', ['formal/parser/concrete/python_recovery.rs']],
   ['formal/rust-maps.js', ['formal/common_library/rust_maps.rs']],
   ['questions/identities.js', ['questions/catalog.rs']],
+  ['meta/sqlite-word-order.js', ['meta/sqlite_array_inputs/word_order.rs']],
+  ['meta/sqlite-cursors.js', ['meta/sqlite_flow.rs']],
+  ['meta/sqlite-scanner.js', ['meta/sqlite_stream/scanner.rs']],
+  ['meta/sqlite-turns.js', ['meta/sqlite_stream/turns.rs']],
   ['meta/sql-integers.js', ['meta/sqlite_recurrence.rs']],
   [
     'meta/sqlite-array-inputs.js',
@@ -70,7 +80,11 @@ const portPaths = new Map([
   ],
   [
     'meta/sqlite-text-inputs.js',
-    ['meta/sqlite_text_inputs.rs', 'meta/sqlite_text_inputs/slices.rs'],
+    [
+      'meta/sqlite_text_inputs.rs',
+      'meta/sqlite_text_inputs/slices.rs',
+      'meta/sqlite_text_inputs/columns.rs',
+    ],
   ],
   [
     'formal/machine-reader-jvm-array-ops.js',
@@ -223,7 +237,6 @@ const portPaths = new Map([
   ['formal/dialects/sql-steps.js', ['formal/dialects/sql/steps.rs']],
   ['meta/sql-recurrence.js', ['meta/sqlite_recurrence.rs']],
   ['server.js', ['server/api.rs', 'server/config.rs', 'server/mod.rs']],
-  ['translation/comment-syntax.js', ['formal/comment_syntax.rs']],
   ['translation/decorators.js', ['stages.rs']],
   ['translation/rules-notation.js', ['custom_rules.rs']],
   ['translator.js', ['translator.rs', 'meta/mod.rs']],
@@ -245,7 +258,9 @@ export function sourcePaths(root, extension, directory) {
   return walk(directory).sort();
 }
 
-export function rustPortPaths(path, rustFiles) {
+export function rustPortPaths(source, rustFiles) {
+  // Compare declarations against the same ports as their implementations.
+  const path = source.replace(/\.d\.(m?)ts$/u, '.$1js');
   const derived = derivedModules.get(path);
   if (derived) {
     return [derived];

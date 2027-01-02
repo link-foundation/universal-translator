@@ -20,6 +20,7 @@ import { translateMapModule } from './map-exports.mjs';
 import { translateRankingModule } from './ranking-exports.mjs';
 import { translateTableModule } from './table-exports.mjs';
 import { translateSpanModule } from './span-exports.mjs';
+import { translateEmbeddedText } from './embedded-text.mjs';
 import { translateAssetModule } from './asset-exports.mjs';
 import { translateTextExports } from './text-exports.mjs';
 import { translateRecordExports } from './record-exports.mjs';
@@ -385,6 +386,15 @@ function specializedModule(source, language, path, load) {
   );
 }
 
+function translateConstants(source, language, path, load) {
+  return (
+    translateEmbeddedText(source, language, path, load) ??
+    translateAssetModule(source, language, path, load) ??
+    translateTextExports(source, language, path, load) ??
+    translateRecordExports(source, language)
+  );
+}
+
 export function translateTextModule(
   source,
   language,
@@ -399,10 +409,7 @@ export function translateTextModule(
   if (!moduleSource(source, language)) {
     return undefined;
   }
-  const constants =
-    translateAssetModule(source, language, path, load) ??
-    translateTextExports(source, language, path, load) ??
-    translateRecordExports(source, language);
+  const constants = translateConstants(source, language, path, load);
   if (constants) {
     return constants;
   }

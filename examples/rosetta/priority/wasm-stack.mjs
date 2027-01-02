@@ -24,7 +24,7 @@ function imported(name, count, result) {
 // Slot zero denotes the result. The original text-only encoding needs
 // no tags. When arrays occur, each slot is followed by its ABI type tag.
 function signature(types, arity) {
-  const kinds = ['text', 'array', 'array<text>', 'array<real>'];
+  const kinds = ['text', 'array', 'array<text>', 'array<real>', 'real'];
   const slots = types.slice(0, arity + 1).flatMap((type, i) => {
     const tag = kinds.indexOf(type) + 1;
     return tag ? [[i, tag]] : [];
@@ -74,14 +74,15 @@ function dispatch(lines, result) {
           `i64.${line.code}${['eq', 'ne'].includes(line.code) ? '' : '_s'}`
         );
       }
+      const conditional = line.code || line.real;
       if (target > section) {
-        out.push(`${line.code ? 'br_if' : 'br'} $${line.branch}`);
+        out.push(`${conditional ? 'br_if' : 'br'} $${line.branch}`);
       } else {
-        if (line.code) {
+        if (conditional) {
           out.push('if');
         }
         out.push(`i32.const ${target}`, 'local.set $.pc', 'br $dispatch');
-        if (line.code) {
+        if (conditional) {
           out.push('end');
         }
       }
@@ -117,16 +118,43 @@ class Wasm extends StackProcedure {
   literal(value) {
     this.emit(`i64.const ${value}`);
   }
+  realLiteral(value) {
+    this.emit(
+      `f64.const ${Object.is(value, -0) ? '-0' : value}`,
+      'i64.reinterpret_f64'
+    );
+  }
   printReal(value) {
     this.module.imports.add(
       '(import "env" "print_real" (func $print_real (param f64)))'
     );
-    this.emit(
-      `f64.const ${Object.is(value, -0) ? '-0' : value}`,
-      'i64.reinterpret_f64',
+    this.realLiteral(value);
+    this.emit('f64.reinterpret_i64', 'call $print_real');
+  }
+  // Each stack cell carries 64 bits. Save the right operand while
+  // interpreting the left one so subtraction and division keep their order.
+  realOperands() {
+    this.helpers.add('.real');
+    return [
+      'local.set $.real',
       'f64.reinterpret_i64',
-      'call $print_real'
-    );
+      'local.get $.real',
+      'f64.reinterpret_i64',
+    ];
+  }
+  realArithmetic(op) {
+    this.emit(...this.realOperands(), `f64.${op}`, 'i64.reinterpret_f64');
+  }
+  realNegate() {
+    this.emit('f64.reinterpret_i64', 'f64.neg', 'i64.reinterpret_f64');
+  }
+  realBranch(branch, condition, when) {
+    return [
+      ...this.realOperands(),
+      `f64.${condition}`,
+      ...(when ? [] : ['i32.eqz']),
+      { branch, real: true },
+    ];
   }
   stringValue(symbol, length) {
     this.emit({ symbol }, `i32.const ${length}`);
@@ -160,7 +188,7 @@ class Wasm extends StackProcedure {
     if (this.type(term) === 'String[]') {
       this.text('');
     } else {
-      super.initialElement();
+      super.initialElement(term);
     }
   }
   duplicate() {
@@ -173,9 +201,15 @@ class Wasm extends StackProcedure {
   index() {
     this.emit('i64.const 3', 'i64.shl');
   }
-  element() {
+  element(term) {
     this.index();
-    this.emit('i64.add', 'i32.wrap_i64', 'i64.load');
+    this.emit(
+      'i64.add',
+      'i32.wrap_i64',
+      ...(this.type(term) === 'double'
+        ? ['f64.load', 'i64.reinterpret_f64']
+        : ['i64.load'])
+    );
   }
   storeItem(term) {
     this.helpers.add('.value');
@@ -186,7 +220,9 @@ class Wasm extends StackProcedure {
       'i64.add',
       'i32.wrap_i64',
       'local.get $.value',
-      'i64.store'
+      ...(this.type(term) === 'double'
+        ? ['f64.reinterpret_i64', 'f64.store']
+        : ['i64.store'])
     );
   }
   source(fn, params) {

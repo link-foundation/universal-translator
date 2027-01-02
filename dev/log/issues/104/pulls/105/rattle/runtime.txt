@@ -1,0 +1,31 @@
+e84624f1c7c96c7ae5a88005d7ac1bafe347cfb222509585bbe29c629bef814c  rattle.tar.gz
+ca6ede739327a20ae5a3498230c8a3a9a072c586e131bc6bcc1201eb1725e336  q.deb
+de6540711978a6a8f1a03a98f9b2eaa2c4da98549e8d4972731059dd4fa24d01  keyword.rt
+73843766a5d33332e440ae2f07d615fcd040c2f39fa3454d8c8578d9ecdb9415  types.rt
+b49407d26f132d3c2dc5433d9f2c59a73d01c19c
+qemu-x86_64 version 10.0.13 (Debian 1:10.0.13+ds-0+deb13u1)
+bash scripts/check-rattle-contracts.sh --runtime-only
+Translated examples/rattle/claims into WORK/claims. Proofs unchecked.
+note: this build checks no proof, so no theorem covers it
+Executed original claims probe with exit status 42 (unproved build)
+note: this build checks no proof, so no theorem covers it
+Executed translated claims probe with exit status 42 (unproved build)
+erased_runs original build status 0
+note: this build checks no proof, so no theorem covers it
+erased_runs original execution status 0
+erased_runs translated build status 0
+note: this build checks no proof, so no theorem covers it
+erased_runs translated execution status 0
+lexical original build status 1
+error: this has no size, so it has to be behind a reference, or in a type such as `Box`
+lexical translated build status 1
+error: this has no size, so it has to be behind a reference, or in a type such as `Box`
+node --test --test-concurrency=1 js/tests/native-setup-scripts.test.js js/tests/rattle-*.test.js
+ℹ tests 464
+ℹ suites 10
+ℹ pass 464
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 10489.467713

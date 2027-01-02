@@ -1,3 +1,4 @@
+import { macroInvocation, macroText } from './rattle-macros.js';
 import { byteValue, byteLiteral } from './rattle-values.js';
 import { invalid, characterText, callTypes, typeText } from './rattle-types.js';
 import { escapeQuoted } from './runtime-operations.js';
@@ -11,7 +12,9 @@ function patternList(parser, depth, mode, close, name) {
   while (!parser.is(close)) {
     if (
       mode === 'record' &&
-      parser.peek().type === 'name' &&
+      (parser.peek().type === 'name' ||
+        (parser.peek().type === 'number' &&
+          /^(?:0|[1-9]\d*)$/u.test(parser.peek().value))) &&
       parser.is(':', 1)
     ) {
       const field = parser.next().value;
@@ -41,6 +44,13 @@ function patternList(parser, depth, mode, close, name) {
 }
 
 function simplePattern(parser, depth) {
+  if (parser.peek().type === 'macroTree') {
+    return {
+      kind: 'RattlePattern',
+      mode: 'macro',
+      value: macroInvocation(parser.next().value),
+    };
+  }
   if (parser.accept('[')) {
     return patternList(parser, depth, 'slice', ']');
   }
@@ -77,7 +87,7 @@ function simplePattern(parser, depth) {
 }
 
 function namedPattern(parser, depth) {
-  let name = parser.expectName();
+  let name = (parser.accept('::') ? '::' : '') + parser.expectName();
   while (parser.is('::') && parser.peek(1).type === 'name') {
     parser.next();
     name += `::${parser.expectName()}`;
@@ -177,7 +187,10 @@ function singlePattern(parser, depth) {
     ['ref', 'mut', '&'].some((word) => parser.is(word)) ||
     (parser.is('pin') && parser.peek(1).type === 'name')
   ) {
-    const mode = parser.next().value;
+    let mode = parser.next().value;
+    if (mode === 'pin' && parser.accept('const')) {
+      mode = 'pin const';
+    }
     return {
       kind: 'RattlePattern',
       mode,
@@ -202,7 +215,8 @@ function singlePattern(parser, depth) {
 export function parameterBinding(parser) {
   if (
     parser.syntax.preserveBorrows &&
-    (parser.is('[') ||
+    (parser.peek().type === 'macroTree' ||
+      parser.is('[') ||
       parser.is('(') ||
       parser.is('&') ||
       parser.is('ref') ||
@@ -231,7 +245,9 @@ export function readPattern(parser, depth = 0) {
 }
 
 function patternName(name) {
-  if (!/^[A-Za-z_]\w*(?:::[A-Za-z_]\w*)*$/u.test(name ?? '')) {
+  if (
+    !/^(?:::)?(?:r#)?[A-Za-z_]\w*(?:::(?:r#)?[A-Za-z_]\w*)*$/u.test(name ?? '')
+  ) {
     invalid('expected pattern path');
   }
   return name;
@@ -277,14 +293,16 @@ export function patternText(pattern) {
     case 'record':
       return `${patternPath(pattern)} { ${items} }`;
     case 'field':
-      return `${patternName(name)}: ${items}`;
+      return `${fieldName(name)}: ${items}`;
     default:
-      return bindingText(mode, name, items);
+      return bindingText(pattern, items);
   }
 }
 
-function bindingText(mode, name, items) {
+function bindingText({ mode, name, value }, items) {
   switch (mode) {
+    case 'macro':
+      return macroText(value);
     case 'character':
       return characterText(name);
     case 'text':
@@ -301,6 +319,7 @@ function bindingText(mode, name, items) {
       return `${patternName(name)} @ ${items}`;
     case '&':
       return `&${items}`;
+    case 'pin const':
     case 'pin':
     case 'ref':
     case 'mut':
@@ -353,10 +372,15 @@ export function patternDeclaration(parser) {
   return (
     (parser.peek(name).type === 'name' &&
       [';', ':', '@'].includes(parser.peek(name + 1).value)) ||
+    parser.peek(name).type === 'macroTree' ||
     specialBinding(parser, name) ||
     (parser.is('pin', 1) && parser.peek(2).type === 'name') ||
     ['(', '[', '&', 'ref', '_'].some((token) => parser.is(token, 1)) ||
     (parser.peek(1).type === 'name' &&
       (parser.is('(', 2) || parser.is('::', 2) || parser.is('{', 2)))
   );
+}
+
+function fieldName(name) {
+  return /^(?:0|[1-9]\d*)$/u.test(name) ? name : patternName(name);
 }

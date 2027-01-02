@@ -234,3 +234,76 @@ export function inlineArrayUpdates(fn, helper, key, integer) {
   const body = block(source.body.statements.flatMap(expand));
   return calls === source.calls ? { ...fn, body } : undefined;
 }
+
+// A scalar helper returning a fresh vector can be expanded at the point
+// of an eager declaration. Copy the argument once and rename each local
+// per call site, including the locals of helpers called inside a loop.
+export function vectorResults(fn, helpers) {
+  let valid = true;
+  let calls = 0;
+  const used = new Set();
+  walk(fn, (v) => {
+    valid &&= !(v.name ?? v.variable)?.startsWith('utresultcall');
+  });
+  function expand(item) {
+    const call = item.value;
+    if (
+      item.kind !== 'Declaration' ||
+      item.type !== 'array' ||
+      call.kind !== 'Call'
+    ) {
+      return [item];
+    }
+    const helper = helpers.get(call.callee);
+    if (
+      !helper ||
+      helper.returnType !== 'array' ||
+      helper.parameters.length !== 1 ||
+      helper.parameters[0].type !== 'integer' ||
+      call.arguments.length !== 1 ||
+      call.arguments[0].type !== 'integer' ||
+      ++calls > 8
+    ) {
+      valid = false;
+      return [item];
+    }
+    used.add(helper.name);
+    const prefix = `utresultcall${calls}x`;
+    const parameter = helper.parameters[0].name;
+    const body = rewrite(helper.body, (v) => {
+      if (['LoopControl', 'Print', 'ForEach'].includes(v.kind)) {
+        valid = false;
+      }
+      if (v.name) {
+        return { ...v, name: prefix + v.name };
+      }
+      return v.variable ? { ...v, variable: prefix + v.variable } : v;
+    });
+    const result = body.statements.pop();
+    if (result?.kind !== 'Return' || result.value?.kind !== 'ArrayLiteral') {
+      valid = false;
+      return [item];
+    }
+    walk(body, (v) => {
+      valid &&= v.kind !== 'Return';
+    });
+    return [
+      {
+        ...item,
+        name: prefix + parameter,
+        type: 'integer',
+        mutable: true,
+        value: call.arguments[0],
+      },
+      ...inline(body).statements,
+      { ...item, value: result.value },
+    ];
+  }
+  function inline(body) {
+    return rewrite(body, (v) =>
+      v.kind === 'Block' ? block(v.statements.flatMap(expand)) : v
+    );
+  }
+  const body = inline(fn.body);
+  return valid && used.size === helpers.size ? { ...fn, body } : undefined;
+}

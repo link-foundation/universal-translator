@@ -191,6 +191,10 @@ function arrayElement(emitter, item) {
 
 // Borrowing preserves the storage and the type passed to the callee.
 function borrowOperand(emitter, value) {
+  // An inferred &mut Vec parameter needs the ordinary vector constructor.
+  if (emitter.syntax.id === 'rust' && value.passing === 'mutable-reference') {
+    return emitter.expression(value, 9);
+  }
   // Array growth normalization consumes growable. Fixed storage remains explicit.
   const vector =
     emitter.syntax.id === 'rattle' &&
@@ -343,6 +347,13 @@ function writeRustStatement(emitter, statement, fallback) {
   if (statement.kind === 'RattleFor') {
     return nativeFor(emitter, statement);
   }
+  if (
+    statement.kind === 'Return' &&
+    emitter.syntax.preserveBorrows &&
+    statement.rattleImplicit
+  ) {
+    return emitter.line(emitter.expression(statement.value));
+  }
   const binding = nativeBinding(emitter, statement);
   if (binding !== undefined) {
     return emitter.line(binding);
@@ -435,9 +446,9 @@ function numericCast(emitter, expression) {
   return `(${emitter.expression(expression.operand, 9)} as ${expression.castType})`;
 }
 
-function tupleField(emitter, { object, name: field }) {
+function projectedField(emitter, { object, name: field }) {
   if (!/^(?:0|[1-9]\d*)$/u.test(field)) {
-    throw new Error('Invalid Rattle tuple field');
+    rattleIdentifier({ word: field });
   }
   const value = emitter.expression(object, 10);
   return `${value}.${field}`;
@@ -477,7 +488,10 @@ function recordText(emitter, expression) {
         .join('::');
   const fields = expression.fields.map(
     ({ name: word, value, shorthand, leadingComments }) => {
-      const field = rattleIdentifier({ word });
+      const field =
+        !shorthand && /^(?:0|[1-9]\d*)$/u.test(word)
+          ? word
+          : rattleIdentifier({ word });
       const text =
         shorthand && value.kind === 'Name' && value.name === field
           ? field
@@ -565,6 +579,25 @@ function rattleAggregate(emitter, expression, parent) {
   }
 }
 
+function rattleBlock(emitter, expression) {
+  if (expression.do) {
+    return `do ${closureBlock(emitter, expression.body)} finally ${closureBlock(emitter, expression.finalizer)}`;
+  }
+  const label = expression.label ? `'${expression.label}: ` : '';
+  const qualifier = ['loop', 'unsafe', 'const', 'async', 'move']
+    .filter((word) => expression[word])
+    .map((word) => `${word} `)
+    .join('');
+  return (
+    label +
+    qualifier +
+    [
+      ...(expression.conditions ?? []).map(clauseText),
+      closureBlock(emitter, expression.body),
+    ].join(' ')
+  );
+}
+
 function rattleFlow(emitter, expression, parent) {
   if (expression.kind === 'NamedArgument' && emitter.syntax.id === 'rattle') {
     return `${expression.name} = ${emitter.expression(expression.value)}`;
@@ -580,19 +613,9 @@ function rattleFlow(emitter, expression, parent) {
     return parent > 0 ? `(${update})` : update;
   }
   if (expression.kind === 'RattleBlock') {
-    const label = expression.label ? `'${expression.label}: ` : '';
-    const qualifier = ['loop', 'unsafe', 'const', 'async', 'move']
-      .filter((word) => expression[word])
-      .map((word) => `${word} `)
-      .join('');
-    return (
-      label +
-      qualifier +
-      [
-        ...(expression.conditions ?? []).map(clauseText),
-        closureBlock(emitter, expression.body),
-      ].join(' ')
-    );
+    // A block at the start of a statement can end it before an operator.
+    const block = rattleBlock(emitter, expression);
+    return parent && Math.floor(parent) !== 9 ? `(${block})` : block;
   }
   if (expression.kind === 'RattleIfValue') {
     const test = emitter.expression(expression.test);
@@ -696,7 +719,7 @@ function rattleCallOrValue(emitter, expression, parent) {
     return rattleMethodCall(emitter, expression);
   }
   if (expression.kind === 'RattleProjection') {
-    return tupleField(emitter, expression);
+    return projectedField(emitter, expression);
   }
   if (expression.kind === 'RattleDeref') {
     const value = `*${emitter.expression(expression.operand, 9)}`;
@@ -1240,7 +1263,7 @@ function closureValue(emitter, body) {
 
 function writeClosure(emitter, expression, parent) {
   const text = [
-    closureSignature(expression),
+    (expression.async ? 'async ' : '') + closureSignature(expression),
     ...(expression.conditions ?? []).map(clauseText),
     closureValue(emitter, expression.body),
   ].join(' ');

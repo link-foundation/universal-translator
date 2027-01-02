@@ -125,6 +125,12 @@ if [[ "$phase" == all || "$phase" == rosetta || "$phase" == rosetta-integer-sear
   fi
 fi
 
+if [[ "$phase" == all || "$phase" == rosetta || "$phase" == rosetta-representations ]]; then
+  if [[ $native == 1 ]]; then
+    python3 experiments/issue-104/check-calendar.py
+  fi
+fi
+
 if [[ "$phase" == all || "$phase" == rosetta || "$phase" == rosetta-recurrences ]]; then
   if [[ $native == 1 ]]; then
     bun experiments/issue-57-session/check-c-arithmetic.mjs 10496 7029 18712 9408 10451 13386 3859 21012 10580 18610 12448 --rust "$translator"

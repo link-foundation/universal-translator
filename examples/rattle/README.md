@@ -26,8 +26,11 @@ To check the translator's output, run
 `bash scripts/with-rattle.sh bash scripts/check-rattle-contracts.sh`.
 This translates the freestanding libraries and exit-status program into
 a temporary directory, checks their interfaces and MIR, and verifies the
-translated identity and limit functions against their original proofs. It builds the
-pinned core interface once for the upstream checked-arithmetic examples.
+translated identity, limit, API, claims and Even libraries against their
+proof files. It also requests verification of the pinned upstream
+[`levels/block`](https://github.com/ever-guild/rattle/tree/b49407d26f132d3c2dc5433d9f2c59a73d01c19c/rattle/tests/programs/levels/block)
+library with its original block invariant and separation proof. The script builds
+the pinned core interface once for the upstream checked-arithmetic examples.
 Select the manual `rattle` mode in
 the release workflow to request the same check on a hosted runner.
 This mode neither publishes packages nor executes example programs.
@@ -67,7 +70,8 @@ original proofs. See the [limit proof](limit/proofs/Lib.antt).
 The function returns its argument, so the caller's named precondition
 `input` establishes the same bound on the result. To check it separately,
 run `node scripts/rattle-project.mjs verify examples/rattle/limit`.
-The remaining examples still need independent proofs.
+See the [additional checks](../../dev/log/issues/104/pulls/105/rattle/README.md)
+for the distinction between translation, type checking and proof checking.
 
 The [API crate](api/src/lib.rt) exports functions from both libraries.
 Pass source directories in build order to check the entire chain.
@@ -115,10 +119,11 @@ The writer refuses a change of signature or a target that would drop AnTT
 obligations. Keep the proof files with the translated crate and rerun the
 compiler. The browser does not check proofs.
 
-This reader covers free functions with simple attributes, scalar bodies and
-braced clauses. It does not yet translate arbitrary Rattle crates with
-traits, ghost fields, models and proof-dependent control flow. Translation
-of ordinary code to Rattle does not produce a proof of correctness.
+The reader also handles traits, ghost fields, models and nested modules.
+It keeps ghost imports in their declaring scope and preserves repeated
+macro invocations in associated item lists. Macro expansion and name
+resolution require Rattle. Some crates still use unsupported syntax.
+Translation of ordinary code to Rattle does not produce a proof of correctness.
 
 ## Translate a local claim
 
@@ -149,8 +154,11 @@ fields with simple type names and braced ghost fields in declaration order.
 A `RattleGhostField` carries a proposition and takes no runtime storage.
 The writer reconstructs the declaration from its fields. A target that
 cannot express the obligation rejects the translation. The compiler's
-interface and MIR checks cover the declaration. They do not prove that
-constructors satisfy the invariant.
+interface and MIR checks cover the declaration and constructor.
+`Even::make` requires a proof of evenness named `input`. Its
+[proof file](even/proofs/Lib.antt) uses that argument to establish
+the result's invariant. Run the theorem checker separately with
+`bash scripts/with-rattle.sh node scripts/rattle-project.mjs verify examples/rattle/even`.
 
 [Block](block/src/lib.rt) shows the same separation for a generic struct.
 The reader records each type parameter, nested type arguments and constant
@@ -219,8 +227,11 @@ matters. It decrements the length **before** indexing the slots and
 calling `take()`. This grammar and round-trip fixture reproduces the
 [upstream reference excerpt](https://github.com/ever-guild/rattle/blob/b49407d26f132d3c2dc5433d9f2c59a73d01c19c/rattle/docs/REFERENCE.md#L261-L282)
 with blank lines removed. See its [license](stack/LICENSE) and
-[notice](stack/NOTICE). Type-checking it as a complete crate would require
-the surrounding definitions of `Slot`, `Model` and `specs`.
+[notice](stack/NOTICE). The compiler script translates the
+[complete upstream crate](https://github.com/ever-guild/rattle/tree/b49407d26f132d3c2dc5433d9f2c59a73d01c19c/rattle/tests/programs/by_hand/slots)
+with its surrounding definitions, specifications and proofs. It checks
+the translated crate through MIR with the core and standard library interfaces.
+This step leaves its proof obligations unchecked.
 
 ### Generic methods
 

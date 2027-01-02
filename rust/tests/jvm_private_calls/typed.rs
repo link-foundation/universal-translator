@@ -3,6 +3,29 @@ use super::{Instruction, altered_bytes, read_jvm_class};
 // Assembled Jasmin output for the corresponding Rosetta Code page IDs.
 const TEXT: &[u8] = include_bytes!("../fixtures/jvm/423.class");
 const ARRAY: &[u8] = include_bytes!("../fixtures/jvm/10805.class");
+const REAL: &[u8] = include_bytes!("../fixtures/jvm/2257.class");
+
+#[test]
+fn checks_double_arrays_and_keeps_the_two_word_operands_distinct_from_longs() {
+    let program = read_jvm_class(REAL).unwrap();
+    assert!(
+        program
+            .functions
+            .iter()
+            .any(|f| f.code.contains(&Instruction::LoadRealElement))
+    );
+    assert!(program.main.code.contains(&Instruction::NewRealArray));
+    assert!(program.main.code.contains(&Instruction::StoreRealElement));
+    for (pattern, offset, byte, message) in [
+        (&[0x88, 0x31][..], 1, 0x2f, "typed operand stack mismatch"),
+        (&[0x59, 0x18, 2, 0xb8], 1, 0x16, "wrong typed local slot"),
+        (&[0xbc, 7, 0x59], 1, 11, "typed operand stack mismatch"),
+    ] {
+        let invalid = altered_bytes(REAL, pattern, offset, byte);
+        let error = read_jvm_class(&invalid).unwrap_err().to_string();
+        assert!(error.contains(message), "{error}");
+    }
+}
 
 #[test]
 fn lifts_text_helpers_with_unicode_literals_and_loop_branches() {

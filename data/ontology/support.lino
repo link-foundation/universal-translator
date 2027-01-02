@@ -45,6 +45,8 @@ support:
     rust 'The Rust writer has no JavaScript-compatible regular expression mapping'
   arbitrary-integer
     rust 'The Rust writer has no arbitrary-precision integer runtime mapping'
+  tagged-template
+    rust 'The Rust writer has no general tag invocation with cached raw and cooked template strings and separate substitutions'
   javascript-coercion
     rust 'The Rust writer requires known input types and does not implement ECMAScript coercion and runtime type tests'
   javascript-strict-equality
@@ -172,9 +174,7 @@ support:
   process-arguments
     writer-process-arguments 'The target has no writer for a text array of command-line arguments'
   real-number
-    bash 'Bash built-in arithmetic handles integers only. The awk lowering supports bounded numeric programs with 17 significant digits and requires nonzero literal divisors for real division'
-  real-printing
-    common-library 'The common library writes a text or an integer; it has no write for a real'
+    bash 'Bash built-in arithmetic handles integers only. The awk lowering supports bounded arithmetic and finite numerical loops with program-formatted text output. Only the latter can check computed divisors at run time'
   text-length
     writer-text-length 'The writer has no Unicode scalar length lowering'
   text-indexing

@@ -8,6 +8,56 @@ export const reply = 'REPLY';
 export const byteReply = 'REPLY_BYTES';
 export const arrayBinding = (name) => (name === byteReply ? reply : name);
 
+function numericWord(word) {
+  const value = Number(word);
+  if (Number.isSafeInteger(value) && String(value) === word) {
+    return number(value);
+  }
+  const real = { ...number(value), type: 'real' };
+  return Number.isFinite(value) &&
+    /[.eE]/u.test(word) &&
+    bashNumber(real) === word
+    ? real
+    : undefined;
+}
+
+// In a quoted word, only literal spaces delimit vector elements.
+// Spaces in an arithmetic expansion or array index belong to the expression.
+function vectorElements(value) {
+  const parts = value.kind === 'Interpolation' ? value.parts : [value];
+  const elements = [];
+  let current;
+  for (const part of parts) {
+    if (part.kind !== 'Text') {
+      if (current) {
+        return undefined;
+      }
+      current = part;
+      continue;
+    }
+    const words = part.value.split(' ');
+    for (const [index, word] of words.entries()) {
+      if (index) {
+        if (!current) {
+          return undefined;
+        }
+        elements.push(current);
+        current = undefined;
+      }
+      if (word) {
+        if (current) {
+          return undefined;
+        }
+        current = numericWord(word);
+        if (!current) {
+          return undefined;
+        }
+      }
+    }
+  }
+  return current && [...elements, current];
+}
+
 // Numeric vectors travel as one space-separated word. Only a positional
 // array binding may unpack that word, so ordinary text stays text.
 function numericVector(parser) {
@@ -17,21 +67,14 @@ function numericVector(parser) {
     if (match) {
       return node('Name', { name: arrayBinding(match[1]) });
     }
+    const elements = vectorElements(parser.quoted(token));
+    if (elements) {
+      return node('ArrayLiteral', { elements });
+    }
   }
   if (token.type === 'text' && token.quote === "'") {
     const words = token.value === '' ? [] : token.value.split(' ');
-    const elements = words.map((word) => {
-      const value = Number(word);
-      if (Number.isSafeInteger(value) && String(value) === word) {
-        return number(value);
-      }
-      const real = { ...number(value), type: 'real' };
-      return Number.isFinite(value) &&
-        word.includes('.') &&
-        bashNumber(real) === word
-        ? real
-        : undefined;
-    });
+    const elements = words.map(numericWord);
     if (elements.every(Boolean)) {
       return node('ArrayLiteral', { elements });
     }

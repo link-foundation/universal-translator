@@ -11,6 +11,29 @@ Allowing 18 seconds per page leaves room before the 966-second warning.
 Check the assignment and coverage with
 `bun test js/tests/rosetta-integer-search.test.js -t 'room for slow|schedules every'`.
 
+## Modular arithmetic
+
+[Modular inverse](../9114.json) solves the [specified example](https://github.com/acmeism/RosettaCodeData/blob/main/Task/Modular-inverse/00-TASK.txt)
+by checking multiples of 42 in JavaScript and numbers one greater than
+a multiple of 2017 in Python. Both yield 1969.
+
+[Chinese remainder theorem](../9892.json) prints the least solution for
+the [specified system](https://github.com/acmeism/RosettaCodeData/blob/main/Task/Chinese-remainder-theorem/00-TASK.txt)
+and two systems with shared factors. The moduli 4, 6 and 8 with residues
+2, 3 and 2 have no solution (reported as `-1`). Changing the middle
+residue to 4 yields 10. The JavaScript solver merges one congruence at
+a time. The Python solver searches a single residue class.
+
+[Jacobi symbol](../12690.json) prints one symbol per line for each odd
+modulus from 1 to 15 and each residue from zero to one less than that
+modulus. The [task](https://github.com/acmeism/RosettaCodeData/blob/main/Task/Jacobi-symbol/00-TASK.txt)
+includes composite moduli. The [reference values](congruences.mjs)
+use sets of squares for the prime factors, including both factors of 9.
+The two programs use Euler's criterion and quadratic reciprocity respectively.
+
+Run `bun experiments/issue-57-session/build-integer-search.mjs --check 9114 9892 12690`
+with `javac` and `wat2wasm` available to reproduce the inputs.
+
 ## Numeric separator syntax
 
 [Page 12515](../12515.json) illustrates the [grouping task](https://github.com/acmeism/RosettaCodeData/blob/main/Task/Numeric-separator-syntax/00-TASK.txt)
@@ -751,6 +774,8 @@ Four distinct digits give 24 permutations and multiplicities [2,3,1]
 give 60. Page 8857 prints a permutation of three digits followed by its
 sign. The two searches use adjacent swaps and cyclic rotations. Inversion
 parity supplies the expected signs independently.
+Pages 14235 and 12168 cover [cycle lengths, composition and factorial
+indices](permutations.md), including the seven daily rearrangements.
 
 Page 1228 lists the sixteen subsets of {1,2,3,4}. A zero denotes the
 empty set and all other lines give concatenated member digits. Page
@@ -1361,3 +1386,96 @@ The independent program chooses the two members of the first block
 and assigns the remaining elements to the third.
 
 [Continue with neighborhoods, records, primes and random numbers](more-searches.md)
+
+## Empirical distributions and probabilities
+
+[Page 9288](../9288.json) packs the decimal text `1223334444` in
+one integer. Both programs extract the digits and compute Shannon
+entropy by iterative squaring. One accumulates log₂(10/count) for
+each position. The other computes −log₂(count/10) once per symbol
+and multiplies by the count. There are 24 fractional bits, and the
+output unit is 0.00001 bits per symbol. The check against floating-point
+logarithms yields 184644, or 1.84644 bits per symbol.
+
+[Page 9530](../9530.json) compares observed and theoretical frequencies
+per thousand for leading digits 1 to 9. Each pair prints the count among
+F₁ through F₁₀₀₀ (including both initial ones) followed by the rounded
+prediction from Benford's law. The programs keep the leading digits
+of adjacent terms together by re-scaling both terms on overflow.
+One truncates and the other rounds. The [oracle](benford.mjs) computes
+all 1,000 terms exactly using BigInt. Neither approximation is intended
+for extrapolation beyond the checked range.
+
+## Five-adic addition
+
+[Page 13383](../13383.json) prints five base-5 digits each for 1/2,
+1/3 and their sum, least significant digit first. The final two numbers
+are the numerator and denominator reconstructed from the sum modulo 3125. For these inputs, the first positive multiple whose residue
+is at most 39 gives the reduced answer 5/6. The bound is below
+√(3125/2), and both the numerator and denominator fit within it.
+
+## Estimating times
+
+[Page 13801](../13801.json) prints the projected fourth race result as
+pairs of horse numbers (A = 1 through J = 10) and finish times in tenths
+of a second. The calculation accumulates gaps from the preceding horse
+in each race. One pound, half a length and one tenth of a second are
+equivalent. The correction for F's slow start is four pounds. I wins in
+95.4 seconds. B and D tie at 96.5 seconds and print in alphabetical order.
+
+[Page 14047](../14047.json) estimates the total time saved over five years
+using 365 days, 52 full weeks and 12 months per year. Each of nine rows
+covers 50 times daily, five times daily, daily, weekly, monthly and yearly,
+with each cell printed in seconds on its own line. The savings per use
+are 1, 5 and 30 seconds, 1, 5 and 30 minutes, 1 and 6 hours, then 1 day.
+Zero marks a saving that exceeds the interval between uses.
+
+## Bit positions and integerness
+
+[Page 8217](../8217.json) prints the least and greatest set bit in each
+power of 42 that fits in 32 bits and each power of 1302 that fits in 64
+bits. Both start at exponent zero. [The JavaScript example](../set-bit-bounds.mjs)
+uses an unrolled binary search for unsigned 32-bit words and a binary
+search over the specified width for positive BigInts. The right indices
+start at zero at the least significant bit. The left indices count from
+the opposite end. Zero and out-of-range inputs have no valid answer.
+`Math.clz32` is a built-in alternative for locating the highest bit of a
+nonzero 32-bit value. The [portable inputs](set-bit-bounds.mjs) split words
+into 16-bit parts for targets with only signed 32-bit arithmetic.
+
+[Page 10218](../10218.json) prints an exact test and a test with tolerance
+0.00001 for each sample. [The Python example](../integerness.py) accepts
+integers, fractions, decimals, floats and complex values. It compares the
+stored value with the nearest integer, so earlier rounding is irreversible.
+NaN and infinity fail both tests. The [portable inputs](integerness.mjs)
+use integer magnitudes, a denominator and a decimal exponent. The imaginary
+component is integral. A zero denominator marks a nonfinite value. The
+algorithms reduce the coefficient before multiplying by ten, so even
+−2.1 × 10¹²⁰ needs no large integer conversion.
+
+```sh
+node examples/rosetta/set-bit-bounds.mjs
+python3 examples/rosetta/integerness.py
+bun experiments/issue-57-session/build-integer-search.mjs --check 8217 10218
+```
+
+[Page 7687](../7687.json) exercises all nine pairs of false, maybe and true.
+[The Python type](../trit.py) overloads `~`, `&`, `|`, `>>` (implication)
+and `^` and supplies `equivalent`. Python reserves `and`, `or` and `not`
+for truth testing. Converting maybe to a boolean raises an error. A chain
+of conditions can stop at the first failure and still distinguish pending
+checks from a definitive pass. The [portable programs](logic.mjs) use
+ordered trits and balanced trits respectively. They print the six columns
+of the truth table as integers from 0 to 2, one per line.
+
+```sh
+python3 examples/rosetta/trit.py
+python3 experiments/issue-104/check-new-contracts.py 7687
+```
+
+## Exact arithmetic and sequences
+
+See [integer and fractional powers](exact-arithmetic.md#exponentiation),
+[Engel expansions](exact-arithmetic.md#engel-expansion) and the
+[Goodstein sequence](exact-arithmetic.md#goodstein-sequence) for the
+native examples, input conventions and portable output formats.

@@ -17,7 +17,12 @@
 // The word standards are one text per natural language: "english: '…'".
 // Values saved as JSON by earlier versions are still read.
 
-import { parseLinks } from '../meta/links.js';
+import {
+  linkFields,
+  parseLinks,
+  readRelations,
+  reference,
+} from '../meta/links.js';
 import { linoValue } from '../translation/rules-notation.js';
 import {
   isNaturalLanguage,
@@ -28,12 +33,14 @@ import {
 } from '../natural/catalog.js';
 import {
   naturalStandardSource,
+  naturalVocabulary,
   readDefinitionCache,
   readStandard,
   writeDefinitionCache,
   writeStandard,
 } from '../natural/standards.js';
 import {
+  languageVocabulary,
   loadLanguageVersion,
   vocabularyChanges,
   writeLanguageVersion,
@@ -63,7 +70,7 @@ export const defaultStorage = () => {
 // one legacy (name value) link is read as that link itself.
 export function readRecords(text) {
   const words = (link) => (link.values?.length ? null : link.id);
-  return parseLinks(text).map(({ id, values }) => {
+  return [...linkFields(parseLinks(text))].map(([id, values]) => {
     const fields = {};
     for (const line of values) {
       const links = line.values.every((link) => !link.values?.length)
@@ -73,6 +80,9 @@ export function readRecords(text) {
         const [name, value] = link.id
           ? [link.id, ...link.values.map(words)]
           : link.values.map(words);
+        if (Object.hasOwn(fields, name)) {
+          throw new Error(`Duplicate field ${name} in standard ${id}`);
+        }
         fields[name] = value;
       }
     }
@@ -82,6 +92,13 @@ export function readRecords(text) {
 
 // [{ id, fields }] -> Links Notation text, each record a few lines.
 export function writeRecords(records) {
+  const ids = new Set();
+  for (const { id } of records) {
+    if (ids.has(String(id))) {
+      throw new Error(`Duplicate standard ${id}`);
+    }
+    ids.add(String(id));
+  }
   return records
     .map(
       ({ id, fields }) =>
@@ -112,10 +129,12 @@ export const standardsFromLino = (text) =>
   readRecords(text).map(({ id, fields }) => ({ ...fields, id }));
 
 // [{ kind: 'programming' | 'natural', id, label, source }]
-export const savedStandards = (storage) =>
-  readStored(storage, standardsKey, standardsFromLino, []).filter(
-    (item) => item && typeof item.source === 'string'
-  );
+export const savedStandards = (storage) => {
+  const items = readStored(storage, standardsKey, standardsFromLino, []);
+  return Array.isArray(items)
+    ? items.filter((item) => item && typeof item.source === 'string')
+    : [];
+};
 
 export const standardsText = (items) =>
   writeRecords(
@@ -138,9 +157,6 @@ function store(storage, items) {
 export function registerStandard(item) {
   if (item.kind === 'programming') {
     return loadLanguageVersion(item.source);
-  }
-  if (isOwnNaturalLanguage(item.id)) {
-    unregisterNaturalLanguage(item.id);
   }
   return registerNaturalLanguage(item.source);
 }
@@ -165,15 +181,80 @@ const slug = (text) =>
     .replace(/[^\p{L}\p{N}]+/gu, '-')
     .replace(/^-+|-+$/g, '') || 'mine';
 
+// Read the direct parent without requiring it to be registered yet.
+function parentChoice(item) {
+  const [root] = parseLinks(item.source);
+  const fields = readRelations(root?.values ?? []);
+  const child = (key) => fields.find(({ id }) => id === key)?.values[0]?.id;
+  if (item.kind === 'natural') {
+    return child('extends');
+  }
+  const { id } = splitVersion(item.id);
+  return child('base') ? `${id}@${child('base')}` : id;
+}
+
+// A fresh worker reads records in storage order, so parents must come first.
+function orderedStandards(items) {
+  const remaining = new Map(items.map((item) => [item.id, item]));
+  const ordered = [];
+  const visiting = new Set();
+  function add(id) {
+    if (!remaining.has(id)) {
+      return;
+    }
+    if (visiting.has(id)) {
+      throw new Error(`Circular standard inheritance at ${id}`);
+    }
+    visiting.add(id);
+    const item = remaining.get(id);
+    add(parentChoice(item));
+    ordered.push(item);
+    remaining.delete(id);
+  }
+  for (const item of items) {
+    add(item.id);
+  }
+  return ordered;
+}
+
+// Programming versions snapshot the parent syntax when registered.
+// Refresh descendants in the editor as a newly started worker would.
+function refreshDescendants(ordered, id) {
+  const updated = new Set([id]);
+  for (const record of ordered) {
+    if (record.kind === 'programming' && updated.has(parentChoice(record))) {
+      registerStandard(record);
+      updated.add(record.id);
+    }
+  }
+}
+
 // Save the entries of a vocabulary editor as a standard of one's own made
 // from the closest language (a choice such as "python@2" or
 // "minimal-english"); returns the choice of the new standard.
 export function saveStandard(storage, { closest, group, name, entries }) {
   const label = name.trim() || 'Mine';
+  const saved = savedStandards(storage);
+  const programming = group === 'programming';
+  const language = programming
+    ? splitVersion(closest).id
+    : (naturalLanguage(closest).base ?? closest);
+  const version = slug(label);
+  const id = programming ? `${language}@${version}` : `${language}-${version}`;
+  const current = saved.find((item) => item.id === id);
+  // Editing a variant in place keeps its parent and all unchanged overrides.
+  if (current && closest === id) {
+    const vocabulary = programming ? languageVocabulary : naturalVocabulary;
+    const changed = new Set(entries.map(({ concept }) => concept));
+    entries = [
+      ...vocabulary(closest).filter(({ concept }) => !changed.has(concept)),
+      ...entries,
+    ];
+    closest = parentChoice(current);
+  }
   let item;
-  if (group === 'programming') {
-    const { id: language, version: base } = splitVersion(closest);
-    const version = slug(label);
+  if (programming) {
+    const { version: base } = splitVersion(closest);
     const source = writeLanguageVersion({
       language,
       version,
@@ -181,28 +262,37 @@ export function saveStandard(storage, { closest, group, name, entries }) {
       ...(base ? { base } : {}),
       syntax: vocabularyChanges(closest, entries),
     });
-    item = { kind: 'programming', id: `${language}@${version}`, label, source };
+    item = { kind: 'programming', id, label, source };
   } else {
-    const language = naturalLanguage(closest).base ?? closest;
-    const id = `${language}-${slug(label)}`;
     if (isNaturalLanguage(id) && !isOwnNaturalLanguage(id)) {
       throw new Error(`${id} is a built-in language`);
     }
     const source = naturalStandardSource({ id, label, base: closest, entries });
     item = { kind: 'natural', id, label, source };
   }
-  const id = registerStandard(item);
-  store(storage, [
-    ...savedStandards(storage).filter((saved) => saved.id !== item.id),
+  const ordered = orderedStandards([
+    ...saved.filter((existing) => existing.id !== item.id),
     item,
   ]);
+  registerStandard(item);
+  if (programming && current) {
+    refreshDescendants(ordered, id);
+  }
+  store(storage, ordered);
   return id;
 }
 
 export function removeStandard(storage, id) {
-  const item = savedStandards(storage).find((saved) => saved.id === id);
+  const items = savedStandards(storage);
+  const item = items.find((saved) => saved.id === id);
   if (!item) {
     return;
+  }
+  const dependent = items.find(
+    (other) => other.id !== id && parentChoice(other) === id
+  );
+  if (dependent) {
+    throw new Error(`${dependent.id} extends ${id}`);
   }
   try {
     if (item.kind === 'programming') {
@@ -216,14 +306,17 @@ export function removeStandard(storage, id) {
   }
   store(
     storage,
-    savedStandards(storage).filter((saved) => saved.id !== id)
+    items.filter((saved) => saved.id !== id)
   );
 }
 
 // Word standards: one per natural language, each a Links Notation text.
 const wordStandardsFromLino = (text) =>
   Object.fromEntries(
-    parseLinks(text).map(({ id, values }) => [id, values[0]?.id ?? ''])
+    [...linkFields(parseLinks(text))].map(([id, values]) => [
+      id,
+      reference(values),
+    ])
   );
 
 const wordStandards = (storage) =>

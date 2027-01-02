@@ -101,7 +101,7 @@ fn comparison(v: &Node, words: Option<&Words>) -> Option<Node> {
 
 // rewrite_opt drops a rejected child from its parent. A failed proof in
 // any statement or argument must instead reject the whole specialization.
-fn try_rewrite(tree: Node, mut visit: impl FnMut(Node) -> Option<Node>) -> Option<Node> {
+pub(super) fn try_rewrite(tree: Node, mut visit: impl FnMut(Node) -> Option<Node>) -> Option<Node> {
     let mut valid = true;
     let result = rewrite_opt(tree, |node| {
         if !valid {

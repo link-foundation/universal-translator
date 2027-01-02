@@ -123,6 +123,7 @@ import {
   embeddings,
   operatorSpelling,
   comparisonParent,
+  leftOperandLevel,
   symbols,
   conditionParentheses,
   withoutTerminator,
@@ -340,7 +341,18 @@ class BaseEmitter {
     );
   }
 
-  call({ callee, arguments: values, typeArguments }) {
+  call({ callee, arguments: values, typeArguments, library }) {
+    // The library prints this text. std::to_string rounds reals to six decimals.
+    if (this.id === 'cpp' && library === 'common' && callee === 'write_text') {
+      const [value] = values;
+      if (
+        value.kind === 'Interpolation' &&
+        value.parts.length === 1 &&
+        isReal(value.parts[0])
+      ) {
+        return `${callee}(${this.printed(value.parts[0])})`;
+      }
+    }
     if (
       isRustPrint(callee) ||
       (this.id === 'rust' &&
@@ -431,7 +443,7 @@ class BaseEmitter {
     const inner = expression.operator === 'or' ? precedence.and + 1 : level;
     const lhs = this.expression(
       expression.left,
-      comparisonParent(expression.operator, expression.left, tight ? 7 : inner)
+      leftOperandLevel(this.syntax, expression, tight ? 7 : inner)
     );
     const left =
       groupLengthCast(this.id, expression.operator, lhs) +

@@ -60,11 +60,11 @@ modules:
     files
       javascript
         js/src/translation/comment-syntax.js
-          sha256 a7e1ab704d15e92aed25e301fc8a3d944221c84eb88204278c48c05583af388f
+          sha256 59647a715b2ebc6b65eef22e32701e1025538a1aa46029d1998df95a5012c6ca
           reexports
       rust
         rust/src/formal/comment_syntax.rs
-          sha256 151cca5905e892fec4edbddad92cec4957cac1755fff78cb657ac1f552b14165
+          sha256 5b25c40dc0db9f6ec09b01a3eca8ecabe38ad0a4d3ccdbac07cf9c69ba1f476d
           reexports
     api
       blockcommentend
@@ -72,7 +72,7 @@ modules:
           javascript
             js/src/translation/comment-syntax.js function blockCommentEnd 4
           rust
-            rust/src/formal/comment_syntax.rs function block_comment_end 3
+            rust/src/formal/comment_syntax.rs function block_comment_end 4
   'module:js/src/translation/concrete-syntax.js'
     kind module
     files
@@ -574,11 +574,11 @@ modules:
     files
       javascript
         js/src/translation/fragments.js
-          sha256 2c6cc3b17be13d811e2f23b1ecab4b0dfce57dda6189c7303663b7e114000d55
+          sha256 06d25ad081fe3678e0fcbb261462ca5756d22efdb440c3f6db9715e8055a0d2e
           reexports
       rust
         rust/src/fragments.rs
-          sha256 89386c5f654e7dc0dd1a53eba56a811508045b9b3f9d16013bd15e7bb2489cb2
+          sha256 034a1f89be21017ecdfc30289efbee76fd4cfbc70cf695bd5821d411d03bed9e
           reexports
     api
       asstr
@@ -588,7 +588,7 @@ modules:
       createfragmenttranslator
         implementations
           javascript
-            js/src/translation/fragments.js function createFragmentTranslator 739
+            js/src/translation/fragments.js function createFragmentTranslator 786
       fmt
         implementations
           rust
@@ -596,7 +596,7 @@ modules:
       fragmentkinds
         implementations
           javascript
-            js/src/translation/fragments.js VariableDeclarator fragmentKinds 48
+            js/src/translation/fragments.js VariableDeclarator fragmentKinds 50
       parsefragment
         implementations
           rust
@@ -604,15 +604,15 @@ modules:
       translatefragment
         implementations
           rust
-            rust/src/fragments.rs function translate_fragment 995
+            rust/src/fragments.rs function translate_fragment 1023
       writenotes
         implementations
           rust
-            rust/src/fragments.rs function write_notes 1061
+            rust/src/fragments.rs function write_notes 1105
       writesourcenotes
         implementations
           rust
-            rust/src/fragments.rs function write_source_notes 1069
+            rust/src/fragments.rs function write_source_notes 1113
   'module:js/src/translation/identifier-language.js'
     kind module
     files
@@ -648,33 +648,33 @@ modules:
     files
       javascript
         js/src/translation/layout.js
-          sha256 5dcd4cd6e62e9d88bb75b6d7641d0a7cd1574748e72d713bc8c54d838b68bb72
+          sha256 d9eb15a492d93d458467879a13d693e7f0971b064195f2c5ca1a10cbee34a3af
           reexports
       rust
         rust/src/layout.rs
-          sha256 82333358343cf09d31b472661bfb6c59be9525ec801887b8e4e436cfdfb81bb7
+          sha256 c341ef886b8538459aa60c22d2bc59893d997c17bdda5a3a5ced1d94153552ae
           reexports
     api
       aligncomments
         implementations
           javascript
-            js/src/translation/layout.js function alignComments 357
+            js/src/translation/layout.js function alignComments 366
       aligntokens
         implementations
           javascript
-            js/src/translation/layout.js function alignTokens 324
+            js/src/translation/layout.js function alignTokens 333
           rust
-            rust/src/layout.rs function align_tokens 409
+            rust/src/layout.rs function align_tokens 423
       emittedmap
         implementations
           javascript
-            js/src/translation/layout.js function emittedMap 802
+            js/src/translation/layout.js function emittedMap 811
       fixedrows
         implementations
           javascript
-            js/src/translation/layout.js function fixedRows 625
+            js/src/translation/layout.js function fixedRows 634
           rust
-            rust/src/layout.rs function fixed_rows 797
+            rust/src/layout.rs function fixed_rows 811
       fromstr
         implementations
           rust
@@ -686,9 +686,9 @@ modules:
       layouttokens
         implementations
           javascript
-            js/src/translation/layout.js function layoutTokens 180
+            js/src/translation/layout.js function layoutTokens 189
           rust
-            rust/src/layout.rs function layout_tokens 261
+            rust/src/layout.rs function layout_tokens 275
       of
         implementations
           rust
@@ -696,9 +696,9 @@ modules:
       transferlayout
         implementations
           javascript
-            js/src/translation/layout.js function transferLayout 690
+            js/src/translation/layout.js function transferLayout 699
           rust
-            rust/src/layout.rs function transfer_layout 845
+            rust/src/layout.rs function transfer_layout 859
   'module:js/src/translation/nesting.js'
     kind module
     files
@@ -1074,7 +1074,7 @@ modules:
           reexports
       rust
         rust/src/source_spans.rs
-          sha256 c269a7a56e1b9d9590ea99a4c5abd10ff798b5b09383274acce90e9f1da889aa
+          sha256 8c4d6c0b55a49661b4b881af342e69c6106144bf0a4af5b3a1d86c6ccb6b63fd
           reexports
     api
       byteoffsets
@@ -1096,7 +1096,7 @@ modules:
       remap
         implementations
           rust
-            rust/src/source_spans.rs function remap 65
+            rust/src/source_spans.rs function remap 67
       remapspans
         implementations
           javascript

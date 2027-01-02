@@ -32,6 +32,26 @@ fn sqlite_counted_integer_function_keeps_sequential_scoped_updates() {
 }
 
 #[test]
+fn sqlite_counted_integer_function_retests_a_shrinking_parameter_bound() {
+    let translator = Translator::new();
+    for step in [
+        "index = index - 1;",
+        "index = index - 1; previous = current;",
+    ] {
+        let source = FIBONACCI.replace("previous = current;", step);
+        let checked = check_equivalence(
+            &translator,
+            (&source, "javascript"),
+            (None, "sql"),
+            Options::default(),
+        )
+        .unwrap();
+        assert!(checked.equivalent, "{:?}", checked.differences);
+        assert!(checked.translation.contains("WITH RECURSIVE ut_run"));
+    }
+}
+
+#[test]
 fn sqlite_counted_integer_function_requires_scoped_and_safe_state() {
     let translator = Translator::new();
     for (before, after) in [
@@ -40,7 +60,7 @@ fn sqlite_counted_integer_function_requires_scoped_and_safe_state() {
             "const next = previous + current;",
             "const next = next + current;",
         ),
-        ("previous = current;", "index = index - 1;"),
+        ("previous = current;", "index = index + 1;"),
         (
             "previous + current",
             "previous * 9007199254740991 + current",
@@ -1383,7 +1403,16 @@ for (let base = 2; base < 10; base++) {
     .unwrap();
     assert!(result.equivalent, "{:?}", result.differences);
     assert!(result.translation.contains("WITH RECURSIVE ut_run"));
-    let invalid = source.replace("total++;", "return total;");
+    let early = source.replace("total++;", "return total;");
+    let result = check_equivalence(
+        &translator,
+        (&early, "javascript"),
+        (None, "sql"),
+        Options::default(),
+    )
+    .unwrap();
+    assert!(result.equivalent);
+    let invalid = source.replace("total++;", "return base;");
     assert!(
         translator
             .translate(&invalid, "javascript", "sql", Mode::default())
@@ -1414,10 +1443,20 @@ for (let base = 2; base < 7; base++) {
     .unwrap();
     assert!(result.equivalent, "{:?}", result.differences);
     assert!(result.translation.contains("WITH RECURSIVE ut_run"));
+    for pair in ["first(base) + first(base)", "first(base) + first(base + 1)"] {
+        let repeated = source.replace("first(base)", pair);
+        let result = check_equivalence(
+            &translator,
+            (&repeated, "javascript"),
+            (None, "sql"),
+            Options::default(),
+        )
+        .unwrap();
+        assert!(result.equivalent);
+    }
     for invalid in [
         source.replace("let x = 2;", "let x = base;"),
         source.replace("return x;", "console.log(x); return x;"),
-        source.replace("first(base)", "first(base) + first(base)"),
         source.replace("return n;", "return first(n);"),
     ] {
         assert!(
@@ -1773,8 +1812,17 @@ for (let i = 0; i < 5; i++) {
     )
     .unwrap();
     assert!(result.equivalent, "{:?}", result.differences);
+    let early = source.replace("total += k;", "return k;");
+    let result = check_equivalence(
+        &translator,
+        (early.as_str(), "javascript"),
+        (None, "sql"),
+        Options::default(),
+    )
+    .unwrap();
+    assert!(result.equivalent, "{:?}", result.differences);
     for invalid in [
-        source.replace("total += k;", "return k;"),
+        source.replace("total += k;", "while (k < n) { return k; }"),
         source.replace("return total;", "return k;"),
     ] {
         assert!(
@@ -1995,21 +2043,32 @@ for (let value = 0; value < 3; value++) {
   console.log(size);
 }"#;
     let translator = Translator::new();
-    let result = check_equivalence(
-        &translator,
-        (source, "javascript"),
-        (None, "sql"),
-        Options::default(),
-    )
-    .unwrap();
-    assert!(result.equivalent, "{:?}", result.differences);
-    for expression in ["1 + emit(value)", "value > 0 && emit(value) > 0"] {
-        let nested = source.replace("= emit(value)", &format!("= {expression}"));
-        assert!(
-            translator
-                .translate(&nested, "javascript", "sql", Mode::default())
-                .is_err()
-        );
+    let assignment = source.replace(
+        "const size = emit(value)",
+        "let size = value; size = emit(size)",
+    );
+    for input in [source, assignment.as_str()] {
+        let result = check_equivalence(
+            &translator,
+            (input, "javascript"),
+            (None, "sql"),
+            Options::default(),
+        )
+        .unwrap();
+        assert!(result.equivalent, "{:?}", result.differences);
+        let call = if input == source {
+            "emit(value)"
+        } else {
+            "emit(size)"
+        };
+        for expression in [format!("1 + {call}"), format!("value > 0 && {call} > 0")] {
+            let nested = input.replace(&format!("= {call}"), &format!("= {expression}"));
+            assert!(
+                translator
+                    .translate(&nested, "javascript", "sql", Mode::default())
+                    .is_err()
+            );
+        }
     }
 }
 

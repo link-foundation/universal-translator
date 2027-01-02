@@ -1,14 +1,91 @@
 modules:
+  'module:js/src/meta/sqlite-specialize.js'
+    kind module
+    files
+      javascript
+        js/src/meta/sqlite-specialize.js
+          sha256 ca4ff2ddce6a2376394087cca5b2a229e526f5a8d9c1ac2937a0285236ee08c5
+          reexports
+      rust
+        rust/src/meta/sqlite_specialize.rs
+          sha256 89662242af07d3ec4309fedcb1f9c399a9ccc2578bd311c7fd32cbdab9ffa3fc
+          reexports
+    api
+      specialize
+        implementations
+          rust
+            rust/src/meta/sqlite_specialize.rs function specialize 300
+      specializecalls
+        implementations
+          javascript
+            js/src/meta/sqlite-specialize.js function specializeCalls 219
+  'module:js/src/meta/sqlite-stream.js'
+    kind module
+    files
+      javascript
+        js/src/meta/sqlite-stream.js
+          sha256 f04146e2b28a1a91d15271f34ef5aa26395420c9a16cdfc58e67ee7b28be3371
+          reexports
+      rust
+        rust/src/meta/sqlite_stream.rs
+          sha256 b00cf69e99e2e8691de933bb53746477519310d415439a685c9f67ccfe5d982e
+          reexports
+    api
+      columnidentifier
+        implementations
+          rust
+            rust/src/meta/sqlite_stream.rs function column_identifier 106
+      effect
+        implementations
+          rust
+            rust/src/meta/sqlite_stream.rs function effect 152
+      identifier
+        implementations
+          rust
+            rust/src/meta/sqlite_stream.rs function identifier 96
+      plan
+        implementations
+          rust
+            rust/src/meta/sqlite_stream.rs function plan 1407
+      planstream
+        implementations
+          javascript
+            js/src/meta/sqlite-stream.js function planStream 1367
+      streamcolumns
+        implementations
+          javascript
+            js/src/meta/sqlite-stream.js VariableDeclarator streamColumns 17
+      streamdivisions
+        implementations
+          javascript
+            js/src/meta/sqlite-stream.js VariableDeclarator streamDivisions 58
+      streamoperations
+        implementations
+          javascript
+            js/src/meta/sqlite-stream.js VariableDeclarator streamOperations 50
+      streamoperators
+        implementations
+          javascript
+            js/src/meta/sqlite-stream.js VariableDeclarator streamOperators 19
+      usesfilesystem
+        implementations
+          javascript
+            js/src/meta/sqlite-stream.js function usesFilesystem 875
+          rust
+            rust/src/meta/sqlite_stream.rs function uses_filesystem 1397
   'module:js/src/meta/sqlite-text-inputs.js'
     kind module
     files
       javascript
         js/src/meta/sqlite-text-inputs.js
-          sha256 118d5766edb28ab859a9d54f9174bcfb98fb0f8e21dccdb3cdd644223a3e323f
+          sha256 50db6c4926337db3d49b7a8536c5ad5c1f2b74bd34e3193300f1fb6ce4edab4c
           reexports
       rust
         rust/src/meta/sqlite_text_inputs.rs
-          sha256 38aa1e8e493527a7594629f97b5e64beb8549c5f69585854288412db00a9604f
+          sha256 65cf2a281ebf0d3cd4302504977b5d6d5092efa998a0b9c6934905ce25d127cd
+          reexports
+        rust/src/meta/sqlite_text_inputs/columns.rs
+          sha256 aa3b63c51477b90f88e24d1348e21b9b3496ac69def3db1bc1a1d865f4026813
           reexports
         rust/src/meta/sqlite_text_inputs/slices.rs
           sha256 6bc8c3b2fcd46fd614a0ed48a2056b3d78e6ad41730fe00b07b9f10fe9aa0aa8
@@ -22,6 +99,10 @@ modules:
         implementations
           rust
             rust/src/meta/sqlite_text_inputs/slices.rs function capture 102
+      column
+        implementations
+          rust
+            rust/src/meta/sqlite_text_inputs/columns.rs function column 8
       condition
         implementations
           rust
@@ -30,42 +111,88 @@ modules:
         implementations
           rust
             rust/src/meta/sqlite_text_inputs/slices.rs function dictionary 271
+      packedread
+        implementations
+          rust
+            rust/src/meta/sqlite_text_inputs/columns.rs function packed_read 107
       specialize
         implementations
           rust
-            rust/src/meta/sqlite_text_inputs.rs function specialize 1385
+            rust/src/meta/sqlite_text_inputs.rs function specialize 1267
       specializetextinputs
         implementations
           javascript
-            js/src/meta/sqlite-text-inputs.js function specializeTextInputs 1457
+            js/src/meta/sqlite-text-inputs.js function specializeTextInputs 1460
   'module:js/src/meta/sqlite-text-tables.js'
     kind module
     files
       javascript
         js/src/meta/sqlite-text-tables.js
-          sha256 23d1120dfc5cea41c19423642270f2e4585fad9d3134f8ccb0ff85563b3338c4
+          sha256 81b7a54e15387dbb2f330d11e3b8cd01fe95952b4ca83250c4879b4300d694f2
           reexports
       rust
         rust/src/meta/sqlite_text_tables.rs
-          sha256 efdbe5601f7c5a097f545f852d8726bfa13366b7ed07739a25d71bbfd719b427
+          sha256 805ed1d37f30e0f1fd82d608b9ee6bb5282444b6f85e8a5d48a9a5b90f254634
           reexports
     api
+      scopetables
+        implementations
+          javascript
+            js/src/meta/sqlite-text-tables.js function scopeTables 232
+          rust
+            rust/src/meta/sqlite_text_tables.rs function scope_tables 234
       texttables
         implementations
           javascript
             js/src/meta/sqlite-text-tables.js function textTables 157
           rust
             rust/src/meta/sqlite_text_tables.rs function text_tables 155
+  'module:js/src/meta/sqlite-turns.js'
+    kind module
+    files
+      javascript
+        js/src/meta/sqlite-turns.js
+          sha256 0a2c22aaeb484883e7da0139a9cf1b669adfa763961e7f7904c725f09ad87409
+          reexports
+      rust
+        rust/src/meta/sqlite_stream/turns.rs
+          sha256 2de4452c12e315fcce7a7ddee5b0d3fa50076d3995227c5131154922e84508f1
+          reexports
+    api
+      array
+        implementations
+          rust
+            rust/src/meta/sqlite_stream/turns.rs function array 72
+      check
+        implementations
+          rust
+            rust/src/meta/sqlite_stream/turns.rs function check 256
+      checkturns
+        implementations
+          javascript
+            js/src/meta/sqlite-turns.js function checkTurns 154
+      draw
+        implementations
+          rust
+            rust/src/meta/sqlite_stream/turns.rs function draw 16
+      drawvalue
+        implementations
+          javascript
+            js/src/meta/sqlite-turns.js function drawValue 14
+      interactivescan
+        implementations
+          rust
+            rust/src/meta/sqlite_stream/turns.rs function interactive_scan 299
   'module:js/src/meta/sqlite-vector.js'
     kind module
     files
       javascript
         js/src/meta/sqlite-vector.js
-          sha256 ade254e31db90dbd548bcabf32bcb5e0ad2d9f96c6a3fea7a4bef569b6ad3c54
+          sha256 450f34ff5e4a2e83e8fbdc02bbc3edd6c092502857b34f7c1894dc6458967da7
           reexports
       rust
         rust/src/meta/sqlite_vector.rs
-          sha256 e0deccc37bbad7fe99805485235dc9c377cbadd73b16dc4e984c51576148b20d
+          sha256 3db593dea518770a64eec4d9860519613fa6b78f8f565c3ea4efc8f8ce372549
           reexports
     api
       arrayarity
@@ -91,23 +218,23 @@ modules:
       lifteach
         implementations
           javascript
-            js/src/meta/sqlite-vector.js function liftEach 386
+            js/src/meta/sqlite-vector.js function liftEach 399
           rust
-            rust/src/meta/sqlite_vector.rs function lift_each 567
+            rust/src/meta/sqlite_vector.rs function lift_each 572
       lifttypedeach
         implementations
           rust
-            rust/src/meta/sqlite_vector.rs function lift_typed_each 570
+            rust/src/meta/sqlite_vector.rs function lift_typed_each 575
       lowereach
         implementations
           javascript
-            js/src/meta/sqlite-vector.js function lowerEach 362
+            js/src/meta/sqlite-vector.js function lowerEach 375
           rust
-            rust/src/meta/sqlite_vector.rs function lower_each 473
+            rust/src/meta/sqlite_vector.rs function lower_each 478
       lowertypedeach
         implementations
           rust
-            rust/src/meta/sqlite_vector.rs function lower_typed_each 502
+            rust/src/meta/sqlite_vector.rs function lower_typed_each 507
       maxintegerbytes
         implementations
           javascript
@@ -115,7 +242,7 @@ modules:
       new
         implementations
           rust
-            rust/src/meta/sqlite_vector.rs function new 332
+            rust/src/meta/sqlite_vector.rs function new 334
       newvector
         implementations
           javascript
@@ -123,7 +250,7 @@ modules:
       resolve
         implementations
           rust
-            rust/src/meta/sqlite_vector.rs function resolve 379
+            rust/src/meta/sqlite_vector.rs function resolve 384
       term
         implementations
           rust
@@ -153,7 +280,7 @@ modules:
       write
         implementations
           rust
-            rust/src/meta/sqlite_vector.rs function write 407
+            rust/src/meta/sqlite_vector.rs function write 412
   'module:js/src/meta/sqlite-word-inputs.js'
     kind module
     files
@@ -163,7 +290,7 @@ modules:
           reexports
       rust
         rust/src/meta/sqlite_word_inputs.rs
-          sha256 271308ad187a40c19edbd6053ca9c7ff31a4a060502ec62cebdb00e9dafe00de
+          sha256 4c958b740b62558be7e30ed5b09d95e924af754b96d88c042388b194a1635c51
           reexports
     api
       dictionaryslices
@@ -208,6 +335,10 @@ modules:
         implementations
           rust
             rust/src/meta/sqlite_word_inputs.rs function shared_delimiters 321
+      tryrewrite
+        implementations
+          rust
+            rust/src/meta/sqlite_word_inputs.rs function try_rewrite 104
       wordinputs
         implementations
           javascript
@@ -220,6 +351,26 @@ modules:
         implementations
           javascript
             js/src/meta/sqlite-word-inputs.js function wordTraversal 437
+  'module:js/src/meta/sqlite-word-order.js'
+    kind module
+    files
+      javascript
+        js/src/meta/sqlite-word-order.js
+          sha256 1a8cb2388a58f0b68be69c4d2e214dda5d4da9fc2a57110ac1b4a8b546ee0806
+          reexports
+      rust
+        rust/src/meta/sqlite_array_inputs/word_order.rs
+          sha256 e39cea572a8343202de22536ba92d803e920dd2dd861998a896370083eb321b4
+          reexports
+    api
+      ranked
+        implementations
+          rust
+            rust/src/meta/sqlite_array_inputs/word_order.rs function ranked 137
+      rankedwords
+        implementations
+          javascript
+            js/src/meta/sqlite-word-order.js function rankedWords 185
   'module:js/src/meta/text-repetition.js'
     kind module
     files
@@ -498,55 +649,55 @@ modules:
     files
       javascript
         js/src/meta/truth.js
-          sha256 6f0ea1cecd75088c8de523e2b92cce1c6f60f002f5535940f03f74ea6409bcdc
+          sha256 773fae400a0a215d6a9199b3b33b9856274258d318eaf4ec7c89bddba6c8ff3e
           reexports
       rust
         rust/src/meta/truth.rs
-          sha256 7f56333293824239bc579aa58038b1335818496410e9256e76a1c9c3ca45b9a5
+          sha256 dd14cb12dd64722351b0478193fea904837a17b1b25ec1adae6ff5c912c570f9
           reexports
     api
       normalizenumerictests
         implementations
           javascript
-            js/src/meta/truth.js function normalizeNumericTests 215
+            js/src/meta/truth.js function normalizeNumericTests 234
           rust
-            rust/src/meta/truth.rs function normalize_numeric_tests 278
+            rust/src/meta/truth.rs function normalize_numeric_tests 312
       predicatebit
         implementations
           rust
-            rust/src/meta/truth.rs function predicate_bit 382
+            rust/src/meta/truth.rs function predicate_bit 416
       raiseintegerpredicates
         implementations
           rust
-            rust/src/meta/truth.rs function raise_integer_predicates 119
+            rust/src/meta/truth.rs function raise_integer_predicates 152
       raisetruthfunctions
         implementations
           javascript
-            js/src/meta/truth.js function raiseTruthFunctions 107
+            js/src/meta/truth.js function raiseTruthFunctions 126
           rust
-            rust/src/meta/truth.rs function raise_truth_functions 113
+            rust/src/meta/truth.rs function raise_truth_functions 146
       readtruthbinding
         implementations
           javascript
-            js/src/meta/truth.js function readTruthBinding 300
+            js/src/meta/truth.js function readTruthBinding 319
           rust
-            rust/src/meta/truth.rs function read_truth_binding 396
+            rust/src/meta/truth.rs function read_truth_binding 430
       spelltruthbindings
         implementations
           javascript
-            js/src/meta/truth.js function spellTruthBindings 282
+            js/src/meta/truth.js function spellTruthBindings 301
           rust
-            rust/src/meta/truth.rs function spell_truth_bindings 362
+            rust/src/meta/truth.rs function spell_truth_bindings 396
   'module:js/src/meta/types.js'
     kind module
     files
       javascript
         js/src/meta/types.js
-          sha256 81d81920a4c18440a396b901685da6d8e3cf8ae10ccc12d4226b324f64efcce2
+          sha256 0e9d9c6c8c69fe325a44cc721454297c5390af0908a29cecdaf77e8b5088eb52
           reexports
       rust
         rust/src/meta/types.rs
-          sha256 5eb1050825d7cba21b89e4651c81fbe10937ac5a0afdb54d467f76b060045887
+          sha256 758b416946aa79cf9fb4cd63bf3b573929ad92054de1418904582c7dc5021ae0
           reexports
     api
       collectionelement
@@ -560,9 +711,9 @@ modules:
       infertypes
         implementations
           javascript
-            js/src/meta/types.js function inferTypes 774
+            js/src/meta/types.js function inferTypes 806
           rust
-            rust/src/meta/types.rs function infer_types 1201
+            rust/src/meta/types.rs function infer_types 1249
   'module:js/src/meta/vb-pascal-selections.js'
     kind module
     files

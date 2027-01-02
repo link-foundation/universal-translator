@@ -1,4 +1,9 @@
 import { conventions } from '../../../js/src/formal/names.js';
+import {
+  linkFields,
+  parseLinks,
+  reference,
+} from '../../../js/src/meta/links.js';
 
 // The indent widths offered besides the one the translation is written in.
 export const indents = [
@@ -14,14 +19,26 @@ const preferences = {
 };
 const styleKey = 'universal-translator.style';
 
+// These choices are single Links Notation words. Only persist known values.
+function styleEntries(data) {
+  return Object.entries(preferences)
+    .filter(([key, values]) => values.includes(data?.[key]))
+    .map(([key]) => [key, data[key]]);
+}
+
 export function savedStyle(storage) {
   try {
-    const data = JSON.parse(storage.getItem(styleKey));
-    return Object.fromEntries(
-      Object.entries(preferences)
-        .filter(([key, values]) => values.includes(data?.[key]))
-        .map(([key]) => [key, data[key]])
-    );
+    const text = (storage.getItem(styleKey) ?? '').trim();
+    // Older versions saved a JSON object. The next save migrates it.
+    const data = text.startsWith('{')
+      ? JSON.parse(text)
+      : Object.fromEntries(
+          [...linkFields(parseLinks(text))].map(([key, values]) => [
+            key,
+            reference(values),
+          ])
+        );
+    return Object.fromEntries(styleEntries(data));
   } catch {
     return {};
   }
@@ -31,11 +48,9 @@ export function saveStyle(storage, state) {
   try {
     storage.setItem(
       styleKey,
-      JSON.stringify(
-        Object.fromEntries(
-          Object.keys(preferences).map((key) => [key, state[key]])
-        )
-      )
+      styleEntries(state)
+        .map(([key, value]) => `${key}: ${value}\n`)
+        .join('')
     );
   } catch {
     // Browsing with restricted storage still supports in-memory styles.

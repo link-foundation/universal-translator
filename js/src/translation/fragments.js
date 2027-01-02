@@ -1,3 +1,4 @@
+import { standaloneMacros } from '../formal/rattle-macros.js';
 import { retainLayout } from '../meta/source-layout.js';
 // Fragments: a whole program, one or more function definitions, or one or
 // more statements, read and written on their own.
@@ -19,6 +20,7 @@ import {
   laterCalls,
   node,
   number,
+  rewrite,
   sameMeaning,
   walk,
 } from '../meta/tree.js';
@@ -26,7 +28,7 @@ import { agdaFragment } from '../meta/agda-equations.js';
 import { readAgdaFragment } from '../meta/agda-reader.js';
 import { inferTypes } from '../meta/types.js';
 import { readSteps } from '../formal/dialects/sql-steps.js';
-import { renameDeclared, neutralName } from '../formal/names.js';
+import { avoidReserved, renameDeclared, neutralName } from '../formal/names.js';
 import {
   scalarWriter,
   readSqlScalar,
@@ -567,8 +569,58 @@ function statementBody(parts, helpers, to, result) {
   return `${[...helpers, ...parts].join('\n')}\n`;
 }
 
+// These imports distinguish library operations from user functions when
+// reading the fragment on its own.
+function fragmentImports(lines, target) {
+  if (target === 'rust') {
+    return lines.filter(
+      (line) =>
+        line === 'mod common_library;' ||
+        line.startsWith('use common_library::{')
+    );
+  }
+  if (target === 'python') {
+    return lines.filter((line) =>
+      line.startsWith('from common_library import ')
+    );
+  }
+  if (['javascript', 'typescript'].includes(target)) {
+    return lines.filter(
+      (line) =>
+        (line.startsWith('import { ') &&
+          line.includes(" from './common-library.")) ||
+        line === "var utCommon = require('./common-library.cjs');"
+    );
+  }
+  return [];
+}
+
+// The selection can omit the enclosing declaration that normally escapes
+// a keyword. Leave references to the Python builtin print unchanged.
+function escapePythonName(item) {
+  if (item.kind !== 'Name' || item.name === 'print') {
+    return item;
+  }
+  const name = avoidReserved(item.name, 'python');
+  return name === item.name ? item : { ...item, name };
+}
+
+// Python needs no main wrapper. Keep functions added by lowering
+// (for example, truncating division and remainder) beside their calls.
+function needsPythonHelpers(target, kind, program) {
+  return (
+    target === 'python' && kind === 'statements' && program.functions.length > 0
+  );
+}
+
 // The adapted fragment written in the target, between marker comments.
-function writeBetweenMarkers(adapted, kind, to, emit) {
+function writeBetweenMarkers(program, kind, to, emit) {
+  const target = languageSyntax(to).id;
+  const adapted =
+    target === 'python' ? rewrite(program, escapePythonName) : program;
+  if (needsPythonHelpers(target, kind, adapted)) {
+    return emit({ ...adapted, statementFragment: true }, to);
+  }
   const fragmentResult =
     kind === 'statements' ? resultBinding(adapted, to) : undefined;
   const comments = (adapted.comments ?? []).map(comment);
@@ -629,25 +681,17 @@ function writeBetweenMarkers(adapted, kind, to, emit) {
     return `${dedent(inner).join('\n')}\n`;
   }
   const helpers = textHelpersForFragment(source, to);
-  // These imports distinguish a library operation from a user's
-  // function with the same name when the fragment is read on its own.
-  if (['javascript', 'typescript'].includes(languageSyntax(to).id)) {
-    const imports = lines
-      .slice(0, start)
-      .filter(
-        (line) =>
-          (line.startsWith('import { ') &&
-            line.includes(" from './common-library.")) ||
-          line === "var utCommon = require('./common-library.cjs');"
-      );
-    if (imports.length) {
-      helpers.unshift(...imports);
-    }
-  }
+  helpers.unshift(...fragmentImports(lines.slice(0, start), target));
   if (kind === 'statements') {
-    const declarations = ['javascript', 'typescript', 'matlab'].includes(
-      languageSyntax(to).id
-    )
+    // Python and Rust declare names inline. A helper parameter matching a local
+    // is not a separate declaration to copy into the fragment.
+    const declarations = [
+      'javascript',
+      'typescript',
+      'matlab',
+      'python',
+      'rust',
+    ].includes(target)
       ? []
       : declarationLines(lines.slice(0, start), emptyLines(shape, to, emit), [
           ...declaredVariables(adapted.main).keys(),
@@ -725,6 +769,9 @@ function readDirect(source, from, count, failures, toMeta, understand) {
   }
   try {
     const meta = toMeta(source, from);
+    if (from === 'rattle' && standaloneMacros(meta)) {
+      return undefined;
+    }
     const kind = programKind(meta);
     if (kind) {
       return { kind, program: meta };

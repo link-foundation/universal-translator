@@ -56,6 +56,7 @@ mod sqlite_array_updates;
 mod sqlite_boolean_calls;
 mod sqlite_continuations;
 pub(crate) mod sqlite_draw_loop;
+mod sqlite_eager;
 pub(crate) mod sqlite_files;
 mod sqlite_fixed;
 pub(crate) mod sqlite_flow;

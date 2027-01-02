@@ -118,3 +118,24 @@ export const allChoices = (entries) =>
 // One choice per language, in the version the reader would start with.
 export const defaultChoices = (entries, browserLanguages) =>
   entries.map((entry) => defaultChoice(entry, browserLanguages));
+
+// Only change the selectors that used the removed standard. The edited
+// source can itself be the standard ID and must remain untouched.
+export function removedChoiceChanges(state, removed) {
+  if (!removed) {
+    return undefined;
+  }
+  const selectors = [
+    'from',
+    'to',
+    'autoLanguage',
+    'commentFrom',
+    'commentLanguage',
+    'identifierFrom',
+    'identifierLanguage',
+  ];
+  const matching = selectors.filter((key) => state[key] === removed.id);
+  return matching.length
+    ? Object.fromEntries(matching.map((key) => [key, removed.fallback]))
+    : undefined;
+}

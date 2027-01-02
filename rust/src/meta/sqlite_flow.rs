@@ -42,14 +42,58 @@ fn fail(message: &str) -> GrammarError {
     GrammarError::new(message.to_owned())
 }
 
-// SQLite may evaluate either operand of AND or OR. Verify both, even
-// when the source language can skip one side of a compound guard.
+// Vector operands are still @ slots here. Keep raw SQL AND/OR eager
+// when recompiling recovered queries, even with a vector on the right.
+fn vector_guard(op: &str, left: Node, right: Node, lazy: bool) -> Node {
+    let mut indexed = false;
+    walk(&right, |n| {
+        indexed |= n.is("Name") && n.str("name").is_some_and(|id| id.starts_with('@'));
+    });
+    let test = binary(op, left, right);
+    if indexed {
+        test.with("lazy", lazy)
+    } else {
+        test
+    }
+}
+
 pub(crate) fn guard(
     expr: &Node,
     scope: &Scope,
     invalid: Diagnostic,
     sql: bool,
 ) -> Result<Node, GrammarError> {
+    if sql
+        && expr.is("Call")
+        && expr
+            .str("callee")
+            .is_some_and(|s| s.eq_ignore_ascii_case("iif"))
+    {
+        let args = expr.nodes("arguments");
+        let [test, yes, no] = args.as_slice() else {
+            return Err(invalid("expected a short-circuit SQLite guard"));
+        };
+        let literal = |v: &Node, n| {
+            v.is("Number") && v.str("type") != Some("real") && v.number("value") == Some(n)
+        };
+        let (op, right) = if literal(no, 0.0) {
+            ("and", yes)
+        } else if literal(yes, 1.0) {
+            ("or", no)
+        } else {
+            return Err(invalid("expected a short-circuit SQLite guard"));
+        };
+        let result = vector_guard(
+            op,
+            guard(test, scope, invalid, sql)?,
+            guard(right, scope, invalid, sql)?,
+            true,
+        );
+        if result.flag("lazy") != Some(true) {
+            return Err(invalid("expected a guarded array operand"));
+        }
+        return Ok(result);
+    }
     if expr.is(if sql { "SqlBinary" } else { "Binary" })
         && let Some(op @ ("and" | "or")) = expr.str("operator")
     {
@@ -59,25 +103,44 @@ pub(crate) fn guard(
                 .ok_or_else(|| invalid("missing guard operand"))?;
             guard(item, scope, invalid, sql)
         };
-        return Ok(binary(op, operand("left")?, operand("right")?));
+        return Ok(vector_guard(
+            op,
+            operand("left")?,
+            operand("right")?,
+            !sql && expr.flag("lazy") != Some(false),
+        ));
     }
     condition(expr, scope, invalid, sql)
 }
 
 pub(crate) fn evaluate_guard(test: &Node, values: &BTreeMap<&str, f64>) -> Option<bool> {
+    evaluate_test(test, values, None)
+}
+
+fn evaluate_test(
+    test: &Node,
+    values: &BTreeMap<&str, f64>,
+    memory: Option<&vector::Memory<'_>>,
+) -> Option<bool> {
     if test.is("Boolean") {
         return test.flag("value");
     }
     if let Some(op @ ("and" | "or")) = test.str("operator") {
-        let left = evaluate_guard(test.node("left")?, values)?;
-        let right = evaluate_guard(test.node("right")?, values)?;
+        let left = evaluate_test(test.node("left")?, values, memory)?;
+        if test.flag("lazy") == Some(true) && left == (op == "or") {
+            return Some(left);
+        }
+        let right = evaluate_test(test.node("right")?, values, memory)?;
         return Some(if op == "and" {
             left && right
         } else {
             left || right
         });
     }
-    evaluate_condition(test, values)
+    match memory {
+        Some(memory) => evaluate_condition(memory.resolve(test, values)?.as_ref(), values),
+        None => evaluate_condition(test, values),
+    }
 }
 
 // Never use a source string as the format. Every part, including
@@ -219,8 +282,9 @@ fn bounded(steps: &[Step], width: usize, requested: Option<bool>) -> Option<bool
     // Separate control transfers and outputs from ordinary assignments.
     // The total row cap also bounds straight-line arithmetic.
     let mut transitions = 600_000_usize;
-    // Beyond 20,000 rows, keep the same payload budget as 20,000
-    // full vectors of maximum-width safe integers.
+    // Allow 512 MiB of cumulative copying only if the combined
+    // vector payload stays within 4 KiB on every row.
+    let mut byte_limit = 512 * 1024 * 1024;
     let row_limit = row_allowance(2_400_000, width);
     let mut bytes = 0_usize;
     let mut rows = row_limit;
@@ -244,29 +308,40 @@ fn bounded(steps: &[Step], width: usize, requested: Option<bool>) -> Option<bool
         grouped_storage = grouped_storage.and_then(|left| left.checked_sub(memory.carried));
         storage.or(grouped_storage)?;
         bytes = bytes.checked_add(memory.bytes)?;
-        if bytes > 20_000 * 1024 * vector::MAX_INTEGER_BYTES && row_limit - rows >= 20_000 {
+        if memory.bytes > 4096 {
+            byte_limit = 20_000 * 1024 * vector::MAX_INTEGER_BYTES;
+        }
+        if bytes > byte_limit && row_limit - rows >= 20_000 {
             return None;
         }
         rows = rows.checked_sub(1)?;
         if step.key.is_none() || step.next != pc + 1 {
             transitions = transitions.checked_sub(1)?;
         }
+        // Keep scalar arithmetic borrowed even when a loop updates an array.
+        let reads = memory.reads[pc];
         if let Some(guard) = &step.guard {
-            pc = if evaluate_guard(memory.resolve(guard, &values)?.as_ref(), &values)? {
+            pc = if evaluate_test(guard, &values, reads.then_some(&memory))? {
                 pc + 1
             } else {
                 step.next
             };
         } else {
             if let Some(expr) = &step.value {
+                let evaluate = |expr: &Node| {
+                    if reads {
+                        evaluate_integer(memory.resolve(expr, &values)?.as_ref(), &values)
+                    } else {
+                        evaluate_integer(expr, &values)
+                    }
+                };
                 if let Some(key) = step.key.as_deref()
                     && !columns.contains(key)
                 {
                     if vector::creates(expr) || expr.is("IndexAssignment") {
                         memory.write(key, expr, &values)?;
                     } else {
-                        let result =
-                            evaluate_integer(memory.resolve(expr, &values)?.as_ref(), &values)?;
+                        let result = evaluate(expr)?;
                         values.insert(key, result);
                     }
                 } else {
@@ -278,10 +353,7 @@ fn bounded(steps: &[Step], width: usize, requested: Option<bool>) -> Option<bool
                             return sizes.get(part.str("name")?).copied();
                         }
                         let real = super::sqlite_fixed::operand(part, false);
-                        let result = evaluate_integer(
-                            memory.resolve(real.unwrap_or(part), &values)?.as_ref(),
-                            &values,
-                        )?;
+                        let result = evaluate(real.unwrap_or(part))?;
                         if part.is("Index")
                             && memory.strings.contains(part.node("array")?.str("name")?)
                         {
@@ -409,6 +481,74 @@ fn stack_pop(body: &[Step], position: usize) -> bool {
                     .is_some_and(|v| v.is("IndexAssignment") && depth(v) == Some(top))
                     && body.get(i + 1).is_some_and(|next| moves(next, "add"))
         })
+}
+
+// SQL loop reconstruction may repeat the read and specialize the
+// zero branch. Every update must increment its own bucket by one.
+// The bounded simulation still validates termination and all indices.
+fn frequency_read(body: &[Step], step: &Step) -> Option<()> {
+    fn named(n: &Node) -> Option<&str> {
+        n.is("Name").then(|| n.str("name")).flatten()
+    }
+    let key = step.key.as_deref()?;
+    let read = step.value.as_ref().filter(|v| v.is("Index"))?;
+    let table = named(read.node("array")?)?;
+    let index = named(read.node("index")?)?;
+    if index == key {
+        return None;
+    }
+    for row in body {
+        if row.key.as_deref() == Some(key) {
+            let other = row.value.as_ref().filter(|v| v.is("Index"))?;
+            if named(other.node("array")?)? != table || named(other.node("index")?)? != index {
+                return None;
+            }
+        }
+        if row.key.as_deref() == Some(table) {
+            let write = row.value.as_ref().filter(|v| v.is("IndexAssignment"))?;
+            let sum = write.node("value").filter(|v| v.is("Binary"))?;
+            let old = sum.node("left").filter(|v| v.is("Index"))?;
+            let dest = write.node("index")?;
+            let src = old.node("index")?;
+            if sum.str("operator")? != "add"
+                || !sum.node("right")?.is_number(1.0)
+                || named(old.node("array")?)? != table
+                || !(dest.is_number(0.0) && src.is_number(0.0)
+                    || named(dest) == Some(key) && named(src) == Some(key))
+            {
+                return None;
+            }
+        }
+    }
+    Some(())
+}
+
+// Union-find path halving updates one link to the grandparent and follows
+// the updated link. The simulation still checks every index and termination.
+fn path_halving(body: &[Step], position: usize) -> Option<()> {
+    let [write, read] = body else { return None };
+    if position != 1 {
+        return None;
+    }
+    let table = write.key.as_deref()?;
+    let cursor = read.key.as_deref()?;
+    let at_cursor = |n: &Node| n.is("Name") && n.str("name") == Some(cursor);
+    let link = |n: &Node| {
+        n.is("Index")
+            && n.node("array")
+                .is_some_and(|a| a.is("Name") && a.str("name") == Some(table))
+    };
+    let write = write.value.as_ref().filter(|v| v.is("IndexAssignment"))?;
+    let outer = write.node("value")?;
+    let inner = outer.node("index")?;
+    let read = read.value.as_ref()?;
+    (at_cursor(write.node("index")?)
+        && link(outer)
+        && link(inner)
+        && at_cursor(inner.node("index")?)
+        && link(read)
+        && at_cursor(read.node("index")?))
+    .then_some(())
 }
 
 type Scope<'a> = BTreeMap<&'a str, &'a str>;
@@ -576,7 +716,11 @@ impl<'a> Builder<'a> {
             for (position, step) in body.iter().enumerate() {
                 if step.key.as_ref().is_some_and(|k| tested.contains(k)) {
                     let value = step.value.as_ref()?;
-                    if value.is("IndexAssignment") || stack_pop(body, position) {
+                    if value.is("IndexAssignment")
+                        || stack_pop(body, position)
+                        || frequency_read(body, step).is_some()
+                        || path_halving(body, position).is_some()
+                    {
                         continue;
                     }
                     let mut feedback = false;
@@ -584,7 +728,10 @@ impl<'a> Builder<'a> {
                         feedback |= n.is("Index")
                             && n.node("array")
                                 .and_then(|a| a.str("name"))
-                                .is_some_and(|key| written.contains(key));
+                                // Loop-local vectors are freshly initialized on every pass.
+                                .is_some_and(|key| {
+                                    scope.contains_key(key) && written.contains(key)
+                                });
                     });
                     if feedback {
                         return None;
@@ -621,7 +768,8 @@ impl<'a> Builder<'a> {
                 }
                 "Declaration" | "Assignment" if item.node("value").is_some_and(vector::creates) => {
                     let key = item.str("name")?;
-                    if depth != 0 && !item.is("Declaration") {
+                    if depth != 0 && !item.is("Declaration") && !vector::words(item.node("value")?)
+                    {
                         return None;
                     }
                     let value = vector::init(item.node("value")?, &scope, &fail, false)?;
@@ -904,6 +1052,9 @@ impl Flow {
         let main = super::rewrite(main, |mut v| {
             if v.is("NewArray") {
                 v.remove("nonempty");
+            }
+            if v.is("Binary") {
+                v.remove("lazy");
             }
             v
         });

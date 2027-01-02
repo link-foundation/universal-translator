@@ -682,6 +682,9 @@ fn read_operation(
             let Some(local) = values.locals.get_mut(index) else {
                 return Err(reader.error("unknown local index"));
             };
+            if *local == Some(ValueKind::Scratch) {
+                return Err(reader.error("unexpected use of WebAssembly temporary"));
+            }
             if opcode == 0x20 {
                 Ok(Operation {
                     instruction: Instruction::Load(index),
@@ -753,6 +756,36 @@ impl BodyValues {
         } else {
             index
         }
+    }
+
+    // local.set t, f64.reinterpret_i64, local.get t, f64.reinterpret_i64
+    // moves the right operand aside while interpreting the left operand.
+    fn unpack_pair(&mut self, reader: &mut Reader<'_>) -> Result<bool> {
+        if !self.stack.ends_with(&[RealBits, RealBits]) {
+            return Ok(false);
+        }
+        let mut cursor = *reader;
+        let slot = cursor.uint()?;
+        if !cursor.take_if(0xbf)
+            || !cursor.take_if(0x20)
+            || cursor.uint()? != slot
+            || !cursor.take_if(0xbf)
+        {
+            return Ok(false);
+        }
+        let index = self.local_index(slot);
+        let Some(temp) = self
+            .locals
+            .get_mut(index)
+            .filter(|kind| kind.is_none() || **kind == Some(ValueKind::Scratch))
+        else {
+            return Err(reader.error("invalid WebAssembly real temporary"));
+        };
+        *temp = Some(ValueKind::Scratch);
+        let start = self.stack.len() - 2;
+        self.stack[start..].fill(Real);
+        reader.offset = cursor.offset;
+        Ok(true)
     }
 
     fn widen_signed(&mut self, reader: &Reader<'_>) -> Result<()> {
@@ -900,6 +933,9 @@ fn read_body(
             return Err(reader.error("too many instructions in an expression"));
         }
         let opcode = reader.byte()?;
+        if dispatch.is_some() && opcode == 0x21 && values.unpack_pair(&mut reader)? {
+            continue;
+        }
         if let Some(allocator) = calls.allocator
             && memory_operations::array_instruction(
                 &mut reader,

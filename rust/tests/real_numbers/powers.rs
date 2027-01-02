@@ -108,3 +108,48 @@ fn generated_csharp_powers_translate_to_targets_without_imports() {
         }
     }
 }
+
+#[test]
+fn nested_powers_preserve_the_default_and_explicit_groupings() {
+    let source =
+        "console.log(5 ** 3 ** 2);\nconsole.log((5 ** 3) ** 2);\nconsole.log(5 ** (3 ** 2));";
+    for target in ["python@2", "bash", "llvm", "sql"] {
+        read_back(source, target);
+        let output = translate(source, "javascript", target);
+        let restored = translate(&output, target, "javascript");
+        assert_eq!(
+            restored.trim(),
+            source.replace("5 ** (3 ** 2)", "5 ** 3 ** 2")
+        );
+    }
+}
+
+#[test]
+fn refuses_out_of_range_nested_powers_and_truncating_sql_casts() {
+    let translator = Translator::new();
+    for target in ["bash", "sql"] {
+        for expr in ["2 ** 8 ** 2", "0 ** 2 ** 54"] {
+            assert!(
+                translator
+                    .translate(
+                        &format!("console.log({expr});"),
+                        "javascript",
+                        target,
+                        Mode::default()
+                    )
+                    .is_err()
+            );
+        }
+    }
+    for expr in [
+        "pow(2, 3)",
+        "CAST(pow(2, -1) AS INTEGER)",
+        "CAST(pow(2, 54) AS INTEGER)",
+    ] {
+        assert!(
+            translator
+                .to_meta(&format!("SELECT {expr};"), "sql")
+                .is_err()
+        );
+    }
+}

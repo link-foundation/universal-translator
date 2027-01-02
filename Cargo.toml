@@ -38,10 +38,12 @@ include = [
     "/examples/rosetta/1018.json",
     "/examples/rosetta/10192.json",
     "/examples/rosetta/10203.json",
+    "/examples/rosetta/10225.json",
     "/examples/rosetta/10230.json",
     "/examples/rosetta/10265.json",
     "/examples/rosetta/10271.json",
     "/examples/rosetta/10323.json",
+    "/examples/rosetta/10508.json",
     "/examples/rosetta/10551.json",
     "/examples/rosetta/10558.json",
     "/examples/rosetta/10608.json",
@@ -49,6 +51,7 @@ include = [
     "/examples/rosetta/10834.json",
     "/examples/rosetta/1090.json",
     "/examples/rosetta/1141.json",
+    "/examples/rosetta/11500.json",
     "/examples/rosetta/11503.json",
     "/examples/rosetta/11571.json",
     "/examples/rosetta/11579.json",
@@ -60,6 +63,7 @@ include = [
     "/examples/rosetta/11753.json",
     "/examples/rosetta/11844.json",
     "/examples/rosetta/11893.json",
+    "/examples/rosetta/11933.json",
     "/examples/rosetta/11937.json",
     "/examples/rosetta/11947.json",
     "/examples/rosetta/11965.json",
@@ -67,6 +71,7 @@ include = [
     "/examples/rosetta/12027.json",
     "/examples/rosetta/12040.json",
     "/examples/rosetta/12055.json",
+    "/examples/rosetta/12109.json",
     "/examples/rosetta/12142.json",
     "/examples/rosetta/1219.json",
     "/examples/rosetta/12312.json",
@@ -90,6 +95,7 @@ include = [
     "/examples/rosetta/13292.json",
     "/examples/rosetta/13296.json",
     "/examples/rosetta/13299.json",
+    "/examples/rosetta/13300.json",
     "/examples/rosetta/13317.json",
     "/examples/rosetta/13386.json",
     "/examples/rosetta/13394.json",
@@ -104,6 +110,7 @@ include = [
     "/examples/rosetta/13614.json",
     "/examples/rosetta/13641.json",
     "/examples/rosetta/13766.json",
+    "/examples/rosetta/13784.json",
     "/examples/rosetta/13823.json",
     "/examples/rosetta/13856.json",
     "/examples/rosetta/13886.json",
@@ -131,12 +138,16 @@ include = [
     "/examples/rosetta/18312.json",
     "/examples/rosetta/18433.json",
     "/examples/rosetta/18523.json",
+    "/examples/rosetta/18580.json",
     "/examples/rosetta/18610.json",
+    "/examples/rosetta/18628.json",
+    "/examples/rosetta/18638.json",
     "/examples/rosetta/18741.json",
     "/examples/rosetta/18956.json",
     "/examples/rosetta/19.json",
     "/examples/rosetta/1952.json",
     "/examples/rosetta/1975.json",
+    "/examples/rosetta/2006.json",
     "/examples/rosetta/20085.json",
     "/examples/rosetta/20278.json",
     "/examples/rosetta/20283.json",
@@ -148,9 +159,11 @@ include = [
     "/examples/rosetta/20284.json",
     "/examples/rosetta/20589.json",
     "/examples/rosetta/20632.json",
+    "/examples/rosetta/21051.json",
     "/examples/rosetta/21137.json",
     "/examples/rosetta/21902.json",
     "/examples/rosetta/2206.json",
+    "/examples/rosetta/2208.json",
     "/examples/rosetta/2221.json",
     "/examples/rosetta/22236.json",
     "/examples/rosetta/22873.json",
@@ -202,6 +215,7 @@ include = [
     "/examples/rosetta/6683.json",
     "/examples/rosetta/6730.json",
     "/examples/rosetta/6821.json",
+    "/examples/rosetta/6833.json",
     "/examples/rosetta/6990.json",
     "/examples/rosetta/7117.json",
     "/examples/rosetta/7183.json",
@@ -248,6 +262,7 @@ include = [
     "/examples/rosetta/9835.json",
     "/examples/rosetta/9863.json",
     "/examples/rosetta/9861.json",
+    "/examples/rosetta/9910.json",
     "/examples/rosetta/9920.json",
     "/examples/rosetta/empty/**",
     "/examples/rosetta/fibonacci/**",
@@ -800,6 +815,10 @@ name = "rattle_contracts"
 path = "rust/tests/rattle_contracts.rs"
 
 [[test]]
+name = "rattle_diagnostics"
+path = "rust/tests/rattle_diagnostics.rs"
+
+[[test]]
 name = "rattle_library"
 path = "rust/tests/rattle_library.rs"
 
@@ -814,3 +833,15 @@ path = "rust/tests/rattle_values.rs"
 [[test]]
 name = "rattle_attributes"
 path = "rust/tests/rattle_attributes.rs"
+
+[[test]]
+name = "sqlite_scanner"
+path = "rust/tests/sqlite_scanner.rs"
+
+[[test]]
+name = "sqlite_turns"
+path = "rust/tests/sqlite_turns.rs"
+
+[[test]]
+name = "sqlite_lifetimes"
+path = "rust/tests/sqlite_lifetimes.rs"

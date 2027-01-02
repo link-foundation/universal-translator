@@ -786,7 +786,7 @@ modules:
           sha256 822350cd8908a48411637127f480549b396f6aa1c89c988f1b9b951954d56937
           reexports
         js/src/grammar/tree-sitter-syntax.js
-          sha256 008a6062873b57e1ff94f8eb9e7009e6c17eb4acd9ba9a7c12d390c4dacac9fc
+          sha256 2be5f251ce41837550bba640271fb5f5681670544652ca5f492df42857add066
           reexports
       rust
         rust/src/grammar_workspace/tree_sitter.rs
@@ -801,7 +801,7 @@ modules:
         implementations
           javascript
             js/src/grammar/tree-sitter-syntax.d.ts function createTreeSitterSyntax 9
-            js/src/grammar/tree-sitter-syntax.js function createTreeSitterSyntax 44
+            js/src/grammar/tree-sitter-syntax.js function createTreeSitterSyntax 57
       externals
         implementations
           javascript

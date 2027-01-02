@@ -1222,7 +1222,7 @@ fn size<const N: usize>(data: &[u8; N]) -> usize { N }`;
   for (const part of [
     'Buffer<T, const N: usize>([T; N])',
     'size<const N: usize>',
-    'return N;',
+    '\n    N\n}',
   ]) {
     assert.ok(out.includes(part), out);
   }
@@ -1437,4 +1437,28 @@ fn init() {
     assert.ok(out.includes(part), out);
   }
   assert.equal(translator.translate(out, 'rattle', 'rattle'), out);
+});
+
+it('preserves named union fields without converting them to sequential storage', () => {
+  const source = `pub union Bits<T> {
+    /// Interpret the same storage as a word
+    pub whole: u16,
+    other: T,
+}
+fn main() {}`;
+  const meta = translator.toMeta(source, 'rattle');
+  const item = meta.rattle.structures[0];
+  assert.equal(item.kind, 'RattleUnion');
+  assert.deepEqual(
+    item.fields.map((field) => field.name),
+    ['whole', 'other']
+  );
+  item.fields[0].spelling = 'u32';
+  const out = translator.fromMeta(meta, 'rattle');
+  assert.match(out, /pub union Bits<T> \{/u);
+  assert.match(out, /same storage as a word\n {4}pub whole: u32,/u);
+  assert.equal(translator.translate(out, 'rattle', 'rattle'), out);
+  for (const bad of ['union Byte;', 'union Byte(u8);', 'union Byte {}']) {
+    assert.throws(() => translator.toMeta(bad, 'rattle'), /union/u);
+  }
 });

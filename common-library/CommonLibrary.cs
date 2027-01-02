@@ -342,6 +342,11 @@ namespace UniversalTranslator.CommonLibrary
 
         public static bool TryTruncateFile(string path, int size)
         {
+            return TryTruncateFile(path, (long)size);
+        }
+
+        public static bool TryTruncateFile(string path, long size)
+        {
             try
             {
                 if (size < 0 || !IsFile(path)) return false;

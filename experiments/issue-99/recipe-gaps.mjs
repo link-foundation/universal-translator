@@ -16,6 +16,7 @@ const records = (path) =>
     .map((line) => JSON.parse(line));
 const typed = new Set(records(typedFile).map((entry) => entry.pageid));
 for (const { pageid, rows } of records(controlledFile)) {
+  let standalone;
   for (const id of ['typed', 'bash', 'sql', 'nasm']) {
     if (
       id === 'typed'
@@ -23,6 +24,19 @@ for (const { pageid, rows } of records(controlledFile)) {
         : profiles[id].reviewed.includes(pageid)
     ) {
       continue;
+    }
+    // Some contracts supply the independent input directly (e.g. SQL on
+    // 7796). Adding a second copy would invalidate the supplemental manifest.
+    if (id !== 'typed') {
+      standalone ??= JSON.parse(
+        readFileSync(
+          new URL(`../../examples/rosetta/${pageid}.json`, import.meta.url),
+          'utf8'
+        )
+      ).sources;
+      if (Object.hasOwn(standalone, id)) {
+        continue;
+      }
     }
     let stage = '';
     try {

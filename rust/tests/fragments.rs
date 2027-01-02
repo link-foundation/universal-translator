@@ -833,3 +833,70 @@ fn sql_control_flow_rejects_altered_targets_and_extra_effects() {
         assert!(parse_fragment(&changed, "sql").is_err(), "{changed}");
     }
 }
+
+#[test]
+fn python_fragment_escapes_a_free_loop_variable_but_keeps_the_builtin() {
+    assert_eq!(translate("pass", "javascript", "python"), "pass_\n");
+    assert_eq!(translate("pass + 1", "javascript", "python"), "pass_ + 1\n");
+    assert_eq!(translate("print", "javascript", "python"), "print\n");
+}
+
+#[test]
+fn python_fragment_does_not_repeat_a_helper_with_a_matching_index_parameter() {
+    let python = r#"# Universal Translator Unicode scalar operation: ut_scalar_at
+def ut_scalar_at(text, index):
+    return text[index:index + 1] if index >= 0 else ""
+
+for index in range(size):
+    first = ut_scalar_at(input, index)
+"#;
+    assert_eq!(translate(python, "python", "python"), python);
+}
+
+#[test]
+fn python_fragment_keeps_the_binding_and_arguments_of_a_map_mutation() {
+    let js = r#"import { mapSet } from './common-library.mjs';
+mapSet(colors, "blue", 2);
+"#;
+    let python = r#"from common_library import map_set
+map_set(colors, "blue", 2)
+"#;
+    assert_eq!(translate(js, "javascript", "python"), python);
+    assert_eq!(translate(python, "python", "javascript"), js);
+}
+
+#[test]
+fn rust_fragment_keeps_the_binding_and_mutable_map_argument() {
+    let js = r#"import { mapSet } from './common-library.mjs';
+mapSet(colors, "blue", 2);
+"#;
+    let rust = r#"mod common_library;
+use common_library::{map_set};
+map_set(&mut colors, "blue", 2);
+"#;
+    assert_eq!(translate(js, "javascript", "rust"), rust);
+    assert_eq!(translate(rust, "rust", "javascript"), js);
+}
+
+#[test]
+fn rust_fragment_does_not_repeat_a_helper_with_a_matching_index_parameter() {
+    let python = r#"# Universal Translator Unicode scalar operation: ut_scalar_at
+def ut_scalar_at(text, index):
+    return text[index:index + 1] if index >= 0 else ""
+
+for index in range(size):
+    first = ut_scalar_at(input, index)
+"#;
+    let rust = translate(python, "python", "rust");
+    assert_eq!(rust.matches("fn ut_scalar_at(").count(), 1);
+    assert_eq!(translate(&rust, "rust", "python"), python);
+}
+
+#[test]
+fn python_fragment_preserves_truncating_arithmetic_helpers() {
+    let js = "number % 15;\n";
+    let python = translate(js, "javascript", "python");
+    assert!(python.contains("def ut_integer_divide("));
+    assert!(python.contains("def ut_integer_remainder("));
+    assert_eq!(translate(&python, "python", "javascript"), js);
+}

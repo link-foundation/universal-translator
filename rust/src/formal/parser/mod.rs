@@ -882,7 +882,8 @@ impl Parser {
                     let mutable = self.syntax.preserve_borrows && self.accept("mut");
                     let php_reference = self.syntax.id == "php" && self.accept("&");
                     let pattern = if self.syntax.preserve_borrows
-                        && (self.is("[")
+                        && (self.kind(0) == TokenType::MacroTree
+                            || self.is("[")
                             || self.is("(")
                             || self.is("&")
                             || self.is("ref")
@@ -971,9 +972,13 @@ impl Parser {
         let mut words = Vec::new();
         let mut depth = 0i64;
         let mut parens = 0i64;
+        let mut brackets = 0i64;
         loop {
             let token = self.current();
-            depth += annotations::type_depth(&token.value);
+            // Inside arrays, shifts in the length cannot open or close a generic.
+            if brackets == 0 || matches!(token.value.as_str(), "[" | "]") {
+                depth += annotations::type_depth(&token.value);
+            }
             let stops = token.kind == TokenType::Newline
                 || ["{", "=", "=>", ",", ")", ";"].contains(&token.value.as_str());
             if (depth == 0 && parens == 0 && stops) || token.kind == TokenType::End {
@@ -983,10 +988,16 @@ impl Parser {
                 match token.value.as_str() {
                     "(" => parens += 1,
                     ")" => parens -= 1,
+                    "[" => brackets += 1,
+                    "]" => brackets -= 1,
                     _ => {}
                 }
             }
-            words.push(self.next_value()?);
+            if self.syntax.id == "rattle" && token.kind == TokenType::Text {
+                words.push(format!("{:?}", self.next_value()?));
+            } else {
+                words.push(self.next_value()?);
+            }
         }
         if self.syntax.id == "rattle"
             && words.len() == 1
@@ -998,7 +1009,7 @@ impl Parser {
         if self.syntax.preserve_borrows
             && (words
                 .iter()
-                .any(|word| matches!(word.as_str(), "(" | "mut" | "*"))
+                .any(|word| matches!(word.as_str(), "(" | "mut" | "*" | "pin" | "="))
                 || words.iter().any(|word| word == "'static")
                 || words == ["String"]
                 || (words.first().is_some_and(|word| word == "&")
@@ -1428,14 +1439,15 @@ impl Parser {
         if self.is_command_call(0) {
             return self.command_call(None);
         }
-        // A labelled block at statement start ends before an infix operator.
+        // A block at statement start ends before an infix operator.
         // In particular, a following '*' can begin a dereference assignment.
-        let expression =
-            if self.syntax.preserve_borrows && crate::formal::rattle_contracts::labelled(self) {
-                self.postfix()?
-            } else {
-                self.expression()?
-            };
+        let expression = if (self.syntax.id == "rattle" && self.is("{"))
+            || (self.syntax.preserve_borrows && crate::formal::rattle_contracts::labelled(self))
+        {
+            self.postfix()?
+        } else {
+            self.expression()?
+        };
         let mut expression = self.question_suffix(expression)?;
         if expression.is("RattleUpdate") {
             self.end_statement()?;
@@ -1565,11 +1577,12 @@ impl Parser {
             let after = self.after_parentheses(offset + 1);
             return self.kind(after - 1) != TokenType::Newline
                 && matches!(self.kind(after), TokenType::Symbol | TokenType::Name)
-                && self
-                    .levels
-                    .iter()
-                    .flatten()
-                    .any(|(_, surfaces)| surfaces.contains(&self.value(after)));
+                && (power_symbol(self.syntax.id) == Some(self.value(after))
+                    || self
+                        .levels
+                        .iter()
+                        .flatten()
+                        .any(|(_, surfaces)| surfaces.contains(&self.value(after))));
         }
         (matches!(
             following.kind,
@@ -1788,6 +1801,7 @@ impl Parser {
         }
         let start = self.position;
         let mut left = self.binary(level + 1)?;
+        let mut chained = false;
         loop {
             // The outer rule observes only the final node of a binary chain.
             if left.kind == "Binary" && left.origin.is_none() {
@@ -1833,6 +1847,14 @@ impl Parser {
             let after = self.operator_comments()?;
             let right = self.binary(level + 1)?;
             left = binary(operator, left, right);
+            if chained {
+                left.set("rattleChain", true);
+            }
+            chained = self.syntax.id == "rattle"
+                && matches!(
+                    operator,
+                    "less" | "lessOrEqual" | "greater" | "greaterOrEqual" | "equal" | "notEqual"
+                );
             if !before.is_empty() {
                 left.set("beforeOperator", before);
             }
@@ -1981,7 +2003,7 @@ impl Parser {
             let indexable = if self.syntax.preserve_borrows {
                 matches!(
                     expression.kind.as_str(),
-                    "Name" | "Method" | "RattleInvocation"
+                    "Name" | "Method" | "RattleInvocation" | "Binary" | "RattleBlock"
                 ) || crate::formal::arrays::computed_array(&expression.kind)
             } else {
                 self.syntax.id == "cpp" && matches!(expression.kind.as_str(), "Call" | "Index")
@@ -2079,6 +2101,9 @@ impl Parser {
                 .then(|| self.cpp_string_pointer_argument(&expression))
                 .flatten();
             if self.is("(") {
+                if let Some(target) = self.callable_field(&expression) {
+                    expression = target;
+                }
                 let mut values = self.direct_arguments(&expression)?;
                 if let Some(argument) = pointer_argument {
                     if argument.is("Text") {

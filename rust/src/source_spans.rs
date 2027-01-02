@@ -46,6 +46,8 @@ pub(crate) struct Line {
 }
 
 pub(crate) fn lines(source: &str) -> Vec<Line> {
+    // Match ECMAScript whitespace, including a BOM but excluding NEXT LINE.
+    let space = |c: char| c == '\u{feff}' || (c != '\u{85}' && c.is_whitespace());
     let mut at = 0;
     source
         .split('\n')
@@ -54,7 +56,7 @@ pub(crate) fn lines(source: &str) -> Vec<Line> {
             let result = Line {
                 start: at,
                 end: at + text.len(),
-                indent: text.len() - text.trim_start().len(),
+                indent: text.len() - text.trim_start_matches(space).len(),
             };
             at += line.len() + 1;
             result
@@ -71,7 +73,10 @@ pub(crate) fn remap(
     let mut result = Vec::new();
     for (row, original) in positions.iter().enumerate() {
         let Some(old) = before.get(row) else { continue };
-        let Some(current) = original.and_then(|row| after.get(row - 1)) else {
+        let Some(current) = original
+            .and_then(|row| row.checked_sub(1))
+            .and_then(|row| after.get(row))
+        else {
             continue;
         };
         for &(start, end) in spans {

@@ -32,7 +32,7 @@ const rust = process.env.JVM_RUST_TRANSLATOR
   ? rustEngine(process.env.JVM_RUST_TRANSLATOR)
   : undefined;
 it('binds each Jasmin class to a unique priority page and its runs', () => {
-  assert.equal(cases.size, 489);
+  assert.equal(cases.size, 515);
   assert.equal(cases.size, ids.length);
   const line = manifest.split('\n')[0];
   const row = JSON.parse(line);
@@ -80,6 +80,9 @@ it('rejects corrupted slot hints, branches, stack effects and allocator instruct
     [10805, [0x3a, 1, 0x19, 1], 3, 2, /wrong typed local slot/u],
     [10805, [0, 128, 0, 2, 0, 0, 0, 55], 1, 3, /stack limit exceeded/u],
     [10805, [0x59, 0x16, 2, 0xb8], 2, 0, /invalid typed array allocator/u],
+    [2257, [0x88, 0x31], 1, 0x2f, /typed operand stack mismatch/u],
+    [2257, [0x59, 0x18, 2, 0xb8], 1, 0x16, /wrong typed local slot/u],
+    [2257, [0xbc, 7, 0x59], 1, 11, /typed operand stack mismatch/u],
   ]) {
     const bytes = Buffer.from(cases.get(id).binaries['jvm-class'][0], 'base64');
     assert.deepEqual(

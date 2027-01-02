@@ -38,7 +38,7 @@ modules:
     files
       javascript
         js/src/formal/annotations.js
-          sha256 c4553dc1f74081f5c0b968966d042a7048ae227bda261d029288a0288ce87a71
+          sha256 7bd90d559cc7681a4783c5406e78d9e0d9f39c4fd28343f1a38763d643f5dfd5
           reexports
       rust
         rust/src/formal/parser/annotations.rs
@@ -60,7 +60,7 @@ modules:
       prototypelength
         implementations
           javascript
-            js/src/formal/annotations.js function prototypeLength 85
+            js/src/formal/annotations.js function prototypeLength 90
           rust
             rust/src/formal/parser/annotations.rs function prototype_length 202
       pythonparameter
@@ -70,7 +70,7 @@ modules:
       rejectcarrayparametersize
         implementations
           javascript
-            js/src/formal/annotations.js function rejectCArrayParameterSize 148
+            js/src/formal/annotations.js function rejectCArrayParameterSize 153
           rust
             rust/src/formal/parser/annotations.rs function reject_c_array_parameter_size 17
       typedepth
@@ -82,13 +82,13 @@ modules:
       typeheadlength
         implementations
           javascript
-            js/src/formal/annotations.js function typeHeadLength 48
+            js/src/formal/annotations.js function typeHeadLength 53
           rust
             rust/src/formal/parser/annotations.rs function type_head_length 158
       withannotations
         implementations
           javascript
-            js/src/formal/annotations.js function withAnnotations 173
+            js/src/formal/annotations.js function withAnnotations 178
   'module:js/src/formal/argument-passing.js'
     kind module
     files
@@ -128,19 +128,19 @@ modules:
     files
       javascript
         js/src/formal/array-aliases.js
-          sha256 fabeef2e55a9a2c2699e218247724625e6968c0b5ea12c28c20c76958d7a1b6b
+          sha256 42f7b7797e269dd935f2237f8de87ade0c7f3289ef8a6789279c8ae20f31a80d
           reexports
       rust
         rust/src/formal/rules/argument_passing/array_aliases.rs
-          sha256 fdb270c16227b5c5679fb525b92a4e3f7238d83ee35b085fc544191b6c3b1d3f
+          sha256 8214f6de241cf8379458e9d8c83182c567297229f6657b0ec80c0cdc95141f60
           reexports
     api
       resolvearrayaliases
         implementations
           javascript
-            js/src/formal/array-aliases.js function resolveArrayAliases 625
+            js/src/formal/array-aliases.js function resolveArrayAliases 654
           rust
-            rust/src/formal/rules/argument_passing/array_aliases.rs function resolve_array_aliases 675
+            rust/src/formal/rules/argument_passing/array_aliases.rs function resolve_array_aliases 703
   'module:js/src/formal/array-growth.js'
     kind module
     files
@@ -270,23 +270,23 @@ modules:
     files
       javascript
         js/src/formal/array-returns.js
-          sha256 81cd4fa9e73df8f5c71510b3214a897755df6bfacef5e94718b0772d652d18f1
+          sha256 890420607f660337de7a9a0063c0caf90f95820d0a5fbe17ef3bc81bb599368d
           reexports
       rust
         rust/src/formal/array_returns.rs
-          sha256 82ce67310ba2c2d82c89e634496ed670c10ceaaf3cb904d15cd974906e34621e
+          sha256 9575c6bc20d8d00999aa369a9a19ac4b0f429f87b6cfd0370b3040f740ea932e
           reexports
     api
       lowerarrayreturns
         implementations
           javascript
-            js/src/formal/array-returns.js function lowerArrayReturns 20
+            js/src/formal/array-returns.js function lowerArrayReturns 21
           rust
             rust/src/formal/array_returns.rs function lower_array_returns 23
       raisearrayreturns
         implementations
           javascript
-            js/src/formal/array-returns.js function raiseArrayReturns 66
+            js/src/formal/array-returns.js function raiseArrayReturns 67
           rust
             rust/src/formal/array_returns.rs function raise_array_returns 66
   'module:js/src/formal/array-spellings.js'
@@ -963,11 +963,11 @@ modules:
     files
       javascript
         js/src/formal/collection-writer.js
-          sha256 ef30fa5cfab35bf7874115aa549424470073dbac860c46511978f48569c9c18d
+          sha256 25ec2b5686c401bc1144b94745ea4512495d2a1ed324c2862974f9818d37bdbb
           reexports
       rust
         rust/src/formal/collection_writer.rs
-          sha256 84b90b33ead75387c66c8aea609de76980c1585f6854cb0ba93d722866e6de7e
+          sha256 20ddd24bc8ed0f9763769a33f34aa1b8462daff7f75c3c107bf18021a2c9e1fc
           reexports
     api
       collectionname
@@ -1023,21 +1023,21 @@ modules:
     files
       javascript
         js/src/formal/common-library.js
-          sha256 3226d304e308e3b07dd9fb0dba0a64c0ef1ca97a217b4cb188c53a92582e6ed8
+          sha256 641cd336a3ed7616844c257f84728e3e463dfd53339dd723d33ce6a660c6edc4
           reexports
       rust
         rust/src/formal/common_library.rs
-          sha256 e60cae5cb6b79676500b388314a602b434b049a5c2c4806b1298868f3afe02ae
+          sha256 676fa9f2a8b8d9175f8e3e69369bcc2b8734dbe8d15096c66652f1091f6c85c0
           reexports
     api
       commonlibraryaccess
         implementations
           javascript
-            js/src/formal/common-library.js VariableDeclarator commonLibraryAccess 50
+            js/src/formal/common-library.js VariableDeclarator commonLibraryAccess 56
       commonlibraryoperations
         implementations
           javascript
-            js/src/formal/common-library.js VariableDeclarator commonLibraryOperations 34
+            js/src/formal/common-library.js VariableDeclarator commonLibraryOperations 40
       libraryimports
         implementations
           rust
@@ -1049,25 +1049,25 @@ modules:
       rcommonlibrarypath
         implementations
           javascript
-            js/src/formal/common-library.js VariableDeclarator rCommonLibraryPath 41
+            js/src/formal/common-library.js VariableDeclarator rCommonLibraryPath 47
       recognizecommonlibrary
         implementations
           javascript
-            js/src/formal/common-library.js function recognizeCommonLibrary 291
+            js/src/formal/common-library.js function recognizeCommonLibrary 314
           rust
-            rust/src/formal/common_library.rs function recognize_common_library 353
+            rust/src/formal/common_library.rs function recognize_common_library 366
       spellcommonlibrary
         implementations
           javascript
-            js/src/formal/common-library.js function spellCommonLibrary 469
+            js/src/formal/common-library.js function spellCommonLibrary 512
           rust
-            rust/src/formal/common_library.rs function spell_common_library 545
+            rust/src/formal/common_library.rs function spell_common_library 581
       usecommonlibrary
         implementations
           javascript
-            js/src/formal/common-library.js function useCommonLibrary 150
+            js/src/formal/common-library.js function useCommonLibrary 160
           rust
-            rust/src/formal/common_library.rs function use_common_library 170
+            rust/src/formal/common_library.rs function use_common_library 176
   'module:js/src/formal/conditional-growth.js'
     kind module
     files

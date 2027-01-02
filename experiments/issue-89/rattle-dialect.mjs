@@ -5,7 +5,16 @@ import { lstatSync, realpathSync, readFileSync, readdirSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import { join, relative, sep } from 'node:path';
 import { createTranslator } from '../../js/src/index.js';
-import { sourceTokens } from '../../js/src/formal/rattle-macros.js';
+import {
+  readPreamble,
+  sourceTokens,
+} from '../../js/src/formal/rattle-macros.js';
+
+import {
+  checkNativeErrors,
+  readerErrors,
+  checkErrorLink,
+} from './rattle-errors.mjs';
 
 const declarations = new Set([
   'fn',
@@ -19,9 +28,10 @@ const declarations = new Set([
 ]);
 
 function landmarks(source) {
-  const list = [];
+  const preamble = readPreamble(source);
+  const list = [preamble];
   let after = false;
-  for (const [word] of sourceTokens(source)) {
+  for (const [word] of sourceTokens(source.slice(preamble.length))) {
     if (word.startsWith('//') || word.startsWith('/*')) {
       list.push(word);
       continue;
@@ -50,6 +60,14 @@ if (!directory) {
   throw new Error('Expected a directory of Rattle examples');
 }
 // The compiler accepts Rust-dialect .rs units alongside native .rt modules.
+const errors = process.argv.includes('--errors');
+const nativeAt = process.argv.indexOf('--native-errors');
+const nativeArgs = nativeAt < 0 ? null : process.argv.slice(nativeAt + 1);
+if (nativeArgs && (!errors || nativeArgs.length < 2)) {
+  throw new Error(
+    'Expected --errors --native-errors <interface-directory> <compiler...>'
+  );
+}
 const library = process.argv.includes('--library');
 const examples = process.argv.includes('--examples');
 const compiler = process.argv.includes('--compiler');
@@ -95,6 +113,10 @@ function isSource(file) {
   const stat = lstatSync(path);
   if (stat.isSymbolicLink()) {
     const target = realpathSync(path);
+    if (errors) {
+      checkErrorLink(directory, file, target);
+      return true;
+    }
     if (
       compiler &&
       file.split(sep).join('/') === 'cli/listing/src/front.rt' &&
@@ -121,9 +143,16 @@ function isSource(file) {
 // Recheck an individual compiler module with UT_RATTLE_TRACE=1 without
 // launching the translator for the other modules.
 const requested = new Set(
-  process.argv.slice(3).filter((arg) => !arg.startsWith('--'))
+  process.argv
+    .slice(3, nativeAt < 0 ? undefined : nativeAt)
+    .filter((arg) => !arg.startsWith('--'))
 );
-const files = readdirSync(directory, { recursive: true })
+const entries = errors
+  ? readdirSync(join(directory, 'errors'), { recursive: true }).map((path) =>
+      join('errors', path)
+    )
+  : readdirSync(directory, { recursive: true });
+const files = entries
   .filter((file) => !requested.size || requested.has(file))
   .filter(isSource)
   .sort();
@@ -215,8 +244,36 @@ function expectsInvalidCast({ path, source }) {
   );
 }
 
-function checkRejection(source, native) {
-  const expected = 'Unsupported Rattle conversion (line 49)';
+// Other upstream negative cases parse successfully and fail later in
+// Rattle's own type checker. Keep those in the ordinary readback checks.
+const language = process.argv.includes('--language');
+const rejectedSources = new Map([
+  [
+    'language/families/errors/declarations.rt',
+    'Rattle contract: duplicate associated member',
+  ],
+  [
+    'language/local_items/errors/bodies.rt',
+    'Rattle contract: unknown method value',
+  ],
+  [
+    'language/macros/modules/src/unused.rs',
+    'Rattle main must return u8, ExitCode or Result (line 6)',
+  ],
+]);
+
+function expectedDiagnostic(item) {
+  if (expectsInvalidCast(item)) {
+    return 'Unsupported Rattle conversion (line 49)';
+  }
+  const key = item.path.split(sep).join('/');
+  if (errors) {
+    return readerErrors.get(key);
+  }
+  return language && rejectedSources.get(key);
+}
+
+function checkRejection(source, native, expected) {
   let diagnostic;
   try {
     t.translate(source, 'rattle', 'rattle');
@@ -248,6 +305,7 @@ function checkReadback(source, native) {
     }
     checkOrder(source, native.translation, 'Rust');
   }
+  return output;
 }
 
 let passed = 0;
@@ -259,7 +317,7 @@ function auditBatch(items) {
   for (const [i, item] of items.entries()) {
     const { path, source } = item;
     const native = results[i];
-    const invalid = expectsInvalidCast(item);
+    const invalid = expectedDiagnostic(item);
     if (invalid) {
       negative++;
     } else {
@@ -269,12 +327,19 @@ function auditBatch(items) {
       if (native?.failure) {
         throw new Error(native.failure);
       }
+      let output;
       if (invalid) {
-        checkRejection(source, native);
-        rejected++;
-        console.log(path, 'rejected as expected');
+        checkRejection(source, native, invalid);
       } else {
-        checkReadback(source, native);
+        output = checkReadback(source, native);
+      }
+      if (nativeArgs) {
+        checkNativeErrors(directory, path, output, nativeArgs);
+      }
+      if (invalid) {
+        rejected++;
+        console.log(path, 'rejected as expected', invalid);
+      } else {
         passed++;
         console.log(path, 'ok');
       }
@@ -306,6 +371,16 @@ for (const path of files) {
 }
 if (batch.length) {
   auditBatch(batch);
+}
+if (language && negative !== rejectedSources.size) {
+  throw new Error('Missing expected Rattle negative cases');
+}
+if (
+  errors &&
+  process.argv.includes('--pinned') &&
+  (files.length !== 286 || total !== 274 || negative !== readerErrors.size)
+) {
+  throw new Error('Incomplete pinned Rattle error fixtures');
 }
 if (negative) {
   console.log('Expected rejections', rejected, 'of', negative);

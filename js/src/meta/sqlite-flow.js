@@ -18,6 +18,7 @@ import {
   lowerEach,
   liftEach,
 } from './sqlite-vector.js';
+import { trackedRead } from './sqlite-cursors.js';
 import { sqliteWritesUnescaped } from './sql-values.js';
 import { block, name, node, number, rewrite, text, walk } from './tree.js';
 
@@ -42,18 +43,50 @@ const requireFlow = (ok) => {
   }
 };
 
-// A flow guard may combine total comparisons. Validate both operands
-// even when the source language can skip one of them. SQLite can evaluate
-// either side of AND or OR, so both sides must be safe and effect-free.
+// vectorTerm reserves @ slots for array operands. Use lazy SQL only
+// where the right side needs a guarded read. Keep ordinary SQL AND/OR
+// eager when recompiling a recovered plan, including older queries.
+function vectorGuard(operator, left, right, lazy) {
+  const result = binary(operator, left, right);
+  walk(right, (item) => {
+    if (item.kind === 'Name' && item.name.startsWith('@')) {
+      result.lazy = lazy;
+    }
+  });
+  return result;
+}
+
+function conditionalGuard(expr, read, invalid) {
+  const [test, yes, no] = expr.arguments;
+  const literal = (v, n) =>
+    v?.kind === 'Number' && v.type !== 'real' && v.value === n;
+  const and = literal(no, 0);
+  if (expr.arguments.length !== 3 || (!and && !literal(yes, 1))) {
+    return invalid('expected a short-circuit SQLite guard');
+  }
+  const result = vectorGuard(
+    and ? 'and' : 'or',
+    read(test),
+    read(and ? yes : no),
+    true
+  );
+  return result.lazy ? result : invalid('expected a guarded array operand');
+}
+
 export function flowGuard(expr, scope, invalid, sql = true) {
+  const read = (value) => flowGuard(value, scope, invalid, sql);
+  if (sql && expr?.kind === 'Call' && expr.callee.toLowerCase() === 'iif') {
+    return conditionalGuard(expr, read, invalid);
+  }
   if (
     expr?.kind === (sql ? 'SqlBinary' : 'Binary') &&
     ['and', 'or'].includes(expr.operator)
   ) {
-    return binary(
+    return vectorGuard(
       expr.operator,
-      flowGuard(expr.left, scope, invalid, sql),
-      flowGuard(expr.right, scope, invalid, sql)
+      read(expr.left),
+      read(expr.right),
+      !sql && expr.lazy !== false
     );
   }
   return condition(expr, scope, invalid, sql);
@@ -65,6 +98,9 @@ export function evaluateGuard(test, evaluate) {
   }
   if (['and', 'or'].includes(test.operator)) {
     const left = evaluateGuard(test.left, evaluate);
+    if (test.lazy && left === (test.operator === 'or')) {
+      return left;
+    }
     const right = evaluateGuard(test.right, evaluate);
     return test.operator === 'and' ? left && right : left || right;
   }
@@ -291,12 +327,19 @@ function rowBudget(memory, width) {
   // All plans share the row and transition limits. Charge the live
   // vector payload separately, even for a plan with just one small table.
   const rowLimit = rowAllowance(2_400_000, width);
-  let bytes = 20_000 * 1024 * maxIntegerBytes;
+  // Limit cumulative copying, not live allocation. Allow up to 512 MiB
+  // only when the combined payload stays within 4 KiB on every row.
+  let limit = 512 * 1024 * 1024;
+  let bytes = 0;
   let rows = rowLimit;
   return (pc) => {
     if (memory) {
-      bytes -= memory.bytes();
-      if (bytes < 0 && rowLimit - rows >= 20_000) {
+      const size = memory.bytes();
+      if (size > 4096) {
+        limit = 20_000 * 1024 * maxIntegerBytes;
+      }
+      bytes += size;
+      if (bytes > limit && rowLimit - rows >= 20_000) {
         throw new RangeError(
           `SQLite vector budget exceeded at statement ${pc}`
         );
@@ -370,38 +413,7 @@ function requireStableEnd(steps, start) {
   });
 }
 
-// A stack is mutable, but the next cursor comes from a separate depth
-// variable. Require the push and pop steps in order. bounded() still
-// executes every transition and checks all indices, values and budgets.
-function stackPop(body, position) {
-  const { key, value } = body[position];
-  if (value.kind !== 'Index' || value.index.kind !== 'Name') {
-    return false;
-  }
-  const top = value.index.name;
-  const moves = (row, operator) =>
-    row?.key === top &&
-    row.value.kind === 'Binary' &&
-    row.value.operator === operator &&
-    row.value.left.kind === 'Name' &&
-    row.value.left.name === top &&
-    row.value.right.kind === 'Number' &&
-    row.value.right.value === 1;
-  return (
-    key !== top &&
-    moves(body[position - 1], 'subtract') &&
-    body.every(
-      (row, i) =>
-        row.key !== value.array.name ||
-        (row.value.kind === 'IndexAssignment' &&
-          row.value.index.kind === 'Name' &&
-          row.value.index.name === top &&
-          moves(body[i + 1], 'add'))
-    )
-  );
-}
-
-function requireIndependentCursor(test, steps, start) {
+function requireIndependentCursor(test, steps, start, scope) {
   // A read-only lookup can advance a cursor. Keep the indexed recurrence
   // restriction on feedback from a vector modified in the same loop.
   const tested = new Set();
@@ -416,11 +428,15 @@ function requireIndependentCursor(test, steps, start) {
     if (
       tested.has(row.key) &&
       row.value.kind !== 'IndexAssignment' &&
-      !stackPop(body, position)
+      !trackedRead(body, position)
     ) {
       walk(row.value, (part) => {
         if (part.kind === 'Index') {
-          requireFlow(!written.has(part.array.name));
+          // A vector declared inside this loop is freshly initialized
+          // on every pass. Only an outer vector can carry feedback.
+          requireFlow(
+            !scope.has(part.array.name) || !written.has(part.array.name)
+          );
         }
       });
     }
@@ -548,7 +564,7 @@ function compile(statements, requested) {
       requireStableEnd(steps, start);
     }
     if (item.kind === 'While') {
-      requireIndependentCursor(test, steps, start);
+      requireIndependentCursor(test, steps, start, scope);
     }
     if (loop(item)) {
       const frame = loops.pop();
@@ -563,7 +579,7 @@ function compile(statements, requested) {
   // each allocation in order and rejects scalar columns and stale indices.
   function allocate(item, scope, depth) {
     const { name: key, value } = item;
-    requireFlow(depth === 0 || item.kind === 'Declaration');
+    requireFlow(depth === 0 || item.kind === 'Declaration' || words(value));
     const initial =
       value.kind === 'NewArray'
         ? newVector(value, scope, fail, false)
@@ -764,6 +780,9 @@ export function liftIntegerFlow(plan, invalid) {
     walk(statements, (v) => {
       if (v.kind === 'NewArray') {
         delete v.nonempty;
+      }
+      if (v.kind === 'Binary') {
+        delete v.lazy;
       }
     });
     return node('Statements', { statements });

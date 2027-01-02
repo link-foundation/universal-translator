@@ -1,6 +1,7 @@
+import { orderedQuery } from './recipe-sql-order.mjs';
 import { modifiesTable } from './recipe-sql-guards.mjs';
 import { scalarTables } from './recipe-sql-operations.mjs';
-import { render } from './recipe-sql-render.mjs';
+import { quote, render } from './recipe-sql-render.mjs';
 import { batchFunction } from './recipe-sql-terms.mjs';
 
 // Preserve the original plan (including its inline and batch alternatives)
@@ -12,6 +13,12 @@ export function planQuery(Flow, functions, tested, body) {
   try {
     return new Flow(functions, tested).query(body);
   } catch (error) {
+    if (error.message === 'Unsupported SQL recipe: call') {
+      const ordered = orderedQuery(Flow, functions, tested, body);
+      if (ordered) {
+        return ordered;
+      }
+    }
     if (
       /^Unsupported SQL recipe: (large array|text projection)$/u.test(
         error.message
@@ -26,19 +33,30 @@ export function planQuery(Flow, functions, tested, body) {
       throw error;
     }
     try {
-      return retry(Flow, functions, tested, body, error, false);
+      return retry(Flow, functions, tested, body, error, { dense: false });
     } catch (failure) {
       if (!exhausted(failure)) {
         throw failure;
       }
-      return retry(Flow, functions, tested, body, error, true);
+      try {
+        return retry(Flow, functions, tested, body, error, { dense: true });
+      } catch (last) {
+        if (!exhausted(last)) {
+          throw last;
+        }
+        return retry(Flow, functions, tested, body, error, {
+          dense: true,
+          share: true,
+        });
+      }
     }
   }
 }
 
-function retry(Flow, functions, tested, body, error, dense) {
+function retry(Flow, functions, tested, body, error, { dense, share = false }) {
   const batch = new Flow(functions, tested, 64);
   batch.dense = dense;
+  batch.share = share;
   const fn = batch.batchFunction(body, 1024);
   // A numeric retry would drop scalar views for indexed words.
   const indexed = fn && scalarTables(batch, fn.body).literals;
@@ -63,6 +81,7 @@ function retry(Flow, functions, tested, body, error, dense) {
       const compact = new Flow(functions, tested, 64);
       compact.compact = true;
       compact.dense = dense;
+      compact.share = share;
       return compact.query(body);
     }
   }
@@ -328,4 +347,58 @@ function dictionaryBatch(functions, body) {
       };
     }),
   };
+}
+
+// A text argument used only as a suffix can stay in SQLite's text domain.
+// Avoid a code point table and a decoder loop for each verbatim append.
+export function verbatimInput(flow, items, name, terms) {
+  if (!flow.share || !terms.every(([kind]) => kind === 'text')) {
+    return;
+  }
+  const text = new Set();
+  let used = false;
+  function mentions(value) {
+    if (!value || typeof value !== 'object') {
+      return false;
+    }
+    return (
+      (value[0] === 'name' && value[1] === name) ||
+      Object.values(value).some(mentions)
+    );
+  }
+  for (const item of items) {
+    if (item.kind === 'declare' && item.value[0] === 'text') {
+      text.add(item.name[1]);
+    }
+    if (!mentions(item)) {
+      continue;
+    }
+    if (
+      item.kind !== 'assign' ||
+      item.value[0] !== 'add' ||
+      !text.has(item.name[1])
+    ) {
+      return;
+    }
+    const { left, right } = item.value[1];
+    if (
+      left[0] !== 'name' ||
+      left[1] !== item.name[1] ||
+      right[0] !== 'name' ||
+      right[1] !== name
+    ) {
+      return;
+    }
+    used = true;
+  }
+  if (used) {
+    const key = flow.column(terms.map(([, value]) => quote(value)));
+    return {
+      read(select) {
+        const value = select(key);
+        flow.strings.add(value);
+        return value;
+      },
+    };
+  }
 }

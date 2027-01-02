@@ -69,14 +69,29 @@ function parameterPattern(tokens, i) {
   );
 }
 
+function nativeFunction(tokens, i, word, next) {
+  if (word === '.' && next === '.') {
+    return tokens[i - 1]?.word === 'in' || tokens[i + 2]?.word === '{';
+  }
+  if (next === 'mut' && ['(', ','].includes(word)) {
+    return true;
+  }
+  return (
+    (word === 'fn' && parameterPattern(tokens, i)) ||
+    (['async', 'unsafe', 'const'].includes(word) && next === 'fn')
+  );
+}
+
 export function nativeSequence(source, tokens, i) {
   const { word, end } = tokens[i];
   const next = tokens[i + 1]?.word;
   return (
     (['[', ','].includes(word) && tokens[i + 1]?.leading?.length) ||
+    (word === 'do' && next === '{') ||
     (word === 'break' && ![';', '}', ','].includes(next)) ||
     recordSequence(tokens, i) ||
-    (word === 'fn' && parameterPattern(tokens, i)) ||
+    (word === 'let' && next === '_') ||
+    nativeFunction(tokens, i, word, next) ||
     startsAttributeOrBlock(word, next) ||
     nativeLiteral(source, word, end)
   );
@@ -182,8 +197,8 @@ function methodMacro(tokens, i) {
 function nativeStatementStart(tokens, i, next, after) {
   const { word } = tokens[i];
   return (
-    ['for', 'match', 'fn', 'continue', 'break'].includes(word) ||
-    (word === 'const' && next === '{') ||
+    ['for', 'match', 'fn', 'continue', 'break', 'use'].includes(word) ||
+    (word === 'const' && (next === '{' || after === ':')) ||
     (word === 'static' && (next === 'mut' || after === ':')) ||
     (word === '_' && next === '=' && tokens[i - 1]?.word !== 'let')
   );
@@ -320,16 +335,10 @@ function addModuleNames(scope, tokens) {
       importing = true;
     } else if (token.word === ';') {
       importing = false;
+    } else if (foreignNames(scope, tokens, i)) {
+      continue;
     } else if (importing && token.contents) {
-      const group = token.contents();
-      for (const [k, item] of group.entries()) {
-        if (
-          [',', '}'].includes(group[k + 1]?.word) &&
-          /^[a-z_]/u.test(item.word)
-        ) {
-          scope.add(item.word);
-        }
-      }
+      addImportNames(scope, token.contents());
     } else if (
       tokens[i - 1]?.word === 'fn' ||
       (importing && tokens[i + 1]?.word === ';')
@@ -340,13 +349,61 @@ function addModuleNames(scope, tokens) {
   return scope;
 }
 
+// Follow only projections of the receiver. A call or pointer dereference
+// can provide independent mutable storage, even inside a shared method.
+function receiverPlace(target) {
+  switch (target?.kind) {
+    case 'Name':
+      return target.name === 'self' || target.name.startsWith('self.');
+    case 'RattleProjection':
+      return receiverPlace(target.object);
+    case 'Index':
+      return receiverPlace(target.array);
+    case 'RattleTuple':
+      return target.elements.some(receiverPlace);
+    case 'RattleDeref':
+      return target.operand.kind === 'Name' && target.operand.name === 'self';
+    default:
+      return false;
+  }
+}
+
+function sharedReceiver(method, owner) {
+  const { receiver } = method;
+  const receiverType =
+    method.receiverType ??
+    (['self', 'mut self'].includes(receiver) ? owner : undefined);
+  const type =
+    receiverType?.name === 'Pin' ? receiverType.arguments[0] : receiverType;
+  if (type?.kind === 'RattleReferenceType') {
+    return ['&', '&pin const'].includes(type.mode);
+  }
+  return receiver.startsWith('&') && !receiver.endsWith('mut self');
+}
+
+function writesReceiver(node, canRebind) {
+  if (!node || typeof node !== 'object' || node.kind === 'RattleMethod') {
+    return false;
+  }
+  if (!canRebind && node.kind === 'Assignment' && node.name === 'self') {
+    return true;
+  }
+  if (
+    ['RattleStore', 'RattleUpdate'].includes(node.kind) &&
+    receiverPlace(node.target)
+  ) {
+    return true;
+  }
+  return Object.values(node).some((child) => writesReceiver(child, canRebind));
+}
+
 export function methodBody(
   source,
   body,
   method,
   topLevel,
   constructorFields,
-  moduleTokens
+  { moduleTokens, owner }
 ) {
   if (body?.word !== '{') {
     invalid('expected method body');
@@ -355,9 +412,15 @@ export function methodBody(
   const tokens = methodTokens(code, topLevel);
   const block = nativeMethodBlock(tokens, source, body);
   if (block) {
+    if (
+      sharedReceiver(method, owner) &&
+      writesReceiver(block, method.receiver === 'mut self')
+    ) {
+      invalid('field update requires a mutable receiver place');
+    }
     return block;
   }
-  const state = methodState(method, tokens);
+  const state = methodState(method, tokens, owner);
   const { scope } = state;
   addModuleNames(scope, moduleTokens);
   const cursor = { pos: 0 };
@@ -445,7 +508,7 @@ function nativeInitializer(source, tokens, start, storage) {
     return undefined;
   }
   let depth = 0;
-  let native = first === '|' || first === 'move';
+  let native = ['|', 'move', 'match', 'if', '<', "'"].includes(first);
   for (let i = start; i < tokens.length; i++) {
     const { word } = tokens[i];
     if (['(', '['].includes(word)) {
@@ -456,7 +519,10 @@ function nativeInitializer(source, tokens, start, storage) {
       }
     } else if (word === ';' && !depth) {
       return native ? i : undefined;
-    } else if (needsNativeStorage(source, tokens, start, i, depth)) {
+    } else if (
+      needsNativeStorage(source, tokens, start, i, depth) ||
+      qualifiedInitializer(tokens, i)
+    ) {
       native = true;
     }
   }
@@ -475,6 +541,12 @@ const nativeKinds = [
   'RattleBlock',
   'RattleClosure',
   'RattleRepeat',
+  'RattleMatch',
+  'RattleIfValue',
+  'RattleInvocation',
+  'RattleQualifiedValue',
+  'RattleMethodCall',
+  'Binary',
 ];
 
 export function constantValue(source, tokens, cursor, constructorFields) {
@@ -636,9 +708,11 @@ function externCrate(source, tokens, pos, start) {
   return { node: { kind: 'Import', text }, index };
 }
 
-// A library may call its own builder named main. Only a call outside
-// its body distinguishes that helper from a malformed entry point.
-export function libraryMain(name, tokens, close, body) {
+// Libraries can export a parameterized main or call their own builder named main.
+export function libraryMain(name, tokens, close, body, attributes, inputs) {
+  if (name === 'main' && attributes === 'pub' && inputs.trim() !== '(') {
+    return true;
+  }
   if (
     name !== 'main' ||
     tokens[close + 1]?.word !== '-' ||
@@ -667,7 +741,8 @@ export function signatureKey(signature) {
   const commas = [];
   for (const [word] of sourceTokens(signature ?? '')) {
     if (['(', '[', '<'].includes(word)) {
-      commas.push(0);
+      // In fn(T,) the comma delimits parameters. In (T,) it creates a tuple.
+      commas.push(Number(word === '(' && key.endsWith('fn')));
     } else if (word === ',' && commas.length) {
       commas[commas.length - 1]++;
     } else if (word === ')' && commas.pop() > 1 && key.endsWith(',')) {
@@ -752,9 +827,17 @@ export function orderedImports(tokens) {
     }
     if (
       (i > 0 && token.leading.length) ||
-      ['#', '(', '{', 'struct', 'fn', 'type', 'const', 'static'].includes(
-        token.word
-      )
+      [
+        '#',
+        '(',
+        '{',
+        'struct',
+        'union',
+        'fn',
+        'type',
+        'const',
+        'static',
+      ].includes(token.word)
     ) {
       prelude = false;
     }
@@ -767,6 +850,33 @@ export function orderedImports(tokens) {
     }
   }
   return false;
+}
+
+export function itemDocs(declaration, prelude, { leading, start }) {
+  const split = prelude
+    ? leading.findLastIndex(
+        ({ word }) => word.startsWith('//!') || word.startsWith('/*!')
+      ) + 1
+    : 0;
+  if (split) {
+    attachLeading(prelude, { start, leading: leading.slice(0, split) });
+  }
+  attachLeading(declaration, { start, leading: leading.slice(split) });
+  return leading[0]?.start ?? start;
+}
+
+export function isRoutine(tokens, pos, start) {
+  const word = tokens[pos]?.word;
+  if (word !== 'fn') {
+    if (
+      start !== tokens[pos]?.start &&
+      !['struct', 'union', 'use', 'mod'].includes(word)
+    ) {
+      invalid('expected function');
+    }
+    return false;
+  }
+  return true;
 }
 
 export function importComments(tokens, erase) {
@@ -868,10 +978,86 @@ export function letElse(tokens, i) {
 }
 
 export function closureStart(tokens, i) {
+  // Inferred nullary block closures must keep their native capture syntax.
+  // A returned "move |x| expr" can still be a portable function value.
+  if (tokens[i - 1]?.word === 'move') {
+    return (
+      tokens[i].word === '|' &&
+      tokens[i + 1]?.word === '|' &&
+      tokens[i + 2]?.word === '{'
+    );
+  }
   return (
     tokens[i].word === '|' &&
     ['return', '(', '[', '{', ',', ';', '=', '&', '>'].includes(
       tokens[i - 1]?.word
     )
   );
+}
+
+export function genericPath(tokens, i) {
+  const { word } = tokens[i];
+  if (word === 'Result') {
+    return tokens[i + 1]?.word === '<';
+  }
+  return (
+    tokens[i + 1]?.word === ':' &&
+    ((word === ':' && tokens[i + 2]?.word === '<') ||
+      (word === '>' && tokens[i + 2]?.word === ':'))
+  );
+}
+
+export function tupleProjection(tokens, i) {
+  return (
+    tokens[i].word === '.' &&
+    /^[0-9]/u.test(tokens[i + 1]?.word) &&
+    /^(?:[A-Za-z_]|\)|\])/u.test(tokens[i - 1]?.word ?? '')
+  );
+}
+
+export function blockValueStart(tokens, i) {
+  if (['if', 'loop'].includes(tokens[i].word)) {
+    return ['=', '(', '[', ',', 'return'].includes(tokens[i - 1]?.word);
+  }
+  if (tokens[i].word === "'" && tokens[i + 2]?.word === ':') {
+    return ['loop', 'for', 'while', '{'].includes(tokens[i + 3]?.word);
+  }
+  return (
+    tokens[i].word === '{' &&
+    ['unsafe', 'async', 'move', 'const', '=', '(', '[', ','].includes(
+      tokens[i - 1]?.word
+    )
+  );
+}
+
+function foreignNames(scope, tokens, i) {
+  const token = tokens[i];
+  if (
+    token.contents &&
+    (tokens[i - 1]?.word === 'extern' || tokens[i - 2]?.word === 'extern')
+  ) {
+    const foreign = token.contents();
+    for (const [k, member] of foreign.entries()) {
+      if (foreign[k - 1]?.word === 'fn') {
+        scope.add(member.word);
+      }
+    }
+    return true;
+  }
+  return false;
+}
+function qualifiedInitializer(tokens, i) {
+  const word = tokens[i].word;
+  return (
+    (word === '<' && ['+', '-', '*', '/', '%'].includes(tokens[i - 1]?.word)) ||
+    (word === 'offset_of' && nativeMacro(tokens, i))
+  );
+}
+
+function addImportNames(scope, group) {
+  for (const [k, item] of group.entries()) {
+    if ([',', '}'].includes(group[k + 1]?.word) && /^[a-z_]/u.test(item.word)) {
+      scope.add(item.word);
+    }
+  }
 }

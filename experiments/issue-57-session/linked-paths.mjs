@@ -56,7 +56,14 @@ for (const engine of [
 ]) {
   for (const target of targets.split(',')) {
     try {
-      verifyPair({ source, runs }, target, engine);
+      // A narrowing cast would turn this attempted extension into a one-byte file.
+      const program = ['csharp', 'csharp@5', 'kotlin'].includes(target)
+        ? source.replace(
+            '!tryTruncateFile("alias", 7)',
+            '!tryTruncateFile("alias", 7) && !tryTruncateFile("alias", 4294967297)'
+          )
+        : source;
+      verifyPair({ source: program, runs }, target, engine);
       console.log('PASS', engine.name, target);
     } catch (error) {
       console.error('FAIL', engine.name, target, error.stderr || error.message);

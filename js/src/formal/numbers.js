@@ -270,6 +270,17 @@ export const comparisons = new Set([
   'greaterOrEqual',
 ]);
 
+// Consecutive operators at this level belong to the same chain.
+// Parenthesized operands enter a fresh binary expression.
+export function binaryFlags(syntax, meaning, spelling, previous) {
+  if (meaning === 'floorDivide' && spelling === '/') {
+    return { slashDivision: true };
+  }
+  if (syntax.id === 'rattle' && comparisons.has(previous)) {
+    return { rattleChain: true };
+  }
+}
+
 // The written form of a real literal: 2 is written 2.0, so it stays real.
 export function realText(value) {
   if (Object.is(value, -0)) {

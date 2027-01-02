@@ -193,7 +193,7 @@ function quotient(a, b) {
   return a / b;
 }
 
-function compare(left, right) {
+export function compare(left, right) {
   const a = [...left];
   const b = [...right];
   for (let i = 0; i < Math.min(a.length, b.length); i++) {

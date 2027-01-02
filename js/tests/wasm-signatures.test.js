@@ -65,6 +65,35 @@ for (const [source, kind, result, stdout] of [
   });
 }
 
+it('preserves both operands of a packed real division through assembly', async () => {
+  const source =
+    'function ratio(x, y) { while (x > y) { x = x - y; } return x / y; }\nconsole.log(ratio(3.75, 1.5));\n';
+  const bytes = readFileSync(
+    new URL('../../rust/tests/fixtures/wasm-private-real.wasm', import.meta.url)
+  );
+  const fn = readWasmBinary(bytes).functions[0];
+  assert.deepEqual(fn.slotTypes.slice(0, 2), ['real', 'real']);
+  assert.equal(fn.returnType, 'real');
+  const js = translator.translateWasm(bytes, 'javascript');
+  const wat = translator.translate(source, 'javascript', 'wat');
+  if (!translationOnly) {
+    assert.deepEqual(await compile(wat), bytes);
+    assert.equal(await runWasm(bytes), '0.5\n');
+    assertBehavior(observeProgram, js, 'javascript', [{ stdout: '0.5\n' }]);
+  }
+  // Both local instructions must address an otherwise unused i64 slot.
+  const at = bytes.indexOf(Uint8Array.of(0x21, 3, 0xbf, 0x20, 3, 0xbf));
+  assert.ok(at >= 0);
+  const changed = Buffer.from(bytes);
+  changed[at + 1] = 0;
+  changed[at + 4] = 0;
+  assert.ok(globalThis.WebAssembly.validate(changed));
+  assert.throws(
+    () => readWasmBinary(changed),
+    /invalid WebAssembly real temporary/u
+  );
+});
+
 it('rejects out-of-range slots and forged handle tags in valid WebAssembly', () => {
   const offset = fixture.indexOf(
     Uint8Array.of(0x41, 1, 0x1a, 0x41, 1, 0x1a, 0x41, 2, 0x1a)

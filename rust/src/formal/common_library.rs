@@ -151,6 +151,12 @@ fn library_calls(print: &Node) -> Result<Vec<Node>, GrammarError> {
         let operation = match part.str("type") {
             Some("text") => "write-text",
             Some("integer") => "write-integer",
+            Some("real") => {
+                let formatted =
+                    super::text_building::constructed_text(vec![part]).with("type", "text");
+                calls.push(call("write-text", Some(formatted)));
+                continue;
+            }
             other => {
                 return Err(GrammarError::new(format!(
                     "The common library cannot write a {} value",
@@ -244,6 +250,13 @@ fn merge_library_prints(statements: Vec<Node>) -> Vec<Node> {
             let parts = pending
                 .drain(..)
                 .filter_map(|print| print.node("value").cloned())
+                .flat_map(|value| {
+                    if value.is("Interpolation") {
+                        value.node_list("parts")
+                    } else {
+                        vec![value]
+                    }
+                })
                 .collect();
             let mut print = Node::new("Print")
                 .with("value", parts_to_value(parts))
@@ -373,7 +386,12 @@ pub fn recognize_common_library(program: Node, language: &str) -> Node {
                 .node("main")
                 .is_some_and(|main| main.nodes("statements").into_iter().any(is_library_load)));
     let native_map = (id == "rust").then(|| rust_maps::reader(&program));
-    let recognized = rewrite(program, |current| {
+    let js_maps =
+        matches!(id, "javascript" | "typescript") && rust_maps::javascript_builtin(&program);
+    let recognized = rewrite(program, |mut current| {
+        if js_maps {
+            rust_maps::javascript_map(&mut current);
+        }
         if let Some(collection) = native_map.as_ref().and_then(|read| read(&current)) {
             return collection;
         }
@@ -472,6 +490,24 @@ pub fn recognize_common_library(program: Node, language: &str) -> Node {
             .map(|&node| node.clone());
         match name_words(last).join("-").as_str() {
             "print-line" => library_print(argument.unwrap_or_else(|| text("")), true),
+            // Java uses "" + value to force string concatenation.
+            "write-text"
+                if id == "java"
+                    && argument.as_ref().is_some_and(|value| {
+                        value.is("Binary")
+                            && matches!(value.str("operator"), Some("add" | "concatenate"))
+                            && value.node("left").is_some_and(|left| {
+                                left.is("Text") && left.str("value") == Some("")
+                            })
+                    }) =>
+            {
+                library_print(
+                    argument
+                        .and_then(|value| value.node("right").cloned())
+                        .unwrap_or_else(|| text("")),
+                    false,
+                )
+            }
             "write-text" | "write-integer" => {
                 library_print(argument.unwrap_or_else(|| text("")), false)
             }
@@ -563,6 +599,9 @@ pub fn spell_common_library(program: Node, settings: &Settings) -> Node {
     let js = matches!(settings.to.as_str(), "javascript" | "typescript");
     let mut modules = if js && settings.from == "rust" {
         rust_maps::module_imports(&program)
+    } else if settings.to == "rust" && matches!(settings.from.as_str(), "javascript" | "typescript")
+    {
+        rust_maps::rust_imports(&program)
     } else {
         Vec::new()
     };
@@ -583,7 +622,10 @@ pub fn spell_common_library(program: Node, settings: &Settings) -> Node {
         {
             return None;
         }
-        if js && node.flag("native") == Some(true) && node.is("CollectionCall") {
+        if (js || settings.to == "rust")
+            && node.flag("native") == Some(true)
+            && node.is("CollectionCall")
+        {
             return None;
         }
         if settings.to == "objc"
@@ -617,7 +659,11 @@ pub fn spell_common_library(program: Node, settings: &Settings) -> Node {
         Some(spell_name(neutral, convention))
     };
     let mut used: Vec<String> = Vec::new();
+    let mut native_maps = false;
     in_source_order(&program, &mut |node| {
+        if settings.to == "rust" && node.is("CollectionCall") && node.flag("native") == Some(true) {
+            native_maps = true;
+        }
         if let Some(import) = exit_import
             && node.is("Call")
             && node.str("callee") == Some("exit")
@@ -632,7 +678,7 @@ pub fn spell_common_library(program: Node, settings: &Settings) -> Node {
             used.push(spelling);
         }
     });
-    if used.is_empty() && !uses_library {
+    if used.is_empty() && !uses_library && !native_maps {
         return if modules.is_empty() {
             program
         } else {
@@ -657,13 +703,15 @@ pub fn spell_common_library(program: Node, settings: &Settings) -> Node {
     let spelled = rewrite(program, |current| {
         if settings.to == "rust"
             && current.is("Declaration")
-            && current.node("value").is_some_and(|value| {
-                value.is("CollectionCall")
-                    && value
-                        .str("operation")
-                        .is_some_and(|name| name.ends_with("-create"))
+            && let Some(value) = current.node("value")
+            && value.is("CollectionCall")
+            && value.str("operation").is_some_and(|name| name.ends_with("-create"))
+            // A same-named map in another procedure is a separate binding.
+            && (if value.flag("native") == Some(true) {
+                current.flag("elementsAssigned") != Some(true)
+            } else {
+                !initialized.contains(current.str("name").unwrap_or_default())
             })
-            && !initialized.contains(current.str("name").unwrap_or_default())
         {
             return current.with("emptyCollection", true);
         }
@@ -676,7 +724,9 @@ pub fn spell_common_library(program: Node, settings: &Settings) -> Node {
             None => current,
         }
     });
-    let imports = if es5 {
+    let imports = if used.is_empty() && !uses_library {
+        Vec::new()
+    } else if es5 {
         vec!["var utCommon = require('./common-library.cjs');".to_owned()]
     } else {
         library_imports(&settings.to, &used)

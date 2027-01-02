@@ -11,14 +11,14 @@ import { parseLinks } from '../src/meta/links.js';
 import { questionSource } from '../src/questions/source.js';
 import { translateQuestion } from '../src/questions/lookup.js';
 
-describe('recursive question grammar', () => {
-  it('embeds the same indented document as Rust', () => {
-    assert.equal(
-      questionSource,
-      readFileSync('data/translation/questions.lino', 'utf8')
-    );
-  });
+it('embeds the same indented document as Rust', () => {
+  assert.equal(
+    questionSource,
+    readFileSync('data/translation/questions.lino', 'utf8')
+  );
+});
 
+describe('recursive question grammar', () => {
   it('keeps global identities distinct from local reference heads', () => {
     const names = new Set();
     const applications = new Map();
@@ -67,6 +67,15 @@ describe('recursive question grammar', () => {
       ['model-field: model-name', 'model-field: answer'],
       ['    Call', '    MissingKind'],
       ['slot model', 'slot binding'],
+      ['repeat name-step', 'repeat field-name'],
+      ['repeat name-step', 'repeat selector'],
+      ['sql sql-nested', 'json sql-nested'],
+      ['arabic.web arabic.program', 'arabic.program'],
+      ['thai.model thai.query', 'thai.model hindi.query'],
+      [
+        'source.linux-bios-details firmware-file',
+        'source.linux-bios-details selector',
+      ],
       ['python python-model', 'python answer'],
       ['os node-cpu', 'os unknown-binding'],
       ['path machine.cpu', 'path unknown.model'],
@@ -113,10 +122,15 @@ describe('recursive question grammar', () => {
     ]) {
       for (const [target, rule] of Object.entries(code)) {
         const original = render(rule, path);
-        const explanation = translateQuestion(original, 'english', {
-          from: target,
-        });
-        assert.equal(translateQuestion(explanation, target).trim(), original);
+        for (const from of Object.keys(catalog.natural)) {
+          const explanation = translateQuestion(original, from, {
+            from: target,
+          });
+          assert.equal(
+            translateQuestion(explanation, target, { from }).trim(),
+            original
+          );
+        }
       }
     }
   });
@@ -157,4 +171,21 @@ describe('recursive question grammar', () => {
     );
     assert.equal(changed.readings.has('what processor do i have?'), false);
   });
+});
+
+it('reads native device and case-sensitive field questions in every localized grammar', () => {
+  for (const from of Object.keys(catalog.natural)) {
+    if (from === 'english') {
+      continue;
+    }
+    for (const path of ['machine.cpu', 'machine.gpu', 'user.idNumber']) {
+      const role = path === 'user.idNumber' ? 'question' : path;
+      const source = render(catalog.phrases[`${from}.${role}`], path);
+      assert.equal(
+        translateQuestion(source, 'json', { from }),
+        `$.${path}\n`,
+        from
+      );
+    }
+  }
 });

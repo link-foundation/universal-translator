@@ -99,6 +99,13 @@ jobs:
         env:
           UT_RUST: target/debug/universal-translator
         run: bash scripts/check-rattle-dialect.sh compiler
+      - name: Compile and run language programs translated by the Rust engine
+        if: ${{ !cancelled() && inputs.native && matrix.group == 'compiler' }}
+        env:
+          UT_RUST: target/debug/universal-translator
+          RATTLE_SUITE: language
+          RATTLE_VERBOSE: '1'
+        run: bash scripts/with-rattle.sh bash scripts/check-rattle-contracts.sh
       - name: Execute regex validators in Agda, Crystal, Kova, Blood and Rattle
         if: ${{ !cancelled() && inputs.native && matrix.group == 'readback' }}
         env:

@@ -198,6 +198,22 @@ pub(crate) struct Emitter {
 
 /// The lines of a comment in a language: a block comment where the language
 /// prefers one (or has no line comment), otherwise one line comment per line.
+fn balanced_comment(text: &str) -> bool {
+    let mut depth = 0;
+    let mut chars = text.chars().peekable();
+    while let Some(c) = chars.next() {
+        if c == '/' && chars.next_if_eq(&'*').is_some() {
+            depth += 1;
+        } else if c == '*' && chars.next_if_eq(&'/').is_some() {
+            depth -= 1;
+            if depth < 0 {
+                return false;
+            }
+        }
+    }
+    depth == 0
+}
+
 pub fn comment_lines(syntax: &Syntax, id: &str, text: &str, preferred: bool) -> Vec<String> {
     let spaced = |marker: &str, line: &str| match line {
         "" => marker.to_owned(),
@@ -212,12 +228,15 @@ pub fn comment_lines(syntax: &Syntax, id: &str, text: &str, preferred: bool) -> 
     let (several, line_comment) = (lines.len() > 1, syntax.line_comment);
     match syntax.block_comment {
         Some((open, close))
-            if !text.contains(close)
-                && (matches!(id, "c" | "csharp")
-                    || php_closing_tag
-                    || (preferred && (several || syntax.id == "rattle"))
-                    || line_comment == open
-                    || (several && line_comment.is_empty())) =>
+            if (if syntax.id == "rattle" {
+                balanced_comment(text)
+            } else {
+                !text.contains(close)
+            }) && (matches!(id, "c" | "csharp")
+                || php_closing_tag
+                || (preferred && (several || syntax.id == "rattle"))
+                || line_comment == open
+                || (several && line_comment.is_empty())) =>
         {
             let mut body: Vec<String> = lines.iter().map(|line| (*line).to_owned()).collect();
             body[0] = spaced(open, lines[0]);
@@ -354,9 +373,11 @@ impl Emitter {
             if self.syntax.id == "rattle"
                 && (name.contains('(')
                     || name.contains('*')
-                    || (name.contains('<') && name.contains(['[', '-']))
+                    || (name.contains('<') && name.contains(['[', '-', '=']))
                     || name.contains('\'')
-                    || name.split_whitespace().any(|word| word == "mut")
+                    || name
+                        .split_whitespace()
+                        .any(|word| matches!(word, "mut" | "pin" | "dyn"))
                     || name.matches('&').nth(1).is_some())
                 && let Some(written) = super::rattle_contracts::annotation(name)
             {
@@ -676,6 +697,18 @@ impl Emitter {
                 };
                 let callee = expression.str("callee").unwrap_or_default();
                 let values = expression.nodes("arguments");
+                // std::to_string would round the printed value to six decimals.
+                if self.id() == "cpp"
+                    && expression.str("library") == Some("common")
+                    && callee == "write_text"
+                    && let [value] = values.as_slice()
+                    && value.is("Interpolation")
+                    && let [part] = value.nodes("parts").as_slice()
+                    && super::numbers::is_real(part)
+                {
+                    let printed = super::real_printing::printed(self, part, 0.0)?;
+                    return Ok(format!("{callee}({printed})"));
+                }
                 let native_format = super::rust_print::is_print(callee)
                     || (self.id() == "rust"
                         && matches!(
@@ -816,13 +849,17 @@ impl Emitter {
                     .str("operator")
                     .is_some_and(|op| comparisons.contains(&op))
         };
-        let left_level = if comparison(left_node) {
-            9.0
-        } else if tight {
-            7.0
-        } else {
-            inner
-        };
+        // Grouping an invalid comparison chain changes Rattle's diagnostic.
+        let left_level =
+            if self.syntax.id == "rattle" && expression.flag("rattleChain") == Some(true) {
+                inner
+            } else if comparison(left_node) {
+                9.0
+            } else if tight {
+                7.0
+            } else {
+                inner
+            };
         let right_level = if comparison(right_node) {
             9.0
         } else if tight {

@@ -364,64 +364,58 @@ export const stern = {
     1, 1, 2, 1, 3, 2, 3, 1, 4, 3, 5, 2, 5, 3, 4, 1, 3, 5, 9, 11, 33, 19, 21, 35,
     39, 1179, 999,
   ],
+  // For consecutive terms a,b, the next term is b*(2*floor(a/b)+1)-a.
+  // Keep the pair, including during the Euclidean checks at index 1..999.
   javascript: `function stern(query) {
-  const values = [1, 1];
-  for (let i = 1; i < 1024; i++) {
-    values.push(values[i - 1] + values[i]);
-    values.push(values[i]);
-  }
-  if (query > 0) {
-    return values[query - 1];
-  }
-  if (query < 0) {
-    for (let j = 0; j < values.length; j++) {
-      if (values[j] === 0 - query) {
-        return j + 1;
-      }
-    }
-    return 0;
-  }
+  let left = 1;
+  let right = 1;
   let pairs = 0;
-  for (let k = 1; k < 1000; k++) {
-    let a = values[k - 1];
-    let b = values[k];
-    while (b > 0) {
-      const remainder = a % b;
-      a = b;
-      b = remainder;
+  for (let i = 1; i <= 2048; i++) {
+    if (query === i) return left;
+    if (left + query === 0) return i;
+    if (query === 0) {
+      if (i === 1000) return pairs;
+      let a = left;
+      let b = right;
+      while (b > 0) {
+        const rest = a % b;
+        a = b;
+        b = rest;
+      }
+      if (a === 1) pairs++;
     }
-    if (a === 1) {
-      pairs++;
-    }
+    const next = (2 * Math.trunc(left / right) + 1) * right - left;
+    left = right;
+    right = next;
   }
-  return pairs;
+  return 0;
 }`,
   python: `def stern(request):
-    sequence = [1, 1]
-    index = 1
-    while len(sequence) < 2048:
-        previous = sequence[index - 1]
-        current = sequence[index]
-        sequence.append(previous + current)
-        sequence.append(current)
-        index += 1
-    if request > 0:
-        return sequence[request - 1]
-    if request < 0:
-        for i in range(len(sequence)):
-            if sequence[i] + request == 0:
-                return i + 1
-        return 0
-    for j in range(999):
-        left = sequence[j]
-        right = sequence[j + 1]
-        while left > 0:
-            rest = right % left
-            right = left
-            left = rest
-        if right != 1:
-            return j
-    return 999`,
+    numerator = 1
+    denominator = 1
+    count = 0
+    end = 2048
+    if request == 0:
+        end = 999
+    for position in range(1, end + 1):
+        if position == request:
+            return numerator
+        if numerator + request == 0:
+            return position
+        if request == 0:
+            x = numerator
+            y = denominator
+            while x > 0:
+                remainder = y % x
+                y = x
+                x = remainder
+            if y == 1:
+                count += 1
+        offset = numerator % denominator
+        following = numerator + denominator - 2 * offset
+        numerator = denominator
+        denominator = following
+    return count`,
   go: `func stern(target int) int {
     terms := make([]int, 2049)
     terms[1] = 1

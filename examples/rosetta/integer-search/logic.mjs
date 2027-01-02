@@ -35,3 +35,78 @@ while index < 4:
     print(flags)
     index = index + 1`,
 };
+
+// False, maybe, true in order on each axis. Each row transcribes NOT a,
+// AND, OR, implication, equivalence and the complement of equivalence.
+export const ternaryLogic = {
+  pageid: 7687,
+  revision: 411890,
+  expected: [
+    [2, 0, 0, 2, 2, 0],
+    [2, 0, 1, 2, 1, 1],
+    [2, 0, 2, 2, 0, 2],
+    [1, 0, 1, 1, 1, 1],
+    [1, 1, 1, 1, 1, 1],
+    [1, 1, 2, 2, 1, 1],
+    [0, 0, 2, 0, 0, 2],
+    [0, 1, 2, 1, 1, 1],
+    [0, 2, 2, 2, 2, 0],
+  ].flat(),
+  js: `for (let a = 0; a < 3; a++) {
+  for (let b = 0; b < 3; b++) {
+    let both = a;
+    let either = b;
+    if (b < a) {
+      both = b;
+      either = a;
+    }
+    let forward = 2 - a;
+    if (b > forward) {
+      forward = b;
+    }
+    let backward = 2 - b;
+    if (a > backward) {
+      backward = a;
+    }
+    let same = forward;
+    if (backward < same) {
+      same = backward;
+    }
+    console.log(2 - a);
+    console.log(both);
+    console.log(either);
+    console.log(forward);
+    console.log(same);
+    console.log(2 - same);
+  }
+}`,
+  python: `index = 0
+while index < 9:
+    a = index // 3
+    a = a - 1
+    b = index % 3
+    b = b - 1
+    lower = a
+    if b < a:
+        lower = b
+    inverse = 0 - a
+    implies = b
+    if inverse > b:
+        implies = inverse
+    digit = inverse + 1
+    print(digit)
+    digit = lower + 1
+    print(digit)
+    digit = a + b
+    digit = digit - lower
+    digit = digit + 1
+    print(digit)
+    digit = implies + 1
+    print(digit)
+    both = a * b
+    digit = 1 + both
+    print(digit)
+    digit = 1 - both
+    print(digit)
+    index = index + 1`,
+};

@@ -98,7 +98,7 @@ counterexamples when testing each item. Link evidence for every check.
 - [ ] H8.2 Verify published Rosetta solutions through the full finished task dataset.
 - [ ] H10.1 Compare complete workflow trees with the requested language templates and CI guidance. Resolve warnings, errors and both kinds of false result.
 - [x] H12.1 Exercise varying input sizes, aligned editors and controls, wrapping, custom Monaco highlighting, standards tabs, skin changes and placement of explanatory text. [Evidence](../dev/log/issues/99/pulls/102/README.md#random-actions-and-pane-alignment)
-- [ ] H12.2 Check Links Notation defaults for rules, standards and settings, with unique named definitions and correct repeated relations. Reassess inherited gaps and upstream UI defects.
+- [x] H12.2 Check Links Notation defaults for rules, standards and settings, with unique named definitions and correct repeated relations. Reassess inherited gaps and upstream UI defects. [Evidence](../dev/log/issues/104/pulls/105/links-notation.md)
 - [ ] H14.1 Verify default lossless CSTs, whitespace, comment translation, synchronized Monaco folding, selection, cursors, scrolling and settings placement.
 - [ ] H14.2 Check deeper recursive dictionaries, parsed comment meanings, questions, readable generalized meta forms, assembly dialects, Rosetta coverage, prior art and inherited work.
 - [ ] H16.1 Recheck acceptance rows 16.1–16.8 for roles, trivia, mappings, Java interpolation, inflection, comment vocabulary, operators and Spring syntax.
@@ -121,9 +121,9 @@ counterexamples when testing each item. Link evidence for every check.
 - [x] H28.1 Resolve standard library members by ontology across Rosetta examples and name the exact unresolved member in diagnostics. [Evidence](../dev/log/issues/99/pulls/102/README.md#library-members-methods-and-concurrency)
 - [x] H29.1 Check query, record and native entry capabilities from typed terms in both engines. Compare unsupportedConcepts with actual refusal for every example and target. [Evidence](../js/tests/ontology.test.js)
 - [x] H30.1 Verify objects, methods, thread and network operations, per-target support decisions and the four native examples for classes, polymorphism, concurrency and sockets. [Evidence](../dev/log/issues/99/pulls/102/README.md#library-members-methods-and-concurrency)
-- [ ] H31.1 Import tree-sitter grammars and node types to Links Notation, map concepts and surface syntax, report uncovered productions, and test generated readers and writers against CST regressions starting with JS, Python and Rust. Audit upstream licenses.
-- [ ] H32.1 Translate all engine JavaScript sources to Rust, record per-file diffs and missing capabilities, then enforce regeneration for every derived module.
-- [ ] H33.1 Check the parity inventory against each public function, rule set, golden and support declaration, both engines against shared files, and reusable sync diagnostics against other repositories.
+- [x] H31.1 Import tree-sitter grammars and node types to Links Notation, map concepts and surface syntax, report uncovered productions, and test generated readers and writers against CST regressions starting with JS, Python and Rust. Audit upstream licenses. [Evidence](../dev/log/issues/104/pulls/105/grammar.md)
+- [ ] H32.1 Translate all engine JavaScript sources to Rust, record per-file diffs and missing capabilities, then enforce regeneration for every derived module. [Per-file audits](../dev/log/issues/104/pulls/105/self-translation.md)
+- [x] H33.1 Check the parity inventory against each public function, rule set, golden and support declaration, both engines against shared files, and reusable sync diagnostics against other repositories. [Evidence](../dev/log/issues/104/pulls/105/history-audits.md)
 - [x] H34.1 Measure slow JVM and .NET compilation on ordinary and slow runners. Verify the chosen batching, sharding or compiler reuse preserves native checks within budget. [Evidence](../dev/log/issues/99/pulls/102/README.md#native-compiler-budgets)
 - [ ] H50.1 Verify recursively defined meanings for formal and natural languages, without hardcoded string templates. Check Meta Ontology and Meta Language integration, documented upstream blockers and any temporary download and patch mechanism.
 
@@ -135,10 +135,10 @@ counterexamples when testing each item. Link evidence for every check.
 - [x] H55.1 Detect the Russian arithmetic fragment and preserve its 1000111222333444555 operand in Python. [Evidence](../js/tests/natural-wordings.test.js)
 - [x] H56.1 Preserve Python integer 1000111222333444544 in C and verify the resulting type and value. [Evidence](../js/tests/integer-arithmetic.test.js)
 - [ ] H56.2 Recheck issue 65, release readiness and the CI diagnostics listed in the follow-up, accounting for later stricter inventory rules.
-- [ ] H57.1 Verify every Rosetta task with deep recursive ontology and behavior before completion. Keep the full UT-57.1 gate.
+- [ ] H57.1 Verify every Rosetta task with deep recursive ontology and behavior before completion. Keep the full UT-57.1 gate. [Machine inputs](../dev/log/issues/104/pulls/105/machine-inputs.md)
 - [ ] H59.1 Verify change-aware Linux CI, Bun and Rust coverage, preserved platform code, best practices, warning and failure classification and upstream template reports.
 - [x] H65.1 Translate the supplied Rust file to Python in project context, preserving imports, modules, unresolved dependencies, sort semantics and the maximum valid surrounding code. [Evidence](../js/tests/rust-python.test.js)
-- [ ] H66.1 Translate questions into parameterized answering functions and explain the expanded meaning on return. Test simple idiomatic answers across languages, data models, query formats and APIs.
+- [ ] H66.1 Translate questions into parameterized answering functions and explain the expanded meaning on return. Test simple idiomatic answers across languages, data models, query formats and APIs. [Question arguments](../dev/log/issues/104/pulls/105/question-inputs.md)
 - [ ] H66.2 Verify target context discovery with public examples, libraries and Formal AI experiments before relying on proposed answers.
 - [ ] H67.1 Compare the listed predecessor projects and their PRs, assess SQL and GraphQL simplifications, and preserve equivalent failure states, empty input and the smallest untranslated region.
 - [ ] H67.2 Verify continuous two-way editing, language changes, exact selection, context-sensitive language names, nested Links Notation, recursive rules and CLI, API and Docker parity.
@@ -152,13 +152,27 @@ counterexamples when testing each item. Link evidence for every check.
 - [ ] H79.1 Test the supplied main, malformed-call, module and mutation examples, preserving argument passing and effects in programs, functions, statements and expressions across the random demo set.
 - [x] H79.2 Verify real meta translation, dictionary and sequence representations, nested layout with comments, CST default and optional AST. Reproduce the linked screenshots and assess image input. [Evidence](../dev/log/issues/99/pulls/102/README.md#screenshot-and-concrete-syntax-replay)
 - [x] H80.1 Test font controls, mobile and tablet Monaco, pane alignment and viewport stability under swipe and zoom. Track shared defects with the UI project. [Evidence](../examples/universal-app/e2e/responsive.e2e.mjs)
-- [ ] H81.1 Reconcile the full sub-issue and comment scope of PR 82 against its delivery, including the original exclusion of new Rosetta coverage.
+- [x] H81.1 Reconcile the full sub-issue and comment scope of PR 82 against its delivery, including the original exclusion of new Rosetta coverage. [Evidence](../dev/log/issues/104/pulls/105/history-audits.md)
 - [x] H85.1 Test whole-document Links Notation ownership with two implementation records, duplicate definitions and grammar escapes. Verify checker availability and severity choices. [Evidence](../js/tests/link-definitions.test.js)
-- [ ] H88.1 Check Rattle support against the reported feedback, upstream dependency, grammar source and real test execution.
+- [ ] H88.1 Check Rattle support against the reported feedback, upstream dependency, grammar source and real test execution. [Compiler runs](../dev/log/issues/104/pulls/105/rattle/README.md) [Verdicts and diagnostics](../dev/log/issues/104/pulls/105/rattle/README.md#entry-points-proofs-and-diagnostics)
 - [ ] H89.1 Check full feature, bug fix, grammar import, merge and override parity across languages, docs and UI locales. Recheck historic discussions, default-branch diagnostics, CI enforcement and every WebAssembly demo.
 - [ ] H97.1 Test strict TypeScript regex and test-call translation to Elixir, self-readback, all five example strings, source locations for unsupported constructs and matching semantics in every programming language.
 - [x] H98.1 Verify the original C macro in C++, including configurable preservation and X-macro conversion to a constexpr array. [Evidence](../js/tests/c-macros.test.js)
 
 ### Historical verification
 
-- [ ] H99.1 For all 49 issues, reconcile applicable process requirements for research, contemporaneous logs, timelines, reproductions, alternatives, debugging, upstream reports, work limits and delivery in the requested PR. Record missing historical evidence explicitly. Current tests cannot establish what ran on an earlier commit.
+- [ ] H99.1 For all 49 issues, reconcile applicable process requirements for research, contemporaneous logs, timelines, reproductions, alternatives, debugging, upstream reports, work limits and delivery in the requested PR. Record missing historical evidence explicitly. [Merge-time evidence and limits](../dev/log/issues/104/pulls/105/history/process-notes.md)
+
+## UT-104.1 Account for later merges and publication
+
+The [extended audit](../dev/log/issues/104/pulls/105/history/README.md)
+records the full conversations, inline reviews and additional conditions
+on the H rows above. The four additional issue closures all came from
+PR 102. Issue 104 requests delivery of every outstanding item above.
+
+- [ ] H83.1 Check every current task and draft in every language, including independent sources, translation, round trips and native results. Follow UT-57.1. [Inventory](../dev/log/issues/104/pulls/105/README.md#acceptance-and-remaining-work) [Calendars and counters](../dev/log/issues/104/pulls/105/calendars.md)
+- [ ] H99.2 Verify many-to-many editor mappings, implicit definitions and strings, symbol contrast, context, custom highlighting, names, layouts and folding through every random example. Check pane resizing, switching during execution, cold and warm loading, labels, inheritance, whitespace, code style and release identity.
+- [ ] H100.1 Exercise offline Nix package installation, the installed CLI and contributor shell across the supported platform matrix. Verify the documented commands against the pinned inputs.
+- [ ] H103.1 Verify the corrected Anygram example, indented groups and all three rule stages in the first published package containing the changes. Check the registry and Git versions separately.
+- [ ] Verify automatic and instant publication from a validated tree, including an intervening preview refresh. Confirm npm, GitHub, container and Pages artifacts agree with the release and smoke checks while incomplete parity and Rosetta reports remain visible.
+- [ ] Verify the full Rattle reader, emitter and proofs against the pinned upstream corpus. Include compiled output and independent native proof evidence.

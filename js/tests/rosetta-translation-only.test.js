@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { it } from 'test-anywhere';
+import files from '../../examples/rosetta/326.json' with { type: 'json' };
 import greeting from '../../examples/rosetta/19.json' with { type: 'json' };
 import { readCatalog } from '../../scripts/rosetta-catalog.mjs';
 import { loadContracts } from '../../scripts/rosetta-contracts.mjs';
@@ -146,6 +147,31 @@ it('reports failed generated and independent readbacks from the batch translator
     assert.deepEqual(failures, [
       'Example / Batch → rust: cannot translate generated',
       'Example / Batch ← independent rust source: cannot translate independent',
+    ]);
+  });
+});
+
+it('reports unsupported SQL writes on existing reference programs', () => {
+  translationOnly(() => {
+    const failures = [];
+    verifyContract(
+      files,
+      { pageid: 326, title: 'Test' },
+      [
+        {
+          name: 'JavaScript',
+          translateBatch: (requests) =>
+            requests.map(() => ({
+              error: 'sql does not support filesystem: file',
+            })),
+        },
+      ],
+      (message) => failures.push(message),
+      [],
+      { formats: [], generatedTargets: ['sql'] }
+    );
+    assert.deepEqual(failures, [
+      'Test / JavaScript → sql: sql does not support filesystem: file',
     ]);
   });
 });

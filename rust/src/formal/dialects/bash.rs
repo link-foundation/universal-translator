@@ -26,7 +26,6 @@ pub(crate) struct Bash;
 
 /// Inside double quotes a backslash only escapes these characters.
 const QUOTED_ESCAPES: &str = "$\"\\`";
-/// The variable a function leaves its value in.
 const REPLY: &str = "REPLY";
 const BYTE_REPLY: &str = "REPLY_BYTES";
 
@@ -84,6 +83,14 @@ struct Replies {
     used: bool,
 }
 
+fn parts_field(expression: &Node) -> &'static str {
+    match expression.kind.as_str() {
+        "Call" => "arguments",
+        "ArrayLiteral" => "elements",
+        _ => "parts",
+    }
+}
+
 /// Put the calls back into the values that read REPLY or a kept value.
 fn restore(expression: &Node, values: &mut Replies) -> Node {
     let mut restored = expression.clone();
@@ -116,11 +123,7 @@ fn restore(expression: &Node, values: &mut Replies) -> Node {
             }
         }
         "Call" | "Interpolation" | "ArrayLiteral" => {
-            let key = match expression.kind.as_str() {
-                "Call" => "arguments",
-                "ArrayLiteral" => "elements",
-                _ => "parts",
-            };
+            let key = parts_field(expression);
             let parts: Vec<Node> = expression
                 .nodes(key)
                 .into_iter()
@@ -879,8 +882,8 @@ fn command_line(e: &mut Emitter, call: &Node, nested: bool) -> Result<String> {
         } else if value.is("Name") && matches!(value.str("type"), Some("array" | "array<real>")) {
             let identifier = resolve(e, value.str("name").unwrap_or_default());
             pieces.push(format!("\"${{{identifier}[*]}}\""));
-        } else if let Some(literal) = words::packed_literal(value) {
-            pieces.push(literal);
+        } else if value.is("ArrayLiteral") {
+            pieces.push(words::packed_vector(e, value)?);
         } else {
             pieces.push(word_of(e, value, nested)?);
         }
@@ -1094,13 +1097,14 @@ fn lift(e: &mut Emitter, expression: &Node) -> Result<Node> {
             let operand = lift(e, field(expression, "operand")?)?;
             lifted.set("operand", operand);
         }
-        "Interpolation" => {
+        "Interpolation" | "ArrayLiteral" => {
+            let key = parts_field(expression);
             let parts = expression
-                .nodes("parts")
+                .nodes(key)
                 .into_iter()
                 .map(|part| lift(e, part))
                 .collect::<Result<Vec<_>>>()?;
-            lifted.set("parts", parts);
+            lifted.set(key, parts);
         }
         _ => {}
     }

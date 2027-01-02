@@ -2,18 +2,22 @@ import { rustComments } from '../array-parser.js';
 import { patternDeclaration } from '../rattle-patterns.js';
 import { closureConditions, readLocalItem } from '../rattle-contracts.js';
 import {
+  iteratorSource,
   blockOperand,
+  blockQualifier,
+  qualifiedBlock,
+  numberedField,
   matchesValue,
   matchOperand,
   recordStart,
 } from '../rust-power-parser.js';
 import {
   outerAttributes,
+  bracedMacroStatement,
   rattleMacroCalls,
   readProofStatement,
 } from '../rattle-macros.js';
 import {
-  blockQualifier,
   labelled,
   closureParameters,
   readPattern,
@@ -1008,7 +1012,7 @@ export const scalarReader = (Base) =>
         if (this.peek().type === 'localItem') {
           return readLocalItem(this.next().value);
         }
-        const loop = nativeLoop(this);
+        const loop = bracedMacroStatement(this) ?? nativeLoop(this);
         if (loop) {
           return loop;
         }
@@ -1043,11 +1047,7 @@ export const scalarReader = (Base) =>
         const qualifier = blockQualifier(this);
         if (qualifier) {
           const conditions = qualifier.async ? closureConditions(this) : [];
-          return node('RattleBlock', {
-            ...qualifier,
-            ...(conditions.length && { conditions }),
-            body: valueBranch(this),
-          });
+          return qualifiedBlock(this, qualifier, conditions, valueBranch);
         }
         if (recordStart(this)) {
           return recordValue(this);
@@ -1096,8 +1096,9 @@ export const scalarReader = (Base) =>
         walk(method.body, (item) => {
           procedure ||= item.kind === 'Return' && !item.value;
         });
-        if (!procedure) {
-          implicitResult(method.body);
+        const native = this.syntax.preserveBorrows;
+        if (!procedure && (!native || unterminated(this, this.position - 2))) {
+          implicitResult(method.body, native);
         }
       }
       if (['kova', 'blood'].includes(this.syntax.id)) {
@@ -1108,7 +1109,7 @@ export const scalarReader = (Base) =>
   };
 
 // A final two-arm conditional yields the result of the selected branch.
-function implicitResult(body) {
+function implicitResult(body, native = false) {
   if (body.kind === 'If') {
     if (body.otherwise) {
       implicitResult(body.then);
@@ -1121,7 +1122,7 @@ function implicitResult(body) {
     (s) => !['Comment', 'Blank'].includes(s.kind)
   );
   const tail = statements[i];
-  if (tail?.kind === 'If' && tail.otherwise) {
+  if (!native && tail?.kind === 'If' && tail.otherwise) {
     implicitResult(tail);
   }
   if (
@@ -1140,18 +1141,28 @@ function implicitResult(body) {
     ].includes(tail.expression.callee)
   ) {
     statements[i] = inheritOrigin(
-      { kind: 'Return', value: tail.expression },
+      // Retain a typed Return for consumers of Meta. Explicit returns can
+      // move a native coercion into a new temporary and break its AnTT proof.
+      {
+        kind: 'Return',
+        value: tail.expression,
+        ...(native && { rattleImplicit: true }),
+      },
       tail
     );
   }
 }
 
-// A cfg attribute can leave any one of several expressions in tail position.
-function retainYield(parser, tail, end) {
+function unterminated(parser, end) {
   while (['newline', 'comment'].includes(parser.tokens[end]?.type)) {
     end--;
   }
-  if (parser.tokens[end]?.value !== ';' && tail?.kind === 'Evaluate') {
+  return parser.tokens[end]?.value !== ';';
+}
+
+// A cfg attribute can leave any one of several expressions in tail position.
+function retainYield(parser, tail, end) {
+  if (tail?.kind === 'Evaluate' && unterminated(parser, end)) {
     tail.kind = 'RattleYield';
   }
 }
@@ -1193,7 +1204,7 @@ function recordFields(parser, path) {
       parser.skipLineEnds();
       break;
     }
-    const field = parser.expectName();
+    const field = numberedField(parser);
     if (names.has(field)) {
       throw new SyntaxError('Duplicate record field', parser.peek().line);
     }
@@ -1244,7 +1255,7 @@ function controlValue(parser) {
   if (parser.accept('if')) {
     return ifValue(parser);
   }
-  if (['move', '||', '|'].some((word) => parser.is(word))) {
+  if (['async', 'move', '||', '|'].some((word) => parser.is(word))) {
     return readClosure(parser);
   }
 }
@@ -1303,12 +1314,8 @@ function ifValue(parser) {
 function closureBody(parser) {
   if (parser.is('{')) {
     const body = parser.block();
-    let end = parser.position - 2;
-    while (parser.tokens[end]?.type === 'newline') {
-      end--;
-    }
-    if (parser.tokens[end]?.value !== ';') {
-      implicitResult(body);
+    if (unterminated(parser, parser.position - 2)) {
+      implicitResult(body, parser.syntax.preserveBorrows);
     }
     return body;
   }
@@ -1458,22 +1465,18 @@ function nativeFor(parser, label) {
   const tuple = pattern.mode === 'tuple';
   const bindings = (tuple ? pattern.patterns : [pattern]).map(loopBinding);
   parser.expect('in');
-  const source = blockOperand(parser, true);
-  const inclusive = Boolean(parser.accept('..='));
-  const range = inclusive || parser.accept('..');
-  const limit = range ? blockOperand(parser) : undefined;
   return node('RattleFor', {
     ...(label && { label }),
     bindings,
     byRef,
     tuple,
-    source,
-    ...(range && { inclusive, limit }),
+    ...iteratorSource(parser),
     body: parser.block(),
   });
 }
 
 function readClosure(parser) {
+  const async = Boolean(parser.accept('async'));
   const move = Boolean(parser.accept('move'));
   const parameters = closureParameters(parser);
   const result = parser.accept('->') ? typeAnnotation(parser, '{') : undefined;
@@ -1481,6 +1484,7 @@ function readClosure(parser) {
   const conditions = closureConditions(parser);
   const body = closureBody(parser);
   return node('RattleClosure', {
+    ...(async && { async }),
     move,
     ...(conditions.length && { conditions }),
     parameters,

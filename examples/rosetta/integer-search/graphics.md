@@ -500,3 +500,104 @@ Pipe either program's output into
 `21717` for the dithered raster. For both views and the original ramp,
 run `node experiments/issue-57-session/render-prime-dots.mjs > review.html`
 from the repository root and open the resulting file.
+
+## Random pixels, solid subtraction and classification
+
+[Page 12987](../12987.json) generates a 250 × 250 monochrome image.
+Starting at 14, the program multiplies the state by 29, adds 12345 and
+reduces modulo 2²⁶. Each group of 25 pixels is the high 25 bits of the new
+state, most significant bit first. The other implementation tracks the
+discarded low bit separately. Both produce 10 words per scan line.
+
+[Page 6826](../6826.json) subtracts a radius-6 ball centered at (4, 3, 9)
+from a radius-10 ball at the origin. The 21 × 21 orthographic depth map
+records the highest occupied integer z at each (x, y), starting at the top
+left. Add 11 to each depth to reserve zero for empty space. One program
+finds the upper boundary and descends through the cut. The other samples
+voxels along a ray until it hits the solid.
+
+To view the checked output, pipe any profile's results into
+`node examples/rosetta/integer-search/display-raster.mjs 12987 > pixels.pbm`
+or `node examples/rosetta/integer-search/display-raster.mjs 6826 > cut.pgm`.
+
+[Page 11219](../11219.json) trains one perceptron on 256 points with
+integer coordinates from −4 to 3. The target line is y = x − ½. Its
+initial weights, bias and training points come from the same seeded
+16-bit generator. The first three numbers are the final coefficients
+−9, 9 and 3. The next eight lines display the classifier on the grid
+from top to bottom. The leftmost 1 on each line is a border, followed
+by eight predictions, where 1 means above the line.
+
+## Random triangulation
+
+[Page 14069](../14069.json) partitions a 500 × 1 rectangle into 16
+triangles. Start with its two left corners, alternate new vertices
+between the bottom and top edges and end with the two right corners.
+Every three consecutive vertices form one triangle, printed as six
+coordinates x₁, y₁, x₂, y₂, x₃, y₃. Each new triangle shares its
+leading edge with the last one. Advancing x strictly until the right
+boundary prevents overlaps and leaves no gap.
+
+For n triangles (n ≥ 3) take the first n − 2 horizontal steps of length
+3i + bᵢ, where i starts at one and bᵢ is a pseudorandom bit. Choose the
+width larger than the sum of those steps plus the largest step, for
+example 2n². This makes the remaining step longer than all previous
+steps. Any target rectangle with the same proportions can be obtained
+by uniform scaling. The two end triangles have distinct ratios of legs.
+Every interior triangle has an obtuse angle at its apex and a unique
+ratio of longest side to altitude, since consecutive pairs of steps
+have strictly increasing sums. The [fixture](strip.mjs) independently
+compares squared side lengths up to scale and sums the triangle areas.
+
+## Twisted surfaces and the Lorenz attractor
+
+Pages 21853 and 22132 print a wire mesh as triples of coordinates in
+thousandths. The [surface programs](twisted-mesh.mjs) move a cross section
+around a circle of radius three, rotating the section by half the azimuth.
+Page 21853 sweeps a straight segment to make a Möbius strip. Page 22132
+sweeps a figure eight (sin v, sin 2v) to make a Klein bottle immersion.
+Both use 16 steps, closing with a reversed cross section. The oracle checks
+each coordinate against the trigonometric formula to within 0.05 units.
+
+[Page 22078](lorenz.mjs) starts at (1, 1, 1) with Lorenz parameters σ = 10,
+ρ = 28 and β = 8/3. Euler steps of 0.01 round each coordinate to the nearest
+hundredth, breaking ties upward. The stream gives 600 pairs of x and z in
+hundredths, sampled every third step. This is a reproducible finite trajectory
+whose long-term path is sensitive to the rounding convention.
+
+Pipe any of the independent programs' numeric output through
+`node examples/rosetta/integer-search/display-wire.mjs 21853 > strip.svg`,
+substituting the corresponding page ID for the other drawings. For example,
+to render the attractor from its Python program, run
+
+```sh
+node -p "require('./examples/rosetta/22078.json').sources.python" |
+  python3 | node examples/rosetta/integer-search/display-wire.mjs 22078 > lorenz.svg
+```
+
+## Brownian growth and a sunflower
+
+[Page 4764](brownian-tree.mjs) seeds cell 55 in a 10 × 10 grid. The
+16-bit recurrence `s = (25173s + 13849) mod 65536` starts at 123.
+A fresh draw chooses the starting cell of each walker, retrying occupied
+cells. Subsequent draws select one of four directions. Walkers stay put
+at a blocked boundary and stick at their last free cell on first contact
+with the tree. The stream lists the seed and 31 attachments in growth
+order, encoding each coordinate as 10y + x.
+
+[Page 12019](sunflower.mjs) uses Vogel's sunflower model. Each of 500
+seeds advances by the golden angle π(3 − √5) at radius ⌊100√n⌋ starting
+with n = 0. Four decimal places approximate the rotation coefficients.
+The oracle checks all 500 coordinate pairs against the analytic spiral
+to within 37 units, less than the rendered seed radius of 70.
+
+Draw either stream with [display-growth.mjs](display-growth.mjs). For
+example, the following commands use the independent Python solutions.
+
+```sh
+for page in 4764 12019
+do
+  node -p "require('./examples/rosetta/$page.json').sources.python" |
+    python3 | node examples/rosetta/integer-search/display-growth.mjs "$page" > "$page.svg"
+done
+```

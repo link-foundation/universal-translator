@@ -76,11 +76,30 @@ function callUses(program, zeroOnly) {
       conditions(current.right);
     }
   });
+  // A direct recursive return forwards the result unchanged. There must
+  // still be a real condition use and a nonrecursive base case.
+  for (const fn of program.functions ?? []) {
+    if (
+      !asCondition.has(fn.name) ||
+      all.get(fn.name) === asCondition.get(fn.name)
+    ) {
+      continue;
+    }
+    const values = returnedValues(fn.body);
+    const recursive = values.filter((value) => selfCall(value, fn.name));
+    if (recursive.length < values.length) {
+      asCondition.set(fn.name, asCondition.get(fn.name) + recursive.length);
+    }
+  }
   return new Set(
     [...all]
       .filter(([callee, total]) => asCondition.get(callee) !== total)
       .map(([callee]) => callee)
   );
+}
+
+function selfCall(value, name) {
+  return value?.kind === 'Call' && value.callee === name;
 }
 
 function returnedValues(body) {
@@ -100,7 +119,7 @@ function integerPredicate(item, called) {
     called.has(item.name) &&
     item.returnType === 'integer' &&
     item.body.statements.at(-1)?.kind === 'Return' &&
-    returnedValues(item.body).every(isBit)
+    returnedValues(item.body).every((v) => isBit(v) || selfCall(v, item.name))
   );
 }
 

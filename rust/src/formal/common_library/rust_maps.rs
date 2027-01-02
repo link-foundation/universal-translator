@@ -1,4 +1,4 @@
-use crate::meta::{Node, name, walk};
+use crate::meta::{Node, Value, name, walk};
 use std::collections::HashSet;
 
 fn constructor(node: &Node) -> bool {
@@ -74,6 +74,111 @@ pub(super) fn module_imports(program: &Node) -> Vec<String> {
                     path.replace("::", "/")
                 )
             })
+        })
+        .collect()
+}
+
+pub(super) fn javascript_builtin(program: &Node) -> bool {
+    let mut shadowed = program.texts("imports").iter().any(|line| {
+        let binding = line
+            .split_once(" from ")
+            .map_or(line.as_str(), |(binding, _)| binding);
+        binding
+            .split(|c: char| !c.is_ascii_alphanumeric() && c != '_')
+            .any(|word| word == "Map")
+    });
+    let mut constructed = false;
+    walk(program, |item| {
+        if item.is("Call") && item.str("callee") == Some("new Map") {
+            constructed = true;
+        }
+        if matches!(
+            item.kind.as_str(),
+            "Declaration" | "Parameter" | "Function" | "Assignment"
+        ) && item.str("name") == Some("Map")
+        {
+            shadowed = true;
+        }
+    });
+    constructed && !shadowed
+}
+
+// Only a standalone set has the same effect as Rust insert. The return
+// values differ, and another block may declare a different receiver.
+pub(super) fn javascript_map(item: &mut Node) {
+    if item.is("Call")
+        && item.str("callee") == Some("new Map")
+        && item.nodes("arguments").is_empty()
+    {
+        *item = Node::new("CollectionCall")
+            .with("operation", "map-create")
+            .with("arguments", Vec::<Node>::new())
+            .with("native", true);
+        return;
+    }
+    if !item.is("Block") {
+        return;
+    }
+    let Some(Value::List(statements)) = item.fields.get_mut("statements") else {
+        return;
+    };
+    let mut maps = HashSet::new();
+    for statement in statements {
+        let Value::Node(statement) = statement else {
+            continue;
+        };
+        if statement.is("Assignment")
+            && let Some(id) = statement.str("name")
+        {
+            maps.remove(id);
+        }
+        if statement.is("Declaration")
+            && let Some(value) = statement.node("value")
+            && value.flag("native") == Some(true)
+            && value.str("operation") == Some("map-create")
+            && let Some(id) = statement.str("name")
+        {
+            maps.insert(id.to_owned());
+        }
+        if statement.is("Evaluate")
+            && let Some(call) = statement.node("expression").filter(|call| call.is("Call"))
+            && let Some(receiver) = call.str("callee").and_then(|id| id.strip_suffix(".set"))
+            && maps.contains(receiver)
+            && call.nodes("arguments").len() == 2
+        {
+            let mut args = call.node_list("arguments");
+            args.insert(0, name(receiver));
+            statement.set(
+                "expression",
+                Node::new("CollectionCall")
+                    .with("operation", "map-set")
+                    .with("arguments", args)
+                    .with("native", true),
+            );
+        }
+    }
+}
+
+// Invert only the local module spellings emitted by module_imports.
+pub(super) fn rust_imports(program: &Node) -> Vec<String> {
+    let identifier = |id: &str| {
+        id.starts_with(|c: char| c.is_ascii_alphabetic() || c == '_')
+            && id.chars().all(|c| c.is_ascii_alphanumeric() || c == '_')
+    };
+    program
+        .texts("imports")
+        .iter()
+        .filter_map(|line| {
+            let (binding, path) = line
+                .strip_prefix("import ")?
+                .strip_suffix(".js\"")?
+                .split_once(" from \"./")?;
+            if let Some(id) = binding.strip_prefix("* as ") {
+                return (identifier(id) && id == path).then(|| format!("mod {id};"));
+            }
+            let id = binding.strip_prefix("{ ")?.strip_suffix(" }")?;
+            (identifier(id) && path.split('/').all(identifier))
+                .then(|| format!("use crate::{}::{id};", path.replace('/', "::")))
         })
         .collect()
 }

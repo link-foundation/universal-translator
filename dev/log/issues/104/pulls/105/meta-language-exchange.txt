@@ -1,0 +1,3 @@
+Publish npm Package	UNKNOWN STEP	2026-12-30T21:49:26.3846357Z   digest-mismatch: error
+Publish npm Package	UNKNOWN STEP	2026-12-30T21:49:31.3220608Z ##[error]the registry refused the trusted-publisher exchange for meta-language: OIDC token exchange error - package not found (HTTP 404)
+Publish npm Package	UNKNOWN STEP	2026-12-30T21:49:31.3254726Z ##[error]Process completed with exit code 1.

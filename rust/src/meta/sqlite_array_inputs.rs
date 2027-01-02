@@ -1,6 +1,7 @@
 //! Reuse one loop body for closed calls with fresh writable integer arrays.
 //! The checked SQLite flow planner still validates every read and update.
 mod storage;
+mod word_order;
 use super::sqlite_array_updates::{compose_arrays, inline_array_updates};
 use super::sqlite_helper::{RETURNED, lower_text_exits};
 use super::sqlite_word_inputs::Words;
@@ -202,6 +203,18 @@ fn length_division(v: &Node, lengths: &BTreeSet<String>) -> bool {
             .is_some_and(|id| id == SIZE || lengths.contains(id))
         && v.node("right")
             .is_some_and(|r| integer(r) && r.number("value").is_some_and(|n| n > 0.0))
+}
+
+// Limit duplication in the signed floor division expansion.
+fn arithmetic(v: &Node, depth: usize) -> bool {
+    v.is("Name")
+        || integer(v)
+        || (depth < 2
+            && v.is("Binary")
+            && matches!(v.str("operator"), Some("add" | "subtract" | "multiply"))
+            && ["left", "right"]
+                .iter()
+                .all(|f| v.node(f).is_some_and(|n| arithmetic(n, depth + 1))))
 }
 
 type Helpers<'a> = BTreeMap<&'a str, &'a Node>;
@@ -683,10 +696,10 @@ fn body_of(
         // for either sign. Flow validation rejects zero divisors and overflow.
         if v.is("Binary")
             && v.str("operator") == Some("floorDivide")
-            && let Some(left) = v.node("left").filter(|n| n.is("Index") || n.is("Name"))
+            && let Some(left) = v.node("left").filter(|n| n.is("Index") || arithmetic(n, 0))
             && let Some(right) = v
                 .node("right")
-                .filter(|n| n.is("Name") || (integer(n) && n.number("value") != Some(0.0)))
+                .filter(|n| arithmetic(n, 0) && n.number("value") != Some(0.0))
         {
             let rem = binary("remainder", left.clone(), right.clone());
             let modulo = binary(
@@ -963,13 +976,24 @@ fn closed_calls<'a>(
         .collect()
 }
 
-fn shared_vector(calls: &[Vec<&Node>], i: usize, ty: &str) -> Option<Node> {
+fn shared_vector(calls: &[Vec<&Node>], i: usize, ty: &str, body: &Node) -> Option<Node> {
+    // Straight-line lookups keep the compact shared word dictionary.
+    let repeats = body
+        .nodes("statements")
+        .iter()
+        .any(|v| v.is("While") || v.is("CountingLoop"));
     let arg = calls[0][i];
     let elements = arg.nodes("elements");
     if !matches!(ty, "array" | "array<text>")
         || !arg.is("ArrayLiteral")
         || arg.str("type")? != ty
-        || !(1..=64).contains(&elements.len())
+        || elements.is_empty()
+        || elements.len()
+            > if ty == "array<text>" && repeats {
+                super::sqlite_vector::ARRAY_ARITY
+            } else {
+                64
+            }
         || !elements.iter().all(|v| {
             if ty == "array" {
                 integer(v)
@@ -1057,7 +1081,7 @@ fn bind_arrays(main: &Node, function: &Node) -> Option<Vec<Node>> {
             locals.push(declare(key, ty, at(&column, name(ROW))));
             continue;
         }
-        let arg = shared_vector(&calls, i, ty)?;
+        let arg = shared_vector(&calls, i, ty, function.node("body")?)?;
         if ty == "array<text>"
             && arg
                 .nodes("elements")
@@ -1092,6 +1116,9 @@ fn bind_arrays(main: &Node, function: &Node) -> Option<Vec<Node>> {
     let (items, early) = finish_array_calls(items, &params)?;
     let single = !early && calls.len() == 1 && locals.is_empty();
     locals.extend(scalar_lookups(items, &mut bindings));
+    if !early && calls.len() > 1 {
+        super::sqlite_text_tables::scope_tables(&mut bindings, &mut locals);
+    }
     if single {
         bindings.extend(locals);
     } else {
@@ -1305,6 +1332,9 @@ pub(super) fn specialize(program: &Node) -> Option<Vec<Node>> {
             return None;
         }
     }
+    if let Some(statements) = word_order::ranked(program, main, &helpers) {
+        return Some(statements);
+    }
     if helpers.len() > 1
         && let Some(folded) = forwarded_rows(program, main, &helpers)
     {
@@ -1325,7 +1355,8 @@ pub(super) fn specialize(program: &Node) -> Option<Vec<Node>> {
             .values()
             .any(|f| f.str("returnType") == Some("array"))
     {
-        let composed = compose_arrays(function, &helpers)?;
+        let composed = compose_arrays(function, &helpers)
+            .or_else(|| super::sqlite_array_updates::vector_results(function, &helpers))?;
         return columns(program, main, &composed, &Helpers::new(), None);
     }
     if helpers.is_empty()

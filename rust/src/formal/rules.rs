@@ -902,6 +902,26 @@ pub fn recognize_print(program: Node, settings: &Settings) -> Node {
 }
 
 pub(super) fn recognize_output(program: Node, syntax: Option<&Syntax>) -> Node {
+    // Keep unbound captures in the format string so diagnostic order survives.
+    let rattle = syntax.is_some_and(|s| s.id == "rattle");
+    let mut names = HashSet::new();
+    if rattle {
+        walk(&program, |item| {
+            if !item.is("Name")
+                && let Some(name) = item.str("name")
+            {
+                names.insert(name.to_owned());
+            }
+            for param in item.nodes("parameters") {
+                if let Some(name) = param.str("name") {
+                    names.insert(name.to_owned());
+                }
+            }
+            if let Some(name) = item.str("variable") {
+                names.insert(name.to_owned());
+            }
+        });
+    }
     rewrite(program, |current| {
         if !current.is("Evaluate") {
             return current;
@@ -910,6 +930,9 @@ pub(super) fn recognize_output(program: Node, syntax: Option<&Syntax>) -> Node {
             return current;
         };
         if expression.is("Call") {
+            if rattle && super::rust_print::unresolved_capture(expression, &names) {
+                return current;
+            }
             return print_from_call(expression, syntax).unwrap_or(current);
         }
         if expression.is("Binary") && expression.str("operator") == Some("stream") {
@@ -1436,6 +1459,10 @@ fn folded_bindings(language: &str) -> bool {
 /// Keep distinct names such as dog/Dog and mathematical symbols such as Δ.
 pub fn neutral_names(program: Node, from: &str) -> Node {
     let language = split_version(from).0;
+    // A native name can also occur in a separately parsed AnTT proposition.
+    if language == "rattle" && program.flag("nativeRattle") == Some(true) {
+        return program;
+    }
     let neutral = |name: &str| {
         if language == "rattle" && name.starts_with('_') {
             return name.to_owned();
@@ -2009,13 +2036,10 @@ pub fn spell_names(program: Node, settings: &Settings) -> Node {
         });
     }
     let native_rattle = syntax.id == "rattle" && program.node("rattle").is_some();
+    let wildcard = syntax.id == "rattle" && split_version(&settings.from).0 == "rattle";
     let spell = |identifier: &str, role| {
-        // The wildcard binds no name. Escaping it as __ can shadow a real binding.
-        // Rattle syntax/src/token.rt::is_name_in_rs permits these in .rs units.
-        if native_rattle
-            && (matches!(identifier, "_" | "gen" | "ghost" | "ensures" | "requires")
-                || identifier.starts_with("r#"))
-        {
+        // Preserve native spellings shared with separately parsed contracts.
+        if (wildcard && identifier == "_") || (native_rattle && !identifier.contains('-')) {
             return identifier.to_owned();
         }
         // Transliterating a mathematical letter could merge Δ with D or δ with d.

@@ -143,10 +143,19 @@ fn array_expansion<'a>(token: &'a Token, suffix: &str) -> Option<&'a str> {
     None
 }
 
-pub(super) fn packed_literal(value: &Node) -> Option<String> {
-    if !value.is("ArrayLiteral") {
-        return None;
+pub(super) fn packed_vector(e: &mut super::Emitter, value: &Node) -> super::Result<String> {
+    if let Some(literal) = packed_literal(value) {
+        return Ok(literal);
     }
+    let words = value
+        .nodes("elements")
+        .into_iter()
+        .map(|item| super::word_of(e, item, true))
+        .collect::<super::Result<Vec<_>>>()?;
+    Ok(format!(r#""{}""#, words.join(" ")))
+}
+
+fn packed_literal(value: &Node) -> Option<String> {
     let mut words = Vec::new();
     for item in value.nodes("elements") {
         let n = item.number("value")?;
@@ -166,7 +175,7 @@ pub(super) fn packed_literal(value: &Node) -> Option<String> {
 
 fn numeric_word(word: &str) -> Option<Node> {
     let n = word.parse::<f64>().ok()?;
-    if n.is_finite() && word.contains('.') && real_text(n) == word {
+    if n.is_finite() && word.contains(['.', 'e', 'E']) && real_text(n) == word {
         return Some(number(n).with("type", "real"));
     }
     (n.fract() == 0.0
@@ -375,11 +384,51 @@ pub(super) fn text_vector(p: &mut Parser) -> Parsed {
     Ok(Node::new("ArrayLiteral").with("elements", elements))
 }
 
+// Only literal spaces separate the elements. The quoted parser has
+// already consumed any spaces inside array indices or arithmetic.
+fn vector_elements(value: Node) -> Option<Vec<Node>> {
+    let parts = if value.is("Interpolation") {
+        value.node_list("parts")
+    } else {
+        vec![value]
+    };
+    let mut elements = Vec::new();
+    let mut current = None;
+    for part in parts {
+        if !part.is("Text") {
+            if current.is_some() {
+                return None;
+            }
+            current = Some(part);
+            continue;
+        }
+        for (index, word) in part.str("value")?.split(' ').enumerate() {
+            if index != 0 {
+                elements.push(current.take()?);
+            }
+            if !word.is_empty() {
+                if current.is_some() {
+                    return None;
+                }
+                current = Some(numeric_word(word)?);
+            }
+        }
+    }
+    elements.push(current?);
+    Some(elements)
+}
+
 // Only an array binding unpacks a space-separated word of numbers.
 pub(super) fn numeric_vector(p: &mut Parser) -> Parsed {
     let token = p.next()?;
     if let Some(identifier) = array_expansion(&token, "[*]}") {
         return Ok(name(identifier));
+    }
+    if token.kind == TokenType::Text
+        && token.quote == Some('"')
+        && let Some(elements) = vector_elements(quoted(p, &token)?)
+    {
+        return Ok(Node::new("ArrayLiteral").with("elements", elements));
     }
     if token.kind == TokenType::Text && token.quote == Some('\'') {
         let mut elements = Vec::new();

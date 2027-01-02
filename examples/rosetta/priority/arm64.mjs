@@ -46,6 +46,33 @@ class Procedure extends StackProcedure {
   literal(value) {
     this.emit(`ldr x0, =${value}`, push);
   }
+  realLiteral(value) {
+    this.literal(realBits(value));
+  }
+  realOperands() {
+    return [pop(1), pop(0), 'fmov d0, x0', 'fmov d1, x1'];
+  }
+  realArithmetic(op) {
+    this.emit(...this.realOperands(), `f${op} d0, d0, d1`, 'fmov x0, d0', push);
+  }
+  realNegate() {
+    this.emit('ldr d0, [sp]', 'fneg d0, d0', 'str d0, [sp]');
+  }
+  realBranch(target, condition, when) {
+    const codes = {
+      eq: ['eq', 'ne'],
+      ne: ['ne', 'eq'],
+      lt: ['mi', 'pl'],
+      le: ['ls', 'hi'],
+      gt: ['gt', 'le'],
+      ge: ['ge', 'lt'],
+    };
+    return [
+      ...this.realOperands(),
+      'fcmp d0, d1',
+      this.jumpTo(target, codes[condition][when ? 0 : 1]),
+    ];
+  }
   printReal(value) {
     this.literal(realBits(value));
     this.emit('ldr d0, [sp], #16', 'bl ut_print_real');

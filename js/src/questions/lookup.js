@@ -34,27 +34,30 @@ function englishPath(source) {
   if (context.readings.has(text)) {
     return context.readings.get(text);
   }
-  const selector = /^What is ([a-z0-9]+\.[a-z0-9]+)\?$/iu.exec(source);
+  const selector = /^What is ([a-z0-9.]+)\?$/iu.exec(source);
   if (selector && validPath(selector[1])) {
     return selector[1];
   }
-  const of = /^what is (?:the )?([a-z0-9]+) of (?:the )?([a-z0-9]+)\?$/u.exec(
-    text
-  );
-  if (
-    of &&
-    ![
-      'type',
-      'source',
-      'documentation',
-      'kind',
-      'details',
-      'length',
-      'size',
-    ].includes(of[1]) &&
-    validPath(`${of[2]}.${of[1]}`)
-  ) {
-    return `${of[2]}.${of[1]}`;
+  const of = /^what is (.+)\?$/u.exec(text);
+  if (of) {
+    const parts = of[1].split(' of ').map((word) => word.replace(/^the /u, ''));
+    const [field] = parts;
+    const path = parts.reverse().join('.');
+    if (
+      ![
+        'type',
+        'source',
+        'documentation',
+        'kind',
+        'details',
+        'length',
+        'size',
+      ].includes(field) &&
+      parts.every((part) => !part.includes('.')) &&
+      validPath(path)
+    ) {
+      return path;
+    }
   }
   return undefined;
 }
@@ -119,6 +122,55 @@ function description(path, binding) {
   return render(phrases.summary, path, { title, details });
 }
 
+function answerBindings(path) {
+  return [
+    'model',
+    ...Object.keys(context.services),
+    ...Object.keys(context.queries),
+    ...context.bindings
+      .filter((item) => item.path === path)
+      .flatMap((item) => Object.keys(item.code)),
+  ];
+}
+
+function localizedDescription(sentence, natural, path, binding) {
+  const summary = render(sentence, path);
+  const native = context.bindings.find(
+    (item) => item.path === path && Object.hasOwn(item.code, binding)
+  );
+  const template = native && own(context.phrases, `${natural}.native`);
+  if (template) {
+    return `${summary} ${render(template, path, { binding: native.sources[binding] })}`;
+  }
+  const key =
+    native?.details ?? (own(context.queries, binding) ? 'query' : binding);
+  const details = own(context.phrases, `${natural}.${key}`);
+  return details ? `${summary} ${render(details, path, { binding })}` : summary;
+}
+
+function readLocalized(sentence, natural, source) {
+  for (const path of Object.keys(context.names)) {
+    const title = own(context.phrases, `${natural}.${path}`);
+    if (title && render(title) === source) {
+      return lookupProgram(path);
+    }
+  }
+  const question = own(context.phrases, `${natural}.question`);
+  const direct = recognize(question, source) ?? recognize(sentence, source);
+  if (direct) {
+    return lookupProgram(direct);
+  }
+  // Match the complete explanation before trusting its data source.
+  const path = recognize(sentence, source, true);
+  const binding =
+    path &&
+    answerBindings(path).find(
+      (candidate) =>
+        localizedDescription(sentence, natural, path, candidate) === source
+    );
+  return binding ? lookupProgram(path, binding) : undefined;
+}
+
 function readEnglish(source) {
   const prefix = render(context.phrases.prefix);
   if (!source.startsWith(prefix)) {
@@ -130,15 +182,7 @@ function readEnglish(source) {
   if (!path) {
     return undefined;
   }
-  const bindings = [
-    'model',
-    ...Object.keys(context.services),
-    ...Object.keys(context.queries),
-    ...context.bindings
-      .filter((item) => item.path === path)
-      .flatMap((item) => Object.keys(item.code)),
-  ];
-  const binding = bindings.find(
+  const binding = answerBindings(path).find(
     (candidate) => description(path, candidate) === source
   );
   return binding ? lookupProgram(path, binding) : undefined;
@@ -156,8 +200,7 @@ export function readLookup(text, from) {
     if (natural === 'english') {
       return readEnglish(source);
     }
-    const path = recognize(sentence, source);
-    return path ? lookupProgram(path) : undefined;
+    return readLocalized(sentence, natural, source);
   }
   for (const { path, code } of context.bindings) {
     if (own(code, id) && render(code[id], path) === source) {
@@ -170,12 +213,67 @@ export function readLookup(text, from) {
       return lookupProgram(path, api);
     }
   }
+  return readProjection(source, id);
+}
+
+function readProjection(source, id) {
   const query = own(context.queries, id);
-  const path = recognize(query ?? own(context.model, id), source);
+  const path =
+    recognize(query ?? own(context.model, id), source) ??
+    recognize(own(context.nestedQueries, id), source);
+  if (path && query && render(queryRule(path, id), path) !== source) {
+    return undefined;
+  }
   return path ? lookupProgram(path, query ? id : 'model') : undefined;
 }
 
+function queryRule(path, id) {
+  const nested = path.split('.').length > 2 && own(context.nestedQueries, id);
+  return nested || own(context.queries, id);
+}
+
+// A natural description can be the first destination, before the caller
+// picks a programming language. Prefer the known implementation, then
+// the first matching catalog binding, just as for a code destination.
+function explanationBinding(path, binding, api) {
+  if (api === undefined || api === 'auto') {
+    return binding;
+  }
+  const candidates = context.bindings.filter(
+    (item) => item.path === path && item.api === api
+  );
+  if (candidates.some((item) => Object.hasOwn(item.code, binding))) {
+    return binding;
+  }
+  if (candidates.length) {
+    // Match the ordered keys of the Rust catalog.
+    return Object.keys(candidates[0].code).sort()[0];
+  }
+  if (api === 'model' || Object.hasOwn(context.services, api)) {
+    return api;
+  }
+  throw new Error(`No ${api} binding for ${path}`);
+}
+
 export function writeLookup({ path, binding }, to, api) {
+  const id = language(to);
+  const natural = profile(id);
+  const sentence = own(context.natural, natural);
+  if (sentence) {
+    binding = explanationBinding(path, binding, api);
+    return `${
+      natural === 'english'
+        ? description(path, binding)
+        : localizedDescription(sentence, natural, path, binding)
+    }\n`;
+  }
+  const query = own(context.queries, id);
+  if (query) {
+    if (![undefined, 'model', 'auto'].includes(api)) {
+      throw new Error(`No ${api} binding for ${path} in ${to}`);
+    }
+    return `${render(queryRule(path, id), path)}\n`;
+  }
   // A projection over a supplied model must keep reading that model even
   // when the destination also offers a local system implementation.
   api ??= own(context.queries, binding)
@@ -183,20 +281,6 @@ export function writeLookup({ path, binding }, to, api) {
     : binding === 'model' || Object.hasOwn(context.services, binding)
       ? binding
       : 'auto';
-  const id = language(to);
-  const natural = profile(id);
-  const sentence = own(context.natural, natural);
-  if (sentence) {
-    return `${
-      natural === 'english'
-        ? description(path, binding)
-        : render(sentence, path)
-    }\n`;
-  }
-  const query = own(context.queries, id);
-  if (query) {
-    return `${render(query, path)}\n`;
-  }
   const native = context.bindings.find(
     (item) =>
       item.path === path &&

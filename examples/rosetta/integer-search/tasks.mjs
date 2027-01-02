@@ -1,3 +1,48 @@
+import { pellNumbers } from './pell.mjs';
+import { jacobsthal } from './jacobsthal.mjs';
+import { primeTriangle } from './prime-triangle.mjs';
+import { egyptian } from './egyptian.mjs';
+import { goodstein } from './goodstein.mjs';
+import { permutationCycles, factoradic } from './permutation-indices.mjs';
+import { engel } from './engel.mjs';
+import { exponentiation, powerOrder } from './exponentiation.mjs';
+import { integerness } from './integerness.mjs';
+import { setBitBounds } from './set-bit-bounds.mjs';
+import { byteSequence } from './sequence.mjs';
+import { linePrinter, yearCalendar } from './year-calendar.mjs';
+import { factorialPrimes } from './factorial-primes.mjs';
+import { superPoulet } from './pseudoprimes.mjs';
+import { iccanobif, oneTwo, wieferich } from './wheel-searches.mjs';
+import { markov } from './markov.mjs';
+import { fixedRecords } from './fixed-records.mjs';
+import { punchedCards } from './punched-cards.mjs';
+import { decimalCarry } from './decimal-carry.mjs';
+import { opticalAnalysis, optics } from './optics.mjs';
+import { paraffins } from './paraffins.mjs';
+import { tropical } from './tropical.mjs';
+import { matrixPower } from './matrix-power.mjs';
+import { perlin } from './perlin.mjs';
+import { hexDump } from './hex-dump.mjs';
+import { fractran } from './fractran.mjs';
+import { millerRabin } from './miller-rabin.mjs';
+import { ordinal, rainbow } from './ordinal-rainbow.mjs';
+import { binomialPrimes } from './binomial-primes.mjs';
+import { adicRoot, multiplicativeOrder } from './order-and-roots.mjs';
+import { hashJoin } from './hash-join.mjs';
+import { mersenneFactor, wolstenholme } from './prime-tests.mjs';
+import { brownianTree } from './brownian-tree.mjs';
+import { sunflower } from './sunflower.mjs';
+import { mobiusStrip, kleinBottle } from './twisted-mesh.mjs';
+import { lorenz } from './lorenz.mjs';
+import { benford } from './benford.mjs';
+import { adic } from './adic.mjs';
+import { racing } from './racing.mjs';
+import { timeBudget } from './time-budget.mjs';
+import { sphereCut } from './sphere-cut.mjs';
+import { entropy } from './entropy.mjs';
+import { perceptron } from './perceptron.mjs';
+import { randomRaster, rectangleStrip } from './strip.mjs';
+import { congruences, modularInverse, jacobi } from './congruences.mjs';
 import { countdown } from './countdown.mjs';
 import { longStairs } from './long-stairs.mjs';
 import { zeroPower } from './zero-power.mjs';
@@ -144,7 +189,7 @@ import { cubicEigenvalues } from './cubic-roots.mjs';
 import { baselSum } from './finite-sum.mjs';
 import { christofides } from './christofides.mjs';
 import { johnson } from './johnson.mjs';
-import { logicalOperations } from './logic.mjs';
+import { logicalOperations, ternaryLogic } from './logic.mjs';
 import { byteOperations } from './byte-operations.mjs';
 import { awakening } from './awakening.mjs';
 import { eulerCircuit } from './euler-circuit.mjs';
@@ -575,6 +620,16 @@ const theory = new Set([13318, 13714, 13720, 13833, 13839, 14054, 14124]);
 export const integerGroups = {
   'rosetta-vectors': [
     mean,
+    randomRaster,
+    rectangleStrip,
+    perceptron,
+    entropy,
+    sphereCut,
+    mobiusStrip,
+    kleinBottle,
+    lorenz,
+    racing,
+    timeBudget,
     means,
     median,
     rms,
@@ -616,6 +671,9 @@ export const integerGroups = {
     chord,
   ],
   'rosetta-algebra': [
+    tropical,
+    exponentiation,
+    powerOrder,
     zeroPower,
     derivative,
     horner,
@@ -664,6 +722,12 @@ export const integerGroups = {
     gammaValues,
   ],
   'rosetta-text-scalars': [
+    optics,
+    opticalAnalysis,
+    perlin,
+    hexDump,
+    ordinal,
+    rainbow,
     ...textScalars,
     phraseCodes,
     ...lettering,
@@ -774,12 +838,22 @@ export const integerGroups = {
     dividuus,
     castingOut,
   ],
-  'rosetta-divisibility': [...divisibility, kempner, arithmeticDerivative],
+  'rosetta-divisibility': [
+    millerRabin,
+    binomialPrimes,
+    mersenneFactor,
+    wolstenholme,
+    ...divisibility,
+    kempner,
+    arithmeticDerivative,
+  ],
   'rosetta-prime-pairs': primePairs,
   'rosetta-recursive-sorts': sorts.filter(({ pageid }) =>
     recursive.has(pageid)
   ),
   'rosetta-sorting': [
+    permutationCycles,
+    factoradic,
     ...sorts.filter(({ pageid }) => !recursive.has(pageid)),
     triples,
     disjoint,
@@ -794,6 +868,8 @@ export const integerGroups = {
   ],
   'rosetta-collections': [
     ...collections,
+    fractran,
+    hashJoin,
     ...lists,
     ...arrayScans,
     increasing,
@@ -823,6 +899,7 @@ export const integerGroups = {
     arenaCells,
   ],
   'rosetta-matrices': [
+    matrixPower,
     dithering,
     ...matrices,
     magicConstants,
@@ -854,6 +931,11 @@ export const integerGroups = {
     walsh,
   ],
   'rosetta-modular': [
+    adicRoot,
+    multiplicativeOrder,
+    congruences,
+    modularInverse,
+    jacobi,
     ...modular,
     ...puzzles,
     queens,
@@ -876,10 +958,13 @@ export const integerGroups = {
     ranges,
   ],
   'rosetta-decimal': [
+    integerness,
+    decimalCarry,
     ...decimal,
     ...positions,
     division,
     byteOperations,
+    ternaryLogic,
     logicalOperations,
     transform,
     convergents,
@@ -901,7 +986,15 @@ export const integerGroups = {
     leastSquares,
   ],
   'rosetta-prime-patterns': [
+    pellNumbers,
+    jacobsthal,
+    primeTriangle,
     ...primePatterns,
+    iccanobif,
+    oneTwo,
+    wieferich,
+    superPoulet,
+    factorialPrimes,
     mersenne,
     primeSpiral,
     gaussianPrimes,
@@ -925,7 +1018,16 @@ export const integerGroups = {
     duality,
   ],
   'rosetta-recurrences': [
+    byteSequence,
+    engel,
+    goodstein,
+    egyptian,
+    paraffins,
     cycleDetection,
+    brownianTree,
+    sunflower,
+    benford,
+    adic,
     selfContained,
     ...recurrences,
     ...products,
@@ -979,6 +1081,12 @@ export const integerGroups = {
     boruvka,
   ],
   'rosetta-representations': [
+    setBitBounds,
+    yearCalendar,
+    linePrinter,
+    punchedCards,
+    fixedRecords,
+    markov,
     rice,
     zeckendorf,
     negativeRadix,

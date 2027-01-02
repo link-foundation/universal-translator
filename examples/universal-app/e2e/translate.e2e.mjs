@@ -20,7 +20,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { interfaceLocales } from '../src/i18n.js';
 import { previewEditorsReady } from '../preview-readiness.mjs';
-import { checkRecomputation } from './recompute.e2e.mjs';
+import { checkBusyExample, checkRecomputation } from './recompute.e2e.mjs';
 import { responsiveTranslation } from './responsive.e2e.mjs';
 import { checkPartialSelection } from './selection.e2e.mjs';
 
@@ -638,6 +638,12 @@ async function writesTheStyleAskedFor() {
   await translation('javascript', 'java', source);
   await page.selectOption('#braces', 'next-line');
   await page.selectOption('#indent', '2');
+  await page.waitForFunction(() => {
+    const style = globalThis.localStorage.getItem('universal-translator.style');
+    return (
+      style?.includes('braces: next-line\n') && style.includes('indent: 2\n')
+    );
+  });
   await page.waitForFunction(() =>
     globalThis.document.querySelector('#target-text')?.value.includes('\n  {\n')
   );
@@ -1459,6 +1465,9 @@ try {
   await editsInMonaco();
   await checksNavigationAndPreferences();
   await page.close();
+  if (!translationOnly) {
+    await checkBusyExample(browser, url);
+  }
   await tracesTheGutterOnlyInDebugMode();
   await linksTheEditors();
   await responsiveTranslation(browser, url, errors);

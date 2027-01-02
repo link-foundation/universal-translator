@@ -21,17 +21,20 @@ const rises = {
     [10000000, 10000000],
   ],
   expected: [list.join(' '), '41909002'],
+  // For r remaining comparisons, only balances -r..r can occur.
+  // The earlier rows occupy 1 + 3 + ... + (2r - 1) = r² groups of ten.
   javascript: `function selectRanks(first, last) {
-  const ways = new Array(1600).fill(0);
-  for (let d = 0; d < 10; d++) ways[d * 20 + 10] = 1;
+  const ways = new Array(640).fill(0);
+  for (let d = 0; d < 10; d++) ways[d] = 1;
   for (let r = 1; r < 8; r++) {
     for (let a = 0; a < 10; a++) {
       for (let b = 0; b < 10; b++) {
         let shift = 0;
         if (b > a) shift = 1;
         if (b < a) shift = -1;
-        for (let k = 10 - r; k < 11 + r; k++) {
-          ways[r * 200 + a * 20 + k] += ways[(r - 1) * 200 + b * 20 + k - shift];
+        for (let k = 1 - r; k < r; k++) {
+          const target = (r * r + r + k + shift) * 10 + a;
+          ways[target] += ways[(r * r - r + k) * 10 + b];
         }
       }
     }
@@ -41,14 +44,17 @@ const rises = {
     let order = rank;
     let left = 0;
     let previous = -1;
-    let need = 10;
+    let need = 0;
     let candidate = 1;
     let value = 0;
     while (left >= 0) {
       let next = need;
       if (previous >= 0 && candidate > previous) next--;
       if (candidate < previous) next++;
-      const count = ways[left * 200 + candidate * 20 + next];
+      let count = 0;
+      if (next >= 0 - left && next <= left) {
+        count = ways[(left * left + left + next) * 10 + candidate];
+      }
       if (order > count) {
         order -= count;
         candidate++;
@@ -70,9 +76,9 @@ const rises = {
   return out;
 }`,
   python: `def selectRanks(first, last):
-    ways = [0] * 1600
+    ways = [0] * 640
     for d in range(10):
-        ways[d * 20 + 10] = 1
+        ways[d] = 1
     for r in range(1, 8):
         for a in range(10):
             for b in range(10):
@@ -81,14 +87,15 @@ const rises = {
                     shift = 1
                 if b < a:
                     shift = -1
-                for k in range(10 - r, 11 + r):
-                    ways[r * 200 + a * 20 + k] += ways[(r - 1) * 200 + b * 20 + k - shift]
+                for k in range(1 - r, r):
+                    target = (r * r + r + k + shift) * 10 + a
+                    ways[target] += ways[(r * r - r + k) * 10 + b]
     out = ""
     for rank in range(first, last + 1):
         order = rank
         left = 0
         previous = -1
-        need = 10
+        need = 0
         candidate = 1
         value = 0
         while left >= 0:
@@ -97,7 +104,9 @@ const rises = {
                 following -= 1
             if candidate < previous:
                 following += 1
-            count = ways[left * 200 + candidate * 20 + following]
+            count = 0
+            if following >= 0 - left and following <= left:
+                count = ways[(left * left + left + following) * 10 + candidate]
             if order > count:
                 order -= count
                 candidate += 1

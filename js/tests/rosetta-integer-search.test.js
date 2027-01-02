@@ -1,5 +1,15 @@
+import {
+  lwb,
+  upb,
+  rlwb,
+  rupb,
+} from '../../examples/rosetta/set-bit-bounds.mjs';
 import { itNative as test } from './translation-only.js';
 import { sortingExamples } from '../../examples/rosetta/integer-search/sorts.mjs';
+import {
+  bigIntegers,
+  safeIntegers,
+} from '../../examples/rosetta/integer-sequence.mjs';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { matrices } from '../../examples/rosetta/integer-search/matrices.mjs';
@@ -20,6 +30,47 @@ import {
 } from '../../scripts/check-rosetta.mjs';
 import { exampleRows } from './integer-rows.js';
 import { fixtureTranslator } from './helpers/fixture-translator.js';
+
+it('finds set bits from either end across the sign bit and uneven widths', () => {
+  for (let n = 0; n < 32; n++) {
+    const bit = 2 ** n;
+    expect([rlwb(bit), rupb(bit), lwb(bit), upb(bit)]).toEqual([
+      n,
+      n,
+      31 - n,
+      31 - n,
+    ]);
+  }
+  const sample = (1n << 64n) | 8n;
+  expect([
+    rlwb(sample, 67),
+    rupb(sample, 67),
+    lwb(sample, 67),
+    upb(sample, 67),
+  ]).toEqual([3, 64, 2, 63]);
+  expect(rlwb(1n, 1)).toBe(0);
+  for (const n of [0, -1, 1.5, 2 ** 32, 0n, -1n, 1n << 32n]) {
+    expect(() => rlwb(n)).toThrow();
+  }
+  expect(() => rupb(1n, 0)).toThrow();
+  const result = [];
+  for (let word = 1; word <= 0xffffffff; word *= 42) {
+    result.push(rlwb(word), rupb(word));
+  }
+  for (let word = 1n; word < 2n ** 64n; word *= 1302n) {
+    result.push(rlwb(word, 64), rupb(word, 64));
+  }
+  expect(result).toEqual(tasks.find(({ pageid }) => pageid === 8217).expected);
+});
+
+it('continues the native integer sequences past the portable byte counter', () => {
+  const numbers = safeIntegers();
+  const big = bigIntegers();
+  for (let n = 1; n <= 257; n++) {
+    expect(numbers.next().value).toBe(n);
+    expect(big.next().value).toBe(BigInt(n));
+  }
+});
 
 it('keeps an initial comparison of independent Ada locals dynamic for GNAT', () => {
   const guarded = independentSources(

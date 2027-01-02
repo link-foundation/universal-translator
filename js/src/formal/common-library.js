@@ -5,11 +5,17 @@
 // spell a call. `recognizeCommonLibrary` does the reverse, so a program
 // that calls the library can be translated to any language.
 //
-import { rustMaps, moduleImports } from './rust-maps.js';
+import {
+  rustMaps,
+  moduleImports,
+  javascriptMaps,
+  rustImports,
+} from './rust-maps.js';
 import { languageSyntax, namingConvention } from './languages.js';
 import { nameWords, spellName } from './names.js';
 import { node, rewrite, walk } from '../meta/tree.js';
 import { partsToValue } from './rules.js';
+import { constructedText } from './text-building.js';
 import { collectionName, readCollectionName } from './collection-writer.js';
 import { collectionOperations } from '../meta/collections.js';
 import { ioOperations } from '../meta/io.js';
@@ -139,6 +145,10 @@ function libraryCalls({ value, newline }) {
     if (part.type === 'integer') {
       return call('write-integer', part);
     }
+    if (part.type === 'real') {
+      // Use the target's text conversion before passing the result to the library.
+      return call('write-text', { ...constructedText([part]), type: 'text' });
+    }
     throw new Error(
       `The common library cannot write a ${part.type ?? 'untyped'} value`
     );
@@ -185,7 +195,11 @@ function mergeLibraryPrints(statements) {
   const flush = (newline) => {
     if (pending.length > 0 || newline) {
       const print = node('Print', {
-        value: partsToValue(pending.map(({ value }) => value)),
+        value: partsToValue(
+          pending.flatMap(({ value }) =>
+            value.kind === 'Interpolation' ? value.parts : [value]
+          )
+        ),
         newline,
         fromLibrary: true,
       });
@@ -287,6 +301,15 @@ function loadsIoLibrary(program, id, ownFunctions) {
   return false;
 }
 
+function mapReader(id, program) {
+  if (id === 'rust') {
+    return rustMaps(program);
+  }
+  return ['javascript', 'typescript'].includes(id)
+    ? javascriptMaps(program)
+    : undefined;
+}
+
 // Read library calls as neutral collection operations and print statements.
 export function recognizeCommonLibrary(program, { from } = {}) {
   const ownFunctions = new Set(program.functions.map((item) => item.name));
@@ -305,7 +328,7 @@ export function recognizeCommonLibrary(program, { from } = {}) {
     (id !== 'javascript' && program.main.statements.some(isLibraryLoad));
   const mayRead = (call) =>
     call?.kind === 'Call' && !ownFunctions.has(call.callee);
-  const nativeMap = id === 'rust' ? rustMaps(program) : undefined;
+  const nativeMap = mapReader(id, program);
   const readCollection = (current) =>
     nativeMap?.(current) || recognizeCollection(current, mayRead, id, imported);
   const recognized = rewrite(program, (current) => {
@@ -335,7 +358,7 @@ export function recognizeCommonLibrary(program, { from } = {}) {
         operationOf(current),
         callLoadedLibrary
       );
-    return io || collection || recognizeOutput(current, mayRead);
+    return io || collection || recognizeOutput(current, mayRead, id);
   });
   const leanArguments =
     from === 'lean' && program.imports.includes('import CommonLibrary');
@@ -409,7 +432,7 @@ function recognizeCollection(current, mayRead, id, imported) {
   return undefined;
 }
 
-function recognizeOutput(current, mayRead) {
+function recognizeOutput(current, mayRead, id) {
   const expression = current.expression;
   if (current.kind !== 'Evaluate' || !mayRead(expression)) {
     return current;
@@ -419,6 +442,17 @@ function recognizeOutput(current, mayRead) {
     case 'print-line':
       return libraryPrint(argument, true);
     case 'write-text':
+      // joinJavaText forces string concatenation with an empty first operand.
+      if (
+        id === 'java' &&
+        argument?.kind === 'Binary' &&
+        ['add', 'concatenate'].includes(argument.operator) &&
+        argument.left.kind === 'Text' &&
+        argument.left.value === ''
+      ) {
+        return libraryPrint(argument.right, false);
+      }
+      return libraryPrint(argument, false);
     case 'write-integer':
       return libraryPrint(argument, false);
     case 'end-line':
@@ -464,13 +498,19 @@ const targetAccess = (to) => commonLibraryAccess[to === 'rattle' ? 'rust' : to];
 const standardExit = (item) =>
   item.kind === 'Call' && item.callee === 'exit' && item.library === 'standard';
 
+function targetModules(imports, from, to) {
+  if (from === 'rust' && ['javascript', 'typescript'].includes(to)) {
+    return moduleImports(imports);
+  }
+  return to === 'rust' && ['javascript', 'typescript'].includes(from)
+    ? rustImports(imports)
+    : [];
+}
+
 // Context rule: spell each library call for the target language and list
 // the lines that make the library available.
 export function spellCommonLibrary(program, { to, target, from }) {
-  const modules =
-    from === 'rust' && ['javascript', 'typescript'].includes(to)
-      ? moduleImports(program.imports)
-      : [];
+  const modules = targetModules(program.imports, from, to);
   const access = target === 'javascript@es5' ? es5Access : targetAccess(to);
   if (!access) {
     return program;
@@ -495,20 +535,24 @@ export function spellCommonLibrary(program, { to, target, from }) {
       }
     });
   }
+  // Native maps use the assignment flag on this declaration. A map
+  // with the same name in another function is a separate binding.
+  const empty = (item) =>
+    item.value.native ? !item.elementsAssigned : !initialized.has(item.name);
   const spelled = rewrite(program, (current) => {
     if (
       to === 'rust' &&
       current.kind === 'Declaration' &&
       current.value?.kind === 'CollectionCall' &&
       current.value.operation.endsWith('-create') &&
-      !initialized.has(current.name)
+      empty(current)
     ) {
       return { ...current, emptyCollection: true };
     }
     if (
       current.kind === 'CollectionCall' &&
       current.native &&
-      ['javascript', 'typescript'].includes(to)
+      ['javascript', 'typescript', 'rust'].includes(to)
     ) {
       return current;
     }
@@ -532,7 +576,7 @@ export function spellCommonLibrary(program, { to, target, from }) {
     };
   });
   if (!used.size && !useCommon && !modules.length) {
-    return program;
+    return to === 'rust' ? spelled : program;
   }
   const library =
     used.size || useCommon ? (access.imports?.([...used]) ?? []) : [];

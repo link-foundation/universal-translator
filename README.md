@@ -44,7 +44,7 @@ With Nix flakes and the `nix-command` feature enabled on Linux or macOS
 
 ```sh
 echo 'console.log("Hello");' | nix run github:link-foundation/universal-translator -- translate javascript python -
-nix profile install github:link-foundation/universal-translator
+nix profile add github:link-foundation/universal-translator
 universal-translator languages
 ```
 

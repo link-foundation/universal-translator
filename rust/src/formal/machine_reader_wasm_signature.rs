@@ -201,6 +201,7 @@ impl Signature {
                     2 => ValueKind::IntegerArray,
                     3 => ValueKind::TextArray,
                     4 => ValueKind::RealArray,
+                    5 => RealBits,
                     _ => return Err(reader.error("invalid private handle kind")),
                 }
             } else {

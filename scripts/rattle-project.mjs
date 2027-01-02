@@ -4,6 +4,8 @@
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import {
+  constants,
+  copyFileSync,
   existsSync,
   mkdirSync,
   mkdtempSync,
@@ -88,12 +90,15 @@ export function anttFiles(project, folder) {
 
 const flags = (flag, values) => values.flatMap((value) => [flag, value]);
 
-function runCompiler(step, args) {
+export function runCompiler(step, args, stdout = 'inherit') {
   const compiler = process.env.RATTLE || 'rattle';
   const qemu = process.env.RATTLE_QEMU;
   const prefix = qemu ? ['-s', '67108864', '-cpu', 'max', compiler] : [];
-  execFileSync(qemu || compiler, [...prefix, step, ...args], {
-    stdio: 'inherit',
+  if (process.env.RATTLE_VERBOSE === '1') {
+    console.error(`Rattle ${args[args.indexOf('--crate-name') + 1]} ${step}`);
+  }
+  return execFileSync(qemu || compiler, [...prefix, step, ...args], {
+    stdio: ['ignore', stdout, 'inherit'],
   });
 }
 
@@ -116,7 +121,7 @@ function crateFlags(name, { edition, features = [], debugAssertions }) {
   ];
 }
 
-function checkedLogic({ root, binary, dir }, compile) {
+export function checkedLogic({ root, binary, dir }, compile) {
   if (!root) {
     throw new Error(
       'Set RATTLE_LIBRARY to the pinned rattle/library directory'
@@ -140,8 +145,23 @@ function checkedLogic({ root, binary, dir }, compile) {
   return ['--checked-logic', checked, ...options];
 }
 
+// Match the pinned library/core/BUILD.bazel. Its sliced theorem is the
+// input to a verdict, while the separate typing step checks the library.
+// Only the compiler's own core tree can declare lang items and intrinsics.
+const coreSelection = [
+  '--sliced',
+  ...flags('--unproved-module', [
+    'any-outline-unproved',
+    'mem-unproved',
+    'object-unproved',
+    'slice-disjoint-unproved',
+  ]),
+];
+
 function checkCrate(project, name, dir, state, dependency = false) {
   const { verify, run, interfaces, layouts, settings } = state;
+  const core =
+    dependency && state.root && project === resolve(state.root, 'core');
   const { source, binary } = crateRoot(project);
   if (dependency && binary) {
     throw new Error('A Rattle dependency must be a library');
@@ -151,6 +171,9 @@ function checkCrate(project, name, dir, state, dependency = false) {
     run(step, [
       '--crate-name',
       name,
+      ...(core || (step === 'contracts' && state.hasCore)
+        ? ['--library-crates', 'core']
+        : []),
       ...crateFlags(name, dependency ? {} : settings),
       '--threads',
       '1',
@@ -181,11 +204,67 @@ function checkCrate(project, name, dir, state, dependency = false) {
     interfaces.push(api);
     layouts.push(layout);
   }
-  if (!verify) {
-    return;
+  if (verify) {
+    verifyCrate(
+      { project, source, binary, core, imports, dependency },
+      state,
+      compile
+    );
   }
+}
+
+function verifyCrate(
+  { project, source, binary, core, imports, dependency },
+  state,
+  compile
+) {
   const context = (state.context ??= checkedLogic(state, compile));
-  const below = flags('--contracts', state.contracts);
+  const result = proveCrate({
+    project,
+    source,
+    binary,
+    imports,
+    context,
+    compile,
+    contracts: state.contracts,
+    theorems: state.theorems,
+    selection: core ? coreSelection : [],
+    sliced: core,
+    executable: Boolean(state.executable),
+  });
+  // A later sibling can still fail. Export after all verdicts succeed.
+  if (binary && state.executable) {
+    state.outputs.push([result.verdict, state.executable]);
+  }
+  // Independent siblings share only explicit dependency proofs.
+  if (dependency) {
+    state.theorems.push(result.linked);
+    if (core) {
+      state.hasCore = true;
+    }
+    state.contracts.push(result.contracts);
+  }
+}
+
+// Shared by linear project checks and the pinned Bazel dependency graph.
+// A library's theorem sees direct contracts. Its typing step also needs the
+// private layouts of transitive dependencies. A binary obtains both checks
+// from its own verdict, using the linked theorems in dependency order.
+export function proveCrate({
+  project,
+  source,
+  binary,
+  imports,
+  context,
+  compile,
+  contracts: direct,
+  allContracts = direct,
+  theorems,
+  selection,
+  sliced,
+  executable,
+}) {
+  const below = flags('--contracts', direct);
   const specs = [
     ...anttFiles(project, 'specs'),
     ...anttFiles(project, 'lemmas'),
@@ -206,17 +285,27 @@ function checkCrate(project, name, dir, state, dependency = false) {
   }
   const theorem = compile('theorem', [
     ...shared,
+    ...selection,
     ...(binary ? flags('--spec', specs) : ['--contracts', contracts]),
     ...flags('--antt', proofs),
     source,
   ]);
   if (binary) {
-    compile('verdict', [...context, '--mir', ...state.theorems, theorem]);
-  } else {
-    const typed = compile('typing', [...context, ...below, theorem]);
-    state.theorems.push(typed);
-    state.contracts.push(contracts);
+    const verdictArgs = [
+      ...context,
+      ...(executable ? [] : ['--mir']),
+      ...theorems,
+      theorem,
+    ];
+    return { verdict: compile('verdict', verdictArgs), verdictArgs };
   }
+  const typed = compile('typing', [
+    ...context,
+    ...flags('--contracts', allContracts),
+    ...(sliced ? ['--sliced'] : []),
+    theorem,
+  ]);
+  return { contracts, linked: sliced ? theorem : typed };
 }
 
 function crateNames(crates, name) {
@@ -230,6 +319,43 @@ function crateNames(crates, name) {
   return names;
 }
 
+function validateInputs({
+  binary,
+  executable,
+  verify,
+  interfaces,
+  layouts,
+  libraries,
+  binaries,
+}) {
+  if (executable && (!verify || !binary)) {
+    throw new Error('Only a verified binary can produce an executable');
+  }
+  if (verify && (interfaces.length || layouts.length)) {
+    throw new Error(
+      'Verification requires dependency contracts in addition to interfaces'
+    );
+  }
+  if (
+    libraries.length &&
+    (!verify || libraries.some((lib) => crateRoot(resolve(lib)).binary))
+  ) {
+    throw new Error(
+      'Expected library projects in verify mode for --verify-library'
+    );
+  }
+  if (
+    binaries.length &&
+    (!verify ||
+      !binary ||
+      binaries.some((item) => !crateRoot(resolve(item.path)).binary))
+  ) {
+    throw new Error(
+      'Expected binary projects in verify mode for --verify-binary'
+    );
+  }
+}
+
 export function checkRattleProject(
   path,
   name,
@@ -240,42 +366,65 @@ export function checkRattleProject(
 ) {
   const {
     crates = [],
+    libraries = [],
+    binaries = [],
     interfaces = [],
     layouts = [],
     settings = {},
+    executable,
   } = Array.isArray(dependencies) ? { interfaces: dependencies } : dependencies;
-  const names = crateNames(crates, name);
-  if (verify && (interfaces.length || layouts.length)) {
-    throw new Error(
-      'Verification requires dependency contracts in addition to interfaces'
-    );
-  }
+  const siblings = [...crates, ...libraries].map((project) => ({
+    path: project,
+  }));
+  const sources = [...siblings, ...binaries];
+  const names = crateNames(
+    sources.map((item) => item.path),
+    name
+  );
+  const { binary } = crateRoot(resolve(path));
+  validateInputs({
+    binary,
+    executable,
+    verify,
+    interfaces,
+    layouts,
+    libraries,
+    binaries,
+  });
   const dir = mkdtempSync(join(tmpdir(), 'ut-rattle-'));
   try {
-    // The ordered source list defines the dependencies of each later
-    // crate. Keep compiler sidecars alive until the final typing or verdict.
+    // Build the ordered dependencies once. Keep their sidecars alive
+    // through each independent library check and binary verdict.
     const state = {
       verify,
       run,
       root,
       dir,
       settings,
-      binary: crateRoot(resolve(path)).binary,
+      binary,
+      outputs: [],
       interfaces: [...interfaces],
       layouts: [...layouts],
       contracts: [],
       theorems: [],
     };
-    for (const [index, project] of [...crates, path].entries()) {
+    for (const [index, project] of [
+      ...sources,
+      { path, executable },
+    ].entries()) {
       const output = join(dir, String(index));
       mkdirSync(output);
+      state.executable = project.executable;
       checkCrate(
-        resolve(project),
+        resolve(project.path),
         names[index],
         output,
         state,
         index < crates.length
       );
+    }
+    for (const [verdict, destination] of state.outputs) {
+      copyFileSync(verdict, destination, constants.COPYFILE_EXCL);
     }
   } finally {
     rmSync(dir, { recursive: true, force: true });
@@ -289,11 +438,15 @@ if (
   const [, , mode, path, ...extra] = process.argv;
   const name = extra[0]?.startsWith('--') ? undefined : extra.shift();
   const crates = [];
+  const libraries = [];
+  const binaries = [];
   const interfaces = [];
   const layouts = [];
   const settings = { features: [] };
+  let executable;
   const inputs = new Map([
     ['--dependency', crates],
+    ['--verify-library', libraries],
     ['--feature', settings.features],
     ['--interface', interfaces],
     ['--codegen-interface', layouts],
@@ -308,7 +461,15 @@ if (
     if (!value || value.startsWith('--')) {
       break;
     }
-    if (option === '--edition' && settings.edition === undefined) {
+    if (option === '--executable' && executable === undefined) {
+      executable = value;
+    } else if (option === '--verify-binary') {
+      const [project, output] = value.split(/=(.*)/su);
+      if (!project || output === '') {
+        throw new Error('Expected --verify-binary DIRECTORY[=FILE]');
+      }
+      binaries.push({ path: project, executable: output });
+    } else if (option === '--edition' && settings.edition === undefined) {
       settings.edition = value;
     } else if (inputs.has(option)) {
       inputs.get(option).push(value);
@@ -337,16 +498,16 @@ if (
       mode === 'verify',
       runCompiler,
       process.env.RATTLE_LIBRARY,
-      { crates, interfaces, layouts, settings }
+      { crates, libraries, binaries, interfaces, layouts, settings, executable }
     );
     console.log(
       mode === 'verify'
-        ? `Verified ${crate}`
+        ? `Verified ${[...libraries, ...binaries.map((item) => item.path), crate].map((lib) => basename(resolve(lib))).join(', ')}`
         : `Checked ${crate} interface and MIR. Proofs unchecked.`
     );
   } else {
     throw new Error(
-      'Usage: rattle-project.mjs check CRATE_DIRECTORY [NAME] [--dependency DIRECTORY]... [--interface FILE]... [--codegen-interface FILE]... [--edition YEAR] [--feature NAME]... [--no-debug-assertions] or verify CRATE_DIRECTORY [NAME] [--dependency DIRECTORY]... or translate CRATE_DIRECTORY OUTPUT_DIRECTORY or translate-library LIBRARY_CRATE OUTPUT_DIRECTORY'
+      'Usage: rattle-project.mjs check CRATE_DIRECTORY [NAME] [--dependency DIRECTORY]... [--interface FILE]... [--codegen-interface FILE]... [--edition YEAR] [--feature NAME]... [--no-debug-assertions] or verify CRATE_DIRECTORY [NAME] [--dependency DIRECTORY]... [--verify-library DIRECTORY]... [--verify-binary DIRECTORY[=FILE]]... [--executable FILE] or translate CRATE_DIRECTORY OUTPUT_DIRECTORY or translate-library LIBRARY_CRATE OUTPUT_DIRECTORY'
     );
   }
 }

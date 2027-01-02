@@ -21,6 +21,7 @@ import {
   skipObservation,
   inputProblems,
   validBinary,
+  validSource,
   sourceFor,
   isString,
 } from './rosetta-contract.mjs';
@@ -130,7 +131,7 @@ function fixtureCounts(tasks, contracts) {
     for (const id of profiles) {
       const present = binaryFormats.includes(id)
         ? validBinary(fixture, id)
-        : verifiedInput(fixture, id) || isString(sourceFor(fixture, id));
+        : verifiedInput(fixture, id) || validSource(fixture, id, pageid);
       if (present) {
         counts.set(id, counts.get(id) + 1);
       }
@@ -419,12 +420,25 @@ export function prepareChecked(
     return engine;
   }
   const { batch, results, key, reader } = checkedBatches(engine);
+  // A single SQLite preflight can simulate millions of rows regardless
+  // of source size. Keep its process budget separate from other languages.
+  function checkTargets(requests) {
+    const others = [];
+    for (const request of requests) {
+      if (request.to === 'sql' || request.from === 'sql') {
+        batch([request]);
+      } else {
+        others.push(request);
+      }
+    }
+    batch(others);
+  }
   const forward = targets.map((to) => ({
     source: test.source,
     from: 'javascript',
     to,
   }));
-  batch(forward);
+  checkTargets(forward);
   const reverse = [];
   for (const request of forward) {
     const { translation } = results.get(key(request));
@@ -446,7 +460,7 @@ export function prepareChecked(
       }
     }
   }
-  batch(reverse);
+  checkTargets(reverse);
   return reader;
 }
 
@@ -937,7 +951,7 @@ export function coverageOnly(gaps, contracts) {
       Boolean(test) &&
       !fixtureKeyProblems(test).length &&
       Object.keys(test.sources ?? {}).every(
-        (id) => verifiedInput(test, id) || isString(test.sources[id])
+        (id) => verifiedInput(test, id) || validSource(test, id, task.pageid)
       ) &&
       !inputProblems(
         test,

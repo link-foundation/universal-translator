@@ -1,3 +1,4 @@
+import { inlineScanner } from './sqlite-scanner.js';
 import { lowerRadix } from './sqlite-radix.js';
 import { specializeContinuations } from './sqlite-continuations.js';
 import { specializeArrayInputs } from './sqlite-array-inputs.js';
@@ -9,6 +10,7 @@ import { planRecursion } from './sqlite-recursions.js';
 import { fixedPoint } from './sqlite-fixed.js';
 import { specializeCalls } from './sqlite-specialize.js';
 import { inlineIntegerHelper } from './sqlite-helper.js';
+import { eagerCalls } from './sqlite-eager.js';
 import { planIntegerFlow } from './sqlite-flow.js';
 import { name, node, number, rewrite, text, walk } from './tree.js';
 
@@ -131,13 +133,19 @@ function portableIntegerResult(expression) {
   if (left === undefined || right === undefined) {
     return undefined;
   }
-  switch (expression.operator) {
+  return integerOperation(expression.operator, left, right);
+}
+
+function integerOperation(operator, left, right) {
+  switch (operator) {
     case 'add':
       return safeInteger(left + right);
     case 'subtract':
       return safeInteger(left - right);
     case 'multiply':
       return safeInteger(left * right);
+    case 'power':
+      return right >= 0 && right <= 32 ? safeInteger(left ** right) : undefined;
     case 'remainder':
       return safeInteger(left % right);
     default:
@@ -540,8 +548,7 @@ function orderedPathCalls(program) {
   );
 }
 
-// SQLite scripts can specialize output procedures called only with literal text.
-// Each argument is inert, and every inlined statement has a single ordered effect.
+// SQLite scripts can specialize output procedures with inert arguments.
 export function lowerSqlOutput(program, target, onRejection) {
   if (target !== 'sql') {
     return program;
@@ -549,9 +556,13 @@ export function lowerSqlOutput(program, target, onRejection) {
   if (
     program.imports?.length &&
     program.imports.every((line) =>
-      ['use strict', 'use warnings', 'package main', 'import "fmt"'].includes(
-        line
-      )
+      [
+        'use strict',
+        'use warnings',
+        'package main',
+        'import "fmt"',
+        'import "math/rand"',
+      ].includes(line)
     )
   ) {
     program = { ...program, imports: [] };
@@ -585,8 +596,6 @@ export function lowerSqlOutput(program, target, onRejection) {
   return specializeProgram(program, onRejection);
 }
 
-// Emit a separate set of private columns per call. A free name also
-// receives the prefix, so the planner rejects it as an unbound variable.
 function pathArgument(value, argv) {
   return (
     value.kind === 'Text' ||
@@ -597,7 +606,9 @@ function pathArgument(value, argv) {
   );
 }
 
-function pathCall(fn, call, index, argv) {
+// Emit a separate set of private columns per call. A free name also
+// receives the prefix, so the planner rejects it as an unbound variable.
+function procedureCall(fn, call, index, argv, integer) {
   if (
     call?.kind !== 'Call' ||
     call.callee !== fn.name ||
@@ -605,17 +616,22 @@ function pathCall(fn, call, index, argv) {
   ) {
     return;
   }
-  const prefix = `utpath${index}x`;
+  const prefix = `${integer ? 'utproc' : 'utpath'}${index}x`;
   const args = [];
   for (const [i, parameter] of fn.parameters.entries()) {
     const value = call.arguments[i];
-    if (parameter.annotations?.length || !pathArgument(value, argv)) {
+    const valid = integer
+      ? value.kind === 'Number' &&
+        value.type !== 'real' &&
+        safeInteger(value.value) !== undefined
+      : pathArgument(value, argv);
+    if (parameter.annotations?.length || !valid) {
       return;
     }
     args.push(
       node('Declaration', {
         name: prefix + parameter.name,
-        type: 'text',
+        type: parameter.type,
         mutable: true,
         value,
       })
@@ -632,49 +648,67 @@ function pathCall(fn, call, index, argv) {
   return [...args, ...body.statements];
 }
 
-function pathProcedure(functions) {
+function procedureKind(functions) {
+  if (
+    functions?.length !== 1 ||
+    functions[0].returnType !== 'nothing' ||
+    !outputFunctions(functions, true)
+  ) {
+    return;
+  }
+  const [fn] = functions;
+  const kind = usesFilesystem(fn.body) ? 'text' : 'integer';
+  if (kind === 'integer' && !fn.parameters.length) {
+    return;
+  }
+  return fn.parameters.every((p) => p.type === kind) ? kind : undefined;
+}
+
+function procedureArguments(item) {
   return (
-    functions?.length === 1 &&
-    functions[0].returnType === 'nothing' &&
-    outputFunctions(functions) &&
-    usesFilesystem(functions[0].body)
+    item.kind === 'Declaration' &&
+    item.value.kind === 'ProcessArguments' &&
+    !item.name.startsWith('utpath')
   );
 }
 
-function inlinePathCalls(program) {
+function inlineProcedures(program, onRejection) {
   const { functions, main } = program;
-  if (!main?.statements || !pathProcedure(functions)) {
+  const kind = procedureKind(functions);
+  if (!main?.statements || !kind) {
     return;
   }
+  const [fn] = functions;
+  const integer = kind === 'integer';
   const statements = [];
   let calls = 0;
   let argv;
   for (const item of main.statements) {
-    if (
-      !statements.length &&
-      item.kind === 'Declaration' &&
-      item.value.kind === 'ProcessArguments' &&
-      !item.name.startsWith('utpath')
-    ) {
+    if (!integer && !statements.length && procedureArguments(item)) {
       argv = item.name;
       statements.push(item);
       continue;
     }
     const body =
       item.kind === 'Evaluate' &&
-      pathCall(functions[0], item.expression, calls++, argv);
+      procedureCall(fn, item.expression, calls++, argv, integer);
     if (!body || calls > 16) {
       return;
     }
     statements.push(...body);
   }
   const result = { ...program, functions: [], main: { ...main, statements } };
-  return calls && planStream(result) ? result : undefined;
+  // Check the complete sequence so the calls share one execution budget.
+  const plan = integer
+    ? planIntegerFlow(result, { onRejection })
+    : planStream(result);
+  return calls && plan ? result : undefined;
 }
 
 function specializeProgram(program, onRejection) {
   return (
-    inlinePathCalls(program) ??
+    inlineScanner(program, functionFields, planStream) ??
+    inlineProcedures(program, onRejection) ??
     inlineRecords(program) ??
     inlineStreamPrinter(program) ??
     bufferedLine(program) ??
@@ -766,8 +800,15 @@ function specializeOutput(program, onRejection) {
     specializeTextInputs(program, functionFields, onRejection) ??
     specializeArrayInputs(program, functionFields) ??
     specializeContinuations(program, functionFields) ??
-    inlineIntegerHelper(program, functionFields) ??
+    specializeIntegerCalls(program, onRejection) ??
     inlineOutputCalls(program)
+  );
+}
+
+function specializeIntegerCalls(program, onRejection) {
+  return (
+    inlineIntegerHelper(program, functionFields) ??
+    eagerCalls(program, functionFields, onRejection)
   );
 }
 

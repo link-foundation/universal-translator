@@ -1,7 +1,124 @@
 //! Macro arms retain token spacing. Their dialect is chosen by the caller.
-use super::{GrammarError, Node, TOKEN, Token, identifier, invalid, qualified_name, token};
+use super::{GrammarError, Node, Token, identifier, invalid, qualified_name, token};
 use crate::formal::lexer::{Token as Lexeme, TokenType};
+use regex::Regex;
 use std::fmt::Write;
+use std::sync::LazyLock;
+
+static TOKEN: LazyLock<Regex> = LazyLock::new(|| {
+    Regex::new(
+        r#""(?:\\[\s\S]|[^"\\])*"|'(?:\\(?:x[0-9a-fA-F]{2}|u\{[0-9a-fA-F_]+\}|.)|[^'\\])'|//[^\n]*|/\*|(?:r#)?[A-Za-z_]\w*|[0-9][0-9A-Za-z_]*|\S"#,
+    )
+    .unwrap()
+});
+
+static ANTT: LazyLock<Regex> = LazyLock::new(|| {
+    Regex::new(r#""(?:\\[^\n]|[^"\\\n])*"|«[^»\n]*»|b'(?:\\.|[^'\\])'|\{-|--|\S"#).unwrap()
+});
+
+pub(super) struct SourceToken<'a> {
+    pub(super) start: usize,
+    pub(super) end: usize,
+    pub(super) word: &'a str,
+    pub(super) unclosed: bool,
+}
+
+// All four comment delimiters have two ASCII bytes. Only slice the
+// source at a delimiter boundary, even when comments contain UTF-8.
+fn block_end(text: &[u8], mut pos: usize, open: &[u8], close: &[u8]) -> Option<usize> {
+    let mut depth = 1;
+    while let Some(pair) = text.get(pos..pos + 2) {
+        if pair == open {
+            depth += 1;
+            pos += 2;
+        } else if pair == close {
+            depth -= 1;
+            pos += 2;
+            if depth == 0 {
+                return Some(pos);
+            }
+        } else {
+            pos += 1;
+        }
+    }
+    None
+}
+
+// Track the braced proposition separately. In AnTT a double dash
+// starts a comment only at a word boundary.
+pub(super) fn source_tokens(source: &str, proof: bool) -> impl Iterator<Item = SourceToken<'_>> {
+    let mut depth = usize::from(proof);
+    let mut pending = false;
+    let mut after_term = false;
+    let mut offset = 0;
+    std::iter::from_fn(move || {
+        let pattern = if depth > 0 { &ANTT } else { &TOKEN };
+        let m = pattern.find_at(source, offset)?;
+        let word = m.as_str();
+        let start = m.start();
+        offset = m.end();
+        let mut unclosed = false;
+        if matches!(word, "/*" | "{-") {
+            let close = if word == "/*" { b"*/" } else { b"-}" };
+            let end = block_end(source.as_bytes(), offset, word.as_bytes(), close);
+            unclosed = end.is_none();
+            offset = end.unwrap_or(source.len());
+        } else if word == "--"
+            && source[..start]
+                .chars()
+                .next_back()
+                .is_none_or(|ch| " \n(){}.;,@\"«»⦃⦄".contains(ch))
+        {
+            offset += source[offset..].find('\n').unwrap_or(source.len() - offset);
+        } else if depth > 0 {
+            match word {
+                "{" => depth += 1,
+                "}" => {
+                    depth -= 1;
+                    after_term = depth == 0;
+                }
+                _ => {}
+            }
+        } else if !word.starts_with("//") {
+            if word == "{" {
+                depth = usize::from(pending);
+                pending = false;
+            } else if word == "=" {
+                // Associated ghosts have direct values or typed defaults.
+                pending |= after_term;
+            } else if super::CLAUSES.contains(&word)
+                || word == "prove"
+                || (word == "for" && source[offset..].trim_start().starts_with('"'))
+            {
+                pending = true;
+            } else if !matches!(word, "!" | "*" | ":")
+                && !word.starts_with('"')
+                && !word
+                    .chars()
+                    .all(|ch| ch.is_ascii_alphanumeric() || ch == '_')
+            {
+                pending = false;
+            }
+            after_term = false;
+        }
+        Some(SourceToken {
+            start,
+            end: offset,
+            word: &source[start..offset],
+            unclosed,
+        })
+    })
+}
+
+pub(super) fn comment_file(source: &str) -> bool {
+    source.trim_start().starts_with('/')
+        && source_tokens(source, false)
+            .all(|m| m.word.starts_with("//") || m.word.starts_with("/*"))
+}
+
+pub(super) fn empty_proof(text: &str) -> bool {
+    source_tokens(text, true).all(|m| m.word.starts_with("{-") || m.word.starts_with("--"))
+}
 
 // The parser handles the built-in calls as expressions. User macros match
 // token trees instead. Keep joint punctuation and the spelling of literals.
@@ -128,8 +245,11 @@ pub(crate) fn macro_values(tokens: Vec<Lexeme>, source: &str) -> Result<Vec<Lexe
 
 fn local_start(prev: Option<&Lexeme>, item: &Lexeme, next: Option<&Lexeme>) -> bool {
     let keyword = match item.value.as_str() {
-        "unsafe" => next.is_some_and(|t| t.value == "extern"),
-        "extern" => next.is_some_and(|t| t.kind == TokenType::Text || t.value == "{"),
+        "async" => next.is_some_and(|t| t.value == "fn"),
+        "unsafe" => next.is_some_and(|t| matches!(t.value.as_str(), "extern" | "fn")),
+        "extern" => next.is_some_and(|t| {
+            t.kind == TokenType::Text || matches!(t.value.as_str(), "{" | "crate")
+        }),
         _ => {
             matches!(
                 item.value.as_str(),
@@ -137,7 +257,9 @@ fn local_start(prev: Option<&Lexeme>, item: &Lexeme, next: Option<&Lexeme>) -> b
                     | "fn"
                     | "impl"
                     | "mod"
+                    | "use"
                     | "struct"
+                    | "union"
                     | "enum"
                     | "trait"
                     | "type"
@@ -153,7 +275,10 @@ fn local_start(prev: Option<&Lexeme>, item: &Lexeme, next: Option<&Lexeme>) -> b
         && prev.is_some_and(|t| {
             matches!(
                 t.kind,
-                TokenType::Attribute | TokenType::Newline | TokenType::LocalItem
+                TokenType::Attribute
+                    | TokenType::Newline
+                    | TokenType::LocalItem
+                    | TokenType::Comment
             ) || t.kind == TokenType::Symbol && matches!(t.value.as_str(), ";" | "{" | "}")
         })
 }
@@ -192,10 +317,9 @@ fn local_items(
     while let Some(mut item) = it.next() {
         if depth > 0 && local_start(result.last(), &item, it.peek()) {
             let start = item.raw_span.ok_or_else(malformed)?.0;
-            let end = local_end(
-                &mut it,
-                matches!(item.value.as_str(), "const" | "static" | "type"),
-            )?;
+            let storage = matches!(item.value.as_str(), "const" | "static" | "type" | "use")
+                && it.peek().is_none_or(|t| t.value != "fn");
+            let end = local_end(&mut it, storage)?;
             let source = chars.get_or_init(|| source.chars().collect());
             item.value = source[start..end].iter().collect();
             item.kind = TokenType::LocalItem;
@@ -259,12 +383,12 @@ fn malformed() -> GrammarError {
 fn lex(source: &str) -> Vec<String> {
     let mut offset = 0;
     let mut words = Vec::new();
-    for m in TOKEN.find_iter(source) {
-        if m.start() > offset {
-            words.push(source[offset..m.start()].to_owned());
+    for m in source_tokens(source, false) {
+        if m.start > offset {
+            words.push(source[offset..m.start].to_owned());
         }
-        words.push(m.as_str().to_owned());
-        offset = m.end();
+        words.push(m.word.to_owned());
+        offset = m.end;
     }
     words
 }
@@ -360,6 +484,73 @@ fn rules(source: &str) -> Result<Vec<Node>, GrammarError> {
 
 // Unqualified print, text and vector macros have portable scalar forms.
 pub(super) fn native(tokens: &[Token<'_>], i: usize) -> bool {
+    invocation(tokens, i, false)
+}
+
+fn portable(name: &str) -> bool {
+    matches!(
+        name,
+        "print" | "println" | "eprint" | "eprintln" | "vec" | "format"
+    )
+}
+
+fn reads_position(source: &str) -> bool {
+    if !source.contains("line") && !source.contains("column") {
+        return false;
+    }
+    let (mut name, mut bang) = (false, false);
+    for part in source_tokens(super::split_preamble(source).1, false) {
+        let word = part.word;
+        if word.starts_with("//") || word.starts_with("/*") {
+            continue;
+        }
+        if bang && matches!(word, "(" | "[" | "{") {
+            return true;
+        }
+        bang = name && word == "!";
+        name = matches!(word, "line" | "column" | "r#line" | "r#column");
+    }
+    false
+}
+
+// The expansion site can be nested in another macro. Preserve all coordinates
+// only for an unchanged emission, respecting adaptation and output rules.
+pub(crate) fn positioned(meta: &Node, source: &str, from: &str, to: &str, text: String) -> String {
+    if from == to
+        && crate::formal::versions::split_version(to).0 == "rattle"
+        && reads_position(source)
+        && let Ok(ordinary) =
+            crate::formal::emitter::emit_program(meta, to).and_then(|s| super::write(s, meta, true))
+        && ordinary == text
+        && let Some(syntax) = meta.concrete()
+        && let Ok(original) = crate::reconstruct_concrete(syntax)
+    {
+        return original;
+    }
+    text
+}
+
+// In fragment mode a bare print can be a statement. Keep any surrounding
+// declarations and attributed or qualified items in their crate instead.
+pub(crate) fn standalone_macros(meta: &Node) -> bool {
+    let Some(unit) = meta.node("rattle") else {
+        return false;
+    };
+    let items = unit.nodes("structures");
+    meta.flag("rattleLibrary") == Some(true)
+        && meta.texts("imports").is_empty()
+        && unit.nodes("crateAttributes").is_empty()
+        && unit.nodes("ghosts").is_empty()
+        && unit.nodes("routines").is_empty()
+        && !items.is_empty()
+        && items.iter().all(|item| {
+            item.is("RattleMacroItem")
+                && item.str("attributes") == Some("")
+                && item.str("name").is_some_and(portable)
+        })
+}
+
+fn invocation(tokens: &[Token<'_>], i: usize, item: bool) -> bool {
     let name = token(tokens, i);
     token(tokens, i + 1) == "!"
         && matches!(token(tokens, i + 2), "(" | "[" | "{")
@@ -368,11 +559,7 @@ pub(super) fn native(tokens: &[Token<'_>], i: usize) -> bool {
             name,
             "return" | "if" | "while" | "else" | "break" | "match" | "for" | "in"
         )
-        && ((i > 0 && token(tokens, i - 1) == ":")
-            || !matches!(
-                name,
-                "print" | "println" | "eprint" | "eprintln" | "vec" | "format"
-            ))
+        && (item || (i > 0 && token(tokens, i - 1) == ":") || !portable(name))
 }
 
 pub(super) fn read(
@@ -404,7 +591,8 @@ pub(super) fn read(
     let Ok(name) = qualified_name(tokens, &mut i) else {
         return Ok(None);
     };
-    if !native(tokens, i - 1) {
+    // Item macros cannot be rewritten as statements in main.
+    if !invocation(tokens, i - 1, true) {
         return Ok(None);
     }
     let open = tokens[i + 1].start;
@@ -541,10 +729,10 @@ pub(crate) fn closure_clause(word: &str, tokens: &[Lexeme], rest: &[char]) -> Op
     if word == "prove!" && rest[6..].iter().find(|c| !c.is_whitespace()) == Some(&'{') {
         let code: String = rest.iter().collect();
         let mut depth = 0usize;
-        for token in TOKEN.find_iter(&code) {
-            match token.as_str() {
+        for token in source_tokens(&code, false) {
+            match token.word {
                 "{" => depth += 1,
-                "}" if depth == 1 => return Some(code[..token.end()].to_owned()),
+                "}" if depth == 1 => return Some(code[..token.end].to_owned()),
                 "}" => depth -= 1,
                 _ => {}
             }
@@ -578,8 +766,8 @@ pub(crate) fn closure_clause(word: &str, tokens: &[Lexeme], rest: &[char]) -> Op
     }
     let mut depth = 0;
     let mut end = None;
-    for token in TOKEN.find_iter(&code) {
-        let part = token.as_str();
+    for token in source_tokens(&code, false) {
+        let part = token.word;
         if part.starts_with("//") || part.starts_with("/*") {
             continue;
         }
@@ -600,7 +788,7 @@ pub(crate) fn closure_clause(word: &str, tokens: &[Lexeme], rest: &[char]) -> Op
         } else if part == "}" {
             depth -= 1;
             if depth == 0 {
-                end = Some(token.end());
+                end = Some(token.end);
             }
         }
     }

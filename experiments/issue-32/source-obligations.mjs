@@ -79,6 +79,7 @@ const syntaxGaps = new Map(
     'async-function': 'AwaitExpression',
     'generator-function': 'YieldExpression',
     'regular-expression': 'RegExpLiteral',
+    'tagged-template': 'TaggedTemplateExpression',
     'arbitrary-integer': 'BigIntLiteral',
     'switch-fallthrough': 'SwitchStatement',
     'do-while': 'DoWhileStatement',
@@ -86,7 +87,7 @@ const syntaxGaps = new Map(
     'typescript-declaration':
       'TSArrayType TSBooleanKeyword TSDeclareFunction TSLiteralType TSNullKeyword TSNumberKeyword TSObjectKeyword TSParenthesizedType TSStringKeyword TSTupleType TSTypeAliasDeclaration TSTypeAnnotation TSTypeReference TSUndefinedKeyword TSUnknownKeyword TSVoidKeyword',
     'typescript-generic':
-      'TSExpressionWithTypeArguments TSTypeParameter TSTypeParameterDeclaration TSTypeParameterInstantiation',
+      'TSExpressionWithTypeArguments TSInterfaceHeritage TSTypeParameter TSTypeParameterDeclaration TSTypeParameterInstantiation',
     'typescript-structural-type':
       'TSDeclareMethod TSFunctionType TSIndexSignature TSInterfaceBody TSInterfaceDeclaration TSMethodSignature TSPropertySignature TSTypeLiteral',
     'typescript-composed-type': 'TSIntersectionType TSUnionType',

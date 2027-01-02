@@ -17,9 +17,13 @@ for await (const line of createInterface({ input })) {
   if (!selected.has(pageid) || profiles.sql.reviewed.includes(pageid)) {
     continue;
   }
-  const { source } = JSON.parse(
+  const { source, sources } = JSON.parse(
     readFileSync(new URL(`${pageid}.json`, base), 'utf8')
   );
+  if (Object.hasOwn(sources, 'sql')) {
+    console.log(pageid, 'standalone');
+    continue;
+  }
   let status = 'accepted';
   try {
     translator.translate(source, 'javascript', 'sql');

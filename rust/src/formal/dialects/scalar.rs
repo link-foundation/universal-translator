@@ -134,6 +134,13 @@ impl ParserDialect for Scalar {
         if p.kind(0) == TokenType::RattleClause && p.value(0).starts_with("prove!") {
             return crate::formal::rattle_contracts::proof_statement(p);
         }
+        if p.kind(0) == TokenType::MacroTree
+            && p.value(0).ends_with('}')
+            && !matches!(p.value(1), ";" | "." | "?")
+        {
+            let invocation = crate::formal::rattle_contracts::macro_invocation(&p.next()?.value)?;
+            return Ok(Node::new("RattleYield").with("expression", invocation));
+        }
         if p.kind(0) == TokenType::LocalItem {
             return crate::formal::rattle_contracts::read_local(&p.next_value()?);
         }
@@ -171,6 +178,7 @@ impl ParserDialect for Scalar {
         if p.syntax.preserve_borrows
             && p.is("let")
             && (matches!(p.value(1), "(" | "[" | "&" | "ref" | "_")
+                || p.kind(if p.is_at("mut", 1) { 2 } else { 1 }) == TokenType::MacroTree
                 || special_binding(p)
                 || (p.is_at("pin", 1) && p.kind(2) == TokenType::Name)
                 || (p.kind(1) == TokenType::Name
@@ -247,7 +255,14 @@ impl ParserDialect for Scalar {
                         value.set("conditions", conditions);
                     }
                 }
-                return Ok(value.with("body", value_branch(p)?));
+                let body = value_branch(p)?;
+                if value.flag("do") == Some(true) {
+                    p.skip_newlines();
+                    p.expect("finally")?;
+                    p.skip_newlines();
+                    value.set("finalizer", value_branch(p)?);
+                }
+                return Ok(value.with("body", body));
             }
             if p.syntax.preserve_borrows && record_start(p) {
                 return record_value(p);
@@ -267,7 +282,9 @@ impl ParserDialect for Scalar {
             if p.syntax.preserve_borrows && p.accept("if") {
                 return if_value(p);
             }
-            if p.syntax.preserve_borrows && ["move", "||", "|"].iter().any(|word| p.is(word)) {
+            if p.syntax.preserve_borrows
+                && ["async", "move", "||", "|"].iter().any(|word| p.is(word))
+            {
                 return read_closure(p);
             }
             super::rust::Rust.primary(p)
@@ -298,8 +315,8 @@ impl ParserDialect for Scalar {
             crate::meta::walk(body, |item| {
                 procedure |= item.is("Return") && item.node("value").is_none()
             });
-            if !procedure {
-                implicit_result(body);
+            if !procedure && (!p.syntax.preserve_borrows || unterminated(p, p.position - 1)) {
+                implicit_result(body, p.syntax.preserve_borrows);
             }
         }
         if matches!(p.syntax.id, "blood" | "kova")
@@ -311,12 +328,12 @@ impl ParserDialect for Scalar {
     }
 }
 
-fn implicit_result(body: &mut Node) {
+fn implicit_result(body: &mut Node, native: bool) {
     if body.is("If") {
         if body.node("otherwise").is_some() {
             for arm in ["then", "otherwise"] {
                 if let Some(Value::Node(branch)) = body.fields.get_mut(arm) {
-                    implicit_result(branch);
+                    implicit_result(branch, false);
                 }
             }
         }
@@ -328,8 +345,8 @@ fn implicit_result(body: &mut Node) {
                 .is_some_and(|s| !matches!(s.kind.as_str(), "Comment" | "Blank"))
         })
     {
-        if tail.is("If") {
-            implicit_result(tail);
+        if !native && tail.is("If") {
+            implicit_result(tail, false);
         } else if tail.is("Evaluate")
             && !matches!(
                 tail.node("expression").and_then(|x| x.str("callee")),
@@ -350,6 +367,11 @@ fn implicit_result(body: &mut Node) {
         {
             tail.kind = "Return".to_owned();
             tail.set("value", result);
+            // Retain a typed Return for consumers of Meta. Explicit returns can
+            // move a native coercion into a new temporary and break its AnTT proof.
+            if native {
+                tail.set("rattleImplicit", true);
+            }
         }
     }
 }
@@ -1207,12 +1229,36 @@ fn native_for(p: &mut Parser) -> Parsed {
     let mut result = Node::new("RattleFor")
         .with("bindings", bindings)
         .with("byRef", reference)
-        .with("tuple", tuple)
-        .with("source", p.block_operand(true)?);
+        .with("tuple", tuple);
+    let lower = if p.is("..") || p.is("..=") {
+        None
+    } else {
+        Some(p.block_operand(true)?)
+    };
     let inclusive = p.accept("..=");
     if inclusive || p.accept("..") {
-        result.set("inclusive", inclusive);
-        result.set("limit", p.block_operand(false)?);
+        // Preserve open ranges without swallowing the loop body as an endpoint.
+        let limit = if !inclusive && p.is("{") {
+            None
+        } else {
+            Some(p.block_operand(false)?)
+        };
+        match (lower, limit) {
+            (Some(source), Some(end)) => {
+                result.set("source", source);
+                result.set("inclusive", inclusive);
+                result.set("limit", end);
+            }
+            (start, end) => result.set(
+                "source",
+                Node::new("RattleRange")
+                    .with_opt("start", start)
+                    .with("inclusive", inclusive)
+                    .with_opt("end", end),
+            ),
+        }
+    } else {
+        result.set_opt("source", lower);
     }
     Ok(result.with("body", p.block()?))
 }
@@ -1259,12 +1305,18 @@ fn record_start(p: &Parser) -> bool {
     while matches!(p.kind(pos), TokenType::Newline | TokenType::Comment) {
         pos += 1;
     }
-    if p.is_at("..", pos) {
+    if p.is_at("..", pos) || (p.kind(pos) == TokenType::Number && p.is_at(":", pos + 1)) {
         return true;
     }
     if p.kind(pos) == TokenType::Name {
         pos += 1;
-        if matches!(p.value(pos), ":" | ",") {
+        if matches!(p.value(pos), ":" | ",")
+            || (p.is_at("}", pos)
+                && !matches!(
+                    ty,
+                    "if" | "loop" | "while" | "match" | "return" | "break" | "yield"
+                ))
+        {
             return true;
         }
     }
@@ -1306,7 +1358,14 @@ impl Parser {
                 p.skip_newlines();
                 break;
             }
-            let field = p.expect_name()?;
+            let field = if p.kind(0) == TokenType::Number
+                && p.is_at(":", 1)
+                && crate::formal::rattle_contracts::tuple_index(p.value(0))
+            {
+                p.next_value()?
+            } else {
+                p.expect_name()?
+            };
             if !names.insert(field.clone()) {
                 return Err(GrammarError::syntax(
                     "Duplicate record field",
@@ -1465,6 +1524,7 @@ fn if_value(p: &mut Parser) -> Parsed {
 
 fn read_closure(p: &mut Parser) -> Parsed {
     use crate::formal::rattle_contracts::{closure_parameters, type_annotation};
+    let asynchronous = p.accept("async");
     let moved = p.accept("move");
     let parameters = closure_parameters(p)?;
     let result = if p.accept("->") {
@@ -1476,18 +1536,15 @@ fn read_closure(p: &mut Parser) -> Parsed {
     let conditions = crate::formal::rattle_contracts::closure_conditions(p)?;
     let body = if p.is("{") {
         let mut body = p.block()?;
-        let last = p.tokens[..p.position - 1]
-            .iter()
-            .rev()
-            .find(|t| t.kind != crate::formal::lexer::TokenType::Newline);
-        if last.is_none_or(|t| t.value != ";") {
-            implicit_result(&mut body);
+        if unterminated(p, p.position - 1) {
+            implicit_result(&mut body, p.syntax.preserve_borrows);
         }
         body
     } else {
         p.expression()?
     };
     Ok(Node::new("RattleClosure")
+        .with_opt("async", asynchronous.then_some(true))
         .with_opt("conditions", (!conditions.is_empty()).then_some(conditions))
         .with("move", moved)
         .with("parameters", parameters)

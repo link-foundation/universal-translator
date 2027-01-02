@@ -81,6 +81,14 @@ fn script_projection(projection: Node) -> Node {
         return length;
     }
     rewrite(projection, |mut part| {
+        if let Some(call) = cast_operand(&part, "integer")
+            && let Some([left, right]) = call_arguments(call, "pow")
+        {
+            return Node::new("Binary")
+                .with("operator", "power")
+                .with("left", left.clone())
+                .with("right", right.clone());
+        }
         match part.kind.as_str() {
             "Number" if part.str("type") != Some("real") && part.number("value") == Some(0.0) => {
                 return part.with("value", 0.0);
@@ -1327,6 +1335,13 @@ impl EmitterDialect for Sql {
             }
             "SqlBinary" => {
                 let operator = expression.str("operator").unwrap_or_default();
+                if operator == "power" {
+                    return Ok(format!(
+                        "CAST(pow({}, {}) AS INTEGER)",
+                        e.expression(field(expression, "left")?)?,
+                        e.expression(field(expression, "right")?)?
+                    ));
+                }
                 if matches!(operator, "is" | "isNot") {
                     let not = if operator == "isNot" { " NOT" } else { "" };
                     return Ok(format!(

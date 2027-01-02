@@ -4,10 +4,12 @@ import {
   grammarLanguageIds,
   machineTargetIds,
   naturalLanguageIds,
+  languages,
   translateComments,
 } from '../src/index.js';
 import { languageSyntax } from '../src/formal/languages.js';
 import { tokenize } from '../src/formal/lexer.js';
+import { versionsOf } from '../src/formal/versions.js';
 import { layoutSyntax, layoutTokens } from '../src/translation/layout.js';
 
 const translator = createTranslator();
@@ -139,6 +141,55 @@ it('retains machine strings, Unicode offsets, inline and nested comments', () =>
       })
     ).toThrow('Unterminated comment');
   }
+});
+
+it('keeps registered comment delimiters intact after operator tokens', () => {
+  const base = Object.keys(languages);
+  const editions = base.flatMap((id) =>
+    versionsOf(id).map(({ version }) => `${id}@${version}`)
+  );
+  for (const id of [...base, ...editions, ...machineTargetIds]) {
+    const syntax = languageSyntax(id);
+    // Rocq uses the block opener as its generic comment marker too.
+    const delimiters = new Map([[syntax.lineComment, '']]);
+    if (syntax.blockComment) {
+      delimiters.set(...syntax.blockComment);
+    }
+    for (const [open, close] of delimiters) {
+      if (!open) {
+        continue;
+      }
+      const comment = `${open} π 😀 ${close}`;
+      const chars = [...`+=${comment}\r\n`];
+      const tokens = layoutTokens(chars, layoutSyntax(syntax));
+      expect({
+        id,
+        tokens: tokens.map(({ kind, start, end }) => [
+          kind,
+          chars.slice(start, end).join(''),
+        ]),
+      }).toEqual({
+        id,
+        tokens: [
+          ['operator', '+='],
+          ['comment', comment],
+        ],
+      });
+    }
+  }
+});
+
+it('separates adjacent comment openers from compound operators', () => {
+  const source = '.long 1+/* number */2\r\n';
+  expect(
+    translateComments(source, 'gas', { from: 'english', to: 'russian' })
+  ).toBe('.long 1+/* число */2\r\n');
+  expect(() =>
+    translateComments('x =/* number', 'cil', {
+      from: 'english',
+      to: 'russian',
+    })
+  ).toThrow('Unterminated comment');
 });
 
 it('keeps SQL query comments and whitespace in place', () => {

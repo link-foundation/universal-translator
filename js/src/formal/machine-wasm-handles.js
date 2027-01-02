@@ -6,12 +6,13 @@ import {
   stripWasmTextSignature,
 } from './machine-wasm-abi.js';
 export const wasmHandleSignatureMarker = wasmTextSignatureMarker + 1n;
-const handles = ['text', 'array', 'array<text>', 'array<real>'];
+const handles = ['text', 'array', 'array<text>', 'array<real>', 'real'];
 export const wasmHandleKinds = [
   'text',
   'integer array',
   'text array',
   'real array',
+  'real bits',
 ];
 
 export function wasmSignatureLines(typeInfo) {

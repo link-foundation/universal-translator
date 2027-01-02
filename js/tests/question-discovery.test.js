@@ -246,3 +246,48 @@ describe('trusted live discovery', () => {
     );
   });
 });
+
+it('verifies complete chains against every example without walking accessors', async () => {
+  let reads = 0;
+  const rows = [60, 15].map((level) => ({
+    data: {
+      device: {
+        get hidden() {
+          reads++;
+          return { level };
+        },
+        battery: { initial: 60, level },
+      },
+    },
+    expected: level,
+  }));
+  const answer = await discoverQuestion(
+    'Quel est le niveau de charge ?',
+    'python',
+    {
+      examples: rows,
+      evidence: [
+        { text: 'charge device.battery[0]', votes: 500 },
+        { text: 'charge device.battery["bad.name"]', votes: 400 },
+        { text: 'charge device.battery.bad_key', votes: 300 },
+        { text: 'charge device.hidden.level', votes: 200 },
+        { text: 'charge device.battery.initial', votes: 110 },
+        { text: 'charge device[&quot;battery&quot;].level', votes: 1 },
+      ],
+    }
+  );
+  assert.equal(reads, 0);
+  assert.equal(answer.path, 'device.battery.level');
+  assert.deepEqual(
+    answer.attempts.map(({ passed }) => passed),
+    [false, false, true]
+  );
+  assert.match(answer.code, /data\["device"\]\["battery"\]\["level"\]/u);
+  const local = await discoverRequest({
+    source: 'device.battery.level の値は何ですか？',
+    from: 'japanese',
+    to: 'json',
+    examples: rows,
+  });
+  assert.equal(local.code, '$.device.battery.level\n');
+});

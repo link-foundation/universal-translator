@@ -34,3 +34,45 @@ it('triggers the package checks for the files used by the derivation', () => {
     }
   }
 });
+
+it('checks the local package and contributor shell offline after fetching inputs', () => {
+  const script = 'scripts/check-nix-offline.sh';
+  const commands = jobs.nix.steps.map(({ run }) => run).join('\n');
+  expect(commands).toContain(
+    'nix develop --no-update-lock-file . --command true'
+  );
+  expect(commands).toContain(`bash ${script} "$SYSTEM"`);
+  expect(on.push.paths).toContain(script);
+  expect(on.pull_request.paths).toContain(script);
+  const source = readFileSync(script, 'utf8');
+  for (const command of ['eval', 'run', 'profile add', 'develop']) {
+    expect(source).toContain(`nix ${command} --offline --no-update-lock-file`);
+  }
+  expect(source).toContain('PATH=/nonexistent');
+});
+
+it('pins one compatible native canvas archive per supported flake output', () => {
+  const lock = JSON.parse(readFileSync('package-lock.json', 'utf8'));
+  const systems = new Set(
+    [...flake.matchAll(/"(\w+-(?:linux|darwin))"/gu)].map(([, id]) => id)
+  );
+  expect(systems.size).toBe(4);
+  for (const system of systems) {
+    const [arch, os] = system.split('-');
+    const cpu = arch === 'aarch64' ? 'arm64' : 'x64';
+    const selected = Object.entries(lock.packages).filter(
+      ([name, dep]) =>
+        name.startsWith('node_modules/@napi-rs/canvas-') &&
+        !dep.dev &&
+        dep.os.includes(os) &&
+        dep.cpu.includes(cpu) &&
+        (!dep.libc || dep.libc.includes('glibc'))
+    );
+    expect([system, selected.length]).toEqual([system, 1]);
+    const [, archive] = selected[0];
+    expect(archive.integrity).toMatch(/^sha512-/u);
+    expect(archive.version).toBe(
+      lock.packages['node_modules/@napi-rs/canvas'].version
+    );
+  }
+});
