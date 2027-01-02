@@ -223,10 +223,6 @@ impl CounterBindings {
         })
     }
 
-    pub(super) fn separate(&mut self, item: &mut Node) {
-        self.separate_as(item, false);
-    }
-
     fn separate_as(&mut self, item: &mut Node, neutral: bool) {
         let Some(id) = item.str("variable") else {
             return;
@@ -287,7 +283,11 @@ fn can_rename(item: &Node, id: &str) -> bool {
 
 /// Resolve a converted JS lexical loop exactly as on source read-back.
 /// Only fresh, bound identifiers change. Unrelated locals stay distinct.
-pub(crate) fn lexical_read_back(mut program: Node, to: &str) -> Node {
+pub(crate) fn lexical_read_back(program: Node, to: &str) -> Node {
+    separate_lexical_counters(program, to, true)
+}
+
+fn separate_lexical_counters(mut program: Node, to: &str, neutral: bool) -> Node {
     let (id, version) = super::versions::split_version(to);
     if version == Some("es5") || !matches!(id, "javascript" | "typescript") {
         return program;
@@ -304,7 +304,7 @@ pub(crate) fn lexical_read_back(mut program: Node, to: &str) -> Node {
         if let Some(mut bindings) = CounterBindings::new(body, &known) {
             let result = rewrite(body.clone(), |mut item| {
                 if item.is("CountingLoop") {
-                    bindings.separate_as(&mut item, true);
+                    bindings.separate_as(&mut item, neutral);
                 }
                 item
             });
@@ -356,7 +356,6 @@ fn add_read_names(tree: &Node, names: &mut HashSet<String>) {
 /// `read` holds the names read so far: a variable read before its first
 /// assignment comes from outside and is not declared there.
 struct Declarer {
-    counters: Option<CounterBindings>,
     fresh_counters: bool,
     block_scoped: bool,
     scope: HashSet<String>,
@@ -365,7 +364,7 @@ struct Declarer {
 }
 
 impl Declarer {
-    fn new(scope: HashSet<String>, body: &Node, from: &str) -> Self {
+    fn new(scope: HashSet<String>, from: &str) -> Self {
         let (id, version) = super::versions::split_version(from);
         let lexical = version != Some("es5") && matches!(id, "javascript" | "typescript");
         let block_scoped = lexical
@@ -389,11 +388,6 @@ impl Declarer {
                         | "fortran"
                 ),
             block_scoped,
-            counters: if lexical {
-                CounterBindings::new(body, &scope)
-            } else {
-                None
-            },
             scope,
             read: HashSet::new(),
             tuple_names: HashSet::new(),
@@ -528,11 +522,6 @@ impl Declarer {
                     self.scope.remove(&variable);
                     self.read.remove(&variable);
                 }
-                if statement.is("CountingLoop")
-                    && let Some(counters) = &mut self.counters
-                {
-                    counters.separate(&mut statement);
-                }
                 return statement;
             }
             _ => {}
@@ -573,7 +562,7 @@ pub fn declare_on_first_assignment(program: Node) -> Node {
 
 pub(super) fn declare_bindings(program: Node, from: &str) -> Node {
     let mut program = map_bodies(program, |item, body| {
-        Declarer::new(parameter_names(item).into_iter().collect(), &body, from).visit_block(body)
+        Declarer::new(parameter_names(item).into_iter().collect(), from).visit_block(body)
     });
     if let Some(main) = program.node("main").cloned() {
         let scope = program
@@ -581,10 +570,11 @@ pub(super) fn declare_bindings(program: Node, from: &str) -> Node {
             .into_iter()
             .filter_map(|parameter| parameter.str("name").map(str::to_owned))
             .collect();
-        let main = Declarer::new(scope, &main, from).visit_block(main);
+        let main = Declarer::new(scope, from).visit_block(main);
         program.set("main", main);
     }
-    program
+    // Classic loop initializers can become declarations during inference.
+    separate_lexical_counters(program, from, false)
 }
 
 // The flat targets allocate one slot per local. Resolve duplicate names with

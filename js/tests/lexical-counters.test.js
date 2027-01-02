@@ -505,3 +505,21 @@ it('keeps disjoint Rust locals with different types in separate storage', () => 
     checkBehavior(out, target, [{ stdout: '2\n1\n11\n' }]);
   }
 });
+
+it('separates a scoped counter from an inferred descending initializer', () => {
+  const source = `for (let n = 0; n < 2; n++) {
+  for (let k = 0; k < 2; k++) {
+    console.log(k);
+  }
+  for (let k = 3; k >= 0; k--) {
+    console.log(k);
+  }
+}`;
+  const stdout = '0\n1\n3\n2\n1\n0\n'.repeat(2);
+  roundTrip(source, stdout);
+  for (const target of ['pascal', 'ada', 'bash']) {
+    const out = checkedTranslation(engine, source, 'javascript', target);
+    const back = checkedTranslation(engine, out, target, 'javascript');
+    checkBehavior(back, 'javascript', [{ stdout }]);
+  }
+});

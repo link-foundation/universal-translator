@@ -240,6 +240,10 @@ function canRename(loop, id) {
 // declared elsewhere, even if the source used one spelling for both.
 // Apply the same capture-avoiding change of bound names before comparison.
 export function lexicalReadBack(program, to) {
+  return separateLexicalCounters(program, to, true);
+}
+
+function separateLexicalCounters(program, to, neutral) {
   const { id, version } = splitVersion(to);
   if (version === 'es5' || !['javascript', 'typescript'].includes(id)) {
     return program;
@@ -248,7 +252,7 @@ export function lexicalReadBack(program, to) {
     const bind = counterBindings(
       body,
       parameters.map(({ name }) => name),
-      true
+      neutral
     );
     return bind
       ? rewrite(body, (item) =>
@@ -343,7 +347,6 @@ export function declareOnFirstAssignment(program, { from } = {}) {
       'fortran',
     ].includes(id);
   const declareIn = (body, known) => {
-    const counter = lexical ? counterBindings(body, known) : undefined;
     const scope = new Set(known);
     const tupleNames = new Set();
     const read = new Set();
@@ -391,9 +394,7 @@ export function declareOnFirstAssignment(program, { from } = {}) {
         scope.delete(variable);
         read.delete(variable);
       }
-      return counter && statement.kind === 'CountingLoop'
-        ? counter(loop)
-        : loop;
+      return loop;
     };
     const visitStatement = (statement) => {
       if (statement.kind === 'If') {
@@ -439,7 +440,7 @@ export function declareOnFirstAssignment(program, { from } = {}) {
     };
     return visitBlock(body);
   };
-  return {
+  const declared = {
     ...program,
     functions: mapOrigins(program.functions, (item) => ({
       ...item,
@@ -453,6 +454,9 @@ export function declareOnFirstAssignment(program, { from } = {}) {
       (program.mainParameters ?? []).map(({ name }) => name)
     ),
   };
+  // A lowered classic loop may gain its declaration during inference.
+  // Check for collisions only after all such declarations are visible.
+  return separateLexicalCounters(declared, from ?? '', false);
 }
 
 // Flat targets allocate one slot per name per procedure. Distinguish lexical

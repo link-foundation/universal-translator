@@ -128,8 +128,8 @@ for (let n = 2; n <= 89; n++) {
   }
   if (prime === 1) {
     console.log(n);
-    for (let chunk = 3; chunk >= 0; chunk--) {
-      console.log(term[chunk]);
+    for (let k = 3; k >= 0; k--) {
+      console.log(term[k]);
     }
   }
 }`,

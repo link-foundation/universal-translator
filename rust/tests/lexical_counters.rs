@@ -646,3 +646,37 @@ fn disjoint_rust_locals_with_different_types_use_separate_storage() {
         );
     }
 }
+
+#[test]
+fn separates_an_inferred_descending_initializer_from_a_scoped_counter() {
+    let source = "for (let n = 0; n < 2; n++) {
+  for (let k = 0; k < 2; k++) {
+    console.log(k);
+  }
+  for (let k = 3; k >= 0; k--) {
+    console.log(k);
+  }
+}";
+    let back = round_trip(source);
+    assert!(back.contains("console.log(kCounter);"), "{back}");
+    assert!(back.contains("console.log(k);"), "{back}");
+    let translator = Translator::new();
+    for target in ["pascal", "ada", "bash"] {
+        let out = check_equivalence(
+            &translator,
+            (source, "javascript"),
+            (None, target),
+            Options::default(),
+        )
+        .unwrap();
+        assert!(out.equivalent, "{target} {:?}", out.differences);
+        let back = check_equivalence(
+            &translator,
+            (&out.translation, target),
+            (None, "javascript"),
+            Options::default(),
+        )
+        .unwrap();
+        assert!(back.equivalent, "{target} {:?}", back.differences);
+    }
+}
