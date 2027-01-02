@@ -226,3 +226,51 @@ fn place(
         projected = true;
     }
 }
+
+// Follow only projections of the receiver. A call or pointer dereference
+// can provide independent mutable storage, even inside a shared method.
+fn receiver_place(target: &Node) -> bool {
+    match target.kind.as_str() {
+        "Name" => target
+            .str("name")
+            .is_some_and(|name| name == "self" || name.starts_with("self.")),
+        "RattleProjection" => target.node("object").is_some_and(receiver_place),
+        "Index" => target.node("array").is_some_and(receiver_place),
+        "RattleTuple" => target.nodes("elements").into_iter().any(receiver_place),
+        "RattleDeref" => target.node("operand").is_some_and(|op| op.is_name("self")),
+        _ => false,
+    }
+}
+
+pub(super) fn shared_receiver(method: &Node) -> bool {
+    let receiver = method.str("receiver").unwrap_or_default();
+    if let Some(ty) = method.node("receiverType") {
+        let reference = if ty.str("name") == Some("Pin") {
+            ty.nodes("arguments").first().copied()
+        } else {
+            Some(ty)
+        };
+        if let Some(inner) = reference.filter(|inner| inner.is("RattleReferenceType")) {
+            return matches!(inner.str("mode"), Some("&" | "&pin const"));
+        }
+    }
+    receiver.starts_with('&') && !receiver.ends_with("mut self")
+}
+
+pub(super) fn writes_receiver(node: &Node, can_rebind: bool) -> bool {
+    use crate::meta::Value;
+    fn writes(value: &Value, can_rebind: bool) -> bool {
+        match value {
+            Value::Node(child) => writes_receiver(child, can_rebind),
+            Value::List(items) => items.iter().any(|child| writes(child, can_rebind)),
+            _ => false,
+        }
+    }
+    if node.is("RattleMethod") {
+        return false;
+    }
+    (!can_rebind && node.is("Assignment") && node.str("name") == Some("self"))
+        || (matches!(node.kind.as_str(), "RattleStore" | "RattleUpdate")
+            && node.node("target").is_some_and(receiver_place))
+        || node.fields.values().any(|child| writes(child, can_rebind))
+}

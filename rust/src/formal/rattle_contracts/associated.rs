@@ -1186,7 +1186,13 @@ fn method_body(
         || branch_statements(&tokens)
         || super::native_sequence(code, &tokens)
     {
-        method.set("body", native_method_block(&source[body.start..body.end])?);
+        let block = native_method_block(&source[body.start..body.end])?;
+        if super::places::shared_receiver(method)
+            && super::places::writes_receiver(&block, method.str("receiver") == Some("mut self"))
+        {
+            return Err(invalid("field update requires a mutable receiver place"));
+        }
+        method.set("body", block);
         return Ok(());
     }
     let mut scope = HashSet::new();

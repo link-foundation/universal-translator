@@ -343,6 +343,50 @@ function addModuleNames(scope, tokens) {
   return scope;
 }
 
+// Follow only projections of the receiver. A call or pointer dereference
+// can provide independent mutable storage, even inside a shared method.
+function receiverPlace(target) {
+  switch (target?.kind) {
+    case 'Name':
+      return target.name === 'self' || target.name.startsWith('self.');
+    case 'RattleProjection':
+      return receiverPlace(target.object);
+    case 'Index':
+      return receiverPlace(target.array);
+    case 'RattleTuple':
+      return target.elements.some(receiverPlace);
+    case 'RattleDeref':
+      return target.operand.kind === 'Name' && target.operand.name === 'self';
+    default:
+      return false;
+  }
+}
+
+function sharedReceiver({ receiver, receiverType }) {
+  const type =
+    receiverType?.name === 'Pin' ? receiverType.arguments[0] : receiverType;
+  if (type?.kind === 'RattleReferenceType') {
+    return ['&', '&pin const'].includes(type.mode);
+  }
+  return receiver.startsWith('&') && !receiver.endsWith('mut self');
+}
+
+function writesReceiver(node, canRebind) {
+  if (!node || typeof node !== 'object' || node.kind === 'RattleMethod') {
+    return false;
+  }
+  if (!canRebind && node.kind === 'Assignment' && node.name === 'self') {
+    return true;
+  }
+  if (
+    ['RattleStore', 'RattleUpdate'].includes(node.kind) &&
+    receiverPlace(node.target)
+  ) {
+    return true;
+  }
+  return Object.values(node).some((child) => writesReceiver(child, canRebind));
+}
+
 export function methodBody(
   source,
   body,
@@ -358,6 +402,12 @@ export function methodBody(
   const tokens = methodTokens(code, topLevel);
   const block = nativeMethodBlock(tokens, source, body);
   if (block) {
+    if (
+      sharedReceiver(method) &&
+      writesReceiver(block, method.receiver === 'mut self')
+    ) {
+      invalid('field update requires a mutable receiver place');
+    }
     return block;
   }
   const state = methodState(method, tokens);

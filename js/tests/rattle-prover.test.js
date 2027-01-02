@@ -158,3 +158,33 @@ it('preserves shift assignments in a method with a precondition', () => {
     assert.throws(() => translator.translate(invalid, 'rattle', 'rattle'));
   }
 });
+
+it('checks direct writes through shared receivers in methods with inline proofs', () => {
+  for (const update of [
+    'self.value <<= n',
+    'self.0 = n',
+    'self.bytes[0] = n',
+    '(self.a, self.b) = (n, n)',
+  ]) {
+    const code = `impl Bits { fn step(&self, n: u8) { prove! { True }; if true { ${update}; } } }`;
+    assert.throws(
+      () => translator.translate(code, 'rattle', 'rattle'),
+      /mutable receiver place/u
+    );
+    assert.ok(stable(code.replace('&self', '&mut self')).includes(update));
+  }
+  for (const receiver of ['self: &Self', 'self: Pin<&Self>']) {
+    const code = `impl Bits { fn step(${receiver}) { prove! { True }; self.value = 1; } }`;
+    assert.throws(
+      () => translator.translate(code, 'rattle', 'rattle'),
+      /mutable receiver place/u
+    );
+    assert.ok(
+      stable(code.replace('&Self', '&mut Self')).includes('self.value = 1;')
+    );
+  }
+  const output = stable(
+    'impl Bits { fn copy(&self, out: &mut u8) { prove! { True }; *out = self.value; } }'
+  );
+  assert.ok(output.includes('*out = self.value;'));
+});

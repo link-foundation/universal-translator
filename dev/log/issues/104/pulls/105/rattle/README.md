@@ -80,12 +80,22 @@ reader consumed the shift as a binary operator and then failed at the equals
 sign. Both readers now recognize contiguous `<<=` and `>>=` as updates.
 The paired regression preserves a `requires` clause and both writes through
 `&mut self`. It rejects separated operators and writes through `&self`.
-An inline `prove!` selects the general statement reader, which leaves this
-receiver check to the compiler.
+An inline `prove!` selects the general statement reader. Previously that
+path accepted `self.value <<= n` through a shared receiver. Both readers
+now inspect the parsed assignment targets in that path, including nested
+branches, tuple assignments and indexed fields. They check `&self`,
+`self: &Self` and `self: Pin<&Self>` while preserving stores through a
+separate mutable parameter. The compiler still checks aliasing and
+mutability of references returned by calls.
 
 The [focused JavaScript run](method-shifts.txt.gz) passed 140 tests with
 `node --test --test-concurrency=1 js/tests/rattle-{prover,values}.test.js`.
-This run did not compile the method or run the Rust tests.
+The [receiver regression run](receiver-tests.txt.gz) added the examples suite
+and passed 270 JavaScript tests. The [upstream subset](receiver-audit.txt.gz)
+repeated the 312-file check below with files matching
+`&self|Pin<&Self>|self: &Self` plus the three negative controls. All 88
+selected sources round-tripped and all three diagnostics matched.
+These local runs did not compile the methods or run the Rust tests.
 
 ## Runtime and proof controls
 

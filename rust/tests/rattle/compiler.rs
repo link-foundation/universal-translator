@@ -482,3 +482,41 @@ fn preserves_shift_assignments_in_a_method_with_a_precondition() {
         );
     }
 }
+
+#[test]
+fn checks_direct_writes_through_shared_receivers_with_inline_proofs() {
+    for update in [
+        "self.value <<= n",
+        "self.0 = n",
+        "self.bytes[0] = n",
+        "(self.a, self.b) = (n, n)",
+    ] {
+        let code = format!(
+            "impl Bits {{ fn step(&self, n: u8) {{ prove! {{ True }}; if true {{ {update}; }} }} }}"
+        );
+        let error = super::Translator::new()
+            .translate_with(&code, "rattle", "rattle", super::Options::default())
+            .unwrap_err();
+        assert!(
+            error.to_string().contains("mutable receiver place"),
+            "{error}"
+        );
+        stable(&code.replace("&self", "&mut self"), &[update]);
+    }
+    for receiver in ["self: &Self", "self: Pin<&Self>"] {
+        let code =
+            format!("impl Bits {{ fn step({receiver}) {{ prove! {{ True }}; self.value = 1; }} }}");
+        let error = super::Translator::new()
+            .to_meta(&code, "rattle")
+            .unwrap_err();
+        assert!(
+            error.to_string().contains("mutable receiver place"),
+            "{error}"
+        );
+        stable(&code.replace("&Self", "&mut Self"), &["self.value = 1;"]);
+    }
+    stable(
+        "impl Bits { fn copy(&self, out: &mut u8) { prove! { True }; *out = self.value; } }",
+        &["*out = self.value;"],
+    );
+}
