@@ -76,6 +76,8 @@ Times are UTC. Line numbers refer to the [decompressed logs](evidence/README.md)
 | 09:18–36 | [Package check](evidence/fixtures-next-before.log.gz) and [proof diagnostics](rattle/README.md#proof-goals-and-trait-objects) | Included 12109.json for the Rust regression, bringing the [fixture count](evidence/fixtures-next-after.log.gz) to 544. The translated standard library compiled but its proof obligations had changed. |
 | 09:30–49 | [Both engines](evidence/53278717449.log.gz) lines 11482, 11760 and 15309 | Preserved branch values and unsafe blocks in both readers and separated the words of trait object types inside Rust arrays. |
 | 09:43–50 | [Inventory](evidence/165000479009.log.gz) lines 314–315, 333–335 and 490 | The SQL scanner for page 6833 passed [five pinned runs](evidence/next-line-native.log.gz). Page 7796 [already supplied SQL](evidence/next-input-checks.log.gz). The hosted count reached 1,001 complete inputs and 169,429 independent sources. Live verification failed with HTTP 403. |
+| 09:57–10:15 | [Demo fragments](fragment-effects.md#every-demo-selection) and [program parity](evidence/165004660608.log.gz) lines 2308–2323 | Added the 1,072 app selections to the Rust suite. The earlier hosted revision still reports 13 open groups and 747 blocked self-translations. |
+| 10:05–18 | [Inventory](evidence/165004660698.log.gz) line 325 and [two sequences](native-rechecks.md#two-sequences-within-the-sqlite-limits) | Hosted inventory had 793 missing or partial contracts before the two new SQLite inputs. The local replays check page 10451 and page 13068 separately. |
 
 ## Release policy and reproduction
 

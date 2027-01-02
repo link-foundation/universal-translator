@@ -302,7 +302,17 @@ for name in ["issue-104.json", "pr-105.json", "issues-104-comments.json",
              "proof-tail-corpus.log", "proof-tail-inventory.log", "proof-tail-lint.log",
              "proof-tail-suite.log", "rattle-dual-after.log", "rattle-dual-before.log",
              "rattle-dual-ci.log", "recipe-after.log", "recipe-current.log",
-             "recipe-precheck.log", "recipe-screen.log"]:
+             "recipe-precheck.log", "recipe-screen.log",
+             "165000384784.log", "165000384933.log", "165004655758.log",
+             "165004656006.log", "165004656030.log", "165004656089.log",
+             "165004660608.log", "165004660698.log", "demo-drift.log",
+             "demo-fragment-check.log", "jvm-sequences.log", "10451-js-before.log",
+             "13068-js-before.log", "seq-batch-after.log", "seq-batch-before.log",
+             "seq-batch-timing.log", "seq-counted.log", "seq-fixtures.log",
+             "seq-guards.log", "seq-input-checks.log", "seq-inventory.log",
+             "seq-lint-new.log", "seq-native.log", "seq-parity.log", "seq-probe.log",
+             "seq-scalar-after.log", "seq-scalar-before.log", "seq-sql-before.log",
+             "seq-suite.log", "seq-suite-after.log", "seq-survey.log", "seq-trace.log"]:
     pack(source / name, name)
 (dest / "README.md").write_text("""# Captured Actions evidence
 

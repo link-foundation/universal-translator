@@ -98,6 +98,51 @@ and [after](evidence/linked-after.log.gz) exercise both C# profiles and
 Kotlin with the JavaScript engine. [Common library tests](evidence/linked-common.log.gz)
 passed ten cases. Rust generation still needs the hosted check.
 
+## Two sequences within the SQLite limits
+
+The [independent SQL renderer](evidence/seq-sql-before.log.gz) refused
+2,048 cells for the Stern–Brocot sequence (10451) and 1,600 for numbers
+with equal rises and falls (13068). Its limit is 1,024. Both examples
+can compute the requested answers with less storage.
+
+* Starting with 1, 1, a consecutive pair `a, b` advances to
+  `b, a + b - 2 * (a % b)`. The JavaScript solution uses the equivalent
+  quotient formula. Both count coprime neighbors by Euclid's algorithm.
+  The regression checks the first 15 terms and 11 first occurrences
+  against a table built by the original recurrence.
+* With `r` transitions left, the possible balances run from `-r` to `r`.
+  The preceding levels occupy exactly `r²` slots per leading digit.
+  The new table needs 640 counters. A balance outside the current level
+  contributes zero. Enumeration through 404 checks the first 200 ranks.
+  The pinned ten-millionth answer is 41909002.
+
+The first rewrite also exposed a [repeated call failure](evidence/seq-batch-before.log.gz)
+in the JavaScript planner. An integer helper with nested loops and early
+exits cannot be substituted as an expression. Both engines can now run
+one shared body over literal print arguments. The
+[first suite](evidence/seq-suite.log.gz) caught an overbroad fallback
+on indexed recurrences. Their prefix bounds must still be proved by
+the array planner. [The focused recheck](evidence/seq-guards.log.gz)
+includes the original negative cases.
+
+Page 13005 took [5,208 ms](evidence/seq-batch-timing.log.gz) by itself
+in a 16-program group. Like the [Rust validator](native-batches.md),
+JavaScript now skips substitution for expressions with no array reads.
+It records whether an expression reads a vector, never the index or
+element value. The [regression](evidence/seq-scalar-before.log.gz)
+and [isolated histogram](evidence/seq-scalar-after.log.gz) passed after
+the change. Each reviewed input has its own test with the same time limit.
+
+The [native checks](evidence/seq-fixtures.log.gz) and
+[SQLite replay](evidence/seq-native.log.gz) match both requested outputs.
+The [independent inputs](evidence/seq-probe.log.gz) passed JavaScript
+readback across 131 profiles per task and all 12 directed pairs among
+Go, Rust, Python and JavaScript. This measures the JavaScript engine.
+Native execution of each target and Rust engine checks are separate.
+The [combined suite](evidence/seq-suite-after.log.gz) passed 881 tests
+and skipped a native line-ending check. That check and the NASM counted
+loop both [passed with execution enabled](evidence/seq-counted.log.gz).
+
 ## Reproduction
 
 Run the probes with the native tools installed. Narrow the page list
@@ -106,6 +151,8 @@ compare stdout byte for byte.
 
 ```sh
 bun --smol test js/tests/sqlite-nested-calls.test.js js/tests/sql-values.test.js
+bun --smol experiments/issue-104/sql-translation.mjs 10451 13068
+bun --smol experiments/issue-104/probe-modular.mjs 10451 13068
 bun --smol experiments/issue-104/sql-translation.mjs 7978 8178 11308 12109 13648 14387 14391 18580 18638
 python3 experiments/issue-104/sql-plans.py
 python3 experiments/issue-104/check-prime-searches.py

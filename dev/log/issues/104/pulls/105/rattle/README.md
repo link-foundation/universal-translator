@@ -536,3 +536,11 @@ Run `bun --smol test js/tests/rattle-examples.test.js` and
 The [494 passing JavaScript tests](../evidence/dyn-suite.log.gz) and
 [parity inventory](../evidence/dyn-inventory.log.gz) cover translation.
 The native workflow checks the compiled programs and proof verdicts.
+
+At `2a100c463`, [the language job](../evidence/165004656030.log.gz)
+ran the translated `hidden/app` with exit status 0 in all four builds
+(lines 955, 958, 1004 and 1050). The [core job](../evidence/165004656006.log.gz)
+checked core, lists and limits and ran 12 verified programs (lines 303–377).
+The trap in `never` on lines 366–367 is the expected exit status 132.
+These jobs are separate from the proof graph over translated standard
+libraries in the two engine jobs.
