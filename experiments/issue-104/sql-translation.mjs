@@ -10,7 +10,7 @@ const engine = javascriptEngine();
 const selected = process.argv.slice(2).map(Number);
 for (const id of selected.length
   ? selected
-  : [2502, 9242, 10225, 10508, 13005, 13300, 21051]) {
+  : [2502, 9242, 10225, 10508, 13005, 13300, 18628, 21051]) {
   const fixture = JSON.parse(
     readFileSync(`examples/rosetta/${id}.json`, 'utf8')
   );

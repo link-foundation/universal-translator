@@ -18,6 +18,7 @@ import {
   lowerEach,
   liftEach,
 } from './sqlite-vector.js';
+import { trackedRead } from './sqlite-cursors.js';
 import { sqliteWritesUnescaped } from './sql-values.js';
 import { block, name, node, number, rewrite, text, walk } from './tree.js';
 
@@ -291,12 +292,19 @@ function rowBudget(memory, width) {
   // All plans share the row and transition limits. Charge the live
   // vector payload separately, even for a plan with just one small table.
   const rowLimit = rowAllowance(2_400_000, width);
-  let bytes = 20_000 * 1024 * maxIntegerBytes;
+  // Limit cumulative copying, not live allocation. Allow up to 512 MiB
+  // only when the combined payload stays within 4 KiB on every row.
+  let limit = 512 * 1024 * 1024;
+  let bytes = 0;
   let rows = rowLimit;
   return (pc) => {
     if (memory) {
-      bytes -= memory.bytes();
-      if (bytes < 0 && rowLimit - rows >= 20_000) {
+      const size = memory.bytes();
+      if (size > 4096) {
+        limit = 20_000 * 1024 * maxIntegerBytes;
+      }
+      bytes += size;
+      if (bytes > limit && rowLimit - rows >= 20_000) {
         throw new RangeError(
           `SQLite vector budget exceeded at statement ${pc}`
         );
@@ -370,37 +378,6 @@ function requireStableEnd(steps, start) {
   });
 }
 
-// A stack is mutable, but the next cursor comes from a separate depth
-// variable. Require the push and pop steps in order. bounded() still
-// executes every transition and checks all indices, values and budgets.
-function stackPop(body, position) {
-  const { key, value } = body[position];
-  if (value.kind !== 'Index' || value.index.kind !== 'Name') {
-    return false;
-  }
-  const top = value.index.name;
-  const moves = (row, operator) =>
-    row?.key === top &&
-    row.value.kind === 'Binary' &&
-    row.value.operator === operator &&
-    row.value.left.kind === 'Name' &&
-    row.value.left.name === top &&
-    row.value.right.kind === 'Number' &&
-    row.value.right.value === 1;
-  return (
-    key !== top &&
-    moves(body[position - 1], 'subtract') &&
-    body.every(
-      (row, i) =>
-        row.key !== value.array.name ||
-        (row.value.kind === 'IndexAssignment' &&
-          row.value.index.kind === 'Name' &&
-          row.value.index.name === top &&
-          moves(body[i + 1], 'add'))
-    )
-  );
-}
-
 function requireIndependentCursor(test, steps, start, scope) {
   // A read-only lookup can advance a cursor. Keep the indexed recurrence
   // restriction on feedback from a vector modified in the same loop.
@@ -416,7 +393,7 @@ function requireIndependentCursor(test, steps, start, scope) {
     if (
       tested.has(row.key) &&
       row.value.kind !== 'IndexAssignment' &&
-      !stackPop(body, position)
+      !trackedRead(body, position)
     ) {
       walk(row.value, (part) => {
         if (part.kind === 'Index') {

@@ -134,3 +134,29 @@ fn keeps_selected_words_printable_and_validates_compound_floor_divisors() {
     rejected(&source.replace("latest = dates[j]", "latest = dates[owners.length]"));
     rejected(&source.replace("(count * 2)", "(count - count)"));
 }
+
+#[test]
+fn tracks_loop_cursors_from_checked_frequency_table_increments() {
+    let task: serde_json::Value =
+        serde_json::from_str(include_str!("../../examples/rosetta/18628.json")).unwrap();
+    let source = task["source"].as_str().unwrap();
+    round_trip(source);
+    rejected(&source.replace("counts[value] += 1", "counts[value] += 2"));
+    rejected(&source.replace("counts[value] += 1", "counts[value] = counts[0] + 1"));
+    rejected(&source.replacen("index = 0;", "index = limit + 1;", 1));
+    rejected(&source.replace("limit + 1", "limit + 30"));
+}
+
+#[test]
+fn caps_cumulative_copies_even_for_a_compact_table() {
+    rejected(
+        "const table = new Array(1024).fill(123);
+let i = 0;
+let total = 0;
+while (i < 40000) {
+  total += table[0];
+  i++;
+}
+console.log(total);",
+    );
+}

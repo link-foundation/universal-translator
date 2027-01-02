@@ -219,8 +219,9 @@ fn bounded(steps: &[Step], width: usize, requested: Option<bool>) -> Option<bool
     // Separate control transfers and outputs from ordinary assignments.
     // The total row cap also bounds straight-line arithmetic.
     let mut transitions = 600_000_usize;
-    // Beyond 20,000 rows, keep the same payload budget as 20,000
-    // full vectors of maximum-width safe integers.
+    // Allow 512 MiB of cumulative copying only if the combined
+    // vector payload stays within 4 KiB on every row.
+    let mut byte_limit = 512 * 1024 * 1024;
     let row_limit = row_allowance(2_400_000, width);
     let mut bytes = 0_usize;
     let mut rows = row_limit;
@@ -244,7 +245,10 @@ fn bounded(steps: &[Step], width: usize, requested: Option<bool>) -> Option<bool
         grouped_storage = grouped_storage.and_then(|left| left.checked_sub(memory.carried));
         storage.or(grouped_storage)?;
         bytes = bytes.checked_add(memory.bytes)?;
-        if bytes > 20_000 * 1024 * vector::MAX_INTEGER_BYTES && row_limit - rows >= 20_000 {
+        if memory.bytes > 4096 {
+            byte_limit = 20_000 * 1024 * vector::MAX_INTEGER_BYTES;
+        }
+        if bytes > byte_limit && row_limit - rows >= 20_000 {
             return None;
         }
         rows = rows.checked_sub(1)?;
@@ -409,6 +413,46 @@ fn stack_pop(body: &[Step], position: usize) -> bool {
                     .is_some_and(|v| v.is("IndexAssignment") && depth(v) == Some(top))
                     && body.get(i + 1).is_some_and(|next| moves(next, "add"))
         })
+}
+
+// SQL loop reconstruction may repeat the read and specialize the
+// zero branch. Every update must increment its own bucket by one.
+// The bounded simulation still validates termination and all indices.
+fn frequency_read(body: &[Step], step: &Step) -> Option<()> {
+    fn named(n: &Node) -> Option<&str> {
+        n.is("Name").then(|| n.str("name")).flatten()
+    }
+    let key = step.key.as_deref()?;
+    let read = step.value.as_ref().filter(|v| v.is("Index"))?;
+    let table = named(read.node("array")?)?;
+    let index = named(read.node("index")?)?;
+    if index == key {
+        return None;
+    }
+    for row in body {
+        if row.key.as_deref() == Some(key) {
+            let other = row.value.as_ref().filter(|v| v.is("Index"))?;
+            if named(other.node("array")?)? != table || named(other.node("index")?)? != index {
+                return None;
+            }
+        }
+        if row.key.as_deref() == Some(table) {
+            let write = row.value.as_ref().filter(|v| v.is("IndexAssignment"))?;
+            let sum = write.node("value").filter(|v| v.is("Binary"))?;
+            let old = sum.node("left").filter(|v| v.is("Index"))?;
+            let dest = write.node("index")?;
+            let src = old.node("index")?;
+            if sum.str("operator")? != "add"
+                || !sum.node("right")?.is_number(1.0)
+                || named(old.node("array")?)? != table
+                || !(dest.is_number(0.0) && src.is_number(0.0)
+                    || named(dest) == Some(key) && named(src) == Some(key))
+            {
+                return None;
+            }
+        }
+    }
+    Some(())
 }
 
 type Scope<'a> = BTreeMap<&'a str, &'a str>;
@@ -576,7 +620,10 @@ impl<'a> Builder<'a> {
             for (position, step) in body.iter().enumerate() {
                 if step.key.as_ref().is_some_and(|k| tested.contains(k)) {
                     let value = step.value.as_ref()?;
-                    if value.is("IndexAssignment") || stack_pop(body, position) {
+                    if value.is("IndexAssignment")
+                        || stack_pop(body, position)
+                        || frequency_read(body, step).is_some()
+                    {
                         continue;
                     }
                     let mut feedback = false;

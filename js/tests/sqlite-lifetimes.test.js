@@ -120,7 +120,7 @@ it('packs graph adjacency lists across calls and bounds the final empty graph', 
   );
 });
 
-function wordSource(id) {
+function fixtureSource(id) {
   return JSON.parse(
     readFileSync(
       new URL(`../../examples/rosetta/${id}.json`, import.meta.url),
@@ -130,7 +130,7 @@ function wordSource(id) {
 }
 
 it('orders Unicode words across alternating predicates and bounds every row', () => {
-  const source = wordSource(10225);
+  const source = fixtureSource(10225);
   roundTrip(source);
   assert.throws(() =>
     translator.translate(
@@ -142,7 +142,7 @@ it('orders Unicode words across alternating predicates and bounds every row', ()
 });
 
 it('keeps selected words printable and validates compound floor divisors', () => {
-  const source = wordSource(13300);
+  const source = fixtureSource(13300);
   roundTrip(source);
   for (const bad of [
     source.replace('latest = dates[j]', 'latest = dates[owners.length]'),
@@ -150,4 +150,29 @@ it('keeps selected words printable and validates compound floor divisors', () =>
   ]) {
     assert.throws(() => translator.translate(bad, 'javascript', 'sql'));
   }
+});
+
+it('tracks loop cursors from checked frequency table increments', () => {
+  const source = fixtureSource(18628);
+  roundTrip(source);
+  for (const changed of [
+    source.replace('counts[value] += 1', 'counts[value] += 2'),
+    source.replace('counts[value] += 1', 'counts[value] = counts[0] + 1'),
+    source.replace('index = 0;', 'index = limit + 1;'),
+    source.replace('limit + 1', 'limit + 30'),
+  ]) {
+    assert.throws(() => translator.translate(changed, 'javascript', 'sql'));
+  }
+});
+
+it('caps cumulative copies even for a compact table', () => {
+  const source = `const table = new Array(1024).fill(123);
+let i = 0;
+let total = 0;
+while (i < 40000) {
+  total += table[0];
+  i++;
+}
+console.log(total);`;
+  assert.throws(() => translator.translate(source, 'javascript', 'sql'));
 });
