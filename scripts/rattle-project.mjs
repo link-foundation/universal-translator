@@ -291,13 +291,13 @@ export function proveCrate({
     source,
   ]);
   if (binary) {
-    const verdict = compile('verdict', [
+    const verdictArgs = [
       ...context,
       ...(executable ? [] : ['--mir']),
       ...theorems,
       theorem,
-    ]);
-    return { verdict };
+    ];
+    return { verdict: compile('verdict', verdictArgs), verdictArgs };
   }
   const typed = compile('typing', [
     ...context,

@@ -164,11 +164,24 @@ export function runExecutable(binary) {
   }
 }
 
+// tests/defs.bzl gives each program a baseline twin and requests two
+// additional builds for optimize_too. Both must succeed on the first try.
+export function extraBuilds(rule) {
+  const modes = [{ suffix: '.baseline', flags: ['--baseline'] }];
+  if (rule.optimize_too) {
+    modes.push(
+      { suffix: '.o3', flags: ['-O3', '--whole-program', '--no-fallback'] },
+      { suffix: '.o3_crates', flags: ['-O3', '--no-fallback'] }
+    );
+  }
+  return modes;
+}
+
 // Build the translated sources independently of the interpreter. Only
 // standard library crates may declare intrinsics and language items.
-function execute(crate, compile, run) {
+function execute(crate, compile, run, { suffix, flags }) {
   const { rule, prefix, closure } = crate;
-  const binary = `${prefix}.bin`;
+  const binary = `${prefix}.bin${suffix}`;
   const inputs = [...closure, crate];
   const libraries = inputs
     .filter((item) => item.rule.package.startsWith('library/'))
@@ -178,6 +191,7 @@ function execute(crate, compile, run) {
   );
   compile('build', [
     '--unproved',
+    ...flags,
     '--threads',
     '1',
     '--crate-name',
@@ -282,15 +296,26 @@ export function checkPrograms(
           `MIR output in ${id}`
         );
       }
-      const stdout = execute(crate, compile, run);
-      assert.deepEqual(stdout, expected, `Executable output in ${id}`);
-      console.log(
-        id,
-        rule.interpret === false ? 'executable' : 'MIR + executable',
-        rule.status ?? 0,
-        stdout.length,
-        'stdout bytes'
-      );
+      // The proof suite builds the other variants of proved programs
+      // from the linked theorems, without repeating unproved builds here.
+      const modes = [{ suffix: '', flags: [] }];
+      if (rule.proved === false) {
+        modes.push(...extraBuilds(rule));
+      }
+      for (const mode of modes) {
+        const name = id + mode.suffix;
+        const stdout = execute(crate, compile, run, mode);
+        assert.deepEqual(stdout, expected, `Executable output in ${name}`);
+        console.log(
+          name,
+          rule.interpret === false || mode.suffix
+            ? 'executable'
+            : 'MIR + executable',
+          rule.status ?? 0,
+          stdout.length,
+          'stdout bytes'
+        );
+      }
     } catch (error) {
       console.error(id, error.message);
       if (error.code === 'ERR_ASSERTION') {
@@ -314,6 +339,10 @@ export async function languageInputs() {
   const rules = JSON.parse(execFileSync('python3', [adapter, root]));
   assert.equal(rules.filter((rule) => rule.binary).length, 157);
   assert.equal(rules.filter((rule) => rule.interpret === false).length, 5);
+  assert.equal(
+    rules.filter((rule) => rule.binary && rule.optimize_too).length,
+    27
+  );
   const rust = process.env.UT_RUST;
   const translator = rust
     ? (await import('./check-rosetta.mjs')).rustEngine(rust)

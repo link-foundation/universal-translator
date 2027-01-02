@@ -723,6 +723,32 @@ describe('Rattle language programs', () => {
       ]);
     });
   });
+  it('runs the baseline and both requested O3 builds without a proof', () => {
+    fixture((temp) => {
+      const steps = check(
+        temp,
+        'returned 7',
+        'hello\n',
+        {},
+        {
+          proved: false,
+          optimize_too: true,
+        }
+      );
+      const builds = steps.filter(([step]) => step === 'build');
+      expect(builds.length).toBe(4);
+      for (const [, args] of builds) {
+        expect(args).toContain('--unproved');
+      }
+      expect(builds[1][1]).toContain('--baseline');
+      for (const [, args] of builds.slice(2)) {
+        expect(args).toContain('-O3');
+        expect(args).toContain('--no-fallback');
+      }
+      expect(builds[2][1]).toContain('--whole-program');
+      expect(builds[3][1].includes('--whole-program')).toBe(false);
+    });
+  });
   for (const native of [
     { status: 6 },
     { stdout: Buffer.from('hello') },
@@ -751,85 +777,88 @@ describe('Rattle language programs', () => {
   }
 });
 
+function exerciseProofs(
+  { file, root },
+  { fail, status = 7, stdout = 'seen\n', inputs = proofRules } = {}
+) {
+  const steps = new Map();
+  const executed = [];
+  file('library/core/src/lib.rt', 'pub fn zero() -> u8 { 0 }');
+  const dir = 'tests/language/packages';
+  file(`${dir}/base.rt`, 'pub fn value() -> u8 { 7 }');
+  file(`${dir}/middle.rt`, 'pub fn value() -> u8 { base::value() }');
+  file(`${dir}/main.rs`, 'fn main() -> u8 { middle::value() }');
+  file(`${dir}/proofs/Lib.antt`, 'original proof');
+  file(`${dir}/result.txt`, 'seen\n');
+  checkLanguageProofs(root, join(root, 'stage'), inputs, {
+    invoke(step, args) {
+      const path = args[args.indexOf('--output') + 1];
+      const mode = step === 'verdict' ? path.split('.verdict')[1] : '';
+      const key = `${args[args.indexOf('--crate-name') + 1]}/${step}${mode}`;
+      expect(steps.has(key)).toBe(false);
+      steps.set(key, args);
+      if (key === fail) {
+        throw new Error('Proof failed');
+      }
+      for (const flag of ['--output', '--codegen-output', '--export-output']) {
+        if (args.includes(flag)) {
+          writeFileSync(args[args.indexOf(flag) + 1], step);
+        }
+      }
+    },
+    run(path) {
+      executed.push(path);
+      return { status, stdout: Buffer.from(stdout) };
+    },
+  });
+  return { steps, executed };
+}
+
+const proofRules = [
+  {
+    package: 'library/core',
+    name: 'core',
+    uses_core: false,
+    sliced: true,
+    needs_type_depth: 0,
+    unproved: ['raw'],
+  },
+  { package: 'tests/language/packages', name: 'base', root: 'base.rt' },
+  {
+    package: 'tests/language/packages',
+    name: 'middle',
+    root: 'middle.rt',
+    deps: [':base'],
+  },
+  {
+    package: 'tests/language/packages',
+    name: 'app',
+    binary: true,
+    root: 'main.rs',
+    deps: [':middle'],
+    status: 7,
+    output: 'result.txt',
+    crate_env: { A: 'b' },
+  },
+  {
+    package: 'tests/language/ignored',
+    name: 'ignored',
+    binary: true,
+    proved: false,
+  },
+];
+
 describe('Rattle language proofs', () => {
-  const rules = [
-    {
-      package: 'library/core',
-      name: 'core',
-      uses_core: false,
-      sliced: true,
-      needs_type_depth: 0,
-      unproved: ['raw'],
-    },
-    { package: 'tests/language/packages', name: 'base', root: 'base.rt' },
-    {
-      package: 'tests/language/packages',
-      name: 'middle',
-      root: 'middle.rt',
-      deps: [':base'],
-    },
-    {
-      package: 'tests/language/packages',
-      name: 'app',
-      binary: true,
-      root: 'main.rs',
-      deps: [':middle'],
-      status: 7,
-      output: 'result.txt',
-      crate_env: { A: 'b' },
-    },
-    {
-      package: 'tests/language/ignored',
-      name: 'ignored',
-      binary: true,
-      proved: false,
-    },
-  ];
-
-  function exercise(
-    { file, root },
-    { fail, status = 7, stdout = 'seen\n', inputs = rules } = {}
-  ) {
-    const steps = new Map();
-    const executed = [];
-    file('library/core/src/lib.rt', 'pub fn zero() -> u8 { 0 }');
-    const dir = 'tests/language/packages';
-    file(`${dir}/base.rt`, 'pub fn value() -> u8 { 7 }');
-    file(`${dir}/middle.rt`, 'pub fn value() -> u8 { base::value() }');
-    file(`${dir}/main.rs`, 'fn main() -> u8 { middle::value() }');
-    file(`${dir}/proofs/Lib.antt`, 'original proof');
-    file(`${dir}/result.txt`, 'seen\n');
-    checkLanguageProofs(root, join(root, 'stage'), inputs, {
-      invoke(step, args) {
-        const key = `${args[args.indexOf('--crate-name') + 1]}/${step}`;
-        expect(steps.has(key)).toBe(false);
-        steps.set(key, args);
-        if (key === fail) {
-          throw new Error('Proof failed');
-        }
-        for (const flag of [
-          '--output',
-          '--codegen-output',
-          '--export-output',
-        ]) {
-          if (args.includes(flag)) {
-            writeFileSync(args[args.indexOf(flag) + 1], step);
-          }
-        }
-      },
-      run(path) {
-        executed.push(path);
-        return { status, stdout: Buffer.from(stdout) };
-      },
-    });
-    return { steps, executed };
-  }
-
   it('proves every eligible target once and executes only the linked verdict', () => {
     fixture((temp) => {
-      const { steps, executed } = exercise(temp);
+      const { steps, executed } = exerciseProofs(temp);
       expect(steps.get('app/verdict')).toContain('--no-fallback');
-      expect(steps.size).toBe(19);
+      expect(steps.size).toBe(20);
+      const baseline = steps.get('app/verdict.baseline');
+      expect(baseline).toContain('--baseline');
+      expect(baseline.includes('--bodies')).toBe(false);
+      expect(baseline.includes('--no-fallback')).toBe(false);
+      expect(baseline.slice(-4)).toEqual(steps.get('app/verdict').slice(-4));
       expect(steps.get('core/contracts')).toContain('--max-type-depth');
       expect(steps.get('core/contracts')).toContain('0');
       expect(steps.get('core/theorem')).toContain('raw');
@@ -875,30 +904,58 @@ describe('Rattle language proofs', () => {
       ]);
       expect(executed).toEqual([
         join(temp.root, 'stage/objects/tests/language/packages/app.verdict'),
+        join(
+          temp.root,
+          'stage/objects/tests/language/packages/app.verdict.baseline'
+        ),
       ]);
     });
   });
 
+  it('reuses the theorem graph for both optimized verdicts and runs each result', () => {
+    fixture((temp) => {
+      const inputs = proofRules.map((rule) =>
+        rule.binary ? { ...rule, optimize_too: true } : rule
+      );
+      const { steps, executed } = exerciseProofs(temp, { inputs });
+      expect(executed.length).toBe(4);
+      for (const mode of ['o3', 'o3_crates']) {
+        const args = steps.get(`app/verdict.${mode}`);
+        expect(args).toContain('--no-fallback');
+        expect(args).toContain('--bodies');
+        expect(args).toContain('-O3');
+        expect(args.includes('--whole-program')).toBe(mode === 'o3');
+        expect(args.slice(-4)).toEqual(steps.get('app/verdict').slice(-4));
+        expect(executed).toContain(args[args.indexOf('--output') + 1]);
+      }
+      expect(() =>
+        exerciseProofs(temp, { inputs, fail: 'app/verdict.o3_crates' })
+      ).toThrow(/Failed Rattle proofs/u);
+    });
+  });
   for (const failure of [
     { fail: 'middle/bodies' },
     { fail: 'middle/typing' },
     { fail: 'app/verdict' },
+    { fail: 'app/verdict.baseline' },
     { status: 0 },
     { stdout: 'seen' },
   ]) {
     it(`rejects a failed proof or mismatched result ${JSON.stringify(failure)}`, () => {
       fixture((temp) =>
-        expect(() => exercise(temp, failure)).toThrow(/Failed Rattle proofs/u)
+        expect(() => exerciseProofs(temp, failure)).toThrow(
+          /Failed Rattle proofs/u
+        )
       );
     });
   }
 
   it('refuses a proved program whose dependency opted out', () => {
     fixture((temp) => {
-      const inputs = rules.map((rule) =>
+      const inputs = proofRules.map((rule) =>
         rule.name === 'base' ? { ...rule, proved: false } : rule
       );
-      expect(() => exercise(temp, { inputs })).toThrow(
+      expect(() => exerciseProofs(temp, { inputs })).toThrow(
         /Missing Rattle dependency/u
       );
     });

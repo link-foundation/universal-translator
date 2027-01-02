@@ -8,6 +8,7 @@ import {
   dependencies,
   environment,
   executableOutput,
+  extraBuilds,
   label,
   languageInputs,
   runExecutable,
@@ -19,8 +20,8 @@ const standard = ({ rule }) => rule.package.startsWith('library/');
 
 function compiler(crate, invoke) {
   const { rule, prefix, below } = crate;
-  return (step, args) => {
-    const output = `${prefix}.${step === 'bodies' ? 'rtb' : step}`;
+  return (step, args, { suffix = '', flags = ['--no-fallback'] } = {}) => {
+    const output = `${prefix}.${step === 'bodies' ? 'rtb' : step}${suffix}`;
     const libraries = step === 'contracts' ? below.filter(standard) : [];
     if (standard(crate)) {
       libraries.push(crate);
@@ -42,11 +43,9 @@ function compiler(crate, invoke) {
       ...depth,
       // program_test requires the first optimization attempt to succeed.
       // As in bazel/proofs.bzl, supply each crate's optimizer input once.
-      ...(step === 'verdict'
-        ? [
-            '--no-fallback',
-            ...[...below, crate].flatMap((dep) => ['--bodies', dep.bodies]),
-          ]
+      ...(step === 'verdict' ? flags : []),
+      ...(step === 'verdict' && !flags.includes('--baseline')
+        ? [...below, crate].flatMap((dep) => ['--bodies', dep.bodies])
         : []),
       '--output',
       output,
@@ -146,15 +145,24 @@ export function checkLanguageProofs(
       const expected = rule.output
         ? readFileSync(join(root, rule.package, rule.output))
         : Buffer.alloc(0);
-      const stdout = executableOutput(rule, run(proof.verdict));
-      assert.deepEqual(stdout, expected, `Verdict output in ${id}`);
-      log(
-        id,
-        'verified executable',
-        rule.status ?? 0,
-        stdout.length,
-        'stdout bytes'
-      );
+      function checkVerdict(path, name) {
+        const stdout = executableOutput(rule, run(path));
+        assert.deepEqual(stdout, expected, `Verdict output in ${name}`);
+        log(
+          name,
+          'verified executable',
+          rule.status ?? 0,
+          stdout.length,
+          'stdout bytes'
+        );
+      }
+      checkVerdict(proof.verdict, id);
+      for (const mode of extraBuilds(rule)) {
+        checkVerdict(
+          compile('verdict', proof.verdictArgs, mode),
+          id + mode.suffix
+        );
+      }
     } else {
       Object.assign(crate, proof);
       log(id, 'verified library', rule.unproved ?? []);

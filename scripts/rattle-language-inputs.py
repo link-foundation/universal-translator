@@ -9,8 +9,8 @@ RULES = {"program_test", "rattle_library"}
 # See tests/defs.bzl and bazel/rules.bzl. Keep proof settings separate from execution.
 FIELDS = {"name", "root", "output", "const_eval", "status", "interpret",
           "crate_env", "deps", "uses_core", "proved", "unproved", "sliced",
-          "needs_type_depth"}
-IGNORED = {"srcs", "threads", "optimize_too", "large", "visibility"}
+          "needs_type_depth", "optimize_too"}
+IGNORED = {"srcs", "threads", "large", "visibility"}
 
 
 def value(node, bindings):

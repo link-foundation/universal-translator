@@ -22,10 +22,16 @@ try {
   const results = new Map();
   const counts = {};
   for (const rule of rules.filter((r) => r.binary && r.proved !== false)) {
-    results.set(
-      join(work, 'objects', rule.package, `${rule.name}.verdict`),
-      rule
-    );
+    const names = ['', '.baseline'];
+    if (rule.optimize_too) {
+      names.push('.o3', '.o3_crates');
+    }
+    for (const suffix of names) {
+      results.set(
+        join(work, 'objects', rule.package, `${rule.name}.verdict${suffix}`),
+        rule
+      );
+    }
   }
   cpSync(join(root, 'tests/language'), join(temp, 'tests/language'), {
     recursive: true,
@@ -51,8 +57,9 @@ try {
     invoke(step, args) {
       counts[step] = (counts[step] ?? 0) + 1;
       if (step === 'verdict') {
-        assert(args.includes('--no-fallback'));
-        assert(args.includes('--bodies'));
+        const optimized = !args.includes('--baseline');
+        assert.equal(args.includes('--no-fallback'), optimized);
+        assert.equal(args.includes('--bodies'), optimized);
       }
       for (const flag of ['--output', '--codegen-output', '--export-output']) {
         if (args.includes(flag)) {
@@ -93,7 +100,7 @@ try {
     contracts: 28,
     theorem: 123,
     typing: 28,
-    verdict: 95,
+    verdict: 228,
   });
   console.log('Dry run only. Mock compiler calls', counts);
 } finally {
