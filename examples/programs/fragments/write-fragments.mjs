@@ -13,6 +13,11 @@ import { basename, dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createGrammarTranslator } from '../../../js/src/translator.js';
 import { grammarLanguageIds } from '../../../js/src/formal/languages.js';
+import {
+  exampleKinds,
+  exampleParts,
+  writeExamplePart,
+} from '../../universal-app/src/examples.js';
 import { extensions } from '../verify-native.mjs';
 import { writeOrCheck } from '../write-translations.mjs';
 
@@ -46,6 +51,31 @@ export function expectedFragments() {
   );
 }
 
+// Rust doesn't run the web picker. Give it precisely the same inputs,
+// including nested operands and repeated selections, without target goldens.
+export function demoInputs() {
+  const lines = [];
+  const programs = join(folder, '..');
+  const names = readdirSync(programs).filter((name) => name.endsWith('.js'));
+  for (const name of names.sort()) {
+    const source = readFileSync(join(programs, name), 'utf8');
+    const meta = translator.toMeta(source, 'javascript');
+    for (const kind of exampleKinds) {
+      if (kind === 'Program') {
+        continue;
+      }
+      const inputs = exampleParts(meta, kind).map((part) =>
+        writeExamplePart(translator, meta, kind, part)
+      );
+      lines.push(JSON.stringify([name, kind, inputs]));
+    }
+  }
+  return {
+    path: join(folder, 'demo-inputs.jsonl'),
+    text: `${lines.join('\n')}\n`,
+  };
+}
+
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
-  writeOrCheck(expectedFragments());
+  writeOrCheck([...expectedFragments(), demoInputs()]);
 }

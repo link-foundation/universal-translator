@@ -21,6 +21,42 @@ fn fragment(source: &str, from: &str, to: &str) -> String {
 }
 
 #[test]
+fn every_selectable_demo_fragment_round_trips_on_its_own() {
+    // The app's picker generates these inputs in write-fragments.mjs.
+    let cases = include_str!("../../examples/programs/fragments/demo-inputs.jsonl");
+    let translator = Translator::new();
+    let keyword = regex::Regex::new(r"\bpass_\b").unwrap();
+    assert!(!cases.is_empty());
+    for line in cases.lines() {
+        let (name, kind, inputs): (String, String, Vec<String>) =
+            serde_json::from_str(line).unwrap();
+        assert!(kind == "Function" || !inputs.is_empty(), "{name} {kind}");
+        for input in inputs {
+            let translate = |text: &str, from: &str, to: &str| {
+                translator
+                    .translate_fragment(text, from, to, Default::default())
+                    .unwrap_or_else(|err| panic!("{name} {kind} {from} -> {to}: {text}: {err}"))
+            };
+            let expected = translate(&input, "javascript", "javascript");
+            for target in ["python", "rust"] {
+                let case = format!("{name} {kind} -> {target}: {input}");
+                let result = translate(&input, "javascript", target);
+                assert!(!result.trim().is_empty(), "{case}");
+                assert!(!result.contains("untranslated"), "{case}");
+                assert_eq!(translate(&result, target, target), result, "{case}");
+                let mut returned = translate(&result, target, "javascript");
+                // An isolated reference lacks the outer loop's declaration
+                // that disambiguates the Python keyword escape.
+                if target == "python" && name == "bubble-sort.js" {
+                    returned = keyword.replace_all(&returned, "pass").into_owned();
+                }
+                assert_eq!(returned, expected, "{case}");
+            }
+        }
+    }
+}
+
+#[test]
 fn only_recover_matching_calls_in_the_damaged_branches() {
     let compare = "if (a = b):\n    pritn(\"Equal\")\nelse:\n    print(\"Not equal\")";
     let js = |source: &str| fragment(source, "python", "javascript");
