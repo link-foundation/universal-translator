@@ -6,7 +6,6 @@ import { readCatalog } from '../../scripts/rosetta-catalog.mjs';
 import { loadContracts } from '../../scripts/rosetta-contracts.mjs';
 import {
   fixtureObserver,
-  inheritedRefusal,
   inventoryProblems,
   javascriptEngine,
   translationInputs,
@@ -152,37 +151,27 @@ it('reports failed generated and independent readbacks from the batch translator
   });
 });
 
-it('matches a known SQL writer refusal only for the recorded reference', () => {
-  const task = { pageid: 326, title: 'Test' };
-  const fixture = files;
-  const message =
-    'Test / JavaScript → sql: sql does not support filesystem: file';
-  assert.ok(inheritedRefusal(task, fixture, message));
-  assert.ok(
-    inheritedRefusal(task, fixture, message.replace('JavaScript', 'Rust'))
-  );
-  for (const changed of [
-    message.replace('filesystem', 'array-growth'),
-    message.replace('→ sql', '→ bash'),
-    message.replace('→ sql', '← independent sql source'),
-    message.replace('sql does not support', 'failed to parse'),
-  ]) {
-    assert.equal(inheritedRefusal(task, fixture, changed), false);
-  }
-  assert.equal(
-    inheritedRefusal({ ...task, pageid: 11500 }, fixture, message),
-    false
-  );
-  assert.equal(inheritedRefusal(task, {}, message), false);
-  assert.ok(
-    inheritedRefusal(
-      task,
-      { ...fixture, sources: { sql: 'SELECT 1;' } },
-      message
-    )
-  );
-  assert.equal(
-    inheritedRefusal(task, { ...fixture, source: 'changed()' }, message),
-    false
-  );
+it('reports unsupported SQL writes on existing reference programs', () => {
+  translationOnly(() => {
+    const failures = [];
+    verifyContract(
+      files,
+      { pageid: 326, title: 'Test' },
+      [
+        {
+          name: 'JavaScript',
+          translateBatch: (requests) =>
+            requests.map(() => ({
+              error: 'sql does not support filesystem: file',
+            })),
+        },
+      ],
+      (message) => failures.push(message),
+      [],
+      { formats: [], generatedTargets: ['sql'] }
+    );
+    assert.deepEqual(failures, [
+      'Test / JavaScript → sql: sql does not support filesystem: file',
+    ]);
+  });
 });

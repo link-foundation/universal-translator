@@ -75,20 +75,20 @@ bun scripts/check-rosetta.mjs probe-text 1541 sql
 
 Run `node scripts/check-rosetta.mjs inventory` to see one progress bar for the pinned catalog. Only contracts with current revisions and all required fixtures fill the bar. The counts separate missing files, stale revisions and incomplete current contracts. Use `ROSETTA_VERBOSE=1` to list each page ID, title, status and reason. The GitHub Actions inventory summary includes the same list even when the gate fails.
 
-On default-branch pushes and manual checks, both direction shards check
+On pull requests, default-branch pushes and manual checks, both direction shards check
 the full pinned inventory. Every absent, partial, stale or invalid contract
 fails the check. Direct translation checks still run after inventory failure.
 On pull requests, `node scripts/check-rosetta-regressions.mjs BASE_SHA`
-compares page IDs and individual inputs with the merge base. It rejects
+also compares page IDs and individual inputs with the merge base. It rejects
 missing pages, lost sources and binaries, malformed fixtures, stale revisions
 and new tasks without contracts. Adding an unrelated page cannot offset a loss.
 Pipeline Status reports unsuccessful inventory and translation jobs. See
 [release checks](../../docs/parity.md) for the separate publication policy.
 
-The separate live catalog check tolerates a confirmed Cloudflare challenge
-only on pull requests and manual checks on non-default branches. Observed
-drift still fails. On the default branch the inventory job requires live confirmation, even if
-all pinned contracts pass.
+Pull requests and default-branch pushes require live catalog confirmation,
+even if all pinned contracts pass. Only a manual `checks` run on a
+non-default branch can tolerate a confirmed Cloudflare challenge. Observed
+drift always fails.
 
 The inventory combines the original JSON with independent supplemental
 fixtures in `priority/supplemental.mjs`. The priority recipes supply Hebrew
@@ -207,16 +207,10 @@ assigned shard on any missing input. An incomplete page with a valid
 reference still exercises the writers. Use `ROSETTA_VERBOSE=1` for individual
 checks.
 
-Pull requests run `verify-regressions` in translation-only mode. It attempts
-the same writers and reports the same failed translations. The exit status
-distinguishes existing coverage gaps from regressions. Only a known SQL
-writer refusal on an unchanged priority reference can match the
-[recorded page, source digest and reason](priority/sql-refusals.json) from
-[main](https://github.com/link-foundation/universal-translator/actions/runs/53142379525).
-An independent SQL input is still checked separately. Remove entries when
-both ports implement the missing lowering. Stale entries and other errors,
-including new refusals and failed readbacks, fail the job. Native verification
-and strict verification never apply this comparison.
+Pull requests and default-branch pushes both run `verify` in translation-only
+mode. Missing inputs, unsupported writes and failed readbacks fail the job,
+including failures already present on the base branch. A successful comparison
+against the base establishes only that the fixtures have not regressed.
 
 ### Optional execution
 

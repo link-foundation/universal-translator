@@ -767,6 +767,8 @@ it('checks whole programs and open parity groups independently of Rosetta', () =
   const parity = getJobBlock(workflow, 'language-parity');
   expect(parity).not.toContain('needs:');
   expect(parity).not.toContain('continue-on-error');
+  expect(parity).not.toContain('--audit');
+  expect(parity).not.toContain('pull_request');
   expectOrdered(parity, [
     'fail-fast: false',
     'shard: [programs, validators, 1/4, 2/4, 3/4, 4/4]',
@@ -783,9 +785,6 @@ it('checks whole programs and open parity groups independently of Rosetta', () =
     'bash scripts/check-native-examples.sh regex',
     "if: ${{ !cancelled() && matrix.shard == 'programs' }}",
     'node scripts/check-merged-discussions.mjs',
-    'if [[ "$GITHUB_EVENT_NAME" == pull_request ]]; then',
-    'node scripts/check-active-requirements.mjs --audit',
-    'else',
     'node scripts/check-active-requirements.mjs --parity',
   ]);
   expectOrdered(readWorkflow('scripts/check-native-examples.sh'), [
@@ -812,7 +811,7 @@ describe('Rosetta Code workflow checks', () => {
     expectOrdered(getJobBlock(workflow, 'rosetta-inventory'), [
       "github.event_name == 'pull_request' && matrix.shard == '1/2'",
       'node scripts/check-rosetta-regressions.mjs "$BASE_SHA"',
-      "if: ${{ !cancelled() && github.event_name != 'pull_request' }}",
+      'Check behavioral contract coverage for every Rosetta Code task\n        if: ${{ !cancelled() }}',
       'bun scripts/check-rosetta.mjs inventory',
       'Check direct Python, JavaScript, Rust and Go translations\n        if: ${{ !cancelled() }}',
       'env:\n          ROSETTA_DIRECTION_SHARD: ${{ matrix.shard }}',
@@ -823,7 +822,7 @@ describe('Rosetta Code workflow checks', () => {
     ]);
   });
 
-  it('allows a live catalog challenge only on PRs and manual branch checks', () => {
+  it('allows a live catalog challenge only on manual non-default branch checks', () => {
     const workflow = readWorkflow('.github/workflows/release.yml');
     const job = getJobBlock(workflow, 'rosetta-inventory');
     const expression = job.match(
@@ -831,7 +830,7 @@ describe('Rosetta Code workflow checks', () => {
     )?.[1];
     expect(typeof expression).toBe('string');
     const cases = [
-      ['pull_request', '58/merge', undefined, true],
+      ['pull_request', '58/merge', undefined, false],
       ['workflow_dispatch', 'issue-57', 'checks', true],
       ['workflow_dispatch', 'main', 'checks', false],
       ['workflow_dispatch', 'issue-57', 'instant', false],
@@ -883,14 +882,12 @@ describe('Rosetta Code workflow checks', () => {
       }
     }
     expect(conformance).not.toContain('setup-native-toolchains');
+    expect(conformance).not.toContain('verify-regressions');
     expectOrdered(conformance, [
       'needs: [rosetta-inventory, translation]',
       "UT_TRANSLATION_ONLY: '1'",
       'needs.translation.outputs.source-tree',
       'needs.translation.outputs.artifact-name',
-      'if [[ "$GITHUB_EVENT_NAME" == pull_request ]]; then',
-      'bun scripts/check-rosetta.mjs verify-regressions target/debug/universal-translator "$ROSETTA_SHARD"',
-      'else',
       'bun scripts/check-rosetta.mjs verify target/debug/universal-translator "$ROSETTA_SHARD"',
     ]);
     const gate = getJobBlock(workflow, 'pipeline-status');

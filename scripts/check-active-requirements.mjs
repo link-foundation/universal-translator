@@ -83,9 +83,8 @@ checkHistory(records, history);
 const issue = process.argv.find((arg) => arg.startsWith('--issue='));
 // The structural job uses a sparse checkout without compressed case studies.
 // The release parity job always verifies the underlying issue and comment text.
-const audit = process.argv.includes('--audit');
 const strict = process.argv.includes('--parity');
-if (strict || audit || issue) {
+if (strict || issue) {
   const sources = issueSources(records);
   if (issue) {
     const id = Number(issue.slice('--issue='.length));
@@ -110,7 +109,7 @@ console.log(
   `${groups.length} open requirement groups; ${files.length} archived`
 );
 
-if (strict || audit) {
+if (strict) {
   // Keep historical group IDs accountable after moving them to the archive.
   // Include publication and investigation tasks alongside parity.
   const missing = [
@@ -134,12 +133,11 @@ if (strict || audit) {
     console.error(`Missing parity groups: ${missing.join(', ')}`);
   }
   if (open.length) {
-    const level = strict ? '::error::' : '::warning::';
     console.error(
-      `${level}Unfinished requirements in docs/${active}: ${open.join(', ')}`
+      `::error::Unfinished requirements in docs/${active}: ${open.join(', ')}`
     );
   }
-  if (missing.length || (strict && open.length)) {
+  if (missing.length || open.length) {
     process.exitCode = 1;
   }
 }

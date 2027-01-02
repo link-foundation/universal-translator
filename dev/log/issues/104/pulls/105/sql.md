@@ -77,10 +77,10 @@ node --test --test-concurrency=1 js/tests/{rosetta-sql-lifetimes,rosetta-sql-wid
 The independent programs passed native execution and JavaScript readback.
 Initially the separate JavaScript-to-SQL probes rejected the first three
 reference programs. The 19517 reference passed. A new reader fixture cannot
-retire a writer refusal. The PR compares the failing direction, reason and
-reference digest, rejects stale exceptions and still tests the independent
-source. Main treats every refusal as an error.
+retire a writer refusal. Both PRs and main treat every refusal as an error.
 
 The [follow-up replay](sql-translation.md) verified translation and SQLite
-execution for those three reference programs. This removes three more
-entries from the PR refusal list, leaving 283 of the original 291.
+execution for those three reference programs. The initial draft compared
+writer failures against a list of known refusals on PRs. The review identified
+that its successful comparison could be mistaken for complete coverage.
+The list and the exception have been removed.

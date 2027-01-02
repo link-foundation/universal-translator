@@ -402,11 +402,7 @@ jobs:
         if: ${{ !cancelled() && matrix.shard == 'programs' }}
         run: |
           node scripts/check-merged-discussions.mjs
-          if [[ "$GITHUB_EVENT_NAME" == pull_request ]]; then
-            node scripts/check-active-requirements.mjs --audit
-          else
-            node scripts/check-active-requirements.mjs --parity
-          fi
+          node scripts/check-active-requirements.mjs --parity
 
   rosetta-inventory:
     if: github.event_name != 'workflow_dispatch' || inputs.release_mode != 'rattle'
@@ -437,7 +433,7 @@ jobs:
         env: { BASE_SHA: '${{ github.event.pull_request.base.sha }}' }
         run: bash scripts/run-with-budget-warning.sh 90 "Rosetta Code inventory comparison" node scripts/check-rosetta-regressions.mjs "$BASE_SHA"
       - name: Check behavioral contract coverage for every Rosetta Code task
-        if: ${{ !cancelled() && github.event_name != 'pull_request' }}
+        if: ${{ !cancelled() }}
         env:
           ROSETTA_DIRECTION_SHARD: ${{ matrix.shard }}
         run: bash scripts/run-with-budget-warning.sh 20 "Rosetta Code contract inventory" bun scripts/check-rosetta.mjs inventory
@@ -450,7 +446,7 @@ jobs:
         if: ${{ !cancelled() && matrix.shard == '1/2' }}
         env:
           ROSETTA_VERBOSE: '1'
-          ROSETTA_ALLOW_CLOUDFLARE_CHALLENGE: ${{ github.event_name == 'pull_request' || (github.event_name == 'workflow_dispatch' && inputs.release_mode == 'checks' && github.ref_type == 'branch' && github.ref_name != github.event.repository.default_branch) }}
+          ROSETTA_ALLOW_CLOUDFLARE_CHALLENGE: ${{ (github.event_name == 'workflow_dispatch' && inputs.release_mode == 'checks' && github.ref_type == 'branch' && github.ref_name != github.event.repository.default_branch) }}
         run: bash scripts/run-with-budget-warning.sh 90 "Rosetta Code live task inventory" bun scripts/rosetta-catalog.mjs check
       - name: Plan verification shards
         if: ${{ !cancelled() }}
@@ -777,11 +773,7 @@ jobs:
           ROSETTA_SHARD: ${{ matrix.shard }}
         run: |
           chmod +x target/debug/universal-translator
-          if [[ "$GITHUB_EVENT_NAME" == pull_request ]]; then
-            bun scripts/check-rosetta.mjs verify-regressions target/debug/universal-translator "$ROSETTA_SHARD"
-          else
-            bun scripts/check-rosetta.mjs verify target/debug/universal-translator "$ROSETTA_SHARD"
-          fi
+          bun scripts/check-rosetta.mjs verify target/debug/universal-translator "$ROSETTA_SHARD"
 
   rosetta-native:
     name: Native Rosetta Code conformance (shard ${{ matrix.shard }})

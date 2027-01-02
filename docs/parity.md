@@ -61,11 +61,10 @@ node scripts/check-program-parity.mjs
 node scripts/check-active-requirements.mjs --parity
 ```
 
-The second check runs even after translation failures. On default-branch
-pushes and manual checks it fails on every unfinished group, including
-upstream publication and investigation. PRs use `--audit` to report open
-groups and reject missing groups, invalid archives and unsupported completion
-claims. Both modes verify the historical evidence. See [open requirements](REQUIREMENTS.md)
+The second check runs even after translation failures. On pull requests,
+default-branch pushes and manual checks it fails on every unfinished group,
+including publication and investigation. It also rejects missing groups,
+invalid archives and unsupported completion claims. See [open requirements](REQUIREMENTS.md)
 and the [Rosetta inventory](../examples/rosetta/README.md).
 
 Pipeline Status requires the parity and Rosetta jobs independently of
