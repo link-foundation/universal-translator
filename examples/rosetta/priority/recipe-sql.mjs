@@ -73,6 +73,7 @@ import {
   largeArray,
   packedNumbers,
   packedVectors,
+  resetArray,
   vectorSlices,
 } from './recipe-sql-arrays.mjs';
 import { reserveSqlAppends } from './recipe-sql-appends.mjs';
@@ -336,7 +337,12 @@ class Flow {
           (!scalars
             ? wordInput(this, fn.body, name, terms)
             : packedWords(this, lists[i], true)) ??
-            this.packedInput(terms, Boolean(scalars) && terms[0][0] === 'text'),
+            this.packedInput(
+              terms,
+              Boolean(scalars) && terms[0][0] === 'text',
+              name,
+              fn.body
+            ),
         ];
       })
     );
@@ -389,7 +395,7 @@ class Flow {
     return this.bind(`json_array(${values.join(', ')})`);
   }
 
-  packedInput(terms, text) {
+  packedInput(terms, text, name, items) {
     if (terms.every(([kind]) => kind === 'number')) {
       const numbers = terms.map(([, n]) => Number(numeric(n)));
       if (!numbers.every(Number.isSafeInteger)) {
@@ -397,7 +403,12 @@ class Flow {
       }
       return packedNumbers(this, numbers);
     }
-    return packedVectors(this, terms, text);
+    const share =
+      this.share &&
+      !text &&
+      !modifiesTable(items, name) &&
+      onlyWordReads(items, name);
+    return packedVectors(this, terms, text, share);
   }
 
   projectVector(projection, scope, inputs) {
@@ -496,7 +507,7 @@ class Flow {
         ) {
           unsupported('vector workspace');
         }
-        const local = this.compact && widths?.every((n) => n > 0);
+        const local = this.compact && widths?.every((n) => this.share || n > 0);
         this.tables.set(
           item,
           local ? null : this.bind(filledArray(Math.max(1, ...sizes), 0))
@@ -1006,23 +1017,6 @@ class Flow {
       value: `json_set(${key}, printf('$[%d]', ${pos}), ${value})`,
     });
   }
-  resetArray(item, term) {
-    const key = this.tables.get(item);
-    if (key === null) {
-      return { array: this.bind(term(item.value)) };
-    }
-    const length = this.bind(term(item.value[1].length));
-    const counter = this.bind('0');
-    const start = this.steps.length;
-    const branch = this.emit({ test: `(${counter} < ${length})` });
-    this.emit({
-      key,
-      value: `json_set(${key}, printf('$[%d]', ${counter}), ${term(item.value[1].fill)})`,
-    });
-    this.emit({ key: counter, value: `(${counter} + 1)`, next: start });
-    branch.next = this.steps.length;
-    return { array: key, length };
-  }
   vectorBinding(item, scope, term) {
     const { name } = item;
     if (this.indexed?.has(item)) {
@@ -1040,7 +1034,7 @@ class Flow {
       return true;
     }
     if (this.tables?.has(item)) {
-      scope.set(name[1], this.resetArray(item, term));
+      scope.set(name[1], resetArray(this, item, term));
       return true;
     }
   }

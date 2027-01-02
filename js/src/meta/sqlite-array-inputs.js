@@ -1391,7 +1391,7 @@ function batch(program, fn, { key, arrays }, table, items) {
   return { ...program, functions: [], main: { ...program.main, statements } };
 }
 
-// Keep each literal within the SQLite writer's 64-element bound. A row
+// Use the SQLite writer's full JSON array arity to save state columns. A row
 // can span the split, so choose its source by absolute element position.
 function chunks(key, values) {
   // Six bytes fit exactly in both SQLite and binary64. Keep offsets in bytes
@@ -1405,9 +1405,11 @@ function chunks(key, values) {
     }
     return [vector(`${key}powers`, powers.map(number)), ...chunks(key, cells)];
   }
-  const arrays = [vector(key, values.slice(0, 64))];
-  for (let start = 64; start < values.length; start += 64) {
-    arrays.push(vector(`${key}tail${start}`, values.slice(start, start + 64)));
+  const arrays = [vector(key, values.slice(0, arrayArity))];
+  for (let start = arrayArity; start < values.length; start += arrayArity) {
+    arrays.push(
+      vector(`${key}tail${start}`, values.slice(start, start + arrayArity))
+    );
   }
   return arrays;
 }
@@ -1437,7 +1439,7 @@ function copyInput(key, count, suffix = '') {
   // even in the largest input. Each branch only indexes its own chunk.
   function select(lo, hi) {
     if (hi - lo <= 1) {
-      const offset = lo * 64;
+      const offset = lo * arrayArity;
       return lo
         ? copy(
             at(
@@ -1449,12 +1451,15 @@ function copyInput(key, count, suffix = '') {
     }
     const mid = Math.ceil((lo + hi) / 2);
     return node('If', {
-      condition: binary('less', pos, number(mid * 64)),
+      condition: binary('less', pos, number(mid * arrayArity)),
       then: block([select(lo, mid)]),
       otherwise: block([select(mid, hi)]),
     });
   }
-  const step = select(0, Math.ceil(count / (packed ? 384 : 64)));
+  const step = select(
+    0,
+    Math.ceil(count / (packed ? 6 * arrayArity : arrayArity))
+  );
   return [
     declare(length, 'integer', binary('subtract', end, start)),
     {

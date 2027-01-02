@@ -26,19 +26,30 @@ export function planQuery(Flow, functions, tested, body) {
       throw error;
     }
     try {
-      return retry(Flow, functions, tested, body, error, false);
+      return retry(Flow, functions, tested, body, error, { dense: false });
     } catch (failure) {
       if (!exhausted(failure)) {
         throw failure;
       }
-      return retry(Flow, functions, tested, body, error, true);
+      try {
+        return retry(Flow, functions, tested, body, error, { dense: true });
+      } catch (last) {
+        if (!exhausted(last)) {
+          throw last;
+        }
+        return retry(Flow, functions, tested, body, error, {
+          dense: true,
+          share: true,
+        });
+      }
     }
   }
 }
 
-function retry(Flow, functions, tested, body, error, dense) {
+function retry(Flow, functions, tested, body, error, { dense, share = false }) {
   const batch = new Flow(functions, tested, 64);
   batch.dense = dense;
+  batch.share = share;
   const fn = batch.batchFunction(body, 1024);
   // A numeric retry would drop scalar views for indexed words.
   const indexed = fn && scalarTables(batch, fn.body).literals;

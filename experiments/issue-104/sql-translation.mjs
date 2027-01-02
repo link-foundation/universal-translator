@@ -7,7 +7,8 @@ import {
 } from '../../scripts/check-rosetta.mjs';
 
 const engine = javascriptEngine();
-for (const id of [2502, 9242, 13005]) {
+const selected = process.argv.slice(2).map(Number);
+for (const id of selected.length ? selected : [2502, 9242, 13005, 21051]) {
   const fixture = JSON.parse(
     readFileSync(`examples/rosetta/${id}.json`, 'utf8')
   );

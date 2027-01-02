@@ -145,24 +145,40 @@ function repeatedWord(flow, terms) {
   };
 }
 
-export function packedVectors(flow, terms, text) {
-  // Reserve room for look-behind and look-ahead in guards.
-  const same = flow.compact && text && repeatedWord(flow, terms);
-  if (same) {
-    return same;
-  }
+function slices(terms, text, share) {
   const values = text ? [0] : [],
     lengths = [],
     offsets = [];
+  // Reuse a slice only when the caller proves all uses are read-only.
+  // Keep each call's own offset and extent, including empty rows.
+  const positions = new Map();
   for (const term of terms) {
     const entries = text ? codePoints(term[1]) : numericElements(term);
     if (!entries) {
       unsupported('projection argument');
     }
     lengths.push(entries.length);
-    offsets.push(values.length);
-    values.push(...entries);
+    const key = share && JSON.stringify(entries);
+    if (share && positions.has(key)) {
+      offsets.push(positions.get(key));
+    } else {
+      if (share) {
+        positions.set(key, values.length);
+      }
+      offsets.push(values.length);
+      values.push(...entries);
+    }
   }
+  return { values, lengths, offsets };
+}
+
+export function packedVectors(flow, terms, text, share = false) {
+  // Reserve room for look-behind and look-ahead in guards.
+  const same = flow.compact && text && repeatedWord(flow, terms);
+  if (same) {
+    return same;
+  }
+  const { values, lengths, offsets } = slices(terms, text, share);
   if (text && values.length < 1024) {
     values.push(0);
   }
@@ -219,4 +235,26 @@ export function vectorSlices(flow, values, offsets, lengths, alphabet) {
       alphabet,
     }),
   };
+}
+
+export function resetArray(flow, item, term) {
+  const key = flow.tables.get(item);
+  if (key === null) {
+    const { length, fill } = item.value[1];
+    const value = flow.share
+      ? `printf('[%s]', rtrim(replace(hex(zeroblob(${term(length)})), '00', printf('%d,', ${term(fill)})), ','))`
+      : term(item.value);
+    return { array: flow.bind(value) };
+  }
+  const length = flow.bind(term(item.value[1].length));
+  const counter = flow.bind('0');
+  const start = flow.steps.length;
+  const branch = flow.emit({ test: `(${counter} < ${length})` });
+  flow.emit({
+    key,
+    value: `json_set(${key}, printf('$[%d]', ${counter}), ${term(item.value[1].fill)})`,
+  });
+  flow.emit({ key: counter, value: `(${counter} + 1)`, next: start });
+  branch.next = flow.steps.length;
+  return { array: key, length };
 }

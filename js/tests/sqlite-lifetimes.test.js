@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import assert from 'node:assert/strict';
 import { it } from 'test-anywhere';
 import { checkEquivalence, createTranslator } from '../src/index.js';
@@ -99,5 +100,22 @@ console.log(lookup(${table}, 81));`;
   roundTrip(source);
   assert.throws(() =>
     translator.translate(source.replace(', 81)', ', 82)'), 'javascript', 'sql')
+  );
+});
+
+it('packs graph adjacency lists across calls and bounds the final empty graph', () => {
+  const { source } = JSON.parse(
+    readFileSync(
+      new URL('../../examples/rosetta/21051.json', import.meta.url),
+      'utf8'
+    )
+  );
+  roundTrip(source);
+  assert.throws(() =>
+    translator.translate(
+      source.replace('0, 3));', '0, 13));'),
+      'javascript',
+      'sql'
+    )
   );
 });

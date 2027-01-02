@@ -32,3 +32,18 @@ checks SQL readback into JavaScript, executes the translated SQL in a fresh
 in-memory SQLite database and compares all stdout with the fixture.
 All three executions matched. Rust has matching lifetime tests, which
 were formatted but not compiled or executed in this check.
+
+## Graph batches
+
+Page 21051 uses six graphs including a final empty graph. Each writer now
+uses the full supported JSON array arity for integer chunks. This reduces the
+number of columns and branches without changing the state budget. The
+independent recipe retries exhausted plans with shared read-only input
+slices and fresh work arrays that also represent a zero length correctly.
+Writable arguments keep separate slices.
+
+The focused JavaScript tests plus `js/tests/rosetta-sql-lifetimes.test.js`
+passed 77/77. The native replay above also covers 21051. Both that replay
+and `bun --smol experiments/issue-89/priority-inputs.mjs sql 21051` matched
+the fixture. The translation-only probe passed for 21051. The Rust test
+remains unexecuted in this check.

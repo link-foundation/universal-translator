@@ -1,9 +1,10 @@
 //! Storage for bounded rows of integer arguments and compact byte batches.
+use super::super::sqlite_vector::ARRAY_ARITY;
 use super::{
     DATA, Node, OFFSETS, ROW, SIZE, at, binary, block, counted, declare, name, number, vector,
 };
 
-// Keep each literal within the SQLite writer's 64-element bound. A row
+// Use the SQLite writer's full JSON array arity to save state columns. A row
 // can span the split, so choose its source by absolute element position.
 pub(super) fn chunks(key: &str, values: Vec<Node>) -> Vec<Node> {
     // inputs() has proved that each of these arguments is a byte.
@@ -28,11 +29,11 @@ pub(super) fn chunks(key: &str, values: Vec<Node>) -> Vec<Node> {
         arrays.extend(chunks(key, cells));
         return arrays;
     }
-    let mut groups = values.chunks(64);
+    let mut groups = values.chunks(ARRAY_ARITY);
     let mut arrays = vec![vector(key, groups.next().unwrap_or_default().to_vec())];
     for (i, group) in groups.enumerate() {
         arrays.push(vector(
-            &format!("{key}tail{}", (i + 1) * 64),
+            &format!("{key}tail{}", (i + 1) * ARRAY_ARITY),
             group.to_vec(),
         ));
     }
@@ -72,7 +73,7 @@ pub(super) fn copy_input(key: &str, count: usize, suffix: &str) -> Vec<Node> {
             .with("index", name(&cursor))
             .with("value", value)
     };
-    // At most four guards for sixteen chunks. A branch never reads a
+    // At most four guards for eleven chunks. A branch never reads a
     // chunk unless it owns the selected element.
     fn select(
         data: &str,
@@ -85,7 +86,7 @@ pub(super) fn copy_input(key: &str, count: usize, suffix: &str) -> Vec<Node> {
             if lo == 0 {
                 return assign(at(data, pos.clone()));
             }
-            let offset = lo * 64;
+            let offset = lo * ARRAY_ARITY;
             let index = binary("subtract", pos.clone(), number(offset as f64));
             return assign(at(&format!("{data}tail{offset}"), index));
         }
@@ -93,7 +94,7 @@ pub(super) fn copy_input(key: &str, count: usize, suffix: &str) -> Vec<Node> {
         Node::new("If")
             .with(
                 "condition",
-                binary("less", pos.clone(), number((mid * 64) as f64)),
+                binary("less", pos.clone(), number((mid * ARRAY_ARITY) as f64)),
             )
             .with("then", block(vec![select(data, pos, assign, lo, mid)]))
             .with("otherwise", block(vec![select(data, pos, assign, mid, hi)]))
@@ -103,7 +104,7 @@ pub(super) fn copy_input(key: &str, count: usize, suffix: &str) -> Vec<Node> {
         &pos,
         &assign,
         0,
-        count.div_ceil(if packed { 384 } else { 64 }),
+        count.div_ceil(if packed { 6 * ARRAY_ARITY } else { ARRAY_ARITY }),
     );
     vec![
         declare(&size, "integer", binary("subtract", end, start)),

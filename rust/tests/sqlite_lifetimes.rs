@@ -99,3 +99,12 @@ console.log(lookup([{table}], 81));"#
     round_trip(&source);
     rejected(&source.replace(", 81)", ", 82)"));
 }
+
+#[test]
+fn packs_graph_adjacency_lists_across_calls_and_bounds_the_empty_graph() {
+    let task: serde_json::Value =
+        serde_json::from_str(include_str!("../../examples/rosetta/21051.json")).unwrap();
+    let source = task["source"].as_str().unwrap();
+    round_trip(source);
+    rejected(&source.replace("0, 3));", "0, 13));"));
+}
