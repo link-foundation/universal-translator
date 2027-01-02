@@ -669,6 +669,11 @@ describe('Rattle language programs', () => {
         'mir',
         'interpret',
       ]);
+      // Interface emission exports layouts even if MIR does not evaluate
+      // constants from a provider. Only the final probe requests both.
+      expect(steps[2][1]).toContain('--codegen-interface');
+      expect(steps[2][1].filter((arg) => arg.endsWith('.rtc')).length).toBe(2);
+      expect(steps[3][1].includes('--codegen-interface')).toBe(false);
       const args = steps[4][1];
       expect(args.at(-1)).toBe(
         join(temp.root, 'work/tests/language/probe/src/main.rt')

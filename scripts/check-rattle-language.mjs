@@ -93,7 +93,7 @@ function dependencies(rule) {
   return rule.uses_core === false ? deps : ['library/core', ...deps];
 }
 
-function options(rule, providers) {
+function options(rule, providers, step) {
   const args = ['--crate-name', rule.name, '--threads', '1'];
   if (rule.package.startsWith('library/')) {
     args.push('--library-crates', rule.name);
@@ -103,7 +103,9 @@ function options(rule, providers) {
   }
   for (const dep of providers) {
     args.push('--interface', `${dep.prefix}.rti`);
-    if (rule.const_eval) {
+    // bazel/rules.bzl passes every provider layout when exporting a
+    // library interface. Only cross-crate constants need them for MIR.
+    if (step === 'interface' || rule.const_eval) {
       args.push('--codegen-interface', `${dep.prefix}.rtc`);
     }
   }
@@ -204,10 +206,9 @@ export function checkPrograms(root, work, rules, compile = runCompiler) {
     const prefix = join(work, 'objects', rule.package, rule.name);
     mkdirSync(dirname(prefix), { recursive: true });
     const source = sources.get(id);
-    const args = options(rule, providers);
     if (!rule.binary) {
       compile('interface', [
-        ...args,
+        ...options(rule, providers, 'interface'),
         '--output',
         `${prefix}.rti`,
         '--codegen-output',
@@ -216,7 +217,12 @@ export function checkPrograms(root, work, rules, compile = runCompiler) {
       ]);
     }
     if (rule.interpret !== false) {
-      compile('mir', [...args, '--output', `${prefix}.rtm`, source]);
+      compile('mir', [
+        ...options(rule, providers, 'mir'),
+        '--output',
+        `${prefix}.rtm`,
+        source,
+      ]);
     }
     const crate = { rule, providers, closure, prefix, source };
     cache.set(id, crate);
